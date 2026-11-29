@@ -4,6 +4,20 @@
 zusammengeführten Pull Requests (siehe `.github/release.yml` für die Rubriken). Vorabversionen (`-rc.N` usw.)
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 
+## 0.5.0-rc.4 – 2026-11-29 (Vorabversion)
+
+<!-- Release notes generated using configuration in .github/release.yml at 8026b61eb6f7baea37d29ab6e7a9ee80d3e8a4ec -->
+
+### Verbessert
+
+- Montagevideo läuft nach dem letzten Ereignis eine Minute weiter ([#274](https://github.com/pklaschka/feldspur/pull/274), @pklaschka)
+
+### Behoben
+
+- Viewer: Zeitzeiger verrutscht nicht mehr gegen die Bahnen ([#273](https://github.com/pklaschka/feldspur/pull/273), @pklaschka)
+
+**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.3...v0.5.0-rc.4
+
 ## 0.5.0-rc.3 – 2026-11-29 (Vorabversion)
 
 <!-- Release notes generated using configuration in .github/release.yml at 769dcf9c77bb5780c67aba355a5040e9e5a25a80 -->
