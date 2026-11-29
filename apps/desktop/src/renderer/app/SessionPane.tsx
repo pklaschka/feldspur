@@ -50,6 +50,7 @@ export function SessionPane({
   onProject,
   onDeleted,
   onHistory,
+  onStep,
 }: {
   sessionId: string;
   /** Schritt, in dem der Einsatz beginnt (Sprung aus der Übersicht); ohne ihn entscheidet der Einsatz selbst. */
@@ -64,12 +65,15 @@ export function SessionPane({
   onDeleted: (p: ProjectInfo) => void;
   /** Jeder neu gelesene Stand des Verlaufs. */
   onHistory?: (h: HistoryState) => void;
+  /** Der offene Schritt (null: noch beim Laden); die App blendet danach den Griff der Seitenleiste ein oder aus. */
+  onStep?: (step: Step | null) => void;
 }) {
   const [view, setView] = useState<SessionView | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [transcribeId, setTranscribeId] = useState<string | null>(null);
   const [step, setStep] = useState<Step | null>(initialStep ?? null);
+  useEffect(() => onStep?.(step), [onStep, step]);
   const [selected, setSelected] = useState<string | null>(null);
   const [diaryPage, setDiaryPage] = useState<string | null>(null);
   const exporting = useExport();
