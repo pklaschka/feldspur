@@ -11,7 +11,9 @@
  * braucht und die Forschenden ohnehin im Einsatztranskript stehen.
  */
 // Nur Teile von core ohne Datenbank: Die Oberfläche liest die Felder und Vorschläge über `@feldspur/media/dataset`.
-import { sessionSegments, type Id, type Person, type ProjectStore, type SourceKind } from "@feldspur/core";
+import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
+// Unterpfad statt Paketwurzel: Die Oberfläche lädt diese Datei mit, und die Wurzel zieht die Projektdatei (SQLite) nach.
+import { sessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { localToUtc } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
