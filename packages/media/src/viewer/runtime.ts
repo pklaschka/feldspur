@@ -559,6 +559,17 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   $("zoom-out").addEventListener("click", () => zoomAt(2, S.t >= S.v0 && S.t <= S.v1 ? S.t : (S.v0 + S.v1) / 2));
   $("zoom-all").addEventListener("click", () => setView(0, DUR));
   addEventListener("resize", layoutTimeline);
+  // Zeitzeiger, Raster und Wellen rechnen in px mit der gemessenen Breite, der Inhalt der Bahnen sitzt in %. Ändert
+  // sich die Breite der Bahnen ohne neues Fenstermaß (Rollbalken, Beschriftungen links, Hinweisleisten, die Freigabe
+  // der Einzelspuren), muss neu gemessen werden, sonst verrutscht alles in px gegen den Inhalt.
+  let layoutFrame = 0;
+  new ResizeObserver(() => {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      layoutTimeline();
+    });
+  }).observe(eps.parentElement!.parentElement!);
 
   // ───── Video ─────
   function setMissing(on: boolean) {

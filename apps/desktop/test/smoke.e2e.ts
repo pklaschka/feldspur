@@ -1274,6 +1274,31 @@ try {
       return !!cur && Math.abs(v.currentTime - Number(cur.dataset.m) / 1000) < 0.5;
     });
     if (await viewer.locator("#ton-btn").isHidden()) throw new Error("Viewer: Knopf für die Tonspuren fehlt");
+    // Zeitleiste: Der Zeitzeiger (in px gerechnet) steht auf derselben Stelle wie der Inhalt der Bahnen (in %
+    // gesetzt), auf jeder Zoomstufe, auch wenn sich die Breite der Bahnen ändert, ohne dass sich das Fenster ändert
+    // (hier: eine breitere Beschriftung links, wie bei einem Rollbalken oder nachgeladenen Namen).
+    const headOff = () =>
+      viewer.evaluate(async () => {
+        for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+        const S = (window as unknown as { feldspur: { S: { t: number } } }).feldspur.S;
+        const zin = document.getElementById("eps")!.getBoundingClientRect();
+        const dur = Number(document.getElementById("seek")!.getAttribute("max")) || 1;
+        const ph = document.querySelector("#ph i")!.getBoundingClientRect();
+        return Math.abs(ph.left + ph.width / 2 - (zin.left + (S.t / dur) * zin.width));
+      });
+    await viewer.evaluate(() => {
+      document.querySelector<HTMLElement>(".tl-row.eps .tl-lab .cap")!.style.paddingRight = "120px";
+    });
+    const offs: number[] = [];
+    for (let z = 0; z < 5; z++) {
+      offs.push(await headOff());
+      await viewer.locator("#zoom-in").click();
+    }
+    if (offs.some((d) => d > 1.5)) throw new Error(`Viewer: Zeitzeiger neben dem Inhalt (px je Zoomstufe): ${offs}`);
+    await viewer.evaluate(() => {
+      document.querySelector<HTMLElement>(".tl-row.eps .tl-lab .cap")!.style.paddingRight = "";
+    });
+    await viewer.locator("#zoom-all").click();
     if (viewerErrors.length) throw new Error(`Viewer: ${viewerErrors.join("; ")}`);
     if (process.env.FELDSPUR_SCREENSHOT) {
       // Fürs Bild eine Zeile, zu der auch Video läuft.
