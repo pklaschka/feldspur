@@ -15,6 +15,7 @@ import { join, resolve, sep } from "node:path";
 import {
   formatClock,
   formatDuration,
+  sessionSegments,
   type DatasetInfo,
   type Id,
   type MontageMode,
@@ -158,8 +159,9 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     transcript.input.sources.filter((s) => transcript.resolved.placements.has(s.id)).map((s) => s.deviceId),
   );
   const devices = transcript.input.devices.filter((d) => placed.has(d.id)).map((d) => d.label);
-  const first = transcript.plan.segments[0];
-  const last = transcript.plan.segments.at(-1);
+  // Beginn und Ende des Einsatzes, nicht des Videos: Der Nachlauf nach dem letzten Ereignis zählt nicht mit.
+  const first = sessionSegments(transcript.plan)[0];
+  const last = sessionSegments(transcript.plan).at(-1);
   const vars: [string, Cell][] = [
     ["Einsatz", h.title],
     ["Datum", h.date],

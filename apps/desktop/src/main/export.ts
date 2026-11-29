@@ -10,7 +10,7 @@
  */
 import { join, resolve } from "node:path";
 import { app, ipcMain, powerSaveBlocker, type WebContents } from "electron";
-import type { ExportSettings, ProjectStore } from "@feldspur/core";
+import { sessionSegments, type ExportSettings, type ProjectStore } from "@feldspur/core";
 import {
   baseName,
   buildSessionTranscript,
@@ -282,7 +282,7 @@ export function previewExport(s: ProjectStore, sessionId: string, realtime?: boo
     base: baseName(transcript),
     durationMs: transcript.plan.durationMs,
     episodes: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "episode").length : 0,
-    cards: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "card").length : 0,
+    cards: transcript.episodes ? sessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
     videoBytes: montageSize(transcript, projectFormat(s)),
     originalsBytes: originalsBytes(transcript.input.sources),
     lines: transcript.entries.map(entryText),
@@ -355,7 +355,8 @@ export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<
     episodes: session.episodes,
   });
   const { input } = transcript;
-  const segments = transcript.plan.segments;
+  // Ohne Nachlauf: „bis“ ist das Ende des Einsatzes, nicht des Videos.
+  const segments = sessionSegments(transcript.plan);
   const hm = (ms: number) => formatClock(ms).slice(0, 5);
   return {
     title: session.title,

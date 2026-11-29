@@ -32,7 +32,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { formatClock, type Id, type Placement, type Source } from "@feldspur/core";
+import { formatClock, sessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -348,7 +348,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         f1: frame(seg.montageStartMs + seg.montageMs),
         kind: "card",
         clock0: seg.fromMs,
-        title: "Zwischenzeit übersprungen",
+        title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.clock}\n${card.body}` : "",
         videos: [],
         audios: [],
@@ -394,7 +394,13 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         f1,
         kind: seg.kind === "episode" ? "episode" : "gap",
         clock0: a,
-        title: !transcript.episodes ? "" : seg.kind === "episode" ? `Episode ${seg.episode.index}` : "Zwischenzeit",
+        title: !transcript.episodes
+          ? ""
+          : seg.kind === "episode"
+            ? `Episode ${seg.episode.index}`
+            : seg.tail
+              ? "Nachlauf"
+              : "Zwischenzeit",
         body: "",
         videos: videos.map(ref),
         audios: audios.map(ref),
@@ -1027,7 +1033,7 @@ function chapterFile(transcript: SessionTranscript): string {
     `comment=${esc(`Feldspur-Montage. Quellen: ${h.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
     `date=${esc(h.date)}`,
   ];
-  for (const s of transcript.episodes ? transcript.plan.segments : []) {
+  for (const s of transcript.episodes ? sessionSegments(transcript.plan) : []) {
     const title =
       s.kind === "episode"
         ? `Episode ${s.episode.index} · ${formatClock(s.fromMs)}–${formatClock(s.toMs)}`
