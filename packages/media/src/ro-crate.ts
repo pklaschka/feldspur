@@ -21,6 +21,9 @@ export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
 /** Fassung des Profils; steigt, wenn sich ändert, was Feldspur hineinschreibt. */
 export const PROFILE_VERSION = "1.0";
 
+/** Was an der Stelle der Lizenz steht, solange keine eingetragen ist: RO-Crate verlangt die Angabe, Feldspur rät keine. */
+export const NO_LICENSE = "Keine Lizenz eingetragen.";
+
 /** Was die Metadaten außer der Beschreibung brauchen. */
 export interface RoCrateOptions {
   /** Tag der Ausgabe als ISO 8601 („2026-11-27T20:15:00Z“); Pflichtangabe `datePublished` in RO-Crate. */
@@ -68,6 +71,17 @@ const KIND_TEXT: Record<string, string> = {
   other: "Datei",
 };
 
+/**
+ * Kennung einer Datei im Ordner: ihr Pfad als URI, jedes Stück für sich kodiert. `encodeURI` ließe „#“ und „?“ stehen,
+ * und alles dahinter gälte nicht mehr als Teil des Namens („Markt_#2.docx“).
+ */
+export function crateId(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+/** Datum wie im Kopf der LIESMICH („14.09.2026“). */
+const germanDate = (iso: string) => iso.split("-").reverse().join(".");
+
 /** Kennung im Graphen aus einem Text: Kleinbuchstaben, Ziffern und Bindestriche. */
 function slug(s: string): string {
   return (
@@ -92,38 +106,59 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
     graph.push(n);
     return ref(n["@id"]);
   };
-  const person = (p: { name: string; orcid?: string }) =>
-    add({
-      "@id": p.orcid ? `https://orcid.org/${p.orcid}` : `#person-${slug(p.name)}`,
+  /**
+   * Eine noch freie Kennung: Ergeben zwei Namen dieselbe („Kamera 1“ und „Kamera-1“), bekommt die zweite eine Nummer.
+   * Sonst fiele der zweite Knoten weg, und was auf ihn zeigt, meinte den ersten.
+   */
+  const fresh = (id: string) => {
+    let free = id;
+    for (let n = 2; ids.has(free); n++) free = `${id}-${n}`;
+    return free;
+  };
+  /** Personen nach Namen: Wer ohne ORCID iD am Gerät steht, ist dieselbe Person wie die gleichnamige Urheberin. */
+  const people = new Map<string, { "@id": string }>();
+  const person = (p: { name: string; orcid?: string }) => {
+    const known = people.get(p.name);
+    if (known && !p.orcid) return known;
+    const made = add({
+      "@id": p.orcid ? `https://orcid.org/${p.orcid}` : fresh(`#person-${slug(p.name)}`),
       "@type": "Person",
       name: p.name,
     });
+    if (!known) people.set(p.name, made);
+    return made;
+  };
 
-  graph.push({
+  const root: Node = { "@id": "./", "@type": "Dataset" };
+  // Beide zuerst und ihre Kennungen vergeben: Keine Datei und kein anderer Knoten kann sie ein zweites Mal tragen.
+  add({
     "@id": "ro-crate-metadata.json",
     "@type": "CreativeWork",
     conformsTo: ref("https://w3id.org/ro/crate/1.2"),
     about: ref("./"),
   });
-  const root: Node = { "@id": "./", "@type": "Dataset" };
-  graph.push(root);
+  add(root);
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
 
   const s = d.session;
   root.name = d.title;
-  if (d.description) root.description = d.description;
+  // RO-Crate verlangt Beschreibung und Lizenz am Datensatz. Ohne Eintrag steht dort, was Feldspur weiß und nicht mehr:
+  // woraus die Ausgabe entstand, und dass keine Lizenz eingetragen ist.
+  root.description =
+    d.description ??
+    `Ausgabe des Feldeinsatzes „${s.title}“ vom ${germanDate(s.date)}${s.place ? ` (${s.place})` : ""}, mit Feldspur aus ${
+      d.sources.length === 1 ? "einer Quelle" : `${d.sources.length} Quellen`
+    } zusammengeführt.`;
   root.datePublished = opts.exportedAt;
   root.conformsTo = ref(PROFILE_URL);
   root.identifier = s.montageId;
   root.author = d.creators.map(person);
   if (d.contributors.length) root.contributor = d.contributors.map(person);
-  if (d.keywords.length) root.keywords = d.keywords;
-  if (d.license)
-    root.license = add({
-      "@id": d.license.url ?? "#lizenz",
-      "@type": "CreativeWork",
-      name: d.license.name,
-    });
+  // Schlagworte nach der Gepflogenheit von Schema.org als ein Text, durch Komma getrennt.
+  if (d.keywords.length) root.keywords = d.keywords.join(", ");
+  root.license = d.license
+    ? add({ "@id": d.license.url ?? "#lizenz", "@type": "CreativeWork", name: d.license.name })
+    : NO_LICENSE;
   if (d.access) root.conditionsOfAccess = d.access;
   if (d.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(d.partOf)
@@ -148,7 +183,7 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
       const size = opts.sizes.get(f.name);
       const type = mediaType(f.name);
       return add({
-        "@id": encodeURI(f.name),
+        "@id": crateId(f.name),
         "@type": "File",
         name: f.name,
         ...(f.role ? { description: f.role } : {}),
@@ -163,7 +198,7 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
         x.id,
         add({
           // Mitkopiert liegt die Quelle im Ordner und ist ein echter Teil des Datensatzes, sonst nur beschrieben.
-          "@id": x.copy ? encodeURI(x.copy) : `#quelle-${slug(x.label)}`,
+          "@id": x.copy ? crateId(x.copy) : fresh(`#quelle-${slug(x.label)}`),
           "@type": "File",
           name: x.fileName,
           identifier: x.label,
@@ -195,9 +230,9 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
     const own = d.sources.filter((x) => dev.sources.includes(x.id));
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
-    const device = add({ "@id": `#geraet-${slug(dev.label)}`, "@type": "IndividualProduct", name: dev.label });
+    const device = add({ "@id": fresh(`#geraet-${slug(dev.label)}`), "@type": "IndividualProduct", name: dev.label });
     add({
-      "@id": `#aufnahme-${slug(dev.label)}`,
+      "@id": fresh(`#aufnahme-${slug(dev.label)}`),
       "@type": "CreateAction",
       name: `Aufnahme mit ${dev.label}`,
       instrument: device,
