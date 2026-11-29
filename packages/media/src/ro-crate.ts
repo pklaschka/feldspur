@@ -14,7 +14,17 @@
  * Einordnung: `exportSession` (`export.ts`) schreibt die Datei nach der LIESMICH und vor der Prüfsummenliste; die
  * Beschreibung kommt aus `describeExport` (`dataset.ts`).
  */
-import type { ExportDescription } from "./dataset.ts";
+import {
+  cleanDataset,
+  fileRole,
+  keywordList,
+  licenseUrl,
+  parsePeople,
+  README_NAME,
+  RO_CRATE_NAME,
+  type ExportDescription,
+} from "./dataset.ts";
+import type { ProjectFolder } from "./project-folder.ts";
 
 /** Adresse des Profils: der Abschnitt im Handbuch, der es beschreibt (dauerhafte Adresse). */
 export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
@@ -95,8 +105,8 @@ function slug(s: string): string {
   );
 }
 
-/** Die Metadaten als JSON-Text (zwei Leerzeichen Einrückung, Zeilenende am Schluss). */
-export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string {
+/** Ein Graph im Aufbau: Knoten anhängen, jede Kennung nur einmal. */
+function newGraph() {
   const graph: Node[] = [];
   const ids = new Set<string>();
   /** Einen Knoten anhängen; gleiche Kennung nur einmal (etwa dieselbe Person als Urheberin und am Gerät). */
@@ -128,6 +138,21 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
     if (!known) people.set(p.name, made);
     return made;
   };
+  return { graph, add, fresh, person };
+}
+
+/** Der fertige Graph als JSON-Text (zwei Leerzeichen Einrückung, Zeilenende am Schluss). */
+function crateText(graph: Node[]): string {
+  const crate = {
+    "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
+    "@graph": graph,
+  };
+  return JSON.stringify(crate, null, 2) + "\n";
+}
+
+/** Die Metadaten einer Ausgabe als JSON-Text. */
+export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string {
+  const { graph, add, fresh, person } = newGraph();
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
   // Beide zuerst und ihre Kennungen vergeben: Keine Datei und kein anderer Knoten kann sie ein zweites Mal tragen.
@@ -260,9 +285,126 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
     result: outputs,
   });
 
-  const crate = {
-    "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
-    "@graph": graph,
-  };
-  return JSON.stringify(crate, null, 2) + "\n";
+  return crateText(graph);
+}
+
+/**
+ * Metadaten des Projektordners (Issue #209): Der Ordner ist der Datensatz mit den Angaben des Projekts, jeder
+ * Einsatzordner ein Teil (`Dataset`) mit Montage-ID, Tag der Ausgabe und seinen Dateien. Liegen im Einsatzordner eigene
+ * Metadaten, ist er als eigenes RO-Crate gekennzeichnet (`conformsTo`, `subjectOf`); Quellen, Geräte und Prüfsummen
+ * stehen dann dort und werden hier nicht wiederholt. Kopien der Originale führt nur der Einsatzordner einzeln.
+ */
+export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, "exportedAt" | "software">): string {
+  const { graph, add, fresh, person } = newGraph();
+  const root: Node = { "@id": "./", "@type": "Dataset" };
+  add({
+    "@id": RO_CRATE_NAME,
+    "@type": "CreativeWork",
+    conformsTo: ref("https://w3id.org/ro/crate/1.2"),
+    about: ref("./"),
+  });
+  add(root);
+  add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
+
+  const d = cleanDataset(p.dataset);
+  const creators = parsePeople(d.creators);
+  const contributors = parsePeople(d.contributors);
+  const keywords = keywordList(d.keywords);
+  root.name = d.title ?? p.name;
+  // Beschreibung und Lizenz verlangt RO-Crate auch hier; ohne Eintrag steht, was Feldspur weiß (wie je Einsatz).
+  root.description =
+    d.description ??
+    `Ausgabe des Projekts „${p.name}“ mit Feldspur: ${
+      p.sessions.length === 1 ? "ein Feldeinsatz" : `${p.sessions.length} Feldeinsätze`
+    }, je Einsatz ein Ordner.`;
+  root.datePublished = opts.exportedAt;
+  root.conformsTo = ref(PROFILE_URL);
+  root.author = (creators.length ? creators : p.researchers.map((name) => ({ name }))).map(person);
+  if (contributors.length) root.contributor = contributors.map(person);
+  if (keywords.length) root.keywords = keywords.join(", ");
+  root.license = d.license
+    ? add({ "@id": licenseUrl(d.license) ?? "#lizenz", "@type": "CreativeWork", name: d.license })
+    : NO_LICENSE;
+  if (d.access) root.conditionsOfAccess = d.access;
+  if (d.partOf)
+    root.isPartOf = /^https?:\/\/\S+$/.test(d.partOf)
+      ? ref(d.partOf)
+      : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: d.partOf });
+  const dates = p.sessions.map((s) => s.numbers.date).sort();
+  if (dates.length) root.temporalCoverage = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]}/${dates.at(-1)}`;
+  const places = [...new Set(p.sessions.map((s) => s.place).filter(Boolean))];
+  // Je Ort ein Knoten; ähnlich geschriebene Orte („Markt Platz“, „Markt-Platz“) bekommen eigene Kennungen.
+  const placeRef = new Map(
+    places.map((name) => [name, add({ "@id": fresh(`#ort-${slug(name)}`), "@type": "Place", name })]),
+  );
+  if (places.length) root.contentLocation = [...placeRef.values()];
+
+  const readme = add({
+    "@id": README_NAME,
+    "@type": "File",
+    name: README_NAME,
+    description: "LIESMICH des Projektordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
+    encodingFormat: "text/html",
+  });
+  const folders = p.sessions.map((s) => {
+    const n = s.numbers;
+    const dir = `${crateId(s.folder)}/`;
+    const files = s.files
+      .filter((f) => !f.startsWith("Originale/"))
+      .map((f) => {
+        // Die Metadaten des Einsatzordners sind JSON-LD: So erkennt ein Programm, wo dessen Beschreibung steht.
+        const type = f === RO_CRATE_NAME ? "application/ld+json" : mediaType(f);
+        const role = fileRole(f);
+        return add({
+          "@id": dir + crateId(f),
+          "@type": "File",
+          name: f,
+          ...(role ? { description: role } : {}),
+          ...(type ? { encodingFormat: type } : {}),
+        });
+      });
+    return add({
+      "@id": dir,
+      "@type": "Dataset",
+      name: `${n.title} · ${n.date}`,
+      description: `Ausgabe des Einsatzes, Montage-ID ${n.output.montageId} (${n.output.mode})`,
+      identifier: n.output.montageId,
+      datePublished: s.exportedAt,
+      temporalCoverage: n.date,
+      ...(s.place ? { contentLocation: placeRef.get(s.place) } : {}),
+      // Ein Einsatzordner mit eigenen Metadaten ist selbst ein RO-Crate (RO-Crate 1.2, „Referencing other RO-Crates“):
+      // der Pfad des Ordners als Kennung, das allgemeine Profil ohne Fassung, dazu der Verweis auf seine Metadaten.
+      ...(s.files.includes(RO_CRATE_NAME)
+        ? { conformsTo: ref("https://w3id.org/ro/crate"), subjectOf: ref(dir + RO_CRATE_NAME) }
+        : {}),
+      hasPart: files,
+    });
+  });
+  const project = p.projectFile
+    ? [
+        add({
+          "@id": crateId(p.projectFile),
+          "@type": "File",
+          name: p.projectFile,
+          description: `${fileRole(p.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+        }),
+      ]
+    : [];
+  root.hasPart = [readme, ...project, ...folders];
+
+  const software = add({
+    "@id": opts.software?.url ?? "https://purl.archive.org/feldspur/repo",
+    "@type": "SoftwareApplication",
+    name: "Feldspur",
+    ...(opts.software ? { version: opts.software.version } : {}),
+  });
+  add({
+    "@id": "#ausgabe",
+    "@type": "CreateAction",
+    name: "Ausgabe des Projektordners mit Feldspur",
+    instrument: software,
+    endTime: opts.exportedAt,
+    result: [readme, ...project, ...folders],
+  });
+  return crateText(graph);
 }
