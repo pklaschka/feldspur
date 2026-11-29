@@ -39,3 +39,26 @@ describe("Einsatztranskript nach Episoden", () => {
     store.close();
   });
 });
+
+describe("Nachlauf nach dem letzten Ereignis", () => {
+  it("lässt das Montagevideo frühestens eine Minute nach dem letzten Foto enden", () => {
+    // Angenommen: eine Aufnahme 10:15–10:25 und ein Foto um 10:24:50, zehn Sekunden vor ihrem Ende
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Rekorder" });
+    const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+    const audio = store.addSource({ ...base, kind: "audio", fileName: "REC.m4a", sha256: sha(1), durationMs: 600_000 });
+    const photo = store.addSource({ ...base, kind: "photo", fileName: "IMG.jpg", sha256: sha(2), durationMs: null });
+    const ev = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    store.addEvidence({ ...ev, sourceId: audio.id, localMs: at(10, 15) });
+    store.addEvidence({ ...ev, sourceId: photo.id, localMs: at(10, 24, 50) });
+    // Wenn: das Einsatztranskript in Echtzeit gebaut wird
+    const t = buildSessionTranscript(store, sessionId);
+    // Dann: steht das Foto bei 9:50 im Video, und das Video läuft bis 10:50 statt bis 10:00
+    expect(t.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
+    expect(t.plan.durationMs).toBe(650_000);
+    // Und: der Nachlauf bekommt keine eigene Zeile im Einsatztranskript
+    expect(t.entries.filter((e) => e.kind === "card")).toEqual([]);
+    store.close();
+  });
+});

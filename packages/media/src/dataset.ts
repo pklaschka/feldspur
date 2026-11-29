@@ -12,6 +12,8 @@
  */
 // Nur Teile von core ohne Datenbank: Die Oberfläche liest die Felder und Vorschläge über `@feldspur/media/dataset`.
 import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
+// Unterpfad statt Paketwurzel: Die Oberfläche lädt diese Datei mit, und die Wurzel zieht die Projektdatei (SQLite) nach.
+import { sessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { localToUtc } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
@@ -349,7 +351,8 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
       sources: input.sources.filter((s) => s.deviceId === x.id && used.has(s.id)).map((s) => s.id),
     }))
     .filter((x) => x.sources.length);
-  const segments = transcript.plan.segments;
+  // Ohne Nachlauf: Der Zeitraum ist der des Einsatzes, nicht der des Videos.
+  const segments = sessionSegments(transcript.plan);
   const creators = parsePeople(d.creators);
   const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) => (d[key] ? [[label, d[key]]] : []));
   return {

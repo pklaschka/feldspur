@@ -205,12 +205,20 @@ export function buildSessionTranscript(
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
   const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
+  // Letztes Ereignis (Fotos, Scans, Tagebucheinträge nach ihrer Notierzeit, wie in `computeEpisodes`): Danach läuft
+  // das Video noch eine Minute weiter, damit seine Stelle sicher im Video liegt.
+  const events = [
+    ...input.sources
+      .filter((s) => s.kind !== "audio" && s.kind !== "video")
+      .map((s) => res.placements.get(s.id)?.startMs),
+    ...[...res.diary.values()].map((d) => d.notedAtMs),
+  ].filter((t): t is number => t !== undefined);
   // In Zwischenzeiten stehen Fotos und Tagebucheinträge; Tagebuchseiten zeigen sich über ihre Einträge.
   const plan = planMontage(
     ep,
     (kind, id) =>
       kind === "source" ? (photos.has(id) ? res.placements.get(id)?.startMs : undefined) : res.diary.get(id)?.notedAtMs,
-    { mode: opts.mode },
+    { mode: opts.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
   );
   const named = plan.mode === "episodes" || opts.episodes === true;
 
@@ -259,8 +267,8 @@ export function buildSessionTranscript(
       const start = res.placements.get(s.id)!.startMs;
       return (loud.get(s.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
     });
-    // Ohne Episoden zählt eine Zwischenzeit nur, wenn dort eine Aufnahme im Leerlauf weiterlief.
-    if (!named && !idleSources.length) continue;
+    // Ohne Episoden zählt eine Zwischenzeit nur, wenn dort eine Aufnahme im Leerlauf weiterlief; ebenso der Nachlauf.
+    if ((!named || seg.tail) && !idleSources.length) continue;
     const parts = [
       named && span > 0 ? `${formatDuration(span)} ohne Episode` : "",
       idleSources.length ? `${idleSources.map((s) => s.label).join(", ")} lief weiter (Leerlauf)` : "",

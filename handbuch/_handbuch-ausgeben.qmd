@@ -76,7 +76,10 @@ Optionen:
   codierst. Die Wahl gilt für alle Einsätze des Projekts und steht in der Projektdatei. Die Montage-ID ändert sie
   nicht, denn das Video zeigt dasselbe, nur feiner oder gröber; die LIESMICH nennt Auflösung und Bildrate hinter dem
   Video. Eine frühere Ausgabe in einem anderen Format gilt danach als veraltet, mit dem Grund „andere Einstellungen“.
-- Standardmäßig läuft das Video **in Echtzeit** am Stück: Videozeit gleich Uhrzeit ab Beginn.
+- Standardmäßig läuft das Video **in Echtzeit** am Stück: Videozeit gleich Uhrzeit ab Beginn. Nach dem letzten
+  Foto, Scan oder Tagebucheintrag läuft es noch mindestens eine Minute weiter (auch nach Episoden), damit du dessen
+  Zeitmarke im Video sicher erreichst. Dieser Nachlauf zählt nicht zum Einsatz: Ende und Zeitraum in LIESMICH und
+  Metadaten bleiben die des Einsatzes.
 - **Nach Episoden schneiden** (nur wenn unter "Durchsehen" Episoden eingeschaltet sind): Episoden in voller Länge,
   Zeit dazwischen als kurze Tafel. Das Video wird kürzer, die Videozeit entspricht dann aber nicht mehr der Uhrzeit.
   Was in der Zeit dazwischen entstand (Mitschrift, Fotos, Tagebuch), steht im Einsatztranskript an der Tafel.

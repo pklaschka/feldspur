@@ -5,6 +5,8 @@
  *   Fotos und Tagebucheinträge darin zeigen auf den Beginn der Tafel (die Bilder stehen im
  *   Einsatztranskript, nicht im Video).
  * Überlappende Quellen verlängern nichts, alles folgt der Uhrzeit.
+ * Nach dem letzten Ereignis (Foto, Scan, Tagebucheintrag) läuft das Video noch mindestens eine Minute weiter, damit
+ * dessen Stelle sicher im Video liegt und nicht auf das letzte Bild fällt.
  *
  * Gehört zum Ausgeben: `packages/media/src/session-transcript.ts` plant damit und trägt die Stellen als Zeitmarken
  * ins Einsatztranskript ein; Montagevideo, Viewer und Schnittliste folgen demselben Plan. Hier wird nur gerechnet
@@ -22,6 +24,13 @@ export interface MontageOptions {
   mode?: MontageMode;
   /** Länge einer Tafel für eine Zwischenzeit (nur bei episodes). */
   cardMs?: number;
+  /**
+   * Uhrzeit des letzten Ereignisses (Foto, Scan, Tagebucheintrag). Das Video endet frühestens `tailMs` nach dessen
+   * Stelle im Video.
+   */
+  lastEventMs?: LocalMs;
+  /** Nachlauf nach dem letzten Ereignis, im Video gemessen. Standard: eine Minute. */
+  tailMs?: number;
 }
 
 /** Ein Ding, das in einer Tafel gezeigt wird, in Uhrzeit-Reihenfolge. */
@@ -53,7 +62,14 @@ export type MontageSegment =
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;
+      /** Nachlauf: angehängt, damit das Video nach dem letzten Ereignis weiterläuft (siehe `tailMs`); gehört nicht zum Einsatz. */
+      tail?: true;
     };
+
+/** Abschnitte des Einsatzes, ohne den Nachlauf am Ende (für Beginn, Ende, Zahl der Tafeln). */
+export function sessionSegments(plan: MontagePlan): MontageSegment[] {
+  return plan.segments.filter((s) => s.kind === "episode" || !s.tail);
+}
 
 /** Fertiger Plan: alle Abschnitte in Videoreihenfolge und die Umrechnung von Uhrzeit auf Videostelle. */
 export interface MontagePlan {
@@ -128,5 +144,31 @@ export function planMontage(
     }
     return null;
   };
+
+  // Nachlauf: Das Video endet frühestens `tailMs` nach der Stelle des letzten Ereignisses (Zuri, 29.11.2026).
+  const lastAt = opts.lastEventMs === undefined ? null : toMontage(opts.lastEventMs);
+  const extra = lastAt === null ? 0 : lastAt + (opts.tailMs ?? 60_000) - t;
+  const last = segments.at(-1);
+  if (last && extra > 0) {
+    // Eigener Abschnitt am Ende, damit Ende des Einsatzes und Ende des Videos unterscheidbar bleiben. In Echtzeit läuft
+    // die Uhr darin weiter, bei Episoden steht die Uhr wie auf einer Tafel.
+    const gap: Gap = {
+      startMs: last.toMs,
+      endMs: last.toMs + (mode === "realtime" ? extra : 0),
+      sourceIds: [],
+      diaryEntryIds: [],
+    };
+    segments.push({
+      kind: "card",
+      gap,
+      fromMs: gap.startMs,
+      toMs: gap.endMs,
+      items: [],
+      montageStartMs: t,
+      montageMs: extra,
+      tail: true,
+    });
+    t += extra;
+  }
   return { mode, segments, durationMs: t, toMontage };
 }

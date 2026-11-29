@@ -11,7 +11,8 @@
     "./waveform": "./src/waveform.ts",
     "./level": "./src/level.ts",
     "./pages": "./src/pages.ts",
-    "./resolve": "./src/resolve.ts"
+    "./resolve": "./src/resolve.ts",
+    "./montage": "./src/montage.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
