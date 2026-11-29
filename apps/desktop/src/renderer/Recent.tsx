@@ -34,12 +34,6 @@ const when = (iso: string) => {
     : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
 
-/** Ordner, in dem die Projektdatei liegt (Pfad ohne Dateinamen); Windows- und Unix-Pfade. */
-export function folderOf(path: string) {
-  const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
-  return cut > 0 ? path.slice(0, cut) : cut === 0 ? path.slice(0, 1) : path;
-}
-
 /**
  * Pfad, der links gekürzt wird: Bei gleichnamigen Projekten unterscheidet sich meist erst das Ende des Ordnerpfads,
  * also soll das sichtbar bleiben („…/Otter/Tag 2“ statt „/Users/name/Dokumente/…“).
@@ -70,13 +64,15 @@ export function RecentList({ onOpen }: { onOpen: (path: string) => void }) {
               onClick={() => onOpen(r.path)}
               title={r.path}
             >
-              <span className={cx("block truncate", r.missing ? "text-muted line-through" : "font-medium")}>
-                {r.name}
+              <span className="flex items-baseline gap-3">
+                <span className={cx("min-w-0 flex-1 truncate", r.missing ? "text-muted line-through" : "font-medium")}>
+                  {r.name}
+                </span>
+                <span className="flex-none text-[0.8rem] text-muted tabular-nums">
+                  {r.missing ? "Datei nicht gefunden" : when(r.openedAt)}
+                </span>
               </span>
-              <span className="block truncate text-[0.8rem] text-muted">
-                {r.missing ? "Datei nicht gefunden · " : `${when(r.openedAt)} · `}
-                {r.path}
-              </span>
+              <FolderPath path={r.folder} className="text-[0.8rem] text-muted" />
             </button>
             <button
               className="grid size-7 flex-none cursor-pointer place-items-center rounded-md text-muted opacity-0 group-hover:opacity-100 hover:bg-sunken hover:text-ink focus-visible:opacity-100"
@@ -171,11 +167,11 @@ export function ProjectMenu({
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-3">
                   <span className={cx("min-w-0 flex-1 truncate", r.missing && "line-through")}>{r.name}</span>
-                  <span className="flex-none text-[0.78rem] text-muted">
+                  <span className="flex-none text-[0.78rem] text-muted tabular-nums">
                     {r.missing ? "nicht gefunden" : when(r.openedAt)}
                   </span>
                 </span>
-                <FolderPath path={folderOf(r.path)} className="text-[0.78rem] text-muted" />
+                <FolderPath path={r.folder} className="text-[0.78rem] text-muted" />
               </span>
             </DropdownMenu.Item>
           ))}
