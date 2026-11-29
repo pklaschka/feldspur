@@ -10,6 +10,7 @@ import { diaryPreview, type Item } from "../timeline.ts";
 import { cx, Glyph } from "../ui.tsx";
 import { kindHolds, kindName, signed } from "../../shared/conflict-text.ts";
 import { startText } from "../inspector/ConflictPanel.tsx";
+import { openHint, openItem, openRow } from "./open.ts";
 
 /** Lupe mit Plus oder Minus für die Zoom-Knöpfe. */
 export function ZoomGlyph({ minus = false }: { minus?: boolean }) {
@@ -95,6 +96,8 @@ export function HoverCard({
       lines.push(`${line.clockMs !== null ? clock(line.clockMs) : ""} „${t.length > 140 ? `${t.slice(0, 137)}…` : t}“`);
     }
   }
+  const hint = openHint(openItem(item));
+  if (hint) lines.push(hint);
   return createPortal(
     <div
       ref={card}
@@ -133,10 +136,13 @@ export function Tray({
   rows,
   selected,
   onSelect,
+  onOpen,
 }: {
   rows: SourceRow[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** Doppelklick (`review/open.ts`). */
+  onOpen: (r: SourceRow) => void;
 }) {
   return (
     <section className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-bad/6 px-3 py-2">
@@ -157,6 +163,8 @@ export function Tray({
               selected === r.id ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-line-2",
             )}
             onClick={() => onSelect(r.id)}
+            onDoubleClick={() => onOpen(r)}
+            title={openHint(openRow(r)) ?? undefined}
           >
             <Glyph kind={r.kind} size="sm" />
             <b className="font-mono">{r.label}</b> {r.fileName}

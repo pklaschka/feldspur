@@ -14,6 +14,14 @@ prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst d
   Du kannst sie auch mit gedrückter **mittlerer Maustaste** (Mausrad drücken) ziehen.
   Regler und Lupen zoomen um die Abspielposition; **Einpassen** zeigt wieder den ganzen Einsatz.
 - Ein Klick auf eine Quelle öffnet sie in der Detailleiste.
+- Ein **Doppelklick** öffnet das Element dort, wo du damit weiterarbeitest:
+  - **Audio, Video:** Mitschreiben an der geklickten Stelle (@sec-mitschreiben).
+  - **Tagebuchbalken:** Abtippen auf der Seite des Eintrags, der Eintrag ist gewählt (@sec-tagebuch).
+  - **Foto, Scan, PDF:** die große Vorschau.
+  - **Episode, Zwischenzeit:** zoomt auf ihre Länge.
+
+  Das gilt auch in der Kontext-Zeile und unter „Ohne Uhrzeit“. Notizdateien, GPS und Texte ohne Scan öffnet der
+  Doppelklick nicht; sie stehen in der Detailleiste.
 - Tagebuchbalken zeigen ihre Kurzform oder die erste Zeile, Clips zeigen ihre Mitschrift-Zeilen als Striche. Fährst
   du mit der Maus darüber, steht der Text dabei.
 

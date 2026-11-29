@@ -9,6 +9,7 @@ import type { ApplyView } from "../Notes.tsx";
 import { Button, ContextMark, cx } from "../ui.tsx";
 import { ContextThumb, contextFor, selectionOf } from "./parts.tsx";
 import { readStored, writeStored } from "../stored.ts";
+import { openContext, openHint, type OpenTarget } from "../review/open.ts";
 
 const api = window.feldspur;
 
@@ -24,6 +25,7 @@ export function ContextStrip({
   onSelect,
   apply,
   onCreateText,
+  onOpen,
 }: {
   view: SessionView;
   selected: string | null;
@@ -31,6 +33,8 @@ export function ContextStrip({
   apply: ApplyView;
   /** Neues Kontextstück als Text ohne Scan anlegen. */
   onCreateText: () => void;
+  /** Doppelklick auf ein Stück (`review/open.ts`): Abtippen oder große Vorschau. */
+  onOpen: (t: Exclude<OpenTarget, { kind: "zoom" }>) => void;
 }) {
   const sessionId = view.session.id;
   const [collapsed, setCollapsed] = useState(() => readCollapsed(sessionId));
@@ -90,6 +94,8 @@ export function ContextStrip({
         <ol className="mt-2 flex gap-2 overflow-x-auto pb-1">
           {shown.map((c) => {
             const on = current?.key === c.key;
+            const target = openContext(c, view.rows);
+            const hint = target && target.kind !== "zoom" ? openHint(target) : null;
             return (
               <li key={c.key} className="flex-none">
                 <button
@@ -97,12 +103,13 @@ export function ContextStrip({
                   data-testid="context-card"
                   aria-current={on || undefined}
                   aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-                  title={`${c.name} · ${c.find}${items.length > 1 ? " · Alt+←/→ verschiebt" : ""}`}
+                  title={[c.name, c.find, items.length > 1 && "Alt+←/→ verschiebt", hint].filter(Boolean).join(" · ")}
                   className={cx(
                     "flex w-56 cursor-pointer items-center gap-2 rounded-lg border p-1.5 text-left",
                     on ? "border-accent bg-accent-soft" : "border-line bg-bg hover:border-line-2",
                   )}
                   onClick={() => onSelect(selectionOf(c))}
+                  onDoubleClick={() => target && target.kind !== "zoom" && onOpen(target)}
                   onKeyDown={(e) => onKey(e, c)}
                 >
                   <b className="w-4 flex-none text-center font-mono text-[0.85rem] text-ink-2">{c.position}</b>
