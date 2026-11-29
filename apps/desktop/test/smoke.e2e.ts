@@ -1111,6 +1111,9 @@ try {
     const viewer = page.frameLocator("[data-testid=watch-frame]");
     const lines = viewer.locator("#tr > li.k-line");
     await lines.first().waitFor({ timeout: 20_000 });
+    // Dann: Die Vorschau reicht bis zum Rand; ohne Seitenleiste gibt es auch keinen Griff, sie zu verbreitern.
+    const handle = page.getByRole("separator", { name: "Breite der Seitenleiste" });
+    if (await handle.count()) throw new Error("Griff der Seitenleiste in der Vorschau");
     const inFrame = () => page.frames().find((f) => f.url().includes("watch.html"))!;
     // Wenn: eine Mitschriftzeile angeklickt und abgespielt wird
     await lines.first().click();
@@ -1162,7 +1165,9 @@ try {
     await page.waitForTimeout(900);
     const left = await topOf();
     await page.getByRole("tab", { name: /Durchsehen/ }).click();
+    await handle.waitFor();
     await page.getByRole("tab", { name: /Vorschau/ }).click();
+    await handle.waitFor({ state: "detached" });
     await lines.first().waitFor();
     // Dann: steht der Text sofort wieder genauso da, ohne Hinscrollen und ohne Nachrucken
     const seen: { m?: string; dy: number }[] = [];

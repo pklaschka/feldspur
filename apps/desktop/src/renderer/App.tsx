@@ -45,6 +45,8 @@ export function App() {
   const [overview, setOverview] = useState(false);
   /** Schritt, in dem der nächste geöffnete Einsatz beginnt (Sprung aus der Übersicht); sonst entscheidet der Einsatz. */
   const [openStep, setOpenStep] = useState<Step | null>(null);
+  /** Schritt des offenen Einsatzes, wie `SessionPane` ihn meldet. */
+  const [shownStep, setShownStep] = useState<Step | null>(null);
   /** Zeitbereich (ms, Uhrzeit des Einsatztags), den „Durchsehen“ beim Öffnen ins Bild holt; gehört zu `openStep`. */
   const [openAt, setOpenAt] = useState<Reveal | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -211,12 +213,16 @@ export function App() {
             style={{ gridTemplateColumns: `${nav.width}px minmax(0,1fr) ${inspector.width}px` }}
           >
             <ResizeHandle pane={nav} side="left" label="Breite der Einsatzliste" left={`${nav.width}px`} />
-            <ResizeHandle
-              pane={inspector}
-              side="right"
-              label="Breite der Seitenleiste"
-              left={`calc(100% - ${inspector.width}px)`}
-            />
+            {/* Die Seitenleiste fehlt in der Übersicht, beim Laden und in der Vorschau (dort reicht der Inhalt bis zum
+                Rand); dann gibt es auch nichts zu verbreitern. */}
+            {!overview && sessionId && shownStep !== null && shownStep !== "watch" && (
+              <ResizeHandle
+                pane={inspector}
+                side="right"
+                label="Breite der Seitenleiste"
+                left={`calc(100% - ${inspector.width}px)`}
+              />
+            )}
             <nav className="flex flex-col overflow-auto bg-rail px-2.5 pt-4.5 text-rail-ink">
               <div className="px-2">
                 <Logo small />
@@ -288,6 +294,7 @@ export function App() {
                   if (!p.sessions.some((x) => x.id === sessionId)) setSessionId(p.sessions[0]?.id ?? null);
                 }}
                 onHistory={(h) => setTopUndo(h.undo)}
+                onStep={setShownStep}
                 onDeleted={(p) => {
                   const title = project.sessions.find((x) => x.id === sessionId)?.title ?? "";
                   setTopUndo(undefined);
