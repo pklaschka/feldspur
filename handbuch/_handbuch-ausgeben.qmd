@@ -365,6 +365,15 @@ Begleitprotokoll. Die Prüfsummen der Quellen stammen aus dem Einsammeln, so lä
 wiederfinden und prüfen. Lizenzen wie **CC BY 4.0** erkennt Feldspur und verweist auf ihre Adresse, andere bleiben als
 Text stehen. Die Datei trägt das Profil unter der Adresse dieses Abschnitts.
 
+RO-Crate verlangt am Datensatz eine Beschreibung und eine Lizenz. Fehlt die Beschreibung, schreibt Feldspur einen Satz
+dazu, woraus die Ausgabe entstand (Einsatz, Datum, Ort, Zahl der Quellen). Fehlt die Lizenz, steht dort „Keine Lizenz
+eingetragen.“; Feldspur wählt nie selbst eine.
+
+Im Projektordner (@sec-projektordner) ist jeder Einsatzordner mit eigenen Metadaten selbst ein RO-Crate. Die Metadaten
+des Projektordners kennzeichnen ihn so, wie RO-Crate 1.2 es für eingebettete Crates vorsieht: mit dem Pfad des Ordners
+als Kennung, dem allgemeinen Profil `https://w3id.org/ro/crate` und einem Verweis auf seine
+`ro-crate-metadata.json`. Quellen, Geräte und Prüfsummen stehen nur dort.
+
 ### In MAXQDA
 
 Lies das Einsatztranskript in MAXQDA als Transkript mit Zeitmarken ein und ordne ihm das Montagevideo als Mediendatei
