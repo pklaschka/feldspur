@@ -63,6 +63,9 @@ function load(m: Extract<ToFrame, { type: "load" }>): void {
     const typing = (ev.target as HTMLElement).closest("input:not([type=range]), textarea, select");
     // Kürzel der App (Suche, Rückgängig) gelten auch hier; Strg+F gehört der Suche im Text.
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() !== "f") {
+      // Im Suchfeld gehören Rückgängig, Wiederholen und die Zwischenablage dem Feld. Weitergereicht nähme Strg+Z
+      // zusätzlich den letzten Schritt am Projekt zurück: Die App sieht von außen nicht, dass hier getippt wird.
+      if (typing && /^[zyacxv]$/i.test(ev.key)) return;
       const { key, ctrlKey, metaKey, shiftKey, altKey } = ev;
       send({ type: "key", key, ctrlKey, metaKey, shiftKey, altKey });
       return;
