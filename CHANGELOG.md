@@ -4,6 +4,20 @@
 zusammengeführten Pull Requests (siehe `.github/release.yml` für die Rubriken). Vorabversionen (`-rc.N` usw.)
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 
+## 0.5.0-rc.5 – 2026-11-29 (Vorabversion)
+
+<!-- Release notes generated using configuration in .github/release.yml at abf07ede7ced55be8d0fd42650b7fad471266133 -->
+
+### Neu
+
+- Durchsehen: Doppelklick öffnet ein Element ([#276](https://github.com/pklaschka/feldspur/pull/276), @pklaschka)
+
+### Verbessert
+
+- Projektmenü zeigt den Ordner der zuletzt geöffneten Projekte ([#275](https://github.com/pklaschka/feldspur/pull/275), @pklaschka)
+
+**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.4...v0.5.0-rc.5
+
 ## 0.5.0-rc.4 – 2026-11-29 (Vorabversion)
 
 <!-- Release notes generated using configuration in .github/release.yml at 8026b61eb6f7baea37d29ab6e7a9ee80d3e8a4ec -->
