@@ -57,6 +57,10 @@ import { DIALOG, isMac, reviewKey } from "./keys.ts";
 import { signed } from "../shared/conflict-text.ts";
 import { ContextStrip } from "./context/ContextStrip.tsx";
 import type { ApplyView } from "./Notes.tsx";
+import { openItem, openRow, type OpenTarget } from "./review/open.ts";
+
+/** Was ein Doppelklick außerhalb der Zeitachse öffnet; Einzoomen erledigt die Zeitachse selbst. */
+type OpenElsewhere = (t: Exclude<OpenTarget, { kind: "zoom" }>) => void;
 
 /** Breite der Spalte mit den Gerätenamen links neben der Zeitachse, in px. */
 const LABEL_W = 180;
@@ -77,6 +81,7 @@ export function Review({
   reveal,
   apply,
   onCreateText,
+  onOpen,
 }: {
   view: SessionView;
   /** Durchsehen ist der aktive Schritt (es bleibt auch sonst geladen): nur dann gelten die Tastenkürzel. */
@@ -100,6 +105,8 @@ export function Review({
   apply: ApplyView;
   /** Neues Kontextstück als Text ohne Scan. */
   onCreateText: () => void;
+  /** Doppelklick auf ein Element (`review/open.ts`): Mitschreiben, Abtippen oder große Vorschau öffnen. */
+  onOpen: OpenElsewhere;
 }) {
   // Weitere Bilder einer Seite stehen nicht einzeln auf der Zeitleiste; sie gehören zur Hauptquelle.
   const rows = view.rows.filter((r) => !r.partOf);
@@ -108,8 +115,20 @@ export function Review({
   // Kontext ist bewusst ohne Uhrzeit: nicht in der roten Ablage, sondern in der Zeile über der Achse.
   const unplaced = rows.filter((r) => r.startMs === null && !r.diaryWindow && r.status !== "context");
   const strip = (
-    <ContextStrip view={view} selected={selected} onSelect={onSelect} apply={apply} onCreateText={onCreateText} />
+    <ContextStrip
+      view={view}
+      selected={selected}
+      onSelect={onSelect}
+      apply={apply}
+      onCreateText={onCreateText}
+      onOpen={onOpen}
+    />
   );
+
+  const openTray = (r: SourceRow) => {
+    const t = openRow(r);
+    if (t && t.kind !== "zoom") onOpen(t);
+  };
 
   if (!placed.length) {
     return (
@@ -119,7 +138,7 @@ export function Review({
           summary="Noch keine Quelle hat eine Uhrzeit. Sammle Aufnahmen ein oder trage bei Tagebuchseiten die Randnotiz ein."
         />
         {strip}
-        {unplaced.length > 0 && <Tray rows={unplaced} selected={selected} onSelect={onSelect} />}
+        {unplaced.length > 0 && <Tray rows={unplaced} selected={selected} onSelect={onSelect} onOpen={openTray} />}
       </div>
     );
   }
@@ -137,6 +156,8 @@ export function Review({
       onEpisodeEdit={onEpisodeEdit}
       reveal={reveal}
       strip={strip}
+      onOpen={onOpen}
+      openTray={openTray}
     />
   );
 }
@@ -158,6 +179,8 @@ function Timeline({
   onEpisodeEdit,
   reveal,
   strip,
+  onOpen,
+  openTray,
 }: {
   view: SessionView;
   active: boolean;
@@ -172,6 +195,9 @@ function Timeline({
   reveal: (Reveal & { n: number }) | null;
   /** Kontext-Zeile; steht über der Uhrzeitleiste. */
   strip: ReactNode;
+  onOpen: OpenElsewhere;
+  /** Doppelklick in „Ohne Uhrzeit“. */
+  openTray: (r: SourceRow) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -469,10 +495,13 @@ function Timeline({
     const it = hitTest(items, scale, x, y);
     setHover(it ? { item: it, x, y, clientX: e.clientX, clientY: e.clientY } : null);
   };
+  /** Zeitpunkt des letzten Klicks auf eine laute Stelle: Der Doppelklick darauf soll nicht noch einzoomen. */
+  const loudClickAt = useRef(-Infinity);
   const onClick = (e: MouseEvent) => {
     const { x, y } = local(e);
     const loud = loudAt(items, scale, x, y);
     if (loud !== null && !edgeAt(items, scale, x, y)) {
+      loudClickAt.current = e.timeStamp;
       onEpisodeEdit({ kind: "loud", atMs: loud });
       return;
     }
@@ -484,6 +513,19 @@ function Timeline({
       const at = Math.min(Math.max(0, tOf(scale, x) - it.row.startMs), it.row.durationMs ?? 0);
       seek(it.row.id, Math.round(at));
     }
+  };
+
+  // Doppelklick öffnet das Element (`review/open.ts`). Die beiden Klicks davor haben es schon gewählt und bei
+  // Audio/Video an die Stelle gespult, an der dann das Mitschreiben beginnt. An Episodengrenzen und lauten Stellen
+  // gilt weiter nur der einfache Klick (ziehen, Mini-Episode).
+  const onDoubleClick = (e: MouseEvent) => {
+    const { x, y } = local(e);
+    if (edgeAt(items, scale, x, y) || e.timeStamp - loudClickAt.current < 1000) return;
+    const it = hitTest(items, scale, x, y);
+    const t = it && openItem(it);
+    if (!t) return;
+    if (t.kind === "zoom") zoomTo(revealPpm(t.fromMs, t.toMs, axis), { t: (t.fromMs + t.toMs) / 2, x: width / 2 });
+    else onOpen(t);
   };
 
   // Unsichere Lagen in der Reihenfolge der Prüfliste durchgehen (stärkste Widersprüche zuerst).
@@ -707,6 +749,7 @@ function Timeline({
               onMouseMove={(e) => !panning && onMove(e)}
               onMouseLeave={() => setHover(null)}
               onClick={onClick}
+              onDoubleClick={onDoubleClick}
               aria-hidden
             />
           </div>
@@ -787,7 +830,7 @@ function Timeline({
       )}
       <CheckList view={view} selected={selected} onSelect={selectFromList} onNext={nextCheck} />
       {/* Unter der Liste „Zu prüfen“: was noch fehlt, gehört zum Blick auf den Tag, nicht ans Seitenende. */}
-      {unplaced.length > 0 && <Tray rows={unplaced} selected={selected} onSelect={onSelect} />}
+      {unplaced.length > 0 && <Tray rows={unplaced} selected={selected} onSelect={onSelect} onOpen={openTray} />}
     </div>
   );
 }

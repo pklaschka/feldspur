@@ -538,6 +538,27 @@ try {
       await page.getByRole("button", { name: "Einpassen" }).click();
       await page.mouse.move(0, 0);
     }
+    {
+      // Wenn: doppelt in die Tonspur geklickt wird, dann öffnet Mitschreiben an der geklickten Stelle (1:20)
+      await page.mouse.dblclick(xAt(10 * 60 + 16 + 1 / 3), top.y + 30 + 40 + 26);
+      const tr = page.getByTestId("transcriber");
+      await tr.waitFor();
+      const at = (await tr.getByTestId("transcriber-position").innerText()).split("\n")[0]!;
+      console.log(`Doppelklick › Mitschreiben offen bei ${at}`);
+      if (!/^1:(1[5-9]|2[0-5])/.test(at)) throw new Error(`Mitschreiben nicht bei etwa 1:20: ${at}`);
+      await tr.getByRole("button", { name: "Fertig" }).click();
+      await tr.waitFor({ state: "detached" });
+      // Wenn: doppelt auf den Tagebuchbalken, dann öffnet Abtippen auf der Seite dieses Eintrags
+      await page.mouse.dblclick(xAt(10 * 60 + 11.5), top.y + 30 + 40 + (tracks.length - 0.5) * trackH);
+      const ed = page.getByTestId("diary-editor");
+      await ed.waitFor();
+      const current = ed.getByRole("navigation", { name: "Seiten" }).locator('[aria-current="page"]');
+      await current.waitFor();
+      console.log(`Doppelklick › Abtippen offen auf ${(await current.innerText()).replace(/\s+/g, " ")}`);
+      await ed.getByRole("button", { name: "Fertig" }).click();
+      await ed.waitFor({ state: "detached" });
+      await page.mouse.move(0, 0);
+    }
     await page.getByRole("tab", { name: /Ausgeben/ }).click();
     await page.getByRole("heading", { name: "Ausgeben" }).waitFor();
     await shot("-ausgeben");

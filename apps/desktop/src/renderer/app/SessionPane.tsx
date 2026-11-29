@@ -408,6 +408,13 @@ export function SessionPane({
                 reveal={reveal}
                 apply={(fn) => update(guard(fn))}
                 onCreateText={createContextText}
+                onOpen={(t) =>
+                  t.kind === "transcribe"
+                    ? setTranscribeId(t.sourceId)
+                    : t.kind === "diary"
+                      ? setDiaryPage(t.id)
+                      : setPreviewId(t.sourceId)
+                }
               />
             </Tabs.Content>
             <Tabs.Content value="watch" className="min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden">

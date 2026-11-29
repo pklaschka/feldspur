@@ -463,8 +463,8 @@
       h(1.2 * E)
       text(size: 11pt, weight: "bold", style: "italic", fill: umbra)[Zeitachse]
       h(2 * E)
-      [*Mausrad* zoomt an der Maus #h(1.5mm)·#h(1.5mm) *⇧ + Mausrad* verschiebt die Achse #h(1.5mm)·#h(1.5mm)
-        *Rad gedrückt ziehen* verschiebt auch]
+      [*Mausrad* zoomt an der Maus #h(1.5mm)·#h(1.5mm) *⇧ + Mausrad* oder *Rad gedrückt ziehen* verschiebt
+        #h(1.5mm)·#h(1.5mm) *Doppelklick* öffnet]
     })
     v(1.5 * E, weak: true)
     // ---------------------------------------------------------------- Durchsehen (drei Kürzel)
