@@ -4,6 +4,34 @@
 zusammengeführten Pull Requests (siehe `.github/release.yml` für die Rubriken). Vorabversionen (`-rc.N` usw.)
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 
+## 0.5.0-rc.1 – 2026-11-29 (Vorabversion)
+
+<!-- Release notes generated using configuration in .github/release.yml at bcfedefdebb1c8a71a710e9563e1683db74f6ca0 -->
+
+### Neu
+
+- Montagevideo: Auflösung und Bilder je Sekunde wählbar ([#265](https://github.com/pklaschka/feldspur/pull/265), @pklaschka)
+- Angaben zum Datensatz in der Übersicht, Metadaten (RO-Crate) im Ausgabeordner ([#266](https://github.com/pklaschka/feldspur/pull/266), @pklaschka)
+- Originale in den Ausgabeordner kopieren und Ordner später prüfen ([#267](https://github.com/pklaschka/feldspur/pull/267), @pklaschka)
+- Alle Einsätze in einen Projektordner ausgeben, mit gemeinsamer LIESMICH ([#269](https://github.com/pklaschka/feldspur/pull/269), @pklaschka)
+- Neuer Schritt „Ansehen“: Montage und Einsatztranskript vorab in der App ansehen ([#270](https://github.com/pklaschka/feldspur/pull/270), @pklaschka)
+
+### Verbessert
+
+- Erster Einsatz: Vorschau der Kopfzeile und die vier Schritte ([#263](https://github.com/pklaschka/feldspur/pull/263), @pklaschka)
+- Einsammeln: Fortschritt steht am Reiter, wie bei der Ausgabe ([#261](https://github.com/pklaschka/feldspur/pull/261), @pklaschka)
+- Ausgeben: Montagevideo wird je nach Videoanteil um ein Viertel bis die Hälfte schneller fertig ([#264](https://github.com/pklaschka/feldspur/pull/264), @pklaschka)
+
+### Behoben
+
+- Fortschritt, Einsammeln und Feinabgleich: drei Anzeigefehler behoben ([#260](https://github.com/pklaschka/feldspur/pull/260), @pklaschka)
+
+### Hinter den Kulissen
+
+- Doku-Kommentare: Einordnung für die ganze Codebase ([#256](https://github.com/pklaschka/feldspur/pull/256), @pklaschka)
+
+**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.4.1...v0.5.0-rc.1
+
 ## 0.4.1 – 2026-11-24
 
 Hotfix auf Grundlage von 0.4.0. Die Neuerungen, die seitdem in `main` liegen, kommen mit 0.5.0.
