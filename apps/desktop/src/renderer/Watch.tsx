@@ -152,7 +152,7 @@ export function Watch({
       <StepHeader
         className="mb-3! px-6 pt-5"
         title="Ansehen"
-        summary="So sehen Montagevideo und Viewer (.html) nach der Ausgabe aus. Hier spielen die Originale, gerechnet wird nichts."
+        summary="Das Ergebnis vor dem Ausgeben: Montage und Einsatztranskript, wie sie der Viewer (.html) zeigen wird. Es laufen die Originale, gerechnet wird nichts."
         help={
           <>
             <p className="mb-1.5">
@@ -160,9 +160,10 @@ export function Watch({
               die Zeitleiste zeigt Episoden, Fotos, Tagebucheinträge und die Aufnahmen je Gerät.
             </p>
             <p className="mb-1.5">
-              Fällt dir ein Fehler auf, führt der Stift an der Zeile (oder die Taste E) dorthin, wo sie entsteht: eine
-              Mitschriftzeile nach „Mitschreiben“, ein Tagebucheintrag ins Tagebuch, eine Aufnahme oder ein Foto nach
-              „Durchsehen“, ein Sync-Signal nach „Abgleichen“. Zurück in „Ansehen“ stehst du wieder an derselben Stelle.
+              Hier wird nichts geprüft oder verschoben, das geschieht in „Durchsehen“. Fällt dir ein Fehler auf, führt
+              der Stift an der Zeile (oder die Taste E) dorthin, wo sie entsteht: eine Mitschriftzeile nach
+              „Mitschreiben“, ein Tagebucheintrag ins Tagebuch, eine Aufnahme oder ein Foto nach „Durchsehen“, ein
+              Sync-Signal nach „Abgleichen“. Zurück in „Ansehen“ stehst du wieder an derselben Stelle.
             </p>
             <p>
               Zitiert wird aus der Ausgabe, nicht von hier: Erst die Ausgabe hält den Stand fest, und „Stelle kopieren“

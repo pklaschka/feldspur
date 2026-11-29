@@ -122,12 +122,15 @@ export function NewSessionForm({
   );
 }
 
-/** Die fünf Schritte mit je einem Halbsatz, wie sie die Vorschau des ersten Einsatzes ankündigt. */
-const PREVIEW_STEPS = [
+/**
+ * Die fünf Schritte mit je einem Halbsatz: in der Vorschau des ersten Einsatzes und als Tooltip an den Reitern
+ * (`SessionPane.tsx`), damit vor allem „Durchsehen“ und „Ansehen“ auseinanderzuhalten sind.
+ */
+export const PREVIEW_STEPS = [
   ["Einsammeln", "Dateien des Tages hinzufügen"],
   ["Abgleichen", "Geräte auf eine Zeitachse bringen"],
-  ["Durchsehen", "Lage jeder Aufnahme prüfen"],
-  ["Ansehen", "Montage und Einsatztranskript vorab ansehen"],
+  ["Durchsehen", "Prüfen, ob jede Aufnahme zur richtigen Uhrzeit liegt"],
+  ["Ansehen", "Das Ergebnis abspielen, bevor es ausgegeben wird"],
   ["Ausgeben", "Einsatztranskript und Montagevideo erstellen"],
 ] as const;
 

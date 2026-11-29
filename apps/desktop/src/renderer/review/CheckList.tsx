@@ -248,7 +248,7 @@ function Row({
               {new Date(r.decision.at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}
             </span>
           )}
-          {conflict || dec ? signed(c.worstMs) : "Ansehen →"}
+          {conflict || dec ? signed(c.worstMs) : "Zeigen →"}
         </span>
       </button>
     </li>

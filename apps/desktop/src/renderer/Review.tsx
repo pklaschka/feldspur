@@ -544,6 +544,7 @@ function Timeline({
         title="Durchsehen"
         summary={
           <span>
+            Prüfe, ob jede Aufnahme zur richtigen Uhrzeit liegt.{" "}
             <span className="font-mono">
               {hm(t0)} – {hm(t1)}
             </span>

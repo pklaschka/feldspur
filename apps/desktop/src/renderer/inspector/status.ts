@@ -125,7 +125,7 @@ export function todos(view: SessionView): Todo[] {
       text: `Zeitbelege widersprechen sich an ${places.length} ${places.length === 1 ? "Stelle" : "Stellen"}${strong && strong < places.length ? `, davon ${strong} stark` : strong ? " (stark)" : ""}.`,
       step: "review",
       sourceId: conflicted[0]!.id,
-      action: places.length === 1 ? "Ansehen" : "Ersten ansehen",
+      action: places.length === 1 ? "Zeigen" : "Erste zeigen",
     });
   }
   const checks = queue.filter((r) => !openConflict(r));
@@ -142,7 +142,7 @@ export function todos(view: SessionView): Todo[] {
       text: `${unplaced.length} ${unplaced.length === 1 ? "Quelle hat" : "Quellen haben"} noch keine Uhrzeit.`,
       step: "review",
       sourceId: unplaced[0]!.id,
-      action: "Ansehen",
+      action: "Zeigen",
     });
   if (view.avCount && !view.analyzedCount)
     out.push({
