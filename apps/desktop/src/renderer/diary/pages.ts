@@ -3,7 +3,7 @@
  * (`apps/desktop/test/diary-pages.test.ts`).
  */
 import { diaryPageLabel } from "@feldspur/core/pages";
-import type { SourceRow } from "../../shared/api.ts";
+import type { DiaryEntryRow, SourceRow } from "../../shared/api.ts";
 
 /** Eine Bildfläche, auf der Rahmen liegen können: ein Bild oder eine einzelne PDF-Seite. */
 export interface Surface {
@@ -77,4 +77,26 @@ export function fitBox(area: { w: number; h: number }, several: boolean): { w: n
   const w = Math.max(200, area.w - 32);
   const h = Math.max(200, area.h - 32 - (several ? 24 : 0));
   return { w, h };
+}
+
+/**
+ * Die Seite, die beim Öffnen von außen aufgeht (Suche, „Bearbeiten“ in der Vorschau, Inspektor). `id` ist eine Quelle
+ * (dann ihre erste Seite) oder ein Eintrag (dann die Seite seines ersten Rahmens, auch mitten in einem PDF). Gibt den
+ * Schlüssel der Seite und ihre Hauptquelle; der Schlüssel einer PDF-Seite steht schon fest, bevor das PDF gezählt ist.
+ */
+export function openedPage(
+  pages: NavPage[],
+  rows: Pick<SourceRow, "id" | "partOf">[],
+  diary: Pick<DiaryEntryRow, "id" | "regions">[],
+  id: string,
+): { key: string | null; mainId: string | null; entryId: string | null } {
+  const entry = diary.find((e) => e.id === id);
+  const r = entry?.regions[0];
+  const sid = r?.sourceId ?? id;
+  const row = rows.find((x) => x.id === sid);
+  const mainId = row ? (row.partOf ?? row.id) : null;
+  const key = r
+    ? (pages.find((p) => p.surfaces.some((sf) => sKey(sf) === sKey(r)))?.key ?? sKey(r))
+    : (pages.find((p) => p.surfaces.some((sf) => sf.sourceId === id))?.key ?? null);
+  return { key, mainId, entryId: entry ? entry.id : null };
 }

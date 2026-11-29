@@ -204,7 +204,7 @@ export interface JumpTargets {
   onSource: (id: string) => void;
   /** Mitschreiben für diese Quelle öffnen; null schließt es. */
   onTranscribe: (id: string | null) => void;
-  /** Abtippen auf dieser Tagebuchseite öffnen; null schließt es. */
+  /** Abtippen öffnen, auf der Seite dieser Quelle oder dieses Eintrags; null schließt es. */
   onDiary: (pageId: string | null) => void;
   /** Zum Schritt „Durchsehen“ wechseln. */
   onReview: () => void;

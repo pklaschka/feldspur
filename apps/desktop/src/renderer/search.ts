@@ -57,7 +57,8 @@ export function searchItems(view: SessionView): Hit[] {
     const text = [d.shortText, d.fullText].filter(Boolean).join(" · ");
     items.push({
       kind: "diary",
-      target: d.regions[0]?.sourceId ?? "",
+      // Der Eintrag selbst: Abtippen öffnet die Seite seines ersten Rahmens, auch mitten in einem PDF.
+      target: d.regions.length ? d.id : "",
       clockMs: d.window?.toMs ?? null,
       title: `Tagebuch ${d.number}${d.regions[0] ? ` · ${d.regions[0].pageLabel}` : ""}${d.notedAt ? ` · notiert ${d.notedAt}` : ""}`,
       text: text || "(noch nicht abgetippt)",

@@ -26,13 +26,14 @@ mit der Maus über die Zeile fährst, steht immer an der Zeile, die gerade läuf
 | Zeile                   | Knopf            | öffnet                                                   |
 | ----------------------- | ---------------- | -------------------------------------------------------- |
 | Mitschrift              | **Mitschreiben** | das Mitschreiben an dieser Stelle (@sec-mitschreiben)    |
-| Tagebucheintrag         | **Tagebuch**     | die Tagebuchseite zum Abtippen (@sec-tagebuch)           |
+| Tagebucheintrag         | **Tagebuch**     | Abtippen auf der Seite des Eintrags, auch im PDF (@sec-tagebuch) |
 | Aufnahme, Foto, Episode | **Durchsehen**   | „Durchsehen“ mit der Quelle oder Episode (@sec-durchsehen) |
 | Sync-Signal             | **Abgleichen**   | „Abgleichen“ mit der Aufnahme (@sec-abgleichen)          |
 
 : Wohin der Stift an einer Zeile führt {#tbl-ansehen-bearbeiten}
 
-Zurück in der Vorschau stehst du wieder an derselben Stelle, und die Änderung ist schon zu sehen.
+Zurück in der Vorschau stehst du wieder an derselben Stelle, und die Änderung ist schon zu sehen. Das gilt auch, wenn
+du zwischendurch einen anderen Schritt öffnest: Der Text steht so da, wie du ihn verlassen hast.
 
 ::: {.callout-note}
 ### Zitiert wird aus der Ausgabe

@@ -28,6 +28,7 @@ const view = {
   notes: [{ id: "n1", sourceId: "a1", fromMs: 120_000, toMs: null, text: "Hier noch abtippen", done: false }],
   diary: [
     {
+      id: "e1",
       number: 1,
       shortText: "Gespräch über Brunnenfest",
       fullText: null,
@@ -47,7 +48,8 @@ describe("Schnellsuche", () => {
     const { hits } = search(items, "brunnen");
     expect(hits.map((x) => x.kind)).toEqual(["line", "diary"]);
     expect(hits[0]).toMatchObject({ target: "a1", atMs: 5_000 });
-    expect(hits[1]).toMatchObject({ target: "t1" });
+    // Der Eintrag selbst, damit Abtippen auf seiner Seite aufgeht (auch mitten in einem PDF)
+    expect(hits[1]).toMatchObject({ target: "e1" });
   });
 
   it.each`
