@@ -1,5 +1,5 @@
 /**
- * Der Rahmen des Schritts „Ansehen“ (Issue #131): zeigt die Seite des Viewers in der App und spielt dazu die
+ * Der Rahmen des Schritts „Vorschau“ (Issue #131): zeigt die Seite des Viewers in der App und spielt dazu die
  * Originale ab. Einstieg von `watch.html`; die Oberfläche (`Watch.tsx`) bindet die Seite als `<iframe>` ein.
  *
  * Ablauf: Nach dem Laden meldet der Rahmen `ready`, bekommt mit `load` die Seite (`WatchPreview`), baut sie auf, legt
@@ -8,19 +8,33 @@
  * denn `viewerMain` hängt sich einmal an das Dokument. Die Nachrichten stehen in `messages.ts`.
  */
 import { viewerMain } from "@feldspur/media/viewer-runtime";
-import type { FromFrame, ToFrame } from "./messages.ts";
+import type { FrameView, FromFrame, ToFrame } from "./messages.ts";
 import { createPlayer, type MontagePlayer } from "./player.ts";
 
 /** Was `viewerMain` zum Nachsehen an `window.feldspur` hängt, soweit der Rahmen es braucht. */
 interface ViewerHandle {
-  S: { t: number; cur: number };
+  S: { t: number; cur: number; follow: boolean };
   seek: (t: number, follow?: boolean) => void;
+  restore: (v: FrameView) => void;
 }
 
 const send = (m: FromFrame, transfer: Transferable[] = []) => window.parent.postMessage(m, "*", transfer);
 let player: MontagePlayer | null = null;
 
-/** Die Seite aufbauen und den Viewer starten; `m.at` ist die Stelle, an der es weitergeht. */
+/** Die oberste sichtbare Zeile des Textes und ihr Abstand zum oberen Rand; null ohne Zeilen. */
+function topLine(): FrameView["top"] {
+  const sc = document.getElementById("scroll");
+  if (!sc) return null;
+  const y0 = sc.getBoundingClientRect().top;
+  for (const li of document.querySelectorAll<HTMLElement>("#tr > li[data-m]")) {
+    if (li.offsetParent === null) continue;
+    const r = li.getBoundingClientRect();
+    if (r.bottom > y0) return { t: Number(li.dataset.m) / 1000, dy: Math.round(r.top - y0) };
+  }
+  return null;
+}
+
+/** Die Seite aufbauen und den Viewer starten; `m.view` ist der Stand, an dem es weitergeht. */
 function load(m: Extract<ToFrame, { type: "load" }>): void {
   const style = document.createElement("style");
   style.textContent = m.preview.css;
@@ -35,14 +49,20 @@ function load(m: Extract<ToFrame, { type: "load" }>): void {
   // Die Freigabe einer Videodatei gibt es in der App nicht: Die Einzelspuren spielt `player` selbst.
   viewerMain(() => Promise.reject(new Error("In der App gibt es keine Videodatei")), player);
   const viewer = (window as unknown as { feldspur: ViewerHandle }).feldspur;
-  if (m.at > 0) viewer.seek(m.at, true);
+  if (m.view) viewer.restore(m.view);
 
-  // Stelle melden, damit sie ein Neuladen übersteht.
-  let told = -1;
+  // Stand melden, sobald er sich ändert: Stelle, Mitlaufen und was oben im Text steht (auch nach eigenem Scrollen).
+  let told = "";
+  const tell = (view: FrameView) => {
+    const key = JSON.stringify({ ...view, t: Math.round(view.t * 4) });
+    if (key === told) return;
+    told = key;
+    send({ type: "view", view });
+  };
   setInterval(() => {
-    if (Math.abs(viewer.S.t - told) < 0.25) return;
-    told = viewer.S.t;
-    send({ type: "at", t: told });
+    // Solange der Viewer den Stand noch unsichtbar herstellt, gibt es nichts Neues zu merken.
+    if (document.getElementById("scroll")?.style.visibility === "hidden") return;
+    tell({ t: viewer.S.t, follow: viewer.S.follow, top: topLine() });
   }, 400);
 
   // „Bearbeiten“: an der Zeile oder mit E an der aktuellen Zeile.
@@ -52,7 +72,8 @@ function load(m: Extract<ToFrame, { type: "load" }>): void {
     player?.pause();
     // Zurück im Schritt soll die bearbeitete Zeile dastehen, auch wenn gerade eine andere lief.
     if (li.getAttribute("aria-current") !== "true") viewer.seek(Number((li as HTMLElement).dataset.m) / 1000, true);
-    send({ type: "at", t: viewer.S.t });
+    // Zurück steht diese Zeile als aktuelle da; wo der Text gerade hinscrollt, zählt nicht.
+    tell({ t: viewer.S.t, follow: true, top: null });
     send({ type: "edit", index });
   };
   document.addEventListener("click", (ev) => {

@@ -1,5 +1,5 @@
 /**
- * Schritt „Ansehen“ (Issue #131): die Montage so sehen wie später im Viewer (.html), bevor etwas gerechnet wird.
+ * Schritt „Vorschau“ (Issue #131): die Montage so sehen wie später im Viewer (.html), bevor etwas gerechnet wird.
  * Links spielen die Originale an den Stellen, an denen sie im Montagevideo stünden, rechts läuft das
  * Einsatztranskript mit. Der Stift („Bearbeiten“) an einer Zeile führt dorthin, wo sie entsteht (Mitschreiben, Tagebuch,
  * Durchsehen, Abgleichen); zurück im Schritt steht man wieder an derselben Stelle.
@@ -11,22 +11,38 @@
  * Zitiert wird nicht von hier, sondern aus der Ausgabe (kein „Stelle kopieren“).
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { EntryOrigin, SessionView, WatchPreview } from "../shared/api.ts";
+import type { EntryOrigin, MontagePreview, SessionView, WatchPreview } from "../shared/api.ts";
 import { useExportOptions } from "./export/options.ts";
 import { usePlayback } from "./playback.tsx";
 import { useJump, type JumpTargets } from "./SearchDialog.tsx";
 import { renderImageRefJpeg } from "./stillRender.ts";
 import { Button, StepHeader, Toggle } from "./ui.tsx";
-import type { FromFrame, ToFrame } from "./watch/messages.ts";
+import type { FrameView, FromFrame, ToFrame } from "./watch/messages.ts";
 import { clockAt, montageAt } from "./watch/position.ts";
 
 const api = window.feldspur;
 /**
- * Stelle je Einsatz als Uhrzeit (Ortszeit in ms, `watch/position.ts`), nicht als Sekunde der Montage: So bleibt sie
- * auch beim Wechsel zwischen Echtzeit und Episoden dieselbe. Steht hier und nicht im Schritt, damit sie bleibt, wenn
- * man zum Bearbeiten in einen anderen Schritt springt oder den Einsatz wechselt; ein Neustart der App beginnt vorn.
+ * Was man je Einsatz zuletzt gesehen hat (`FrameView`): Stelle, Mitlaufen und die oberste Zeile des Textes. Alle
+ * Stellen als Uhrzeit (Ortszeit in ms, `watch/position.ts`), nicht als Sekunde der Montage: So bleiben sie auch beim
+ * Wechsel zwischen Echtzeit und Episoden dieselben. Der Rahmen lädt bei jeder Rückkehr neu und stellt diesen Stand
+ * ohne sichtbares Scrollen wieder her. Steht hier und nicht im Schritt, damit er bleibt, wenn man zum Bearbeiten in
+ * einen anderen Schritt springt oder den Einsatz wechselt; ein Neustart der App beginnt vorn.
  */
-const positions = new Map<string, number>();
+interface SeenView {
+  clock: number;
+  follow: boolean;
+  top: { clock: number; dy: number } | null;
+}
+const positions = new Map<string, SeenView>();
+
+/** Gemerkten Stand in Stellen der Montage `plan` umrechnen. */
+function viewIn(plan: MontagePreview, v: SeenView): FrameView {
+  return {
+    t: montageAt(plan, v.clock),
+    follow: v.follow,
+    top: v.top && { t: montageAt(plan, v.top.clock), dy: v.top.dy },
+  };
+}
 
 export function Watch({
   view,
@@ -67,7 +83,7 @@ export function Watch({
       type: "load",
       preview: p,
       levels: view.rows.map((r) => [r.id, r.level]),
-      at: positions.has(sessionId) ? montageAt(p.plan, positions.get(sessionId)!) : 0,
+      view: positions.has(sessionId) ? viewIn(p.plan, positions.get(sessionId)!) : null,
     });
   };
 
@@ -117,10 +133,16 @@ export function Watch({
     if (m.type === "ready") {
       shown.current = { preview: null, ready: true };
       if (preview && preview.plan.durationMs > 0) show(preview);
-    } else if (m.type === "at") {
+    } else if (m.type === "view") {
       const plan = shown.current.preview?.plan;
-      const clock = plan ? clockAt(plan, m.t) : null;
-      if (clock !== null) positions.set(sessionId, clock);
+      const clock = plan ? clockAt(plan, m.view.t) : null;
+      if (!plan || clock === null) return;
+      const top = m.view.top && clockAt(plan, m.view.top.t);
+      positions.set(sessionId, {
+        clock,
+        follow: m.view.follow,
+        top: m.view.top && top !== null ? { clock: top, dy: m.view.top.dy } : null,
+      });
     } else if (m.type === "edit") {
       const o = shown.current.preview?.origins[m.index];
       if (o) edit(o);
@@ -151,8 +173,8 @@ export function Watch({
     <div className="flex h-full min-h-0 flex-col" data-testid="watch">
       <StepHeader
         className="mb-3! px-6 pt-5"
-        title="Ansehen"
-        summary="So sehen Montagevideo und Viewer (.html) nach der Ausgabe aus. Hier spielen die Originale, gerechnet wird nichts."
+        title="Vorschau"
+        summary="Das Ergebnis vor dem Ausgeben: Montage und Einsatztranskript, wie sie der Viewer (.html) zeigen wird. Es laufen die Originale, gerechnet wird nichts."
         help={
           <>
             <p className="mb-1.5">
@@ -160,9 +182,10 @@ export function Watch({
               die Zeitleiste zeigt Episoden, Fotos, Tagebucheinträge und die Aufnahmen je Gerät.
             </p>
             <p className="mb-1.5">
-              Fällt dir ein Fehler auf, führt der Stift an der Zeile (oder die Taste E) dorthin, wo sie entsteht: eine
-              Mitschriftzeile nach „Mitschreiben“, ein Tagebucheintrag ins Tagebuch, eine Aufnahme oder ein Foto nach
-              „Durchsehen“, ein Sync-Signal nach „Abgleichen“. Zurück in „Ansehen“ stehst du wieder an derselben Stelle.
+              Hier wird nichts geprüft oder verschoben, das geschieht in „Durchsehen“. Fällt dir ein Fehler auf, führt
+              der Stift an der Zeile (oder die Taste E) dorthin, wo sie entsteht: eine Mitschriftzeile nach
+              „Mitschreiben“, ein Tagebucheintrag ins Tagebuch, eine Aufnahme oder ein Foto nach „Durchsehen“, ein
+              Sync-Signal nach „Abgleichen“. Zurück in der Vorschau stehst du wieder an derselben Stelle.
             </p>
             <p>
               Zitiert wird aus der Ausgabe, nicht von hier: Erst die Ausgabe hält den Stand fest, und „Stelle kopieren“

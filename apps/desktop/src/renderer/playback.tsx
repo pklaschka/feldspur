@@ -18,7 +18,7 @@ export interface Position {
 interface Playback {
   position: Position | null;
   /**
-   * Der Player meldet hier seinen Stand, oder null, wenn nichts mehr geladen ist. „Ansehen“ (`Watch.tsx`) meldet die
+   * Der Player meldet hier seinen Stand, oder null, wenn nichts mehr geladen ist. „Vorschau“ (`Watch.tsx`) meldet die
    * Stelle einer Zeile, bevor es Mitschreiben öffnet.
    */
   report: (p: Position | null) => void;

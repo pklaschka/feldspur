@@ -52,7 +52,7 @@ export interface ViewerOptions {
   /** Bilder je Sekunde des Montagevideos (Issue #250); die Gerätespuren folgen denselben Bildgrenzen. */
   fps?: number;
   /**
-   * Fassung für die App (Schritt „Ansehen“, Issue #131): Statt des Montagevideos spielt die App die Originale, Bilder
+   * Fassung für die App (Schritt „Vorschau“, Issue #131): Statt des Montagevideos spielt die App die Originale, Bilder
    * lädt sie selbst nach (`ViewerParts.images`), jede Zeile mit Herkunft bekommt „Bearbeiten“, und „Stelle kopieren“
    * entfällt, weil nur aus der Ausgabe zitiert wird.
    */
@@ -508,7 +508,7 @@ ${viewerScript()}
 
 /**
  * Die Seite in Teilen. Die HTML-Datei setzt sie mit dem Skript zusammen; die App (`opts.app`) lädt sie in ihren
- * Schritt „Ansehen“ und ruft `viewerMain` selbst auf (`apps/desktop/src/renderer/watch/frame.ts`).
+ * Schritt „Vorschau“ und ruft `viewerMain` selbst auf (`apps/desktop/src/renderer/watch/frame.ts`).
  */
 export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions): ViewerParts {
   const h = transcript.header;

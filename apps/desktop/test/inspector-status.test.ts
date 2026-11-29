@@ -128,7 +128,7 @@ describe("Offene Punkte im Inspektor", () => {
         text: "Zeitbelege widersprechen sich an 3 Stellen, davon 2 stark.",
         step: "review",
         sourceId: "g1",
-        action: "Ersten ansehen",
+        action: "Erste zeigen",
       },
       { text: "1 Lage prüfen.", step: "review", sourceId: "early", action: "Erste prüfen" },
     ]);

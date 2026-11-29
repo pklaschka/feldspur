@@ -70,7 +70,7 @@ describe("FirstSession (Vorschau der Kopfzeile)", () => {
       "Einsammeln",
       "Abgleichen",
       "Durchsehen",
-      "Ansehen",
+      "Vorschau",
       "Ausgeben",
     ]);
   });

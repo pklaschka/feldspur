@@ -98,7 +98,7 @@ Optionen:
   Unterordner `Originale` und eine Kopie der Projektdatei, damit Rohmaterial, Arbeitsstand und Ausgabe
   beisammenliegen.
 
-**Montage ansehen** führt zurück in den Schritt „Ansehen“ (@sec-ansehen): Dort läuft dieselbe Montage vorab aus den
+**Montage ansehen** führt zurück in den Schritt „Vorschau“ (@sec-ansehen): Dort läuft dieselbe Montage vorab aus den
 Originalen, ohne dass etwas gerechnet wird.
 
 Ein Montagevideo in Echtzeit rechnet bei einem langen Einsatz eine Weile. Der Rechner geht dabei nicht in den

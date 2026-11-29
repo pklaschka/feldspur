@@ -9,7 +9,7 @@
  * Die DOM-Typen gelten durch die Referenz oben für das ganze Paket; im Node-Code bitte trotzdem nicht verwenden.
  *
  * Einordnung: Teil des Viewers aus dem Schritt „Ausgeben“. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * bettet die Funktion ein. In der App läuft dieselbe Funktion im Schritt „Ansehen“ (Issue #131): Dort ruft
+ * bettet die Funktion ein. In der App läuft dieselbe Funktion im Schritt „Vorschau“ (Issue #131): Dort ruft
  * `apps/desktop/src/renderer/watch/frame.ts` sie in einem eigenen Rahmen auf und gibt ihr mit `ViewerHost` eine
  * Wiedergabe aus den Originalen statt des Montagevideos. Das HTML-Gerüst mit allen IDs und die Daten (`D`,
  * Typ `ViewerData`) kommen aus `html.ts`, das Aussehen aus `style.ts`. Aufbau unten: Hilfen, Zustand (`S`), Zeilen,
@@ -21,7 +21,7 @@ import type { ViewerData } from "./html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
 
 /**
- * Was die App dem Viewer anstelle der Videodatei gibt (Schritt „Ansehen“). In der HTML-Datei gibt es das nicht.
+ * Was die App dem Viewer anstelle der Videodatei gibt (Schritt „Vorschau“). In der HTML-Datei gibt es das nicht.
  */
 export interface ViewerHost {
   /** Wiedergabe mit den Eigenschaften und Ereignissen eines `<video>`, soweit der Viewer sie nutzt. */
@@ -625,6 +625,40 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     keepInView();
     requestAnimationFrame(tick);
   }
+  /**
+   * Einen gemerkten Stand wiederherstellen (die Vorschau in der App nach einem Schrittwechsel): Stelle `t` (s), ob
+   * der Text mitläuft, und welche Zeile oben stand (`top`: Stelle der Zeile in s, `dy` ihr Abstand zum oberen Rand).
+   * Es wird nichts animiert, denn man war ja schon dort; bis der Text steht, bleibt er unsichtbar.
+   */
+  function restore(r: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) {
+    S.t = clamp(r.t);
+    if (!S.missing && vid.readyState > 0) vid.currentTime = S.t;
+    keepInView();
+    // Die aktuelle Zeile bestimmen, ohne dass das Mitlaufen schon scrollt.
+    S.follow = false;
+    update();
+    S.follow = r.follow;
+    $("sheet").dataset.folgt = String(r.follow);
+    $("follow").setAttribute("aria-checked", String(r.follow));
+    const anchor = r.top ? entries.find((e) => e.t >= r.top!.t - 0.0005 && visible(e))?.li : undefined;
+    const cur = S.cur >= 0 ? entries[S.cur]!.li : undefined;
+    const li = anchor ?? (r.follow ? cur : undefined);
+    if (!li) return backState();
+    sc.style.visibility = "hidden";
+    place(li, anchor ? r.top!.dy : followAt(), () => {
+      // Lief der Text mit und ist die aktuelle Zeile trotzdem aus dem ruhigen Bereich, dorthin, ebenfalls ohne Animation.
+      if (r.follow && cur && anchor) {
+        const top = rel(cur);
+        if (top <= Math.max(sc.clientHeight * 0.12, 70) || top + cur.offsetHeight >= sc.clientHeight * 0.7)
+          return place(cur, followAt(), () => {
+            sc.style.visibility = "";
+            backState();
+          });
+      }
+      sc.style.visibility = "";
+      backState();
+    });
+  }
   /** Zur Stelle `t` (s) springen; `follow` schaltet „Text läuft mit“ wieder ein. */
   function seek(t: number, follow?: boolean) {
     S.t = clamp(t);
@@ -666,6 +700,31 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     backState();
   }
   const rel = (li: HTMLElement) => li.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+  /** Wo die aktuelle Zeile beim Mitlaufen steht: gut ein Viertel unter dem oberen Rand. */
+  const followAt = () => Math.max(sc.clientHeight * 0.28, 76);
+  /**
+   * Die Zeile `li` sofort auf `want` px unter den oberen Rand des Textes legen. Zeilen außerhalb des Bildes haben nur
+   * eine geschätzte Höhe (content-visibility, Bilder laden spät); sobald sie gezeichnet sind, verschiebt sich das Ziel.
+   * Deshalb wird in den nächsten Bildern ohne Animation nachgerückt, bis die Zeile steht.
+   */
+  function place(li: HTMLElement, want: number, done?: () => void) {
+    scrollTarget = null;
+    // Zeilen außer Sicht haben nur geschätzte Höhen (content-visibility); erst gezeigt bekommen sie ihre echte, und die
+    // Zeile rückt nach. Deshalb so lange nachstellen, bis sie zwei Bilder lang ruhig steht (höchstens etwa 1 s).
+    let rounds = 0;
+    let calm = 0;
+    const fix = () => {
+      const d = rel(li) - want;
+      if (Math.abs(d) >= 1) {
+        S.progUntil = performance.now() + 300;
+        sc.scrollTop += d;
+        calm = 0;
+      } else calm++;
+      if (calm < 2 && ++rounds < 60) requestAnimationFrame(fix);
+      else done?.();
+    };
+    fix();
+  }
   function toCurrent(always: boolean) {
     const li = S.cur >= 0 ? entries[S.cur]!.li : null;
     if (!li) return;
@@ -673,12 +732,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const h = sc.clientHeight;
     // Nur schieben, wenn die Zeile den ruhigen Bereich verlässt: so steht der Text die meiste Zeit still.
     if (!always && top > Math.max(h * 0.12, 70) && top + li.offsetHeight < h * 0.7) return;
+    const want = followAt();
+    // Weite Wege nicht animieren: Über geschätzte Höhen hinweg landet ein weiches Scrollen daneben und müsste am Ende
+    // ruckartig nachrücken. Weich nur, wenn das Ziel schon fast im Bild ist.
+    if (reduce.matches || Math.abs(top - want) > h * 1.5) return place(li, want);
     S.progUntil = performance.now() + 900;
     scrollTarget = li;
-    sc.scrollTo({
-      top: Math.max(0, sc.scrollTop + top - Math.max(h * 0.28, 76)),
-      behavior: reduce.matches ? "auto" : "smooth",
-    });
+    sc.scrollTo({ top: Math.max(0, sc.scrollTop + top - want), behavior: "smooth" });
   }
   // Zeilen außerhalb des Bildes haben nur eine geschätzte Höhe (content-visibility, Bilder laden spät). Steht die
   // Zeile nach dem Scrollen nicht, wo sie hin sollte, einmal ohne Animation nachrücken.
@@ -687,11 +747,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const li = scrollTarget;
     scrollTarget = null;
     if (!li || !S.follow || S.cur < 0 || entries[S.cur]!.li !== li) return;
-    const top = rel(li);
-    const want = Math.max(sc.clientHeight * 0.28, 76);
-    if (Math.abs(top - want) < 24) return;
-    S.progUntil = performance.now() + 300;
-    sc.scrollTo({ top: Math.max(0, sc.scrollTop + top - want), behavior: "auto" });
+    if (Math.abs(rel(li) - followAt()) >= 24) place(li, followAt());
   });
   function setFollow(on: boolean, quiet?: boolean) {
     S.follow = on;
@@ -732,9 +788,33 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const now = performance.now();
       if (S.follow && now > S.progUntil && now - userAt < 1500) setFollow(false);
       else backState();
+      noteAnchor();
     },
     { passive: true },
   );
+  // Eigener Scroll-Anker: Ändert sich die Höhe des Textes (eine Zeile wird erstmals gezeichnet und ersetzt ihre
+  // geschätzte Höhe, ein Bild lädt nach, das Fenster ändert die Größe), bleibt die oberste sichtbare Zeile, wo sie war.
+  // Der Anker des Browsers greift hier nicht verlässlich, weil die Zeilen außerhalb des Bildes übersprungen werden.
+  let anchor: { li: HTMLElement; dy: number } | null = null;
+  let noting = false;
+  function noteAnchor() {
+    if (noting) return;
+    noting = true;
+    requestAnimationFrame(() => {
+      noting = false;
+      const y0 = sc.getBoundingClientRect().top;
+      const e = entries.find((x) => x.li.offsetParent !== null && x.li.getBoundingClientRect().bottom > y0);
+      anchor = e ? { li: e.li, dy: rel(e.li) } : null;
+    });
+  }
+  new ResizeObserver(() => {
+    // Während weichen Scrollens rückt `scrollend` nach; ein Eingriff hier bräche das Scrollen ab.
+    if (!anchor || scrollTarget || noting) return;
+    const d = rel(anchor.li) - anchor.dy;
+    if (Math.abs(d) < 1) return;
+    S.progUntil = Math.max(S.progUntil, performance.now() + 100);
+    sc.scrollTop += d;
+  }).observe(tr);
   $("back").addEventListener("click", () => setFollow(true));
   $("follow").addEventListener("click", () => setFollow(!S.follow));
   $("play").addEventListener("click", () => setPlaying(!S.playing));
@@ -1462,6 +1542,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     S,
     D,
     seek,
+    restore,
     setView,
     mix,
     setTon,

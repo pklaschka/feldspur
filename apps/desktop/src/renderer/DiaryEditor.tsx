@@ -16,7 +16,7 @@ import type { Guard } from "./App.tsx";
 import { loadPdf } from "./pdf.tsx";
 import { Button, cx, ErrorBanner, Notice } from "./ui.tsx";
 import { useLatest } from "./hooks.ts";
-import { type NavPage, type Surface, ZOOM_MAX, fitBox, navPages, sKey } from "./diary/pages.ts";
+import { type NavPage, type Surface, ZOOM_MAX, fitBox, navPages, openedPage, sKey } from "./diary/pages.ts";
 import { PageCanvas, Thumb } from "./diary/PageCanvas.tsx";
 import { EntryCard } from "./diary/EntryCard.tsx";
 import { useElementSize } from "./diary/useElementSize.ts";
@@ -32,7 +32,7 @@ export function DiaryEditor({
   onView,
 }: {
   view: SessionView;
-  /** Offene Seite (Quelle); null = Dialog geschlossen. */
+  /** Was offen ist: eine Quelle (ihre erste Seite) oder ein Eintrag (seine Seite); null = Dialog geschlossen. */
   pageId: string | null;
   /** Beim Blättern: meldet die Hauptquelle der neuen Seite nach außen. */
   onPage: (id: string) => void;
@@ -62,17 +62,22 @@ export function DiaryEditor({
   }, [pdfKey]);
 
   const pages = navPages(view.rows, pdfPages);
-  // Von außen geöffnete Quelle: ihre (erste) Seite zeigen. Blättern ändert nur navKey, nicht pageId.
-  const firstPageOf = (id: string | null) =>
-    id ? (pages.find((p) => p.surfaces.some((sf) => sf.sourceId === id))?.key ?? null) : null;
-  const [navKey, setNavKey] = useState<string | null>(() => firstPageOf(pageId));
+  // Von außen geöffnet wird eine Quelle oder ein Eintrag (`openedPage`). Blättern meldet die Quelle der Seite über
+  // `onPage`; innerhalb derselben Quelle (etwa im PDF) bleibt die Seite stehen.
+  const opened = (id: string | null) => (id ? openedPage(pages, view.rows, view.diary, id) : null);
+  const [navKey, setNavKey] = useState<string | null>(() => opened(pageId)?.key ?? null);
+  const [selected, setSelected] = useState<string | null>(() => opened(pageId)?.entryId ?? null);
   const [openedId, setOpenedId] = useState(pageId);
   if (openedId !== pageId) {
     setOpenedId(pageId);
-    setNavKey(firstPageOf(pageId));
+    const o = opened(pageId);
+    const sameSource = !o?.entryId && pages.find((p) => p.key === navKey)?.mainId === pageId;
+    if (!sameSource) setNavKey(o?.key ?? null);
+    if (o?.entryId) setSelected(o.entryId);
   }
-  const page = pageId ? (pages.find((p) => p.key === navKey) ?? pages.find((p) => p.mainId === pageId) ?? null) : null;
-  const [selected, setSelected] = useState<string | null>(null);
+  const page = pageId
+    ? (pages.find((p) => p.key === navKey) ?? pages.find((p) => p.mainId === opened(pageId)?.mainId) ?? null)
+    : null;
   /** Gerade angelegter Eintrag: seine Karte nimmt den Fokus ins Feld für die Notierzeit. */
   const [fresh, setFresh] = useState<string | null>(null);
   /** Eintrag, der eine Fortsetzung bekommt: Der nächste gezogene Rahmen gehört zu ihm statt zu einem neuen. */
@@ -313,6 +318,7 @@ export function DiaryEditor({
               <button
                 key={p.key}
                 onClick={() => goto(p)}
+                aria-current={p.key === page?.key ? "page" : undefined}
                 className={cx(
                   "mb-2 block w-full cursor-pointer rounded-lg border p-1.5 text-left",
                   p.key === page?.key ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-line-2",

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Schritt „Ansehen“ (`apps/desktop/src/renderer/Watch.tsx`, Issue #131): gibt dem Rahmen die Seite, merkt sich die
+ * Schritt „Vorschau“ (`apps/desktop/src/renderer/Watch.tsx`, Issue #131): gibt dem Rahmen die Seite, merkt sich die
  * Stelle, führt „Bearbeiten“ an den richtigen Ort und lädt nur neu, wenn sich am Einsatz etwas geändert hat.
  */
 import { act } from "react";
@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 afterEach(() => act(() => root.unmount()));
 
-describe("Schritt „Ansehen“", () => {
+describe("Schritt „Vorschau“", () => {
   it("gibt dem Rahmen die Seite, sobald er bereit ist, und beginnt vorn", async () => {
     await show(view("einsatz-vorn"));
     // Dann: Echtzeit ist der Normalfall; vor „bereit“ geht nichts an den Rahmen
@@ -93,7 +93,7 @@ describe("Schritt „Ansehen“", () => {
     await fromFrame({ type: "ready" });
     expect(sent("load")).toMatchObject([
       {
-        at: 0,
+        view: null,
         preview: { body: "<p>Stand 1</p>" },
         levels: [
           ["a1", null],
@@ -104,17 +104,22 @@ describe("Schritt „Ansehen“", () => {
     ]);
   });
 
-  it("steht nach einer Änderung am Einsatz wieder an derselben Stelle", async () => {
+  it("steht nach einer Änderung am Einsatz wieder an derselben Stelle, so wie man sie verlassen hat", async () => {
     await show(view("einsatz-stelle"));
     await fromFrame({ type: "ready" });
-    await fromFrame({ type: "at", t: 127.5 });
+    // Wenn: man von Hand weiter oben liest, der Text läuft nicht mit
+    await fromFrame({ type: "view", view: { t: 127.5, follow: false, top: { t: 90, dy: -12 } } });
     // Wenn: sich der Einsatz ändert (neue Ansicht, andere Seite)
     watchPreview.mockResolvedValue(preview("<p>Stand 2</p>"));
     await show(view("einsatz-stelle"));
     // Dann: beginnt der Rahmen von vorn und bekommt den neuen Stand an der gemerkten Stelle
     expect(frame.location.reload).toHaveBeenCalledOnce();
     await fromFrame({ type: "ready" });
-    expect(sent("load").at(-1)).toMatchObject({ at: 127.5, preview: { body: "<p>Stand 2</p>" } });
+    // Dann: mit Stelle, Mitlaufen und oberster Zeile, damit nichts scrollt
+    expect(sent("load").at(-1)).toMatchObject({
+      view: { t: 127.5, follow: false, top: { t: 90, dy: -12 } },
+      preview: { body: "<p>Stand 2</p>" },
+    });
   });
 
   it("lässt den Rahmen in Ruhe, wenn sich nichts geändert hat", async () => {

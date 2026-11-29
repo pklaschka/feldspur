@@ -1,5 +1,5 @@
 /**
- * Gemerkte Stelle in „Ansehen“ als Uhrzeit (`apps/desktop/src/renderer/watch/position.ts`): Beim Wechsel zwischen
+ * Gemerkte Stelle in der Vorschau als Uhrzeit (`apps/desktop/src/renderer/watch/position.ts`): Beim Wechsel zwischen
  * Echtzeit und Episoden bleibt man am selben Moment des Einsatzes, nicht an derselben Sekunde der Montage.
  */
 import { DEFAULT_FORMAT } from "@feldspur/media/layout";
@@ -39,7 +39,7 @@ const episoden = plan([
   piece(303_000, 903_000, "episode", H11),
 ]);
 
-describe("Stelle in „Ansehen“ als Uhrzeit", () => {
+describe("Stelle in der Vorschau als Uhrzeit", () => {
   it("bleibt beim Wechsel von Echtzeit zu Episoden am selben Moment", () => {
     // Angenommen: in Echtzeit bei 11:02 (1 h 2 min nach Beginn)
     const clock = clockAt(echtzeit, 3_720)!;

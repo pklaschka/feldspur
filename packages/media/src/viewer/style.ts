@@ -516,7 +516,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 `;
 
 /**
- * Zusätze für die Fassung in der App (Schritt „Ansehen“, Issue #131; `ViewerOptions.app` in `html.ts`): die Bühne
+ * Zusätze für die Fassung in der App (Schritt „Vorschau“, Issue #131; `ViewerOptions.app` in `html.ts`): die Bühne
  * aus den Originalen statt des Montagevideos, „Bearbeiten“ an den Zeilen, und was dort entfällt.
  */
 export const VIEWER_APP_CSS = String.raw`

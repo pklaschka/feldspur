@@ -526,9 +526,9 @@ await kapitel("mitschreiben", async () => {
 
 await kapitel("ansehen", async () => {
   await ablauf("Die Montage vorab ansehen und von einer Zeile aus bearbeiten", async () => {
-    await siehe("Ansehen", page.getByRole("tab", { name: /Ansehen/ }));
-    await page.getByRole("tab", { name: /Ansehen/ }).click();
-    await page.getByRole("heading", { name: "Ansehen" }).waitFor();
+    await siehe("Vorschau", page.getByRole("tab", { name: /Vorschau/ }));
+    await page.getByRole("tab", { name: /Vorschau/ }).click();
+    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
     await siehe("Nach Episoden schneiden", page.getByRole("switch", { name: "Nach Episoden schneiden" }));
     const viewer = page.frameLocator("[data-testid=watch-frame]");
     await viewer.locator("#tr > li").first().waitFor({ timeout: 20_000 });
@@ -555,7 +555,7 @@ await kapitel("ansehen", async () => {
     await page.getByTestId("transcriber").waitFor();
     await page.getByTestId("transcriber").getByRole("button", { name: "Fertig" }).click();
     await page.getByTestId("transcriber").waitFor({ state: "detached" });
-    await page.getByRole("heading", { name: "Ansehen" }).waitFor();
+    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 });
 

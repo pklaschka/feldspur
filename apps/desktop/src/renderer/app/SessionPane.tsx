@@ -32,6 +32,7 @@ import { Watch } from "../Watch.tsx";
 import { Sync } from "../Sync.tsx";
 import { Button, cx, ErrorBanner } from "../ui.tsx";
 
+import { PREVIEW_STEPS } from "./start.tsx";
 import { StrayDropHint } from "./strayDrop.tsx";
 import { HistoryGlyph, UndoToast, useHistory, type HistoryState } from "./history.tsx";
 import type { Guard, Step } from "../App.tsx";
@@ -158,6 +159,7 @@ export function SessionPane({
   const hasRef = view.devices.some((d) => d.isReference);
   const unplaced = view.rows.filter((r) => r.status === "unplaced").length;
   const toCheck = asPlaces(checkQueue(view.rows), view.conflictGroups).length;
+  const purpose = new Map<string, string>(PREVIEW_STEPS);
   const steps: { id: Step; n: number; title: string; badge: string | null; warn?: boolean }[] = [
     {
       id: "collect",
@@ -201,7 +203,7 @@ export function SessionPane({
             : null,
       warn: unplaced > 0 || toCheck > 0,
     },
-    { id: "watch", n: 4, title: "Ansehen", badge: null },
+    { id: "watch", n: 4, title: "Vorschau", badge: null },
     {
       id: "export",
       n: 5,
@@ -248,7 +250,7 @@ export function SessionPane({
         <Tabs.Root
           value={step}
           onValueChange={(v) => setStep(v as Step)}
-          // „Ansehen“ braucht die ganze Breite (Video und Text nebeneinander); die Detailleiste entfällt dort.
+          // Die Vorschau braucht die ganze Breite (Video und Text nebeneinander); die Detailleiste entfällt dort.
           className={cx("flex min-w-0 flex-col overflow-hidden", step === "watch" && "col-span-2")}
           asChild
         >
@@ -322,7 +324,7 @@ export function SessionPane({
                     )}
                     <Tabs.Trigger
                       value={s.id}
-                      title={s.badge ? `${s.title}: ${s.badge}` : s.title}
+                      title={`${s.badge ? `${s.title}: ${s.badge}` : s.title}\n${purpose.get(s.title) ?? ""}`.trim()}
                       className="group flex min-w-0 flex-none cursor-pointer items-center gap-2 border-b-[3px] border-transparent px-1.5 pt-1.5 pb-2.5 whitespace-nowrap text-ink-2 hover:text-ink data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-ink"
                     >
                       <span className="grid size-[22px] flex-none place-items-center rounded-full border border-line-2 bg-panel font-serif text-[0.85rem] text-muted group-data-[state=active]:border-accent group-data-[state=active]:bg-accent group-data-[state=active]:text-accent-ink">

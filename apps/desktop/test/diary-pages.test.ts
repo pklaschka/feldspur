@@ -3,7 +3,7 @@
  * eingepasst wird (`apps/desktop/src/renderer/diary/pages.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { fitBox, navPages, sKey } from "../src/renderer/diary/pages.ts";
+import { fitBox, navPages, openedPage, sKey } from "../src/renderer/diary/pages.ts";
 import type { SourceRow } from "../src/shared/api.ts";
 
 // Erfundenes Beispiel, keine Forschungsdaten.
@@ -58,5 +58,41 @@ describe("fitBox", () => {
     ${{ w: 100, h: 100 }} | ${true}       | ${{ w: 200, h: 200 }} | ${"nie unter 200 px"}
   `("$fall", ({ flaeche, mehrereBilder, bild }) => {
     expect(fitBox(flaeche, mehrereBilder)).toEqual(bild);
+  });
+});
+
+describe("openedPage", () => {
+  // Angenommen: ein PDF mit drei Seiten und einem angehängten Bild, dazu ein einzelnes Bild mit Rückseite
+  const rows = [
+    diary({ id: "scan", isPdf: true }),
+    diary({ id: "rueck", partOf: "scan" }),
+    diary({ id: "t-01" }),
+    diary({ id: "t-01b", partOf: "t-01" }),
+  ];
+  const region = (sourceId: string, page: number) => ({ sourceId, page, x: 0, y: 0, w: 1, h: 1 });
+  const entries = [
+    { id: "e-pdf", regions: [region("scan", 2)] },
+    { id: "e-rueck", regions: [region("t-01b", 0)] },
+    { id: "e-leer", regions: [] },
+  ] as unknown as Parameters<typeof openedPage>[2];
+
+  it("öffnet zum Eintrag die Seite seines ersten Rahmens, auch mitten im PDF, und wählt ihn", () => {
+    const pages = navPages(rows, new Map([["scan", 3]]));
+    expect(openedPage(pages, rows, entries, "e-pdf")).toEqual({ key: "scan#2", mainId: "scan", entryId: "e-pdf" });
+    // Rahmen auf einem angehängten Bild: die Seite, an der es hängt
+    expect(openedPage(pages, rows, entries, "e-rueck")).toEqual({ key: "t-01#0", mainId: "t-01", entryId: "e-rueck" });
+  });
+
+  it("kennt die PDF-Seite schon, bevor das PDF gezählt ist", () => {
+    // Wenn: die Seitenzahl noch nicht geladen ist (alle PDF zählen zunächst eine Seite)
+    const pages = navPages(rows, new Map());
+    // Dann: steht der Schlüssel trotzdem fest und passt, sobald die Seiten da sind
+    expect(openedPage(pages, rows, entries, "e-pdf").key).toBe("scan#2");
+  });
+
+  it("öffnet zu einer Quelle ihre erste Seite, ohne einen Eintrag zu wählen", () => {
+    const pages = navPages(rows, new Map([["scan", 3]]));
+    expect(openedPage(pages, rows, entries, "scan")).toEqual({ key: "scan#0", mainId: "scan", entryId: null });
+    expect(openedPage(pages, rows, entries, "t-01b")).toEqual({ key: "t-01#0", mainId: "t-01", entryId: null });
   });
 });

@@ -51,13 +51,13 @@ export interface ImageRef {
 }
 
 /**
- * Woher eine Zeile stammt, damit die App von ihr zur Bearbeitung springen kann (Schritt „Ansehen“, Issue #131).
+ * Woher eine Zeile stammt, damit die App von ihr zur Bearbeitung springen kann (Schritt „Vorschau“, Issue #131).
  * Geht in keine Ausgabe und nicht in die Montage-ID ein.
  */
 export interface EntryOrigin {
   /** source: Beginn einer Aufnahme oder Foto · line: Mitschriftzeile · diary: Tagebucheintrag · sync: Klatscher. */
   kind: "source" | "line" | "diary" | "sync" | "episode";
-  /** Quelle (source, line, sync), Tagebuchseite (diary) oder leer (episode). */
+  /** Quelle (source, line, sync), Tagebucheintrag (diary; die App öffnet seine Seite) oder leer (episode). */
   id: Id;
   /** Stelle in der Aufnahme in ms (line, sync). */
   atMs?: number;
@@ -361,7 +361,7 @@ export function buildSessionTranscript(
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page ? { origin: { kind: "diary" as const, id: page.id, clockMs: dp.notedAtMs } } : {}),
+        ...(page ? { origin: { kind: "diary" as const, id: e.id, clockMs: dp.notedAtMs } } : {}),
       },
       dp.notedAtMs,
     );

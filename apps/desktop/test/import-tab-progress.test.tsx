@@ -104,7 +104,7 @@ describe("Fortschritt des Einsammelns am Reiter", () => {
     // Wenn: gelesen wird, dann folgt der Reiter den gelesenen Bytes, auch im Tooltip (für das schmale Fenster)
     act(() => report(progress(session.id, { done: 5, total: 12, bytesDone: 420, bytesTotal: 1000 })));
     expect(tabText()).toBe("1Einsammelnläuft 42 %");
-    expect(collectTab()?.getAttribute("title")).toBe("Einsammeln: läuft 42 %");
+    expect(collectTab()?.getAttribute("title")?.split("\n")[0]).toBe("Einsammeln: läuft 42 %");
 
     // Wenn: Meldungen eines anderen Einsatzes kommen, dann ändert sich nichts
     act(() => report(progress("anderer-einsatz", { done: 12, total: 12, bytesDone: 1000, bytesTotal: 1000 })));

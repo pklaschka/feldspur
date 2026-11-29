@@ -1105,7 +1105,7 @@ try {
     return out;
   });
 
-  await ablauf("Die Montage im Schritt „Ansehen“ ansehen und von einer Zeile aus bearbeiten", async () => {
+  await ablauf("Die Montage im Schritt „Vorschau“ ansehen und von einer Zeile aus bearbeiten", async () => {
     // „Montage ansehen“ in Ausgeben führt in den Schritt; dort steht der Viewer mit dem Einsatztranskript.
     await page.getByRole("button", { name: "Montage ansehen", exact: true }).click();
     const viewer = page.frameLocator("[data-testid=watch-frame]");
@@ -1130,7 +1130,7 @@ try {
       const v = document.querySelector<HTMLVideoElement>("#vid video");
       return !!v && !v.paused && v.currentTime > 0.2 && v.readyState >= 2;
     });
-    console.log(`Ansehen: ${before} → ${await viewer.locator("#now-clock").innerText()}`);
+    console.log(`Vorschau: ${before} → ${await viewer.locator("#now-clock").innerText()}`);
     await shot("-ansehen");
     // Wenn: an der Zeile „Bearbeiten“ gewählt wird, dann öffnet das Mitschreiben an ihrer Stelle
     // Inzwischen läuft schon die nächste Zeile: Bearbeitet wird die gewählte, und zu ihr kommt man zurück.
@@ -1141,12 +1141,55 @@ try {
     const tr = page.getByTestId("transcriber");
     await tr.waitFor();
     const at = (await tr.getByTestId("transcriber-position").innerText()).split("\n")[0];
-    console.log(`Ansehen › Bearbeiten: Mitschreiben offen bei ${at}`);
+    console.log(`Vorschau › Bearbeiten: Mitschreiben offen bei ${at}`);
     await tr.getByTestId("line").filter({ hasText: "Das hört man auch im Video" }).waitFor();
     await tr.getByRole("button", { name: "Fertig" }).click();
     await tr.waitFor({ state: "detached" });
-    // Dann: Zurück in „Ansehen“ steht man wieder an derselben Zeile.
+    // Dann: Zurück in der Vorschau steht man wieder an derselben Zeile.
     await viewer.locator('#tr > li.k-line[aria-current="true"]', { hasText: "Das hört man auch im Video" }).waitFor();
+
+    // Wenn: man von Hand weiterliest, in einen anderen Schritt geht und zurückkommt
+    const topOf = () =>
+      inFrame().evaluate(() => {
+        const sc = document.getElementById("scroll")!;
+        const y0 = sc.getBoundingClientRect().top;
+        const li = [...document.querySelectorAll<HTMLElement>("#tr > li[data-m]")].find(
+          (x) => x.offsetParent && x.getBoundingClientRect().bottom > y0,
+        )!;
+        return { m: li.dataset.m, dy: Math.round(li.getBoundingClientRect().top - y0), top: sc.scrollTop };
+      });
+    await inFrame().evaluate(() => document.getElementById("scroll")!.scrollBy(0, 180));
+    await page.waitForTimeout(900);
+    const left = await topOf();
+    await page.getByRole("tab", { name: /Durchsehen/ }).click();
+    await page.getByRole("tab", { name: /Vorschau/ }).click();
+    await lines.first().waitFor();
+    // Dann: steht der Text sofort wieder genauso da, ohne Hinscrollen und ohne Nachrucken
+    const seen: { m?: string; dy: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const f = inFrame();
+      const visible = await f.evaluate(() => document.getElementById("scroll")?.style.visibility !== "hidden");
+      if (visible) seen.push(await topOf());
+      await page.waitForTimeout(80);
+    }
+    const moved = seen.filter((x) => x.m !== left.m || Math.abs(x.dy - left.dy) > 2);
+    if (!seen.length || moved.length) {
+      throw new Error(`Vorschau nach dem Zurückkommen: ${JSON.stringify(left)} → ${JSON.stringify(seen)}`);
+    }
+    console.log(`Vorschau › Reiterwechsel: Zeile ${left.m} bleibt bei ${left.dy} px`);
+
+    // Wenn: an einem Tagebucheintrag „Bearbeiten“ gewählt wird, dann geht Abtippen auf seiner Seite auf
+    const diaryLine = viewer.locator("#tr > li.k-diary", { hasText: "T-03" }).first();
+    await diaryLine.scrollIntoViewIfNeeded();
+    await diaryLine.hover();
+    await diaryLine.locator(".edit").click();
+    await editor.waitFor();
+    await editor
+      .getByRole("navigation", { name: "Seiten" })
+      .locator('[aria-current="page"]', { hasText: "T-03" })
+      .waitFor();
+    await editor.getByRole("button", { name: "Fertig" }).click();
+    await editor.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Weiter: Ausgeben →" }).click();
     await page.getByRole("heading", { name: "Ausgeben" }).waitFor();
   });

@@ -175,7 +175,7 @@ describe.skipIf(!hasFfmpeg())("Viewer neben dem Montagevideo", () => {
     expect(html).toContain('<span class="noimg">');
   });
 
-  describe("Fassung für die App (Schritt „Ansehen“)", () => {
+  describe("Fassung für die App (Schritt „Vorschau“)", () => {
     const app = () => {
       const t = buildSessionTranscript(store, sessionId);
       const tracks = [{ title: "Mischung" }, ...deviceTracksOf(t)];
@@ -215,11 +215,13 @@ describe.skipIf(!hasFfmpeg())("Viewer neben dem Montagevideo", () => {
       expect(parts.origins[i]?.kind).toBe(art);
     });
 
-    it("kennt zur Mitschriftzeile Aufnahme und Stelle, zum Tagebucheintrag die Seite", () => {
+    it("kennt zur Mitschriftzeile Aufnahme und Stelle, zum Tagebucheintrag den Eintrag", () => {
       const { t, parts } = app();
       const at = (text: string) => parts.origins[t.entries.findIndex((e) => e.body.includes(text))];
       expect(at("Wie lange schon?")).toMatchObject({ id: src("ZOOM0001.m4a").id, atMs: 10_000 });
-      expect(at("Ankunft, Stände bauen")).toMatchObject({ id: src("Tagebuch_S01.jpg").id });
+      // Der Eintrag, nicht die Quelle: Erst er sagt, welche Seite (etwa eines PDF) aufgehen soll
+      const entry = store.listDiaryEntries(sessionId).find((e) => e.shortText?.startsWith("Ankunft"))!;
+      expect(at("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
       // Dann: Tafeln und das Ende haben nichts zu bearbeiten
       expect(parts.origins[t.entries.findIndex((e) => e.kind === "end")]).toBeNull();
     });

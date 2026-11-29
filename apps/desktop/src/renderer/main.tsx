@@ -8,7 +8,7 @@
  *   (`Overview.tsx`, `overview/`). Kleinteile dazu in `app/`.
  * - `app/SessionPane.tsx`: ein geöffneter Einsatz (`FieldSession`) mit den fünf Schritten als Reiter:
  *   Einsammeln (`Collect.tsx`), Abgleichen (`Sync.tsx`, Feinabgleich in `FineAlign.tsx`), Durchsehen (`Review.tsx`,
- *   `review/`, Zeichnen der Zeitachse in `timeline.ts`, Kontext in `context/`), Ansehen (`Watch.tsx`, der Viewer in
+ *   `review/`, Zeichnen der Zeitachse in `timeline.ts`, Kontext in `context/`), Vorschau (`Watch.tsx`, der Viewer in
  *   einem eigenen Rahmen: `watch.html`, `watch/`) und Ausgeben (`ExportStep.tsx`, `export/`).
  * - Detailleiste rechts neben den Schritten: `Inspector.tsx`, `inspector/`.
  * - Dialoge eines Einsatzes: Mitschreiben (`Transcriber.tsx`, `transcriber/`, `transcribe.ts`), Tagebuch abtippen
