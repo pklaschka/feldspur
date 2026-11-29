@@ -207,7 +207,7 @@ function modeOf(s: ProjectStore, sessionId: string, realtime?: boolean) {
 }
 
 /**
- * Die Montage zum Ansehen im Schritt „Ansehen“ (Issue #131, `Watch.tsx` in der Oberfläche): die Seite des Viewers in
+ * Die Montage zum Ansehen im Schritt „Vorschau“ (Issue #131, `Watch.tsx` in der Oberfläche): die Seite des Viewers in
  * der Fassung für die App und der Ablauf zum Abspielen aus den Originalen. Gerechnet wird kein Video, gelesen keine
  * Datei; die Wellenformen kommen aus der Tonspur-Analyse, soweit sie schon vorliegt.
  */

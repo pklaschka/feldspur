@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Wiedergabe der Montage aus den Originalen im Schritt „Ansehen“ (`apps/desktop/src/renderer/watch/player.ts`,
+ * Wiedergabe der Montage aus den Originalen im Schritt „Vorschau“ (`apps/desktop/src/renderer/watch/player.ts`,
  * Issue #131): Der Viewer steuert sie wie ein `<video>`, die Originale werden an die Stelle der Montage gelegt.
  */
 import { DEFAULT_FORMAT } from "@feldspur/media/layout";

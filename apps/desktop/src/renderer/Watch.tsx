@@ -1,5 +1,5 @@
 /**
- * Schritt „Ansehen“ (Issue #131): die Montage so sehen wie später im Viewer (.html), bevor etwas gerechnet wird.
+ * Schritt „Vorschau“ (Issue #131): die Montage so sehen wie später im Viewer (.html), bevor etwas gerechnet wird.
  * Links spielen die Originale an den Stellen, an denen sie im Montagevideo stünden, rechts läuft das
  * Einsatztranskript mit. Der Stift („Bearbeiten“) an einer Zeile führt dorthin, wo sie entsteht (Mitschreiben, Tagebuch,
  * Durchsehen, Abgleichen); zurück im Schritt steht man wieder an derselben Stelle.
@@ -151,7 +151,7 @@ export function Watch({
     <div className="flex h-full min-h-0 flex-col" data-testid="watch">
       <StepHeader
         className="mb-3! px-6 pt-5"
-        title="Ansehen"
+        title="Vorschau"
         summary="Das Ergebnis vor dem Ausgeben: Montage und Einsatztranskript, wie sie der Viewer (.html) zeigen wird. Es laufen die Originale, gerechnet wird nichts."
         help={
           <>
@@ -163,7 +163,7 @@ export function Watch({
               Hier wird nichts geprüft oder verschoben, das geschieht in „Durchsehen“. Fällt dir ein Fehler auf, führt
               der Stift an der Zeile (oder die Taste E) dorthin, wo sie entsteht: eine Mitschriftzeile nach
               „Mitschreiben“, ein Tagebucheintrag ins Tagebuch, eine Aufnahme oder ein Foto nach „Durchsehen“, ein
-              Sync-Signal nach „Abgleichen“. Zurück in „Ansehen“ stehst du wieder an derselben Stelle.
+              Sync-Signal nach „Abgleichen“. Zurück in der Vorschau stehst du wieder an derselben Stelle.
             </p>
             <p>
               Zitiert wird aus der Ausgabe, nicht von hier: Erst die Ausgabe hält den Stand fest, und „Stelle kopieren“

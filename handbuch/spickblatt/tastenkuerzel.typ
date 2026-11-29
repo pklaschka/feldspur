@@ -507,7 +507,7 @@
     )
     v(3 * E, weak: true)
     karte(
-      [Ansehen],
+      [Vorschau],
       farbe: video,
       symbol: "video",
       markiert: ("leer", "links", "rechts", "hoch", "runter", "e"),

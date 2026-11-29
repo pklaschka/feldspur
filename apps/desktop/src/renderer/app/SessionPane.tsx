@@ -203,7 +203,7 @@ export function SessionPane({
             : null,
       warn: unplaced > 0 || toCheck > 0,
     },
-    { id: "watch", n: 4, title: "Ansehen", badge: null },
+    { id: "watch", n: 4, title: "Vorschau", badge: null },
     {
       id: "export",
       n: 5,
@@ -250,7 +250,7 @@ export function SessionPane({
         <Tabs.Root
           value={step}
           onValueChange={(v) => setStep(v as Step)}
-          // „Ansehen“ braucht die ganze Breite (Video und Text nebeneinander); die Detailleiste entfällt dort.
+          // Die Vorschau braucht die ganze Breite (Video und Text nebeneinander); die Detailleiste entfällt dort.
           className={cx("flex min-w-0 flex-col overflow-hidden", step === "watch" && "col-span-2")}
           asChild
         >

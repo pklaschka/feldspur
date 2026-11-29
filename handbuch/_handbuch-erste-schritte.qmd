@@ -67,7 +67,7 @@ Lage, die du bestätigen solltest; "ohne Abgleich" und "ohne Zeit" heißen, dass
 2. **Abgleichen** (@sec-abgleichen): die Uhren der Geräte aufeinander abstimmen.
 3. **Durchsehen** (@sec-durchsehen): prüfen, ob jede Aufnahme zur richtigen Uhrzeit liegt, Tagebuch abtippen,
    mitschreiben. Hier arbeitest du am Material.
-4. **Ansehen** (@sec-ansehen): das Ergebnis abspielen, bevor es ausgegeben wird, also Montage und Einsatztranskript,
+4. **Vorschau** (@sec-ansehen): das Ergebnis abspielen, bevor es ausgegeben wird, also Montage und Einsatztranskript,
    wie sie der Viewer zeigen wird. Hier schaust du nur, geändert wird in den anderen Schritten.
 5. **Ausgeben** (@sec-ausgeben): Einsatztranskript für MAXQDA, Dokumentvariablen und Begleitprotokoll schreiben, dazu auf Wunsch Montagevideo, Viewer und LIESMICH.
 

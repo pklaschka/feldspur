@@ -1,7 +1,7 @@
 ## Durchsehen {#sec-durchsehen}
 
 Im Schritt **Durchsehen** liegt alles auf einer Zeitachse: eine Spur pro Gerät, darin die Quellen an ihrer Uhrzeit. Hier
-prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst du danach in **Ansehen**
+prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst du danach in der **Vorschau**
 (@sec-ansehen) ab.
 
 ![Die Zeitachse eines Einsatzes](bilder/durchsehen.png){#fig-durchsehen}

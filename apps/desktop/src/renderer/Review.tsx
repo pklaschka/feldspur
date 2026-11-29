@@ -86,7 +86,7 @@ export function Review({
   /** Gewählte Quelle (ihre Einzelheiten zeigt die Detailleiste). */
   selected: string | null;
   onSelect: (id: string) => void;
-  /** Weiter zu „Ansehen“. */
+  /** Weiter zu „Vorschau“. */
   onNext: () => void;
   /** Episoden für den Einsatz ein- oder ausschalten (nur auf Wunsch). */
   onEpisodes: (on: boolean) => void;
@@ -555,7 +555,7 @@ function Timeline({
       >
         {/* Wie in Abgleichen: „Weiter“ wird erst zum Hauptknopf, wenn nichts mehr zu prüfen ist. */}
         <Button variant={toCheck.length || unplaced.length ? "default" : "primary"} onClick={onNext}>
-          Weiter: Ansehen →
+          Weiter: Vorschau →
         </Button>
       </StepHeader>
       {strip}
@@ -582,7 +582,7 @@ function Timeline({
             data-testid="all-checked"
           >
             <FlagMark size={11} className="mr-1.5 inline align-[-1px]" />
-            Alle Stellen geprüft · Weiter: Ansehen →
+            Alle Stellen geprüft · Weiter: Vorschau →
           </Button>
         )}
         <span className="flex-1" />

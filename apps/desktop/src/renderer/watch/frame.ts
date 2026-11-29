@@ -1,5 +1,5 @@
 /**
- * Der Rahmen des Schritts „Ansehen“ (Issue #131): zeigt die Seite des Viewers in der App und spielt dazu die
+ * Der Rahmen des Schritts „Vorschau“ (Issue #131): zeigt die Seite des Viewers in der App und spielt dazu die
  * Originale ab. Einstieg von `watch.html`; die Oberfläche (`Watch.tsx`) bindet die Seite als `<iframe>` ein.
  *
  * Ablauf: Nach dem Laden meldet der Rahmen `ready`, bekommt mit `load` die Seite (`WatchPreview`), baut sie auf, legt

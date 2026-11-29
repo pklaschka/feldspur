@@ -1,5 +1,5 @@
 /**
- * Wiedergabe der Montage aus den Originalen für den Schritt „Ansehen“ (Issue #131): spielt die Aufnahmen an den
+ * Wiedergabe der Montage aus den Originalen für den Schritt „Vorschau“ (Issue #131): spielt die Aufnahmen an den
  * Stellen ab, an denen sie im Montagevideo stünden, mit denselben Einblendungen. Gerechnet wird nichts.
  *
  * Nach außen sieht die Wiedergabe aus wie ein `<video>`: Der Viewer (`viewerMain` in

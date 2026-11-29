@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Schritt „Ansehen“ (`apps/desktop/src/renderer/Watch.tsx`, Issue #131): gibt dem Rahmen die Seite, merkt sich die
+ * Schritt „Vorschau“ (`apps/desktop/src/renderer/Watch.tsx`, Issue #131): gibt dem Rahmen die Seite, merkt sich die
  * Stelle, führt „Bearbeiten“ an den richtigen Ort und lädt nur neu, wenn sich am Einsatz etwas geändert hat.
  */
 import { act } from "react";
@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 afterEach(() => act(() => root.unmount()));
 
-describe("Schritt „Ansehen“", () => {
+describe("Schritt „Vorschau“", () => {
   it("gibt dem Rahmen die Seite, sobald er bereit ist, und beginnt vorn", async () => {
     await show(view("einsatz-vorn"));
     // Dann: Echtzeit ist der Normalfall; vor „bereit“ geht nichts an den Rahmen

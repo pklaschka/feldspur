@@ -1,5 +1,5 @@
 /**
- * Die gemerkte Stelle in „Ansehen“ (Issue #131) als Uhrzeit statt als Sekunde der Montage: Echtzeit und Episoden
+ * Die gemerkte Stelle in der Vorschau (Issue #131) als Uhrzeit statt als Sekunde der Montage: Echtzeit und Episoden
  * haben verschiedene Zeitachsen, dieselbe Sekunde zeigt dort verschiedene Momente. Über die Uhrzeit bleibt man beim
  * Wechsel an derselben Stelle des Einsatzes. Rein gerechnet aus den Stücken der Vorschau (`MontagePreview`).
  *

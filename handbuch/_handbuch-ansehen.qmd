@@ -1,14 +1,14 @@
-## Ansehen {#sec-ansehen}
+## Vorschau {#sec-ansehen}
 
-Im Schritt **Ansehen** siehst du Montage und Einsatztranskript so, wie sie nach der Ausgabe im Viewer (@sec-viewer)
+Im Schritt **Vorschau** siehst du Montage und Einsatztranskript so, wie sie nach der Ausgabe im Viewer (@sec-viewer)
 aussehen. Gerechnet wird dabei nichts: Links spielen die Originale an der Stelle, an der sie im Montagevideo stehen,
 rechts läuft das Einsatztranskript mit. So fällt vor der Ausgabe auf, was noch nicht stimmt.
 
 Der Unterschied zu **Durchsehen** (@sec-durchsehen): Dort arbeitest du am Material und legst fest, wann jede
-Aufnahme lief. In „Ansehen“ schaust du dir das Ergebnis davon an, so wie es später jemand im Viewer sieht. Ändern
+Aufnahme lief. In der Vorschau schaust du dir das Ergebnis davon an, so wie es später jemand im Viewer sieht. Ändern
 lässt sich hier nichts; der Stift an einer Zeile führt in den Schritt, in dem du es änderst.
 
-![Ansehen: links die Montage aus den Originalen, rechts das Einsatztranskript](bilder/ansehen.png){#fig-ansehen}
+![Vorschau: links die Montage aus den Originalen, rechts das Einsatztranskript](bilder/ansehen.png){#fig-ansehen}
 
 Bedient wird der Schritt wie der Viewer: Ein Klick auf eine Zeile springt zur Stelle, die Zeitleiste zeigt Episoden,
 Fotos, Tagebuch und je Gerät eine Spur, und die Taste [?]{.kbd} zeigt alle Tasten. Hat der Einsatz mehrere Geräte,
@@ -32,10 +32,10 @@ mit der Maus über die Zeile fährst, steht immer an der Zeile, die gerade läuf
 
 : Wohin der Stift an einer Zeile führt {#tbl-ansehen-bearbeiten}
 
-Zurück in „Ansehen“ stehst du wieder an derselben Stelle, und die Änderung ist schon zu sehen.
+Zurück in der Vorschau stehst du wieder an derselben Stelle, und die Änderung ist schon zu sehen.
 
 ::: {.callout-note}
 ### Zitiert wird aus der Ausgabe
-„Ansehen“ zeigt den Stand von jetzt, die Ausgabe hält einen Stand fest. **Stelle kopieren** gibt es
+Die Vorschau zeigt den Stand von jetzt, die Ausgabe hält einen Stand fest. **Stelle kopieren** gibt es
 deshalb nur im ausgegebenen Viewer; zitiere aus der Ausgabe (@sec-stelle-zitieren).
 :::

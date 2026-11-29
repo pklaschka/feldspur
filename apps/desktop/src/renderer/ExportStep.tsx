@@ -38,7 +38,7 @@ export function ExportStep({
   onView: (v: SessionView) => void;
   /** Dialog „Originaldateien“ (`Originals.tsx`) öffnen. */
   onOriginals: () => void;
-  /** Zum Schritt „Ansehen“: die Montage vorab aus den Originalen. */
+  /** Zum Schritt „Vorschau“: die Montage vorab aus den Originalen. */
   onWatch: () => void;
 }) {
   const [opts, set] = useExportOptions();

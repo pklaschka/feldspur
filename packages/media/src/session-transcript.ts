@@ -51,7 +51,7 @@ export interface ImageRef {
 }
 
 /**
- * Woher eine Zeile stammt, damit die App von ihr zur Bearbeitung springen kann (Schritt „Ansehen“, Issue #131).
+ * Woher eine Zeile stammt, damit die App von ihr zur Bearbeitung springen kann (Schritt „Vorschau“, Issue #131).
  * Geht in keine Ausgabe und nicht in die Montage-ID ein.
  */
 export interface EntryOrigin {

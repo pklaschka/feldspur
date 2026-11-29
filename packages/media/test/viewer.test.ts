@@ -175,7 +175,7 @@ describe.skipIf(!hasFfmpeg())("Viewer neben dem Montagevideo", () => {
     expect(html).toContain('<span class="noimg">');
   });
 
-  describe("Fassung für die App (Schritt „Ansehen“)", () => {
+  describe("Fassung für die App (Schritt „Vorschau“)", () => {
     const app = () => {
       const t = buildSessionTranscript(store, sessionId);
       const tracks = [{ title: "Mischung" }, ...deviceTracksOf(t)];

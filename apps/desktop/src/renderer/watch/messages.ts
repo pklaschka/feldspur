@@ -1,5 +1,5 @@
 /**
- * Nachrichten zwischen dem Schritt „Ansehen“ (`Watch.tsx`) und seinem Rahmen (`watch.html`, `frame.ts`), Issue #131.
+ * Nachrichten zwischen dem Schritt „Vorschau“ (`Watch.tsx`) und seinem Rahmen (`watch.html`, `frame.ts`), Issue #131.
  *
  * Der Viewer läuft in einem eigenen Rahmen, damit sein Aussehen, seine Tasten und seine Breitenstufen so gelten wie
  * in der ausgegebenen HTML-Datei. Der Rahmen hat keinen Zugang zu `window.feldspur`; alles, was er braucht oder

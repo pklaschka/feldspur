@@ -9,7 +9,7 @@
  * Die DOM-Typen gelten durch die Referenz oben für das ganze Paket; im Node-Code bitte trotzdem nicht verwenden.
  *
  * Einordnung: Teil des Viewers aus dem Schritt „Ausgeben“. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * bettet die Funktion ein. In der App läuft dieselbe Funktion im Schritt „Ansehen“ (Issue #131): Dort ruft
+ * bettet die Funktion ein. In der App läuft dieselbe Funktion im Schritt „Vorschau“ (Issue #131): Dort ruft
  * `apps/desktop/src/renderer/watch/frame.ts` sie in einem eigenen Rahmen auf und gibt ihr mit `ViewerHost` eine
  * Wiedergabe aus den Originalen statt des Montagevideos. Das HTML-Gerüst mit allen IDs und die Daten (`D`,
  * Typ `ViewerData`) kommen aus `html.ts`, das Aussehen aus `style.ts`. Aufbau unten: Hilfen, Zustand (`S`), Zeilen,
@@ -21,7 +21,7 @@ import type { ViewerData } from "./html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
 
 /**
- * Was die App dem Viewer anstelle der Videodatei gibt (Schritt „Ansehen“). In der HTML-Datei gibt es das nicht.
+ * Was die App dem Viewer anstelle der Videodatei gibt (Schritt „Vorschau“). In der HTML-Datei gibt es das nicht.
  */
 export interface ViewerHost {
   /** Wiedergabe mit den Eigenschaften und Ereignissen eines `<video>`, soweit der Viewer sie nutzt. */
