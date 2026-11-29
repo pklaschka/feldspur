@@ -18,11 +18,13 @@ import { useJump, type JumpTargets } from "./SearchDialog.tsx";
 import { renderImageRefJpeg } from "./stillRender.ts";
 import { Button, StepHeader, Toggle } from "./ui.tsx";
 import type { FromFrame, ToFrame } from "./watch/messages.ts";
+import { clockAt, montageAt } from "./watch/position.ts";
 
 const api = window.feldspur;
 /**
- * Stelle in der Montage je Einsatz (Sekunden ab Beginn). Steht hier und nicht im Schritt, damit sie bleibt, wenn man
- * zum Bearbeiten in einen anderen Schritt springt oder den Einsatz wechselt; ein Neustart der App beginnt vorn.
+ * Stelle je Einsatz als Uhrzeit (Ortszeit in ms, `watch/position.ts`), nicht als Sekunde der Montage: So bleibt sie
+ * auch beim Wechsel zwischen Echtzeit und Episoden dieselbe. Steht hier und nicht im Schritt, damit sie bleibt, wenn
+ * man zum Bearbeiten in einen anderen Schritt springt oder den Einsatz wechselt; ein Neustart der App beginnt vorn.
  */
 const positions = new Map<string, number>();
 
@@ -65,7 +67,7 @@ export function Watch({
       type: "load",
       preview: p,
       levels: view.rows.map((r) => [r.id, r.level]),
-      at: positions.get(sessionId) ?? 0,
+      at: positions.has(sessionId) ? montageAt(p.plan, positions.get(sessionId)!) : 0,
     });
   };
 
@@ -115,8 +117,11 @@ export function Watch({
     if (m.type === "ready") {
       shown.current = { preview: null, ready: true };
       if (preview && preview.plan.durationMs > 0) show(preview);
-    } else if (m.type === "at") positions.set(sessionId, m.t);
-    else if (m.type === "edit") {
+    } else if (m.type === "at") {
+      const plan = shown.current.preview?.plan;
+      const clock = plan ? clockAt(plan, m.t) : null;
+      if (clock !== null) positions.set(sessionId, clock);
+    } else if (m.type === "edit") {
       const o = shown.current.preview?.origins[m.index];
       if (o) edit(o);
     } else if (m.type === "image") {

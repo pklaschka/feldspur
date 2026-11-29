@@ -10,7 +10,8 @@ Bedient wird der Schritt wie der Viewer: Ein Klick auf eine Zeile springt zur St
 Fotos, Tagebuch und je Gerät eine Spur, und die Taste [?]{.kbd} zeigt alle Tasten. Hat der Einsatz mehrere Geräte,
 hörst du sie gleich einzeln: Jede Gerätespur hat die Knöpfe **S** (nur diese Spur) und **M** (stumm). Hat der
 Einsatz Episoden, wählst du mit **Nach Episoden schneiden**, welche Fassung du siehst; der Schalter ist derselbe wie
-in „Ausgeben“.
+in „Ausgeben“. Beim Umschalten bleibst du beim selben Moment des Einsatzes. Lag er in einer Pause, die in den
+Episoden nur eine Tafel ist, stehst du am Beginn dieser Tafel.
 
 ### Von der Zeile zur Bearbeitung
 

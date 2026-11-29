@@ -20,7 +20,15 @@ const origins: (EntryOrigin | null)[] = [
   { kind: "sync", id: "v1", clockMs: 36_300_000 },
 ];
 const preview = (body: string, durationMs = 600_000): WatchPreview =>
-  ({ css: "", body, plan: { durationMs, pieces: [] }, images: [], origins, tracks: {} }) as unknown as WatchPreview;
+  ({
+    css: "",
+    body,
+    // Ein durchgehendes Stück ab 10:00 Uhr: Stelle und Uhrzeit laufen gleich.
+    plan: { durationMs, pieces: [{ fromMs: 0, toMs: durationMs, kind: "episode", clock0: 36_000_000 }] },
+    images: [],
+    origins,
+    tracks: {},
+  }) as unknown as WatchPreview;
 const view = (id: string) =>
   ({
     session: { id, episodes: false },
