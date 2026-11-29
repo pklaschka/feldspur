@@ -34,6 +34,24 @@ const when = (iso: string) => {
     : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
 
+/** Ordner, in dem die Projektdatei liegt (Pfad ohne Dateinamen); Windows- und Unix-Pfade. */
+export function folderOf(path: string) {
+  const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return cut > 0 ? path.slice(0, cut) : cut === 0 ? path.slice(0, 1) : path;
+}
+
+/**
+ * Pfad, der links gekürzt wird: Bei gleichnamigen Projekten unterscheidet sich meist erst das Ende des Ordnerpfads,
+ * also soll das sichtbar bleiben („…/Otter/Tag 2“ statt „/Users/name/Dokumente/…“).
+ */
+function FolderPath({ path, className }: { path: string; className?: string }) {
+  return (
+    <span dir="rtl" className={cx("block truncate text-left", className)}>
+      <bdi dir="ltr">{path}</bdi>
+    </span>
+  );
+}
+
 /** Liste für den Startbildschirm (noch kein Projekt offen). Fehlende Dateien bleiben stehen, durchgestrichen. */
 export function RecentList({ onOpen }: { onOpen: (path: string) => void }) {
   const [list, setList] = useRecent(null);
@@ -149,11 +167,15 @@ export function ProjectMenu({
               onSelect={() => onOpenRecent(r.path)}
               title={r.path}
             >
+              {/* Ordner sichtbar, weil gleichnamige Projektdateien in verschiedenen Ordnern liegen können. */}
               <span className="min-w-0 flex-1">
-                <span className={cx("block truncate", r.missing && "line-through")}>{r.name}</span>
-                <span className="block truncate text-[0.78rem] text-muted">
-                  {r.missing ? "Datei nicht gefunden" : when(r.openedAt)}
+                <span className="flex items-baseline gap-3">
+                  <span className={cx("min-w-0 flex-1 truncate", r.missing && "line-through")}>{r.name}</span>
+                  <span className="flex-none text-[0.78rem] text-muted">
+                    {r.missing ? "nicht gefunden" : when(r.openedAt)}
+                  </span>
                 </span>
+                <FolderPath path={folderOf(r.path)} className="text-[0.78rem] text-muted" />
               </span>
             </DropdownMenu.Item>
           ))}
