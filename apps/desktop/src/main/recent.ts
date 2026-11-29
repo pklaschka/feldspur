@@ -6,25 +6,27 @@
  * Oberfläche (`src/renderer/Recent.tsx`) liest und pflegt sie über `ipc/project.ts`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { RecentProject } from "../shared/api.ts";
+import { folderOf } from "../shared/folder.ts";
 
 const MAX = 12;
 const file = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
 
-function read(): Omit<RecentProject, "missing">[] {
+function read(): Omit<RecentProject, "missing" | "folder">[] {
   try {
     const list = JSON.parse(readFileSync(file(), "utf8")) as unknown;
     return Array.isArray(list)
-      ? list.filter((x): x is Omit<RecentProject, "missing"> => typeof x?.path === "string").slice(0, MAX)
+      ? list.filter((x): x is Omit<RecentProject, "missing" | "folder"> => typeof x?.path === "string").slice(0, MAX)
       : [];
   } catch {
     return [];
   }
 }
 
-function write(list: Omit<RecentProject, "missing">[]): void {
+function write(list: Omit<RecentProject, "missing" | "folder">[]): void {
   try {
     mkdirSync(dirname(file()), { recursive: true });
     writeFileSync(file(), JSON.stringify(list.slice(0, MAX), null, 2));
@@ -33,9 +35,12 @@ function write(list: Omit<RecentProject, "missing">[]): void {
   }
 }
 
+/** „~“ ist unter Windows unüblich; dort bleibt der volle Pfad. */
+const home = () => (process.platform === "win32" ? undefined : homedir());
+
 /** Die Liste für die Startseite; `missing` wird bei jedem Lesen frisch geprüft. */
 export function recentProjects(): RecentProject[] {
-  return read().map((r) => ({ ...r, missing: !existsSync(r.path) }));
+  return read().map((r) => ({ ...r, folder: folderOf(r.path, home()), missing: !existsSync(r.path) }));
 }
 
 /** Projekt an den Anfang der Liste setzen (bei jedem Öffnen oder Anlegen). */

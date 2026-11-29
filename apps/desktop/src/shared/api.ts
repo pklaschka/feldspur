@@ -63,6 +63,8 @@ export interface RecentProject {
   name: string;
   /** ISO-Zeitpunkt des letzten Öffnens. */
   openedAt: string;
+  /** Ordner der Projektdatei zum Anzeigen, Benutzerordner als „~“ (siehe `apps/desktop/src/shared/folder.ts`). */
+  folder: string;
   /** Datei nicht mehr da (verschoben, gelöscht, Laufwerk fehlt). */
   missing: boolean;
 }
