@@ -4,6 +4,16 @@
 zusammengeführten Pull Requests (siehe `.github/release.yml` für die Rubriken). Vorabversionen (`-rc.N` usw.)
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 
+## 0.5.0-rc.2 – 2026-11-29 (Vorabversion)
+
+<!-- Release notes generated using configuration in .github/release.yml at ebabcbe64957bb41ee918ae1291939710cd7c100 -->
+
+### Verbessert
+
+- Vorschau: klarer Name, ruhiges Scrollen, Tagebuch-Bearbeiten auf der richtigen Seite ([#271](https://github.com/pklaschka/feldspur/pull/271), @pklaschka)
+
+**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.1...v0.5.0-rc.2
+
 ## 0.5.0-rc.1 – 2026-11-29 (Vorabversion)
 
 <!-- Release notes generated using configuration in .github/release.yml at bcfedefdebb1c8a71a710e9563e1683db74f6ca0 -->
