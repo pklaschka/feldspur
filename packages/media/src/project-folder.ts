@@ -52,6 +52,11 @@ export interface ProjectFolder {
   software?: string;
   /** Weitere Unterordner aus früheren Ausgaben, die diese Beschreibung nicht umfasst. */
   others: string[];
+  /**
+   * Name der Kopie der Projektdatei im Projektordner, wenn sie mit den Originalen ausgegeben wurde. Sie liegt einmal
+   * für alle Einsätze oben im Ordner, nicht in jedem Einsatzordner.
+   */
+  projectFile?: string;
 }
 
 const esc = htmlEscape;
@@ -96,6 +101,12 @@ function folderTable(sessions: readonly ProjectFolderSession[]): string {
     `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th><th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table></div>`
   );
+}
+
+/** Hinweis auf die eine Kopie der Projektdatei neben den Einsatzordnern; leer ohne Kopie. */
+function projectFileHtml(p: ProjectFolder): string {
+  if (!p.projectFile) return "";
+  return `<p>Neben den Ordnern liegt <code>${esc(p.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
 }
 
 /** Abschnitt „Angaben zum Datensatz“ fürs Projekt: nur Eingetragenes; ohne Angaben und ohne Metadaten entfällt er. */
@@ -152,7 +163,7 @@ ${datasetHtml(p)}
 <h2>Was in diesem Ordner liegt</h2>
 <p>Je Einsatz ein Ordner. Jeder ist für sich vollständig: Er enthält das Einsatztranskript, das Begleitprotokoll und, je nach Auswahl, Montagevideo, Viewer und eine eigene LIESMICH.</p>
 ${folderTable(sessions)}
-${others}
+${projectFileHtml(p)}${others}
 <h2>Feldkalender</h2>
 <p>Alle Einsätze untereinander auf einer gemeinsamen Uhrzeit-Achse. Die Marken zeigen, wann Ton, Video, Fotos und Tagebuch entstanden sind.</p>
 <div class="scroll calendar">

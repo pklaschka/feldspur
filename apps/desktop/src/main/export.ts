@@ -427,6 +427,8 @@ export async function runExport(
     softwareRef?: { version: string; url: string };
     /** Auffälligkeiten der Prüfung bewusst übergehen (fehlende Pflichtdateien halten die Ausgabe trotzdem an). */
     acceptOriginals?: boolean;
+    /** Kopie der Projektdatei zu den Originalen (Standard ja); der Projektordner legt sie einmal für alle ab. */
+    projectFile?: boolean;
   },
 ): Promise<ExportRunResult> {
   // Eine Ausgabe nach der anderen: ffmpeg und die Einblendungen brauchen die ganze Maschine.
@@ -502,6 +504,7 @@ export async function runExport(
       manifest: settings.manifest,
       roCrate: settings.roCrate,
       originals: settings.originals,
+      projectFile: opts.projectFile,
       dataset: sessionDataset(s, sessionId),
       softwareRef: opts.softwareRef,
       ...modeOf(s, sessionId, opts.realtime),

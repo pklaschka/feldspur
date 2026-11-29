@@ -262,6 +262,24 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
     expect(existsSync(join(out, projectFileName(store)))).toBe(false);
   });
 
+  it("lässt die Projektdatei weg, wenn der Projektordner sie einmal für alle ablegt", async () => {
+    // Angenommen: der Einsatz wurde schon einmal mit Originalen und Projektdatei in diesen Ordner ausgegeben
+    const out = join(dir, "im-projektordner");
+    const first = await exportSession(store, sessionId, out, { video: false, originals: true });
+    expect(first.files).toContain(projectFileName(store));
+    // Wenn: er als Teil eines Projektordners ausgegeben wird (mit Originalen, ohne eigene Projektdatei)
+    const second = await exportSession(store, sessionId, out, {
+      video: false,
+      originals: true,
+      projectFile: false,
+      previousFiles: first.files,
+    });
+    // Dann: liegen die Originale im Ordner, die Projektdatei nicht mehr
+    expect(second.files.filter((f) => f.startsWith("Originale/"))).toHaveLength(2);
+    expect(second.files).not.toContain(projectFileName(store));
+    expect(existsSync(join(out, projectFileName(store)))).toBe(false);
+  });
+
   it("räumt Kopien nicht weg, die inzwischen als Originale verknüpft sind", async () => {
     // Angenommen: mit Originalen ausgegeben, danach sind die Kopien im Ordner die Originale der Quellen
     const out = join(dir, "verknuepft");

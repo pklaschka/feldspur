@@ -380,7 +380,17 @@ export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, 
       hasPart: files,
     });
   });
-  root.hasPart = [readme, ...folders];
+  const project = p.projectFile
+    ? [
+        add({
+          "@id": crateId(p.projectFile),
+          "@type": "File",
+          name: p.projectFile,
+          description: `${fileRole(p.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+        }),
+      ]
+    : [];
+  root.hasPart = [readme, ...project, ...folders];
 
   const software = add({
     "@id": opts.software?.url ?? "https://purl.archive.org/feldspur/repo",
@@ -394,7 +404,7 @@ export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, 
     name: "Ausgabe des Projektordners mit Feldspur",
     instrument: software,
     endTime: opts.exportedAt,
-    result: [readme, ...folders],
+    result: [readme, ...project, ...folders],
   });
   return crateText(graph);
 }

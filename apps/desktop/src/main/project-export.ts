@@ -24,6 +24,7 @@ import {
   methodsSummary,
   PROJECT_README_MARK,
   projectDataset,
+  projectFileName,
   projectReadmeHtml,
   projectRoCrateJson,
   README_NAME,
@@ -113,11 +114,22 @@ export async function runProjectExport(
       throw new Error(
         `In ${dir} liegt schon eine ${README_NAME}, die nicht von einem Projektordner stammt. Bitte einen anderen Ordner wählen.`,
       );
+    // Mit den Originalen kommt die Projektdatei einmal für alle Einsätze oben in den Projektordner, nicht in jeden
+    // Einsatzordner: Sie ist für alle dieselbe und wäre sonst bei zehn Einsätzen zehnmal da.
+    const projectFile = projectFileName(s);
+    const projectPath = join(dir, projectFile);
+    const projectIsOpen = same(projectPath, s.path);
+    if (opts.originals === true && projectIsOpen)
+      throw new Error(
+        `Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden. Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
+      );
     mkdirSync(dir, { recursive: true });
     log("ausgabe", `Projektordner ${dir}: ${chosen.length} Einsätze`);
-    // Ab jetzt ändert sich der Ordner: Die alte Beschreibung gilt nicht mehr, bis die neue geschrieben ist.
+    // Ab jetzt ändert sich der Ordner: Die alte Beschreibung gilt nicht mehr, bis die neue geschrieben ist. Dasselbe
+    // gilt für die Kopie der Projektdatei, die den Stand beim Ausgeben festhält.
     await rm(readmePath, { force: true });
     await rm(join(dir, RO_CRATE_NAME), { force: true });
+    if (!projectIsOpen) await rm(projectPath, { force: true });
 
     const send = (p: ProjectExportProgress) => {
       if (!wc.isDestroyed()) wc.send(IPC.projectExportProgress, p);
@@ -150,6 +162,7 @@ export async function runProjectExport(
         const r = await runExport(s, wc, x.id, dir, {
           ...opts,
           acceptOriginals: opts.accept?.includes(x.id) === true,
+          projectFile: false,
         });
         if ("cancelled" in r) row.outcome = "cancelled";
         else if ("originals" in r) {
@@ -205,6 +218,11 @@ export async function runProjectExport(
             : [];
         })
         .sort();
+      if (opts.originals === true) {
+        // Eine in sich stimmige Kopie (VACUUM INTO) mit dem Stand, den die Einsatzordner zeigen.
+        s.backupTo(projectPath);
+        files.push(projectFile);
+      }
       const used = new Set(s.listSessions().flatMap((x) => s.listDevices(x.id).map((d) => d.personId)));
       const folder: ProjectFolder = {
         name: s.getMeta("name") || "Projekt",
@@ -214,6 +232,7 @@ export async function runProjectExport(
         roCrate: opts.roCrate === true,
         software: opts.software,
         others,
+        ...(opts.originals === true ? { projectFile } : {}),
       };
       await writeFile(readmePath, projectReadmeHtml(folder), "utf8");
       files.push(README_NAME);

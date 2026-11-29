@@ -104,6 +104,11 @@ export interface ExportOptions {
    * Platz geprüft; reicht er nicht, bricht die Ausgabe mit `ExportPrecheckError` ab, bevor sie etwas schreibt.
    */
   originals?: boolean;
+  /**
+   * Mit den Originalen auch eine Kopie der Projektdatei in den Ordner; Standard: ja. Der Projektordner (Issue #209)
+   * schaltet sie je Einsatz aus und legt eine einzige Kopie für alle Einsätze daneben.
+   */
+  projectFile?: boolean;
   /** Feldspur mit Version und Adresse für die Metadaten; die App liefert sie. */
   softwareRef?: { version: string; url: string };
   /** Zeitpunkt der Ausgabe (ISO 8601) für die Metadaten; Standard: jetzt. */
@@ -363,7 +368,7 @@ export async function exportSession(
   // Kopien der Originale (Issue #208): alle Quellen des Einsatzes, wie im Begleitprotokoll.
   const copies = opts.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
   // Mit den Originalen auch die Projektdatei (Zuri 27.11.2026): Rohmaterial und Arbeitsstand liegen dann beisammen.
-  const project = opts.originals ? projectFileName(store) : null;
+  const project = opts.originals && opts.projectFile !== false ? projectFileName(store) : null;
   const planned = [
     ...copies.map((c) => c.path),
     ...(opts.video !== false ? [`${base}.mp4`] : []),
@@ -429,6 +434,10 @@ export async function exportSession(
       if (!existsSync(path)) continue;
       if (originals.has(resolve(path))) {
         log("ausgabe", `bleibt liegen, weil es das Original einer Quelle ist: ${f}`);
+        continue;
+      }
+      if (resolve(path) === resolve(store.path)) {
+        log("ausgabe", `bleibt liegen, weil es die offene Projektdatei ist: ${f}`);
         continue;
       }
       await rm(path, { force: true });

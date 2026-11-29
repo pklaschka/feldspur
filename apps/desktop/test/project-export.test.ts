@@ -110,6 +110,29 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
     store.close();
   });
 
+  it("legt mit den Originalen die Projektdatei einmal oben in den Projektordner, nicht in jeden Einsatzordner", async () => {
+    // Angenommen: zwei Einsätze
+    const { store, ids, out } = await projekt();
+    // Wenn: beide mit Originalen und Projektdatei ausgegeben werden
+    const r = await runProjectExport(store, wc, ids, out, { ...OPTS, originals: true, roCrate: true });
+    // Dann: liegt die Kopie der Projektdatei genau einmal oben, und die LIESMICH nennt sie
+    expect(r.complete).toBe(true);
+    expect(r.files).toContain("Marktstudie.feldspur");
+    expect(readdirSync(out)).toContain("Marktstudie.feldspur");
+    expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("<code>Marktstudie.feldspur</code>");
+    // Und: die Einsatzordner haben ihre Originale, aber keine eigene Projektdatei
+    for (const id of ids) {
+      const record = store.getExportRecord(id)!;
+      expect(record.files.some((f) => f.startsWith("Originale/"))).toBe(true);
+      expect(readdirSync(record.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
+    }
+    // Und: die Kopie lässt sich öffnen und enthält beide Einsätze
+    const copy = ProjectStore.open(join(out, "Marktstudie.feldspur"));
+    expect(copy.listSessions()).toHaveLength(2);
+    copy.close();
+    store.close();
+  });
+
   it("gibt unveränderte Einsätze nicht neu aus", async () => {
     // Angenommen: ein Projektordner mit zwei Einsätzen
     const { store, ids, out } = await projekt();
