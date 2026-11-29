@@ -79,7 +79,31 @@ describe("Kopierplan", () => {
   });
 });
 
+describe("Kopierplan bei sehr langen Namen", () => {
+  it("kürzt den Namen und behält die Endung", () => {
+    const [copy] = planOriginals([source("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
+    const name = copy!.path.split("/").at(-1)!;
+    expect(name.length).toBeLessThanOrEqual(120);
+    expect(name).toMatch(/^L1_sehr-lang-.*\.wav$/);
+  });
+});
+
 describe("Kopieren", () => {
+  it("fasst ein Original nicht an, das selbst schon an der Stelle der Kopie liegt", async () => {
+    // Angenommen: Das Projekt aus dem Ausgabeordner ist geöffnet, die Kopie in „Originale“ ist jetzt das Original
+    const out = join(dir, "selbst");
+    const s = source("V5", "clip.mp4", null, "unersetzlich");
+    const plan = planOriginals([s], []);
+    const dest = join(out, ...plan[0]!.path.split("/"));
+    mkdirSync(join(dest, ".."), { recursive: true });
+    writeFileSync(dest, "unersetzlich");
+    // Wenn: in denselben Ordner ausgegeben wird, ohne dass die Datei zu einer letzten Ausgabe gehörte
+    const r = await copyOriginals(out, [{ source: { ...s, originalPath: dest }, path: plan[0]!.path }]);
+    // Dann: zählt sie als Kopie und ist unberührt
+    expect(r).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
+    expect(readFileSync(dest, "utf8")).toBe("unersetzlich");
+  });
+
   it("kopiert, liest jede Kopie nach und meldet Fortschritt bis zum Doppelten der Größe", async () => {
     const s = source("V1", "clip.mp4", "k", "x".repeat(3000));
     const out = join(dir, "kopie");
@@ -236,5 +260,20 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
     expect(second.files.some((f) => f.startsWith("Originale/"))).toBe(false);
     expect(existsSync(join(out, "Originale"))).toBe(false);
     expect(existsSync(join(out, projectFileName(store)))).toBe(false);
+  });
+
+  it("räumt Kopien nicht weg, die inzwischen als Originale verknüpft sind", async () => {
+    // Angenommen: mit Originalen ausgegeben, danach sind die Kopien im Ordner die Originale der Quellen
+    const out = join(dir, "verknuepft");
+    const first = await exportSession(store, sessionId, out, { video: false, originals: true });
+    const copies = first.files.filter((f) => f.startsWith("Originale/"));
+    for (const s of store.listSources(sessionId)) {
+      const copy = copies.find((f) => f.endsWith(`/${s.label}_${s.fileName}`))!;
+      store.updateSource(s.id, { originalPath: join(out, ...copy.split("/")) });
+    }
+    // Wenn: erneut ohne Originale ausgegeben wird
+    await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
+    // Dann: liegen die Dateien noch da
+    for (const f of copies) expect(existsSync(join(out, ...f.split("/")))).toBe(true);
   });
 });

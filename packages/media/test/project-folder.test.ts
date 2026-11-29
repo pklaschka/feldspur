@@ -150,6 +150,21 @@ describe("Metadaten des Projektordners", () => {
       conformsTo: { "@id": "https://w3id.org/ro/crate" },
       subjectOf: { "@id": "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json" },
     });
+    // Und: dessen Metadaten stehen als JSON-LD im Graphen, damit ein Programm sie dort sucht
+    expect(node(p, "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json")).toMatchObject({
+      "@type": "File",
+      encodingFormat: "application/ld+json",
+    });
+  });
+
+  it("nennt ohne Angaben trotzdem Beschreibung und Lizenz, wie RO-Crate sie verlangt, und gibt jedem Knoten eine eigene Kennung", () => {
+    const g = graph(ordner());
+    const root = g.find((x) => x["@id"] === "./")!;
+    expect(root.description).toBe(
+      "Ausgabe des Projekts „Marktstudie“ mit Feldspur: 2 Feldeinsätze, je Einsatz ein Ordner.",
+    );
+    expect(root.license).toBe("Keine Lizenz eingetragen.");
+    expect(new Set(g.map((x) => x["@id"])).size).toBe(g.length);
   });
 
   it("nimmt die Forschenden an den Geräten als Urheber*innen, solange keine eingetragen sind", () => {

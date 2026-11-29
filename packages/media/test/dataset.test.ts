@@ -29,7 +29,7 @@ import { exportSession } from "../src/export.ts";
 import { exportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
-import { PROFILE_URL } from "../src/ro-crate.ts";
+import { crateId, NO_LICENSE, PROFILE_URL, roCrateJson } from "../src/ro-crate.ts";
 import { buildSessionTranscript } from "../src/session-transcript.ts";
 import { sessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
@@ -37,11 +37,13 @@ import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
 describe("Angaben zum Datensatz", () => {
   it.each`
-    zeile                                                      | name               | orcid
-    ${"Mara Beispiel"}                                         | ${"Mara Beispiel"} | ${undefined}
-    ${"Mara Beispiel, 0000-0002-1825-0097"}                    | ${"Mara Beispiel"} | ${"0000-0002-1825-0097"}
-    ${"Mara Beispiel (https://orcid.org/0000-0002-1825-009x)"} | ${"Mara Beispiel"} | ${"0000-0002-1825-009X"}
-    ${"  "}                                                    | ${null}            | ${undefined}
+    zeile                                                      | name                                           | orcid
+    ${"Mara Beispiel"}                                         | ${"Mara Beispiel"}                             | ${undefined}
+    ${"Mara Beispiel, 0000-0002-1825-0097"}                    | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
+    ${"Mara Beispiel (https://orcid.org/0000-0002-1825-009x)"} | ${"Mara Beispiel"}                             | ${"0000-0002-1825-009X"}
+    ${"Mara Beispiel (ORCID iD: 0000-0002-1825-0097)"}         | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
+    ${"Mara Beispiel (Universität Beispielstadt)"}             | ${"Mara Beispiel (Universität Beispielstadt)"} | ${undefined}
+    ${"  "}                                                    | ${null}                                        | ${undefined}
   `("„$zeile“ ergibt $name mit ORCID $orcid", ({ zeile, name, orcid }) => {
     const people = parsePeople(zeile);
     if (name === null) expect(people).toEqual([]);
@@ -238,7 +240,7 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(root).not.toHaveProperty("conditionsOfAccess");
     // Und: jede Datei im Ordner außer den Metadaten selbst steht darin, mit Größe, solange sie schon geschrieben war
     const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
-    for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(encodeURI(f));
+    for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(crateId(f));
     expect(node(README_NAME)).toHaveProperty("contentSize");
     expect(node(MANIFEST_NAME)).not.toHaveProperty("contentSize");
     // Und: die Quellen tragen Prüfsumme und Gerät, aber keinen Pfad des Rechners
@@ -248,7 +250,50 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(readFileSync(join(out, RO_CRATE_NAME), "utf8")).not.toContain(dir);
     const recording = crate["@graph"].find((n) => n["@type"] === "CreateAction" && n["@id"] !== "#ausgabe")!;
     expect(recording.result).toContainEqual({ "@id": source["@id"] });
-    expect(recording.agent).toEqual({ "@id": "#person-mara-beispiel" });
+    // Und: Mara Beispiel am Gerät ist dieselbe Person wie die Urheberin mit ORCID iD
+    expect(recording.agent).toEqual({ "@id": "https://orcid.org/0000-0002-1825-0097" });
+    expect(crate["@graph"].filter((n) => n["@type"] === "Person")).toHaveLength(1);
+  });
+
+  it("nennt ohne Angaben trotzdem Beschreibung und Lizenz, wie RO-Crate sie verlangt, und rät dabei nichts", () => {
+    const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
+    const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+      "@graph": Record<string, unknown>[];
+    };
+    const root = crate["@graph"].find((n) => n["@id"] === "./")!;
+    expect(root.description).toBe(
+      "Ausgabe des Feldeinsatzes „Markt“ vom 14.09.2026 (Marktplatz), mit Feldspur aus 2 Quellen zusammengeführt.",
+    );
+    expect(root.license).toBe(NO_LICENSE);
+    expect(root).not.toHaveProperty("keywords");
+  });
+
+  it("gibt jedem Knoten der Metadaten eine eigene Kennung, auch bei ähnlichen Namen und Zeichen wie # im Dateinamen", () => {
+    // Angenommen: zwei Geräte und zwei Personen, deren Namen dieselbe Kennung ergäben, und eine Datei mit „#“
+    const base = describeExport(transcript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
+    const [a, b] = base.sources;
+    const d = {
+      ...base,
+      creators: [{ name: "Jo Müller" }, { name: "Jo Muller" }],
+      keywords: ["Markt", "Stadt"],
+      devices: [
+        { id: "g1", label: "Kamera 1", person: "Jo Müller", sources: [a!.id] },
+        { id: "g2", label: "Kamera-1", person: "Jo Muller", sources: [b!.id] },
+      ],
+    };
+    // Wenn: die Metadaten entstehen
+    const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+      "@graph": Record<string, unknown>[];
+    };
+    // Dann: trägt keine Kennung zwei Knoten, und jedes Gerät hat seine Aufnahme mit seiner Person
+    const ids = crate["@graph"].map((n) => n["@id"]);
+    expect(new Set(ids).size).toBe(ids.length);
+    const recordings = crate["@graph"].filter((n) => String(n["@id"]).startsWith("#aufnahme-"));
+    expect(recordings.map((n) => n.name)).toEqual(["Aufnahme mit Kamera 1", "Aufnahme mit Kamera-1"]);
+    expect(recordings.map((n) => n.agent)).toEqual([{ "@id": "#person-jo-muller" }, { "@id": "#person-jo-muller-2" }]);
+    // Und: „#“ im Dateinamen ist kodiert, Schlagworte stehen als ein Text
+    expect(ids).toContain("Feldtag_Markt_%232.docx");
+    expect(crate["@graph"].find((n) => n["@id"] === "./")!.keywords).toBe("Markt, Stadt");
   });
 
   it("lässt die Metadaten ohne Wunsch weg", async () => {

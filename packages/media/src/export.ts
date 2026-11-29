@@ -398,6 +398,11 @@ export async function exportSession(
     await mkdir(outDir, { recursive: true });
     // Gesperrte oder schreibgeschützte Dateien (z. B. noch in Word offen) sofort melden, nicht erst nach dem Video.
     await ensureWritable([...planned, ...leftover].map((name) => outPath(outDir, name)));
+    // Die offene Projektdatei liegt selbst im Ordner und hieße wie ihre Kopie: vor der langen Arbeit sagen.
+    if (project && resolve(outPath(outDir, project)) === resolve(store.path))
+      throw new Error(
+        `Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden. Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
+      );
     if (copies.length) {
       // Platz nur für Kopien, die nicht schon aus der letzten Ausgabe daliegen.
       const previous = new Set(opts.previousFiles ?? []);
@@ -416,9 +421,16 @@ export async function exportSession(
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
   log("ausgabe", `Zielordner beschreibbar; Arbeitsordner ${work}`);
   try {
+    // Was im Ordner liegt, kann selbst ein Original sein (Projekt aus dem Ausgabeordner geöffnet, Kopien als Originale
+    // verknüpft): Solche Dateien räumt die Ausgabe nie weg, auch wenn sie diesmal nicht dazugehören.
+    const originals = new Set(transcript.input.sources.map((s) => resolve(s.originalPath)));
     for (const f of leftover) {
       const path = outPath(outDir, f);
       if (!existsSync(path)) continue;
+      if (originals.has(resolve(path))) {
+        log("ausgabe", `bleibt liegen, weil es das Original einer Quelle ist: ${f}`);
+        continue;
+      }
       await rm(path, { force: true });
       log("ausgabe", `entfernt ${f} aus einer früheren Ausgabe (diesmal nicht dabei)`);
     }
