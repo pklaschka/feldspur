@@ -101,19 +101,21 @@ export interface DatasetPerson {
   orcid?: string;
 }
 
-const ORCID_RE = /(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
+/** ORCID iD mit oder ohne Adresse; ein „ORCID“ oder „ORCID iD:“ davor gehört dazu und nicht zum Namen. */
+const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
 
-/** Personen je Zeile; eine ORCID iD irgendwo in der Zeile wird erkannt und aus dem Namen genommen. */
+/**
+ * Personen je Zeile; eine ORCID iD irgendwo in der Zeile wird erkannt und aus dem Namen genommen, samt der Klammer, in
+ * der sie stand. Andere Klammern bleiben: „Jo Muster (Universität Beispielstadt)“ ist ein Name mit Zusatz.
+ */
 export function parsePeople(text: string | undefined): DatasetPerson[] {
   return (text ?? "")
     .split(/\r?\n/)
     .map((line) => {
       const m = ORCID_RE.exec(line);
       const name = (m ? line.replace(m[0], "") : line)
-        .replace(/[\s,;()[\]]+$/g, "")
-        .replace(/^[\s,;]+/, "")
-        .replace(/\(\s*\)/g, "")
-        .trim();
+        .replace(/\(\s*\)|\[\s*\]/g, "")
+        .replace(/^[\s,;]+|[\s,;]+$/g, "");
       return m ? { name, orcid: m[1]!.toUpperCase() } : { name };
     })
     .filter((p) => p.name);
