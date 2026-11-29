@@ -15,7 +15,7 @@
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, statfs } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Device, Source } from "@feldspur/core";
@@ -26,17 +26,20 @@ import { log, logSize } from "./log.ts";
 /** Unterordner der Kopien im Ausgabeordner. */
 export const ORIGINALS_DIR = "Originale";
 
-/** Ordner- oder Dateiname ohne Zeichen, die Windows oder macOS stören; leer wird zu „_“. */
+/**
+ * Ordner- oder Dateiname ohne Zeichen, die Windows oder macOS stören; leer wird zu „_“. Sehr lange Namen werden in der
+ * Mitte gekürzt, damit die Endung bleibt: Ohne sie wüsste später niemand, was für eine Datei es ist.
+ */
 function pathPart(s: string): string {
-  return (
-    s
-      .normalize("NFC")
-      // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen unzulässig
-      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
-      .replace(/\s+/g, "_")
-      .replace(/^[._]+|[. ]+$/g, "")
-      .slice(0, 120) || "_"
-  );
+  const clean = s
+    .normalize("NFC")
+    // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen unzulässig
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+    .replace(/\s+/g, "_")
+    .replace(/^[._]+|[. ]+$/g, "");
+  if (clean.length <= 120) return clean || "_";
+  const ext = extname(clean).length <= 12 ? extname(clean) : "";
+  return clean.slice(0, 120 - ext.length).replace(/[._]+$/, "") + ext;
 }
 
 /** Eine Kopie: welche Quelle wohin (Pfad im Ausgabeordner, mit „/“). */
@@ -143,7 +146,10 @@ export async function copyOriginals(
       continue;
     }
     const there = await stat(dest).catch(() => null);
-    if (there?.isFile() && there.size === source.sizeBytes && previous.has(path)) {
+    // Das Original liegt selbst an dieser Stelle (Projekt aus dem Ausgabeordner geöffnet und die Kopien als Originale
+    // verknüpft): nie auf sich selbst kopieren, das Schreiben leerte die Datei, bevor sie gelesen ist.
+    const itself = resolve(source.originalPath) === resolve(dest);
+    if (itself || (there?.isFile() && there.size === source.sizeBytes && previous.has(path))) {
       log("ausgabe", `Kopie bleibt: ${path}`);
       result.files.push(path);
       result.kept.push(path);
