@@ -97,6 +97,12 @@ describe("LIESMICH des Projektordners", () => {
     expect(html).not.toContain("<y>");
   });
 
+  it("nennt die eine Kopie der Projektdatei neben den Einsatzordnern", () => {
+    expect(projectReadmeHtml(ordner())).not.toContain(".feldspur");
+    const html = projectReadmeHtml(ordner({ projectFile: "Marktstudie.feldspur" }));
+    expect(html).toContain("<code>Marktstudie.feldspur</code>, eine Kopie der Projektdatei");
+  });
+
   it.each`
     tage      | spanne
     ${[]}     | ${""}
@@ -165,6 +171,17 @@ describe("Metadaten des Projektordners", () => {
     );
     expect(root.license).toBe("Keine Lizenz eingetragen.");
     expect(new Set(g.map((x) => x["@id"])).size).toBe(g.length);
+  });
+
+  it("führt die Kopie der Projektdatei als Datei des Projektordners, nicht der Einsatzordner", () => {
+    const p = ordner({ projectFile: "Markt studie.feldspur" });
+    expect(node(p, "./").hasPart).toEqual([
+      { "@id": "LIESMICH.html" },
+      { "@id": "Markt%20studie.feldspur" },
+      { "@id": "Feldtag_2026-09-15_Markt%202/" },
+      { "@id": "Feldtag_2026-09-14_Markt%201/" },
+    ]);
+    expect(node(p, "Markt%20studie.feldspur")).toMatchObject({ "@type": "File", name: "Markt studie.feldspur" });
   });
 
   it("nimmt die Forschenden an den Geräten als Urheber*innen, solange keine eingetragen sind", () => {

@@ -520,6 +520,10 @@ So zählen die Tabelle in deinem Text und der Ordner im Archiv dasselbe. Mit **M
 `ro-crate-metadata.json` für das ganze Projekt dazu: der Projektordner als Datensatz, jeder Einsatzordner als Teil
 davon mit Montage-ID und Dateien (@sec-ro-crate).
 
+Mit **Originale und Projektdatei (Kopien)** (@sec-originale-ausgabe) kommen die Originale jedes Einsatzes in seinen
+Ordner. Die Kopie der Projektdatei legt Feldspur dagegen nur einmal oben in den Projektordner, neben die LIESMICH,
+denn sie enthält ohnehin alle Einsätze. Die Einsatzordner bekommen keine eigene.
+
 Ein Einsatz, der schon in seinem jetzigen Stand im Projektordner liegt, wird nicht neu ausgegeben. Nach einer
 Korrektur an einem Einsatz rechnet Feldspur also nur diesen neu. Wählst du später denselben Ordner oder den, in dem er
 liegt, schreibt Feldspur dort weiter. Einsätze ohne Quelle mit Uhrzeit bleiben draußen.
