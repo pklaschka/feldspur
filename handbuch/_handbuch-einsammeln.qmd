@@ -53,6 +53,11 @@ mit stundenlangen Videos kann das dauern, von einer externen Festplatte oder ein
 der internen SSD. Du siehst dabei den Fortschritt und eine geschätzte Restzeit und kannst in andere Schritte oder
 Einsätze wechseln; das Einsammeln läuft weiter.
 
+Während des Lesens zählt Feldspur mit, was es gefunden hat: Videos, Tonaufnahmen, Fotos und Tagebuchseiten, dazu die
+erkannten Geräte und die Zeitspanne der Aufnahmen **laut Gerätezeit**, also noch vor dem Abgleich der Uhren. So
+merkst du früh, wenn etwas fehlt. Danach fasst eine Meldung den Tag in einem Satz zusammen, etwa „126 Quellen von 5
+Geräten übernommen. Laut Gerätezeit von 09:57 bis 13:42, zusammen 6 Std. 12 Min. Aufnahme.“
+
 ![Einsammeln einer großen Speicherkarte: Fortschritt, Restzeit und Abbrechen](bilder/einsammeln-gross.png){#fig-einsammeln-gross}
 
 - **Abbrechen** beendet das Lesen sofort. In den Einsatz kommt dann **nichts**: Feldspur übernimmt Dateien erst, wenn

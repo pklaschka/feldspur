@@ -10,11 +10,16 @@
  * Im Kopf steht „Alle Einsätze ausgeben…“ (Issue #209): die Einsätze mit Häkchen in einen gemeinsamen Projektordner,
  * mit den Schaltern aus dem Schritt „Ausgeben“. Fortschritt und Ergebnis zeigt `overview/ProjectExport.tsx`.
  *
+ * Strg/⌘+K sucht hier in allen Einsätzen (Issue #207, `overview/ProjectSearch.tsx`).
+ *
  * Gezeigt von `App.tsx` anstelle eines Einsatzes. Die Zahlen rechnet der Hauptprozess bei jedem Öffnen neu
  * (`projectOverview`, `apps/desktop/src/main/export.ts`); die beiden Karten liegen in `overview/` (`FieldCalendar`,
  * `Metrics`), der Text der Tabellen kommt aus `apps/desktop/src/shared/methods-table.ts`.
  */
 import { useEffect, useState } from "react";
+import { isMac } from "./keys.ts";
+import type { Hit } from "./search.ts";
+import { ProjectSearch } from "./overview/ProjectSearch.tsx";
 import type { ProjectExportRequest, ProjectExportResult, ProjectOverview } from "../shared/api.ts";
 import { ALL_VERSIONS_DOI } from "../shared/citation.ts";
 import { germanDate, softwareLine } from "../shared/methods-table.ts";
@@ -33,9 +38,18 @@ const api = window.feldspur;
 export function Overview({
   name,
   onOpen,
+  sessionIds,
+  searchRequest,
+  onHit,
 }: {
   /** Name des Projekts. */
   name: string;
+  /** Alle Einsätze des Projekts, für die Suche. */
+  sessionIds: readonly string[];
+  /** Suche gleich mit diesem Begriff öffnen („In allen Einsätzen suchen“ aus einem Einsatz). */
+  searchRequest?: { query: string } | null;
+  /** Treffer der Suche: den Einsatz an dieser Stelle öffnen. */
+  onHit: (hit: Hit) => void;
   /** Einen Einsatz öffnen, auf Wunsch gleich in einem bestimmten Schritt und (in Durchsehen) an einer Uhrzeit. */
   onOpen: (sessionId: string, step?: Step, atMs?: number) => void;
 }) {
@@ -46,6 +60,18 @@ export function Overview({
   // Meldungen der beiden Karten liegen hier, weil jede Änderung der Auswahl sie zurücknimmt.
   const [copied, setCopied] = useState<Copied>(null);
   const [saved, setSaved] = useState<string | null>(null);
+
+  const [searching, setSearching] = useState(!!searchRequest);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const ex = useExport();
   const [exportOpts] = useExportOptions();
@@ -129,6 +155,16 @@ export function Overview({
             </span>
           )}
         </h1>
+        {sessionIds.length > 0 && (
+          <Button
+            variant="ghost"
+            onClick={() => setSearching(true)}
+            title="Mitschrift, Notizen und Tagebuch aller Einsätze durchsuchen, auch nach Uhrzeit"
+            data-testid="overview-search"
+          >
+            Suchen <kbd className="ml-1 font-mono text-[0.78rem] text-muted">{isMac ? "⌘K" : "Strg+K"}</kbd>
+          </Button>
+        )}
         {all.length > 0 && (
           <Button
             variant="primary"
@@ -196,6 +232,13 @@ export function Overview({
           />
         )}
       </div>
+      <ProjectSearch
+        sessionIds={sessionIds}
+        open={searching}
+        onOpenChange={setSearching}
+        request={searchRequest ?? undefined}
+        onPick={onHit}
+      />
     </main>
   );
 }

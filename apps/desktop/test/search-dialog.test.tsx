@@ -7,6 +7,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vite-plus/test";
 import { SearchDialog } from "../src/renderer/SearchDialog.tsx";
+import { searchItems } from "../src/renderer/search.ts";
 import type { SessionView } from "../src/shared/api.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,7 +34,7 @@ describe("SearchDialog", () => {
   it("meldet den gewählten Treffer per aria-activedescendant und nennt die Trefferzahl", () => {
     // Angenommen: eine Aufnahme mit 70 Zeilen, die Suche ist offen
     const root = createRoot(document.createElement("div"));
-    act(() => root.render(<SearchDialog view={view} open onOpenChange={() => {}} onPick={() => {}} />));
+    act(() => root.render(<SearchDialog items={searchItems(view)} open onOpenChange={() => {}} onPick={() => {}} />));
     const input = document.querySelector<HTMLInputElement>("input[role=combobox]")!;
     const type = (v: string) =>
       act(() => {

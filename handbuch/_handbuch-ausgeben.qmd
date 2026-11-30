@@ -105,7 +105,10 @@ Optionen:
 Originalen, ohne dass etwas gerechnet wird.
 
 Ein Montagevideo in Echtzeit rechnet bei einem langen Einsatz eine Weile. Der Rechner geht dabei nicht in den
-Ruhezustand, und du kannst das Fenster in den Hintergrund legen; einen Mac lässt du besser aufgeklappt. Mit
+Ruhezustand, und du kannst das Fenster in den Hintergrund legen; einen Mac lässt du besser aufgeklappt. Unter dem
+Fortschrittsbalken steht die Liste der Dateien dieser Ausgabe: fertig (✓), in Arbeit (●) und ausstehend (○), als
+erste Zeile die Prüfung der Originale. Beim Montagevideo steht dabei, welcher Abschnitt gerade entsteht und an welcher
+Uhrzeit des Einsatzes die Montage ist. Fertige Dateien liegen schon vollständig im Ordner. Mit
 **Abbrechen** neben dem Fortschrittsbalken hältst du die Ausgabe an. Sie gilt dann nicht als fertig, auch eine frühere
 Ausgabe im selben Ordner nicht mehr. Fertige Videoabschnitte bleiben 30 Tage im Zwischenspeicher, der nächste Versuch
 geht deshalb schneller.

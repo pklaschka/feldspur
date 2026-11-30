@@ -112,7 +112,7 @@ async function openOverview(sessions: OverviewSession[], researchers: string[] =
   await act(async () =>
     root.render(
       <ExportProvider>
-        <Overview name="Rundgang" onOpen={onOpen} />
+        <Overview name="Rundgang" onOpen={onOpen} sessionIds={[]} onHit={() => {}} />
       </ExportProvider>,
     ),
   );
