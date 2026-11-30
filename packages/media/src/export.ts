@@ -27,7 +27,13 @@ import { unpackEnvelope, type AudioLevel } from "./audio.ts";
 import { sessionTranscriptDocx } from "./docx.ts";
 import { montageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
-import { planPieces, renderMontage, type MontageResult, type OverlayRenderer } from "./montage-video.ts";
+import {
+  planPieces,
+  renderMontage,
+  type MontagePosition,
+  type MontageResult,
+  type OverlayRenderer,
+} from "./montage-video.ts";
 import {
   buildSessionTranscript,
   type ImageRef,
@@ -60,6 +66,13 @@ export interface ExportOptions {
   /** Zeichnet Uhrzeit, Leisten und Tafeltexte ins Video (in der App über die Oberfläche). */
   overlay?: OverlayRenderer;
   onProgress?: (step: string, done: number, total: number) => void;
+  /**
+   * Dateien dieser Ausgabe mit ihrem Stand (Issue #199), in der Reihenfolge, in der sie entstehen; bei jeder Änderung
+   * die ganze Liste. Die Kopien der Originale stehen als ein Eintrag `Originale/`.
+   */
+  onFiles?: (files: ExportFileProgress[]) => void;
+  /** Stelle der laufenden Montage (Abschnitt, Uhrzeit des Feldtags). */
+  onMontagePosition?: (at: MontagePosition) => void;
   /** Die Vorabprüfung ist durch, gleich entsteht die erste Datei im Zielordner. */
   onWriting?: () => void;
   /**
@@ -124,6 +137,19 @@ export interface ExportOptions {
    * Fertige Videoabschnitte bleiben im cacheDir; im Ausgabeordner können einzelne Dateien fehlen.
    */
   signal?: AbortSignal;
+}
+
+/**
+ * Stand einer Datei während der Ausgabe: steht noch aus, entsteht gerade, liegt fertig im Ordner, oder lag schon
+ * unverändert aus der letzten Ausgabe dort („kept“, nur bei den Kopien der Originale). Fertig heißt: vollständig
+ * geschrieben.
+ */
+export type ExportFileState = "pending" | "active" | "done" | "kept";
+
+export interface ExportFileProgress {
+  /** Name im Ausgabeordner; `Originale/` für alle Kopien der Originale zusammen. */
+  name: string;
+  state: ExportFileState;
 }
 
 export interface ExportResult {
@@ -425,6 +451,37 @@ export async function exportSession(
     throw new ExportPrecheckError(friendly instanceof Error ? friendly.message : String(friendly), { cause: e });
   }
   opts.onWriting?.();
+  // Liste der Dateien in der Reihenfolge, in der sie unten entstehen (Issue #199).
+  const order = [
+    ...(copies.length ? [`${ORIGINALS_DIR}/`] : []),
+    ...(opts.video !== false ? [`${base}.mp4`] : []),
+    ...(opts.resolve ? [`${base}_Resolve.fcpxml`] : []),
+    `${base}.docx`,
+    ...(opts.video !== false && opts.viewer ? [`${base}.html`] : []),
+    `${base}_Variablen.xlsx`,
+    `${base}_Begleitprotokoll.csv`,
+    ...(opts.changeLog !== undefined ? [`${base}_Aenderungsprotokoll.csv`] : []),
+    ...(project ? [project] : []),
+    ...(opts.readme ? [README_NAME] : []),
+    ...(opts.roCrate ? [RO_CRATE_NAME] : []),
+    ...(opts.manifest ? [MANIFEST_NAME] : []),
+  ];
+  const files: string[] = [];
+  const fileState = new Map<string, ExportFileState>(order.map((f) => [f, "pending"]));
+  const mark = (name: string, state: ExportFileState) => {
+    if (!fileState.has(name)) return;
+    fileState.set(name, state);
+    opts.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
+  };
+  opts.onFiles?.(order.map((f) => ({ name: f, state: "pending" })));
+  // Geschrieben: in die Ergebnisliste, als fertig melden, und die nächste Datei entsteht ab jetzt (die Ausgabe arbeitet
+  // die Liste der Reihe nach ab).
+  const wrote = (name: string) => {
+    files.push(name);
+    mark(name, "done");
+    const next = order.find((f) => fileState.get(f) === "pending");
+    if (next) mark(next, "active");
+  };
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
   log("ausgabe", `Zielordner beschreibbar; Arbeitsordner ${work}`);
   try {
@@ -450,11 +507,13 @@ export async function exportSession(
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
       for (const c of copies) outPath(outDir, c.path);
+      mark(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
         previousFiles: opts.previousFiles,
         signal,
         onProgress: (done, total) => opts.onProgress?.("Originale kopieren", done, total),
       });
+      mark(`${ORIGINALS_DIR}/`, copied.kept.length === copied.files.length ? "kept" : "done");
     }
     const sources = new Map(transcript.input.sources.map((s) => [s.id, s]));
     const withImages = transcript.entries.filter((e) => e.images.length);
@@ -481,7 +540,7 @@ export async function exportSession(
       contextStills.set(c, list);
     }
 
-    const files: string[] = [...copied.files];
+    files.push(...copied.files);
     const media = `${base}.mp4`;
     // Pegel nur für das Montagevideo neu messen (dekodiert ganze Dateien); ohne Video gilt, was schon gemessen ist.
     // Die App misst schon vor den Standbildern (`apps/desktop/src/main/export.ts`); hier bleibt nur, was dabei nicht
@@ -493,6 +552,7 @@ export async function exportSession(
     });
     let montage: MontageResult | null = null;
     if (opts.video !== false) {
+      mark(media, "active");
       montage = await renderMontage(transcript, outPath(outDir, media), {
         workDir: work,
         overlay: opts.overlay,
@@ -503,8 +563,9 @@ export async function exportSession(
         levels,
         signal,
         onProgress: (done, total) => opts.onProgress?.("Montagevideo", done, total),
+        onPosition: opts.onMontagePosition,
       });
-      files.push(media);
+      wrote(media);
     }
 
     if (opts.resolve) {
@@ -515,14 +576,15 @@ export async function exportSession(
         format,
       });
       await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "Schnittliste");
-      files.push(`${base}_Resolve.fcpxml`);
+      wrote(`${base}_Resolve.fcpxml`);
     }
 
     signal?.throwIfAborted();
     opts.onProgress?.("Einsatztranskript", 0, 1);
+    mark(`${base}.docx`, "active");
     const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
     await writeOut(outPath(outDir, `${base}.docx`), docx, "Einsatztranskript");
-    files.push(`${base}.docx`);
+    wrote(`${base}.docx`);
     if (montage && opts.viewer) {
       opts.onProgress?.("Viewer", 0, 1);
       const html = sessionTranscriptHtml(transcript, {
@@ -537,29 +599,29 @@ export async function exportSession(
         ),
       });
       await writeOut(outPath(outDir, `${base}.html`), html, "Viewer");
-      files.push(`${base}.html`);
+      wrote(`${base}.html`);
     }
     await writeOut(
       outPath(outDir, `${base}_Variablen.xlsx`),
       xlsx(documentVariables(transcript, base), "Dokumentvariablen"),
       "Dokumentvariablen",
     );
-    files.push(`${base}_Variablen.xlsx`);
+    wrote(`${base}_Variablen.xlsx`);
     await writeOut(
       outPath(outDir, `${base}_Begleitprotokoll.csv`),
       protocolCsv(store, transcript, levels),
       "Begleitprotokoll",
     );
-    files.push(`${base}_Begleitprotokoll.csv`);
+    wrote(`${base}_Begleitprotokoll.csv`);
     if (opts.changeLog !== undefined) {
       await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "Änderungsprotokoll");
-      files.push(`${base}_Aenderungsprotokoll.csv`);
+      wrote(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
       // Eine in sich stimmige Kopie, auch während das Projekt offen ist (VACUUM INTO), mit dem Stand beim Ausgeben.
       store.backupTo(outPath(outDir, project));
       log("ausgabe", `Projektdatei kopiert: ${project}`);
-      files.push(project);
+      wrote(project);
     }
     // LIESMICH und Metadaten beschreiben dieselbe Ausgabe aus einem Datenobjekt (Issue #206). Beide stehen nach allen
     // Inhalten, damit sie jede Datei der Ausgabe nennen, auch sich selbst und die Prüfsummenliste.
@@ -588,7 +650,7 @@ export async function exportSession(
         missingOriginals: copied.missing.map((x) => x.label),
       });
       await writeOut(outPath(outDir, README_NAME), html, "LIESMICH");
-      files.push(README_NAME);
+      wrote(README_NAME);
     }
     if (opts.roCrate) {
       // Größen der schon geschriebenen Dateien; die Prüfsummenliste entsteht erst danach und steht ohne Größe da.
@@ -600,7 +662,7 @@ export async function exportSession(
         software: opts.softwareRef,
       });
       await writeOut(outPath(outDir, RO_CRATE_NAME), json, "Metadaten");
-      files.push(RO_CRATE_NAME);
+      wrote(RO_CRATE_NAME);
     }
     if (opts.manifest) {
       // Ganz zuletzt: Prüfsummen aller anderen Dateien, im Format von sha256sum (prüfbar mit `sha256sum -c`).
@@ -612,7 +674,7 @@ export async function exportSession(
         lines.push(`${known.get(f) ?? (await sha256File(outPath(outDir, f), { signal }))}  ${f}`);
       }
       await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "Prüfsummenliste");
-      files.push(MANIFEST_NAME);
+      wrote(MANIFEST_NAME);
     }
     opts.onProgress?.("Fertig", 1, 1);
     log("ausgabe", `fertig nach ${logSince(started)}: ${files.join(", ")}`);

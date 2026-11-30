@@ -31,6 +31,8 @@ import {
   planPieces,
   sessionDataset,
   sessionLevels,
+  type ExportFileProgress,
+  type MontagePosition,
   type OverlayFrame,
   type OverlayRenderer,
   type OverlayHeader,
@@ -478,6 +480,16 @@ export async function runExport(
       baseName(buildSessionTranscript(s, sessionId, modeOf(s, sessionId, opts.realtime))),
     );
     const previous = s.getExportRecord(sessionId);
+    let last = { step: "Vorbereiten", done: 0, total: 1 };
+    let fileList: ExportFileProgress[] | undefined;
+    let montageAt: MontagePosition | undefined;
+    const sendState = () =>
+      safeSend(wc, IPC.exportProgress, {
+        sessionId,
+        ...last,
+        files: fileList,
+        montage: last.step === "Montagevideo" ? montageAt : undefined,
+      });
     const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
     // Sobald in denselben Ordner geschrieben wird, gilt der alte Stand nicht mehr: Schlägt die Ausgabe fehl, bricht
     // sie ab oder stürzt die App ab, lägen dort sonst halbe Dateien unter dem Vermerk „aktuell“. Scheitert schon die
@@ -510,7 +522,19 @@ export async function runExport(
       softwareRef: opts.softwareRef,
       ...modeOf(s, sessionId, opts.realtime),
       cacheDir: join(montageCacheRoot(), sessionId),
-      onProgress: (step, done, total) => safeSend(wc, IPC.exportProgress, { sessionId, step, done, total }),
+      // Jede Meldung trägt die Dateiliste und die Stelle der Montage mit (Issue #199), damit die Oberfläche den
+      // ganzen Stand aus der letzten Meldung lesen kann.
+      onProgress: (step, done, total) => {
+        last = { step, done, total };
+        sendState();
+      },
+      onFiles: (list) => {
+        fileList = list;
+        sendState();
+      },
+      onMontagePosition: (at) => {
+        montageAt = at;
+      },
       previousFiles: previous && same(previous.dir, dir) ? previous.files : [],
       onWriting: () => {
         const record = s.getExportRecord(sessionId);

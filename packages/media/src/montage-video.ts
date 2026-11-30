@@ -487,6 +487,8 @@ export interface MontageVideoOptions {
   overlay?: OverlayRenderer;
   /** Fortschritt in Sekunden Montage. */
   onProgress?: (done: number, total: number) => void;
+  /** Wo die Montage gerade ist (Issue #199): erster noch nicht fertiger Abschnitt und seine Uhrzeit. */
+  onPosition?: (at: MontagePosition) => void;
   /**
    * Ordner für fertige Abschnitte. Was sich seit der letzten Ausgabe nicht geändert hat, wird
    * übernommen statt neu gerechnet. Nicht mehr gebrauchte Abschnitte werden danach gelöscht.
@@ -510,6 +512,19 @@ export interface MontageVideoOptions {
    * Schon fertige Abschnitte bleiben im Zwischenspeicher (cacheDir) und werden beim nächsten Mal übernommen.
    */
   signal?: AbortSignal;
+}
+
+/**
+ * Stelle der laufenden Montage für die Anzeige (Issue #199). Abschnitte entstehen parallel; gemeldet wird der erste,
+ * der noch nicht fertig ist, denn bis dorthin liegt das Video vollständig vor.
+ */
+export interface MontagePosition {
+  /** Abschnitt ab 1 und Zahl der Abschnitte. */
+  part: number;
+  parts: number;
+  /** Uhrzeit des Feldtags an dieser Stelle und am Ende der Montage (Ortszeit des Einsatzes, `LocalMs`). */
+  clockMs: number;
+  endClockMs: number;
 }
 
 /** Längere Stücke werden in Abschnitte dieser Länge (in Sekunden) geteilt: parallel rechenbar, feiner Fortschritt. */
@@ -765,9 +780,21 @@ export async function renderMontage(
   try {
     const totalS = Math.round((pieces.at(-1)?.f1 ?? 0) / fps);
     const doneFrames = new Map<number, number>();
+    const last = parts.at(-1);
+    const endClockMs = last ? last.clock0 + (last.f1 - last.f0) * oneFrameMs : 0;
     const report = () => {
       let f = 0;
       for (const v of doneFrames.values()) f += v;
+      // Stelle vor dem Fortschritt melden: Wer beides zusammen weitergibt, hat so mit dem Fortschritt die neue Stelle.
+      const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.f1 - p.f0);
+      const p = parts[open];
+      if (p)
+        opts.onPosition?.({
+          part: open + 1,
+          parts: parts.length,
+          clockMs: p.clock0 + (doneFrames.get(open) ?? 0) * oneFrameMs,
+          endClockMs,
+        });
       opts.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
     };
     report();

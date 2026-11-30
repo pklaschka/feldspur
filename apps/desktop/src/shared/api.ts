@@ -43,6 +43,8 @@ import type {
   SessionTranscriptKind,
   ScanProgress,
   ScanTally,
+  ExportFileProgress,
+  MontagePosition,
 } from "@feldspur/media";
 
 /** Sicherungen des offenen Projekts (Dialog „Sicherungen“). */
@@ -699,7 +701,13 @@ export interface ExportProgress {
   step: string;
   done: number;
   total: number;
+  /** Dateien dieser Ausgabe mit Stand (Issue #199); fehlt, solange noch geprüft wird und nichts geschrieben ist. */
+  files?: ExportFileProgress[];
+  /** Nur im Schritt „Montagevideo“: Abschnitt und Uhrzeit des Feldtags, an der die Montage gerade ist. */
+  montage?: MontagePosition;
 }
+
+export type { ExportFileProgress } from "@feldspur/media";
 
 /** Einsatztranskript ohne Video, zur Vorschau im Schritt „Ausgeben“. */
 export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewPiece } from "@feldspur/media";

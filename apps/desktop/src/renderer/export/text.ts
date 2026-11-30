@@ -26,6 +26,9 @@ export const FILE_ROLE: [RegExp, string][] = [
   [/\.fcpxml$/, "Schnittliste für DaVinci Resolve (Datei › Importieren › Timeline)"],
 ];
 
+/** Wozu eine Datei da ist (`FILE_ROLE`), leer, wenn der Name nichts verrät. */
+export const roleOf = (name: string) => FILE_ROLE.find(([re]) => re.test(name))?.[1] ?? "";
+
 /** Kopie eines Originals im Ausgabeordner (Issue #208); wird in der Dateiliste als ein Eintrag gezeigt. */
 export const isCopy = (f: string) => /^Originale[\\/]/.test(f);
 /** Pfad einer Datei im Ausgabeordner, mit dem Trenner, den der Ordner schon hat (Windows oder sonst). */

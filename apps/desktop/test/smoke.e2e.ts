@@ -1242,6 +1242,16 @@ try {
   await ablauf("Während der Ausgabe den Reiter wechseln", async () => {
     // Während der Ausgabe den Reiter wechseln: Sie läuft weiter, der Reiter zeigt den Fortschritt.
     await page.getByTestId("export-progress").waitFor();
+    // Der Fortschritt nennt Dateien (Issue #199): erst die Prüfung der Originale, dann entsteht das Montagevideo mit
+    // Abschnitt und Uhrzeit des Feldtags, während Einsatztranskript und Viewer noch ausstehen.
+    const list = page.getByTestId("export-progress-files");
+    await list.locator("li[data-state=active]", { hasText: /\.mp4 · Montagevideo, Abschnitt \d+ von \d+/ }).waitFor();
+    await list
+      .getByTestId("export-montage-clock")
+      .getByText(/^\d\d:\d\d von \d\d:\d\d Uhr$/)
+      .waitFor();
+    await list.locator("li[data-state=done]", { hasText: "Originale geprüft" }).waitFor();
+    await list.locator("li[data-state=pending]", { hasText: ".docx" }).waitFor();
     await page.getByRole("tab", { name: /Durchsehen/ }).click();
     await page.getByRole("tab", { name: /Ausgeben.*läuft/ }).waitFor();
     await page.getByRole("tab", { name: /Ausgeben/ }).click();
