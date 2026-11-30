@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T16:57:00+00:00",
+  "title": "Design System: Feldspur",
+  "extensions": {
+    "colorMeta": {
+      "terrakotta": {
+        "role": "primary",
+        "displayName": "Terrakotta",
+        "canonical": "#a4441f",
+        "tonalRamp": ["#210000", "#471200", "#742a0b", "#a24624", "#c76c4c", "#e8967a", "#fec1ab", "#ffe9e2"]
+      },
+      "terrakotta-auf": {
+        "role": "neutral",
+        "displayName": "Schrift auf Terrakotta",
+        "canonical": "#fffaf2",
+        "tonalRamp": ["#0d0b08", "#292622", "#48453f", "#6a655f", "#8d8982", "#b1ada7", "#d4d0cb", "#f1eeea"]
+      },
+      "terrakotta-sanft": {
+        "role": "primary",
+        "displayName": "Sanftes Terrakotta",
+        "canonical": "#f3e1d3",
+        "tonalRamp": ["#100a05", "#2e241d", "#4e4239", "#726357", "#95867a", "#b9aba1", "#dacfc5", "#f7ece4"]
+      },
+      "salbei": {
+        "role": "neutral",
+        "displayName": "Salbei",
+        "canonical": "#e7ebe3",
+        "tonalRamp": ["#0a0c09", "#252723", "#434641", "#646761", "#878a84", "#acafa9", "#cfd2cd", "#edefeb"]
+      },
+      "papier": {
+        "role": "neutral",
+        "displayName": "Papier",
+        "canonical": "#fcfbf7",
+        "tonalRamp": ["#0b0b0a", "#272624", "#464542", "#676663", "#8a8986", "#afaeab", "#d1d1ce", "#efeeec"]
+      },
+      "papier-2": {
+        "role": "neutral",
+        "displayName": "Papier 2",
+        "canonical": "#f4f5ef",
+        "tonalRamp": ["#0b0b09", "#262724", "#454541", "#666762", "#898a85", "#aeaeaa", "#d1d1cd", "#eeefeb"]
+      },
+      "mulde": {
+        "role": "neutral",
+        "displayName": "Mulde",
+        "canonical": "#dfe4da",
+        "tonalRamp": ["#0a0c08", "#252722", "#434640", "#64685f", "#878b82", "#acafa8", "#cfd2cc", "#edf0ea"]
+      },
+      "tinte": {
+        "role": "neutral",
+        "displayName": "Tinte",
+        "canonical": "#26241f",
+        "tonalRamp": ["#0c0b09", "#282623", "#474540", "#686660", "#8b8983", "#b0aea9", "#d2d1cc", "#f0eeea"]
+      },
+      "tinte-2": {
+        "role": "neutral",
+        "displayName": "Tinte 2",
+        "canonical": "#47443c",
+        "tonalRamp": ["#0c0b08", "#282621", "#47453e", "#69665e", "#8c8981", "#b0aea6", "#d3d1ca", "#f0eee9"]
+      },
+      "grau": {
+        "role": "neutral",
+        "displayName": "Grau",
+        "canonical": "#5b5d53",
+        "tonalRamp": ["#0b0c08", "#262721", "#44463e", "#65675e", "#888a81", "#adafa6", "#d0d2ca", "#eeefe9"]
+      },
+      "linie": {
+        "role": "neutral",
+        "displayName": "Linie",
+        "canonical": "#d7dccf",
+        "tonalRamp": ["#0a0c07", "#252821", "#43463e", "#64685d", "#878b80", "#acb0a6", "#cfd2ca", "#edf0e8"]
+      },
+      "linie-2": {
+        "role": "neutral",
+        "displayName": "Linie 2",
+        "canonical": "#bcc2b3",
+        "tonalRamp": ["#0a0c07", "#252820", "#43473c", "#63685b", "#868b7f", "#abb0a4", "#cfd3c9", "#ecf0e7"]
+      },
+      "umbra": {
+        "role": "neutral",
+        "displayName": "Umbra",
+        "canonical": "#3a281d",
+        "tonalRamp": ["#110905", "#30231c", "#514138", "#756156", "#998579", "#bcaa9f", "#ddcdc4", "#f9ebe3"]
+      },
+      "umbra-tinte": {
+        "role": "neutral",
+        "displayName": "Schrift auf Umbra",
+        "canonical": "#f5ecdf",
+        "tonalRamp": ["#0e0b06", "#2a261f", "#4a443b", "#6c655a", "#8f887d", "#b4ada3", "#d6d0c8", "#f3eee6"]
+      },
+      "umbra-leise": {
+        "role": "neutral",
+        "displayName": "Leise Schrift auf Umbra",
+        "canonical": "#c9b7a2",
+        "tonalRamp": ["#100a03", "#2e2519", "#4f4334", "#736351", "#968674", "#b9ab9b", "#dbcfc1", "#f7ede0"]
+      },
+      "umbra-aktiv": {
+        "role": "neutral",
+        "displayName": "Umbra aktiv",
+        "canonical": "#5c3d2b",
+        "tonalRamp": ["#150702", "#352116", "#583e30", "#7e5e4c", "#a2816f", "#c4a797", "#e5cbbd", "#feeadf"]
+      },
+      "quelle-video": {
+        "role": "tertiary",
+        "displayName": "Quelle Video",
+        "canonical": "#3b5d85",
+        "tonalRamp": ["#010b1d", "#122740", "#2c4766", "#47688f", "#6b8cb3", "#94b1d4", "#bad4f2", "#e4f0ff"]
+      },
+      "quelle-ton": {
+        "role": "tertiary",
+        "displayName": "Quelle Ton",
+        "canonical": "#44692f",
+        "tonalRamp": ["#021000", "#172d08", "#314e21", "#4e723a", "#72955f", "#99b989", "#bfdbb2", "#dff7d3"]
+      },
+      "quelle-foto": {
+        "role": "tertiary",
+        "displayName": "Quelle Foto",
+        "canonical": "#7e4877",
+        "tonalRamp": ["#170215", "#391835", "#5e3358", "#85517e", "#a975a1", "#cb9cc4", "#ebc2e4", "#fee6fa"]
+      },
+      "quelle-tagebuch": {
+        "role": "tertiary",
+        "displayName": "Quelle Tagebuch",
+        "canonical": "#8e5524",
+        "tonalRamp": ["#1a0400", "#3e1c00", "#653811", "#8e5729", "#b27b50", "#d3a27d", "#f2c7a7", "#feeadc"]
+      },
+      "quelle-sonst": {
+        "role": "tertiary",
+        "displayName": "Quelle Sonstiges",
+        "canonical": "#66675d",
+        "tonalRamp": ["#0b0c08", "#262721", "#45463e", "#66675d", "#898a80", "#aeafa6", "#d1d2ca", "#eeefe9"]
+      },
+      "gut": {
+        "role": "secondary",
+        "displayName": "Gut, belegt",
+        "canonical": "#44692f",
+        "tonalRamp": ["#021000", "#172d08", "#314e21", "#4e723a", "#72955f", "#99b989", "#bfdbb2", "#dff7d3"]
+      },
+      "achtung": {
+        "role": "tertiary",
+        "displayName": "Achtung",
+        "canonical": "#8f5a07",
+        "tonalRamp": ["#170600", "#392000", "#613c03", "#8c5910", "#b07e41", "#d1a472", "#f1c99e", "#feebd6"]
+      },
+      "achtung-sanft": {
+        "role": "tertiary",
+        "displayName": "Achtung, Fläche",
+        "canonical": "#f6e7c9",
+        "tonalRamp": ["#100a02", "#2d2515", "#4e442f", "#71654b", "#94886f", "#b8ad97", "#dad0bd", "#f6eedd"]
+      },
+      "fehler": {
+        "role": "tertiary",
+        "displayName": "Fehler",
+        "canonical": "#a3302f",
+        "tonalRamp": ["#220000", "#4e0308", "#7a201f", "#a93c39", "#cf635d", "#f08f87", "#fdbfb9", "#ffe9e6"]
+      },
+      "grafik-terrakotta": {
+        "role": "primary",
+        "displayName": "Grafik-Terrakotta",
+        "canonical": "#a8452c",
+        "tonalRamp": ["#230000", "#4a0d00", "#752815", "#a3452d", "#c86b53", "#e9957f", "#ffc0af", "#fee9e4"]
+      },
+      "grafik-gruen": {
+        "role": "secondary",
+        "displayName": "Feldspur-Grün",
+        "canonical": "#7f8f5a",
+        "tonalRamp": ["#080e00", "#222a09", "#3f4a22", "#5f6d3c", "#829060", "#a7b58a", "#cbd7b2", "#e9f4d4"]
+      },
+      "grafik-creme": {
+        "role": "neutral",
+        "displayName": "Creme",
+        "canonical": "#f3e6d1",
+        "tonalRamp": ["#0f0a04", "#2c251a", "#4c4435", "#6f6453", "#928876", "#b6ad9d", "#d8d0c2", "#f5ede2"]
+      },
+      "grafik-sand": {
+        "role": "neutral",
+        "displayName": "Sand",
+        "canonical": "#e8d6b8",
+        "tonalRamp": ["#110a02", "#2e2514", "#4f432e", "#73644a", "#96876e", "#baac96", "#dbcfbc", "#f7eddc"]
+      },
+      "grafik-papiergrund": {
+        "role": "neutral",
+        "displayName": "Papiergrund",
+        "canonical": "#fbf4e8",
+        "tonalRamp": ["#0d0b07", "#292620", "#49443c", "#6b655b", "#8e887e", "#b2ada4", "#d5d0c9", "#f2eee7"]
+      },
+      "grafik-hilfslinie": {
+        "role": "neutral",
+        "displayName": "Hilfslinie",
+        "canonical": "#e2d6c2",
+        "tonalRamp": ["#0f0a04", "#2c251b", "#4c4436", "#6f6554", "#928877", "#b6ad9e", "#d8d0c3", "#f4eee2"]
+      },
+      "grafik-video": {
+        "role": "tertiary",
+        "displayName": "Grafik Video",
+        "canonical": "#8c8577",
+        "tonalRamp": ["#0e0b06", "#2a261e", "#4a443a", "#6c6559", "#8f887c", "#b3ada2", "#d5d0c6", "#f2eee5"]
+      },
+      "grafik-foto": {
+        "role": "tertiary",
+        "displayName": "Grafik Foto",
+        "canonical": "#c49a6c",
+        "tonalRamp": ["#170700", "#382103", "#5c3e1a", "#835e33", "#a68158", "#c8a784", "#e8cbad", "#ffebd6"]
+      },
+      "skala-1": {
+        "role": "tertiary",
+        "displayName": "Grüne Skala 1",
+        "canonical": "#eef1e4",
+        "tonalRamp": ["#0b0c07", "#262721", "#44463d", "#65675d", "#888b80", "#adafa6", "#d0d2ca", "#eeefe8"]
+      },
+      "skala-2": {
+        "role": "tertiary",
+        "displayName": "Grüne Skala 2",
+        "canonical": "#c9d1a6",
+        "tonalRamp": ["#0a0d00", "#252911", "#43482a", "#646a45", "#878e69", "#acb292", "#cfd5b8", "#edf2d9"]
+      },
+      "skala-3": {
+        "role": "tertiary",
+        "displayName": "Grüne Skala 3",
+        "canonical": "#a4b080",
+        "tonalRamp": ["#090d00", "#242a0d", "#414926", "#626c41", "#848f65", "#aab38e", "#cdd6b5", "#ebf3d7"]
+      },
+      "skala-4": {
+        "role": "tertiary",
+        "displayName": "Grüne Skala 4",
+        "canonical": "#7f8f5a",
+        "tonalRamp": ["#080e00", "#222a09", "#3f4a22", "#5f6d3c", "#829060", "#a7b58a", "#cbd7b2", "#e9f4d4"]
+      },
+      "skala-5": {
+        "role": "tertiary",
+        "displayName": "Grüne Skala 5",
+        "canonical": "#4f5a33",
+        "tonalRamp": ["#090d00", "#232a11", "#41492a", "#606c46", "#838f69", "#a9b392", "#ccd6b9", "#eaf3d9"]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Überschrift",
+        "purpose": "Überschrift einer Ansicht, Serif."
+      },
+      "title": {
+        "displayName": "Abschnitt",
+        "purpose": "Abschnittsüberschrift in einer Ansicht."
+      },
+      "body": {
+        "displayName": "Grundschrift",
+        "purpose": "Grundschrift der App."
+      },
+      "label": {
+        "displayName": "Nebentext",
+        "purpose": "Nebentext, kleine Knöpfe, Legenden."
+      },
+      "zeit": {
+        "displayName": "Zeit",
+        "purpose": "Uhrzeiten, Dauern, Kurzzeichen, Montage-ID mit Tabellenziffern."
+      },
+      "lesetext": {
+        "displayName": "Lesetext",
+        "purpose": "Fließtext des Handbuchs."
+      },
+      "grafik-titel": {
+        "displayName": "Grafik-Titel",
+        "purpose": "Titel in Infografiken und Folien, Bold Italic."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hauch",
+        "value": "0 1px 2px rgb(30 32 24 / 0.06)",
+        "purpose": "Knöpfe, Schalter."
+      },
+      {
+        "name": "blatt",
+        "value": "0 1px 3px rgb(30 32 24 / 0.08), 0 1px 2px rgb(30 32 24 / 0.05)",
+        "purpose": "Papierflächen."
+      },
+      {
+        "name": "schwebend",
+        "value": "0 10px 30px -8px rgb(30 32 24 / 0.22), 0 4px 10px -4px rgb(30 32 24 / 0.12)",
+        "purpose": "Menüs, Dialoge, Tooltips."
+      },
+      {
+        "name": "versatz",
+        "value": "6px 6px 0 #44692f",
+        "purpose": "Beleg nach frischer Ausgabe; in Grafiken Creme, 1 E."
+      }
+    ],
+    "motion": [
+      {
+        "name": "setzen",
+        "value": "background-color 0.7s ease-out",
+        "purpose": "Was an seinen Platz rückt, klingt salbeigrün aus."
+      },
+      {
+        "name": "setzen-einmal",
+        "value": "1.6s ease-out",
+        "purpose": "Einmaliges Aufleuchten nach dem Speichern; entfällt bei prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [],
+    "dark": {
+      "salbei": "#1a1815",
+      "papier": "#23201c",
+      "papier-2": "#292520",
+      "mulde": "#14120f",
+      "tinte": "#efe8dc",
+      "tinte-2": "#d0c6b6",
+      "grau": "#a59a89",
+      "linie": "#37322b",
+      "linie-2": "#4a433a",
+      "terrakotta": "#e48f63",
+      "terrakotta-auf": "#26140a",
+      "terrakotta-sanft": "#452b1d",
+      "umbra": "#110e0b",
+      "quelle-video": "#91b2da",
+      "quelle-ton": "#a0c584",
+      "quelle-foto": "#d5a0cb",
+      "quelle-tagebuch": "#dcaa72",
+      "gut": "#a0c584",
+      "achtung": "#e8b95e",
+      "fehler": "#f08d87"
+    }
+  },
+  "components": [
+    {
+      "name": "Hauptknopf",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Der eine nächste Schritt einer Ansicht, gern als Satz.",
+      "html": "<button class=\"ds-btn-primary\">Alles da? Weiter zur Zeitachse</button>",
+      "css": ".ds-btn-primary{font:600 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;background:#a4441f;color:#fffaf2;border:1px solid #a4441f;border-radius:8px;padding:6px 14px;box-shadow:0 1px 2px rgb(30 32 24/.06);cursor:pointer;white-space:nowrap}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:focus-visible{outline:2px solid #a4441f;outline-offset:1px}"
+    },
+    {
+      "name": "Knopf",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Alle übrigen Handlungen.",
+      "html": "<button class=\"ds-btn\">Ordner wählen …</button>",
+      "css": ".ds-btn{font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;background:#fcfbf7;color:#26241f;border:1px solid #bcc2b3;border-radius:8px;padding:6px 14px;box-shadow:0 1px 2px rgb(30 32 24/.06);cursor:pointer;white-space:nowrap}.ds-btn:hover{background:#f4f5ef;border-color:#5b5d53}.ds-btn:focus-visible{outline:2px solid #a4441f;outline-offset:1px}"
+    },
+    {
+      "name": "Etikett",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "Zählungen und Zustände.",
+      "html": "<span class=\"ds-pill\">23 Dateien</span> <span class=\"ds-pill ds-pill-akzent\">3 zu prüfen</span> <span class=\"ds-pill ds-pill-achtung\">Lage unsicher</span> <span class=\"ds-pill ds-pill-gut\">belegt</span>",
+      "css": ".ds-pill{display:inline-block;font:400 0.8rem/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;border-radius:9999px;padding:0 8px;background:#dfe4da;color:#47443c;white-space:nowrap}.ds-pill-akzent{background:#f3e1d3;color:#a4441f;font-weight:500}.ds-pill-achtung{background:#f6e7c9;color:#8f5a07}.ds-pill-gut{background:rgb(68 105 47/.14);color:#44692f}"
+    },
+    {
+      "name": "Quellenzeichen",
+      "kind": "chip",
+      "refersTo": "pill",
+      "description": "Rundes Zeichen der Quellenart in ihrer Farbe, immer mit Kurzzeichen.",
+      "html": "<span class=\"ds-q\"><i class=\"ds-g\" style=\"--k:#3b5d85\">V</i>V-03</span> <span class=\"ds-q\"><i class=\"ds-g\" style=\"--k:#44692f\">A</i>A-01</span> <span class=\"ds-q\"><i class=\"ds-g\" style=\"--k:#7e4877\">F</i>F-014</span> <span class=\"ds-q\"><i class=\"ds-g\" style=\"--k:#8e5524\">T</i>T-02</span>",
+      "css": ".ds-q{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#26241f}.ds-g{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:9999px;font-style:normal;font-weight:600;font-size:.85rem;color:var(--k);background:color-mix(in srgb,var(--k) 14%,transparent)}"
+    },
+    {
+      "name": "Papierfläche",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Fläche, auf der gearbeitet wird. Keine Karte in der Karte.",
+      "html": "<section class=\"ds-panel\"><h3>Zuerst die Uhren.</h3><p>Jedes Gerät geht ein wenig anders. Hier rückst du sie zurecht.</p></section>",
+      "css": ".ds-panel{background:#fcfbf7;color:#26241f;border:1px solid #d7dccf;border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px rgb(30 32 24/.08),0 1px 2px rgb(30 32 24/.05);font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;max-width:68ch}.ds-panel h3{font:600 1.4rem/1.25 'Source Serif 4 Variable','Source Serif 4',Charter,Georgia,serif;letter-spacing:-.005em;margin:0 0 4px}.ds-panel p{margin:0;color:#47443c}"
+    },
+    {
+      "name": "Eingabefeld",
+      "kind": "input",
+      "refersTo": "eingabe",
+      "description": "Text und Uhrzeiten.",
+      "html": "<input class=\"ds-input\" value=\"10:36:10\" aria-label=\"Uhrzeit\">",
+      "css": ".ds-input{font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#fcfbf7;color:#26241f;border:1px solid #bcc2b3;border-radius:8px;padding:4px 8px;caret-color:#a4441f}.ds-input:focus-visible{outline:2px solid #a4441f;outline-offset:1px}.ds-input::selection{background:#a4441f;color:#fffaf2}"
+    },
+    {
+      "name": "Umbra-Leiste",
+      "kind": "nav",
+      "refersTo": "leiste-eintrag-aktiv",
+      "description": "Dunkle Leiste mit Projekt und Einsätzen.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item\" href=\"#\">Übersicht</a><a class=\"ds-rail-item ds-rail-on\" href=\"#\">Otterhaus, Tag 2</a><a class=\"ds-rail-item\" href=\"#\">Außenanlage, Tag 3</a></nav>",
+      "css": ".ds-rail{background:#3a281d;color:#f5ecdf;padding:16px 10px;width:220px;display:flex;flex-direction:column;gap:2px;font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif}.ds-rail-item{color:inherit;text-decoration:none;border-radius:8px;padding:6px 8px}.ds-rail-item:hover{background:#4a3427}.ds-rail-on{background:#5c3d2b;font-weight:600}.ds-rail-item:focus-visible{outline:2px solid #e48f63;outline-offset:1px}"
+    },
+    {
+      "name": "Beleg",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Karte nach einer frischen Ausgabe: einzige Stelle der App mit hartem Versatzschatten.",
+      "html": "<section class=\"ds-beleg\"><h3>Der Ordner steht.</h3><p>8 Dateien · Montage-ID FS-7K2M-Q4XD-91TB</p></section>",
+      "css": ".ds-beleg{background:#fcfbf7;color:#26241f;border:1px solid #d7dccf;border-radius:12px;padding:16px 20px;box-shadow:6px 6px 0 #44692f;font:400 14.5px/1.5 'Source Sans 3 Variable','Source Sans 3',system-ui,sans-serif;font-variant-numeric:tabular-nums;max-width:44ch}.ds-beleg h3{font:600 1.4rem/1.25 'Source Serif 4 Variable','Source Serif 4',Charter,Georgia,serif;margin:0 0 4px}.ds-beleg p{margin:0;color:#47443c}"
+    },
+    {
+      "name": "Dateikarte (Erzählfläche)",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Baustein für Infografiken und Folien: weiße Karte, kräftige Terrakotta-Linie, Versatzschatten nur zur Hervorhebung.",
+      "html": "<div class=\"ds-karte\">Einsatztranskript<small>.docx</small></div>",
+      "css": ".ds-karte{display:inline-block;background:#fff;color:#26241f;border:6px solid #a8452c;border-radius:4px;padding:18px 24px;box-shadow:12px 12px 0 #f3e6d1;font:700 24px/1.2 'Source Sans 3',system-ui,sans-serif}.ds-karte small{display:block;font-weight:600;font-size:16px;color:#5b5d53}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Spuren lesen",
+    "overview": "Feldspur sieht aus wie der Schreibtisch nach dem Feld: Papier, Tinte, Erde. Auf salbeigrünem Grund liegen helle Blätter, links hält eine dunkle Umbra-Leiste das Projekt zusammen, und ein einziges kräftiges Terrakotta zeigt, wo es weitergeht. Alles andere tritt zurück, denn die Hauptsache ist das Material: Aufnahmen, Fotos, Tagebuchseiten. Aus einem Haufen wird eine Spur, der man folgen kann. Dieses Bild trägt Name, Zeitachse (jedes Gerät hat seine Spur) und Erzählung zugleich.\n\nDas System spricht in zwei Stimmen aus demselben Mund. In der **Arbeitsfläche** (App und Viewer) ist es leise und dicht: lange Sitzungen, viel Material, nichts soll rufen. In der **Erzählfläche** (Infografiken, Folien, Handout, Vorschaubild) ist es kräftig und zeichnerisch: dicke Terrakotta-Linien, gestapelte Dateikarten, harte Versatzschatten, Mengen zum Nachzählen. Dazwischen steht die **Lesefläche** (Handbuch): Serifenschrift auf Papier, eine Spalte, erzählt in der Ich-Form. Wer eine neue Fläche gestaltet, entscheidet zuerst, welche der drei Stimmen spricht.\n\nDie Haltung dahinter: Gewissheit, nicht Jubel. Feldspur feiert nichts und drängt nicht. Wenn etwas an seinen Platz in der Zeit rückt, wird es kurz salbeigrün und ist dann einfach da.",
+    "keyCharacteristics": [
+      "Warme Erdtöne auf Salbei und Papier, ein einziger kräftiger Akzent (Terrakotta).",
+      "Zwei Schriften aus einer Familie: Source Sans 3 zum Arbeiten, Source Serif 4 zum Lesen und für Überschriften.",
+      "Farbe zeigt Art und Zustand, nie Menge oder Wertung.",
+      "Flach und ruhig in der App, zeichnerisch und kräftig in Grafiken.",
+      "Das Material ist das Bild. Keine Schmuckillustrationen, keine Stockfotos, keine Maskottchen.",
+      "Hell und dunkel sind gleichwertig und folgen dem System."
+    ],
+    "rules": [
+      {
+        "name": "Die Ein-Akzent-Regel",
+        "body": "Terrakotta ist die einzige kräftige Farbe. Je Ansicht gibt es einen Hauptknopf in Terrakotta, nicht zwei.",
+        "section": "colors"
+      },
+      {
+        "name": "Die Grüne-Skala-Regel",
+        "body": "Abstufungen laufen in Grün, nie von Beige nach Braun. Eine solche Skala liest sich wie eine Hautfarbenskala.",
+        "section": "colors"
+      },
+      {
+        "name": "Die Farbe-nie-allein-Regel",
+        "body": "Jeder Zustand hat neben der Farbe eine Form oder ein Wort (Punkt, Zeichen, Schraffur, „Lage unsicher“).",
+        "section": "colors"
+      },
+      {
+        "name": "Die Kursiv-Regel",
+        "body": "Kursiv sind nur Titel, das Wort „Feldspur“ und Zitate. Beschriftungen stehen aufrecht.",
+        "section": "typography"
+      },
+      {
+        "name": "Die Keine-Maschinenschrift-Regel",
+        "body": "Zeiten und Kennungen bekommen gleich breite Ziffern, aber keine Festbreitenschrift. Feldspur ist ein Forschungswerkzeug, kein Terminal.",
+        "section": "typography"
+      },
+      {
+        "name": "Die Versatzschatten-Regel",
+        "body": "Der harte Versatzschatten trägt die Identität und markiert, worauf es ankommt. Er liegt nie auf jeder Karte. In der App steht er an genau einer Stelle: auf dem Beleg nach einer frischen Ausgabe, in Grün.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do mit dem Material beginnen: Bildschirmausschnitte, Dateikarten, Tagebuchseiten und Zeitachsen sind die Bilder von Feldspur.",
+      "Do Mengen in Grafiken spürbar machen: 708 zählbare Zeichen, Stapel, Haufen, statt nur der Zahl.",
+      "Do je Ansicht eine Aufgabe zeigen und ihr einen Leitsatz geben.",
+      "Do Terrakotta für genau einen nächsten Schritt je Ansicht aufheben.",
+      "Do Zustände mit Farbe und Form oder Wort zeigen.",
+      "Do hell und dunkel gleich sorgfältig gestalten.",
+      "Do in Grafiken eine Strichstärke und das E-Raster halten.",
+      "Do für Bilder und Beispiele erfundene Daten verwenden."
+    ],
+    "donts": [
+      "Don't Farbe für Mengen oder Wertungen in der App verwenden.",
+      "Don't eine Fortschrittsleiste zeigen, die sich füllt, und kein Startbild.",
+      "Don't Erfolg feiern: kein Konfetti, keine Ausrufezeichen, kein Lob. Gewissheit, nicht Jubel.",
+      "Don't den Versatzschatten auf jede Karte legen oder weichzeichnen.",
+      "Don't Haarlinien, Grau in Grau oder mehrere Strichstärken in Grafiken.",
+      "Don't knallige Signalfarben in Grafiken und keine Beige-bis-Braun-Skala.",
+      "Don't alles kursiv setzen und keine Festbreitenschrift für Zeiten.",
+      "Don't Stockfotos, Schmuckillustrationen oder niedliche Tiere als Dekoration. Der Otter ist Akteur der Forschung, kein Maskottchen.",
+      "Don't Uni-Farben und Inclusive Sans UW außerhalb des Uni-Kontexts verwenden (Folien, Poster mit Uni-Logo).",
+      "Don't echte Forschungsdaten in Bildern zeigen."
+    ]
+  }
+}
