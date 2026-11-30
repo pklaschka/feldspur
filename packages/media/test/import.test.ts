@@ -7,7 +7,14 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { effectiveLocal, formatClock, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { applyImport, ScanCache, scanPaths, type ImportCandidate, type ScanProgress } from "../src/import.ts";
+import {
+  applyImport,
+  ScanCache,
+  scanPaths,
+  tallyCandidates,
+  type ImportCandidate,
+  type ScanProgress,
+} from "../src/import.ts";
 import { hasFfmpeg, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
 
 describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
@@ -167,6 +174,14 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     expect(reading.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
     expect(reading.at(-1)).toMatchObject({ done: FILES, total: FILES, bytesDone: FILES * 256 * 1024, path: "" });
     expect(reading.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
+    // Und: zählt mit, was gefunden wurde (Issue #197); Notizen tragen keine Zeit
+    expect(reading.at(-1)!.found).toEqual({
+      kinds: { note: FILES },
+      devices: 1,
+      fromMs: null,
+      toMs: null,
+      durationMs: 0,
+    });
   });
 
   it("ein Abbruch beendet den Scan, schreibt nichts, und ein neuer Versuch übernimmt Gelesenes", async () => {
@@ -220,5 +235,54 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     expect(found.map((c) => c.fileName)).toEqual(["gut.txt"]);
     expect(skipped).toEqual(["kaputt.mp4: übersprungen: nicht gefunden"]);
     rmSync(sub, { recursive: true, force: true });
+  });
+});
+
+describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
+  const cand = (p: Partial<ImportCandidate>): ImportCandidate => ({
+    path: "/x",
+    fileName: "x",
+    sizeBytes: 1,
+    sha256: "",
+    kind: "video",
+    durationMs: null,
+    metadata: {},
+    deviceKey: "k",
+    deviceLabel: "K",
+    evidence: [],
+    warnings: [],
+    ...p,
+  });
+  const at = (localMs: number, utcMs: number | null = null) => ({
+    kind: "metadata" as const,
+    clock: "device" as const,
+    atMediaMs: 0,
+    localMs,
+    utcMs,
+    uncertaintyMs: 1000,
+    detail: "",
+    raw: "",
+  });
+  const t = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+
+  it("zählt Arten und Geräte und nimmt die Spanne laut Gerätezeit samt Länge", () => {
+    const found = tallyCandidates([
+      cand({ kind: "video", deviceKey: "a", durationMs: 60 * 60_000, evidence: [at(t("09:57"))] }),
+      cand({ kind: "audio", deviceKey: "b", durationMs: 30 * 60_000, evidence: [at(t("12:00"))] }),
+      cand({ kind: "photo", deviceKey: "a", evidence: [at(t("13:42"))] }),
+      cand({ kind: "diary", deviceKey: "diary" }),
+    ]);
+    expect(found).toEqual({
+      kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
+      devices: 3,
+      fromMs: t("09:57"),
+      toMs: t("13:42"),
+      durationMs: 90 * 60_000,
+    });
+  });
+
+  it("rechnet als UTC markierte Zeiten in die Zeitzone des Einsatzes um", () => {
+    const found = tallyCandidates([cand({ evidence: [at(t("08:00"), t("08:00"))] })], "Europe/Berlin");
+    expect(found.fromMs).toBe(t("10:00"));
   });
 });

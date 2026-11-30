@@ -500,7 +500,10 @@ export function SessionPane({
           view={view}
           sourceId={transcribeId}
           onSource={setTranscribeId}
-          onClose={() => setTranscribeId(null)}
+          onClose={(summary) => {
+            setTranscribeId(null);
+            if (summary) history.info(summary);
+          }}
           guard={guard}
           onView={setView}
         />

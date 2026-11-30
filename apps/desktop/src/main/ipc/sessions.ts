@@ -9,7 +9,7 @@
  */
 import { basename } from "node:path";
 import { dialog, ipcMain } from "electron";
-import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
+import { applyImport, ScanCache, scanPaths, tallyCandidates, type ScanProgress } from "@feldspur/media";
 import { IPC, type ImportResult, type NewSessionInput, type SessionPatch } from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
@@ -60,8 +60,10 @@ export function registerSessionsIpc(): void {
     const skipped: { fileName: string; message: string }[] = [];
     let last: ScanProgress | null = null;
     let plan;
+    const timeZone = s.getSession(sessionId).timeZone;
     try {
       plan = await scanPaths(paths, {
+        timeZone,
         signal: ctrl.signal,
         cache: scanCache,
         onSkipped: (path, message) => skipped.push({ fileName: basename(path), message }),
@@ -89,8 +91,14 @@ export function registerSessionsIpc(): void {
       s,
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
+    // Für die Meldung danach (Issue #197) zählt nur, was neu in den Einsatz kam.
+    const dup = new Set(res.duplicates.map((d) => d.candidate));
     return {
       added: res.sources.length,
+      found: tallyCandidates(
+        plan.filter((c) => !dup.has(c)),
+        timeZone,
+      ),
       duplicates: res.duplicates.length - relinked,
       relinked,
       warnings: [...skipped, ...plan.flatMap((c) => c.warnings.map((message) => ({ fileName: c.fileName, message })))],

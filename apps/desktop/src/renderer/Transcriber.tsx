@@ -13,7 +13,7 @@
  * ändert sie (Handler in `apps/desktop/src/main/ipc/review.ts`, jeweils rückgängig zu machen).
  */
 import { Dialog } from "radix-ui";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { mediaUrl, type SessionView, type SourceRow, type TranscriptRow } from "../shared/api.ts";
 import type { Guard } from "./App.tsx";
 import { clock, KIND_LABEL } from "./format.ts";
@@ -29,7 +29,8 @@ import { At, Line, type LineActions } from "./transcriber/Line.tsx";
 import { OtherLineItem } from "./transcriber/OtherLineItem.tsx";
 import { createSerialQueue, restoreDraft, takeDraft } from "./transcriber/draft.ts";
 import { Scrubber } from "./transcriber/Scrubber.tsx";
-import { isEnter } from "./keys.js";
+import { isEnter, isMac } from "./keys.js";
+import { sessionSummary } from "./transcriber/summary.ts";
 
 const api = window.feldspur;
 
@@ -64,18 +65,37 @@ export function Transcriber({
   sourceId: string | null;
   /** Andere Tonquelle abhören (Auswahl im Kopf, Klick auf eine Zeile einer anderen Spur). */
   onSource: (id: string) => void;
-  onClose: () => void;
+  /** Schließt den Dialog; `summary` ist die Bilanz der Sitzung (null, wenn nichts geschrieben wurde). */
+  onClose: (summary: string | null) => void;
   /** Führt einen IPC-Aufruf aus und zeigt Fehler an, statt sie zu werfen (`apps/desktop/src/renderer/App.tsx`). */
   guard: Guard;
   /** Neue Ansicht des Einsatzes nach einer Änderung übernehmen. */
   onView: (v: SessionView) => void;
 }) {
   const row = sourceId ? view.rows.find((r) => r.id === sourceId) : undefined;
+  // Bilanz nach „Fertig“: Zeilen, die seit dem Öffnen angelegt wurden, auch über einen Wechsel der Tonquelle hinweg.
+  // Die neueste Ansicht kommt mit jeder angelegten Zeile; beim Schließen ist `view` womöglich noch nicht nachgezogen.
+  const created = useRef(new Set<string>());
+  const latestView = useRef(view);
+  useLayoutEffect(() => {
+    latestView.current = view;
+  }, [view]);
+  const open = !!row;
+  useEffect(() => {
+    if (open) created.current = new Set();
+  }, [open]);
+  const takeView = (v: SessionView) => {
+    latestView.current = v;
+    onView(v);
+  };
   const avRows = view.rows.filter((r) => r.kind === "audio" || r.kind === "video");
   // Eine angefangene Zeile wird angelegt, bevor der Dialog schließt oder die Tonquelle wechselt.
   // Scheitert das Anlegen, bleibt alles offen und der Text im Feld.
   const flushRef = useRef<(() => Promise<boolean>) | null>(null);
-  const close = () => void (flushRef.current?.() ?? Promise.resolve(true)).then((ok) => ok && onClose());
+  const close = () =>
+    void (flushRef.current?.() ?? Promise.resolve(true)).then(
+      (ok) => ok && onClose(sessionSummary(latestView.current, created.current)),
+    );
   const switchSource = (id: string) =>
     void (flushRef.current?.() ?? Promise.resolve(true)).then((ok) => ok && onSource(id));
   return (
@@ -98,8 +118,9 @@ export function Transcriber({
               onSource={switchSource}
               onClose={close}
               flushRef={flushRef}
+              created={created}
               guard={guard}
-              onView={onView}
+              onView={takeView}
             />
           )}
           <ErrorBanner dialog floating />
@@ -117,6 +138,7 @@ function Body({
   onSource,
   onClose,
   flushRef,
+  created,
   guard,
   onView,
 }: {
@@ -127,6 +149,8 @@ function Body({
   onClose: () => void;
   /** Legt eine angefangene Zeile an; true, wenn danach nichts mehr im Feld steht. */
   flushRef: { current: (() => Promise<boolean>) | null };
+  /** Ids der in dieser Sitzung angelegten Zeilen (für die Bilanz nach „Fertig“). */
+  created: { current: Set<string> };
   guard: Guard;
   onView: (v: SessionView) => void;
 }) {
@@ -330,6 +354,7 @@ function Body({
         setMark(back.mark);
         return false;
       }
+      created.current.add(res.lineId);
       latest.current.onView(res.view);
       scrollToLine(res.lineId);
       return true;
@@ -372,6 +397,7 @@ function Body({
         const res = await g(() =>
           api.addTranscriptLine(r.id, { atMs: s.secondAtMs, speaker: line.speaker, text: s.second }),
         );
+        if (res) created.current.add(res.lineId);
         ov(res ? res.view : v);
         if (res)
           requestAnimationFrame(() => {
@@ -383,7 +409,7 @@ function Body({
           });
       },
     };
-  }, [seekTo, latest]);
+  }, [seekTo, latest, created]);
 
   const apply = (fn: () => Promise<SessionView>) => void guard(fn).then((v) => v && onView(v));
 
@@ -477,11 +503,7 @@ function Body({
             aria-label="Mitschrift"
             data-testid="lines"
           >
-            {items.length === 0 && (
-              <li className="py-6 text-center text-[0.9rem] text-muted">
-                Noch nichts mitgeschrieben. Starte die Wiedergabe mit Esc und tippe unten mit. Enter legt die Zeile an.
-              </li>
-            )}
+            {lines.length === 0 && <EmptyState label={row.label} />}
             {items.map((it) =>
               it.kind === "event" && it.event.other ? (
                 <OtherLineItem
@@ -700,5 +722,32 @@ function Body({
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * Leerzustand der Mitschrift (Issue #198): nur die drei Tasten, ohne die es nicht geht. Steht, bis die erste eigene
+ * Zeile da ist; Zeilen anderer Spuren und ▪-Ereignisse zählen nicht. Die vollständige Tastenliste bleibt rechts.
+ * Auf dem Mac liegen F-Tasten meist auf Mediensteuerung (F8 = Wiedergabe), daher dort „fn F8“.
+ */
+function EmptyState({ label }: { label: string }) {
+  return (
+    <li className="mb-3 rounded-lg border border-line bg-panel px-4 py-5 text-center" data-testid="transcriber-empty">
+      <p className="text-[0.95rem] font-medium">Noch keine Zeile zu {label}.</p>
+      <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-5 gap-y-1.5 text-[0.88rem] text-ink-2">
+        <span>
+          <kbd className="kbd">Esc</kbd> abspielen und anhalten
+        </span>
+        <span>
+          lostippen, <kbd className="kbd">Enter</kbd> legt die Zeile an
+        </span>
+        <span>
+          <kbd className="kbd">{isMac ? "fn F8" : "F8"}</kbd> 5 s zurück
+        </span>
+      </p>
+      <p className="mt-2 text-[0.82rem] text-muted">
+        Die Zeitmarke ist die Stelle, an der du angefangen hast zu tippen.
+      </p>
+    </li>
   );
 }
