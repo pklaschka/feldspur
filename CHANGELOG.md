@@ -4,57 +4,9 @@
 zusammengeführten Pull Requests (siehe `.github/release.yml` für die Rubriken). Vorabversionen (`-rc.N` usw.)
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 
-## 0.5.0-rc.5 – 2026-11-29 (Vorabversion)
+## 0.5.0 – 2026-11-30
 
-<!-- Release notes generated using configuration in .github/release.yml at abf07ede7ced55be8d0fd42650b7fad471266133 -->
-
-### Neu
-
-- Durchsehen: Doppelklick öffnet ein Element ([#276](https://github.com/pklaschka/feldspur/pull/276), @pklaschka)
-
-### Verbessert
-
-- Projektmenü zeigt den Ordner der zuletzt geöffneten Projekte ([#275](https://github.com/pklaschka/feldspur/pull/275), @pklaschka)
-
-**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.4...v0.5.0-rc.5
-
-## 0.5.0-rc.4 – 2026-11-29 (Vorabversion)
-
-<!-- Release notes generated using configuration in .github/release.yml at 8026b61eb6f7baea37d29ab6e7a9ee80d3e8a4ec -->
-
-### Verbessert
-
-- Montagevideo läuft nach dem letzten Ereignis eine Minute weiter ([#274](https://github.com/pklaschka/feldspur/pull/274), @pklaschka)
-
-### Behoben
-
-- Viewer: Zeitzeiger verrutscht nicht mehr gegen die Bahnen ([#273](https://github.com/pklaschka/feldspur/pull/273), @pklaschka)
-
-**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.3...v0.5.0-rc.4
-
-## 0.5.0-rc.3 – 2026-11-29 (Vorabversion)
-
-<!-- Release notes generated using configuration in .github/release.yml at 769dcf9c77bb5780c67aba355a5040e9e5a25a80 -->
-
-### Behoben
-
-- Kein Griff „Breite der Seitenleiste“ in der Vorschau ([#272](https://github.com/pklaschka/feldspur/pull/272), @pklaschka)
-
-**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.2...v0.5.0-rc.3
-
-## 0.5.0-rc.2 – 2026-11-29 (Vorabversion)
-
-<!-- Release notes generated using configuration in .github/release.yml at ebabcbe64957bb41ee918ae1291939710cd7c100 -->
-
-### Verbessert
-
-- Vorschau: klarer Name, ruhiges Scrollen, Tagebuch-Bearbeiten auf der richtigen Seite ([#271](https://github.com/pklaschka/feldspur/pull/271), @pklaschka)
-
-**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.5.0-rc.1...v0.5.0-rc.2
-
-## 0.5.0-rc.1 – 2026-11-29 (Vorabversion)
-
-<!-- Release notes generated using configuration in .github/release.yml at bcfedefdebb1c8a71a710e9563e1683db74f6ca0 -->
+<!-- Release notes generated using configuration in .github/release.yml at a8ea6628ba7144a1d42d59e4a600ee10f7d2c193 -->
 
 ### Neu
 
@@ -63,22 +15,29 @@ werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 - Originale in den Ausgabeordner kopieren und Ordner später prüfen ([#267](https://github.com/pklaschka/feldspur/pull/267), @pklaschka)
 - Alle Einsätze in einen Projektordner ausgeben, mit gemeinsamer LIESMICH ([#269](https://github.com/pklaschka/feldspur/pull/269), @pklaschka)
 - Neuer Schritt „Ansehen“: Montage und Einsatztranskript vorab in der App ansehen ([#270](https://github.com/pklaschka/feldspur/pull/270), @pklaschka)
+- Durchsehen: Doppelklick öffnet ein Element ([#276](https://github.com/pklaschka/feldspur/pull/276), @pklaschka)
 
 ### Verbessert
 
 - Erster Einsatz: Vorschau der Kopfzeile und die vier Schritte ([#263](https://github.com/pklaschka/feldspur/pull/263), @pklaschka)
 - Einsammeln: Fortschritt steht am Reiter, wie bei der Ausgabe ([#261](https://github.com/pklaschka/feldspur/pull/261), @pklaschka)
 - Ausgeben: Montagevideo wird je nach Videoanteil um ein Viertel bis die Hälfte schneller fertig ([#264](https://github.com/pklaschka/feldspur/pull/264), @pklaschka)
+- Vorschau: klarer Name, ruhiges Scrollen, Tagebuch-Bearbeiten auf der richtigen Seite ([#271](https://github.com/pklaschka/feldspur/pull/271), @pklaschka)
+- Montagevideo läuft nach dem letzten Ereignis eine Minute weiter ([#274](https://github.com/pklaschka/feldspur/pull/274), @pklaschka)
+- Projektmenü zeigt den Ordner der zuletzt geöffneten Projekte ([#275](https://github.com/pklaschka/feldspur/pull/275), @pklaschka)
 
 ### Behoben
 
 - Fortschritt, Einsammeln und Feinabgleich: drei Anzeigefehler behoben ([#260](https://github.com/pklaschka/feldspur/pull/260), @pklaschka)
+- Kein Griff „Breite der Seitenleiste“ in der Vorschau ([#272](https://github.com/pklaschka/feldspur/pull/272), @pklaschka)
+- Viewer: Zeitzeiger verrutscht nicht mehr gegen die Bahnen ([#273](https://github.com/pklaschka/feldspur/pull/273), @pklaschka)
 
 ### Hinter den Kulissen
 
 - Doku-Kommentare: Einordnung für die ganze Codebase ([#256](https://github.com/pklaschka/feldspur/pull/256), @pklaschka)
+- Handbuch-Rundgang: Doppelklick und Angaben zum Datensatz nachziehen ([#277](https://github.com/pklaschka/feldspur/pull/277), @pklaschka)
 
-**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.4.1...v0.5.0-rc.1
+**Alle Änderungen**: https://github.com/pklaschka/feldspur/compare/v0.4.1...v0.5.0
 
 ## 0.4.1 – 2026-11-24
 
