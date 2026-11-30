@@ -382,6 +382,16 @@ await kapitel("durchsehen", async () => {
           .or(page.getByRole("radio", { name: new RegExp(`^${f}`) })),
       );
     await siehe("nach Uhrzeit", page.getByText("nach Uhrzeit"));
+    // Wenn: die Maus über eine Aufnahme der Zeitachse fährt, dann nennt die Karte, was der Doppelklick öffnet
+    const achse = (await page.locator("canvas").first().boundingBox())!;
+    const doppelklick = page.getByTestId("timeline-hover").getByText(/^Doppelklick: /);
+    suche: for (let y = achse.y + 70; y < Math.min(achse.y + achse.height, 900) - 4; y += 13)
+      for (const anteil of [0.3, 0.5, 0.7]) {
+        await page.mouse.move(achse.x + achse.width * anteil, y);
+        if (await doppelklick.count()) break suche;
+      }
+    await siehe("Doppelklick", doppelklick, { hinweis: "Karte unter dem Mauszeiger" });
+    await page.mouse.move(0, 0);
   });
 
   await ablauf("Lagen prüfen", async () => {
@@ -762,6 +772,15 @@ await kapitel("ausgeben", async () => {
     for (const gruppe of ["Inhalt", "Personen", "Nutzung", "Vorschau"])
       await siehe(gruppe, karte.getByRole("heading", { name: gruppe, exact: true }));
     await siehe("Person hinzufügen", karte.getByRole("button", { name: "Person hinzufügen" }));
+    // Wenn: noch kein Titel dasteht, dann schlägt die Karte den Namen des Projekts vor
+    await siehe(
+      "Name des Projekts",
+      karte.getByRole("group", { name: "Vorschlag für den Titel" }).getByText("Name des Projekts:"),
+    );
+    // Wenn: eine Person hinzugefügt wird, dann hat ihre Zeile Name und ORCID iD
+    await karte.getByRole("button", { name: "Person hinzufügen" }).first().click();
+    await siehe("Name", karte.getByLabel("Person 1: Name", { exact: true }));
+    await siehe("ORCID iD", karte.getByLabel("Person 1: ORCID iD", { exact: true }));
     await karte.getByLabel(/^Titel des Datensatzes/).fill("Marktstudie");
     await siehe("Speichern", karte.getByRole("button", { name: "Speichern" }));
     await karte.getByRole("button", { name: "Speichern" }).click();
