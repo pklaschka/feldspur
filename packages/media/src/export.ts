@@ -474,12 +474,15 @@ export async function exportSession(
     opts.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
   };
   opts.onFiles?.(order.map((f) => ({ name: f, state: "pending" })));
-  // Geschrieben: in die Ergebnisliste, als fertig melden, und die nächste Datei entsteht ab jetzt (die Ausgabe arbeitet
-  // die Liste der Reihe nach ab).
+  // Geschrieben: in die Ergebnisliste und als fertig melden. Ab dem Einsatztranskript entstehen die Dateien ohne
+  // Zwischenschritte nacheinander; dort ist die nächste ausstehende ab jetzt in Arbeit. Davor (Originale, Standbilder,
+  // Pegel, Montagevideo) setzen die Schritte selbst, was gerade entsteht.
+  let inSequence = false;
   const wrote = (name: string) => {
+    if (!fileState.has(name)) log("ausgabe", `Datei fehlt in der Liste für den Fortschritt: ${name}`);
     files.push(name);
     mark(name, "done");
-    const next = order.find((f) => fileState.get(f) === "pending");
+    const next = inSequence ? order.find((f) => fileState.get(f) === "pending") : undefined;
     if (next) mark(next, "active");
   };
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
@@ -513,7 +516,9 @@ export async function exportSession(
         signal,
         onProgress: (done, total) => opts.onProgress?.("Originale kopieren", done, total),
       });
-      mark(`${ORIGINALS_DIR}/`, copied.kept.length === copied.files.length ? "kept" : "done");
+      // „Unverändert übernommen“ nur, wenn wirklich Kopien daliegen und keine neu kopiert wurde.
+      const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
+      mark(`${ORIGINALS_DIR}/`, allKept ? "kept" : "done");
     }
     const sources = new Map(transcript.input.sources.map((s) => [s.id, s]));
     const withImages = transcript.entries.filter((e) => e.images.length);
@@ -569,6 +574,7 @@ export async function exportSession(
     }
 
     if (opts.resolve) {
+      mark(`${base}_Resolve.fcpxml`, "active");
       const format = opts.format ?? DEFAULT_FORMAT;
       const xml = montageFcpxml(transcript, planPieces(transcript, format.fps), {
         projectName: base,
@@ -582,6 +588,7 @@ export async function exportSession(
     signal?.throwIfAborted();
     opts.onProgress?.("Einsatztranskript", 0, 1);
     mark(`${base}.docx`, "active");
+    inSequence = true;
     const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
     await writeOut(outPath(outDir, `${base}.docx`), docx, "Einsatztranskript");
     wrote(`${base}.docx`);

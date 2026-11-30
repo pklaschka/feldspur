@@ -42,12 +42,14 @@ describe("Einsammeln zählt mit", () => {
     const found = tally({ devices: 5, fromMs: t("14T09:57"), toMs: t("14T13:42"), durationMs: (6 * 60 + 12) * 60_000 });
     expect(doneSentence({ added: 126, duplicates: 0, relinked: 0, found })).toEqual({
       head: "126 Quellen von 5 Geräten übernommen.",
-      detail: "Laut Gerätezeit von 09:57 bis 13:42, zusammen 6 Std. 12 Min. Aufnahme.",
+      detail: "Aufnahmen von 09:57 bis 13:42, zusammen 6 Std. 12 Min.",
     });
   });
 
   it("meldet, was schon vorhanden war, auch wenn nichts dazukam", () => {
-    expect(doneSentence({ added: 0, duplicates: 3, relinked: 1, found: tally({}) })).toEqual({
+    // Auch wenn die Zahlen etwas enthielten: Ohne neue Quelle nennt die Meldung keine Zeiten und keine Länge.
+    const found = tally({ devices: 2, fromMs: t("14T09:57"), toMs: t("14T13:42"), durationMs: 60_000 });
+    expect(doneSentence({ added: 0, duplicates: 3, relinked: 1, found })).toEqual({
       head: "0 Quellen übernommen.",
       detail: "3 schon vorhanden, 1 fehlende Originaldatei neu verknüpft.",
     });

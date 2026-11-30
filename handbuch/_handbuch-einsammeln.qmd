@@ -56,7 +56,8 @@ Einsätze wechseln; das Einsammeln läuft weiter.
 Während des Lesens zählt Feldspur mit, was es gefunden hat: Videos, Tonaufnahmen, Fotos und Tagebuchseiten, dazu die
 erkannten Geräte und die Zeitspanne der Aufnahmen **laut Gerätezeit**, also noch vor dem Abgleich der Uhren. So
 merkst du früh, wenn etwas fehlt. Danach fasst eine Meldung den Tag in einem Satz zusammen, etwa „126 Quellen von 5
-Geräten übernommen. Laut Gerätezeit von 09:57 bis 13:42, zusammen 6 Std. 12 Min. Aufnahme.“
+Geräten übernommen. Aufnahmen von 09:57 bis 13:42, zusammen 6 Std. 12 Min.“ Diese Zeiten zeigen schon die Lage, die
+die Quellen danach im Einsatz haben.
 
 ![Einsammeln einer großen Speicherkarte: Fortschritt, Restzeit und Abbrechen](bilder/einsammeln-gross.png){#fig-einsammeln-gross}
 

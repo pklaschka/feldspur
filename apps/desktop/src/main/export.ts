@@ -444,9 +444,21 @@ export async function runExport(
     // Erster Schritt der Ausgabe, erst nach der Ordnerwahl (Issue #116): Originale mit Prüfsumme prüfen. Das dauert
     // bei großen Einsätzen Minuten, schon geprüfte Dateien merkt sich die App. Findet die Prüfung etwas, entscheidet
     // die Person; der gewählte Ordner kommt mit zurück, damit „Trotzdem ausgeben“ nicht noch einmal fragt.
-    const send = throttled((done: number, total: number) =>
-      safeSend(wc, IPC.exportProgress, { sessionId, step: EXPORT_CHECK_STEP, done, total }),
-    );
+    // Jede Meldung geht über sendState, damit die Oberfläche immer den aktuellen Schritt samt Dateiliste sieht.
+    let last = { step: EXPORT_CHECK_STEP, done: 0, total: 1 };
+    let fileList: ExportFileProgress[] | undefined;
+    let montageAt: MontagePosition | undefined;
+    const sendState = () =>
+      safeSend(wc, IPC.exportProgress, {
+        sessionId,
+        ...last,
+        files: fileList,
+        montage: last.step === "Montagevideo" ? montageAt : undefined,
+      });
+    const send = throttled((done: number, total: number) => {
+      last = { step: EXPORT_CHECK_STEP, done, total };
+      sendState();
+    });
     let check;
     try {
       check = await checkOriginals(s, sessionId, { video: opts.video, signal: ctrl.signal, onBytes: send });
@@ -463,8 +475,10 @@ export async function runExport(
       await sessionLevels(s, sessionId, {
         measureMissing: opts.video,
         signal: ctrl.signal,
-        onProgress: (done, total) =>
-          safeSend(wc, IPC.exportProgress, { sessionId, step: EXPORT_LEVELS_STEP, done, total }),
+        onProgress: (done, total) => {
+          last = { step: EXPORT_LEVELS_STEP, done, total };
+          sendState();
+        },
       });
     } catch (e) {
       if (ctrl.signal.aborted) return { cancelled: true };
@@ -480,16 +494,6 @@ export async function runExport(
       baseName(buildSessionTranscript(s, sessionId, modeOf(s, sessionId, opts.realtime))),
     );
     const previous = s.getExportRecord(sessionId);
-    let last = { step: "Vorbereiten", done: 0, total: 1 };
-    let fileList: ExportFileProgress[] | undefined;
-    let montageAt: MontagePosition | undefined;
-    const sendState = () =>
-      safeSend(wc, IPC.exportProgress, {
-        sessionId,
-        ...last,
-        files: fileList,
-        montage: last.step === "Montagevideo" ? montageAt : undefined,
-      });
     const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
     // Sobald in denselben Ordner geschrieben wird, gilt der alte Stand nicht mehr: Schlägt die Ausgabe fehl, bricht
     // sie ab oder stürzt die App ab, lägen dort sonst halbe Dateien unter dem Vermerk „aktuell“. Scheitert schon die

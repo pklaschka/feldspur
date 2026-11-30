@@ -74,11 +74,13 @@ export function doneSentence(r: { added: number; duplicates: number; relinked: n
       ? `${sources} von ${num(found.devices)} ${found.devices === 1 ? "Gerät" : "Geräten"} übernommen.`
       : `${sources} übernommen.`;
   const parts: string[] = [];
+  // Die Lage nach dem Übernehmen, wie die Zeitachse sie zeigt (bei neuen Geräten noch ohne Abgleich).
   const span = added ? spanText(found) : null;
-  if (span) {
-    const total = found.durationMs > 0 ? `, zusammen ${hoursText(found.durationMs)} Aufnahme` : "";
-    parts.push(`Laut Gerätezeit ${span}${total}.`);
-  } else if (found.durationMs > 0) parts.push(`Zusammen ${hoursText(found.durationMs)} Aufnahme.`);
+  const total = added && found.durationMs > 0 ? hoursText(found.durationMs) : null;
+  // „Min.“ endet schon mit Punkt, ein Satzpunkt käme doppelt.
+  const end = (t: string) => (t.endsWith(".") ? t : `${t}.`);
+  if (span) parts.push(end(`Aufnahmen ${span}${total ? `, zusammen ${total}` : ""}`));
+  else if (total) parts.push(`Zusammen ${total} Aufnahme.`);
   const more: string[] = [];
   if (r.duplicates) more.push(`${num(r.duplicates)} schon vorhanden`);
   if (r.relinked)

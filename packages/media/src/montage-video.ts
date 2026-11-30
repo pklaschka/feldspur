@@ -781,7 +781,9 @@ export async function renderMontage(
     const totalS = Math.round((pieces.at(-1)?.f1 ?? 0) / fps);
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
-    const endClockMs = last ? last.clock0 + (last.f1 - last.f0) * oneFrameMs : 0;
+    // In Tafeln steht die Uhr (siehe `framesFor`); nur sonst läuft sie mit den Bildern weiter.
+    const clockAt = (p: Piece, frames: number) => (p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs);
+    const endClockMs = last ? clockAt(last, last.f1 - last.f0) : 0;
     const report = () => {
       let f = 0;
       for (const v of doneFrames.values()) f += v;
@@ -792,7 +794,7 @@ export async function renderMontage(
         opts.onPosition?.({
           part: open + 1,
           parts: parts.length,
-          clockMs: p.clock0 + (doneFrames.get(open) ?? 0) * oneFrameMs,
+          clockMs: clockAt(p, doneFrames.get(open) ?? 0),
           endClockMs,
         });
       opts.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);

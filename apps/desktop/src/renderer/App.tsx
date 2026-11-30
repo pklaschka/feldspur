@@ -129,6 +129,8 @@ export function App() {
     setOverview(false);
     setOpenStep(null);
     setOpenAt(null);
+    setOpenHit(null);
+    setSearchAll(null);
     setSessionId(lastSession(p));
   };
   /** Einsatz öffnen, auf Wunsch in einem Schritt und (in Durchsehen) an einer Uhrzeit. */
@@ -147,6 +149,8 @@ export function App() {
     setOverview(false);
     setOpenStep(null);
     setOpenAt(null);
+    setOpenHit(null);
+    setSearchAll(null);
     setSessionId(p.sessions.find((s) => !project?.sessions.some((o) => o.id === s.id))?.id ?? lastSession(p));
   };
   /** „Rückgängig“ im Hinweis nach dem Löschen eines Einsatzes (`DeletedToast`, `app/history.tsx`). */

@@ -80,10 +80,6 @@ export function Transcriber({
   useLayoutEffect(() => {
     latestView.current = view;
   }, [view]);
-  const open = !!row;
-  useEffect(() => {
-    if (open) created.current = new Set();
-  }, [open]);
   const takeView = (v: SessionView) => {
     latestView.current = v;
     onView(v);
@@ -93,9 +89,13 @@ export function Transcriber({
   // Scheitert das Anlegen, bleibt alles offen und der Text im Feld.
   const flushRef = useRef<(() => Promise<boolean>) | null>(null);
   const close = () =>
-    void (flushRef.current?.() ?? Promise.resolve(true)).then(
-      (ok) => ok && onClose(sessionSummary(latestView.current, created.current)),
-    );
+    void (flushRef.current?.() ?? Promise.resolve(true)).then((ok) => {
+      if (!ok) return;
+      const summary = sessionSummary(latestView.current, created.current);
+      // Die nächste Sitzung zählt von vorn.
+      created.current = new Set();
+      onClose(summary);
+    });
   const switchSource = (id: string) =>
     void (flushRef.current?.() ?? Promise.resolve(true)).then((ok) => ok && onSource(id));
   return (

@@ -174,10 +174,10 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     expect(reading.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
     expect(reading.at(-1)).toMatchObject({ done: FILES, total: FILES, bytesDone: FILES * 256 * 1024, path: "" });
     expect(reading.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
-    // Und: zählt mit, was gefunden wurde (Issue #197); Notizen tragen keine Zeit
+    // Und: zählt mit, was gefunden wurde (Issue #197); Notizen tragen keine Zeit und kein eigenes Gerät
     expect(reading.at(-1)!.found).toEqual({
       kinds: { note: FILES },
-      devices: 1,
+      devices: 0,
       fromMs: null,
       toMs: null,
       durationMs: 0,
@@ -265,7 +265,7 @@ describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
   });
   const t = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 
-  it("zählt Arten und Geräte und nimmt die Spanne laut Gerätezeit samt Länge", () => {
+  it("zählt Arten und Geräte (ohne Tagebuch) und nimmt die Spanne laut Gerätezeit samt Länge", () => {
     const found = tallyCandidates([
       cand({ kind: "video", deviceKey: "a", durationMs: 60 * 60_000, evidence: [at(t("09:57"))] }),
       cand({ kind: "audio", deviceKey: "b", durationMs: 30 * 60_000, evidence: [at(t("12:00"))] }),
@@ -274,7 +274,7 @@ describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
     ]);
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
-      devices: 3,
+      devices: 2,
       fromMs: t("09:57"),
       toMs: t("13:42"),
       durationMs: 90 * 60_000,

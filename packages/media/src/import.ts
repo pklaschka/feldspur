@@ -83,27 +83,47 @@ export interface ScanTally {
   durationMs: number;
 }
 
-/** Zeitspanne einer gelesenen Datei laut Gerätezeit: erster Zeitbeleg, als UTC markierte Angaben in `timeZone`. */
-function deviceSpan(c: ImportCandidate, timeZone: string | undefined): { from: number; to: number } | null {
+/**
+ * Zeitspanne einer gelesenen Datei laut Gerätezeit: erster Zeitbeleg; als UTC markierte Angaben in `timeZone`, außer
+ * das Gerät schreibt erkennbar Ortszeit hinein (`local`, wie `applyImport` es für neue Geräte entscheidet).
+ */
+function deviceSpan(c: ImportCandidate, timeZone: string | undefined, local: boolean) {
   const e = c.evidence[0];
   if (!e) return null;
-  const at = e.utcMs !== null && timeZone ? utcToLocal(e.utcMs, timeZone) : e.localMs;
+  const at = e.utcMs !== null && timeZone && !local ? utcToLocal(e.utcMs, timeZone) : e.localMs;
   const from = at - e.atMediaMs;
   return { from, to: from + (c.durationMs ?? 0) };
 }
 
-/** Zusammenfassung über gelesene Dateien (für den Fortschritt und die Meldung nach dem Einsammeln). */
+/** Arten mit eigenem Gerät; Tagebuch und Notizen landen bei Sammelgeräten und zählen nicht als „erkanntes Gerät“. */
+const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
+
+/**
+ * Zusammenfassung über gelesene Dateien, für den Fortschritt beim Einsammeln. Clipzeiten werden vorher wie beim
+ * Übernehmen nachgeschärft (`refineClipTimes`: Stempel am Aufnahmeende, Kamera-Timecode). Eine Annäherung bleibt es
+ * trotzdem: Bestehende Geräte mit eigener Einstellung („Zeitstempel sind UTC“) kennt das Lesen nicht.
+ */
 export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone?: string): ScanTally {
+  const refined = refineClipTimes([...candidates]);
+  const groups = new Map<string, ImportCandidate[]>();
+  for (const c of refined) {
+    const own = groups.get(c.deviceKey);
+    if (own) own.push(c);
+    else groups.set(c.deviceKey, [c]);
+  }
+  const local = new Set(
+    timeZone ? [...groups].filter(([, own]) => stampsLookLocal(own, timeZone)).map(([key]) => key) : [],
+  );
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let fromMs: number | null = null;
   let toMs: number | null = null;
   let durationMs = 0;
-  for (const c of candidates) {
+  for (const c of refined) {
     kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
-    devices.add(c.deviceKey);
+    if (DEVICE_KINDS.has(c.kind)) devices.add(c.deviceKey);
     durationMs += c.durationMs ?? 0;
-    const span = deviceSpan(c, timeZone);
+    const span = deviceSpan(c, timeZone, local.has(c.deviceKey));
     if (span) {
       fromMs = fromMs === null ? span.from : Math.min(fromMs, span.from);
       toMs = toMs === null ? span.to : Math.max(toMs, span.to);

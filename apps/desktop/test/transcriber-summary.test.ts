@@ -24,21 +24,32 @@ function view(transcript: ReturnType<typeof line>[], notes: ReturnType<typeof no
 }
 
 describe("Bilanz nach „Fertig“", () => {
-  it("nennt nichts, wenn in der Sitzung keine Zeile entstand", () => {
-    expect(sessionSummary(view([line("alt", "a")]), new Set())).toBeNull();
-  });
-
-  it("zählt nur Zeilen dieser Sitzung und die offenen Notizen", () => {
-    const v = view([line("alt", "a"), line("n1", "a"), line("n2", "a")], [note("a", false), note("a", true)]);
-    expect(sessionSummary(v, new Set(["n1", "n2"]))).toBe("2 Zeilen in dieser Sitzung zu A-01, 1 Notiz offen.");
-  });
-
-  it("zählt gelöschte Zeilen nicht mit", () => {
-    expect(sessionSummary(view([line("n1", "a")]), new Set(["n1", "weg"]))).toBe("1 Zeile in dieser Sitzung zu A-01.");
-  });
-
-  it("nennt jede Aufnahme, nach einem Wechsel der Tonquelle", () => {
-    const v = view([line("n1", "a"), line("n2", "b"), line("n3", "b")]);
-    expect(sessionSummary(v, new Set(["n1", "n2", "n3"]))).toBe("1 Zeile in dieser Sitzung zu A-01 und 2 zu A-02.");
+  const a = (id: string) => line(id, "a");
+  const b = (id: string) => line(id, "b");
+  it.each([
+    { fall: "keine neue Zeile", zeilen: [a("alt")], notizen: [], neu: [], bilanz: null },
+    {
+      fall: "nur Zeilen dieser Sitzung, offene Notizen",
+      zeilen: [a("alt"), a("n1"), a("n2")],
+      notizen: [note("a", false), note("a", true)],
+      neu: ["n1", "n2"],
+      bilanz: "2 Zeilen in dieser Sitzung zu A-01, 1 Notiz offen.",
+    },
+    {
+      fall: "gelöschte Zeile zählt nicht",
+      zeilen: [a("n1")],
+      notizen: [],
+      neu: ["n1", "weg"],
+      bilanz: "1 Zeile in dieser Sitzung zu A-01.",
+    },
+    {
+      fall: "Wechsel der Tonquelle",
+      zeilen: [a("n1"), b("n2"), b("n3")],
+      notizen: [],
+      neu: ["n1", "n2", "n3"],
+      bilanz: "1 Zeile in dieser Sitzung zu A-01 und 2 zu A-02.",
+    },
+  ])("$fall: $bilanz", ({ zeilen, notizen, neu, bilanz }) => {
+    expect(sessionSummary(view(zeilen, notizen), new Set(neu))).toBe(bilanz);
   });
 });
