@@ -20,6 +20,11 @@ die **Tonquelle**. Dann:
 - Über der Liste läuft eine **Waveform** mit (Ausschnitt 10 s, 30 s oder 2 min, logarithmisch oder linear). Sie zeigt,
   wo gesprochen wird, dazu die Zeilen und Notizen; ein Klick spult dorthin.
 - **Liste läuft mit** hält beim Abspielen die aktuelle Zeile im Blick, auch bei langen Mitschriften.
+- Solange es zu einer Aufnahme noch keine Zeile gibt, nennt die Liste die drei Tasten für den Anfang: [Esc]{.kbd},
+  [Enter]{.kbd} und [F8]{.kbd}. Auf dem Mac liegen die F-Tasten meist auf der Mediensteuerung; dort drückst du
+  [fn+F8]{.kbd}.
+- **Fertig** schließt das Mitschreiben. Hast du in dieser Sitzung Zeilen angelegt, sagt ein Hinweis unten, wie viele
+  es zu welcher Aufnahme waren und wie viele Notizen noch offen sind.
 
 | Taste | Wirkung |
 |:--|:------|

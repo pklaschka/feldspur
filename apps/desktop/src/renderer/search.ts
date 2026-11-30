@@ -1,5 +1,6 @@
 /**
- * Schnellsuche in einem Einsatz: Mitschrift, Notizen, Tagebuch, Quellen, Episoden.
+ * Schnellsuche in einem Einsatz: Mitschrift, Notizen, Tagebuch, Quellen, Episoden. Von der Übersicht aus sucht sie
+ * in Mitschrift, Notizen und Tagebuch aller Einsätze (Issue #207, `projectSearchItems`).
  * Alles liegt schon in der Ansicht; gesucht wird ohne Rücksicht auf Groß-/Kleinschreibung
  * und Akzente, mehrere Wörter müssen alle vorkommen. Der Dialog dazu (Strg/⌘+K) und der Sprung zum Treffer stehen
  * in `SearchDialog.tsx`; hier nur das Suchen selbst, getestet in `apps/desktop/test/search.test.ts`.
@@ -22,6 +23,8 @@ export interface Hit {
   clockMs: number | null;
   title: string;
   text: string;
+  /** Nur bei der Suche über alle Einsätze: zu welchem Einsatz der Treffer gehört. */
+  session?: { id: string; title: string; date: string };
 }
 
 /** Vergleichsform: ohne Akzente, klein, ß als ss. */
@@ -86,6 +89,23 @@ export function searchItems(view: SessionView): Hit[] {
   return items.sort((a, b) => (a.clockMs ?? Infinity) - (b.clockMs ?? Infinity));
 }
 
+/** Was die Suche über alle Einsätze findet: was Forschende selbst geschrieben haben. */
+const PROJECT_KINDS = new Set<Hit["kind"]>(["line", "note", "diary"]);
+
+/**
+ * Durchsuchbare Einträge aller Einsätze (Issue #207): Mitschrift, Notizen und Tagebuch, jeder mit seinem Einsatz.
+ * Reihenfolge: nach Datum der Einsätze, darin nach Uhrzeit.
+ */
+export function projectSearchItems(views: readonly SessionView[]): Hit[] {
+  return [...views]
+    .sort((a, b) => a.session.date.localeCompare(b.session.date))
+    .flatMap((v) =>
+      searchItems(v)
+        .filter((h) => PROJECT_KINDS.has(h.kind))
+        .map((h) => ({ ...h, session: { id: v.session.id, title: v.session.title, date: v.session.date } })),
+    );
+}
+
 /** Höchstzahl der angezeigten Treffer. */
 const SEARCH_LIMIT = 60;
 
@@ -96,7 +116,9 @@ export function search(items: Hit[], query: string, limit = SEARCH_LIMIT): { hit
   const hits: Hit[] = [];
   let total = 0;
   for (const it of items) {
-    const hay = fold(`${it.title} ${it.text} ${it.clockMs === null ? "" : formatClock(it.clockMs)}`);
+    const hay = fold(
+      `${it.title} ${it.text} ${it.clockMs === null ? "" : formatClock(it.clockMs)} ${it.session?.title ?? ""}`,
+    );
     if (!terms.every((t) => hay.includes(t))) continue;
     total++;
     if (hits.length < limit) hits.push(it);

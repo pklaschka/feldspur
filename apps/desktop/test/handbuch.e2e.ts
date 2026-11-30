@@ -502,6 +502,10 @@ await kapitel("mitschreiben", async () => {
     const tr = page.getByTestId("transcriber");
     await tr.waitFor();
     await siehe("Tonquelle", tr.getByRole("combobox", { name: "Tonquelle" }));
+    // Leerzustand (Issue #198): ohne eigene Zeile nennt die Liste die drei Tasten für den Anfang.
+    await siehe("Esc", tr.getByTestId("transcriber-empty").getByText("Esc"), {
+      handbuch: "drei Tasten für den Anfang",
+    });
     await tr.getByLabel("Neue Zeile").fill("B1: Guten Morgen.");
     await tr.getByLabel("Neue Zeile").press("Enter");
     await tr.getByTestId("line").first().waitFor();
@@ -516,8 +520,15 @@ await kapitel("mitschreiben", async () => {
     await siehe("Liste läuft mit", tr.getByText("Liste läuft mit"));
     await siehe("Andere Spuren zeigen", tr.getByText("Andere Spuren zeigen"));
     await siehe("Notizen", tr.getByTestId("notes"));
+    // Wenn: noch eine Zeile angelegt und „Fertig“ gewählt wird, dann nennt ein Hinweis die Zeilen dieser Sitzung
+    await tr.getByLabel("Neue Zeile").fill("B1: Bis gleich.");
+    await tr.getByLabel("Neue Zeile").press("Enter");
+    await tr.getByTestId("line").first().waitFor();
     await tr.getByRole("button", { name: "Fertig" }).click();
     await tr.waitFor({ state: "detached" });
+    await siehe("Fertig", page.getByTestId("undo-toast").getByText(/^\d+ Zeilen? in dieser Sitzung zu /), {
+      hinweis: "Hinweis nach „Fertig“",
+    });
   });
 
   await ablauf("Ein Transkript zu vorhandenen Zeilen importieren", async () => {
@@ -711,6 +722,24 @@ await kapitel("ausgeben", async () => {
     // Wenn: über die Übersicht der Name des Einsatzes gewählt wird, dann ist der Einsatz wieder offen
     await knopf("Übersicht").click();
     await page.getByTestId("overview-days").getByRole("button").first().click();
+    await page.getByRole("tab", { name: /Ausgeben/ }).click();
+  });
+
+  await ablauf("In der Übersicht in allen Einsätzen suchen", async () => {
+    // Wenn: in der Übersicht Strg/⌘+K gedrückt und nach einer Zeile der Mitschrift gesucht wird
+    await knopf("Übersicht").click();
+    await page.getByTestId("overview").waitFor();
+    await page.keyboard.press("ControlOrMeta+k");
+    const suche = page.getByTestId("search");
+    await siehe("aller Einsätze", suche.getByPlaceholder(/^Alle Einsätze/), { kapitel: "erste-schritte" });
+    await suche.getByLabel("Suchen").fill("Bis gleich");
+    // Dann: nennt der Treffer seinen Einsatz, und ein Klick öffnet das Mitschreiben an dieser Stelle
+    await suche.getByTestId("search-hit-session").first().waitFor();
+    await suche.getByRole("option").first().click();
+    const tr = page.getByTestId("transcriber");
+    await tr.waitFor();
+    await tr.getByRole("button", { name: "Fertig" }).click();
+    await tr.waitFor({ state: "detached" });
     await page.getByRole("tab", { name: /Ausgeben/ }).click();
   });
 

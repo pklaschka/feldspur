@@ -3,7 +3,7 @@
  * und Uhrzeiten.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { highlight, search, searchItems } from "../src/renderer/search.ts";
+import { highlight, projectSearchItems, search, searchItems } from "../src/renderer/search.ts";
 import type { SessionView } from "../src/shared/api.ts";
 
 const h = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
@@ -95,5 +95,27 @@ describe("Schnellsuche", () => {
       { text: "Am ", hit: false },
       { text: "Brunnen", hit: true },
     ]);
+  });
+});
+
+describe("Suche über alle Einsätze (Issue #207)", () => {
+  // Angenommen: zwei Einsätze, der spätere zuerst geladen
+  const second = { ...view, session: { id: "s2", title: "Hafen", date: "2026-09-15" } } as unknown as SessionView;
+  const first = { ...view, session: { id: "s1", title: "Markt", date: "2026-09-14" } } as unknown as SessionView;
+  const items = projectSearchItems([second, first]);
+
+  it("durchsucht nur Mitschrift, Notizen und Tagebuch, nach Datum geordnet", () => {
+    expect(new Set(items.map((x) => x.kind))).toEqual(new Set(["line", "note", "diary"]));
+    const { hits } = search(items, "brunnen");
+    expect(hits.map((x) => `${x.session?.title} ${x.kind}`)).toEqual([
+      "Markt line",
+      "Markt diary",
+      "Hafen line",
+      "Hafen diary",
+    ]);
+  });
+
+  it("findet auch über den Namen des Einsatzes", () => {
+    expect(search(items, "hafen gesperrt").hits.map((x) => x.session?.id)).toEqual(["s2"]);
   });
 });

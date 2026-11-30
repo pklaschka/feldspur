@@ -14,6 +14,7 @@ import { Backups } from "./Backups.tsx";
 import { ChangeLog } from "./ChangeLog.tsx";
 import { Overview } from "./Overview.tsx";
 import type { Reveal } from "./SearchDialog.tsx";
+import type { Hit } from "./search.ts";
 import { ProjectMenu, RecentList } from "./Recent.tsx";
 import { ResizeHandle, usePaneWidth } from "./resize.tsx";
 import { renderImageRefJpeg } from "./stillRender.ts";
@@ -49,6 +50,10 @@ export function App() {
   const [shownStep, setShownStep] = useState<Step | null>(null);
   /** Zeitbereich (ms, Uhrzeit des Einsatztags), den „Durchsehen“ beim Öffnen ins Bild holt; gehört zu `openStep`. */
   const [openAt, setOpenAt] = useState<Reveal | null>(null);
+  /** Treffer der Suche über alle Einsätze, zu dem der nächste geöffnete Einsatz springt (Issue #207). */
+  const [openHit, setOpenHit] = useState<Hit | null>(null);
+  /** „In allen Einsätzen suchen“ aus einem Einsatz: Übersicht mit offener Suche und diesem Begriff. */
+  const [searchAll, setSearchAll] = useState<{ query: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [projectMenu, setProjectMenu] = useState(false);
   const [changeLog, setChangeLog] = useState(false);
@@ -124,11 +129,14 @@ export function App() {
     setOverview(false);
     setOpenStep(null);
     setOpenAt(null);
+    setOpenHit(null);
+    setSearchAll(null);
     setSessionId(lastSession(p));
   };
   /** Einsatz öffnen, auf Wunsch in einem Schritt und (in Durchsehen) an einer Uhrzeit. */
   const openSession = (id: string, step: Step | null = null, atMs?: number) => {
     setOverview(false);
+    setOpenHit(null);
     setOpenStep(step);
     // Eine halbe Stunde um die Uhrzeit ins Bild holen.
     setOpenAt(atMs === undefined ? null : { fromMs: atMs - 15 * 60_000, toMs: atMs + 15 * 60_000 });
@@ -141,6 +149,8 @@ export function App() {
     setOverview(false);
     setOpenStep(null);
     setOpenAt(null);
+    setOpenHit(null);
+    setSearchAll(null);
     setSessionId(p.sessions.find((s) => !project?.sessions.some((o) => o.id === s.id))?.id ?? lastSession(p));
   };
   /** „Rückgängig“ im Hinweis nach dem Löschen eines Einsatzes (`DeletedToast`, `app/history.tsx`). */
@@ -246,7 +256,10 @@ export function App() {
                   overview ? "bg-rail-active font-semibold" : "hover:bg-rail-hover",
                 )}
                 aria-current={overview ? "page" : undefined}
-                onClick={() => setOverview(true)}
+                onClick={() => {
+                  setSearchAll(null);
+                  setOverview(true);
+                }}
               >
                 Übersicht
               </button>
@@ -279,13 +292,34 @@ export function App() {
               <AppFooter />
             </nav>
             {overview ? (
-              <Overview key={project.path} name={project.name} onOpen={openSession} />
+              <Overview
+                key={project.path}
+                name={project.name}
+                onOpen={openSession}
+                sessionIds={project.sessions.map((s) => s.id)}
+                searchRequest={searchAll}
+                onHit={(hit) => {
+                  if (!hit.session) return;
+                  openSession(hit.session.id);
+                  setOpenHit(hit);
+                }}
+              />
             ) : sessionId ? (
               <SessionPane
                 key={sessionId}
                 sessionId={sessionId}
                 initialStep={openStep}
                 initialReveal={openAt}
+                initialJump={openHit?.session?.id === sessionId ? openHit : null}
+                onJumped={() => setOpenHit(null)}
+                onSearchAll={
+                  project.sessions.length > 1
+                    ? (query) => {
+                        setSearchAll({ query });
+                        setOverview(true);
+                      }
+                    : undefined
+                }
                 guard={guard}
                 strayDrop={strayDrop}
                 onProject={(p) => {

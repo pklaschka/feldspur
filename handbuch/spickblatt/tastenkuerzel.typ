@@ -493,7 +493,7 @@
           column-gutter: 2 * E,
           row-gutter: 2.5 * E,
           kuerzel({ strg; plus; z("O", symbol: "ordner") }, [Projekt öffnen]),
-          kuerzel({ strg; plus; z("K", symbol: "suchen") }, [Suchen], text-unten: [↑ ↓ wählen, Enter springt hin]),
+          kuerzel({ strg; plus; z("K", symbol: "suchen") }, [Suchen], text-unten: [in der Übersicht: alle Einsätze]),
           kuerzel({ strg; plus; z("Z", symbol: "rueckgaengig") }, [Rückgängig], text-unten: [im Textfeld erst der Text]),
           kuerzel(
             { strg; plus; z("Y", symbol: "wiederholen") },

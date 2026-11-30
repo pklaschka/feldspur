@@ -1,5 +1,6 @@
 /**
- * Schnellsuche (Strg/⌘+K): Mitschrift, Notizen, Tagebuch, Quellen und Episoden eines Einsatzes.
+ * Schnellsuche (Strg/⌘+K): Mitschrift, Notizen, Tagebuch, Quellen und Episoden eines Einsatzes. Derselbe Dialog sucht
+ * von der Übersicht aus in allen Einsätzen (Issue #207, `overview/ProjectSearch.tsx`).
  *
  * Hier stehen der Dialog (`SearchDialog`) und der Sprung zur Fundstelle (`useJump`, `QuickSearch`). Gesucht wird ohne
  * den Hauptprozess, in dem, was die Ansicht (`SessionView`) schon enthält: `apps/desktop/src/renderer/search.ts`.
@@ -8,10 +9,11 @@
  */
 import { formatClock } from "@feldspur/core/time";
 import { Dialog } from "radix-ui";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import type { SessionView } from "../shared/api.ts";
 import { highlight, search, searchItems, type Hit } from "./search.ts";
 import { usePlayback } from "./playback.tsx";
+import { formatDate } from "./format.ts";
 import { cx } from "./ui.tsx";
 import { useDraft } from "./hooks.ts";
 import { isEnter } from "./keys.js";
@@ -29,9 +31,12 @@ const KIND_LABEL: Record<Hit["kind"], string> = {
  * Leere Suche: den Suchbegriff nennen (lange gekürzt), bei einer Uhrzeit sagen, dass dort nichts liegt (Issue #194).
  * Exportiert für den Test `apps/desktop/test/schwierige-stellen.test.tsx`.
  */
-export function nothingFound(query: string): string {
+export function nothingFound(query: string, project = false): string {
   const q = query.trim();
-  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(q)) return `Um ${q} Uhr liegt in diesem Einsatz kein Eintrag.`;
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(q))
+    return project
+      ? `Um ${q} Uhr liegt in keinem Einsatz ein Eintrag.`
+      : `Um ${q} Uhr liegt in diesem Einsatz kein Eintrag.`;
   const shown = q.length > 40 ? `${q.slice(0, 39).trimEnd()}…` : q;
   return `Nichts gefunden für „${shown}“.`;
 }
@@ -41,20 +46,32 @@ export function nothingFound(query: string): string {
  * `onPick`; der Dialog schließt danach von selbst.
  */
 export function SearchDialog({
-  view,
+  items,
+  project = false,
+  loading = false,
+  request,
+  footer,
   open,
   onOpenChange,
   onPick,
 }: {
-  view: SessionView;
+  /** Was durchsucht wird (`searchItems` eines Einsatzes oder `projectSearchItems`). */
+  items: Hit[];
+  /** Suche über alle Einsätze: Treffer nennen ihren Einsatz, Texte sprechen vom Projekt. */
+  project?: boolean;
+  /** Die Einträge werden noch geladen. */
+  loading?: boolean;
+  /** Mit diesem Suchbegriff öffnen; ein neues Objekt setzt das Feld erneut (sonst bleibt die letzte Suche stehen). */
+  request?: { query: string };
+  /** Zeile unter den Treffern, abhängig vom Suchbegriff (z. B. „In allen Einsätzen suchen“). */
+  footer?: (query: string) => ReactNode;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onPick: (hit: Hit) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useDraft(request?.query ?? "", request);
   // Neue Suche: wieder beim ersten Treffer anfangen.
   const [active, setActive] = useDraft(0, query);
-  const items = useMemo(() => searchItems(view), [view]);
   const { hits, total } = useMemo(() => search(items, query), [items, query]);
   const listId = useId();
   const optionId = (i: number) => `${listId}-opt-${i}`;
@@ -83,7 +100,11 @@ export function SearchDialog({
           <input
             autoFocus
             className="m-3 rounded-lg border border-line bg-panel-2 px-3 py-2 text-[0.95rem]"
-            placeholder="Mitschrift, Notizen, Tagebuch, Quellen, Episoden, Uhrzeit (z. B. 10:15)"
+            placeholder={
+              project
+                ? "Alle Einsätze: Mitschrift, Notizen, Tagebuch, Uhrzeit (z. B. 10:15)"
+                : "Mitschrift, Notizen, Tagebuch, Quellen, Episoden, Uhrzeit (z. B. 10:15)"
+            }
             aria-label="Suchen"
             role="combobox"
             aria-expanded={hits.length > 0}
@@ -114,8 +135,8 @@ export function SearchDialog({
           >
             {!hasQuery && (
               <li role="presentation" className="px-3 py-3 text-[0.9rem] text-muted">
-                {items.length} Einträge durchsuchbar. Mehrere Wörter: alle müssen vorkommen. ↑↓ wählen, Enter springt
-                hin.
+                {items.length} Einträge durchsuchbar{project ? " in allen Einsätzen" : ""}. Mehrere Wörter: alle müssen
+                vorkommen. ↑↓ wählen, Enter springt hin.
               </li>
             )}
             {hits.map((h, i) => (
@@ -126,16 +147,23 @@ export function SearchDialog({
                 role="option"
                 aria-selected={i === active}
                 className={cx(
-                  "grid cursor-pointer grid-cols-[4.2rem_1fr] gap-x-3 rounded-lg px-2.5 py-1.5",
+                  "grid cursor-pointer gap-x-3 rounded-lg px-2.5 py-1.5",
+                  project ? "grid-cols-[5.6rem_1fr]" : "grid-cols-[4.2rem_1fr]",
                   i === active && "bg-accent-soft",
                 )}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(h)}
               >
                 <span className="pt-0.5 font-mono text-[0.82rem] text-muted">
+                  {h.session && <span className="block">{formatDate(h.session.date)}</span>}
                   {h.clockMs === null ? "–" : formatClock(h.clockMs)}
                 </span>
                 <span className="min-w-0">
+                  {h.session && (
+                    <span className="block truncate text-[0.82rem] font-medium" data-testid="search-hit-session">
+                      {h.session.title}
+                    </span>
+                  )}
                   <span className="block truncate text-[0.82rem] text-muted">
                     {KIND_LABEL[h.kind]} · {h.title}
                   </span>
@@ -159,25 +187,29 @@ export function SearchDialog({
             className={cx(
               "border-t border-line px-4 py-1.5 text-[0.82rem] text-muted",
               hasQuery && total === 0 && "pt-3 text-[0.95rem] text-ink",
-              (!hasQuery || (total > 0 && total <= hits.length)) && "sr-only",
+              !loading && (!hasQuery || (total > 0 && total <= hits.length)) && "sr-only",
             )}
           >
-            {!hasQuery
-              ? ""
-              : total === 0
-                ? nothingFound(query)
-                : total > hits.length
-                  ? `Erste ${hits.length} von ${total} Treffern. Suche eingrenzen, z. B. mit einer Uhrzeit.`
-                  : total === 1
-                    ? "1 Treffer."
-                    : `${total} Treffer.`}
+            {loading
+              ? "Die Einsätze werden geladen…"
+              : !hasQuery
+                ? ""
+                : total === 0
+                  ? nothingFound(query, project)
+                  : total > hits.length
+                    ? `Erste ${hits.length} von ${total} Treffern. Suche eingrenzen, z. B. mit einer Uhrzeit.`
+                    : total === 1
+                      ? "1 Treffer."
+                      : `${total} Treffer.`}
           </p>
-          {hasQuery && total === 0 && (
+          {hasQuery && total === 0 && !loading && (
             <p className="px-4 pb-3 text-[0.82rem] text-muted" data-testid="search-scope">
-              Gesucht in Mitschrift, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes. Eine Uhrzeit wie 10:15
-              zeigt alle Einträge aus dieser Minute.
+              {project
+                ? "Gesucht in Mitschrift, Notizen und Tagebuch aller Einsätze. Eine Uhrzeit wie 10:15 zeigt alle Einträge aus dieser Minute, an jedem Tag."
+                : "Gesucht in Mitschrift, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes. Eine Uhrzeit wie 10:15 zeigt alle Einträge aus dieser Minute."}
             </p>
           )}
+          {footer?.(query)}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -246,12 +278,40 @@ export function QuickSearch({
   view,
   open,
   onOpenChange,
+  onSearchAll,
   ...targets
 }: {
   view: SessionView;
   open: boolean;
   onOpenChange: (o: boolean) => void;
+  /** Zur Übersicht wechseln und dort in allen Einsätzen suchen (Issue #207); fehlt bei nur einem Einsatz. */
+  onSearchAll?: (query: string) => void;
 } & JumpTargets) {
   const pick = useJump(view, targets);
-  return <SearchDialog view={view} open={open} onOpenChange={onOpenChange} onPick={pick} />;
+  const items = useMemo(() => searchItems(view), [view]);
+  return (
+    <SearchDialog
+      items={items}
+      open={open}
+      onOpenChange={onOpenChange}
+      onPick={pick}
+      footer={
+        onSearchAll
+          ? (query) => (
+              <button
+                className="flex w-full cursor-pointer items-center gap-2 border-t border-line px-4 py-2 text-left text-[0.85rem] text-accent hover:bg-panel-2"
+                onClick={() => {
+                  onOpenChange(false);
+                  onSearchAll(query);
+                }}
+                data-testid="search-all-sessions"
+              >
+                {query.trim() ? `„${query.trim()}“ in allen Einsätzen suchen` : "In allen Einsätzen suchen"}
+                <span aria-hidden>→</span>
+              </button>
+            )
+          : undefined
+      }
+    />
+  );
 }

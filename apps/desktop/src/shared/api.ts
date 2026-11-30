@@ -42,6 +42,9 @@ import type {
   MontagePreview,
   SessionTranscriptKind,
   ScanProgress,
+  ScanTally,
+  ExportFileProgress,
+  MontagePosition,
 } from "@feldspur/media";
 
 /** Sicherungen des offenen Projekts (Dialog „Sicherungen“). */
@@ -698,7 +701,13 @@ export interface ExportProgress {
   step: string;
   done: number;
   total: number;
+  /** Dateien dieser Ausgabe mit Stand (Issue #199); fehlt, solange noch geprüft wird und nichts geschrieben ist. */
+  files?: ExportFileProgress[];
+  /** Nur im Schritt „Montagevideo“: Abschnitt und Uhrzeit des Feldtags, an der die Montage gerade ist. */
+  montage?: MontagePosition;
 }
+
+export type { ExportFileProgress } from "@feldspur/media";
 
 /** Einsatztranskript ohne Video, zur Vorschau im Schritt „Ausgeben“. */
 export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewPiece } from "@feldspur/media";
@@ -760,6 +769,8 @@ interface ImportCancelled {
 /** Was `importPaths` antwortet: übernommen oder abgebrochen. */
 export type ImportResult = ImportOutcome | ImportCancelled;
 
+export type { ScanTally } from "@feldspur/media";
+
 /** Fortschritt beim Einsammeln (siehe ScanProgress in @feldspur/media). */
 export interface ImportProgress extends ScanProgress {
   sessionId: string;
@@ -773,6 +784,8 @@ interface ImportOutcome {
   duplicates: number;
   /** Davon: schon vorhanden, Original fehlte, jetzt mit der neuen Datei verknüpft. */
   relinked: number;
+  /** Neu übernommene Quellen je Art, mit Geräten und Zeitspanne laut Gerätezeit (Issue #197). */
+  found: ScanTally;
   warnings: { fileName: string; message: string }[];
   view: SessionView;
 }

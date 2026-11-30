@@ -8,7 +8,7 @@
  * `App.tsx` hängt die Komponente mit `key={sessionId}` ein: Ein anderer Einsatz beginnt mit frischem Stand.
  */
 import { Tabs } from "radix-ui";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ProjectInfo, SessionPatch, SessionView } from "../../shared/api.ts";
 import { Collect } from "../Collect.tsx";
 import { DiaryEditor } from "../DiaryEditor.tsx";
@@ -24,7 +24,8 @@ import { rowStart } from "../review/tracks.ts";
 import { Review } from "../Review.tsx";
 import { PlaybackProvider } from "../playback.tsx";
 import { Preview } from "../Preview.tsx";
-import { QuickSearch, type Reveal } from "../SearchDialog.tsx";
+import { QuickSearch, useJump, type JumpTargets, type Reveal } from "../SearchDialog.tsx";
+import type { Hit } from "../search.ts";
 import { SessionDetails } from "../SessionDetails.tsx";
 import { SourceActionsProvider, type SourceActions } from "../SourceMenu.tsx";
 import { Transcriber } from "../Transcriber.tsx";
@@ -51,8 +52,17 @@ export function SessionPane({
   onDeleted,
   onHistory,
   onStep,
+  initialJump,
+  onJumped,
+  onSearchAll,
 }: {
   sessionId: string;
+  /** Treffer der Suche über alle Einsätze (Issue #207): nach dem Laden dorthin springen wie aus der Suche. */
+  initialJump?: Hit | null;
+  /** Der Sprung zu `initialJump` ist erfolgt (danach gilt er nicht noch einmal). */
+  onJumped?: () => void;
+  /** „In allen Einsätzen suchen“ im Suchdialog; fehlt, solange das Projekt nur einen Einsatz hat. */
+  onSearchAll?: (query: string) => void;
   /** Schritt, in dem der Einsatz beginnt (Sprung aus der Übersicht); ohne ihn entscheidet der Einsatz selbst. */
   initialStep?: Step | null;
   /** Sprungziel beim Öffnen (Feldkalender in der Übersicht). */
@@ -500,15 +510,31 @@ export function SessionPane({
           view={view}
           sourceId={transcribeId}
           onSource={setTranscribeId}
-          onClose={() => setTranscribeId(null)}
+          onClose={(summary) => {
+            setTranscribeId(null);
+            if (summary) history.info(summary);
+          }}
           guard={guard}
           onView={setView}
         />
         <Preview view={view} sourceId={previewId} onClose={() => setPreviewId(null)} />
+        {initialJump && (
+          <InitialJump
+            view={view}
+            hit={initialJump}
+            onDone={() => onJumped?.()}
+            onSource={setSelected}
+            onTranscribe={setTranscribeId}
+            onDiary={setDiaryPage}
+            onReview={() => setStep("review")}
+            onReveal={(r) => setReveal((old) => ({ ...r, n: (old?.n ?? 0) + 1 }))}
+          />
+        )}
         <QuickSearch
           view={view}
           open={searching}
           onOpenChange={setSearching}
+          onSearchAll={onSearchAll}
           onSource={setSelected}
           onTranscribe={setTranscribeId}
           onDiary={setDiaryPage}
@@ -547,4 +573,23 @@ export function SessionPane({
       </SourceActionsProvider>
     </PlaybackProvider>
   );
+}
+
+/**
+ * Sprung zu einem Treffer der Suche über alle Einsätze, einmal nach dem Laden des Einsatzes (Issue #207). Liegt im
+ * PlaybackProvider, weil der Sprung in eine Aufnahme dort die Stelle setzt.
+ */
+function InitialJump({
+  view,
+  hit,
+  onDone,
+  ...targets
+}: { view: SessionView; hit: Hit; onDone: () => void } & JumpTargets) {
+  const jump = useJump(view, targets);
+  const go = useEffectEvent(() => {
+    jump(hit);
+    onDone();
+  });
+  useEffect(() => go(), [hit]);
+  return null;
 }

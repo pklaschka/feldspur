@@ -46,6 +46,7 @@ const progress = (sessionId: string, p: Partial<ImportProgress>): ImportProgress
   path: "",
   reused: 0,
   bytesReused: 0,
+  found: { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 },
   ...p,
 });
 
@@ -116,6 +117,7 @@ describe("Fortschritt des Einsammelns am Reiter", () => {
         added: 0,
         duplicates: 0,
         relinked: 0,
+        found: { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 },
         warnings: [],
         view: buildSessionView(store, session.id),
       } as ImportResult);

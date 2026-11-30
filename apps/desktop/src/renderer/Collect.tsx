@@ -9,7 +9,8 @@
  */
 import { isScrollingList, openStatusCounts } from "./collectLayout.ts";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import type { DeviceRow, SessionView, SourceRow } from "../shared/api.ts";
+import type { DeviceRow, ScanTally, SessionView, SourceRow } from "../shared/api.ts";
+import { kindCounts, readingLine } from "./importText.ts";
 import type { Guard } from "./App.tsx";
 import { bytes, dominantDay, formatDate, hm, KIND_LABEL, lage, STATUS_TEXT } from "./format.ts";
 import { remainingText } from "./exportState.tsx";
@@ -147,7 +148,10 @@ export function Collect({
           data-testid="import-notice"
         >
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <span>{notice.text}.</span>
+            <span>
+              <b className="font-semibold">{notice.head}</b>
+              {notice.detail && ` ${notice.detail}`}
+            </span>
             {/* Nach dem Einsammeln ist die Referenzuhr der nächste Schritt. */}
             {!view.devices.some((d) => d.isReference) && view.devices.length > 0 && (
               <Button variant="link" onClick={onNext}>
@@ -333,10 +337,34 @@ function ImportRunning({ job, big }: { job: ImportJob; big: boolean }) {
         </span>
         {reading && p.reused > 0 && <span>{n(p.reused)} aus dem letzten Versuch übernommen</span>}
       </div>
+      {reading && <FoundSoFar found={p.found} />}
       <p className="mt-1 text-[0.85rem] text-muted">
         Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts.
       </p>
     </section>
+  );
+}
+
+/**
+ * Was bisher gelesen wurde (Issue #197): Zähler je Quellenart mit den Symbolen der App, darunter Geräte und
+ * Zeitspanne laut Gerätezeit. Die Zahlen kommen mit jeder Fortschrittsmeldung, nichts wird dafür verzögert.
+ */
+function FoundSoFar({ found }: { found: ScanTally }) {
+  const counts = kindCounts(found);
+  const line = readingLine(found);
+  if (!counts.length) return null;
+  return (
+    <div className="mt-2.5" data-testid="import-found">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1.5" aria-label="Bisher gelesen">
+        {counts.map((c) => (
+          <li key={c.kind} className="inline-flex items-center gap-1.5 text-[0.92rem]">
+            <Glyph kind={c.kind} size="sm" />
+            <b className="font-semibold tabular-nums">{n(c.n)}</b> {c.word}
+          </li>
+        ))}
+      </ul>
+      {line && <p className="mt-1.5 text-[0.85rem] text-ink-2">{line}</p>}
+    </div>
   );
 }
 

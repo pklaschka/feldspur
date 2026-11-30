@@ -253,6 +253,29 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
     expect(check).toMatchObject({ listed: r.files.length - 1, missing: [], changed: [], extra: [] });
   });
 
+  it("führt Originale, Resolve-Datei und Projektdatei in der Dateiliste während der Ausgabe (#199)", async () => {
+    // Wenn: mit Originalen, Resolve-Datei, LIESMICH und Prüfsummenliste ausgegeben wird
+    const out = join(dir, "liste");
+    let last: { name: string; state: string }[] = [];
+    const r = await exportSession(store, sessionId, out, {
+      video: false,
+      originals: true,
+      resolve: true,
+      readme: true,
+      manifest: true,
+      onFiles: (list) => (last = list),
+    });
+    // Dann: deckt die letzte Liste genau das Ergebnis ab, die Kopien zusammengefasst unter „Originale/“
+    const expanded = last.flatMap((f) =>
+      f.name === "Originale/" ? r.files.filter((x) => x.startsWith("Originale/")) : [f.name],
+    );
+    expect(expanded).toEqual(r.files);
+    expect(last.map((f) => f.name)).toEqual(expect.arrayContaining(["Originale/", projectFileName(store)]));
+    expect(last.some((f) => f.name.endsWith(".fcpxml"))).toBe(true);
+    // Und: alles ist fertig (frisch kopiert, nicht übernommen)
+    expect(last.every((f) => f.state === "done")).toBe(true);
+  });
+
   it("entfernt die Kopien, wenn erneut ohne Originale ausgegeben wird", async () => {
     const out = join(dir, "umschalten");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });

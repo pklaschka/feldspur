@@ -10,7 +10,8 @@
  * zeigt. Es läuft höchstens ein Einsammeln zur selben Zeit.
  */
 import { useSyncExternalStore } from "react";
-import type { ImportProgress, ImportResult, SessionView } from "../shared/api.ts";
+import type { ImportProgress, SessionView } from "../shared/api.ts";
+import { doneSentence } from "./importText.ts";
 
 const api = window.feldspur;
 
@@ -24,7 +25,7 @@ export interface ImportJob {
 
 /** Meldung nach dem Einsammeln, je Einsatz, bis sie jemand schließt oder neu einsammelt. */
 type ImportNotice =
-  | { kind: "done"; text: string; warnings: { fileName: string; message: string }[] }
+  | { kind: "done"; head: string; detail: string; warnings: { fileName: string; message: string }[] }
   | { kind: "cancelled"; read: number; total: number };
 
 interface State {
@@ -73,15 +74,6 @@ export function dismissImportNotice(sessionId: string): void {
   set({ ...state, notices: rest });
 }
 
-/** Zusammenfassung nach dem Einsammeln: „3 Quellen übernommen · 1 schon vorhanden“. */
-function doneText(r: Exclude<ImportResult, { cancelled: unknown }>): string {
-  const parts = [`${r.added} ${r.added === 1 ? "Quelle" : "Quellen"} übernommen`];
-  if (r.duplicates) parts.push(`${r.duplicates} schon vorhanden`);
-  if (r.relinked)
-    parts.push(`${r.relinked} fehlende ${r.relinked === 1 ? "Originaldatei" : "Originaldateien"} neu verknüpft`);
-  return parts.join(" · ");
-}
-
 /**
  * Einsammeln starten. `guard` zeigt Fehler an und liefert dann undefined. Ein Abbruch ist kein Fehler: Es wurde
  * nichts übernommen, und die Meldung sagt, wie viele Dateien schon gelesen waren.
@@ -106,7 +98,7 @@ export async function startImport(
   sinks.get(sessionId)?.(r.view);
   set({
     ...state,
-    notices: { ...state.notices, [sessionId]: { kind: "done", text: doneText(r), warnings: r.warnings } },
+    notices: { ...state.notices, [sessionId]: { kind: "done", ...doneSentence(r), warnings: r.warnings } },
   });
 }
 

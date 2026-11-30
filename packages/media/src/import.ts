@@ -63,10 +63,81 @@ export interface ScanProgress {
   reused: number;
   /** Bytes dieser übernommenen Dateien (zählen für die Restzeit nicht als gelesen). */
   bytesReused: number;
+  /** Was bisher gelesen wurde, je Quellenart, mit Geräten und Zeitspanne (Issue #197); beim Suchen leer. */
+  found: ScanTally;
 }
+
+/**
+ * Zusammenfassung gelesener Dateien (Issue #197): Anzahl je Quellenart, vermutete Geräte und die Zeitspanne der
+ * Aufnahmen „laut Gerätezeit“, also vor jedem Abgleich der Uhren. Alles stammt aus dem, was das Einsammeln ohnehin
+ * liest; nichts wird dafür zusätzlich gelesen.
+ */
+export interface ScanTally {
+  kinds: Partial<Record<SourceKind, number>>;
+  /** Verschiedene Gerätevermutungen (`deviceKey`). */
+  devices: number;
+  /** Frühester Beginn und spätestes Ende als Ortszeit (`LocalMs`); null, solange keine Datei eine Zeit trägt. */
+  fromMs: number | null;
+  toMs: number | null;
+  /** Summe der Längen aller Ton- und Videoaufnahmen in ms (0, wenn keine Länge lesbar war). */
+  durationMs: number;
+}
+
+/**
+ * Zeitspanne einer gelesenen Datei laut Gerätezeit: erster Zeitbeleg; als UTC markierte Angaben in `timeZone`, außer
+ * das Gerät schreibt erkennbar Ortszeit hinein (`local`, wie `applyImport` es für neue Geräte entscheidet).
+ */
+function deviceSpan(c: ImportCandidate, timeZone: string | undefined, local: boolean) {
+  const e = c.evidence[0];
+  if (!e) return null;
+  const at = e.utcMs !== null && timeZone && !local ? utcToLocal(e.utcMs, timeZone) : e.localMs;
+  const from = at - e.atMediaMs;
+  return { from, to: from + (c.durationMs ?? 0) };
+}
+
+/** Arten mit eigenem Gerät; Tagebuch und Notizen landen bei Sammelgeräten und zählen nicht als „erkanntes Gerät“. */
+const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
+
+/**
+ * Zusammenfassung über gelesene Dateien, für den Fortschritt beim Einsammeln. Clipzeiten werden vorher wie beim
+ * Übernehmen nachgeschärft (`refineClipTimes`: Stempel am Aufnahmeende, Kamera-Timecode). Eine Annäherung bleibt es
+ * trotzdem: Bestehende Geräte mit eigener Einstellung („Zeitstempel sind UTC“) kennt das Lesen nicht.
+ */
+export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone?: string): ScanTally {
+  const refined = refineClipTimes([...candidates]);
+  const groups = new Map<string, ImportCandidate[]>();
+  for (const c of refined) {
+    const own = groups.get(c.deviceKey);
+    if (own) own.push(c);
+    else groups.set(c.deviceKey, [c]);
+  }
+  const local = new Set(
+    timeZone ? [...groups].filter(([, own]) => stampsLookLocal(own, timeZone)).map(([key]) => key) : [],
+  );
+  const kinds: Partial<Record<SourceKind, number>> = {};
+  const devices = new Set<string>();
+  let fromMs: number | null = null;
+  let toMs: number | null = null;
+  let durationMs = 0;
+  for (const c of refined) {
+    kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
+    if (DEVICE_KINDS.has(c.kind)) devices.add(c.deviceKey);
+    durationMs += c.durationMs ?? 0;
+    const span = deviceSpan(c, timeZone, local.has(c.deviceKey));
+    if (span) {
+      fromMs = fromMs === null ? span.from : Math.min(fromMs, span.from);
+      toMs = toMs === null ? span.to : Math.max(toMs, span.to);
+    }
+  }
+  return { kinds, devices: devices.size, fromMs, toMs, durationMs };
+}
+
+const EMPTY_TALLY: ScanTally = { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 };
 
 export interface ScanOptions {
   onProgress?: (p: ScanProgress) => void;
+  /** Zeitzone des Einsatzes: als UTC markierte Zeitangaben zählen für `found` in dieser Ortszeit. */
+  timeZone?: string;
   /** Abbrechen: scanPaths wirft dann einen AbortError und gibt nichts zurück. */
   signal?: AbortSignal;
   /** Schon vollständig gelesene Dateien; ein zweiter Versuch übernimmt sie, solange sie unverändert sind. */
@@ -162,6 +233,7 @@ async function listWithStats(paths: string[], opts: ScanOptions = {}): Promise<L
       path: out.at(-1)?.path ?? "",
       reused: 0,
       bytesReused: 0,
+      found: EMPTY_TALLY,
     });
   };
   for (const p of paths) await walk(p, out, opts, found);
@@ -292,10 +364,17 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
   let reused = 0;
   let bytesReused = 0;
   let last = 0;
+  // Zusammenfassung nur neu bilden, wenn eine Datei dazukam (nicht bei jeder Byte-Meldung).
+  let found = EMPTY_TALLY;
+  let foundFor = 0;
   const report = (done: number, path: string, extra = 0, force = false) => {
     const now = Date.now();
     if (!force && now - last < 150) return;
     last = now;
+    if (foundFor !== out.length) {
+      found = tallyCandidates(out, opts.timeZone);
+      foundFor = out.length;
+    }
     opts.onProgress?.({
       phase: "reading",
       done,
@@ -305,6 +384,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
       path,
       reused,
       bytesReused,
+      found,
     });
   };
   for (const [i, f] of files.entries()) {

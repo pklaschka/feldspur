@@ -31,6 +31,8 @@ import {
   planPieces,
   sessionDataset,
   sessionLevels,
+  type ExportFileProgress,
+  type MontagePosition,
   type OverlayFrame,
   type OverlayRenderer,
   type OverlayHeader,
@@ -442,9 +444,21 @@ export async function runExport(
     // Erster Schritt der Ausgabe, erst nach der Ordnerwahl (Issue #116): Originale mit Prüfsumme prüfen. Das dauert
     // bei großen Einsätzen Minuten, schon geprüfte Dateien merkt sich die App. Findet die Prüfung etwas, entscheidet
     // die Person; der gewählte Ordner kommt mit zurück, damit „Trotzdem ausgeben“ nicht noch einmal fragt.
-    const send = throttled((done: number, total: number) =>
-      safeSend(wc, IPC.exportProgress, { sessionId, step: EXPORT_CHECK_STEP, done, total }),
-    );
+    // Jede Meldung geht über sendState, damit die Oberfläche immer den aktuellen Schritt samt Dateiliste sieht.
+    let last = { step: EXPORT_CHECK_STEP, done: 0, total: 1 };
+    let fileList: ExportFileProgress[] | undefined;
+    let montageAt: MontagePosition | undefined;
+    const sendState = () =>
+      safeSend(wc, IPC.exportProgress, {
+        sessionId,
+        ...last,
+        files: fileList,
+        montage: last.step === "Montagevideo" ? montageAt : undefined,
+      });
+    const send = throttled((done: number, total: number) => {
+      last = { step: EXPORT_CHECK_STEP, done, total };
+      sendState();
+    });
     let check;
     try {
       check = await checkOriginals(s, sessionId, { video: opts.video, signal: ctrl.signal, onBytes: send });
@@ -461,8 +475,10 @@ export async function runExport(
       await sessionLevels(s, sessionId, {
         measureMissing: opts.video,
         signal: ctrl.signal,
-        onProgress: (done, total) =>
-          safeSend(wc, IPC.exportProgress, { sessionId, step: EXPORT_LEVELS_STEP, done, total }),
+        onProgress: (done, total) => {
+          last = { step: EXPORT_LEVELS_STEP, done, total };
+          sendState();
+        },
       });
     } catch (e) {
       if (ctrl.signal.aborted) return { cancelled: true };
@@ -510,7 +526,19 @@ export async function runExport(
       softwareRef: opts.softwareRef,
       ...modeOf(s, sessionId, opts.realtime),
       cacheDir: join(montageCacheRoot(), sessionId),
-      onProgress: (step, done, total) => safeSend(wc, IPC.exportProgress, { sessionId, step, done, total }),
+      // Jede Meldung trägt die Dateiliste und die Stelle der Montage mit (Issue #199), damit die Oberfläche den
+      // ganzen Stand aus der letzten Meldung lesen kann.
+      onProgress: (step, done, total) => {
+        last = { step, done, total };
+        sendState();
+      },
+      onFiles: (list) => {
+        fileList = list;
+        sendState();
+      },
+      onMontagePosition: (at) => {
+        montageAt = at;
+      },
       previousFiles: previous && same(previous.dir, dir) ? previous.files : [],
       onWriting: () => {
         const record = s.getExportRecord(sessionId);

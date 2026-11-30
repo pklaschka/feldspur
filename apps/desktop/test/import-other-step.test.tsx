@@ -100,6 +100,7 @@ describe("Einsammeln endet, während ein anderer Schritt offen ist", () => {
         added: 1,
         duplicates: 0,
         relinked: 0,
+        found: { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 },
         warnings: [],
         view: buildSessionView(store, session.id),
       } as ImportResult);

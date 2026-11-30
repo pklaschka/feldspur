@@ -196,6 +196,26 @@ describe.skipIf(!hasFfmpeg())("Export eines erzeugten Feldtags", () => {
     expect(readdirSync(out).sort()).toEqual([...r.files, "eigene-notiz.txt"].sort());
   });
 
+  it("meldet die Dateien der Reihe nach, fertig erst, wenn sie im Ordner liegen (#199)", async () => {
+    const out = join(dir, "liste");
+    const seen: { name: string; state: string; there: boolean }[][] = [];
+    // Wenn: mit Montagevideo, LIESMICH und Prüfsummenliste ausgegeben wird
+    const r = await exportSession(store, sessionId, out, {
+      readme: true,
+      manifest: true,
+      onFiles: (list) => seen.push(list.map((f) => ({ ...f, there: existsSync(join(out, f.name)) }))),
+    });
+    // Dann: steht am Anfang alles aus, am Ende ist alles fertig, in derselben Reihenfolge wie das Ergebnis
+    expect(seen[0]!.every((f) => f.state === "pending")).toBe(true);
+    expect(seen.at(-1)!.map((f) => f.name)).toEqual(r.files);
+    expect(seen.at(-1)!.every((f) => f.state === "done")).toBe(true);
+    // Und: jede als fertig gemeldete Datei lag da schon im Ordner, und es entsteht immer höchstens eine zur Zeit
+    for (const list of seen) {
+      expect(list.filter((f) => f.state === "done").every((f) => f.there)).toBe(true);
+      expect(list.filter((f) => f.state === "active").length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("bricht mit vorab abgebrochenem Signal ab, ohne etwas zu schreiben", async () => {
     // Wenn: mit einem schon abgebrochenen Signal ausgegeben wird
     const out = join(dir, "abgebrochen");
