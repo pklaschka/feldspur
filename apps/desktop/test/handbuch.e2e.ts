@@ -949,6 +949,39 @@ await kapitel("ausgeben", async () => {
   });
 });
 
+// Ganz am Ende, weil ein zweiter Einsatz die Ausgabe aller Einsätze oben verlängern würde.
+await kapitel("erste-schritte", async () => {
+  await ablauf("Aus der Suche eines Einsatzes in allen Einsätzen suchen", async () => {
+    // Angenommen: das Projekt hat einen zweiten Einsatz (erst dann gibt es den Weg in alle Einsätze)
+    await page.evaluate(() =>
+      window.feldspur.createSession({ title: "Flohmarkt", date: "2026-09-21", place: "Mainkai" }),
+    );
+    await page.reload();
+    await knopf("Übersicht").click();
+    await page
+      .getByTestId("overview-days")
+      .getByRole("button", { name: /Wochenmarkt/ })
+      .first()
+      .click();
+    // Wenn: in der Suche des Einsatzes ein Begriff steht
+    await page.keyboard.press("ControlOrMeta+k");
+    const suche = page.getByTestId("search");
+    await siehe("In allen Einsätzen suchen", suche.getByTestId("search-all-sessions"), {
+      hinweis: "unter den Treffern, ab zwei Einsätzen",
+    });
+    await suche.getByLabel("Suchen").fill("Bis gleich");
+    await suche.getByTestId("search-all-sessions").click();
+    // Dann: die Suche der Übersicht ist offen, mit demselben Begriff, und der Treffer nennt seinen Einsatz
+    await page.getByTestId("overview").waitFor();
+    const projektSuche = page.getByTestId("search");
+    await projektSuche.getByPlaceholder(/^Alle Einsätze/).waitFor();
+    if ((await projektSuche.getByLabel("Suchen").inputValue()) !== "Bis gleich")
+      throw new Error("Suchbegriff ist nicht mitgewandert");
+    await projektSuche.getByTestId("search-hit-session").first().waitFor();
+    await schliessen();
+  });
+});
+
 await app.close();
 
 const fehler = befunde.filter((b) => !b.imHandbuch || !b.inApp);
