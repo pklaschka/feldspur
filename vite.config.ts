@@ -13,6 +13,9 @@ export default defineConfig({
     ignorePatterns: ["dist/**", "out/**", ".agents/**"],
     // Standard-Plugins plus React: Hook-Regeln prüfen, ob Effekte alle Werte kennen, die sie lesen.
     plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
+    // Regeln des React Compilers (purity, refs, set-state-in-effect …) kommen aus eslint-plugin-react-hooks und laufen
+    // über die JS-Plugins von Oxlint. Der Alias hält sie von den eingebauten react-hooks-Regeln getrennt.
+    jsPlugins: [{ name: "react-compiler", specifier: "eslint-plugin-react-hooks" }],
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
@@ -34,6 +37,26 @@ export default defineConfig({
         },
       },
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
+      {
+        // Neue Oberfläche (#251): die Regeln des React Compilers als harte Prüfung. Die alte Oberfläche bleibt außen vor
+        // (dort 22 Treffer in Review.tsx und Sync.tsx, Stand 01.12.2026); sie verschwindet mit dem Umbau.
+        files: ["apps/desktop/src/renderer/{shell,rooms,project,ui,platform}/**"],
+        rules: {
+          "react-compiler/component-hook-factories": "error",
+          "react-compiler/error-boundaries": "error",
+          "react-compiler/globals": "error",
+          "react-compiler/immutability": "error",
+          "react-compiler/incompatible-library": "error",
+          "react-compiler/preserve-manual-memoization": "error",
+          "react-compiler/purity": "error",
+          "react-compiler/refs": "error",
+          "react-compiler/set-state-in-effect": "error",
+          "react-compiler/set-state-in-render": "error",
+          "react-compiler/static-components": "error",
+          "react-compiler/unsupported-syntax": "error",
+          "react-compiler/use-memo": "error",
+        },
+      },
     ],
   },
   test: {
