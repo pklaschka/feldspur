@@ -128,6 +128,12 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   und keine Rückfalllösungen für andere Browser.
 - Für Oberfläche, CSS und Browser-JS den Skill `.agents/skills/modern-web-guidance` nutzen (eingebunden über
   `skills-lock.json`, für Claude Code verlinkt in `.claude/skills/`). Aktualisieren: `npx -y skills update modern-web-guidance`.
+- **Pflicht bei jedem Baustein der Oberfläche:** Bevor ein Dialog, Menü, Popover, Tooltip, Formularfeld, eine Tabelle,
+  ein Übergang oder ein Tastaturverhalten gebaut oder umgebaut wird, erst den Skill befragen
+  (`npx -y modern-web-guidance@latest search "<Fähigkeit>"`, dann `retrieve "<id>"`) und im PR nennen, welche Anleitung
+  galt. Zuerst die Plattform (`<dialog>`, Popover, Anker-Positionierung, View Transitions, Container Queries), eine
+  Bibliothek nur dort, wo die Plattform nachweislich nicht reicht.
+- Vor jeder größeren Runde an der Oberfläche den Skill aktualisieren (Befehl oben) und die Änderung mit einchecken.
 - Altlasten suchen: `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan apps --json` (ebenso für
   `packages`). Ohne `DISABLE_TELEMETRY=1` schickt das Werkzeug anonyme Nutzungsdaten an Google.
 - **Ausnahme Viewer** (`packages/media/src/viewer/`, Issue #122): Die HTML-Datei neben dem Montagevideo öffnen
