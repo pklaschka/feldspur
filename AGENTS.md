@@ -128,6 +128,12 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   und keine Rückfalllösungen für andere Browser.
 - Für Oberfläche, CSS und Browser-JS den Skill `.agents/skills/modern-web-guidance` nutzen (eingebunden über
   `skills-lock.json`, für Claude Code verlinkt in `.claude/skills/`). Aktualisieren: `npx -y skills update modern-web-guidance`.
+- **Pflicht bei jedem Baustein der Oberfläche:** Bevor ein Dialog, Menü, Popover, Tooltip, Formularfeld, eine Tabelle,
+  ein Übergang oder ein Tastaturverhalten gebaut oder umgebaut wird, erst den Skill befragen
+  (`npx -y modern-web-guidance@latest search "<Fähigkeit>"`, dann `retrieve "<id>"`) und im PR nennen, welche Anleitung
+  galt. Zuerst die Plattform (`<dialog>`, Popover, Anker-Positionierung, View Transitions, Container Queries), eine
+  Bibliothek nur dort, wo die Plattform nachweislich nicht reicht.
+- Vor jeder größeren Runde an der Oberfläche den Skill aktualisieren (Befehl oben) und die Änderung mit einchecken.
 - Altlasten suchen: `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan apps --json` (ebenso für
   `packages`). Ohne `DISABLE_TELEMETRY=1` schickt das Werkzeug anonyme Nutzungsdaten an Google.
 - **Ausnahme Viewer** (`packages/media/src/viewer/`, Issue #122): Die HTML-Datei neben dem Montagevideo öffnen
@@ -137,3 +143,34 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB.
 - Farben nicht auf `light-dark()` umstellen: die Canvas-Zeichnungen lesen die Farbvariablen per `getComputedStyle`
   und bekämen dann den unaufgelösten Ausdruck statt einer Farbe.
+
+## Modernes React
+
+Die Oberfläche läuft mit React 19 allein im Renderer von Electron: kein Server, kein Next.js, keine Server Components.
+Für die neue Oberfläche (#251) gelten drei Leitplanken.
+
+- **Skills** (`.agents/skills/vercel-*`, festgehalten in `skills-lock.json`; aktualisieren mit
+  `npx -y skills update`): `vercel-react-best-practices` vor dem Schreiben oder Umbauen von Komponenten,
+  `vercel-composition-patterns` beim Entwurf von Bausteinen in `ui/`, `vercel-react-view-transitions` für Übergänge.
+  Die Regeln `server-*` und alles zu Next.js (Server Actions, RSC, `next/dynamic`, `after()`) gelten hier nicht.
+  Widerspricht eine Regel dieser Datei oder der Modern Web Guidance, gilt diese Datei.
+- **Offizielle Doku statt Erinnerung:** Vor dem Einsatz von `use()`, `<Suspense>`, `useTransition`,
+  `useDeferredValue`, `useOptimistic`, `useActionState`, `useEffectEvent` oder `<ViewTransition>` die Seite aus
+  <https://react.dev/llms.txt> lesen (jede Seite gibt es als Markdown, z. B.
+  `https://react.dev/reference/react/use.md`).
+- **Harte Prüfung:** Die Regeln des React Compilers aus `eslint-plugin-react-hooks` laufen in `vp lint` als
+  `react-compiler/*` (JS-Plugin von Oxlint, `vite.config.ts`), vorerst für die Ordner der neuen Oberfläche
+  (`shell`, `rooms`, `project`, `ui`, `platform`). Eine Regel abzuschalten braucht eine Begründung in der Zeile.
+
+Daraus folgt für den Code:
+
+- Daten aus dem Hauptprozess kommen über Suspense in die Komponente, nicht über `useEffect` + `useState`. Ein
+  Promise, das `use()` liest, entsteht außerhalb des Renderns und ist zwischengespeichert, nie im Rendern selbst.
+- Jeder Raum hat eine eigene Fehlergrenze und eine eigene Suspense-Grenze mit Platzhalter in der Form des Inhalts.
+- Wechsel, die warten dürfen (Raum, Reiter, Filter), laufen als Transition; die alte Ansicht bleibt stehen, bis die
+  neue bereit ist.
+- `useEffect` nur zum Abgleich mit etwas außerhalb von React (DOM, Medienelement, Abonnement). Abgeleitetes wird im
+  Rendern berechnet, Reaktionen auf Handlungen gehören in den Handler.
+- Refs werden nicht im Rendern gelesen oder geschrieben. `ref` ist eine gewöhnliche Eigenschaft, `forwardRef`
+  entfällt; Kontext wird mit `use()` gelesen.
+- `useMemo`, `useCallback` und `memo` nicht vorsorglich, sondern nur mit gemessenem Grund.
