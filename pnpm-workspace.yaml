@@ -12,6 +12,9 @@ overrides:
   vite@*: "catalog:"
   # Dependabot #2 (DoS über globParts): nur electron-builder zieht minimatch 9/10.
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
+  # GHSA-ghv9-86vm-4v8m (Befehlsinjektion über .bat/.cmd unter Windows): nur Werkzeuge
+  # (eslint für die React-Compiler-Regeln, electron-builder) ziehen cross-spawn 7.0.x.
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.2
 peerDependencyRules:
   allowAny:
     - vite
