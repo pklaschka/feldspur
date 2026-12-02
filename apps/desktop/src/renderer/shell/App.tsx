@@ -16,6 +16,8 @@ import { createAppRouter } from "./router.tsx";
 export function App(props: { platform: Platform; history?: RouterHistory }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() => createAppRouter(props.history));
+  // Bindet die Tasten aller angemeldeten Befehle einmal ans Fenster und löst sie beim Abbau wieder. Was eine Taste
+  // tut, hängt erst die offene Komponente an (`useCommand`); ohne Handlung bleibt die Taste beim Browser.
   useEffect(() => bindKeys(ALL_COMMANDS), []);
   return (
     <I18nRoot>
