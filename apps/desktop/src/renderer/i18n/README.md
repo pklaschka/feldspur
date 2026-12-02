@@ -1,0 +1,47 @@
+# Modul `i18n`
+
+**Wofür:** Die Sprache der Oberfläche. Deutsch ist die Quelle, Englisch die Übersetzung. Die Bibliothek ist Lingui
+(entschieden am 02.12.2026 nach einem Vergleich mit Paraglide).
+
+**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `Locale` und
+`APP_NAME` für Namen, die nie übersetzt werden.
+
+## Text schreiben
+
+Jeder Text der Oberfläche steht in einem Makro von Lingui. Der deutsche Text steht dabei im Code, nicht hinter
+einem Schlüssel; so bleibt eine Komponente lesbar.
+
+```tsx
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+
+const { t } = useLingui();
+<h1 title={t`Raum Material`}>
+  <Trans>Material</Trans>
+</h1>
+<Plural value={count} one="# Datei" other="# Dateien" />
+```
+
+Text außerhalb einer Komponente (Listen, Befehle) wird mit `msg` nur beschrieben und beim Anzeigen übersetzt:
+`label: msg`Zeitachse`` und später `t(room.label)`. Siehe `shell/rooms.ts`.
+
+Die Lint-Regel `feldspur/no-fixed-text` meldet Text und lesbare Attribute (`title`, `aria-label`, `placeholder` …)
+außerhalb eines Makros.
+
+## Katalog
+
+- `locales/de.po` und `locales/en.po`. `vp run i18n` zieht beide aus dem Code und räumt Verwaistes weg.
+- `vp run check` prüft, dass der Katalog zum Code passt (`i18n:check`). Nach einer Textänderung also
+  `vp run i18n` laufen lassen und die `.po`-Dateien mit committen.
+- Fehlt eine englische Übersetzung, erscheint der deutsche Text. Bis zur Stufe „Englisch“ bricht das den Bau
+  nicht; dort wird `lingui compile --strict` scharf geschaltet. Neue Texte trotzdem gleich mit übersetzen, wenn
+  die Begriffe im Glossar stehen.
+- Begriffe: `GLOSSAR.md`. Erst dort nachsehen, dann übersetzen.
+
+## Was noch kommt
+
+- Zahlen, Datum und Dauer über `Intl` mit der gewählten Sprache (mit den ersten Bausteinen, die sie brauchen).
+- Ein zweiter, eigener Katalog im Hauptprozess für die Texte der Ausgabe. Deren Sprache hängt am Projekt, nicht
+  an der Oberfläche (Entscheidung vom 01.12.2026).
+- Rückgängig speichert künftig Schlüssel und Werte statt fertiger Sätze.
+- Mit dem React Compiler müssen die Makros vor ihm laufen (Babel-Presets von hinten nach vorn:
+  `[reactCompilerPreset(), linguiTransformerBabelPreset()]`), sonst steht die Kennung im Fenster.

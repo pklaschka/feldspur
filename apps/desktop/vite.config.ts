@@ -3,6 +3,7 @@
  * Preload-Prozess (`src/main/main.ts`, `src/preload/preload.ts`) nach `out/main`. Von dort lädt Electron beides
  * (siehe `createWindow` in `apps/desktop/src/main/main.ts`).
  */
+import { lingui } from "@lingui/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
 import { defineConfig, type UserConfig } from "vite-plus";
@@ -41,7 +42,8 @@ export default defineConfig({
   root: "src/renderer",
   base: "./",
   // Tailwind bringt die Plugin-Typen des normalen Vite mit; zur Laufzeit passen sie zu Vite+.
-  plugins: [tailwindcss() as unknown as NonNullable<UserConfig["plugins"]>[number]],
+  // Lingui löst die Makros (`Trans`, `t`, `msg`) beim Bauen auf und lädt die Kataloge (`.po`).
+  plugins: [tailwindcss(), lingui({ macroTransform: true })] as unknown as NonNullable<UserConfig["plugins"]>,
   build: {
     outDir: "../../out/renderer",
     emptyOutDir: true,

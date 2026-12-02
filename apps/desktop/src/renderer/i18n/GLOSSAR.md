@@ -1,0 +1,44 @@
+# Glossar Deutsch und Englisch
+
+Die Begriffe von Feldspur mit ihrer englischen Entsprechung. Die deutsche Erklärung steht im Handbuch
+(`handbuch/_begriffe.qmd`). **Die englischen Begriffe sind ein Vorschlag vom 02.12.2026 und noch nicht von Zuri
+abgenommen.** Vor der Stufe „Englisch“ wird die Liste durchgesehen; bis dahin gilt sie, damit früh übersetzte
+Texte wenigstens einheitlich sind.
+
+Bezeichner im Code sind schon englisch und stehen in der dritten Spalte, wo es einen gibt. Oberfläche und Code
+sollen dasselbe Wort benutzen.
+
+| Deutsch                | Englisch                  | Im Code             | Anmerkung                                                         |
+| ---------------------- | ------------------------- | ------------------- | ----------------------------------------------------------------- |
+| Einsatz                | field session             | `FieldSession`      | nicht „deployment“ oder „mission“                                 |
+| Einsatztranskript      | session transcript        | `SessionTranscript` | das kombinierte Transkript eines Einsatzes                        |
+| Transkript             | transcript                | `Transcript`        | Mitschrift einer einzelnen Aufnahme                               |
+| Mitschreiben           | transcribing              |                     | Tätigkeit, von Hand                                               |
+| Quelle                 | source                    | `Source`            | eine Originaldatei                                                |
+| Gerät                  | device                    | `Device`            | alles mit eigener Uhr, auch das Tagebuch                          |
+| Referenzuhr            | reference clock           |                     |                                                                   |
+| Abweichung             | offset                    | `offsetMs`          | positiv heißt: geht vor                                           |
+| Anker                  | anchor                    | `SyncAnchor`        |                                                                   |
+| Zeitbeleg              | time evidence             | `TimeEvidence`      | Mehrzahl ebenfalls „time evidence“ oder „pieces of time evidence“ |
+| Widerspruch            | conflict                  |                     | zwischen Zeitbelegen                                              |
+| Lage                   | placement                 | `Placement`         | wo eine Quelle auf der Zeitachse liegt                            |
+| Zeitachse              | timeline                  |                     | auch Name des Raums                                               |
+| Episode                | episode                   | `Episode`           |                                                                   |
+| Folgeaufnahme          | continuation              |                     |                                                                   |
+| Tagebuch               | field diary               |                     | kurz „diary“                                                      |
+| Notierzeit             | time noted                | `notedAtMs`         |                                                                   |
+| Bezugszeitraum         | lookback                  | `diaryLookbackMs`   |                                                                   |
+| Randnotiz              | margin note               |                     |                                                                   |
+| Kontext                | context                   |                     | Material ohne Uhrzeit                                             |
+| Chronologie            | chronology                |                     |                                                                   |
+| Montagevideo           | montage video             |                     |                                                                   |
+| Montage-ID             | montage ID                |                     |                                                                   |
+| Begleitprotokoll       | provenance log            |                     | Tabelle mit Herkunft, Prüfsumme und Zeitnachweis                  |
+| Ausgabe                | output                    |                     | auch Name des Raums; nicht „export“                               |
+| Vorschau               | preview                   |                     | Name des Raums                                                    |
+| Material               | material                  |                     | Name des Raums                                                    |
+| Transkription          | transcription             |                     | Name des Raums                                                    |
+| Originale              | originals                 |                     |                                                                   |
+| Sicherung              | backup                    |                     |                                                                   |
+| Angaben zum Datensatz  | dataset details           | `DatasetInfo`       |                                                                   |
+| Ortszeit des Einsatzes | local time of the session | `LocalMs`           | Wanduhrzeit am Ort, ohne Zone                                     |

@@ -6,6 +6,7 @@
  * Electron lädt die Oberfläche als Datei (`loadFile`), deshalb steht die Adresse hinter dem `#` (Hash-Verlauf).
  * Tests übergeben einen Verlauf im Speicher (`createMemoryHistory`).
  */
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   createHashHistory,
   createRootRoute,
@@ -16,6 +17,7 @@ import {
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { APP_NAME } from "../i18n/index.ts";
 import { Start } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Frame } from "./Frame.tsx";
@@ -23,11 +25,29 @@ import { roomById } from "./rooms.ts";
 
 const rootRoute = createRootRoute({
   component: Outlet,
-  pendingComponent: () => <Placeholder title="Feldspur">Lädt …</Placeholder>,
-  errorComponent: ({ error }) => (
-    <Placeholder title="Das hat nicht geklappt">{error instanceof Error ? error.message : String(error)}</Placeholder>
-  ),
-  notFoundComponent: () => <Placeholder title="Nicht gefunden">Diese Stelle gibt es nicht.</Placeholder>,
+  pendingComponent: function Pending() {
+    return (
+      <Placeholder title={APP_NAME}>
+        <Trans>Lädt …</Trans>
+      </Placeholder>
+    );
+  },
+  errorComponent: function Failed({ error }) {
+    const { t } = useLingui();
+    return (
+      <Placeholder title={t`Das hat nicht geklappt`}>
+        {error instanceof Error ? error.message : String(error)}
+      </Placeholder>
+    );
+  },
+  notFoundComponent: function NotFound() {
+    const { t } = useLingui();
+    return (
+      <Placeholder title={t`Nicht gefunden`}>
+        <Trans>Diese Stelle gibt es nicht.</Trans>
+      </Placeholder>
+    );
+  },
 });
 
 const startRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: Start });

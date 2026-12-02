@@ -7,8 +7,9 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ProjectInfo } from "../src/shared/api.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
 import { fakePlatform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
 
@@ -33,6 +34,8 @@ async function open(at: string, current: ProjectInfo | null = project) {
 }
 
 describe("Gerüst der Oberfläche", () => {
+  beforeEach(() => setLocale("de"));
+
   it("zeigt ohne Projekt die beiden Wege hinein", async () => {
     const { host } = await open("/", null);
     expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
@@ -70,6 +73,19 @@ describe("Gerüst der Oberfläche", () => {
   it("sagt bei einem unbekannten Raum, dass es die Stelle nicht gibt, und lässt die Leiste stehen", async () => {
     const { host } = await open("/einsatz/s1/keller");
     expect(host.textContent).toContain("Diese Stelle gibt es nicht.");
+  });
+
+  it("wechselt die Sprache ohne Neuladen und nennt sie am Dokument", async () => {
+    const { host } = await open("/einsatz/s1/timeline");
+    const english = [...host.querySelectorAll("button")].find((b) => b.textContent === "English")!;
+    // Wenn: jemand auf „English“ umschaltet
+    await act(async () => english.click());
+    // Dann: stehen Raum, Leiste und Beschriftungen auf Englisch
+    expect(host.querySelector("main h1")?.textContent).toBe("Timeline");
+    expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe("Timeline");
+    expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Rooms");
+    expect(english.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.lang).toBe("en");
   });
 
   it("meldet einen Aufruf, den die Attrappe nicht vorsieht, mit seinem Namen", () => {

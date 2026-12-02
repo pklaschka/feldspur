@@ -64,6 +64,7 @@ describe("Lauf in Oxlint", () => {
       "ui/bruecke.ts": `export const api = window.feldspur;\n`,
       "ui/datum.ts": `export const jetzt = new Date();\nexport const lauf = Date.now();\n`,
       "ui/farbe.ts": `export const rot = "#ff0000";\nexport const issue = "#251";\n`,
+      "ui/text.tsx": `export const A = () => <p title="Fester Titel">Fester Text</p>;\nexport const B = () => <Trans>In Ordnung</Trans>;\nexport const C = (p: { name: string }) => <p title={p.name}>{p.name} · 12</p>;\n`,
       "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
       "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
       "ui/datei.ts": big,
@@ -75,7 +76,15 @@ ${big}`,
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, text);
     }
-    const rules = ["module-boundaries", "no-bridge", "no-date", "max-lines", "max-function-lines", "no-raw-color"];
+    const rules = [
+      "module-boundaries",
+      "no-bridge",
+      "no-date",
+      "max-lines",
+      "max-function-lines",
+      "no-raw-color",
+      "no-fixed-text",
+    ];
     writeFileSync(
       join(dir, "lint.json"),
       JSON.stringify({
@@ -106,6 +115,7 @@ ${big}`,
     ${"bruecke.ts"}          | ${"no-bridge"}          | ${1}
     ${"datum.ts"}            | ${"no-date"}            | ${1}
     ${"farbe.ts"}            | ${"no-raw-color"}       | ${1}
+    ${"text.tsx"}            | ${"no-fixed-text"}      | ${2}
     ${"lang.ts"}             | ${"max-function-lines"} | ${1}
     ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
     ${"datei.ts"}            | ${"max-lines"}          | ${1}

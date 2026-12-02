@@ -2,9 +2,13 @@
  * Einstellungen von Vite+ für das ganze Monorepo: Formatieren (`vp fmt`), Linten (`vp lint`) und Tests (`vp test`).
  * Wie die App gebaut wird, steht getrennt in `apps/desktop/vite.config.ts`.
  */
-import { defineConfig } from "vite-plus";
+import { lingui } from "@lingui/vite-plugin";
+import { defineConfig, type UserConfig } from "vite-plus";
 
 export default defineConfig({
+  // Für die Tests der Oberfläche: löst die Lingui-Makros auf und lädt die Kataloge, wie der Bau der App
+  // (`apps/desktop/vite.config.ts`).
+  plugins: [lingui({ macroTransform: true })] as unknown as NonNullable<UserConfig["plugins"]>,
   fmt: {
     printWidth: 120,
     ignorePatterns: ["dist/**", "out/**", ".agents/**"],
@@ -65,6 +69,7 @@ export default defineConfig({
           "feldspur/max-lines": ["error", 300],
           "feldspur/max-function-lines": ["error", 60],
           "feldspur/no-raw-color": "error",
+          "feldspur/no-fixed-text": "error",
         },
       },
     ],
