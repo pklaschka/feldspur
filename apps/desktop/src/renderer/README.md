@@ -44,6 +44,27 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Abläufe als reine Funktion** im Store des Raums: aus Zustand und Ereignis wird der nächste Zustand.
 - **Befehle statt Handler.** Knöpfe, Tasten und Menüs rufen denselben Befehl.
 
+## React Compiler
+
+Der React Compiler ist eingeschaltet (`scripts/renderer-plugins.ts`), beim Bauen wie in den Tests. Er merkt sich
+Werte, Funktionen und JSX innerhalb einer Komponente von selbst. Daraus folgt:
+
+- Kein `useMemo` und kein `useCallback` von Hand. Die Lint-Regeln `react-compiler/*` melden Code, den der Compiler
+  nicht übersetzen kann (etwa Schreiben auf Äußeres während des Zeichnens).
+- **Die Zeile einer langen Liste liest selbst aus dem Store, was nur sie betrifft** (gewählt, aufgeklappt), und
+  steht in `memo`. Beides bleibt Handarbeit, der Compiler ersetzt es nicht: Er merkt sich nichts je Durchlauf
+  einer Schleife.
+
+Gemessen an 479 Zeilen (Probe in den Projektdateien, `feldspur-design/redesign/stufe-0-proben/react-compiler`),
+neu gezeichnete Zeilen je Handlung:
+
+| Aufbau der Zeile                                                | Zeile wählen | Zeile ändern (neue Ansicht) |
+| --------------------------------------------------------------- | ------------ | --------------------------- |
+| Elternteil reicht „gewählt“ herein                              | 479          | 479                         |
+| Zeile liest selbst aus dem Store, ohne Compiler                 | 479          | 479                         |
+| Zeile liest selbst aus dem Store, mit Compiler                  | 2            | 479                         |
+| Zeile liest selbst und steht in `memo` (mit Compiler oder ohne) | 2            | 1                           |
+
 ## Zustand
 
 - Was dem Hauptprozess gehört (Projektstand, laufende Vorgänge), liegt im Zwischenspeicher von TanStack Query
