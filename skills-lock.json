@@ -1,33 +1,61 @@
 {
-  "version": 2,
   "skills": {
+    "enhanced-message-context": {
+      "commit": "fd656a3a8986205a1b7d78043d0908d3a9c5da24",
+      "computedHash": "a5759a286c86816118acc501ebab02945e8e8e71fbf9afe666bc0b41dea34b59",
+      "skillPath": "skills/enhanced-message-context/SKILL.md",
+      "source": "lingui/skills",
+      "sourceType": "github"
+    },
+    "find-unwrapped-strings": {
+      "commit": "fd656a3a8986205a1b7d78043d0908d3a9c5da24",
+      "computedHash": "4ae77e8bbbc6a3e755bb921b6714c1cf1b1c85617d62c3b80c4ce32c0a8fdbd9",
+      "skillPath": "skills/find-unwrapped-strings/SKILL.md",
+      "source": "lingui/skills",
+      "sourceType": "github"
+    },
+    "lingui-best-practices": {
+      "commit": "fd656a3a8986205a1b7d78043d0908d3a9c5da24",
+      "computedHash": "3e86521a283b63805aa916f2713728b92730cffd3c763f29222b0ed28f2fa095",
+      "skillPath": "skills/lingui-best-practices/SKILL.md",
+      "source": "lingui/skills",
+      "sourceType": "github"
+    },
+    "lingui-framework-setup": {
+      "commit": "fd656a3a8986205a1b7d78043d0908d3a9c5da24",
+      "computedHash": "86b2edbff4ca4b802fb3a2d225a8ace30ebf5eeff3737604f84ebb2d4f011c11",
+      "skillPath": "skills/lingui-framework-setup/SKILL.md",
+      "source": "lingui/skills",
+      "sourceType": "github"
+    },
     "modern-web-guidance": {
-      "source": "GoogleChrome/modern-web-guidance",
       "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
-      "sourceType": "github",
+      "computedHash": "3bbe99737af239ef4acf33763f7cdf2c9695a0f9a46d07597908a264708d7002",
       "skillPath": "skills/modern-web-guidance/SKILL.md",
-      "computedHash": "3bbe99737af239ef4acf33763f7cdf2c9695a0f9a46d07597908a264708d7002"
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
     },
     "vercel-composition-patterns": {
-      "source": "vercel-labs/agent-skills",
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "sourceType": "github",
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
       "skillPath": "skills/composition-patterns/SKILL.md",
-      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     },
     "vercel-react-best-practices": {
-      "source": "vercel-labs/agent-skills",
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "sourceType": "github",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     },
     "vercel-react-view-transitions": {
-      "source": "vercel-labs/agent-skills",
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "sourceType": "github",
+      "computedHash": "d5bdffc1f132ae0d6d9260c260ae206d48cd83cb148e3e3b75fc1a3b94b249fa",
       "skillPath": "skills/react-view-transitions/SKILL.md",
-      "computedHash": "d5bdffc1f132ae0d6d9260c260ae206d48cd83cb148e3e3b75fc1a3b94b249fa"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
