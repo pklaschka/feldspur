@@ -9,7 +9,14 @@
       "ignoreDependencies": ["better-sqlite3", "electron", "electron-builder"],
     },
     "apps/desktop": {
-      "entry": ["src/main/main.ts", "src/preload/preload.ts", "test/**/*.{ts,tsx}"],
+      // Die Zustandsgalerie hat einen eigenen Einstieg (gallery.html) und Build (vite.gallery.config.ts).
+      "entry": [
+        "src/main/main.ts",
+        "src/preload/preload.ts",
+        "src/renderer/gallery/main.tsx",
+        "vite.gallery.config.ts",
+        "test/**/*.{ts,tsx,cjs}",
+      ],
       "project": ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"],
       // Umbau der Oberfläche (#251): Texte und Typen in `src/shared`, die nur die alte Oberfläche nutzte, bleiben
       // für die neue liegen. Mit Stufe 10 wieder streichen; was dann noch ungenutzt ist, fliegt raus.
@@ -19,6 +26,8 @@
         "better-sqlite3",
         // Ruft scripts/package-desktop.mjs auf.
         "electron-builder",
+        // Lädt apps/desktop/test/gallery.a11y.ts als Quelltext (require.resolve) und setzt es in die Seite ein.
+        "axe-core",
       ],
     },
     "packages/*": {

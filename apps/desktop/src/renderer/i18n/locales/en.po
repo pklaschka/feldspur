@@ -65,7 +65,7 @@ msgstr "Coming here: folder, video settings, history and citing. Field session {
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. Field session {0}."
 
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/Pending.tsx
 msgid "Lädt …"
 msgstr "Loading …"
 
