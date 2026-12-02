@@ -16,7 +16,8 @@ const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
 // FELDSPUR_E2E_APP=<Programmdatei> prüft statt des Entwicklungsstands das fertige Paket.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner") };
+// Die Oberfläche beginnt in der Sprache des Systems; der Test legt Deutsch fest.
+const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const app = await electron.launch(
   packaged
     ? { executablePath: packaged, args: [join(dir, "Test.feldspur"), ...sandbox], env }
@@ -57,6 +58,19 @@ try {
     // Dann: steht der Ort in der Adresse hinter dem #, und Neuladen bleibt im Raum
     if (!page.url().endsWith("#/einsatz/" + sessionId + "/preview")) throw new Error(`Adresse: ${page.url()}`);
     await page.reload();
+    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+  });
+
+  await ablauf("Die Sprache wechselt ohne Neuladen und bleibt nach dem Neuladen gewählt", async () => {
+    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("heading", { name: "Preview" }).waitFor();
+    await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "Preview" }).waitFor();
+    if (process.env.FELDSPUR_SCREENSHOT) {
+      await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-en.png") });
+    }
+    await page.getByRole("button", { name: "Deutsch" }).click();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
