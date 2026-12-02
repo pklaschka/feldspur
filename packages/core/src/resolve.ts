@@ -414,7 +414,13 @@ function pickBest(cands: Candidate[]): Candidate | undefined {
 
 /** UTC-Zeitstempel → Tag in der Zeitzone des Rechners: „20.09.2026“. */
 const dateText = (iso: string) => {
-  const d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  let d: Temporal.ZonedDateTime;
+  try {
+    d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  } catch {
+    // Kein lesbarer Zeitstempel: lieber der Rohtext als ein Abbruch der Zeitbestimmung.
+    return iso;
+  }
   return `${String(d.day).padStart(2, "0")}.${String(d.month).padStart(2, "0")}.${d.year}`;
 };
 

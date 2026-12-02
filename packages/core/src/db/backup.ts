@@ -114,9 +114,15 @@ export function listBackups(projectPath: string): BackupInfo[] {
       continue;
     }
     // Der Name trägt die Ortszeit des Rechners; `createdAt` ist derselbe Zeitpunkt in UTC.
-    const at = new Temporal.PlainDateTime(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s))
-      .toZonedDateTime(Temporal.Now.timeZoneId())
-      .toInstant();
+    let at: Temporal.Instant;
+    try {
+      at = new Temporal.PlainDateTime(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s))
+        .toZonedDateTime(Temporal.Now.timeZoneId())
+        .toInstant();
+    } catch {
+      // Ein Name mit einem Datum, das es nicht gibt (30. Februar, Stunde 24): keine Sicherung von Feldspur.
+      continue;
+    }
     const createdAt = at.toString({ fractionalSecondDigits: 3 });
     out.push({ path, fileName, kind: kind as BackupKind, createdAt, size, seq: Number(seq ?? 1) });
   }
