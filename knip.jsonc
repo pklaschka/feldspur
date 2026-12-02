@@ -3,15 +3,17 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.{ts,mjs}", "handbuch/*.ts"],
+      "entry": ["scripts/*.{ts,mjs}", "scripts/lint/*.{ts,mjs}", "handbuch/*.ts"],
       "project": ["scripts/**/*.{ts,mjs}", "handbuch/**/*.ts"],
       // Die Paketskripte laufen im Wurzelordner, ihre Werkzeuge gehören zur App (apps/desktop).
       "ignoreDependencies": ["better-sqlite3", "electron", "electron-builder"],
     },
     "apps/desktop": {
-      // `watch/frame.ts` ist der Einstieg von `src/renderer/watch.html` (Rahmen des Schritts „Ansehen“).
-      "entry": ["src/main/main.ts", "src/preload/preload.ts", "src/renderer/watch/frame.ts", "test/**/*.{ts,tsx}"],
+      "entry": ["src/main/main.ts", "src/preload/preload.ts", "test/**/*.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"],
+      // Umbau der Oberfläche (#251): Texte und Typen in `src/shared`, die nur die alte Oberfläche nutzte, bleiben
+      // für die neue liegen. Mit Stufe 10 wieder streichen; was dann noch ungenutzt ist, fliegt raus.
+      "ignoreIssues": { "src/shared/**": ["exports", "types"] },
       "ignoreDependencies": [
         // Wird über @feldspur/core gebündelt; die App braucht es selbst für die native Bibliothek im Paket.
         "better-sqlite3",

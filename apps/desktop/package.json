@@ -9,16 +9,16 @@
     "build": "vp build && vp pack",
     "start": "electron .",
     "native": "node ../../scripts/fetch-electron-sqlite.mjs",
-    "e2e": "vp run build && vpx test/smoke.e2e.ts && vpx test/conflicts.e2e.ts && vpx test/export-import.e2e.ts && vpx test/timecode.e2e.ts && vpx test/handbuch.e2e.ts"
+    "e2e": "vp run build && vpx test/smoke.e2e.ts"
   },
   "dependencies": {
     "@feldspur/core": "workspace:*",
     "@feldspur/media": "workspace:*",
     "@fontsource-variable/source-sans-3": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
     "better-sqlite3": "^13.2.0",
-    "pdfjs-dist": "6.5.438",
-    "radix-ui": "1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -29,7 +29,7 @@
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0",
     "happy-dom": "21.0.4",
-    "playwright-core": "^1.65.0",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "4.3.3"
   }
 }

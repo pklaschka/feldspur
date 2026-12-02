@@ -1,0 +1,52 @@
+# Oberfläche (Renderer)
+
+Die Oberfläche von Feldspur, neu aufgebaut für v0.6.0 (#251). Dieser Ordner ist in Module geteilt; jedes zeigt
+nach außen nur seine `index.ts` und hat eine eigene `README.md`.
+
+| Modul      | Aufgabe                                                                                      | Darf einbinden                       |
+| ---------- | -------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                |
+| `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `ui`, `commands`, `i18n`, `platform` |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `ui`, `commands`, `i18n`, `platform` |
+| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                   |
+| `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                               |
+| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                               |
+| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                               |
+
+`commands` und `i18n` entstehen in den nächsten Schritten von Stufe 0.
+
+## Regeln, die Lint prüft
+
+Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede Meldung nennt ihren Grund.
+
+- **Modulgrenzen** (`feldspur/module-boundaries`): Räume kennen einander nicht. Ein fremdes Modul wird nur über
+  seine `index.ts` eingebunden und nur in der Richtung der Tabelle oben.
+- **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
+  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `fakePlatform()` ein.
+- **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
+- **Länge** (`feldspur/max-lines`, `feldspur/max-function-lines`): Richtwerte von 300 Zeilen je Datei und 60 je
+  Funktion, gezählt ohne Leerzeilen und Kommentare. Maßstab ist die Lesbarkeit, nicht die Zahl. Ist etwas am Stück
+  besser lesbar, sagt ein Kommentar das mit Begründung:
+  - für die Datei, irgendwo in ihr: `// lange-datei: <warum sie am Stück lesbarer ist>`
+  - für eine Funktion, direkt über ihr: `// lange-funktion: <warum>`
+- **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
+- **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.
+
+## Muster
+
+- **Raum, Abschnitt, Baustein.** Die Raum-Komponente holt Daten und verteilt sie. Abschnitte ordnen an. Bausteine
+  aus `ui` stellen dar und wissen nichts vom Fach.
+- **Logik ohne React.** Rechnen, Sortieren, Entscheiden steht in reinen Funktionen mit eigenem Test. Hooks
+  verbinden sie mit der Oberfläche.
+- **Abläufe als reine Funktion** im Store des Raums: aus Zustand und Ereignis wird der nächste Zustand.
+- **Befehle statt Handler.** Knöpfe, Tasten und Menüs rufen denselben Befehl.
+
+## Zustand
+
+- Was dem Hauptprozess gehört (Projektstand, laufende Vorgänge), liegt im Zwischenspeicher von TanStack Query
+  (`platform/queries.ts`). Nichts veraltet von selbst; die Antwort einer Änderung wird direkt eingesetzt.
+- Der Ort (Einsatz, Raum, später Reiter und Auswahl) ist die Adresse im Router (`shell/router.tsx`).
+- Zustand der Oberfläche liegt in einem Store je Raum, Entwürfe bleiben `useState` in der Komponente.
+
+Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Nachschlagen im alten
+Code: `git show v0.5.0:apps/desktop/src/renderer/<Datei>`.
