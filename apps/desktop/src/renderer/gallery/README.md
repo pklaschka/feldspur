@@ -1,0 +1,33 @@
+# gallery
+
+Die Zustandsgalerie: eine Entwicklerseite, die jeden Baustein und jeden Raum in seinen Zuständen zeigt, gespeist
+aus festen Beispieldaten statt aus einem Projekt. Sie gehört nicht zur ausgelieferten App (eigener Einstieg
+`gallery.html`, eigener Build nach `out/gallery`).
+
+Sie dient dreimal:
+
+- **Entwickeln ohne echtes Projekt.** `vp dev` in `apps/desktop`, dann `http://localhost:5173/gallery.html`.
+- **Prüfen.** `vp run gallery` baut die Galerie, öffnet jeden Zustand in Electron (dieselbe Chromium-Fassung wie
+  die App), hell und dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2 A und AA). Ein Befund
+  bricht den Lauf; die CI führt ihn aus. Mit `FELDSPUR_GALLERY_SHOTS=<Ordner>` legt der Lauf von jedem Zustand ein
+  Bild ab, als Bildvergleich gegen den Entwurf.
+- **Eingang für den Impeccable-Detektor**, der die gebauten Zustände einzeln ansieht (ab Stufe 1).
+
+## Einen Zustand ergänzen
+
+Ein Zustand ist ein Eintrag in `states.tsx`: Kennung, Gruppe, Titel und eine Funktion, die ihn zeichnet. Wer einen
+Baustein oder einen Zustand eines Raums baut, trägt ihn dort im selben PR ein. Was vom Hauptprozess käme, liefert
+`fakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
+Bilder vergleichbar bleiben.
+
+Einzeln aufrufen: `gallery.html?state=<Kennung>`, dazu `&lang=en` für Englisch. Hell oder dunkel folgt dem System.
+
+## Was axe nicht sieht
+
+Canvas-Flächen (die Zeitachse) und alles, was erst nach einer Handlung erscheint. Offene Dialoge, Menüs und
+Fehlermeldungen brauchen deshalb je einen eigenen Zustand, der sie schon offen zeigt.
+
+## Regeln
+
+Die Galerie darf alle Module über ihre Türen einbinden, kein Modul bindet die Galerie ein. Ihre eigenen Texte
+(Titel der Zustände) sind Entwicklertexte auf Deutsch und stehen nicht im Katalog.

@@ -68,6 +68,9 @@ describe("Lauf in Oxlint", () => {
       "ui/tasten.ts": `import "@tanstack/hotkeys";\nimport "zustand";\ndeclare const store: { setState(v: unknown): void };\nstore.setState({});\n`,
       "commands/binding.ts": `import "@tanstack/hotkeys";\n`,
       "rooms/a/store.ts": `import "zustand";\nimport "immer";\n`,
+      "gallery/zustand.tsx": `import "../rooms/b/index.ts";\nexport const Z = () => <p>Entwicklertext</p>;\n`,
+      "ui/galerie.ts": `import "../gallery/index.ts";\n`,
+      "gallery/index.ts": `export {};\n`,
       "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
       "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
       "ui/datei.ts": big,
@@ -123,6 +126,9 @@ ${big}`,
     ${"tasten.ts"}           | ${"library-homes"}      | ${3}
     ${"binding.ts"}          | ${"library-homes"}      | ${0}
     ${"store.ts"}            | ${"library-homes"}      | ${0}
+    ${"zustand.tsx"}         | ${"module-boundaries"}  | ${0}
+    ${"zustand.tsx"}         | ${"no-fixed-text"}      | ${0}
+    ${"galerie.ts"}          | ${"module-boundaries"}  | ${1}
     ${"lang.ts"}             | ${"max-function-lines"} | ${1}
     ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
     ${"datei.ts"}            | ${"max-lines"}          | ${1}

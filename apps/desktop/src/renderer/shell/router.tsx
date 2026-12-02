@@ -12,47 +12,63 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  notFound,
   Outlet,
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { APP_NAME } from "../i18n/index.ts";
 import { resetRoomStores } from "../platform/index.ts";
 import { Start } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Frame } from "./Frame.tsx";
+import { Pending } from "./Pending.tsx";
 import { roomById } from "./rooms.ts";
 
+/** Meldung im Raumbereich, wenn die Adresse einen Raum nennt, den es nicht gibt. */
+function NotFound() {
+  const { t } = useLingui();
+  return (
+    <Placeholder title={t`Nicht gefunden`}>
+      <Trans>Diese Stelle gibt es nicht.</Trans>
+    </Placeholder>
+  );
+}
+
+// Außerhalb eines Einsatzes gibt es keine Leiste; dort ist die ganze Fläche der Hauptbereich (`main`). Im Einsatz
+// stellt `Frame` ihn, deshalb tragen `Pending` und `NotFound` selbst keinen.
 const rootRoute = createRootRoute({
   component: Outlet,
-  pendingComponent: function Pending() {
-    return (
-      <Placeholder title={APP_NAME}>
-        <Trans>Lädt …</Trans>
-      </Placeholder>
-    );
-  },
   errorComponent: function Failed({ error }) {
     const { t } = useLingui();
     return (
-      <Placeholder title={t`Das hat nicht geklappt`}>
-        {error instanceof Error ? error.message : String(error)}
-      </Placeholder>
+      <main>
+        <Placeholder title={t`Das hat nicht geklappt`}>
+          {error instanceof Error ? error.message : String(error)}
+        </Placeholder>
+      </main>
     );
   },
-  notFoundComponent: function NotFound() {
-    const { t } = useLingui();
-    return (
-      <Placeholder title={t`Nicht gefunden`}>
-        <Trans>Diese Stelle gibt es nicht.</Trans>
-      </Placeholder>
-    );
-  },
+  notFoundComponent: () => (
+    <main>
+      <NotFound />
+    </main>
+  ),
 });
 
-const startRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: Start });
+const startRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: () => (
+    <main>
+      <Start />
+    </main>
+  ),
+  pendingComponent: () => (
+    <main>
+      <Pending />
+    </main>
+  ),
+});
 
 const sessionRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -78,23 +94,22 @@ const sessionIndexRoute = createRoute({
   },
 });
 
+// Ein unbekannter Raum in der Adresse lässt die Leiste stehen: Die Meldung erscheint dort, wo sonst der Raum steht.
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  beforeLoad: ({ params }) => {
-    if (!roomById(params.room)) throw notFound();
-  },
   component: function Room() {
     const { sessionId, room } = roomRoute.useParams();
-    const Component = roomById(room)!.Component;
-    return <Component sessionId={sessionId} />;
+    const Component = roomById(room)?.Component;
+    return Component ? <Component sessionId={sessionId} /> : <NotFound />;
   },
 });
 
 const routeTree = rootRoute.addChildren([startRoute, sessionRoute.addChildren([sessionIndexRoute, roomRoute])]);
 
 export function createAppRouter(history: RouterHistory = createHashHistory()) {
-  return createRouter({ routeTree, history, defaultPreload: false });
+  // Die Ladeanzeige gilt für jede Route, auch wenn erst ihre Komponente auf Daten wartet.
+  return createRouter({ routeTree, history, defaultPreload: false, defaultPendingComponent: Pending });
 }
 
 declare module "@tanstack/react-router" {
