@@ -1,2 +1,9 @@
 * text=auto eol=lf
 *.png binary
+
+# Im PR-Diff standardmäßig zugeklappt (linguist-generated) und aus der Sprachstatistik von GitHub heraus
+# (linguist-vendored): übernommene Skills, die `npx skills` verwaltet (skills-lock.json), und die Kataloge, die
+# `lingui extract` schreibt. Die Texte selbst stehen im Code.
+.agents/** linguist-vendored linguist-generated
+skills-lock.json linguist-generated
+apps/desktop/src/renderer/i18n/locales/*.po linguist-generated
