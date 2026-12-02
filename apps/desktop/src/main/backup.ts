@@ -24,6 +24,13 @@ import {
 } from "@feldspur/core";
 import type { BackupOverview } from "../shared/api.ts";
 import { log } from "@feldspur/media";
+import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
+
+const E = defineErrors("main/backup", {
+  autoBackupFailed: outside(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type BackupErrors = ErrorsOf<typeof E>;
 
 /** Mindestabstand zwischen zwei automatischen Sicherungen. */
 export const AUTO_BACKUP_INTERVAL_MS = 30 * 60_000;
@@ -38,7 +45,7 @@ export class AutoBackup {
   private store: ProjectStore | null = null;
   private lastCount = 0;
   private lastAt = 0;
-  private lastError: string | null = null;
+  private lastError: WireError | null = null;
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -94,8 +101,9 @@ export class AutoBackup {
       this.lastCount = s.changeCount();
       this.lastError = null;
     } catch (e) {
-      this.lastError = `Automatische Sicherung fehlgeschlagen: ${(e as Error).message}`;
-      log("sicherung", this.lastError);
+      const failed = E.autoBackupFailed({}, { cause: e });
+      this.lastError = toWire(failed);
+      log("sicherung", `automatische Sicherung fehlgeschlagen: ${failed.causeText}`);
       // Nicht bei jedem Blick erneut versuchen, sondern erst nach dem nächsten Abstand.
       this.lastAt = this.now();
     }

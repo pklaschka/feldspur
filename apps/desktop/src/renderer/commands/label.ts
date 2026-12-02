@@ -10,6 +10,7 @@ import type { KeyPlatform } from "./define.ts";
 
 /** Tastennamen, die je Sprache anders heißen; alles andere (Buchstaben, Symbole, F-Tasten) bleibt, wie es ist. */
 const NAMES: Record<string, MessageDescriptor> = {
+  // lingui-set comment="Name einer Taste, wie er auf der Tastatur steht"
   Ctrl: msg`Strg`,
   Shift: msg`Umschalt`,
   Esc: msg`Esc`,
@@ -20,6 +21,7 @@ const NAMES: Record<string, MessageDescriptor> = {
   PageUp: msg`Bild auf`,
   PageDown: msg`Bild ab`,
   "␣": msg`Leertaste`,
+  // lingui-reset
 };
 
 /** `Strg+Umschalt+Z`, auf dem Mac `⇧⌘Z`. */

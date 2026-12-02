@@ -10,6 +10,18 @@ import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldsp
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
 import { parseClockNear, sessionSpan } from "./edits.ts";
+import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/diary", {
+  regionNeedsDiaryPage: state(),
+  regionTooSmall: input(),
+  pageOtherSession: state(),
+  regionNotFound: missing(),
+  pageNumber: input(),
+  lookback: input(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type DiaryErrors = ErrorsOf<typeof E>;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -23,7 +35,7 @@ function cleanRegion(r: Region): Required<Region> {
 
 function requirePage(s: ProjectStore, sourceId: Id) {
   const src = s.getSource(sourceId);
-  if (src.kind !== "diary") throw new Error("Rahmen gehen nur auf Tagebuchseiten");
+  if (src.kind !== "diary") throw E.regionNeedsDiaryPage();
   return src;
 }
 
@@ -34,7 +46,7 @@ function requirePage(s: ProjectStore, sourceId: Id) {
 export function createEntry(s: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
   const src = requirePage(s, sourceId);
   const r = cleanRegion(region);
-  if (r.w < 0.01 || r.h < 0.01) throw new Error("Der Rahmen ist zu klein");
+  if (r.w < 0.01 || r.h < 0.01) throw E.regionTooSmall();
   // listDiaryEntries liefert in der Reihenfolge des Anlegens.
   const typed = s.listDiaryEntries(src.sessionId).filter((e) => e.mode !== "scan");
   const entry = s.addDiaryEntry({
@@ -50,7 +62,7 @@ export function createEntry(s: ProjectStore, sourceId: Id, region: Region): { se
 export function addRegion(s: ProjectStore, entryId: Id, sourceId: Id, region: Region): Id {
   const src = requirePage(s, sourceId);
   const e = s.getDiaryEntry(entryId);
-  if (e.sessionId !== src.sessionId) throw new Error("Seite gehört zu einem anderen Einsatz");
+  if (e.sessionId !== src.sessionId) throw E.pageOtherSession();
   s.updateDiaryEntry(entryId, { regions: [...e.regions, { sourceId, ...cleanRegion(region) }] });
   return e.sessionId;
 }
@@ -71,9 +83,9 @@ export function removeRegion(s: ProjectStore, entryId: Id, index: number): Id {
 export function moveRegion(s: ProjectStore, entryId: Id, index: number, region: Region): Id {
   const e = s.getDiaryEntry(entryId);
   const old = e.regions[index];
-  if (!old) throw new Error("Rahmen nicht gefunden");
+  if (!old) throw E.regionNotFound();
   const { page: _page, ...box } = cleanRegion({ ...region, page: old.page ?? 0 });
-  if (box.w < 0.01 || box.h < 0.01) throw new Error("Der Rahmen ist zu klein");
+  if (box.w < 0.01 || box.h < 0.01) throw E.regionTooSmall();
   s.updateDiaryEntry(entryId, { regions: e.regions.map((r, i) => (i === index ? { ...r, ...box } : r)) });
   return e.sessionId;
 }
@@ -81,9 +93,8 @@ export function moveRegion(s: ProjectStore, entryId: Id, index: number, region: 
 /** Seitenzahl im Notizbuch an einem Rahmen eintragen; null = wieder aus der Zählung des Scans. */
 export function setRegionPage(s: ProjectStore, entryId: Id, index: number, pageNo: number | null): Id {
   const e = s.getDiaryEntry(entryId);
-  if (!e.regions[index]) throw new Error("Rahmen nicht gefunden");
-  if (pageNo !== null && (!Number.isInteger(pageNo) || pageNo < 0 || pageNo > 99_999))
-    throw new Error("Seitenzahl bitte als ganze Zahl ab 0");
+  if (!e.regions[index]) throw E.regionNotFound();
+  if (pageNo !== null && (!Number.isInteger(pageNo) || pageNo < 0 || pageNo > 99_999)) throw E.pageNumber();
   const regions = e.regions.map((r, i) => {
     if (i !== index) return r;
     const { pageNo: _old, ...rest } = r;
@@ -118,7 +129,7 @@ export function patchEntry(s: ProjectStore, entryId: Id, patch: DiaryPatch): Id 
   }
   if (patch.lookbackMin !== undefined) {
     if (patch.lookbackMin !== null && (patch.lookbackMin < 0 || patch.lookbackMin > 24 * 60)) {
-      throw new Error("Bezugszeitraum bitte zwischen 0 und 1440 Minuten");
+      throw E.lookback();
     }
     next.lookbackMs = patch.lookbackMin === null ? null : Math.round(patch.lookbackMin * 60_000);
   }

@@ -19,6 +19,18 @@ import {
   type Source,
 } from "@feldspur/core";
 import type { ContextDetails } from "../shared/api.ts";
+import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/context", {
+  avNotContext: state(),
+  textStaysContext: state(),
+  notDiaryPage: state(),
+  pageHasEntries: state(),
+  notContextNow: state(),
+  otherSession: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ContextErrors = ErrorsOf<typeof E>;
 
 /** Ton und Video gehen ins Montagevideo und brauchen dafür eine Uhrzeit. */
 const AV = new Set(["audio", "video"]);
@@ -34,7 +46,7 @@ function parseKey(s: ProjectStore, key: string): Target {
     return { kind: "source", source };
   }
   if (kind === "entry") return { kind: "entry", entry: s.getDiaryEntry(id) };
-  throw new Error(`Unbekanntes Kontextstück: ${key}`);
+  throw bug("main/context", `Unbekanntes Kontextstück: ${key}`);
 }
 
 /** Einsatz-Id, zu der das Stück gehört. */
@@ -103,13 +115,12 @@ export function setContext(s: ProjectStore, key: string, on: boolean): Id {
   }
   s.transaction(() => {
     if (t.kind === "source") {
-      if (AV.has(t.source.kind)) throw new Error("Ton und Video können kein Kontext sein.");
+      if (AV.has(t.source.kind)) throw E.avNotContext();
       if ((t.source.role === "context") === on) return;
       s.updateSource(t.source.id, { role: on ? "context" : "timeline" });
     } else {
       if ((t.entry.role === "context") === on) return;
-      if (!on && !t.entry.regions.length)
-        throw new Error("Ein Text ohne Scan hat keine Seite und bleibt Kontext. Du kannst ihn löschen.");
+      if (!on && !t.entry.regions.length) throw E.textStaysContext();
       s.updateDiaryEntry(t.entry.id, { role: on ? "context" : "timeline" });
     }
     const old = t.kind === "source" ? t.source.contextOrder : t.entry.contextOrder;
@@ -149,12 +160,9 @@ function entriesOnPage(s: ProjectStore, page: Source): DiaryEntry[] {
 function markPageContext(s: ProjectStore, sourceId: Id): Id {
   let page = s.getSource(sourceId);
   if (page.partOf) page = s.getSource(page.partOf);
-  if (page.kind !== "diary") throw new Error("Keine Tagebuchseite");
+  if (page.kind !== "diary") throw E.notDiaryPage();
   const entries = entriesOnPage(s, page);
-  if (entries.some((e) => e.role === "timeline" && e.notedAtMs !== null))
-    throw new Error(
-      "Auf der Seite stehen datierte Einträge. Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist.",
-    );
+  if (entries.some((e) => e.role === "timeline" && e.notedAtMs !== null)) throw E.pageHasEntries();
   s.transaction(() => {
     const n = currentOrder(s, page.sessionId).length;
     if (!entries.length)
@@ -191,7 +199,7 @@ export function moveContext(s: ProjectStore, key: string, position: number): Id 
   const sessionId = sessionOf(t);
   const keys = currentOrder(s, sessionId).map((c) => c.key);
   const from = keys.indexOf(canonical(t));
-  if (from < 0) throw new Error("Das Stück ist gerade kein Kontext.");
+  if (from < 0) throw E.notContextNow();
   const to = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
   keys.splice(to, 0, ...keys.splice(from, 1));
   s.transaction(() => writeOrder(s, keys));
@@ -227,7 +235,7 @@ export function setEntryRefs(s: ProjectStore, entryId: Id, refs: string[]): Id {
   const clean = [...new Set(refs)].filter((k) => k !== contextKey.entry(entryId));
   for (const k of clean) {
     const t = parseKey(s, k);
-    if (sessionOf(t) !== e.sessionId) throw new Error("Das Kontextstück gehört zu einem anderen Einsatz.");
+    if (sessionOf(t) !== e.sessionId) throw E.otherSession();
   }
   s.updateDiaryEntry(entryId, { contextRefs: clean });
   return e.sessionId;

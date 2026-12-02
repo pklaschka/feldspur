@@ -4,6 +4,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
+import { ErrorNote } from "../errors/index.ts";
 import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
@@ -20,7 +21,7 @@ export function Start() {
           <Trans>Neues Projekt…</Trans>
         </button>
       </span>
-      {error && <span role="alert">{error.message}</span>}
+      {error && <ErrorNote error={error} />}
       {project && (
         <ul className="mt-4 flex flex-col gap-1">
           {project.sessions.map((s) => (

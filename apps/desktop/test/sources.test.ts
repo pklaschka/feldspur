@@ -108,7 +108,7 @@ describe("Quellen pflegen", () => {
     const dev = store.getDevice(store.getSource(p1b.id).deviceId!);
     expect(dev.label).toBe("Feldnotizen");
     // Wenn: der Name leer ist, dann lehnt die App ab
-    expect(() => moveSource(store, p1b.id, { newLabel: "  " })).toThrow(/Namen/);
+    expect(() => moveSource(store, p1b.id, { newLabel: "  " })).toThrow("main/sources.deviceNameMissing");
     // Dann: ist das leere alte Tagebuch weg
     expect(
       store
@@ -135,8 +135,8 @@ describe("Quellen pflegen", () => {
     setPartOf(store, p1b.id, p1.id);
     expect(store.getSource(p1b.id)).toMatchObject({ partOf: p1.id, deviceId: diaryA.id, kind: "diary" });
     // Wenn: eine Seite an sich selbst oder Ton an eine Seite soll, dann lehnt die App ab
-    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow(/sich selbst/);
-    expect(() => setPartOf(store, a1.id, p1.id)).toThrow(/Fotos und Tagebuchseiten/);
+    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/sources.partOfSelf");
+    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/sources.onlyImagesJoin");
     // Wenn: die Verbindung gelöst wird, dann steht das Bild wieder allein
     setPartOf(store, p1b.id, null);
     expect(store.getSource(p1b.id).partOf).toBeNull();
@@ -181,9 +181,9 @@ describe("Quellen pflegen", () => {
     setFollows(store, a2.id, a1.id);
     setFollows(store, a3.id, a2.id);
     // Wenn: daraus ein Kreis, eine zweite Fortsetzung oder ein Foto würde, dann lehnt die App ab
-    expect(() => setFollows(store, a1.id, a3.id)).toThrow(/Kreis/);
-    expect(() => setFollows(store, a3.id, a1.id)).toThrow(/schon fort/);
-    expect(() => setFollows(store, p1.id, a1.id)).toThrow(/Audio- und Video/);
+    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/sources.followCycle");
+    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/sources.alreadyFollowed");
+    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/sources.onlyAvFollow");
     // Wenn: die Fortsetzung gelöst wird, dann steht a3 allein
     setFollows(store, a3.id, null);
     expect(store.getSource(a3.id).follows).toBeNull();
@@ -231,7 +231,7 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
     expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // Wenn: nur das weitere Bild Foto werden soll, dann lehnt die App ab
-    expect(() => setSourceKind(store, part.id, "photo")).toThrow(/Hauptseite/);
+    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/sources.kindFromMainPage");
 
     // Wenn: rückgängig, dann ist alles wie vorher, das Handy wieder Referenzuhr
     expect(store.history.undo()).toBe("Bildart geändert");
@@ -263,7 +263,9 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
     const e = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
     patchEntry(store, e.id, { notedAt: "14:30" });
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
-    expect(() => setSourceKind(store, photo.id, "photo")).toThrow(/einen Tagebucheintrag/);
+    expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
+      expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
+    );
 
     // Wenn: die Notiz gelöscht und die Seite wieder Foto wird
     store.deleteDiaryEntry(e.id);
@@ -303,6 +305,6 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
 
   it("nur Fotos und Tagebuchseiten lassen sich umstellen", () => {
     const { a1 } = seed();
-    expect(() => setSourceKind(store, a1.id, "diary")).toThrow(/Nur Fotos/);
+    expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/sources.onlyImagesSwitch");
   });
 });

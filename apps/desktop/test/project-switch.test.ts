@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { IPC } from "../src/shared/api.ts";
+import { fromWire } from "@feldspur/core/errors";
+import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
 /**
@@ -41,8 +42,12 @@ registerIpc();
 // Setzt sonst der Build ein (vite.config.ts); die Ausgabe nennt das Erscheinungsdatum in der LIESMICH.
 vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 
-const call = (channel: string, ...args: unknown[]) =>
-  e.handlers.get(channel)!({ sender: fakeWebContents() }, ...args) as Promise<unknown>;
+/** Wie die Brücke: die Antwort aus dem Umschlag nehmen, einen Fehler darin als `FeldspurError` werfen. */
+const call = async (channel: string, ...args: unknown[]) => {
+  const reply = (await e.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  if (reply.ok) return reply.value;
+  throw fromWire(reply.error);
+};
 
 /** Den offenen Dialog mit dieser Wahl schließen, sobald er sich geöffnet hat. */
 async function answerDialog(path: string): Promise<void> {
@@ -61,7 +66,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-const SWITCHED = "Das Projekt wurde inzwischen gewechselt";
+const SWITCHED = "main/state.projectSwitched";
 
 describe("Projektwechsel während eines Dateidialogs", () => {
   it.each`

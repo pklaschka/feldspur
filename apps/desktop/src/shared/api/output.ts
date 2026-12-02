@@ -5,6 +5,7 @@
  * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
  * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
  */
+import type { WireError } from "@feldspur/core/errors";
 import type {
   EntryOrigin,
   ExportFileProgress,
@@ -56,8 +57,10 @@ export interface ProjectExportSession {
   outcome: "written" | "unchanged" | "empty" | "held" | "failed" | "cancelled" | "pending";
   /** Name des Unterordners, wenn der Einsatz im Projektordner liegt. */
   folder?: string;
-  /** Bei „held“ und „failed“: was los ist, in einem Satz. */
+  /** Bei „held“: was die Prüfung der Originale gefunden hat, in einem Satz. */
   detail?: string;
+  /** Bei „failed“: der Fehler; die Oberfläche zeigt ihn wie jeden Fehler. */
+  error?: WireError;
   /** Bei „held“: Es fehlen Originale, ohne die es nicht geht; „Trotzdem ausgeben“ hilft dann nicht. */
   blocking?: boolean;
 }

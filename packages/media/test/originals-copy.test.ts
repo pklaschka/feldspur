@@ -17,16 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type Device, type Source } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import {
-  CopyMismatchError,
-  copyOriginals,
-  ensureSpace,
-  NoManifestError,
-  NotEnoughSpaceError,
-  parseManifest,
-  planOriginals,
-  verifyFolder,
-} from "../src/originals-copy.ts";
+import { copyOriginals, ensureSpace, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
 import { exportSession, projectFileName } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -137,7 +128,9 @@ describe("Kopieren", () => {
     const s = source("V3", "clip.mp4", null);
     writeFileSync(s.originalPath, "verändert");
     const out = join(dir, "falsch");
-    await expect(copyOriginals(out, planOriginals([s], []))).rejects.toBeInstanceOf(CopyMismatchError);
+    await expect(copyOriginals(out, planOriginals([s], []))).rejects.toMatchObject({
+      code: "media/originals-copy.copyMismatch",
+    });
     expect(existsSync(join(out, "Originale", "Ohne_Gerät", "V3_clip.mp4"))).toBe(false);
   });
 
@@ -153,8 +146,10 @@ describe("Kopieren", () => {
 describe("Platzprüfung", () => {
   it("lässt kleine Originale durch und meldet zu große verständlich", async () => {
     await expect(ensureSpace(join(dir, "gibt-es-noch-nicht", "tief"), 1000)).resolves.toBeUndefined();
-    await expect(ensureSpace(dir, 1024 ** 5)).rejects.toThrow(NotEnoughSpaceError);
-    await expect(ensureSpace(dir, 1024 ** 5)).rejects.toThrow(/Für die Originale fehlt Platz: Sie brauchen/);
+    await expect(ensureSpace(dir, 1024 ** 5)).rejects.toMatchObject({
+      code: "media/originals-copy.notEnoughSpace",
+      params: { needed: "1048576,0 GB", free: expect.any(String) },
+    });
   });
 });
 
@@ -187,7 +182,9 @@ describe("Ordner prüfen", () => {
 
   it("sagt, wenn die Prüfsummenliste fehlt", async () => {
     mkdirSync(join(dir, "ohne-liste"));
-    await expect(verifyFolder(join(dir, "ohne-liste"))).rejects.toBeInstanceOf(NoManifestError);
+    await expect(verifyFolder(join(dir, "ohne-liste"))).rejects.toMatchObject({
+      code: "media/originals-copy.noManifest",
+    });
   });
 
   it("liest die Liste auch im Binärformat von sha256sum", () => {

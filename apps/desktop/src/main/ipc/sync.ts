@@ -8,7 +8,6 @@
  * Anker, aus denen `packages/core/src/resolve.ts` sie neu berechnet.
  */
 import { existsSync } from "node:fs";
-import { ipcMain } from "electron";
 import type { ProjectStore } from "@feldspur/core";
 import {
   analyzeSession,
@@ -19,6 +18,7 @@ import {
   rereadSource,
   type RereadSource,
 } from "@feldspur/media";
+import { handle } from "./handle.ts";
 import { IPC, type AnchorInput, type LevelInput, type TimeInput } from "../../shared/api.ts";
 import {
   addManualAnchor,
@@ -41,6 +41,15 @@ import { buildSessionView } from "../view.ts";
 import { unreachableForAnalysis } from "../originals.ts";
 import { analyzing, currentStore, requireStore, stillOpen, whileOpen } from "../state.ts";
 import { undoableView } from "./undoable.ts";
+import { busy, defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/ipc/sync", {
+  analysisRunning: busy(),
+  projectSwitchedDuringAnalysis: state(),
+  timeZoneUnknown: input<{ given: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type SyncIpcErrors = ErrorsOf<typeof E>;
 
 /** „F-003, Dateiname“ für Beschriftungen im Verlauf. */
 function evidenceLabel(s: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
@@ -49,13 +58,13 @@ function evidenceLabel(s: ProjectStore, evidenceId: string): { source: string; k
 }
 
 export function registerSyncIpc(): void {
-  ipcMain.handle(IPC.cancelAnalyze, (_e, sessionId: string) => {
+  handle(IPC.cancelAnalyze, (_e, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
   });
   // Wie das Einsammeln kein Schritt für Rückgängig: Hüllkurven und Vorschläge für Anker entstehen automatisch.
-  ipcMain.handle(IPC.analyze, async (e, sessionId: string) => {
+  handle(IPC.analyze, async (e, sessionId: string) => {
     const s = requireStore();
-    if (analyzing.has(sessionId)) throw new Error("Die Tonspuren dieses Einsatzes werden schon analysiert.");
+    if (analyzing.has(sessionId)) throw E.analysisRunning();
     const ctrl = new AbortController();
     analyzing.set(sessionId, ctrl);
     let r;
@@ -69,8 +78,7 @@ export function registerSyncIpc(): void {
       });
     } catch (err) {
       if (!ctrl.signal.aborted) throw err;
-      if (currentStore() !== s)
-        throw new Error("Das Projekt wurde während der Analyse gewechselt. Die Analyse wurde abgebrochen.");
+      if (currentStore() !== s) throw E.projectSwitchedDuringAnalysis();
       // Abgebrochen: Schon analysierte Tonspuren bleiben gespeichert und werden beim nächsten Mal übersprungen.
       return { view: buildSessionView(s, sessionId), analyzed: 0, failed: [], cancelled: true };
     } finally {
@@ -111,7 +119,7 @@ export function registerSyncIpc(): void {
       try {
         new Intl.DateTimeFormat("de", { timeZone: zone });
       } catch {
-        throw new Error(`Unbekannte Zeitzone „${zone}“`);
+        throw E.timeZoneUnknown({ given: zone });
       }
     }
     return s.updateDevice(deviceId, { timeZone: zone }).sessionId;
@@ -122,7 +130,7 @@ export function registerSyncIpc(): void {
       `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
     (s, deviceId: string, utc: boolean) => s.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
   );
-  ipcMain.handle(IPC.rereadDevice, async (_e, deviceId: string) => {
+  handle(IPC.rereadDevice, async (_e, deviceId: string) => {
     const s = requireStore();
     const device = s.getDevice(deviceId);
     const sources = s.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
@@ -237,7 +245,7 @@ export function registerSyncIpc(): void {
   undoableView(IPC.replaceAnchor, "Anker geändert", (s, anchorId: string, input: AnchorInput) =>
     replaceAnchor(s, anchorId, input),
   );
-  ipcMain.handle(
+  handle(
     IPC.alignRefine,
     (_e, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
       const s = requireStore();
@@ -254,7 +262,7 @@ export function registerSyncIpc(): void {
   undoableView(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
     setLevel(s, sourceId, input),
   );
-  ipcMain.handle(IPC.measureLevel, async (_e, sourceId: string) => {
+  handle(IPC.measureLevel, async (_e, sourceId: string) => {
     const s = requireStore();
     await whileOpen(s, measureSource(s, sourceId));
     return buildSessionView(s, s.getSource(sourceId).sessionId);

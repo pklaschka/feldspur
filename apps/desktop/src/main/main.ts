@@ -17,6 +17,7 @@ import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
 import { autoBackup, closeStore, currentStore, mainWindow, openStore, setWindow } from "./state.ts";
+import { toFeldspurError } from "@feldspur/core/errors";
 
 /** App-Symbol fürs Fenster (Linux/Windows) und „Über Feldspur“: im Paket unter resources/, beim Entwickeln aus packaging/. */
 function appIcon(): string | undefined {
@@ -129,15 +130,36 @@ app.on("second-instance", (_e, argv) => {
   try {
     openStore(path, false);
   } catch (e) {
-    showOpenError((e as Error).message);
+    showOpenError(e);
     return;
   }
   mainWindow()?.webContents.reload();
 });
 
+/**
+ * Text zu einem Fehler beim Öffnen, für den Dialog des Betriebssystems. Der Hauptprozess hat noch keinen eigenen
+ * Katalog (er kommt mit den Texten der Ausgabe, Umsetzungsplan #251); bis dahin stehen die wenigen Sätze, die er
+ * selbst zeigt, hier auf Deutsch. Alles andere zeigt die Oberfläche (`apps/desktop/src/renderer/errors/`).
+ */
+function openErrorText(error: unknown): string {
+  const e = toFeldspurError(error, "main/main");
+  switch (e.code) {
+    case "main/state.cannotOpen":
+      return `„${e.params.file}“ lässt sich nicht öffnen. ${e.params.problem}`;
+    case "main/state.openDuringExport":
+      return "Während einer Ausgabe lässt sich kein anderes Projekt öffnen.";
+    case "core/db.schemaTooNew":
+      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${e.params.found}, unterstützt bis ${e.params.supported}).`;
+    case "core/db.migrationBackupFailed":
+      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${e.params.reason}); die Datei bleibt deshalb unverändert.`;
+    default:
+      return `Unerwarteter Fehler (${e.message}).`;
+  }
+}
+
 /** Fehler beim Öffnen außerhalb der Oberfläche (Doppelklick, „Öffnen mit“) als Meldung zeigen. */
-function showOpenError(detail: string): void {
-  const opts = { type: "error" as const, message: "Projekt lässt sich nicht öffnen", detail };
+function showOpenError(error: unknown): void {
+  const opts = { type: "error" as const, message: "Projekt lässt sich nicht öffnen", detail: openErrorText(error) };
   const win = mainWindow();
   void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
 }
@@ -152,15 +174,15 @@ void app.whenReady().then(() => {
   registerIpc();
   // Für Tests und „Öffnen mit“: Projektpfad als Argument.
   const arg = process.argv.find((a) => a.endsWith(".feldspur"));
-  let failed: string | null = null;
+  let failed: unknown = null;
   if (arg)
     try {
       openStore(arg, !existsSync(arg));
     } catch (e) {
-      failed = (e as Error).message;
+      failed = e;
     }
   createWindow();
-  if (failed) showOpenError(failed);
+  if (failed !== null) showOpenError(failed);
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
   // Zwischenspeicher lange nicht ausgegebener Einsätze wegräumen; ein Fehler dabei stört nichts.
   void pruneMontageCache(montageCacheRoot()).catch(() => {});
@@ -179,7 +201,7 @@ app.on("open-file", (e, path) => {
   try {
     openStore(path, false);
   } catch (e) {
-    showOpenError((e as Error).message);
+    showOpenError(e);
     return;
   }
   mainWindow()?.webContents.reload();

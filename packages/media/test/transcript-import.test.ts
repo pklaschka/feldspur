@@ -57,7 +57,7 @@ Seit sieben.
   });
 
   it("meldet ein unbekanntes Format und eine leere Datei", () => {
-    expect(() => parseTranscript("nur Text", "a.txt")).toThrow(/Format/);
-    expect(() => parseTranscript("WEBVTT\n\n", "a.vtt")).toThrow(/keine Zeilen/);
+    expect(() => parseTranscript("nur Text", "a.txt")).toThrow("media/transcript-import.unknownFormat");
+    expect(() => parseTranscript("WEBVTT\n\n", "a.vtt")).toThrow("media/transcript-import.noTimedLines");
   });
 });

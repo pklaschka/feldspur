@@ -5,6 +5,13 @@
  * Die DOI für alle Versionen und die Angaben zur Software stehen auch in CITATION.cff; Version und Erscheinungsdatum
  * kommen aus der gebauten App (der Release-Workflow setzt sie, siehe scripts/release.ts).
  */
+import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("shared/citation", {
+  zenodoShape: outside(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type SharedCitationErrors = ErrorsOf<typeof E>;
 
 /** DOI für alle Versionen (Concept-DOI bei Zenodo); führt immer zur neuesten Version. */
 export const ALL_VERSIONS_DOI = "10.5281/zenodo.24289969";
@@ -106,7 +113,7 @@ export interface VersionDoi {
  */
 export function pickVersionDoi(response: unknown, version: string): VersionDoi | null {
   const hits = (response as { hits?: { hits?: unknown } } | null)?.hits?.hits;
-  if (!Array.isArray(hits)) throw new Error("Unerwartete Antwort von Zenodo");
+  if (!Array.isArray(hits)) throw E.zenodoShape();
   const want = bareVersion(version);
   for (const hit of hits as {
     doi?: unknown;

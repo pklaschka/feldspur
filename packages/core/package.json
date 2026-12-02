@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./time": "./src/time.ts",
+    "./errors": "./src/errors.ts",
+    "./error-codes": "./src/error-codes.ts",
     "./model": "./src/model.ts",
     "./waveform": "./src/waveform.ts",
     "./level": "./src/level.ts",

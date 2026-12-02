@@ -3,6 +3,7 @@
  * der Fall braucht; jeder andere Aufruf wirft mit dem Namen der Methode, damit ein vergessener Aufruf sofort
  * auffällt statt still `undefined` zu liefern.
  */
+import { bug } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";
 
 export function fakePlatform(calls: Partial<Platform> = {}): Platform {
@@ -10,7 +11,7 @@ export function fakePlatform(calls: Partial<Platform> = {}): Platform {
     get(target, name) {
       if (name in target) return target[name as keyof Platform];
       return () => {
-        throw new Error(`fakePlatform: „${String(name)}“ ist in diesem Fall nicht vorgesehen`);
+        throw bug("renderer/platform", `fakePlatform: „${String(name)}“ ist in diesem Fall nicht vorgesehen`);
       };
     },
   });

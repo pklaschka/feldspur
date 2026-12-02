@@ -11,7 +11,14 @@ const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 export function LanguageSwitch() {
   const { i18n, t } = useLingui();
   return (
-    <div role="group" aria-label={t`Sprache`} className="mt-auto flex gap-2 text-rail-muted">
+    <div
+      role="group"
+      aria-label={t({
+        comment: "Name der Gruppe von Knöpfen, die die Sprache der Oberfläche umschalten",
+        message: "Sprache",
+      })}
+      className="mt-auto flex gap-2 text-rail-muted"
+    >
       {LOCALES.map((locale) => (
         <button
           key={locale}

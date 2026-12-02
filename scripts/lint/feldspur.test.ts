@@ -38,6 +38,8 @@ describe("Modulgrenzen", () => {
     ${"Rahmen bindet Raum über die Tür"}        | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
     ${"Einstieg bindet Rahmen über die Tür"}    | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
     ${"Einstieg greift in den Rahmen"}          | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/an seiner Tür vorbei/}
+    ${"Raum bindet Fehlermeldung über die Tür"} | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
+    ${"Baustein bindet Fehlermeldung"}          | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/nur in eine Richtung/}
     ${"Paket von außen"}                        | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
     ${"gemeinsame Typen der App"}               | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
   `("$fall", ({ datei, importiert, meldung }) => {
@@ -71,6 +73,8 @@ describe("Lauf in Oxlint", () => {
       "gallery/zustand.tsx": `import "../rooms/b/index.ts";\nexport const Z = () => <p>Entwicklertext</p>;\n`,
       "ui/galerie.ts": `import "../gallery/index.ts";\n`,
       "gallery/index.ts": `export {};\n`,
+      "ui/fehler.ts": `export function a() {\n  throw new Error("Satz");\n}\nexport class B extends Error {}\ndeclare const E: { x(): Error };\nexport function c() {\n  throw E.x();\n}\n`,
+      "ui/kanal.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
       "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
       "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
       "ui/datei.ts": big,
@@ -91,6 +95,8 @@ ${big}`,
       "no-raw-color",
       "no-fixed-text",
       "library-homes",
+      "no-plain-error",
+      "ipc-through-handle",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -129,6 +135,8 @@ ${big}`,
     ${"zustand.tsx"}         | ${"module-boundaries"}  | ${0}
     ${"zustand.tsx"}         | ${"no-fixed-text"}      | ${0}
     ${"galerie.ts"}          | ${"module-boundaries"}  | ${1}
+    ${"fehler.ts"}           | ${"no-plain-error"}     | ${2}
+    ${"kanal.ts"}            | ${"ipc-through-handle"} | ${1}
     ${"lang.ts"}             | ${"max-function-lines"} | ${1}
     ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
     ${"datei.ts"}            | ${"max-lines"}          | ${1}

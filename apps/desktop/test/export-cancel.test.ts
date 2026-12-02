@@ -117,7 +117,7 @@ describe.skipIf(!hasFfmpeg())("Ausgabe in denselben Ordner: Abbruch und Fehler",
         queueMicrotask(() => (wc as unknown as EventEmitter).emit("did-start-loading"));
     });
     // Dann: bricht die Ausgabe mit einer Meldung ab, statt zu hängen
-    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(/neu geladen oder beendet/);
+    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow("main/export.surfaceGone");
     expect(exportRunning()).toBe(false);
     // Dann: ist die nächste Ausgabe wieder möglich
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });

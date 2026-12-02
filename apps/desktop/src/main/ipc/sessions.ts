@@ -8,8 +8,9 @@
  * `../sources.ts`, `../session.ts`.
  */
 import { basename } from "node:path";
-import { dialog, ipcMain } from "electron";
+import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
+import { handle } from "./handle.ts";
 import { tallyRows } from "../import-tally.ts";
 import { IPC, type ImportResult, type NewSessionInput, type SessionPatch } from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
@@ -27,6 +28,17 @@ import { buildSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import { analyzing, currentStore, importing, parentWindow, projectInfo, requireStore } from "../state.ts";
 import { undoable, undoableView } from "./undoable.ts";
+import { busy, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/ipc/sessions", {
+  importRunning: busy(),
+  projectSwitchedDuringImport: state(),
+  deleteWhileImport: busy(),
+  deleteWhileExport: busy(),
+  deleteWhileAnalysis: busy(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type SessionsIpcErrors = ErrorsOf<typeof E>;
 
 /** Schon vollständig gelesene Dateien: Ein zweiter Versuch nach einem Abbruch muss sie nicht erneut lesen. */
 const scanCache = new ScanCache();
@@ -37,9 +49,9 @@ export function registerSessionsIpc(): void {
     return projectInfo();
   });
 
-  ipcMain.handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
+  handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
 
-  ipcMain.handle(IPC.pickFiles, async () => {
+  handle(IPC.pickFiles, async () => {
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Quellen hinzufügen",
       properties: ["openFile", "openDirectory", "multiSelections"],
@@ -47,15 +59,15 @@ export function registerSessionsIpc(): void {
     return r.canceled ? [] : r.filePaths;
   });
 
-  ipcMain.handle(IPC.cancelImport, (_e, sessionId: string) => {
+  handle(IPC.cancelImport, (_e, sessionId: string) => {
     importing.get(sessionId)?.abort();
   });
   // Einsammeln in zwei Teilen: erst lesen (Prüfsumme, Metadaten; dauert und lässt sich abbrechen), dann in einem Zug
   // übernehmen. Bewusst kein `undoable`: Einsammeln ist kein Schritt für Rückgängig und leert den Verlauf
   // (`packages/core/src/db/history.ts`); im Änderungsprotokoll steht es als „Dateien eingesammelt“.
-  ipcMain.handle(IPC.importPaths, async (e, sessionId: string, paths: string[]): Promise<ImportResult> => {
+  handle(IPC.importPaths, async (e, sessionId: string, paths: string[]): Promise<ImportResult> => {
     const s = requireStore();
-    if (importing.has(sessionId)) throw new Error("In diesen Einsatz wird schon eingesammelt.");
+    if (importing.has(sessionId)) throw E.importRunning();
     const timeZone = s.getSession(sessionId).timeZone;
     const ctrl = new AbortController();
     importing.set(sessionId, ctrl);
@@ -83,8 +95,7 @@ export function registerSessionsIpc(): void {
     } finally {
       importing.delete(sessionId);
     }
-    if (currentStore() !== s)
-      throw new Error("Das Projekt wurde während des Einsammelns gewechselt. Nichts übernommen.");
+    if (currentStore() !== s) throw E.projectSwitchedDuringImport();
     const res = applyImport(s, sessionId, plan);
     linkFollowUps(s, sessionId);
     // Wer verschobene Originale erneut einsammelt, verknüpft sie damit neu (gleiche Prüfsumme = gleiche Datei).
@@ -118,12 +129,9 @@ export function registerSessionsIpc(): void {
   });
   undoable(IPC.deleteSession, "Einsatz gelöscht", (_e, sessionId: string) => {
     const s = requireStore();
-    if (importing.has(sessionId))
-      throw new Error("In diesen Einsatz wird gerade eingesammelt. Bitte warten oder abbrechen, dann löschen.");
-    if (exportingSession() === sessionId)
-      throw new Error("Für diesen Einsatz läuft gerade eine Ausgabe. Bitte warten oder abbrechen, dann löschen.");
-    if (analyzing.has(sessionId))
-      throw new Error("Die Tonspuren dieses Einsatzes werden gerade analysiert. Bitte warten, dann löschen.");
+    if (importing.has(sessionId)) throw E.deleteWhileImport();
+    if (exportingSession() === sessionId) throw E.deleteWhileExport();
+    if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
     s.deleteSession(sessionId);
     return projectInfo()!;
   });

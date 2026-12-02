@@ -22,6 +22,16 @@ import type { Device, Source } from "@feldspur/core";
 import { MANIFEST_NAME } from "./dataset.ts";
 import { sha256File } from "./hash.ts";
 import { log, logSize } from "./log.ts";
+import { defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
+
+const E = defineErrors("media/originals-copy", {
+  notEnoughSpace: outside<{ needed: string; free: string }>(),
+  copyMismatch: outside<{ label: string; fileName: string }>(),
+  noManifest: state<{ name: string }>(),
+  manifestEmpty: state<{ name: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 
 /** Unterordner der Kopien im Ausgabeordner. */
 export const ORIGINALS_DIR = "Originale";
@@ -77,16 +87,13 @@ export function originalsBytes(sources: readonly Source[]): number {
   return sources.reduce((n, s) => n + s.sizeBytes, 0);
 }
 
-/** Zu wenig Platz im Zielordner: Die Ausgabe bricht ab, bevor sie etwas schreibt. */
-export class NotEnoughSpaceError extends Error {}
-
 const GB = 1024 ** 3;
 const sizeText = (b: number) =>
   b >= GB ? `${(b / GB).toFixed(1).replace(".", ",")} GB` : `${Math.ceil(b / 1024 ** 2)} MB`;
 
 /**
  * Reicht der Platz für `bytes` im Ordner `dir` (oder dem nächsten vorhandenen Ordner darüber)? Lässt 1 % und mindestens
- * 200 MB Luft für die übrigen Dateien der Ausgabe. Wirft `NotEnoughSpaceError` mit verständlicher Meldung.
+ * 200 MB Luft für die übrigen Dateien der Ausgabe. Wirft sonst `media/originals-copy.notEnoughSpace`: Die Ausgabe bricht ab, bevor sie etwas schreibt.
  */
 export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   let probe = dir;
@@ -95,10 +102,7 @@ export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   const free = fs.bavail * fs.bsize;
   const need = bytes + Math.max(200 * 1024 ** 2, bytes / 100);
   log("ausgabe", `Platz für Originale: braucht ${logSize(need)}, frei ${logSize(free)}`);
-  if (need > free)
-    throw new NotEnoughSpaceError(
-      `Für die Originale fehlt Platz: Sie brauchen ${sizeText(bytes)}, frei sind ${sizeText(free)}. Wähle einen anderen Ordner oder gib ohne Originale aus.`,
-    );
+  if (need > free) throw E.notEnoughSpace({ needed: sizeText(bytes), free: sizeText(free) });
 }
 
 /** Was `copyOriginals` getan hat. */
@@ -110,9 +114,6 @@ export interface CopyResult {
   /** Quellen, deren Original fehlte und die deshalb nicht im Ordner liegen. */
   missing: Source[];
 }
-
-/** Kopierfehler mit Kurzzeichen der Quelle. */
-export class CopyMismatchError extends Error {}
 
 /**
  * Kopiert die geplanten Originale nach `outDir`. Fortschritt in Bytes: Schreiben und Nachprüfen zählen je einmal die
@@ -181,10 +182,7 @@ export async function copyOriginals(
           report();
         },
       });
-      if (sha !== source.sha256)
-        throw new CopyMismatchError(
-          `Die Kopie von ${source.label} (${source.fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein. Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben.`,
-        );
+      if (sha !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
     } catch (e) {
       await rm(dest, { force: true }).catch(() => {});
       throw e;
@@ -227,9 +225,6 @@ export interface FolderCheck {
   extra: string[];
 }
 
-/** Keine Prüfsummenliste im Ordner oder eine, die sich nicht lesen lässt. */
-export class NoManifestError extends Error {}
-
 /** Zeilen der Prüfsummenliste: `<64 Hex>  <Pfad>` (Format von sha256sum, auch mit `*` vor dem Pfad). */
 export function parseManifest(text: string): { sha: string; path: string }[] {
   const out: { sha: string; path: string }[] = [];
@@ -262,12 +257,10 @@ export async function verifyFolder(
   try {
     text = await readFile(join(dir, MANIFEST_NAME), "utf8");
   } catch {
-    throw new NoManifestError(
-      `In diesem Ordner liegt keine ${MANIFEST_NAME}. Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde.`,
-    );
+    throw E.noManifest({ name: MANIFEST_NAME });
   }
   const entries = parseManifest(text);
-  if (!entries.length) throw new NoManifestError(`Die ${MANIFEST_NAME} in diesem Ordner enthält keine Prüfsummen.`);
+  if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
   const result: FolderCheck = { dir, listed: entries.length, ok: 0, missing: [], changed: [], extra: [] };
   const sizes = new Map<string, number>();
   for (const e of entries) {

@@ -24,6 +24,35 @@ import { digitsDurationMs } from "../shared/duration-digits.ts";
 import { kindHolds, kindName, kindVerb } from "../shared/conflict-text.ts";
 import type { AnchorInput, DecideInput, LevelInput, PageNumberingInput, TimeInput } from "../shared/api.ts";
 import { nowIso } from "@feldspur/core/time";
+import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/edits", {
+  clockInvalid: input<{ given: string; format: string }>(),
+  positionSeconds: input<{ given: string }>(),
+  positionFormat: input<{ given: string }>(),
+  fileWithoutDevice: state(),
+  referenceHasNoOffset: state(),
+  noDeviceTime: state(),
+  diaryTimeFromNote: state(),
+  positionPastEnd: input(),
+  spokenTimeNeedsSound: state(),
+  timeFromMainPage: state(),
+  notOnTimeline: state(),
+  placementChanged: state(),
+  evidenceNotOfSource: missing(),
+  noSources: input(),
+  readEvidenceOnlyDisable: state(),
+  anchorSameSource: input(),
+  anchorOtherSession: state(),
+  positionPastEndOf: input<{ label: string }>(),
+  noSound: state<{ label: string }>(),
+  noPages: input(),
+  notDiaryPage: state<{ label: string }>(),
+  pageNumber: input(),
+  pagesOtherSessions: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type EditsErrors = ErrorsOf<typeof E>;
 
 /** ± je Genauigkeitsstufe. */
 const PRECISION_MS = { exact: 1_000, approx: 60_000, rough: 15 * 60_000 } as const;
@@ -35,10 +64,10 @@ const PRECISION_MS = { exact: 1_000, approx: 60_000, rough: 15 * 60_000 } as con
 export function parseClock(text: string, opts: { seconds?: boolean } = {}): { h: number; mi: number; se: number } {
   const seconds = opts.seconds ?? true;
   const m = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(text.trim());
-  const format = seconds ? "hh:mm oder hh:mm:ss" : "hh:mm";
-  if (!m || (!seconds && m[3] !== undefined)) throw new Error(`„${text}“ ist keine gültige Uhrzeit (${format}).`);
+  const format = seconds ? "hh:mm[:ss]" : "hh:mm";
+  if (!m || (!seconds && m[3] !== undefined)) throw E.clockInvalid({ given: text, format });
   const [h, mi, se] = [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)];
-  if (h > 23 || mi > 59 || se > 59) throw new Error(`„${text}“ ist keine gültige Uhrzeit (${format}).`);
+  if (h > 23 || mi > 59 || se > 59) throw E.clockInvalid({ given: text, format });
   return { h, mi, se };
 }
 
@@ -102,10 +131,10 @@ export function parseMediaPos(text: string): number {
   const t = text.trim().replace(",", ".");
   if (!t) return 0;
   const digits = digitsDurationMs(t);
-  if (digits === null) throw new Error(`„${text}“ ist keine gültige Stelle (Sekunden über 59)`);
+  if (digits === null) throw E.positionSeconds({ given: text });
   if (digits !== undefined) return digits;
   const m = /^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(t);
-  if (!m) throw new Error(`Stelle bitte als m:ss oder h:mm:ss, nicht „${text}“`);
+  if (!m) throw E.positionFormat({ given: text });
   const parts = [m[1], m[2], m[3]].filter((x) => x !== undefined).map(Number);
   const secs = parts.reduce((acc, p) => acc * 60 + p, 0);
   return Math.round(secs * 1000);
@@ -118,14 +147,14 @@ export function parseMediaPos(text: string): number {
 function syncDeviceClock(s: ProjectStore, sourceId: Id, atMediaMs: number, local: number, uncertaintyMs: number): void {
   const src = s.getSource(sourceId);
   const device = src.deviceId ? s.getDevice(src.deviceId) : undefined;
-  if (!device) throw new Error("Die Datei gehört zu keinem Gerät");
-  if (device.isReference) throw new Error("Die Referenzuhr hat keine Abweichung");
+  if (!device) throw E.fileWithoutDevice();
+  if (device.isReference) throw E.referenceHasNoOffset();
   const tz = s.getSession(src.sessionId).timeZone;
   const best = s
     .listEvidence(src.sessionId)
     .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
     .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
-  if (!best) throw new Error("Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe");
+  if (!best) throw E.noDeviceTime();
   const deviceShows = effectiveLocal(best, device, tz) - best.atMediaMs + atMediaMs;
   s.updateDevice(device.id, {
     offsetBasis: "manual",
@@ -137,12 +166,12 @@ function syncDeviceClock(s: ProjectStore, sourceId: Id, atMediaMs: number, local
 /** Uhrzeit von Hand oder angesagte Uhrzeit als Zeitbeleg anlegen. Gibt die Einsatz-Id zurück. */
 export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
   const src = s.getSource(input.sourceId);
-  if (src.kind === "diary") throw new Error("Tagebuchseiten bekommen ihre Zeit über die Randnotiz");
+  if (src.kind === "diary") throw E.diaryTimeFromNote();
   const session = s.getSession(src.sessionId);
   const at = parseMediaPos(input.atMedia);
-  if (src.durationMs !== null && at > src.durationMs) throw new Error("Die Stelle liegt hinter dem Ende der Aufnahme");
+  if (src.durationMs !== null && at > src.durationMs) throw E.positionPastEnd();
   if (input.kind === "spoken" && src.kind !== "audio" && src.kind !== "video") {
-    throw new Error("Angesagte Uhrzeiten gibt es nur in Audio und Video");
+    throw E.spokenTimeNeedsSound();
   }
   // Bezug für den Tag: die Stelle in der Quelle nach ihrer aktuellen Lage, sonst die Aufnahmen des Einsatzes.
   const placed = resolveTimeline(s.loadResolveInput(session.id)).placements.get(src.id);
@@ -209,17 +238,16 @@ export { kindHolds, kindName };
  */
 export function decidePlacement(s: ProjectStore, input: DecideInput): Id {
   const src = s.getSource(input.sourceId);
-  if (src.kind === "diary") throw new Error("Tagebuchseiten bekommen ihre Zeit über die Randnotiz");
-  if (src.partOf) throw new Error("Die Zeit kommt von der Hauptseite");
+  if (src.kind === "diary") throw E.diaryTimeFromNote();
+  if (src.partOf) throw E.timeFromMainPage();
   const session = s.getSession(src.sessionId);
   const current = resolveTimeline(s.loadResolveInput(session.id)).placements.get(src.id);
-  if (!current) throw new Error("Die Quelle liegt noch nicht auf der Zeitachse");
-  if (current.startMs !== input.expectedStartMs)
-    throw new Error("Die Lage hat sich inzwischen geändert. Bitte noch einmal ansehen.");
+  if (!current) throw E.notOnTimeline();
+  if (current.startMs !== input.expectedStartMs) throw E.placementChanged();
   const chosen = input.evidenceId
     ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
     : current.comparison.find((c) => c.verdict === "chosen");
-  if (input.evidenceId && !chosen) throw new Error("Diesen Zeitbeleg gibt es bei der Quelle nicht");
+  if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
   const startMs = chosen?.startMs ?? current.startMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // Eine frühere Entscheidung zählt nicht als eigener Beleg: Verglichen wird mit dem, was sie verdrängt hat.
@@ -278,15 +306,14 @@ export function decideMany(s: ProjectStore, input: { sourceIds: Id[]; kind: stri
     if (!p || !ev) continue;
     decidePlacement(s, { sourceId: id, evidenceId: ev.evidenceId, expectedStartMs: p.startMs, reason: input.reason });
   }
-  if (!sessionId) throw new Error("Keine Quellen gewählt");
+  if (!sessionId) throw E.noSources();
   return sessionId;
 }
 
 /** Nur selbst eingetragene Belege dürfen gelöscht werden; gelesene lassen sich nur abschalten. */
 export function removeEvidence(s: ProjectStore, evidenceId: Id): Id {
   const ev = s.getEvidence(evidenceId);
-  if (ev.kind !== "manual" && ev.kind !== "spoken" && ev.kind !== "checked")
-    throw new Error("Gelesene Zeitbelege lassen sich nur abschalten");
+  if (ev.kind !== "manual" && ev.kind !== "spoken" && ev.kind !== "checked") throw E.readEvidenceOnlyDisable();
   s.deleteEvidence(evidenceId);
   return s.getSource(ev.sourceId).sessionId;
 }
@@ -300,18 +327,17 @@ export function toggleEvidence(s: ProjectStore, evidenceId: Id, enabled: boolean
 
 /** „Diese Stelle in A ist derselbe Moment wie diese Stelle in B.“ */
 export function addManualAnchor(s: ProjectStore, input: AnchorInput): Id {
-  if (input.aSourceId === input.bSourceId) throw new Error("Ein Anker verbindet zwei verschiedene Aufnahmen");
+  if (input.aSourceId === input.bSourceId) throw E.anchorSameSource();
   const a = s.getSource(input.aSourceId);
   const b = s.getSource(input.bSourceId);
-  if (a.sessionId !== b.sessionId) throw new Error("Beide Aufnahmen müssen zum selben Einsatz gehören");
+  if (a.sessionId !== b.sessionId) throw E.anchorOtherSession();
   for (const [src, pos] of [
     [a, input.aAt],
     [b, input.bAt],
   ] as const) {
-    if (src.kind === "diary") throw new Error("Tagebuchseiten bekommen ihre Zeit über die Randnotiz");
+    if (src.kind === "diary") throw E.diaryTimeFromNote();
     const ms = parseMediaPos(pos);
-    if (src.durationMs !== null && ms > src.durationMs)
-      throw new Error(`Die Stelle liegt hinter dem Ende von ${src.label}`);
+    if (src.durationMs !== null && ms > src.durationMs) throw E.positionPastEndOf({ label: src.label });
   }
   s.addAnchor({
     sessionId: a.sessionId,
@@ -399,7 +425,7 @@ export function confirmAnchors(s: ProjectStore, sessionId: Id, anchorIds: Id[]):
 /** Lautstärke-Angleichung einer Ton- oder Videoquelle einstellen. */
 export function setLevel(s: ProjectStore, sourceId: Id, input: LevelInput): Id {
   const src = s.getSource(sourceId);
-  if (src.kind !== "audio" && src.kind !== "video") throw new Error(`${src.label} hat keinen Ton`);
+  if (src.kind !== "audio" && src.kind !== "video") throw E.noSound({ label: src.label });
   const [lo, hi] = LEVEL_MANUAL_RANGE_DB;
   s.updateSource(sourceId, {
     levelMode: input.mode,
@@ -411,15 +437,15 @@ export function setLevel(s: ProjectStore, sourceId: Id, input: LevelInput): Id {
 
 /** Seitenzählung von Tagebuch-Scans setzen; alle in einem Schritt. */
 export function setPageNumbering(s: ProjectStore, items: PageNumberingInput[]): Id {
-  if (!items.length) throw new Error("Keine Seiten angegeben");
+  if (!items.length) throw E.noPages();
   let sessionId: Id | null = null;
   s.transaction(() => {
     for (const i of items) {
       const src = s.getSource(i.sourceId);
-      if (src.kind !== "diary") throw new Error(`${src.label} ist keine Tagebuchseite`);
+      if (src.kind !== "diary") throw E.notDiaryPage({ label: src.label });
       if (i.firstPage !== null && (!Number.isInteger(i.firstPage) || i.firstPage < 0 || i.firstPage > 99_999))
-        throw new Error("Seitenzahl bitte als ganze Zahl ab 0");
-      if (sessionId && src.sessionId !== sessionId) throw new Error("Seiten aus verschiedenen Einsätzen");
+        throw E.pageNumber();
+      if (sessionId && src.sessionId !== sessionId) throw E.pagesOtherSessions();
       sessionId = src.sessionId;
       s.updateSource(i.sourceId, { firstPage: i.firstPage, pageSpread: i.spread });
     }

@@ -225,12 +225,12 @@ describe("Projektdatei", () => {
     db.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
     db.close();
     // Dann: lehnt Feldspur sie mit Hinweis ab
-    expect(() => ProjectStore.open(file)).toThrow(/neueren Feldspur-Version/);
+    expect(() => ProjectStore.open(file)).toThrow("core/db.schemaTooNew");
   });
 
   it("ein neues Projekt überschreibt kein bestehendes", () => {
     const file = join(dir, "a.feldspur");
     ProjectStore.create(file, { name: "A" }).close();
-    expect(() => ProjectStore.create(file, { name: "B" })).toThrow(/schon ein Feldspur-Projekt/);
+    expect(() => ProjectStore.create(file, { name: "B" })).toThrow("core/db.projectExists");
   });
 });

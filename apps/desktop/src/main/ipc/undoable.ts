@@ -3,8 +3,8 @@
  * Änderungsprotokoll (`packages/core/src/db/history.ts`). Die Dateien in diesem Ordner nutzen das statt
  * `ipcMain.handle`, sobald ein Aufruf ins Projekt schreibt.
  */
-import { ipcMain } from "electron";
 import type { ProjectStore } from "@feldspur/core";
+import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 
@@ -18,7 +18,7 @@ export function undoable<A extends unknown[], R>(
   label: string | ((s: ProjectStore, ...args: A) => string),
   handler: (e: Electron.IpcMainInvokeEvent, ...args: A) => R,
 ): void {
-  ipcMain.handle(channel, (e, ...args) => {
+  handle(channel, (e, ...args) => {
     const s = requireStore();
     const text = typeof label === "string" ? label : label(s, ...(args as A));
     return s.history.record(text, () => handler(e, ...(args as A)));

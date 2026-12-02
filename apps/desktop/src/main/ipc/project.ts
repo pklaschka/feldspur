@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { clipboard, ClipboardItem, dialog, ipcMain, shell } from "electron";
+import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import {
   backupDir,
   checkProjectFile,
@@ -22,6 +22,7 @@ import {
 } from "@feldspur/core";
 import { fieldCalendarSvg, projectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo, ProjectStore } from "@feldspur/core";
+import { handle } from "./handle.ts";
 import { IPC, type HistoryResult, type HistoryTarget, type SessionView } from "../../shared/api.ts";
 import { changeLogCsv } from "../changelog.ts";
 import { exportRunning, projectOverview } from "../export.ts";
@@ -42,6 +43,17 @@ import {
   stillOpen,
 } from "../state.ts";
 import { nowIso } from "@feldspur/core/time";
+import { busy, defineErrors, type ErrorsOf, input, missing, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("main/ipc/project", {
+  projectNotFound: missing<{ path: string }>(),
+  backupUnreadable: outside<{ problem: string }>(),
+  copyWouldReplaceProject: input(),
+  copyNeedsOtherName: input(),
+  openDuringExport: busy(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ProjectIpcErrors = ErrorsOf<typeof E>;
 
 /** Rückgängig/Wiederholen ausführen und das Ergebnis für die Oberfläche zusammenstellen. */
 function historyStep(redo: boolean, sessionId: string | null): HistoryResult {
@@ -88,15 +100,15 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
 
 export function registerProjectIpc(): void {
   // Rückgängig, Wiederholen und das dauerhafte Änderungsprotokoll.
-  ipcMain.handle(IPC.undo, (_e, sessionId: string | null) => historyStep(false, sessionId));
-  ipcMain.handle(IPC.redo, (_e, sessionId: string | null) => historyStep(true, sessionId));
+  handle(IPC.undo, (_e, sessionId: string | null) => historyStep(false, sessionId));
+  handle(IPC.redo, (_e, sessionId: string | null) => historyStep(true, sessionId));
 
-  ipcMain.handle(IPC.historyState, () => currentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
-  ipcMain.handle(
+  handle(IPC.historyState, () => currentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
+  handle(
     IPC.changeLog,
     (_e, opts: { limit?: number; before?: number }) => currentStore()?.history.changeLog(opts) ?? [],
   );
-  ipcMain.handle(IPC.exportChangeLog, async () => {
+  handle(IPC.exportChangeLog, async () => {
     const s = requireStore();
     const info = projectInfo()!;
     const r = await dialog.showSaveDialog(parentWindow(), {
@@ -108,9 +120,9 @@ export function registerProjectIpc(): void {
     await writeFile(r.filePath, changeLogCsv(stillOpen(s).history), "utf8");
     return r.filePath;
   });
-  ipcMain.handle(IPC.currentProject, () => projectInfo());
+  handle(IPC.currentProject, () => projectInfo());
 
-  ipcMain.handle(IPC.newProject, async () => {
+  handle(IPC.newProject, async () => {
     const r = await dialog.showSaveDialog(parentWindow(), {
       title: "Neues Feldspur-Projekt",
       defaultPath: "Feldforschung.feldspur",
@@ -121,7 +133,7 @@ export function registerProjectIpc(): void {
     return openStore(path, !existsSync(path));
   });
 
-  ipcMain.handle(IPC.openProject, async () => {
+  handle(IPC.openProject, async () => {
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Feldspur-Projekt öffnen",
       properties: ["openFile"],
@@ -131,14 +143,14 @@ export function registerProjectIpc(): void {
     return r.canceled || !path ? null : openStore(path, false);
   });
 
-  ipcMain.handle(IPC.recentProjects, () => recentProjects());
-  ipcMain.handle(IPC.openRecent, (_e, path: string) => {
-    if (!existsSync(path)) throw new Error(`Projekt nicht gefunden: ${path}`);
+  handle(IPC.recentProjects, () => recentProjects());
+  handle(IPC.openRecent, (_e, path: string) => {
+    if (!existsSync(path)) throw E.projectNotFound({ path });
     return openStore(path, false);
   });
-  ipcMain.handle(IPC.forgetRecent, (_e, path: string) => forgetProject(path));
+  handle(IPC.forgetRecent, (_e, path: string) => forgetProject(path));
 
-  ipcMain.handle(IPC.projectOverview, () => {
+  handle(IPC.projectOverview, () => {
     const s = requireStore();
     return {
       sessions: projectOverview(s),
@@ -151,7 +163,7 @@ export function registerProjectIpc(): void {
   undoable(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
     setProjectDataset(requireStore(), dataset),
   );
-  ipcMain.handle(IPC.saveFieldCalendar, async (_e, days: CalendarDay[]) => {
+  handle(IPC.saveFieldCalendar, async (_e, days: CalendarDay[]) => {
     if (!Array.isArray(days) || !days.length) return null;
     const info = projectInfo()!;
     const r = await dialog.showSaveDialog(parentWindow(), {
@@ -165,18 +177,18 @@ export function registerProjectIpc(): void {
   });
 
   // Sicherungen, „Feldspur zitieren“, Zwischenablage.
-  ipcMain.handle(IPC.backups, () => autoBackup.overview());
-  ipcMain.handle(IPC.citationInfo, () => citationInfo());
-  ipcMain.handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
-  ipcMain.handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
-  ipcMain.handle(IPC.copyText, (_e, text: string) => clipboard.writeText(String(text)));
-  ipcMain.handle(IPC.copyTable, (_e, html: string, text: string) =>
+  handle(IPC.backups, () => autoBackup.overview());
+  handle(IPC.citationInfo, () => citationInfo());
+  handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
+  handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
+  handle(IPC.copyText, (_e, text: string) => clipboard.writeText(String(text)));
+  handle(IPC.copyTable, (_e, html: string, text: string) =>
     clipboard.write([new ClipboardItem({ "text/html": String(html), "text/plain": String(text) })]),
   );
-  ipcMain.handle(IPC.openCitationLink, async (_e, url: string) => {
+  handle(IPC.openCitationLink, async (_e, url: string) => {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
-  ipcMain.handle(IPC.createBackup, async () => {
+  handle(IPC.createBackup, async () => {
     const s = requireStore();
     const dir = backupDir(s.path);
     mkdirSync(dir, { recursive: true });
@@ -190,7 +202,7 @@ export function registerProjectIpc(): void {
     stillOpen(s).backupTo(dest);
     return dest;
   });
-  ipcMain.handle(IPC.openBackupCopy, async (_e, given?: string) => {
+  handle(IPC.openBackupCopy, async (_e, given?: string) => {
     let src = given;
     if (!src) {
       const near = lastFailedPath() ?? currentStore()?.path;
@@ -205,7 +217,7 @@ export function registerProjectIpc(): void {
       if (r.canceled || !src) return null;
     }
     const check = checkProjectFile(src, bindingOpts());
-    if (!check.ok) throw new Error(`Diese Sicherung lässt sich nicht öffnen. ${check.problem}`);
+    if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
     // Vorschlag: neben dem Original (falls bekannt), mit dem Stand der Sicherung im Namen.
     const original = lastFailedPath() ?? currentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === src) : undefined;
@@ -223,10 +235,9 @@ export function registerProjectIpc(): void {
     if (r.canceled || !r.filePath) return null;
     const dest = r.filePath.endsWith(".feldspur") ? r.filePath : `${r.filePath}.feldspur`;
     const openPath = currentStore()?.path;
-    if (openPath && resolve(dest) === resolve(openPath))
-      throw new Error("Die Kopie darf nicht das offene Projekt ersetzen. Bitte einen anderen Namen wählen.");
-    if (resolve(dest) === resolve(src)) throw new Error("Die Kopie braucht einen anderen Namen als die Sicherung.");
-    if (exportRunning()) throw new Error("Während einer Ausgabe lässt sich kein anderes Projekt öffnen.");
+    if (openPath && resolve(dest) === resolve(openPath)) throw E.copyWouldReplaceProject();
+    if (resolve(dest) === resolve(src)) throw E.copyNeedsOtherName();
+    if (exportRunning()) throw E.openDuringExport();
     copyProjectFile(src, dest, bindingOpts());
     // `fresh`: Die Kopie ist ihr eigener Stand; eine automatische Sicherung gleich beim Öffnen wäre überflüssig.
     const info = openStore(dest, false, true);
@@ -239,7 +250,7 @@ export function registerProjectIpc(): void {
     s.history.clear();
     return info;
   });
-  ipcMain.handle(IPC.showBackupFolder, async () => {
+  handle(IPC.showBackupFolder, async () => {
     const dir = backupDir(requireStore().path);
     mkdirSync(dir, { recursive: true });
     await shell.openPath(dir);

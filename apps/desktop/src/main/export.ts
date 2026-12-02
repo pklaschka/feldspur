@@ -56,6 +56,14 @@ import { checkOriginals } from "./originals.ts";
 import { sessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize, montageSize } from "./montage-size.ts";
 import { projectFormat } from "./montage-format.ts";
+import { bug, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
+
+const E = defineErrors("main/export", {
+  exportRunning: busy(),
+  surfaceGone: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ExportErrors = ErrorsOf<typeof E>;
 
 /** So viele Einblendungen gehen in einer Anfrage an die Oberfläche. */
 const CHUNK = 60;
@@ -79,7 +87,7 @@ export function exportRunning(): boolean {
  * Einsatz), `end` gibt die App wieder frei.
  */
 export function beginBatch(): { aborted: () => boolean; end: () => void } {
-  if (exportRunning()) throw new Error("Es läuft schon eine Ausgabe. Bitte warten, bis sie fertig ist.");
+  if (exportRunning()) throw E.exportRunning();
   const b = { aborted: false };
   batch = b;
   return {
@@ -142,7 +150,10 @@ function askRenderer<T>(wc: WebContents, signal: AbortSignal, what: string, send
     const timer = setTimeout(
       () =>
         fail(
-          new Error(`Die Oberfläche hat ${what} nicht innerhalb von ${BRIDGE_TIMEOUT_MS / 60_000} Minuten geliefert.`),
+          bug(
+            "main/export",
+            `Die Oberfläche hat ${what} nicht innerhalb von ${BRIDGE_TIMEOUT_MS / 60_000} Minuten geliefert`,
+          ),
         ),
       BRIDGE_TIMEOUT_MS,
     );
@@ -160,7 +171,7 @@ function askRenderer<T>(wc: WebContents, signal: AbortSignal, what: string, send
 }
 
 function rendererGone(): Error {
-  return new Error("Die Oberfläche wurde während der Ausgabe neu geladen oder beendet. Bitte erneut ausgeben.");
+  return E.surfaceGone();
 }
 
 /** Lässt die Oberfläche einen Bildausschnitt als JPEG zeichnen (PDF-Seiten kann ffmpeg nicht lesen). */
@@ -179,7 +190,7 @@ export function registerOverlayBridge(): void {
   ipcMain.on(IPC.overlayReply, (_e, id: number, pngs: Uint8Array[], err: string | null) => {
     const p = pending.get(id);
     if (!p) return;
-    if (err) p.reject(new Error(`Einblendungen: ${err}`));
+    if (err) p.reject(bug("main/export", `Einblendungen: ${err}`));
     else p.resolve(pngs.map((b) => Buffer.from(b)));
   });
 }
@@ -435,7 +446,7 @@ export async function runExport(
   },
 ): Promise<ExportRunResult> {
   // Eine Ausgabe nach der anderen: ffmpeg und die Einblendungen brauchen die ganze Maschine.
-  if (running) throw new Error("Es läuft schon eine Ausgabe. Bitte warten, bis sie fertig ist.");
+  if (running) throw E.exportRunning();
   running = sessionId;
   const ctrl = new AbortController();
   controller = ctrl;

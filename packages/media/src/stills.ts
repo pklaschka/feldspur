@@ -11,6 +11,13 @@ import { join } from "node:path";
 import type { Source } from "@feldspur/core";
 import type { ImageRef } from "./session-transcript.ts";
 import { runTool, STILL_TIMEOUT_MS } from "./process.ts";
+import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("media/stills", {
+  stillUnreadable: outside<{ fileName: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type StillsErrors = ErrorsOf<typeof E>;
 
 /** Fertiges Standbild: JPEG-Daten und Größe in Pixeln. */
 export interface Still {
@@ -85,6 +92,6 @@ export async function renderStill(
   );
   const data = await readFile(out);
   const size = jpegSize(data);
-  if (!size) throw new Error(`Standbild ohne lesbare Größe: ${src.fileName}`);
+  if (!size) throw E.stillUnreadable({ fileName: src.fileName });
   return { data, ...size };
 }

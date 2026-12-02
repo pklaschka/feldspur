@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./csv": "./src/csv.ts",
+    "./error-codes": "./src/error-codes.ts",
     "./layout": "./src/layout.ts",
     "./methods-table": "./src/methods-table.ts",
     "./field-calendar": "./src/field-calendar.ts",

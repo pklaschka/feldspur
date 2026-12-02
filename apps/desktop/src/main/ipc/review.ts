@@ -8,7 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { dialog, ipcMain } from "electron";
+import { dialog } from "electron";
 import type { ProjectStore } from "@feldspur/core";
 import { parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
 import {
@@ -31,6 +31,7 @@ import {
   setEntryRefs,
   sortContextByPage,
 } from "../context.ts";
+import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
 import { parseClockNear, sessionSpan, setPageNumbering } from "../edits.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
@@ -39,6 +40,14 @@ import { addEpisodeAround, moveEpisodeEdge, timelineEnvelopes } from "../episode
 import { buildSessionView } from "../view.ts";
 import { parentWindow, requireStore, stillOpen } from "../state.ts";
 import { undoable, undoableView } from "./undoable.ts";
+import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/ipc/review", {
+  notDiaryPage: state(),
+  noSoundTrack: state<{ label: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ReviewIpcErrors = ErrorsOf<typeof E>;
 
 /**
  * Randnotiz einer Tagebuchseite: die Notierzeit ihres ersten Eintrags. Hat die Seite noch keinen, entsteht einer
@@ -46,7 +55,7 @@ import { undoable, undoableView } from "./undoable.ts";
  */
 function setDiaryNote(s: ProjectStore, sourceId: string, clock: string): string {
   const src = s.getSource(sourceId);
-  if (src.kind !== "diary") throw new Error("Keine Tagebuchseite");
+  if (src.kind !== "diary") throw E.notDiaryPage();
   const session = s.getSession(src.sessionId);
   const entries = s.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
   const notedAtMs = clock.trim()
@@ -76,7 +85,7 @@ export function registerReviewIpc(): void {
     s.clearEpisodeEdits(id);
     return id;
   });
-  ipcMain.handle(IPC.envelopes, (_e, id: string) => timelineEnvelopes(requireStore(), id));
+  handle(IPC.envelopes, (_e, id: string) => timelineEnvelopes(requireStore(), id));
 
   // Mitschrift und Arbeitsnotizen.
   undoable(
@@ -100,34 +109,31 @@ export function registerReviewIpc(): void {
     updateNote(s, noteId, patch),
   );
   undoableView(IPC.deleteSourceNote, "Notiz gelöscht", (s, noteId: string) => deleteNote(s, noteId));
-  ipcMain.handle(IPC.waveformPeaks, (_e, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
+  handle(IPC.waveformPeaks, (_e, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
     const src = requireStore().getSource(sourceId);
-    if (src.kind !== "audio" && src.kind !== "video") throw new Error(`${src.label} hat keine Tonspur`);
+    if (src.kind !== "audio" && src.kind !== "video") throw E.noSoundTrack({ label: src.label });
     return readPeaks(src.originalPath, fromMs, toMs, buckets);
   });
 
-  ipcMain.handle(
-    IPC.importTranscript,
-    async (_e, sourceId: string, opts: { mode: "append" | "replace"; path?: string }) => {
-      const s = requireStore();
-      let path = opts.path;
-      if (!path) {
-        const r = await dialog.showOpenDialog(parentWindow(), {
-          title: "Transkript importieren",
-          properties: ["openFile"],
-          filters: [{ name: "Transkript (Whisper u. a.)", extensions: TRANSCRIPT_EXTENSIONS }],
-        });
-        if (r.canceled || !r.filePaths[0]) return null;
-        path = r.filePaths[0];
-      }
-      const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
-      stillOpen(s);
-      // Nur der schreibende Teil ist ein Schritt für Rückgängig; Dateidialog und Parsen liegen davor.
-      const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-      const r = s.history.record(label, () => importLines(s, sourceId, lines, opts.mode));
-      return { view: buildSessionView(s, r.sessionId), count: r.count, dropped: r.dropped };
-    },
-  );
+  handle(IPC.importTranscript, async (_e, sourceId: string, opts: { mode: "append" | "replace"; path?: string }) => {
+    const s = requireStore();
+    let path = opts.path;
+    if (!path) {
+      const r = await dialog.showOpenDialog(parentWindow(), {
+        title: "Transkript importieren",
+        properties: ["openFile"],
+        filters: [{ name: "Transkript (Whisper u. a.)", extensions: TRANSCRIPT_EXTENSIONS }],
+      });
+      if (r.canceled || !r.filePaths[0]) return null;
+      path = r.filePaths[0];
+    }
+    const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
+    stillOpen(s);
+    // Nur der schreibende Teil ist ein Schritt für Rückgängig; Dateidialog und Parsen liegen davor.
+    const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
+    const r = s.history.record(label, () => importLines(s, sourceId, lines, opts.mode));
+    return { view: buildSessionView(s, r.sessionId), count: r.count, dropped: r.dropped };
+  });
 
   // Tagebuch: Randnotiz, Einträge mit Rahmen, Seitenzählung.
   undoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, clock: string) =>

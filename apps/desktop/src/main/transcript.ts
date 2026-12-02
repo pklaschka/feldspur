@@ -7,12 +7,19 @@
  */
 import type { ProjectStore, TranscriptLine } from "@feldspur/core";
 import type { TranscriptPatch } from "../shared/api.ts";
+import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/transcript", {
+  notAv: state<{ label: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type TranscriptErrors = ErrorsOf<typeof E>;
 
 const AV = new Set(["audio", "video"]);
 
 /** Stelle auf die Länge der Aufnahme begrenzen. */
 function clampAt(s: ProjectStore, sourceId: string, atMs: number): number {
-  if (!Number.isFinite(atMs)) throw new Error("Stelle in der Aufnahme fehlt");
+  if (!Number.isFinite(atMs)) throw bug("main/transcript", "Stelle in der Aufnahme ist keine endliche Zahl");
   const src = s.getSource(sourceId);
   const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMs)), max);
@@ -25,7 +32,7 @@ export function addLine(
   line: { atMs: number; speaker: string; text: string },
 ): TranscriptLine {
   const src = s.getSource(sourceId);
-  if (!AV.has(src.kind)) throw new Error(`${src.label} ist keine Ton- oder Videoaufnahme`);
+  if (!AV.has(src.kind)) throw E.notAv({ label: src.label });
   return s.addTranscriptLine({
     sourceId,
     atMs: clampAt(s, sourceId, line.atMs),
@@ -63,7 +70,7 @@ export function importLines(
   mode: "append" | "replace",
 ): { sessionId: string; count: number; dropped: number } {
   const src = s.getSource(sourceId);
-  if (!AV.has(src.kind)) throw new Error(`${src.label} ist keine Ton- oder Videoaufnahme`);
+  if (!AV.has(src.kind)) throw E.notAv({ label: src.label });
   const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
   const keep = lines.filter((l) => l.atMs <= max + 1000);
   s.transaction(() => {

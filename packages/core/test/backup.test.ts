@@ -115,7 +115,7 @@ describe("Sicherung anlegen", () => {
 
   it("überschreibt nie die Projektdatei selbst", () => {
     const s = seeded();
-    expect(() => s.backupTo(project)).toThrow(/nicht ersetzen/);
+    expect(() => s.backupTo(project)).toThrow("core/db.backupWouldReplaceProject");
     s.close();
   });
 
@@ -180,7 +180,7 @@ describe("Sicherung vor dem Aktualisieren", () => {
     // Wo der Sicherungsordner hin soll, liegt eine Datei: Anlegen schlägt fehl.
     writeFileSync(backupDir(project), "kein Ordner");
     // Dann: lässt sich das Projekt nicht öffnen, und die Datei bleibt im alten Stand
-    expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow(/bleibt deshalb unverändert/);
+    expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");
     const db = new Database(project, { readonly: true });
     expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 1);
     db.close();

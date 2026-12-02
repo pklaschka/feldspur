@@ -21,6 +21,13 @@ import {
   type FileCheck,
 } from "@feldspur/media";
 import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
+import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/originals", {
+  notTheOriginal: state<{ label: string; reason: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type OriginalsErrors = ErrorsOf<typeof E>;
 
 /** Ein Zwischenspeicher für die ganze Sitzung: Er hängt an Pfad, Größe und Änderungszeit, nicht am Projekt. */
 const hashCache = new HashCache();
@@ -87,7 +94,7 @@ export async function relinkFile(s: ProjectStore, sourceId: Id, path: string): P
   const src = s.getSource(sourceId);
   if (path === src.originalPath && quickCheck(src, hashCache).state === "ok") return src.sessionId;
   const v = await verifyOriginal(src, path, hashCache);
-  if (!v.ok) throw new Error(`${src.label}: Diese Datei ist nicht das Original. ${v.reason}.`);
+  if (!v.ok) throw E.notTheOriginal({ label: src.label, reason: v.reason });
   s.history.record(RELINK_LABEL, () => s.updateSource(sourceId, { originalPath: path }));
   return src.sessionId;
 }

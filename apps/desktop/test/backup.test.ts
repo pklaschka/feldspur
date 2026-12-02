@@ -103,7 +103,7 @@ describe("Automatische Sicherung", () => {
     addSession("A");
     auto.attach(store, { fresh: false });
     // Dann: meldet die App den Fehler, und die Arbeit geht weiter
-    expect(auto.overview()?.lastError).toMatch(/fehlgeschlagen/);
+    expect(auto.overview()?.lastError).toMatchObject({ code: "main/backup.autoBackupFailed", kind: "outside" });
     expect(() => addSession("B")).not.toThrow();
   });
 });

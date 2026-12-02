@@ -58,8 +58,17 @@ import { sha256File } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { sessionTranscriptHtml } from "./viewer/html.ts";
 import { xlsx, type Cell } from "./xlsx.ts";
-import { ensureWritable, ExportPrecheckError, friendlyWriteError, friendlyWriteErrorIn } from "./write-check.ts";
+import { ensureWritable, friendlyWriteError, friendlyWriteErrorIn } from "./write-check.ts";
 import { nowIso } from "@feldspur/core/time";
+import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("media/export", {
+  onlyContext: state(),
+  nothingTimed: state(),
+  projectFileInFolder: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type MediaExportErrors = ErrorsOf<typeof E>;
 
 export interface ExportOptions {
   /** Ohne Video geht es schnell; nützlich zum Prüfen des Einsatztranskripts. */
@@ -116,7 +125,7 @@ export interface ExportOptions {
   dataset?: DatasetInfo;
   /**
    * Kopien der Originale nach `Originale/<Gerät>/` (Issue #208), jede gegen ihre Prüfsumme geprüft. Vorher wird der
-   * Platz geprüft; reicht er nicht, bricht die Ausgabe mit `ExportPrecheckError` ab, bevor sie etwas schreibt.
+   * Platz geprüft; reicht er nicht, bricht die Ausgabe ab, bevor sie etwas schreibt.
    */
   originals?: boolean;
   /**
@@ -358,13 +367,13 @@ async function writeOut(path: string, data: string | Uint8Array, what: string): 
 function outPath(outDir: string, name: string): string {
   const dir = resolve(outDir);
   const path = resolve(dir, name);
-  if (!path.startsWith(dir + sep)) throw new Error(`Ungültiger Dateiname für die Ausgabe: ${name}`);
+  if (!path.startsWith(dir + sep)) throw bug("media/export", `Ungültiger Dateiname für die Ausgabe: ${name}`);
   return path;
 }
 
 /**
  * Einen Einsatz (`FieldSession`) nach `outDir` ausgeben. Ablauf: Einsatztranskript rechnen, Zielordner prüfen (bis
- * hierhin ist nichts geschrieben; Fehler kommen als `ExportPrecheckError`), Reste früherer Ausgaben entfernen,
+ * hierhin ist nichts geschrieben; Fehler tragen eine Kennung aus `write-check.ts` oder `originals-copy.ts`), Reste früherer Ausgaben entfernen,
  * Standbilder, Lautstärke, Montagevideo, dann die Dokumente; LIESMICH und Prüfsummenliste zuletzt.
  * Zwischendateien liegen in einem eigenen Ordner im Temp-Verzeichnis, der am Ende wieder verschwindet.
  */
@@ -385,12 +394,7 @@ export async function exportSession(
   const { signal } = opts;
   signal?.throwIfAborted();
   const transcript = buildSessionTranscript(store, sessionId, { mode: opts.mode, episodes: opts.episodes });
-  if (transcript.plan.durationMs <= 0)
-    throw new Error(
-      transcript.context.length
-        ? "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse. Kontext allein ergibt kein Einsatztranskript."
-        : "Nichts zu exportieren: keine Quelle hat eine Uhrzeit",
-    );
+  if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
   const base = baseName(transcript);
   // planned: was diese Ausgabe schreibt. possible: was eine Ausgabe mit anderen Einstellungen hier geschrieben hätte.
   // leftover: was davon (oder von der letzten Ausgabe) diesmal nicht entsteht und deshalb entfernt wird.
@@ -433,10 +437,7 @@ export async function exportSession(
     // Gesperrte oder schreibgeschützte Dateien (z. B. noch in Word offen) sofort melden, nicht erst nach dem Video.
     await ensureWritable([...planned, ...leftover].map((name) => outPath(outDir, name)));
     // Die offene Projektdatei liegt selbst im Ordner und hieße wie ihre Kopie: vor der langen Arbeit sagen.
-    if (project && resolve(outPath(outDir, project)) === resolve(store.path))
-      throw new Error(
-        `Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden. Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
-      );
+    if (project && resolve(outPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
     if (copies.length) {
       // Platz nur für Kopien, die nicht schon aus der letzten Ausgabe daliegen.
       const previous = new Set(opts.previousFiles ?? []);
@@ -446,10 +447,10 @@ export async function exportSession(
       await ensureSpace(outDir, needed);
     }
   } catch (e) {
-    // Noch nichts geschrieben: eigene Klasse, damit die App den Stand einer früheren Ausgabe behält.
+    // Noch nichts geschrieben; eine frühere Ausgabe im selben Ordner ist unversehrt.
     const friendly = friendlyWriteError(e, outDir);
     log("ausgabe", `Vorprüfung gescheitert: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
-    throw new ExportPrecheckError(friendly instanceof Error ? friendly.message : String(friendly), { cause: e });
+    throw friendly;
   }
   opts.onWriting?.();
   // Liste der Dateien in der Reihenfolge, in der sie unten entstehen (Issue #199).

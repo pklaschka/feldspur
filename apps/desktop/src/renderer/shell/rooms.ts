@@ -19,11 +19,13 @@ export interface RoomEntry {
 }
 
 export const ROOMS = [
+  // lingui-set comment="Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links"
   { id: "material", label: msg`Material`, Component: MaterialRoom },
   { id: "timeline", label: msg`Zeitachse`, Component: TimelineRoom },
   { id: "transcription", label: msg`Transkription`, Component: TranscriptionRoom },
   { id: "preview", label: msg`Vorschau`, Component: PreviewRoom },
   { id: "output", label: msg`Ausgabe`, Component: OutputRoom },
+  // lingui-reset
 ] as const satisfies readonly RoomEntry[];
 
 /** Der Raum zu einer Kennung aus der Adresse; unbekannte Kennungen ergeben `undefined`. */

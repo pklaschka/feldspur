@@ -142,7 +142,7 @@ describe("Tagebuch abtippen", () => {
     expect(e.regions[0]).toMatchObject({ x: 0.9, y: 0, h: 0.5 });
     expect(e.regions[0]!.w).toBeCloseTo(0.1);
     // Wenn: er zu schmal ist, dann lehnt die App ab
-    expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, w: 0.001, h: 0.2 })).toThrow(/zu klein/);
+    expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, w: 0.001, h: 0.2 })).toThrow("main/diary.regionTooSmall");
   });
 
   it("Eingaben werden geprüft, Löschen entfernt den Eintrag", () => {
@@ -201,7 +201,7 @@ describe("Tagebuch abtippen", () => {
     expect(store.getDiaryEntry(e.id).regions[0]).toMatchObject({ x: 0.8, y: 0.9 });
     expect(store.getDiaryEntry(e.id).regions[0]!.w).toBeCloseTo(0.2);
     expect(store.getDiaryEntry(e.id).regions[0]!.h).toBeCloseTo(0.1);
-    expect(() => moveRegion(store, e.id, 0, { x: 0, y: 0, w: 0.001, h: 0.5 })).toThrow(/zu klein/);
-    expect(() => moveRegion(store, e.id, 5, { x: 0, y: 0, w: 0.5, h: 0.5 })).toThrow(/nicht gefunden/);
+    expect(() => moveRegion(store, e.id, 0, { x: 0, y: 0, w: 0.001, h: 0.5 })).toThrow("main/diary.regionTooSmall");
+    expect(() => moveRegion(store, e.id, 5, { x: 0, y: 0, w: 0.5, h: 0.5 })).toThrow("main/diary.regionNotFound");
   });
 });

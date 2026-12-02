@@ -6,6 +6,16 @@ import type { ProjectStore, TimeEvidence } from "@feldspur/core";
 import { dayStartMs, isCalendarDate } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
+import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+
+const E = defineErrors("main/session", {
+  titleEmpty: input(),
+  dateFormat: input<{ given: string }>(),
+  timeZoneUnknown: input<{ given: string }>(),
+  lookback: input(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type SessionErrors = ErrorsOf<typeof E>;
 
 const DAY = 86_400_000;
 
@@ -29,12 +39,12 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
   const before = s.getSession(sessionId);
   const next: Partial<typeof before> = {};
   if (patch.title !== undefined) {
-    if (!patch.title.trim()) throw new Error("Der Titel darf nicht leer sein");
+    if (!patch.title.trim()) throw E.titleEmpty();
     next.title = patch.title.trim();
   }
   if (patch.date !== undefined) {
     if (!isCalendarDate(patch.date)) {
-      throw new Error(`Datum bitte als JJJJ-MM-TT, nicht „${patch.date}“`);
+      throw E.dateFormat({ given: patch.date });
     }
     next.date = patch.date;
   }
@@ -43,13 +53,13 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
     try {
       new Intl.DateTimeFormat("de", { timeZone: patch.timeZone });
     } catch {
-      throw new Error(`Unbekannte Zeitzone „${patch.timeZone}“`);
+      throw E.timeZoneUnknown({ given: patch.timeZone });
     }
     next.timeZone = patch.timeZone;
   }
   if (patch.diaryLookbackMin !== undefined) {
     const m = patch.diaryLookbackMin;
-    if (!Number.isFinite(m) || m < 0 || m > 1440) throw new Error("Bezugszeitraum bitte zwischen 0 und 1440 Minuten");
+    if (!Number.isFinite(m) || m < 0 || m > 1440) throw E.lookback();
     next.diaryLookbackMs = Math.round(m * 60_000);
   }
   if (patch.episodes !== undefined) next.episodes = patch.episodes;

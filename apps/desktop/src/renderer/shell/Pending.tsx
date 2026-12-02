@@ -9,7 +9,7 @@ import { Placeholder } from "../ui/index.ts";
 export function Pending() {
   return (
     <Placeholder title={APP_NAME}>
-      <Trans>Lädt …</Trans>
+      <Trans comment="Platzhalter, solange ein Raum oder das Projekt geladen wird">Lädt …</Trans>
     </Placeholder>
   );
 }

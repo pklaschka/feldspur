@@ -6,53 +6,50 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { ensureWritable, friendlyWriteError, friendlyWriteErrorIn, writeErrorText } from "../src/write-check.ts";
+import { ensureWritable, friendlyWriteError, friendlyWriteErrorIn } from "../src/write-check.ts";
 
 const errno = (code: string, path?: string) =>
   Object.assign(new Error(`${code}: irgendwas, open '${path}'`), { code, path });
 
-const gesperrt =
-  "ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA). Bitte dort schließen und erneut ausgeben.";
+const W = "media/write-check";
 
-describe("writeErrorText", () => {
+describe("friendlyWriteError", () => {
   it.each`
-    code        | pfad               | ordner       | text
-    ${"EBUSY"}  | ${"/x/Tag.docx"}   | ${undefined} | ${`„Tag.docx“ ${gesperrt}`}
-    ${"EPERM"}  | ${"C:/x/Tag.docx"} | ${undefined} | ${`„Tag.docx“ ${gesperrt}`}
-    ${"ENOSPC"} | ${"/x/a.mp4"}      | ${undefined} | ${"Der Datenträger ist voll."}
-    ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${"Keine Schreibrechte im Ordner „/x“."}
-    ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${"Keine Schreibrechte im Ordner „/ziel“."}
-  `("$code bei $pfad wird zu „$text“", ({ code, pfad, ordner, text }) => {
-    expect(writeErrorText(errno(code, pfad), ordner)).toBe(text);
+    code        | pfad               | ordner       | kennung                         | werte
+    ${"EBUSY"}  | ${"/x/Tag.docx"}   | ${undefined} | ${`${W}.fileOpenElsewhere`}     | ${{ file: "Tag.docx" }}
+    ${"EPERM"}  | ${"C:/x/Tag.docx"} | ${undefined} | ${`${W}.fileOpenElsewhere`}     | ${{ file: "Tag.docx" }}
+    ${"EBUSY"}  | ${undefined}       | ${undefined} | ${`${W}.someFileOpenElsewhere`} | ${{}}
+    ${"ENOSPC"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.diskFull`}              | ${{}}
+    ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.noWriteAccess`}         | ${{ dir: "/x" }}
+    ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${W}.noWriteAccess`}         | ${{ dir: "/ziel" }}
+  `("$code bei $pfad wird zu $kennung", ({ code, pfad, ordner, kennung, werte }) => {
+    const e = errno(code, pfad);
+    // Dann: trägt der Fehler die Kennung, die Werte für den Text und die Ursache
+    expect(friendlyWriteError(e, ordner)).toMatchObject({ code: kennung, kind: "outside", params: werte, cause: e });
   });
 
   it("lässt andere Fehler unverändert", () => {
-    expect(writeErrorText(errno("EIO", "/x"))).toContain("EIO");
+    const io = errno("EIO", "/x");
+    expect(friendlyWriteError(io)).toBe(io);
     const other = new Error("ffmpeg kaputt");
     expect(friendlyWriteError(other)).toBe(other);
-  });
-
-  it("friendlyWriteError übersetzt die Meldung im Fehler selbst", () => {
-    expect(friendlyWriteError(errno("EBUSY", "/x/a.docx"))).toMatchObject({
-      message: expect.stringContaining("„a.docx“"),
-    });
   });
 });
 
 describe("friendlyWriteErrorIn", () => {
   it.each`
-    code        | pfad                                    | meldung
-    ${"EBUSY"}  | ${"/ziel/Tag/a.docx"}                   | ${`„a.docx“ ${gesperrt}`}
-    ${"EACCES"} | ${undefined}                            | ${"Keine Schreibrechte im Ordner „/ziel/Tag“."}
-    ${"ENOSPC"} | ${"/tmp/x.mp4"}                         | ${"Der Datenträger ist voll."}
+    code        | pfad                                    | kennung
+    ${"EBUSY"}  | ${"/ziel/Tag/a.docx"}                   | ${`${W}.fileOpenElsewhere`}
+    ${"EACCES"} | ${undefined}                            | ${`${W}.noWriteAccess`}
+    ${"ENOSPC"} | ${"/tmp/x.mp4"}                         | ${`${W}.diskFull`}
     ${"EBUSY"}  | ${"/tmp/feldspur-export-1/still-1.jpg"} | ${null}
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
-  `("$code bei $pfad, Ausgabeordner /ziel/Tag: $meldung", ({ code, pfad, meldung }) => {
+  `("$code bei $pfad, Ausgabeordner /ziel/Tag: $kennung", ({ code, pfad, kennung }) => {
     const e = errno(code, pfad);
     const r = friendlyWriteErrorIn(e, "/ziel/Tag");
-    // Fehler außerhalb des Ausgabeordners (meldung null) bleiben unverändert; ein voller Datenträger gilt überall.
-    if (meldung === null) expect(r).toBe(e);
-    else expect(r).toMatchObject({ message: meldung });
+    // Fehler außerhalb des Ausgabeordners (kennung null) bleiben unverändert; ein voller Datenträger gilt überall.
+    if (kennung === null) expect(r).toBe(e);
+    else expect(r).toMatchObject({ code: kennung });
   });
 });
 
@@ -70,7 +67,7 @@ describe("ensureWritable", () => {
       const f = join(dir, "geschuetzt.docx");
       writeFileSync(f, "x");
       chmodSync(f, 0o444);
-      await expect(ensureWritable([f])).rejects.toThrow(/Keine Schreibrechte im Ordner/);
+      await expect(ensureWritable([f])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
     },
   );
 });

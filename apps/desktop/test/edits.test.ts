@@ -151,7 +151,7 @@ describe("Lage prüfen", () => {
   it("bestätigt nichts, wenn sich die Lage inzwischen verschoben hat", () => {
     const { session, video } = seed();
     const r = row(session.id, video.id);
-    expect(() => confirmPlacement(store, video.id, r.startMs! + 1000)).toThrow(/geändert/);
+    expect(() => confirmPlacement(store, video.id, r.startMs! + 1000)).toThrow("main/edits.placementChanged");
   });
 });
 
@@ -198,9 +198,9 @@ describe("Zeiten von Hand", () => {
   });
 
   it.each`
-    eingabe   | fehler        | fall
-    ${"390"}  | ${/Sekunden/} | ${"90 Sekunden gibt es nicht"}
-    ${"drei"} | ${/./}        | ${"Wörter"}
+    eingabe   | fehler                          | fall
+    ${"390"}  | ${"main/edits.positionSeconds"} | ${"90 Sekunden gibt es nicht"}
+    ${"drei"} | ${"main/edits.positionFormat"}  | ${"Wörter"}
   `("Stelle „$eingabe“ wird abgelehnt: $fall", ({ eingabe, fehler }) => {
     expect(() => parseMediaPos(eingabe)).toThrow(fehler);
   });
@@ -281,8 +281,12 @@ describe("Zeiten von Hand", () => {
     const { audio, photo } = seed();
     const t = { clock: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
     // Wenn: der Abgleich am Referenzgerät oder an einer Quelle ohne Geräteuhr versucht wird, dann lehnt die App ab
-    expect(() => addTimeEvidence(store, { ...t, sourceId: audio.id, syncDevice: true })).toThrow(/Referenzuhr/);
-    expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, syncDevice: true })).toThrow(/Geräteuhr/);
+    expect(() => addTimeEvidence(store, { ...t, sourceId: audio.id, syncDevice: true })).toThrow(
+      "main/edits.referenceHasNoOffset",
+    );
+    expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, syncDevice: true })).toThrow(
+      "main/edits.noDeviceTime",
+    );
   });
 
   it("angesagte Zeit nur in Audio und Video, Stelle nicht hinter dem Ende", () => {
@@ -290,9 +294,11 @@ describe("Zeiten von Hand", () => {
     const t = { clock: "10:00", precision: "exact" as const, note: "" };
     // Wenn: ein Foto eine angesagte Zeit, eine Stelle hinter dem Ende oder 25 Uhr bekommen soll, dann lehnt die App ab
     expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, kind: "spoken", atMedia: "" })).toThrow(
-      /Audio und Video/,
+      "main/edits.spokenTimeNeedsSound",
     );
-    expect(() => addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "5:00" })).toThrow(/Ende/);
+    expect(() => addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "5:00" })).toThrow(
+      "main/edits.positionPastEnd",
+    );
     expect(() =>
       addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "", clock: "25:00" }),
     ).toThrow();
@@ -302,7 +308,7 @@ describe("Zeiten von Hand", () => {
     const { session, video } = seed();
     const ev = row(session.id, video.id).evidence[0]!;
     // Wenn: der Beleg aus den Metadaten gelöscht werden soll, dann lehnt die App ab
-    expect(() => removeEvidence(store, ev.id)).toThrow(/abschalten/);
+    expect(() => removeEvidence(store, ev.id)).toThrow("main/edits.readEvidenceOnlyDisable");
     // Wenn: er abgeschaltet wird, dann hat das Video keine Lage mehr
     toggleEvidence(store, ev.id, false);
     expect(row(session.id, video.id).status).toBe("unplaced");
@@ -361,7 +367,7 @@ describe("Zeiten von Hand", () => {
         precision: "exact",
         note: "",
       }),
-    ).toThrow(/verschiedene/);
+    ).toThrow("main/edits.anchorSameSource");
   });
 });
 
@@ -451,7 +457,9 @@ describe("Lautstärke", () => {
       compress: false,
     });
     // Wenn: ein Foto eine Lautstärke bekommen soll, dann lehnt die App ab
-    expect(() => setLevel(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(/keinen Ton/);
+    expect(() => setLevel(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(
+      "main/edits.noSound",
+    );
   });
 
   it("automatisch: nach dem gemessenen Sprachpegel, alte Analysen werden nachgerechnet", () => {
@@ -595,7 +603,7 @@ describe("Widerspruch entscheiden", () => {
     // Wenn: die Lage sich inzwischen verschoben hat, dann lehnt die App die Entscheidung ab
     expect(() =>
       decidePlacement(store, { sourceId: src.id, evidenceId: exif.id, expectedStartMs: start + 1, reason: "" }),
-    ).toThrow(/geändert/);
+    ).toThrow("main/edits.placementChanged");
     expect(row(session.id, src.id).decision).toBeNull();
   });
 
@@ -626,22 +634,29 @@ describe("Uhrzeiten prüfen", () => {
   });
 
   it.each`
-    eingabe       | meldung
-    ${"99:99"}    | ${"„99:99“ ist keine gültige Uhrzeit (hh:mm oder hh:mm:ss)."}
-    ${"24:00"}    | ${"keine gültige Uhrzeit"}
-    ${"12:60"}    | ${"keine gültige Uhrzeit"}
-    ${"12:30:60"} | ${"keine gültige Uhrzeit"}
-    ${"abc"}      | ${"„abc“ ist keine gültige Uhrzeit"}
-  `("weist „$eingabe“ mit verständlichem Fehler ab", ({ eingabe, meldung }) => {
-    expect(() => parseClock(eingabe)).toThrow(meldung);
+    eingabe
+    ${"99:99"}
+    ${"24:00"}
+    ${"12:60"}
+    ${"12:30:60"}
+    ${"abc"}
+  `("weist „$eingabe“ ab und nennt Eingabe und erwartete Form", ({ eingabe }) => {
+    expect(() => parseClock(eingabe)).toThrow(
+      expect.objectContaining({
+        code: "main/edits.clockInvalid",
+        params: { given: eingabe, format: "hh:mm[:ss]" },
+      }),
+    );
   });
 
   it("erlaubt für Randnotizen keine Sekunden", () => {
     expect(parseClock("10:15", { seconds: false })).toEqual({ h: 10, mi: 15, se: 0 });
     // Wenn: eine Randnotiz Sekunden hat, dann lehnt die App mit Hinweis auf hh:mm ab
-    expect(() => parseClock("10:15:30", { seconds: false })).toThrow("„10:15:30“ ist keine gültige Uhrzeit (hh:mm).");
+    expect(() => parseClock("10:15:30", { seconds: false })).toThrow(
+      expect.objectContaining({ code: "main/edits.clockInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
+    );
     expect(() => parseClockOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
-      "„99:99“ ist keine gültige Uhrzeit (hh:mm).",
+      expect.objectContaining({ code: "main/edits.clockInvalid", params: { given: "99:99", format: "hh:mm" } }),
     );
   });
 });
