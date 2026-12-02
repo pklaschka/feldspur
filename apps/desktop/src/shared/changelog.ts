@@ -5,6 +5,7 @@
  * auf, mit den Tabellen- und Spaltennamen der Projektdatei; hier bekommen sie deutsche Namen.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
+import { formatLocal } from "@feldspur/core/time";
 
 /**
  * Tabellen der Projektdatei als „Bereich“ im Protokoll. Jede neue Tabelle, die keine Zwischenergebnisse hält, braucht
@@ -120,7 +121,7 @@ export function showValue(v: unknown, max = 80, field?: string): string {
   if (field === "decision") return decisionText(v) ?? "—";
   if (typeof v === "number") {
     // Zeiten als Uhrzeit, Spannen in Sekunden; der Rohwert steht in der CSV-Ausgabe.
-    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+    const iso = (ms: number) => formatLocal(Math.floor(ms / 1000) * 1000).replace("T", " ");
     if (field === "local_ms") return iso(v);
     if (field === "utc_ms") return `${iso(v)} UTC`;
     if (field === "uncertainty_ms") return `± ${(v / 1000).toLocaleString("de-DE")} s`;

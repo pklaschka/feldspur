@@ -23,6 +23,7 @@ import {
 import { digitsDurationMs } from "../shared/duration-digits.ts";
 import { kindHolds, kindName, kindVerb } from "../shared/conflict-text.ts";
 import type { AnchorInput, DecideInput, LevelInput, PageNumberingInput, TimeInput } from "../shared/api.ts";
+import { nowIso } from "@feldspur/core/time";
 
 /** ± je Genauigkeitsstufe. */
 const PRECISION_MS = { exact: 1_000, approx: 60_000, rough: 15 * 60_000 } as const;
@@ -235,7 +236,7 @@ export function decidePlacement(s: ProjectStore, input: DecideInput): Id {
   // Im Satz stehen die Belege, die der gewählten Zeit widersprechen (Rundung bleibt draußen).
   const against = seen.filter((x) => x.id !== basisId && (conflicting.has(x.id) || Math.abs(x.differenceMs) > 60_000));
   const hasConflict = conflicting.size > 0 || current.conflict.state !== "none";
-  const decision: Decision = { at: new Date().toISOString(), basisId, basisKind, reason, seen };
+  const decision: Decision = { at: nowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
         `Entschieden: ${kindHolds(basisKind)} (${formatClock(startMs)}).`,

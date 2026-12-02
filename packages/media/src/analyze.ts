@@ -32,6 +32,7 @@ import {
   type IdleOptions,
 } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
+import { nowIso } from "@feldspur/core/time";
 
 /** Erhöhen, wenn sich Hüllkurve oder Leerlauf-Erkennung ändern. */
 export const ANALYSIS_VERSION = 1;
@@ -55,7 +56,7 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, env: Envelope, idle: Re
     loudInIdle: idle.loudInIdle,
     speechLevelDb: speechLevelDb(env.db),
     version: ANALYSIS_VERSION,
-    analyzedAt: new Date().toISOString(),
+    analyzedAt: nowIso(),
   };
   store.saveAudioAnalysis(analysis);
   return analysis;

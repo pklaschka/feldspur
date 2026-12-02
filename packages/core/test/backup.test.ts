@@ -49,13 +49,13 @@ function seeded(): ProjectStore {
 describe("Dateinamen und Ordner", () => {
   it("legt Sicherungen neben das Projekt, mit Ortszeit und Anlass im Namen", () => {
     expect(backupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
-    const at = new Date(2026, 10, 18, 16, 47, 5);
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(backupFileName(project, "automatisch", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
 
   it("vergibt in derselben Sekunde einen freien Namen und listet die neueste zuerst", () => {
     const s = seeded();
-    const at = new Date(2026, 10, 18, 16, 47, 5);
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // Wenn: zwei Sicherungen in derselben Sekunde angelegt werden, dann bekommt die zweite einen anderen Namen
     const a = nextBackupPath(project, "manuell", at);
     s.backupTo(a);
@@ -78,6 +78,22 @@ describe("Dateinamen und Ordner", () => {
     writeFileSync(join(backupDir(project), "notiz.txt"), "x");
     writeFileSync(join(backupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
     // Dann: zählt nur die eigene Sicherung
+    expect(listBackups(project)).toHaveLength(1);
+  });
+
+  it.each`
+    name                                                        | grund
+    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30. Februar"}
+    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"Monat 13"}
+    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"Stunde 24"}
+    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"Minute 61"}
+  `("übergeht eine Datei mit unmöglichem Zeitpunkt im Namen ($grund), statt zu scheitern", ({ name }) => {
+    // Angenommen: neben einer echten Sicherung liegt eine von Hand umbenannte Datei
+    const s = seeded();
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    s.close();
+    writeFileSync(join(backupDir(project), name), "x");
+    // Dann: bleibt die Liste lesbar und zählt nur die echte Sicherung
     expect(listBackups(project)).toHaveLength(1);
   });
 });
@@ -106,8 +122,9 @@ describe("Sicherung anlegen", () => {
   it("dünnt automatische Sicherungen aus, von Hand angelegte nie", () => {
     // Angenommen: vier automatische Sicherungen und eine von Hand
     const s = seeded();
-    for (let i = 0; i < 4; i++) s.backupTo(nextBackupPath(project, "automatisch", new Date(2026, 10, 18, 10, i)));
-    s.backupTo(nextBackupPath(project, "manuell", new Date(2026, 10, 17)));
+    for (let i = 0; i < 4; i++)
+      s.backupTo(nextBackupPath(project, "automatisch", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    s.backupTo(nextBackupPath(project, "manuell", new Temporal.PlainDateTime(2026, 11, 17)));
     s.close();
     // Wenn: auf zwei automatische ausgedünnt wird
     const removed = rotateBackups(project, "automatisch", 2);

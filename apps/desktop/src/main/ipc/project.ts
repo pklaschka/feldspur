@@ -17,6 +17,7 @@ import {
   listBackups,
   nextBackupPath,
   fileStamp,
+  systemLocal,
   type TouchedRow,
 } from "@feldspur/core";
 import { fieldCalendarSvg, projectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
@@ -40,6 +41,7 @@ import {
   requireStore,
   stillOpen,
 } from "../state.ts";
+import { nowIso } from "@feldspur/core/time";
 
 /** Rückgängig/Wiederholen ausführen und das Ergebnis für die Oberfläche zusammenstellen. */
 function historyStep(redo: boolean, sessionId: string | null): HistoryResult {
@@ -207,7 +209,9 @@ export function registerProjectIpc(): void {
     // Vorschlag: neben dem Original (falls bekannt), mit dem Stand der Sicherung im Namen.
     const original = lastFailedPath() ?? currentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === src) : undefined;
-    const stamp = fileStamp(listed ? new Date(listed.createdAt) : statSync(src).mtime);
+    const stamp = fileStamp(
+      systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(src).mtimeMs),
+    );
     const base = (original ? basename(original) : basename(src))
       .replace(/\.feldspur$/i, "")
       .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
@@ -230,7 +234,7 @@ export function registerProjectIpc(): void {
     const s = requireStore();
     s.history.record("Aus Sicherung wiederhergestellt", () => {
       s.setMeta("restored_from", basename(src));
-      s.setMeta("restored_at", new Date().toISOString());
+      s.setMeta("restored_at", nowIso());
     });
     s.history.clear();
     return info;

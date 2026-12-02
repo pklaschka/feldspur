@@ -13,7 +13,15 @@
  * im Takt von `AUTO_BACKUP_CHECK_MS`. Wie und wohin gesichert wird, steht in `packages/core` (`backupTo`,
  * `rotateBackups`); Sicherungen von Hand laufen über `ipc/project.ts`.
  */
-import { BACKUP_KEEP, backupDir, listBackups, nextBackupPath, rotateBackups, type ProjectStore } from "@feldspur/core";
+import {
+  BACKUP_KEEP,
+  backupDir,
+  listBackups,
+  nextBackupPath,
+  rotateBackups,
+  systemLocal,
+  type ProjectStore,
+} from "@feldspur/core";
 import type { BackupOverview } from "../shared/api.ts";
 import { log } from "@feldspur/media";
 
@@ -40,7 +48,7 @@ export class AutoBackup {
     this.lastError = null;
     this.lastCount = store.changeCount();
     const newest = listBackups(store.path).find((b) => b.kind === "automatisch");
-    this.lastAt = newest ? Date.parse(newest.createdAt) : 0;
+    this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
     if (!opts.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
 
@@ -63,7 +71,9 @@ export class AutoBackup {
       dir: backupDir(s.path),
       backups: listBackups(s.path),
       keepAutomatic: BACKUP_KEEP.automatisch ?? 0,
-      lastAutomaticAt: this.lastAt ? new Date(this.lastAt).toISOString() : null,
+      lastAutomaticAt: this.lastAt
+        ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
+        : null,
       lastError: this.lastError,
     };
   }
@@ -76,7 +86,7 @@ export class AutoBackup {
     const s = this.store;
     if (!s) return;
     try {
-      const target = nextBackupPath(s.path, "automatisch", new Date(this.now()));
+      const target = nextBackupPath(s.path, "automatisch", systemLocal(this.now()));
       s.backupTo(target);
       log("sicherung", `automatische Sicherung ${target}`);
       rotateBackups(s.path, "automatisch");

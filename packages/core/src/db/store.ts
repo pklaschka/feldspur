@@ -40,6 +40,7 @@ import { FILE_FORMAT, nextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumInto 
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
+import { nowIso } from "../time.ts";
 
 export { FILE_FORMAT, SCHEMA_VERSION };
 
@@ -97,7 +98,7 @@ export class ProjectStore {
       throw new Error(`Dort liegt schon ein Feldspur-Projekt: ${path}`);
     }
     store.setMeta("name", opts.name);
-    store.setMeta("created_at", new Date().toISOString());
+    store.setMeta("created_at", nowIso());
     return store;
   }
 
@@ -334,7 +335,7 @@ export class ProjectStore {
       ...input,
       id: input.id ?? randomUUID(),
       label: input.label ?? this.nextLabel(input.sessionId, input.kind),
-      importedAt: input.importedAt ?? new Date().toISOString(),
+      importedAt: input.importedAt ?? nowIso(),
     });
     this.db.insert(schema.sources).values(s).run();
     return s;
@@ -663,7 +664,7 @@ export class ProjectStore {
     const n = SourceNote.parse({
       ...input,
       id: input.id ?? randomUUID(),
-      createdAt: input.createdAt ?? new Date().toISOString(),
+      createdAt: input.createdAt ?? nowIso(),
     });
     this.db.insert(schema.sourceNotes).values(n).run();
     return n;
@@ -672,7 +673,7 @@ export class ProjectStore {
   // ── Episoden von Hand ────────────────────────────────────────────────────
 
   addEpisodeEdit(input: Omit<In<typeof EpisodeEdit>, "id" | "createdAt">): EpisodeEdit {
-    const e = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: new Date().toISOString() });
+    const e = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
     this.db.insert(schema.episodeEdits).values(e).run();
     return e;
   }
