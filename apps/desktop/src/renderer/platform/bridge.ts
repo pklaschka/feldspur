@@ -13,7 +13,7 @@ export function reviveError(e: unknown): FeldspurError {
   return decodeWire(e) ?? toFeldspurError(e, "renderer/platform");
 }
 
-/** Hüllt jeden Aufruf so ein, dass Fehler als `FeldspurError` ankommen, gleich ob sofort oder im Versprechen. */
+/** Hüllt jeden Aufruf so ein, dass Fehler als `FeldspurError` ankommen, gleich ob sofort geworfen oder als abgelehnte `Promise`. */
 export function withErrors(api: Platform): Platform {
   const wrap =
     (fn: (...args: unknown[]) => unknown) =>

@@ -32,7 +32,9 @@ release. Add a tool name to select part of the graph. For example, run
 
 # Feldspur
 
-- Sprache: Oberfläche, Kommentare und Commit-Texte auf Deutsch; Bezeichner im Code auf Englisch.
+- Sprache: Oberfläche, Kommentare und Commit-Texte auf Deutsch; Bezeichner im Code auf Englisch. Namen aus Sprache,
+  Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben auch im deutschen Kommentar,
+  wie sie sind, und werden nie übersetzt.
 - Lage auf der Zeitachse nie speichern, immer aus Belegen berechnen (`packages/core/src/resolve.ts`).
 - Migrationen in `packages/core/src/db/migrations.ts` nur anhängen, nie ändern.
 - IPC-Aufrufe, die Daten ändern, mit `undoable(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
