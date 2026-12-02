@@ -209,6 +209,47 @@ const rules = {
       };
     },
   },
+
+  "no-fixed-text": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const message =
+        "Fester Text in der Oberfläche. Jeder Text steht in einem Lingui-Makro (`<Trans>…</Trans>`, `t`…``, `msg`…``), damit er im Katalog landet und übersetzt werden kann. Namen, die nie übersetzt werden, kommen als Konstante herein (etwa `APP_NAME` aus i18n/index.ts).";
+      const hasWords = (text) => typeof text === "string" && /\p{L}{2}/u.test(text);
+      const inMacro = (node) => {
+        for (let n = node.parent; n; n = n.parent) {
+          if (n.type === "JSXElement" && MACRO_ELEMENTS.has(n.openingElement.name.name)) return true;
+        }
+        return false;
+      };
+      return {
+        JSXText(node) {
+          if (hasWords(node.value) && !inMacro(node)) context.report({ node, message });
+        },
+        JSXAttribute(node) {
+          if (!TEXT_ATTRIBUTES.has(node.name.name) || node.value?.type !== "Literal") return;
+          if (hasWords(node.value.value)) context.report({ node: node.value, message });
+        },
+      };
+    },
+  },
 };
+
+/** Lingui-Makros, in denen Text stehen darf. */
+const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);
+
+/** Attribute, deren Wert Menschen lesen oder hören. */
+const TEXT_ATTRIBUTES = new Set([
+  "title",
+  "label",
+  "alt",
+  "placeholder",
+  "aria-label",
+  "aria-description",
+  "aria-placeholder",
+  "aria-roledescription",
+  "aria-valuetext",
+]);
 
 export default { meta: { name: "feldspur" }, rules };

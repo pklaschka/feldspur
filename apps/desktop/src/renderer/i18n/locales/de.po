@@ -1,0 +1,94 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-02 09:54+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#: apps/desktop/src/renderer/rooms/output/Room.tsx
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Ausgabe"
+msgstr "Ausgabe"
+
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Das hat nicht geklappt"
+msgstr "Das hat nicht geklappt"
+
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Diese Stelle gibt es nicht."
+msgstr "Diese Stelle gibt es nicht."
+
+#. placeholder {0}: props.sessionId
+#: apps/desktop/src/renderer/rooms/preview/Room.tsx
+msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
+msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
+
+#. placeholder {0}: props.sessionId
+#: apps/desktop/src/renderer/rooms/material/Room.tsx
+msgid "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {0}."
+msgstr "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {0}."
+
+#. placeholder {0}: props.sessionId
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {0}."
+msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {0}."
+
+#. placeholder {0}: props.sessionId
+#: apps/desktop/src/renderer/rooms/output/Room.tsx
+msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {0}."
+msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {0}."
+
+#. placeholder {0}: props.sessionId
+#: apps/desktop/src/renderer/rooms/timeline/Room.tsx
+msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
+msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
+
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Lädt …"
+msgstr "Lädt …"
+
+#: apps/desktop/src/renderer/rooms/material/Room.tsx
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Material"
+msgstr "Material"
+
+#: apps/desktop/src/renderer/project/Start.tsx
+msgid "Neues Projekt…"
+msgstr "Neues Projekt…"
+
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Nicht gefunden"
+msgstr "Nicht gefunden"
+
+#: apps/desktop/src/renderer/shell/Frame.tsx
+msgid "Projekt"
+msgstr "Projekt"
+
+#: apps/desktop/src/renderer/project/Start.tsx
+msgid "Projekt öffnen…"
+msgstr "Projekt öffnen…"
+
+#: apps/desktop/src/renderer/shell/Frame.tsx
+msgid "Räume"
+msgstr "Räume"
+
+#: apps/desktop/src/renderer/shell/LanguageSwitch.tsx
+msgid "Sprache"
+msgstr "Sprache"
+
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Transkription"
+msgstr "Transkription"
+
+#: apps/desktop/src/renderer/rooms/preview/Room.tsx
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Vorschau"
+msgstr "Vorschau"
+
+#: apps/desktop/src/renderer/rooms/timeline/Room.tsx
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Zeitachse"
+msgstr "Zeitachse"

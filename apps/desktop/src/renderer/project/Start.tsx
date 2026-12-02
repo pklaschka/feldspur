@@ -2,20 +2,22 @@
  * Start der App: ohne Projekt die beiden Wege hinein, mit Projekt die Liste seiner Einsätze. Noch das nackte
  * Gerüst; Start, Übersicht und Angaben zum Datensatz entstehen in Stufe 2 des Umsetzungsplans (#251).
  */
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
+import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
 
 export function Start() {
   const { project, open, create, error } = useProject();
   return (
-    <Placeholder title={project ? project.name : "Feldspur"}>
+    <Placeholder title={project ? project.name : APP_NAME}>
       <span className="flex gap-3">
         <button type="button" className="underline" onClick={open}>
-          Projekt öffnen…
+          <Trans>Projekt öffnen…</Trans>
         </button>
         <button type="button" className="underline" onClick={create}>
-          Neues Projekt…
+          <Trans>Neues Projekt…</Trans>
         </button>
       </span>
       {error && <span role="alert">{error.message}</span>}
