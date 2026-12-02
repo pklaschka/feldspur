@@ -7,12 +7,14 @@
   "type": "module",
   "scripts": {
     "test": "vp test run",
-    "check": "vp check && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip",
+    "check": "vp check && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip && vp run i18n:check",
     "knip": "knip",
     "fix": "vp check --fix",
     "probe": "vpx scripts/probe-folder.ts",
     "desktop": "vp run @feldspur/desktop#build && vp run @feldspur/desktop#start",
     "e2e": "vp run @feldspur/desktop#e2e",
+    "i18n": "lingui extract --clean",
+    "i18n:check": "lingui extract --clean && git diff --exit-code -- apps/desktop/src/renderer/i18n/locales",
     "handbook": "quarto render handbuch",
     "handbook:druck": "quarto render handbuch --profile druck --to typst",
     "readme": "quarto render README.qmd && vp fmt README.md"
@@ -20,6 +22,9 @@
   "devDependencies": {
     "@feldspur/core": "workspace:*",
     "@feldspur/media": "workspace:*",
+    "@lingui/cli": "6.12.0",
+    "@lingui/format-po": "6.12.0",
+    "@lingui/vite-plugin": "6.12.0",
     "@types/node": "^26.6.11",
     "eslint-plugin-react-hooks": "7.1.1",
     "knip": "^6.48.0",

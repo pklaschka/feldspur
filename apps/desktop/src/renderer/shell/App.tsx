@@ -5,6 +5,7 @@
  */
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
+import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, PlatformProvider, type Platform } from "../platform/index.ts";
 import { createAppRouter } from "./router.tsx";
 
@@ -12,10 +13,12 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() => createAppRouter(props.history));
   return (
-    <PlatformProvider platform={props.platform} queryClient={queryClient}>
-      <Suspense>
-        <RouterProvider router={router} />
-      </Suspense>
-    </PlatformProvider>
+    <I18nRoot>
+      <PlatformProvider platform={props.platform} queryClient={queryClient}>
+        <Suspense>
+          <RouterProvider router={router} />
+        </Suspense>
+      </PlatformProvider>
+    </I18nRoot>
   );
 }

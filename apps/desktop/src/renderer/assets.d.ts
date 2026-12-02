@@ -12,3 +12,9 @@ declare module "*?url" {
  * `apps/desktop/src/renderer/main.tsx`): Vite hängt sie ins Dokument, einen Wert liefern sie nicht.
  */
 declare module "*.css";
+
+/** Kataloge von Lingui: Das Vite-Plugin übersetzt die `.po`-Datei beim Import in ihre Nachrichten. */
+declare module "*.po" {
+  import type { Messages } from "@lingui/core";
+  export const messages: Messages;
+}

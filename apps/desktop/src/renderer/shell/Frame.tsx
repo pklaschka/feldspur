@@ -3,16 +3,19 @@
  * eigene Lade- und Fehlergrenze (über die Route in `router.tsx`), ein Fehler in einem Raum lässt die Leiste stehen.
  * Noch das nackte Gerüst; Leiste, Kopf und Reiter entstehen in Stufe 2 des Umsetzungsplans (#251).
  */
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { LanguageSwitch } from "./LanguageSwitch.tsx";
 import { ROOMS } from "./rooms.ts";
 
 export function Frame(props: { sessionId: string; children: ReactNode }) {
+  const { t } = useLingui();
   return (
     <div className="flex h-screen bg-bg text-ink">
-      <nav aria-label="Räume" className="flex w-44 flex-col gap-1 bg-rail p-3 text-rail-ink">
+      <nav aria-label={t`Räume`} className="flex w-44 flex-col gap-1 bg-rail p-3 text-rail-ink">
         <Link to="/" className="mb-3 text-rail-muted">
-          Projekt
+          <Trans>Projekt</Trans>
         </Link>
         {ROOMS.map((room) => (
           <Link
@@ -22,9 +25,10 @@ export function Frame(props: { sessionId: string; children: ReactNode }) {
             className="rounded px-2 py-1 hover:bg-rail-hover"
             activeProps={{ className: "bg-rail-active", "aria-current": "page" }}
           >
-            {room.label}
+            {t(room.label)}
           </Link>
         ))}
+        <LanguageSwitch />
       </nav>
       <main className="min-w-0 flex-1 overflow-auto">{props.children}</main>
     </div>
