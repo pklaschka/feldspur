@@ -37,8 +37,42 @@ function failure(code: string, kind: ErrorKind, params: WireError["params"] = FA
     params,
     message: `${code} ${JSON.stringify(params)}`,
     stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
-    cause: kind === "outside" || kind === "bug" ? "Error: SQLITE_NOTADB: file is not a database" : undefined,
+    cause: kind === "outside" || kind === "bug" ? EXAMPLE_CAUSE : undefined,
     channel: "project:open",
+  });
+}
+
+/** Ursachenkette mit zwei Gliedern, wie sie etwa beim Öffnen einer fremden Datei entsteht. */
+const EXAMPLE_CAUSE = {
+  name: "SqliteError",
+  message: "file is not a database",
+  code: "SQLITE_NOTADB",
+  stack: "SqliteError: file is not a database\n    at Database.prepare (better-sqlite3)",
+  cause: { name: "Error", message: "EIO: i/o error, read", code: "EIO" },
+};
+
+/** Ein Sammelfehler nach dem Einsammeln: drei von 40 Dateien ließen sich nicht lesen, je mit eigener Ursache. */
+function collected() {
+  const part = (fileName: string, code: string, message: string): WireError => ({
+    code: "media/import.fileUnreadable",
+    origin: "media/import",
+    kind: "outside",
+    params: { fileName },
+    message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
+    cause: { name: "Error", message: `${code}: ${message}`, code },
+  });
+  return fromWire({
+    code: "main/ipc/sessions.filesSkipped",
+    origin: "main/ipc/sessions",
+    kind: "outside",
+    params: { count: 3, total: 40 },
+    message: 'main/ipc/sessions.filesSkipped {"count":3,"total":40} [3 Einzelfehler]',
+    channel: "session:import",
+    errors: [
+      part("ZOOM0007.WAV", "EACCES", "permission denied"),
+      part("PXL_20261114_101530.mp4", "EIO", "i/o error, read"),
+      part("Tagebuch-S12.jpg", "ENOENT", "no such file or directory"),
+    ],
   });
 }
 
@@ -48,13 +82,13 @@ const FAILURE_PARAMS: Record<string, WireError["params"]> = {
 };
 
 /** Die Meldung allein, je Art des Fehlers einmal. */
-function note(code: string, kind: ErrorKind): () => ReactNode {
+function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
   return () => (
     <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
       <I18nRoot>
         <main className="mx-auto max-w-xl px-6 py-16">
           <h1 className="sr-only">Meldung</h1>
-          <ErrorNote error={failure(code, kind)} />
+          <ErrorNote error={error()} />
         </main>
       </I18nRoot>
     </PlatformProvider>
@@ -68,7 +102,19 @@ const ERROR_STATES: readonly GalleryState[] = [
   ["fehlt", "Nicht mehr da (missing)", "core/db.notFound", "missing"] as const,
   ["umgebung", "Umgebung spielt nicht mit (outside)", "main/state.cannotOpen", "outside"] as const,
   ["unerwartet", "Unerwartet (bug)", "unexpected", "bug"] as const,
-].map(([id, title, code, kind]) => ({ id: `fehler-${id}`, group: "errors", title, render: note(code, kind) }));
+].map(([id, title, code, kind]): GalleryState => ({
+  id: `fehler-${id}`,
+  group: "errors",
+  title,
+  render: note(code, kind),
+}));
+
+const COLLECTED_STATE: GalleryState = {
+  id: "fehler-sammel",
+  group: "errors",
+  title: "Sammelfehler mit Einzelfehlern",
+  render: note("main/ipc/sessions.filesSkipped", "outside", collected),
+};
 
 const ROOM_TITLES = {
   material: "Material",
@@ -91,6 +137,7 @@ export const STATES: readonly GalleryState[] = [
     ),
   },
   ...ERROR_STATES,
+  COLLECTED_STATE,
   {
     id: "start-ohne-projekt",
     group: "project",

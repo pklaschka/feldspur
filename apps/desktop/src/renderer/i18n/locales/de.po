@@ -29,6 +29,36 @@ msgstr "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
 msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgstr "„{given}“ ist keine gültige Uhrzeit ({format})."
 
+#. Sammelfehler nach dem Einsammeln; darunter steht je Datei oder Ordner ein eigener Satz
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
+msgstr "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
+
+#. Sammelfehler nach der Analyse der Tonspuren; darunter steht je Aufnahme ein eigener Satz
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
+msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
+
+#. {fileName}: Dateiname
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{fileName}: Die Datei ließ sich nicht lesen."
+msgstr "{fileName}: Die Datei ließ sich nicht lesen."
+
+#. {fileName}: Dateiname einer Aufnahme
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{fileName}: Die Originaldatei ist nicht zu finden."
+msgstr "{fileName}: Die Originaldatei ist nicht zu finden."
+
+#. {fileName}: Dateiname einer Aufnahme
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
+msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
+
+#. {folderName}: Name eines Ordners
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{folderName}: Der Ordner ließ sich nicht öffnen."
+msgstr "{folderName}: Der Ordner ließ sich nicht öffnen."
+
 #. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
@@ -89,6 +119,10 @@ msgstr "{tool} konnte eine Datei nicht verarbeiten."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{tool} lässt sich nicht starten."
 msgstr "{tool} lässt sich nicht starten."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
+msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An dieser Stelle läuft keine Aufnahme."
@@ -482,6 +516,10 @@ msgid "Für diesen Einsatz läuft gerade eine Ausgabe."
 msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
+msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
 
@@ -513,6 +551,11 @@ msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
+
+#. Liste unter einer Fehlermeldung: was im Einzelnen nicht geklappt hat
+#: apps/desktop/src/renderer/errors/ErrorNote.tsx
+msgid "Im Einzelnen"
+msgstr "Im Einzelnen"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im JSON wurden keine Segmente gefunden."

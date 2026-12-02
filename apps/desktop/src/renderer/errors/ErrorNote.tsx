@@ -1,6 +1,7 @@
 /**
  * Meldung zu einem Fehler an der Stelle, an der er auftrat: was los ist, was sich tun lässt und, wo es hilft, die
- * Einzelheiten zum Weitergeben. Nimmt, was ein `catch`, eine Abfrage oder der Router liefert.
+ * Einzelheiten zum Weitergeben. Nimmt, was ein `catch`, eine Abfrage oder der Router liefert. Bei einem Sammelfehler
+ * stehen unter dem Satz die Einzelfehler als Liste.
  *
  * Noch das nackte Gerüst wie `ui/Placeholder`; Gestalt und Töne je Art bekommt die Meldung mit den Bausteinen in
  * Stufe 1 (#251).
@@ -18,8 +19,29 @@ export function ErrorNote(props: { error: unknown }) {
     <div role="alert" data-error-code={shown.code} data-error-kind={shown.kind} className="flex flex-col gap-1">
       <p className="font-medium text-ink">{shown.title}</p>
       {shown.hint && <p className="text-ink-2">{shown.hint}</p>}
+      {shown.parts.length > 0 && <Parts parts={shown.parts} />}
       {shown.details && <Details text={shown.details} />}
     </div>
+  );
+}
+
+function Parts(props: { parts: ReturnType<typeof describeError>["parts"] }) {
+  const { t } = useLingui();
+  return (
+    <ul
+      className="mt-1 flex max-h-40 list-disc flex-col gap-0.5 overflow-auto pl-5 text-sm text-ink-2"
+      tabIndex={0}
+      aria-label={t({
+        comment: "Liste unter einer Fehlermeldung: was im Einzelnen nicht geklappt hat",
+        message: "Im Einzelnen",
+      })}
+    >
+      {props.parts.map((part, i) => (
+        <li key={i} data-error-code={part.code}>
+          {part.title}
+        </li>
+      ))}
+    </ul>
   );
 }
 

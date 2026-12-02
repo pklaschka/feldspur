@@ -174,6 +174,13 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Die Tonspuren dieses Einsatzes werden gerade analysiert.`,
     hint: msg`Bitte warten, dann löschen.`,
   },
+  "main/ipc/sessions.filesSkipped": ({ count, total }) => ({
+    title: msg({
+      comment: "Sammelfehler nach dem Einsammeln; darunter steht je Datei oder Ordner ein eigener Satz",
+      message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Dateien ${plural(count, { one: "ließ", other: "ließen" })} sich nicht einsammeln.`,
+    }),
+    hint: msg`Alle anderen sind eingesammelt. Was nicht ging, steht darunter.`,
+  }),
 
   "main/ipc/sync.analysisRunning": { title: msg`Die Tonspuren dieses Einsatzes werden schon analysiert.` },
   "main/ipc/sync.projectSwitchedDuringAnalysis": {
@@ -181,9 +188,22 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Die Analyse wurde abgebrochen.`,
   },
   "main/ipc/sync.timeZoneUnknown": timeZoneUnknown,
+  "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
+    title: msg({
+      comment: "Sammelfehler nach der Analyse der Tonspuren; darunter steht je Aufnahme ein eigener Satz",
+      message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Tonspuren ${plural(count, { one: "ließ", other: "ließen" })} sich nicht analysieren.`,
+    }),
+    hint: msg`Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert.`,
+  }),
 
   "main/notes.noteEmpty": { title: msg`Die Notiz ist leer.` },
 
+  "main/originals.originalUnreachable": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: Dateiname einer Aufnahme",
+      message: `${fileName}: Die Originaldatei ist nicht zu finden.`,
+    }),
+  }),
   "main/originals.notTheOriginal": ({ label, reason }) => ({
     title: msg({
       comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",

@@ -10,6 +10,7 @@
  * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
  * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
  */
+import type { WireError } from "@feldspur/core/errors";
 import type { DatasetInfo, FieldSession } from "@feldspur/core";
 import type { MontageFormat, ScanTally } from "@feldspur/media";
 import type { AnchorRow, ConflictGroupRow, DeviceRow, ProposalRow, SourceRow } from "./material.ts";
@@ -82,7 +83,13 @@ interface ImportOutcome {
   relinked: number;
   /** Neu übernommene Quellen je Art, mit Geräten und Zeitspanne laut Gerätezeit (Issue #197). */
   found: ScanTally;
+  /** Hinweise zu gelesenen Dateien (Länge nicht lesbar, keine Zeitangabe). */
   warnings: { fileName: string; message: string }[];
+  /**
+   * Nicht lesbare Dateien und Ordner, übersprungen: ein Sammelfehler (`main/ipc/sessions.filesSkipped`) mit einem
+   * Einzelfehler je Eintrag; null, wenn alles lesbar war.
+   */
+  skipped: WireError | null;
   view: SessionView;
 }
 

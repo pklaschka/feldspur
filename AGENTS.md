@@ -71,7 +71,10 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
   Pakets eintragen (`packages/core/src/error-codes.ts`, `packages/media/src/error-codes.ts`,
   `apps/desktop/src/shared/error-codes.ts`).
 - Werte sind sprachneutral (Name, Zahl, Pfad). Einen gefangenen fremden Fehler als `cause` mitgeben, nicht seinen
-  Text in den Satz kleben.
+  Text in den Satz kleben. Die ganze Ursachenkette reist mit (`causeChain`) und steht in den Einzelheiten.
+- Scheitern bei einem Vorgang mit vielen Schritten (Dateien, Tonspuren) nur einzelne, wird jeder als eigener Fehler
+  gesammelt und am Ende als ein Sammelfehler gemeldet: `E.filesSkipped({ count, total }, { errors })`. Keine Sätze
+  sammeln.
 - IPC nur über `handle` (`apps/desktop/src/main/ipc/handle.ts`, Regel `feldspur/ipc-through-handle`), nie
   `ipcMain.handle` direkt: so kommt der Fehler mit allem in der Oberfläche an.
 - Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `describeError`, nie `error.message`.

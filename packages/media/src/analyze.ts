@@ -33,15 +33,21 @@ import {
 } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { nowIso } from "@feldspur/core/time";
-import { FeldspurError } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("media/analyze", {
+  sourceUnreadable: outside<{ fileName: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type AnalyzeErrors = ErrorsOf<typeof E>;
 
 /** Erhöhen, wenn sich Hüllkurve oder Leerlauf-Erkennung ändern. */
 export const ANALYSIS_VERSION = 1;
 
 export interface AnalyzeOptions extends IdleOptions {
   onProgress?: (done: number, total: number, fileName: string) => void;
-  /** Quellen, die nicht gelesen werden können (z. B. Originaldatei fehlt), mit Grund: erscheinen unter failed. */
-  skip?: Map<Id, string>;
+  /** Quellen, die nicht gelesen werden können (z. B. Originaldatei fehlt), mit Fehler: erscheinen unter failed. */
+  skip?: Map<Id, FeldspurError>;
   /** Abbrechen: analyzeSession wirft einen AbortError; schon analysierte Quellen bleiben gespeichert. */
   signal?: AbortSignal;
 }
@@ -66,8 +72,13 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, env: Envelope, idle: Re
 export interface AnalyzeResult {
   /** Neu analysierte Quellen; aus dem Zwischenspeicher übernommene zählen nicht. */
   analyzed: number;
-  /** Quellen ohne Analyse (nicht lesbar oder über `skip` gemeldet), mit Grund für die Oberfläche. */
-  failed: { sourceId: Id; fileName: string; message: string }[];
+  /** Ton- und Videoquellen des Einsatzes, ob neu analysiert, übernommen oder gescheitert. */
+  total: number;
+  /**
+   * Quellen ohne Analyse, je mit Fehler: der aus `skip` oder `media/analyze.sourceUnreadable` mit der Ursache. Wer
+   * sie zeigt, fasst sie zu einem Sammelfehler zusammen.
+   */
+  failed: { sourceId: Id; error: FeldspurError }[];
   proposals: AnchorProposal[];
 }
 
@@ -99,7 +110,7 @@ export async function analyzeSession(
     }
     const skipped = opts.skip?.get(s.id);
     if (skipped) {
-      failed.push({ sourceId: s.id, fileName: s.fileName, message: skipped });
+      failed.push({ sourceId: s.id, error: skipped });
       continue;
     }
     try {
@@ -109,11 +120,7 @@ export async function analyzeSession(
       analyzed++;
     } catch (e) {
       if (opts.signal?.aborted) throw e;
-      failed.push({
-        sourceId: s.id,
-        fileName: s.fileName,
-        message: e instanceof FeldspurError ? (e.detail ?? e.message) : (e as Error).message,
-      });
+      failed.push({ sourceId: s.id, error: E.sourceUnreadable({ fileName: s.fileName }, { cause: e }) });
     }
   }
   opts.signal?.throwIfAborted();
@@ -139,7 +146,7 @@ export async function analyzeSession(
           : "Tonspuren stimmen überein",
     })),
   );
-  return { analyzed, failed, proposals };
+  return { analyzed, total: sources.length, failed, proposals };
 }
 
 /**

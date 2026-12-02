@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   bug,
+  CAUSE_DEPTH,
+  describeCause,
   decodeWire,
   defineErrors,
   encodeWire,
@@ -101,6 +103,39 @@ describe("Übertragung", () => {
     expect(E.diskFull.is(got)).toBe(true);
   });
 
+  it("bringt die ganze Ursachenkette mit, auch die Fehler eines AggregateError", () => {
+    // Angenommen: ffmpeg scheitert, weil die Platte voll ist, und beim Aufräumen scheitern zwei Löschversuche
+    const disk = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
+    const ffmpeg = new Error("ffmpeg beendet mit 1", { cause: disk });
+    const cleanup = new AggregateError([new Error("EBUSY a.mp4"), "b.mp4 gesperrt"], "Aufräumen", { cause: ffmpeg });
+    // Wenn: der Fehler über IPC reist
+    const got = fromWire(JSON.parse(JSON.stringify(toWire(E.diskFull({}, { cause: cleanup })))));
+    // Dann: kommen alle Glieder an, mit Kennung des Systems und den Fehlern im AggregateError
+    expect(got.causeChain).toMatchObject({
+      name: "AggregateError",
+      message: "Aufräumen",
+      errors: [
+        { name: "Error", message: "EBUSY a.mp4" },
+        { name: "string", message: "b.mp4 gesperrt" },
+      ],
+      cause: { message: "ffmpeg beendet mit 1", cause: { message: disk.message, code: "ENOSPC" } },
+    });
+    expect(got.causeText).toBe("AggregateError: Aufräumen");
+  });
+
+  it("hält bei Kreisen und zu langen Ketten an", () => {
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    Object.assign(a, { cause: b });
+    expect(describeCause(a)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
+
+    let deep: Error = new Error("Grund");
+    for (let i = 0; i < CAUSE_DEPTH + 5; i++) deep = new Error(`Stufe ${i}`, { cause: deep });
+    let links = 0;
+    for (let c = describeCause(deep); c; c = c.cause!) links++;
+    expect(links).toBe(CAUSE_DEPTH + 1);
+  });
+
   it("übersteht die Brücke als Text in einem gewöhnlichen Error", () => {
     const wire = toWire(E.dateFormat({ given: "„12.3.“" }), "session:update");
     // contextBridge reicht von einem Fehler nur `message` weiter, Electron stellt seinen eigenen Vorsatz davor
@@ -111,5 +146,33 @@ describe("Übertragung", () => {
   it("hält einen gewöhnlichen Error nicht für einen übertragenen", () => {
     expect(decodeWire(new Error("irgendwas"))).toBeNull();
     expect(decodeWire(new Error("feldspur-error:{kaputt"))).toBeNull();
+  });
+});
+
+describe("Sammelfehler", () => {
+  const S = defineErrors("media/import", {
+    filesSkipped: outside<{ count: number; total: number }>(),
+    fileUnreadable: outside<{ fileName: string }>(),
+  });
+
+  it("trägt seine Einzelfehler; Fremdes darin wird ein unerwarteter Fehler aus dem Modul", () => {
+    const one = S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") });
+    const e = S.filesSkipped({ count: 2, total: 40 }, { errors: [one, new TypeError("kaputt")] });
+    expect(e.message).toBe('media/import.filesSkipped {"count":2,"total":40} [2 Einzelfehler]');
+    expect(e.errors[0]).toBe(one);
+    expect(e.errors[1]).toMatchObject({ code: UNEXPECTED, origin: "media/import", kind: "bug" });
+  });
+
+  it("kommt mit allen Einzelfehlern samt Ursachen über IPC an", () => {
+    const sent = S.filesSkipped(
+      { count: 1, total: 3 },
+      { errors: [S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") })] },
+    );
+    const got = fromWire(JSON.parse(JSON.stringify(toWire(sent, "session:import"))));
+    expect(got.errors).toHaveLength(1);
+    expect(got.errors[0]).toBeInstanceOf(FeldspurError);
+    expect(got.errors[0]).toMatchObject({ code: "media/import.fileUnreadable", params: { fileName: "a.wav" } });
+    expect(got.errors[0]!.causeText).toBe("Error: EACCES");
+    expect(toWire(E.titleEmpty()).errors).toBeUndefined();
   });
 });

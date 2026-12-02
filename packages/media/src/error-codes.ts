@@ -5,14 +5,18 @@
  *
  * Nur Typen, damit die Oberfläche die Datei einbinden kann, ohne Node-Module mitzuziehen.
  */
+import type { AnalyzeErrors } from "./analyze.ts";
 import type { MediaExportErrors } from "./export.ts";
+import type { ImportErrors } from "./import.ts";
 import type { OriginalsCopyErrors } from "./originals-copy.ts";
 import type { ProcessErrors } from "./process.ts";
 import type { StillsErrors } from "./stills.ts";
 import type { TranscriptImportErrors } from "./transcript-import.ts";
 import type { WriteCheckErrors } from "./write-check.ts";
 
-export type MediaErrors = MediaExportErrors &
+export type MediaErrors = AnalyzeErrors &
+  MediaExportErrors &
+  ImportErrors &
   OriginalsCopyErrors &
   ProcessErrors &
   StillsErrors &

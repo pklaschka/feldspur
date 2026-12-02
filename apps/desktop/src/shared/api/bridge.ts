@@ -6,6 +6,7 @@
  * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
  * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
  */
+import type { WireError } from "@feldspur/core/errors";
 import type { ChangeStep, DatasetInfo, Peaks } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
@@ -170,7 +171,13 @@ export interface MaterialApi {
   /** null = Abweichung unbekannt */
   setDeviceOffset(deviceId: string, offsetMs: number | null): Promise<SessionView>;
   /** Tonspuren analysieren (Hüllkurve, Leerlauf) und Anker vorschlagen. `cancelled`: abgebrochen, ohne Vorschläge. */
-  analyze(sessionId: string): Promise<{ view: SessionView; analyzed: number; failed: string[]; cancelled?: boolean }>;
+  /**
+   * Tonspuren analysieren und Anker vorschlagen. `failed`: Sammelfehler (`main/ipc/sync.sourcesNotAnalyzed`) mit
+   * einem Einzelfehler je nicht analysierter Quelle; null, wenn alle durchgingen.
+   */
+  analyze(
+    sessionId: string,
+  ): Promise<{ view: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
   /** Laufende Tonspur-Analyse abbrechen; schon analysierte Tonspuren bleiben gespeichert. */
   cancelAnalyze(sessionId: string): Promise<void>;
   /** Vorschlag als Anker übernehmen; weitere Vorschläge für dasselbe Gerät erledigen sich damit. */

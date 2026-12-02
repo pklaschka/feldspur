@@ -41,12 +41,13 @@ import { buildSessionView } from "../view.ts";
 import { unreachableForAnalysis } from "../originals.ts";
 import { analyzing, currentStore, requireStore, stillOpen, whileOpen } from "../state.ts";
 import { undoableView } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
   projectSwitchedDuringAnalysis: state(),
   timeZoneUnknown: input<{ given: string }>(),
+  sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
 /** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
@@ -80,14 +81,19 @@ export function registerSyncIpc(): void {
       if (!ctrl.signal.aborted) throw err;
       if (currentStore() !== s) throw E.projectSwitchedDuringAnalysis();
       // Abgebrochen: Schon analysierte Tonspuren bleiben gespeichert und werden beim nächsten Mal übersprungen.
-      return { view: buildSessionView(s, sessionId), analyzed: 0, failed: [], cancelled: true };
+      return { view: buildSessionView(s, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
     }
     return {
       view: buildSessionView(s, sessionId),
       analyzed: r.analyzed,
-      failed: r.failed.map((f) => `${f.fileName}: ${f.message}`),
+      // Ein Sammelfehler für alle Tonspuren, die nicht analysiert wurden; die Analyse selbst ist trotzdem fertig.
+      failed: r.failed.length
+        ? toWire(
+            E.sourcesNotAnalyzed({ count: r.failed.length, total: r.total }, { errors: r.failed.map((f) => f.error) }),
+          )
+        : null,
     };
   });
 
