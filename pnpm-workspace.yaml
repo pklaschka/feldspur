@@ -1,6 +1,10 @@
 packages:
   - "packages/*"
   - "apps/*"
+# Pakete nie als Hardlink aus dem Store einhängen: TypeScript 7 (tsgo) sucht seine lib.d.ts neben der eigenen
+# Programmdatei, und Windows nennt für einen Hardlink den Pfad im Store, wo sie fehlt („this executable may be
+# misplaced“). Klonen, wo das Dateisystem es kann (APFS, Btrfs), sonst kopieren.
+packageImportMethod: clone-or-copy
 onlyBuiltDependencies:
   - better-sqlite3
   - electron
