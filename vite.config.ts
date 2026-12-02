@@ -15,7 +15,11 @@ export default defineConfig({
     plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
     // Regeln des React Compilers (purity, refs, set-state-in-effect …) kommen aus eslint-plugin-react-hooks und laufen
     // über die JS-Plugins von Oxlint. Der Alias hält sie von den eingebauten react-hooks-Regeln getrennt.
-    jsPlugins: [{ name: "react-compiler", specifier: "eslint-plugin-react-hooks" }],
+    jsPlugins: [
+      { name: "react-compiler", specifier: "eslint-plugin-react-hooks" },
+      // Eigene Regeln für die Oberfläche (#251): Modulgrenzen, Brücke, Temporal, Länge, Farben.
+      { name: "feldspur", specifier: "./scripts/lint/feldspur.mjs" },
+    ],
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
@@ -38,9 +42,9 @@ export default defineConfig({
       },
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
       {
-        // Neue Oberfläche (#251): die Regeln des React Compilers als harte Prüfung. Die alte Oberfläche bleibt außen vor
-        // (dort 22 Treffer in Review.tsx und Sync.tsx, Stand 01.12.2026); sie verschwindet mit dem Umbau.
-        files: ["apps/desktop/src/renderer/{shell,rooms,project,ui,platform}/**"],
+        // Oberfläche (#251): die Regeln des React Compilers und die eigenen Regeln aus scripts/lint/feldspur.mjs
+        // als harte Prüfung. Erklärt in apps/desktop/src/renderer/README.md.
+        files: ["apps/desktop/src/renderer/**"],
         rules: {
           "react-compiler/component-hook-factories": "error",
           "react-compiler/error-boundaries": "error",
@@ -55,6 +59,12 @@ export default defineConfig({
           "react-compiler/static-components": "error",
           "react-compiler/unsupported-syntax": "error",
           "react-compiler/use-memo": "error",
+          "feldspur/module-boundaries": "error",
+          "feldspur/no-bridge": "error",
+          "feldspur/no-date": "error",
+          "feldspur/max-lines": ["error", 300],
+          "feldspur/max-function-lines": ["error", 60],
+          "feldspur/no-raw-color": "error",
         },
       },
     ],

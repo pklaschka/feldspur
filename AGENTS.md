@@ -55,6 +55,24 @@ release. Add a tool name to select part of the graph. For example, run
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
+## Oberfläche in Modulen
+
+Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
+stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigene `README.md`. Das Wichtigste:
+
+- Module `shell`, `project`, `rooms/*`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
+  `index.ts`. Räume kennen einander nicht.
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `fakePlatform()`.
+- Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
+  einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
+- Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
+  vorgesehen (`// lange-datei: <warum>`, `// lange-funktion: <warum>`).
+- Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
+  Grund. Eine neue Regel bekommt dort auch einen Test (`scripts/lint/feldspur.test.ts`).
+- Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Wer einen Raum baut,
+  prüft seinen Abschnitt an der laufenden v0.5.0 und hakt ab, was eingelöst ist. Alter Code zum Nachschlagen:
+  `git show v0.5.0:apps/desktop/src/renderer/<Datei>`.
+
 ## Checklisten
 
 **Neue Tabelle in der Projektdatei:**
@@ -164,8 +182,8 @@ Für die neue Oberfläche (#251) gelten drei Leitplanken.
   <https://react.dev/llms.txt> lesen (jede Seite gibt es als Markdown, z. B.
   `https://react.dev/reference/react/use.md`).
 - **Harte Prüfung:** Die Regeln des React Compilers aus `eslint-plugin-react-hooks` laufen in `vp lint` als
-  `react-compiler/*` (JS-Plugin von Oxlint, `vite.config.ts`), vorerst für die Ordner der neuen Oberfläche
-  (`shell`, `rooms`, `project`, `ui`, `platform`). Eine Regel abzuschalten braucht eine Begründung in der Zeile.
+  `react-compiler/*` (JS-Plugin von Oxlint, `vite.config.ts`) für die ganze Oberfläche
+  (`apps/desktop/src/renderer`). Eine Regel abzuschalten braucht eine Begründung in der Zeile.
 
 Daraus folgt für den Code:
 
