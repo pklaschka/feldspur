@@ -152,15 +152,16 @@ export function causeLine(c: CauseInfo): string {
 
 /**
  * Schreibt eine Ursache samt ihrer Ursachen auf. Verfolgt `cause` und, bei `AggregateError` und Sammelfehlern,
- * `errors`; hält bei `CAUSE_DEPTH` Gliedern und bei Kreisen an.
+ * `errors`; hält bei `CAUSE_DEPTH` Gliedern und bei Kreisen an. Als Kreis gilt nur ein Fehler, der auf dem Weg
+ * hierher schon vorkam; derselbe Fehler in zwei Zweigen (etwa eine gemeinsame Ursache) steht in beiden.
  */
-export function describeCause(cause: unknown, depth = 0, seen: Set<unknown> = new Set()): CauseInfo {
+export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
   if (!(cause instanceof Error)) {
-    return { name: cause === null ? "null" : typeof cause, message: String(cause) };
+    return { name: cause === null ? "null" : typeof cause, message: safeString(cause) };
   }
-  if (seen.has(cause)) return { name: cause.name, message: "(Kreis: dieser Fehler steht schon weiter oben)" };
+  if (path.has(cause)) return { name: cause.name, message: "(Kreis: dieser Fehler steht schon weiter oben)" };
   if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(Kette geht weiter, hier gekürzt)" };
-  seen.add(cause);
+  path.add(cause);
   const own = (cause as { code?: unknown }).code;
   const nested =
     cause instanceof FeldspurError ? cause.errors : cause instanceof AggregateError ? (cause.errors as unknown[]) : [];
@@ -170,11 +171,32 @@ export function describeCause(cause: unknown, depth = 0, seen: Set<unknown> = ne
     code: typeof own === "string" ? own : undefined,
     stack: cause.stack,
   };
-  // Ein schon aufgeschriebener (etwa übertragener) Fehler bringt seine Kette mit.
-  if (cause instanceof FeldspurError && cause.cause === undefined) info.cause = cause.causeChain;
-  else if (cause.cause !== undefined) info.cause = describeCause(cause.cause, depth + 1, seen);
-  if (nested.length) info.errors = nested.map((e) => describeCause(e, depth + 1, seen));
+  // Ein schon aufgeschriebener (etwa übertragener) Fehler bringt seine Kette mit; auch sie zählt zur Tiefe.
+  if (cause instanceof FeldspurError && cause.cause === undefined) {
+    info.cause = cause.causeChain && trimChain(cause.causeChain, depth + 1);
+  } else if (cause.cause !== undefined) info.cause = describeCause(cause.cause, depth + 1, path);
+  if (nested.length) info.errors = nested.map((e) => describeCause(e, depth + 1, path));
+  path.delete(cause);
   return info;
+}
+
+/** Eine fertige Kette ab Tiefe `depth` auf `CAUSE_DEPTH` kürzen. */
+function trimChain(c: CauseInfo, depth: number): CauseInfo {
+  if (depth >= CAUSE_DEPTH) return { name: c.name, message: "(Kette geht weiter, hier gekürzt)" };
+  return {
+    ...c,
+    cause: c.cause && trimChain(c.cause, depth + 1),
+    errors: c.errors?.map((x) => trimChain(x, depth + 1)),
+  };
+}
+
+/** `String(x)`, ohne selbst zu werfen (Objekte ohne Prototyp, `toString`, das wirft). */
+function safeString(x: unknown): string {
+  try {
+    return String(x);
+  } catch {
+    return Object.prototype.toString.call(x);
+  }
 }
 
 /** Was beim Werfen neben den Werten mitgegeben werden kann. */

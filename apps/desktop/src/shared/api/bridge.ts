@@ -173,7 +173,8 @@ export interface MaterialApi {
   /** Tonspuren analysieren (Hüllkurve, Leerlauf) und Anker vorschlagen. `cancelled`: abgebrochen, ohne Vorschläge. */
   /**
    * Tonspuren analysieren und Anker vorschlagen. `failed`: Sammelfehler (`main/ipc/sync.sourcesNotAnalyzed`) mit
-   * einem Einzelfehler je nicht analysierter Quelle; null, wenn alle durchgingen.
+   * einem Einzelfehler je nicht analysierter Quelle; null, wenn alle durchgingen. Vor dem Zeigen mit `fromWire`
+   * zum `FeldspurError` machen.
    */
   analyze(
     sessionId: string,

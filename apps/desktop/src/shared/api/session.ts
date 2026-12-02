@@ -87,7 +87,8 @@ interface ImportOutcome {
   warnings: { fileName: string; message: string }[];
   /**
    * Nicht lesbare Dateien und Ordner, übersprungen: ein Sammelfehler (`main/ipc/sessions.filesSkipped`) mit einem
-   * Einzelfehler je Eintrag; null, wenn alles lesbar war.
+   * Einzelfehler je Eintrag; null, wenn alles lesbar war. Reist als Teil der Antwort, nicht als geworfener Fehler:
+   * Die Oberfläche macht ihn mit `fromWire` zum `FeldspurError`, bevor sie ihn zeigt.
    */
   skipped: WireError | null;
   view: SessionView;

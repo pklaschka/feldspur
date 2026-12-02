@@ -129,11 +129,29 @@ describe("Übertragung", () => {
     Object.assign(a, { cause: b });
     expect(describeCause(a)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
 
+    // Dieselbe Ursache in zwei Zweigen ist kein Kreis
+    const shared = new Error("gemeinsam");
+    const twice = describeCause(new AggregateError([shared, new Error("y", { cause: shared })], "beide"));
+    expect(twice.errors).toMatchObject([{ message: "gemeinsam" }, { message: "y", cause: { message: "gemeinsam" } }]);
+
     let deep: Error = new Error("Grund");
     for (let i = 0; i < CAUSE_DEPTH + 5; i++) deep = new Error(`Stufe ${i}`, { cause: deep });
     let links = 0;
     for (let c = describeCause(deep); c; c = c.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
+
+    // Auch eine schon übertragene Kette in einem eigenen Fehler zählt zur Tiefe
+    const carried = fromWire(toWire(E.diskFull({}, { cause: deep })));
+    let wrapped: Error = carried;
+    for (let i = 0; i < 3; i++) wrapped = new Error(`außen ${i}`, { cause: wrapped });
+    links = 0;
+    for (let c = describeCause(wrapped); c; c = c.cause!) links++;
+    expect(links).toBe(CAUSE_DEPTH + 1);
+  });
+
+  it("wirft selbst nicht, wenn sich eine Ursache nicht in Text verwandeln lässt", () => {
+    const e = E.diskFull({}, { cause: new Error("x", { cause: Object.create(null) }) });
+    expect(e.causeChain?.cause).toMatchObject({ name: "object", message: "[object Object]" });
   });
 
   it("übersteht die Brücke als Text in einem gewöhnlichen Error", () => {
