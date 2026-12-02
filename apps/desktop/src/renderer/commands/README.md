@@ -15,10 +15,12 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
 });
 ```
 
-Die Handlung hängt die Komponente an, solange sie offen ist, weil nur sie Daten und Mutationen kennt:
-`useCommand(TIMELINE_COMMANDS.zoomIn, () => …)`. Ein Befehl ohne angehängte Handlung gilt gerade nicht; seine
-Taste bleibt dann beim Browser. Knöpfe lesen Name, Taste und Zustand mit `useCommandInfo(command)` und rufen
-`run`, nie eine eigene Funktion.
+Was der Befehl tut, legt die Komponente fest, solange sie offen ist, weil nur sie Daten und Mutationen kennt:
+`useCommand(TIMELINE_COMMANDS.zoomIn, zoomIn)` hinterlegt die Funktion `zoomIn` beim Befehl, führt sie aber nicht
+aus. Ausgeführt wird sie erst beim Auslösen: Die Taste (gebunden mit `bindKeys`) und der Knopf (`info.run` aus
+`useCommandInfo`) rufen beide `runCommand`, und das ruft die zuletzt hinterlegte Funktion. Ist keine hinterlegt,
+gilt der Befehl gerade nicht; seine Taste bleibt dann beim Browser, und der Knopf ist ausgegraut. Knöpfe rufen
+deshalb immer `info.run`, nie die Funktion selbst. Ein vollständiges Beispiel steht an `useCommand`.
 
 `shell/commands.ts` sammelt die Listen aller Module und bindet ihre Tasten einmal ans Fenster (`bindKeys`).
 
