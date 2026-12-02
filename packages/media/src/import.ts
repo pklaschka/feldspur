@@ -25,7 +25,14 @@ import { refineClipTimes } from "./clip-times.ts";
 import { sha256File } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
-import { FeldspurError } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("media/import", {
+  fileUnreadable: outside<{ fileName: string }>(),
+  folderUnreadable: outside<{ folderName: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ImportErrors = ErrorsOf<typeof E>;
 
 /** Eine gelesene Datei im Importplan: alles, was `applyImport` braucht, um daraus eine Quelle (`Source`) zu machen. */
 export interface ImportCandidate {
@@ -145,9 +152,10 @@ export interface ScanOptions {
   cache?: ScanCache;
   /**
    * Eine Datei oder ein Ordner ließ sich nicht lesen. Ohne diesen Rückruf bricht das ganze Einsammeln ab; mit ihm
-   * wird die Datei übersprungen und der Grund gemeldet.
+   * wird die Datei übersprungen und als Fehler gemeldet (`media/import.fileUnreadable` oder `.folderUnreadable`, mit
+   * dem Fehler des Systems als Ursache). Wer alle sammelt, meldet sie am Ende als einen Sammelfehler.
    */
-  onSkipped?: (path: string, message: string) => void;
+  onSkipped?: (path: string, error: FeldspurError) => void;
 }
 
 /** Gefundene Datei vor dem Lesen; Größe und Änderungszeit dienen als Schlüssel im `ScanCache`. */
@@ -182,7 +190,7 @@ const errorLine = (e: unknown) => {
   return text.split("\n")[0] ?? text;
 };
 
-/** Kurzer deutscher Grund, warum eine Datei oder ein Ordner nicht lesbar war. */
+/** Kurzer deutscher Grund fürs Protokoll, warum eine Datei oder ein Ordner nicht lesbar war. */
 const errText = (e: unknown) => {
   const code = (e as NodeJS.ErrnoException).code;
   if (code === "ENOENT") return "nicht gefunden";
@@ -199,7 +207,7 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
   } catch (e) {
     if (!opts.onSkipped) throw e;
     log("einsammeln", `übersprungen ${path}: ${errText(e)}`);
-    opts.onSkipped(path, `übersprungen: ${errText(e)}`);
+    opts.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
     return;
   }
   if (st.isDirectory()) {
@@ -209,7 +217,7 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
     } catch (e) {
       if (!opts.onSkipped) throw e;
       log("einsammeln", `Ordner übersprungen ${path}: ${errText(e)}`);
-      opts.onSkipped(path, `Ordner übersprungen: ${errText(e)}`);
+      opts.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: e }));
       return;
     }
     log("einsammeln", `durchsucht Ordner ${path} (${entries.length} Einträge)`);
@@ -418,7 +426,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
       opts.signal?.throwIfAborted();
       if (!opts.onSkipped) throw e;
       log("einsammeln", `übersprungen ${f.path}: ${errText(e)}`);
-      opts.onSkipped(f.path, `übersprungen: ${errText(e)}`);
+      opts.onSkipped(f.path, E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }

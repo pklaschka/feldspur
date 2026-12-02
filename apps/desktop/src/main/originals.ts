@@ -21,10 +21,11 @@ import {
   type FileCheck,
 } from "@feldspur/media";
 import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
-import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
   notTheOriginal: state<{ label: string; reason: string }>(),
+  originalUnreachable: missing<{ fileName: string }>(),
 });
 /** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsErrors = ErrorsOf<typeof E>;
@@ -76,12 +77,14 @@ export function exportBlocker(s: ProjectStore, sessionId: Id, video: boolean): s
 }
 
 /** Ids der Quellen, die die Tonanalyse überspringen muss, mit Grund. */
-export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, string> {
-  const out = new Map<Id, string>();
+export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
+  const out = new Map<Id, FeldspurError>();
   for (const src of s.listSources(sessionId)) {
     if (src.kind !== "audio" && src.kind !== "video") continue;
     const c = quickCheck(src, hashCache);
-    if (c.state === "missing" || c.state === "unreadable") out.set(src.id, `Originaldatei nicht gefunden: ${c.detail}`);
+    if (c.state === "missing" || c.state === "unreadable") {
+      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: c.detail }));
+    }
   }
   return out;
 }

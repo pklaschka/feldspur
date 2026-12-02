@@ -7,7 +7,6 @@
  * `app/SessionPane.tsx`. Die eigentliche Arbeit machen `scanPaths`/`applyImport` aus `packages/media` und
  * `../sources.ts`, `../session.ts`.
  */
-import { basename } from "node:path";
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
@@ -28,7 +27,7 @@ import { buildSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import { analyzing, currentStore, importing, parentWindow, projectInfo, requireStore } from "../state.ts";
 import { undoable, undoableView } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sessions", {
   importRunning: busy(),
@@ -36,6 +35,7 @@ const E = defineErrors("main/ipc/sessions", {
   deleteWhileImport: busy(),
   deleteWhileExport: busy(),
   deleteWhileAnalysis: busy(),
+  filesSkipped: outside<{ count: number; total: number }>(),
 });
 /** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionsIpcErrors = ErrorsOf<typeof E>;
@@ -71,7 +71,7 @@ export function registerSessionsIpc(): void {
     const timeZone = s.getSession(sessionId).timeZone;
     const ctrl = new AbortController();
     importing.set(sessionId, ctrl);
-    const skipped: { fileName: string; message: string }[] = [];
+    const skipped: FeldspurError[] = [];
     let last: ScanProgress | null = null;
     let plan;
     try {
@@ -79,7 +79,7 @@ export function registerSessionsIpc(): void {
         timeZone,
         signal: ctrl.signal,
         cache: scanCache,
-        onSkipped: (path, message) => skipped.push({ fileName: basename(path), message }),
+        onSkipped: (_path, error) => skipped.push(error),
         onProgress: (p) => {
           last = p;
           if (!e.sender.isDestroyed()) e.sender.send(IPC.importProgress, { sessionId, ...p });
@@ -110,7 +110,11 @@ export function registerSessionsIpc(): void {
       found: tallyRows(view.rows, new Set(res.sources.map((x) => x.id))),
       duplicates: res.duplicates.length - relinked,
       relinked,
-      warnings: [...skipped, ...plan.flatMap((c) => c.warnings.map((message) => ({ fileName: c.fileName, message })))],
+      warnings: plan.flatMap((c) => c.warnings.map((message) => ({ fileName: c.fileName, message }))),
+      // Gezählt wird je Eintrag: Ein nicht lesbarer Ordner zählt als einer, gleich wie viel darin liegt.
+      skipped: skipped.length
+        ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
+        : null,
       view,
     };
   });

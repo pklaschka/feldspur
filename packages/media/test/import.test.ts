@@ -229,11 +229,20 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     writeFileSync(join(sub, "gut.txt"), "ok");
     symlinkSync(join(sub, "gibt-es-nicht.mp4"), join(sub, "kaputt.mp4"));
     // Wenn: er gelesen wird
-    const skipped: string[] = [];
-    const found = await scanPaths([sub], { onSkipped: (p, m) => skipped.push(`${basename(p)}: ${m}`) });
-    // Dann: kommt die gute Datei an, und der Verweis wird mit Grund übersprungen
+    const skipped: unknown[] = [];
+    const found = await scanPaths([sub], { onSkipped: (p, e) => skipped.push({ file: basename(p), e }) });
+    // Dann: kommt die gute Datei an, und der Verweis wird mit Fehler samt Ursache des Systems übersprungen
     expect(found.map((c) => c.fileName)).toEqual(["gut.txt"]);
-    expect(skipped).toEqual(["kaputt.mp4: übersprungen: nicht gefunden"]);
+    expect(skipped).toEqual([
+      {
+        file: "kaputt.mp4",
+        e: expect.objectContaining({
+          code: "media/import.fileUnreadable",
+          params: { fileName: "kaputt.mp4" },
+          causeChain: expect.objectContaining({ code: "ENOENT" }),
+        }),
+      },
+    ]);
     rmSync(sub, { recursive: true, force: true });
   });
 });

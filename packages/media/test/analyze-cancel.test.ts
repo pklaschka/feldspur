@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
+import { FeldspurError } from "@feldspur/core/errors";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession, sessionLevels } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -62,5 +63,35 @@ describe.skipIf(!hasFfmpeg())("Abbrechen bei Analyse und Pegelmessung", () => {
   it("danach läuft die Analyse vollständig durch", async () => {
     const r = await analyzeSession(store, sessionId);
     expect(r.failed).toEqual([]);
+  });
+
+  it("meldet jede Quelle ohne Analyse mit eigenem Fehler samt Ursache", async () => {
+    // Angenommen: ein frischer Einsatz; das Original einer Aufnahme fehlt, eine andere ist als nicht erreichbar gemeldet
+    const fresh = ProjectStore.open(":memory:");
+    const id = fresh.addSession({ title: "Lücken", date: "2026-09-14" }).id;
+    applyImport(fresh, id, await scanPaths([dir]));
+    const [gone, skipped] = fresh.listSources(id).filter((x) => x.kind === "audio" || x.kind === "video");
+    fresh.updateSource(gone!.id, { originalPath: join(dir, "gibt-es-nicht.wav") });
+    const reason = new FeldspurError({
+      code: "main/originals.originalUnreachable",
+      origin: "main/originals",
+      kind: "missing",
+    });
+    // Wenn: analysiert wird
+    const r = await analyzeSession(fresh, id, { skip: new Map([[skipped!.id, reason]]) });
+    // Dann: stehen beide unter failed, die gemeldete unverändert, die fehlende mit dem Fehler beim Lesen als Ursache
+    expect(r.total).toBeGreaterThanOrEqual(2);
+    expect(r.failed).toEqual([
+      {
+        sourceId: gone!.id,
+        error: expect.objectContaining({
+          code: "media/analyze.sourceUnreadable",
+          params: { fileName: gone!.fileName },
+        }),
+      },
+      { sourceId: skipped!.id, error: reason },
+    ]);
+    expect(r.failed[0]!.error.causeChain).toBeDefined();
+    fresh.close();
   });
 });

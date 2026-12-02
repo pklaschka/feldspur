@@ -5,6 +5,21 @@ import type { ErrorTexts } from "../types.ts";
 
 /** Text je Kennung aus `packages/media`. */
 export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
+  "media/analyze.sourceUnreadable": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: Dateiname einer Aufnahme",
+      message: `${fileName}: Die Tonspur ließ sich nicht lesen.`,
+    }),
+  }),
+  "media/import.fileUnreadable": ({ fileName }) => ({
+    title: msg({ comment: "{fileName}: Dateiname", message: `${fileName}: Die Datei ließ sich nicht lesen.` }),
+  }),
+  "media/import.folderUnreadable": ({ folderName }) => ({
+    title: msg({
+      comment: "{folderName}: Name eines Ordners",
+      message: `${folderName}: Der Ordner ließ sich nicht öffnen.`,
+    }),
+  }),
   "media/export.onlyContext": {
     title: msg`Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.`,
     hint: msg`Kontext allein ergibt kein Einsatztranskript.`,

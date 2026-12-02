@@ -22,6 +22,19 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
    Schnittstelle wirft damit einen `FeldspurError`.
 4. `ErrorNote` zeigt den Text zur Kennung.
 
+Mit dem Fehler reisen seine ganze **Ursachenkette** (`causeChain`: `cause` mit dessen `cause`, bei `AggregateError`
+auch `errors`; höchstens `CAUSE_DEPTH` Glieder) und, bei einem Sammelfehler, die **Einzelfehler** (`errors`). Beides
+steht in den Einzelheiten.
+
+## Sammelfehler
+
+Ein Vorgang mit vielen Schritten (Einsammeln, Tonspuren analysieren) bricht bei einem kaputten Schritt nicht ab. Er
+sammelt je gescheitertem Schritt einen eigenen Fehler (etwa `media/import.fileUnreadable` mit dem Fehler des Systems
+als `cause`) und meldet am Ende einen Sammelfehler mit Anzahl und Gesamtzahl:
+`E.filesSkipped({ count, total }, { errors })`. Der Titel sagt „3 von 40 …“, darunter listet `ErrorNote` je
+Einzelfehler seinen Titel. Einzelheiten gibt es, sobald der Sammelfehler oder einer darin `outside` oder `bug` ist.
+Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
+
 ## Einen neuen Fehler anlegen
 
 1. Im werfenden Modul bei `defineErrors` eintragen; die Art wählen (Tabelle unten).
@@ -53,7 +66,7 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
 
 ## Noch offen
 
-- Sätze, die als Ergebnis reisen statt als Fehler (Warnungen beim Einsammeln, Befunde der Prüfung der Originale,
+- Sätze, die als Ergebnis reisen statt als Fehler (Hinweise zu gelesenen Dateien beim Einsammeln, Befunde der Prüfung der Originale,
   Gründe), sind noch fest deutsch. Sie bekommen dieselbe Form (Kennung und Werte), wenn der jeweilige Raum
   entsteht. Bis dahin stecken sie teils als Wert in einem Fehlertext (`problem`, `reason`).
 - Der Hauptprozess hat noch keinen eigenen Katalog. Die wenigen Sätze, die er selbst zeigt (`openErrorText` in

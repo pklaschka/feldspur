@@ -22,6 +22,14 @@
  * Die Kennung ist dann `main/session.dateFormat`. Der Typ der Werte hängt an der Kennung; die Oberfläche muss für
  * jede Kennung einen Text haben, sonst übersetzt sie nicht (`ErrorTexts` dort).
  *
+ * Ein Fehler kann außerdem mitbringen:
+ *
+ * - seine ganze Ursachenkette (`causeChain`): `cause` mit dessen `cause` und so weiter, bei `AggregateError` auch
+ *   dessen `errors`. Sie reist über IPC mit und steht in den „Einzelheiten“.
+ * - Einzelfehler (`errors`), wenn er ein Sammelfehler ist: Ein Vorgang mit vielen Einzelschritten (Dateien einsammeln,
+ *   Tonspuren analysieren) meldet am Ende einen Fehler, der sagt, wie viele Schritte scheiterten, und jeden
+ *   gescheiterten Schritt als eigenen `FeldspurError` enthält: `throw E.filesSkipped({ count, total }, { errors })`.
+ *
  * Diese Datei läuft im Hauptprozess und in der Oberfläche und bindet deshalb nichts ein.
  */
 
@@ -44,6 +52,25 @@ export type ErrorParams = Record<string, string | number>;
 /** Kennung für alles, womit niemand gerechnet hat (`bug`, `toFeldspurError`). */
 export const UNEXPECTED = "unexpected";
 
+/**
+ * Ein Glied der Ursachenkette, so, dass es sich per IPC übertragen lässt. Für die Entwicklung, nicht übersetzt.
+ */
+export interface CauseInfo {
+  /** `name` des Fehlers, etwa `Error`, `TypeError`, `FeldspurError`; bei etwas anderem als einem Fehler dessen Typ. */
+  name: string;
+  message: string;
+  /** Kennung: bei einem `FeldspurError` seine, bei Node-Fehlern die des Systems (`ENOENT`). */
+  code?: string | undefined;
+  stack?: string | undefined;
+  /** Die Ursache dieses Glieds. */
+  cause?: CauseInfo | undefined;
+  /** Bei `AggregateError` und Sammelfehlern: die Fehler darin. */
+  errors?: CauseInfo[] | undefined;
+}
+
+/** So tief wird eine Ursachenkette verfolgt; tiefer steht nur noch ein Hinweis, dass sie weitergeht. */
+export const CAUSE_DEPTH = 8;
+
 /** So reist ein Fehler vom Hauptprozess in die Oberfläche (`apps/desktop/src/main/ipc/handle.ts`). */
 export interface WireError {
   code: string;
@@ -53,10 +80,12 @@ export interface WireError {
   /** Text für die Entwicklung. */
   message: string;
   stack?: string | undefined;
-  /** Ursache als Text (`cause`), falls es eine gab. */
-  cause?: string | undefined;
+  /** Ursachenkette (`cause`), falls es eine gab. */
+  cause?: CauseInfo | undefined;
   /** IPC-Kanal, auf dem der Fehler zurückkam. */
   channel?: string | undefined;
+  /** Einzelfehler, wenn dies ein Sammelfehler ist. */
+  errors?: WireError[] | undefined;
 }
 
 interface FeldspurErrorInit {
@@ -68,6 +97,7 @@ interface FeldspurErrorInit {
   detail?: string | undefined;
   cause?: unknown;
   channel?: string | undefined;
+  errors?: readonly FeldspurError[] | undefined;
 }
 
 /** Jeder Fehler, den Feldspur selbst wirft. Aufbau und Gebrauch im Kopf dieser Datei. */
@@ -83,8 +113,13 @@ export class FeldspurError extends Error {
   readonly detail: string | undefined;
   /** IPC-Kanal, falls der Fehler aus dem Hauptprozess kam. */
   readonly channel: string | undefined;
-  /** Ursache als Text, wenn der Fehler übertragen wurde (dann gibt es `cause` nicht mehr als Objekt). */
-  readonly causeText: string | undefined;
+  /**
+   * Ursachenkette, auch nach der Übertragung per IPC (dann gibt es `cause` nicht mehr als Objekt). Aufgeschrieben
+   * beim Erzeugen; was sich danach an der Ursache ändert, steht nicht darin.
+   */
+  readonly causeChain: CauseInfo | undefined;
+  /** Einzelfehler, wenn dies ein Sammelfehler ist; sonst leer. */
+  readonly errors: readonly FeldspurError[];
 
   constructor(init: FeldspurErrorInit) {
     super(devMessage(init), init.cause === undefined ? undefined : { cause: init.cause });
@@ -94,17 +129,74 @@ export class FeldspurError extends Error {
     this.params = init.params ?? {};
     this.detail = init.detail;
     this.channel = init.channel;
-    this.causeText = init.cause === undefined ? undefined : causeText(init.cause);
+    this.errors = init.errors ?? [];
+    this.causeChain = init.cause === undefined ? undefined : describeCause(init.cause);
+  }
+
+  /** Erstes Glied der Ursachenkette als eine Zeile (`Name: Nachricht`), etwa fürs Protokoll. */
+  get causeText(): string | undefined {
+    return this.causeChain && causeLine(this.causeChain);
   }
 }
 
 function devMessage(init: FeldspurErrorInit): string {
   const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
-  return `${init.code}${params}${init.detail ? `: ${init.detail}` : ""}`;
+  const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
+  return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
 }
 
-function causeText(cause: unknown): string {
-  return cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+/** Ein Glied als Zeile: `Name [Kennung]: Nachricht`. */
+export function causeLine(c: CauseInfo): string {
+  return `${c.name}${c.code ? ` [${c.code}]` : ""}: ${c.message}`;
+}
+
+/**
+ * Schreibt eine Ursache samt ihrer Ursachen auf. Verfolgt `cause` und, bei `AggregateError` und Sammelfehlern,
+ * `errors`; hält bei `CAUSE_DEPTH` Gliedern und bei Kreisen an. Als Kreis gilt nur ein Fehler, der auf dem Weg
+ * hierher schon vorkam; derselbe Fehler in zwei Zweigen (etwa eine gemeinsame Ursache) steht in beiden.
+ */
+export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
+  if (!(cause instanceof Error)) {
+    return { name: cause === null ? "null" : typeof cause, message: safeString(cause) };
+  }
+  if (path.has(cause)) return { name: cause.name, message: "(Kreis: dieser Fehler steht schon weiter oben)" };
+  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(Kette geht weiter, hier gekürzt)" };
+  path.add(cause);
+  const own = (cause as { code?: unknown }).code;
+  const nested =
+    cause instanceof FeldspurError ? cause.errors : cause instanceof AggregateError ? (cause.errors as unknown[]) : [];
+  const info: CauseInfo = {
+    name: cause.name,
+    message: cause.message,
+    code: typeof own === "string" ? own : undefined,
+    stack: cause.stack,
+  };
+  // Ein schon aufgeschriebener (etwa übertragener) Fehler bringt seine Kette mit; auch sie zählt zur Tiefe.
+  if (cause instanceof FeldspurError && cause.cause === undefined) {
+    info.cause = cause.causeChain && trimChain(cause.causeChain, depth + 1);
+  } else if (cause.cause !== undefined) info.cause = describeCause(cause.cause, depth + 1, path);
+  if (nested.length) info.errors = nested.map((e) => describeCause(e, depth + 1, path));
+  path.delete(cause);
+  return info;
+}
+
+/** Eine fertige Kette ab Tiefe `depth` auf `CAUSE_DEPTH` kürzen. */
+function trimChain(c: CauseInfo, depth: number): CauseInfo {
+  if (depth >= CAUSE_DEPTH) return { name: c.name, message: "(Kette geht weiter, hier gekürzt)" };
+  return {
+    ...c,
+    cause: c.cause && trimChain(c.cause, depth + 1),
+    errors: c.errors?.map((x) => trimChain(x, depth + 1)),
+  };
+}
+
+/** `String(x)`, ohne selbst zu werfen (Objekte ohne Prototyp, `toString`, das wirft). */
+function safeString(x: unknown): string {
+  try {
+    return String(x);
+  } catch {
+    return Object.prototype.toString.call(x);
+  }
 }
 
 /** Was beim Werfen neben den Werten mitgegeben werden kann. */
@@ -112,6 +204,11 @@ export interface ThrowOptions {
   cause?: unknown;
   /** Zusatz für die Entwicklung; erscheint nie an der Oberfläche außer in den Einzelheiten. */
   detail?: string;
+  /**
+   * Einzelfehler: Damit wird der Fehler ein Sammelfehler. Fremdes darin wird ein unerwarteter Fehler aus dem Modul,
+   * das ihn anmeldete (`toFeldspurError`).
+   */
+  errors?: readonly unknown[];
 }
 
 /** Anmeldung eines Fehlers: seine Art und, nur als Typ, seine Werte. */
@@ -162,7 +259,15 @@ export function defineErrors<const O extends string, const D extends Record<stri
   for (const [name, { kind }] of Object.entries(defs)) {
     const code = `${origin}.${name}`;
     const make = (params?: ErrorParams, options?: ThrowOptions) =>
-      new FeldspurError({ code, origin, kind, params, detail: options?.detail, cause: options?.cause });
+      new FeldspurError({
+        code,
+        origin,
+        kind,
+        params,
+        detail: options?.detail,
+        cause: options?.cause,
+        errors: options?.errors?.map((e) => toFeldspurError(e, origin)),
+      });
     out[name] = Object.assign(make, { code, is: (e: unknown) => e instanceof FeldspurError && e.code === code });
   }
   return out as Factories<O, D>;
@@ -203,17 +308,27 @@ export function toWire(e: FeldspurError, channel?: string): WireError {
     params: e.params,
     message: e.message,
     stack: e.stack,
-    cause: e.causeText,
+    cause: e.causeChain,
     channel: channel ?? e.channel,
+    errors: e.errors.length ? e.errors.map((x) => toWire(x)) : undefined,
   };
 }
 
 /** Übertragenen Fehler wieder zu einem `FeldspurError` machen; `message` und Stapel bleiben die des Ursprungs. */
 export function fromWire(w: WireError): FeldspurError {
-  const e = new FeldspurError({ code: w.code, origin: w.origin, kind: w.kind, params: w.params, channel: w.channel });
+  const e = new FeldspurError({
+    code: w.code,
+    origin: w.origin,
+    kind: w.kind,
+    params: w.params,
+    channel: w.channel,
+    errors: w.errors?.map(fromWire),
+  });
   e.message = w.message;
+  // Ohne übertragenen Stapel keinen Stapel: Der hier entstandene zeigt nur auf `fromWire`.
   if (w.stack) e.stack = w.stack;
-  Object.defineProperty(e, "causeText", { value: w.cause });
+  else delete (e as { stack?: string }).stack;
+  Object.defineProperty(e, "causeChain", { value: w.cause });
   return e;
 }
 

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { bug, fromWire, type ErrorKind } from "@feldspur/core/errors";
+import { bug, FeldspurError, fromWire, toWire, type ErrorKind } from "@feldspur/core/errors";
 import { describeError, ErrorNote } from "../src/renderer/errors/index.ts";
 import { TEXT_CODES } from "../src/renderer/errors/texts.ts";
 import { I18nRoot, setLocale } from "../src/renderer/i18n/index.ts";
@@ -36,6 +36,20 @@ function definedCodes(): string[] {
   };
   for (const dir of ["packages/core/src", "packages/media/src", "apps/desktop/src"]) walk(join(root, dir));
   return codes.sort();
+}
+
+/** Hängt die Meldung zu einem Fehler ein und gibt ihr Element zurück. */
+async function show(error: unknown, calls: Partial<Platform> = {}) {
+  const host = document.createElement("div");
+  const tree: ReactNode = (
+    <PlatformProvider platform={fakePlatform(calls)} queryClient={createQueryClient()}>
+      <I18nRoot>
+        <ErrorNote error={error} />
+      </I18nRoot>
+    </PlatformProvider>
+  );
+  await act(async () => createRoot(host).render(tree));
+  return host;
 }
 
 const failure = (code: string, kind: ErrorKind, params: Record<string, string | number> = {}) =>
@@ -105,23 +119,78 @@ describe("Einzelheiten für die Entwicklung", () => {
     expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":""}');
     expect(shown.details).toContain("message: main/state.cannotOpen roh");
   });
+
+  it("zeigen die ganze Ursachenkette, Glied für Glied", () => {
+    const disk = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
+    const error = fromWire(
+      toWire(
+        new FeldspurError({
+          code: "main/state.cannotOpen",
+          origin: "main/state",
+          kind: "outside",
+          params: { file: "Zoo.feldspur", problem: "" },
+          cause: new Error("ffmpeg beendet mit 1", { cause: disk }),
+        }),
+      ),
+    );
+    const details = describeError(error, i18n).details!;
+    expect(details).toMatch(/cause: Error: ffmpeg beendet mit 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
+  });
+});
+
+describe("Sammelfehler", () => {
+  const collected = () =>
+    fromWire({
+      code: "main/ipc/sessions.filesSkipped",
+      origin: "main/ipc/sessions",
+      kind: "outside",
+      params: { count: 2, total: 40 },
+      message: "main/ipc/sessions.filesSkipped roh",
+      errors: [
+        {
+          code: "media/import.fileUnreadable",
+          origin: "media/import",
+          kind: "outside",
+          params: { fileName: "ZOOM0007.WAV" },
+          message: "media/import.fileUnreadable roh",
+          cause: { name: "Error", message: "EACCES: permission denied", code: "EACCES" },
+        },
+        {
+          code: "media/import.folderUnreadable",
+          origin: "media/import",
+          kind: "outside",
+          params: { folderName: "Kamera 2" },
+          message: "media/import.folderUnreadable roh",
+        },
+      ],
+    });
+
+  it("nennt, wie viele von wie vielen, und jeden Einzelfehler mit eigenem Satz", () => {
+    const shown = describeError(collected(), i18n);
+    expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
+    expect(shown.parts.map((p) => p.title)).toEqual([
+      "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
+      "Kamera 2: Der Ordner ließ sich nicht öffnen.",
+    ]);
+    expect(shown.details).toContain("--- Einzelfehler 1 von 2 ---");
+    expect(shown.details).toContain("cause: Error [EACCES]: EACCES: permission denied");
+  });
+
+  it("zählt richtig in der Einzahl und auf Englisch", () => {
+    const one = fromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
+    expect(describeError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
+    setLocale("en");
+    expect(describeError(one, i18n).title).toBe("One of 3 files could not be collected.");
+  });
+
+  it("zeigt die Einzelfehler als Liste unter dem Satz", async () => {
+    const host = await show(collected());
+    const items = [...host.querySelectorAll("li")].map((li) => li.getAttribute("data-error-code"));
+    expect(items).toEqual(["media/import.fileUnreadable", "media/import.folderUnreadable"]);
+  });
 });
 
 describe("Meldung", () => {
-  /** Hängt die Meldung zu einem Fehler ein und gibt ihr Element zurück. */
-  async function show(error: unknown, calls: Partial<Platform> = {}) {
-    const host = document.createElement("div");
-    const tree: ReactNode = (
-      <PlatformProvider platform={fakePlatform(calls)} queryClient={createQueryClient()}>
-        <I18nRoot>
-          <ErrorNote error={error} />
-        </I18nRoot>
-      </PlatformProvider>
-    );
-    await act(async () => createRoot(host).render(tree));
-    return host;
-  }
-
   it("zeigt bei einer Eingabe nur den Satz", async () => {
     const host = await show(failure("main/session.titleEmpty", "input"));
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Der Titel darf nicht leer sein.");
