@@ -8,6 +8,7 @@ import { LOCALES, setLocale, type Locale } from "../i18n/index.ts";
 // Jede Sprache heißt in der eigenen Sprache, damit man sie auch findet, wenn man die gezeigte nicht liest.
 const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
+/** Knöpfe, die die Sprache der Oberfläche umschalten. */
 export function LanguageSwitch() {
   const { i18n, t } = useLingui();
   return (

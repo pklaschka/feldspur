@@ -19,6 +19,7 @@ const session = (id: string, title: string, date: string): Session => ({
   dataset: {},
 });
 
+/** Kennung des Einsatzes, an dem die Zustände der Räume gezeigt werden. */
 export const SESSION_ID = "einsatz-1";
 
 /** Ein Projekt mit drei Einsätzen, darunter ein langer Titel, an dem sich Umbruch und Kürzung zeigen. */

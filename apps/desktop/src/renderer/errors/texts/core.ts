@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import type { CoreErrors } from "@feldspur/core/error-codes";
 import type { ErrorTexts } from "../types.ts";
 
+/** Text je Kennung aus `packages/core`. */
 export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
   "core/db.projectExists": {
     title: msg`Dort liegt schon ein Feldspur-Projekt.`,

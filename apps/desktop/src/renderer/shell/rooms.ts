@@ -11,6 +11,7 @@ import { PreviewRoom } from "../rooms/preview/index.ts";
 import { TimelineRoom } from "../rooms/timeline/index.ts";
 import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
+/** Ein Raum eines Einsatzes: Kennung in der Adresse, Name in der Leiste und seine Komponente. */
 export interface RoomEntry {
   id: string;
   /** Name in der Leiste; übersetzt wird beim Anzeigen (`t(room.label)`). */
@@ -18,6 +19,7 @@ export interface RoomEntry {
   Component: ComponentType<{ sessionId: string }>;
 }
 
+/** Die fünf Räume in der Reihenfolge der Leiste; die Stelle bestimmt auch die Zifferntaste. */
 export const ROOMS = [
   // lingui-set comment="Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links"
   { id: "material", label: msg`Material`, Component: MaterialRoom },

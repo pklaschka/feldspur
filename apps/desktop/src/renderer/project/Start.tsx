@@ -9,6 +9,7 @@ import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
 
+/** Startseite: Wege in ein Projekt und, ist eines offen, seine Einsätze. */
 export function Start() {
   const { project, open, create, error } = useProject();
   return (

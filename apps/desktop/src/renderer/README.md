@@ -34,6 +34,9 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt
   Setter von außen.
+- **Doku-Kommentar an jedem Export** (`feldspur/export-docs`): direkt über `export …` steht ein Satz in
+  `/** … */`, was der Export ist oder tut. Der Kopf der Datei ersetzt ihn nicht, denn der Editor zeigt beim Benutzen
+  nur den Kommentar am Export.
 - **Fehler** (`feldspur/no-plain-error`, gilt für den ganzen Code der App): kein `throw new Error("Satz")`. Fehler
   tragen Kennung und Modul, den Text für Menschen hält `errors` (`errors/README.md`).
 - **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.

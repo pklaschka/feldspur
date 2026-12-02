@@ -10,6 +10,7 @@ import { useState } from "react";
 import { usePlatform } from "../platform/index.ts";
 import { describeError } from "./describe.ts";
 
+/** Zeigt zu einem gefangenen Fehler Satz, Hinweis und, wo es hilft, Einzelheiten zum Kopieren. */
 export function ErrorNote(props: { error: unknown }) {
   const { i18n } = useLingui();
   const shown = describeError(props.error, i18n);

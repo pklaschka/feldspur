@@ -7,7 +7,9 @@ import { i18n } from "@lingui/core";
 import { messages as de } from "./locales/de.po";
 import { messages as en } from "./locales/en.po";
 
+/** Sprachen, in denen es die Oberfläche gibt; die erste ist die Quelle. */
 export const LOCALES = ["de", "en"] as const;
+/** Kürzel einer Sprache der Oberfläche. */
 export type Locale = (typeof LOCALES)[number];
 
 const STORED = "feldspur.sprache";
@@ -29,6 +31,7 @@ function initialLocale(): Locale {
 i18n.load({ de, en });
 i18n.activate(initialLocale());
 
+/** Schaltet die Oberfläche um, setzt `lang` am Dokument und merkt sich die Wahl auf diesem Rechner. */
 export function setLocale(locale: Locale): void {
   i18n.activate(locale);
   if (globalThis.document) globalThis.document.documentElement.lang = locale;

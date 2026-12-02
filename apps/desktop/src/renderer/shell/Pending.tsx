@@ -6,6 +6,7 @@ import { Trans } from "@lingui/react/macro";
 import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 
+/** Platzhalter, solange Daten aus dem Hauptprozess noch nicht da sind. */
 export function Pending() {
   return (
     <Placeholder title={APP_NAME}>

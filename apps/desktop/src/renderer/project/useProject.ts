@@ -5,6 +5,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { projectQuery, setProject, usePlatform } from "../platform/index.ts";
 
+/** Liefert das offene Projekt (oder null), die Handlungen „öffnen“ und „neu anlegen“ und deren letzten Fehler. */
 export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();

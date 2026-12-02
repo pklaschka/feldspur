@@ -55,6 +55,7 @@ export function subscribeLayout(listener: () => void): () => void {
   };
 }
 
+/** Das Tastaturlayout, wie es der Browser gerade meldet (Lage der Taste zu Zeichen). */
 export function currentLayout(): LayoutMap {
   return getKeyboardLayoutStore().state;
 }

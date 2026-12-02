@@ -21,6 +21,7 @@ export function useCommand(command: Command, handler: () => void, enabled = true
   }, [command, enabled]);
 }
 
+/** Was ein Knopf von seinem Befehl zeigt: Name und Taste in der Sprache der Oberfläche. */
 export interface CommandInfo {
   /** Übersetzter Name. */
   label: string;

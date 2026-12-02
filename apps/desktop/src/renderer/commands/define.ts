@@ -11,11 +11,13 @@
 import { bug } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
+/** Betriebssystem, nach dem sich Tasten unterscheiden können. */
 export type KeyPlatform = "mac" | "windows" | "linux";
 
 /** Wo ein Befehl gilt: `app` überall, sonst der Name des Moduls, das ihn anmeldet (etwa `rooms/timeline`). */
 export type CommandScope = "app" | (string & {});
 
+/** Was ein Modul zu einem Befehl angibt, wenn es ihn anmeldet. */
 export interface CommandInput {
   /** Name für Knopf, Tooltip und das Blatt „Alle Tasten“; übersetzt wird beim Anzeigen. */
   label: MessageDescriptor;
@@ -27,6 +29,7 @@ export interface CommandInput {
   inInputs?: boolean;
 }
 
+/** Ein angemeldeter Befehl mit Kennung und Geltungsbereich. */
 export interface Command extends CommandInput {
   /** Eindeutig in der ganzen App: `<Bereich>.<Name>`. */
   id: string;
@@ -98,6 +101,7 @@ function normalized(binding: string): string {
   return [...parts.toSorted(), key].join("+");
 }
 
+/** Zwei Befehle (`ids`), die im selben Bereich dieselbe Taste (`key`) belegen. */
 export interface KeyConflict {
   key: string;
   ids: [string, string];

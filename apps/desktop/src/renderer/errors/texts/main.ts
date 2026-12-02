@@ -16,6 +16,7 @@ const timeZoneUnknown = ({ given }: { given: string }) => ({
   title: msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` }),
 });
 
+/** Text je Kennung aus dem Hauptprozess und aus `shared`. */
 export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/backup.autoBackupFailed": {
     title: msg`Die automatische Sicherung ist fehlgeschlagen.`,

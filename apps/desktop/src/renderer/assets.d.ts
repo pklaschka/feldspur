@@ -16,5 +16,6 @@ declare module "*.css";
 /** Kataloge von Lingui: Das Vite-Plugin übersetzt die `.po`-Datei beim Import in ihre Nachrichten. */
 declare module "*.po" {
   import type { Messages } from "@lingui/core";
+  /** Übersetzte Texte einer Sprache, vom Lingui-Plugin aus der `.po`-Datei gebaut. */
   export const messages: Messages;
 }

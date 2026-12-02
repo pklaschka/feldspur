@@ -5,6 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
+/** Raum „Zeitachse“ eines Einsatzes; noch Platzhalter. */
 export function TimelineRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
