@@ -6,3 +6,9 @@ declare module "*?url" {
   const src: string;
   export default src;
 }
+
+/**
+ * Stylesheets, die nur wegen ihrer Wirkung eingebunden werden (`import "./styles.css"` in
+ * `apps/desktop/src/renderer/main.tsx`): Vite hängt sie ins Dokument, einen Wert liefern sie nicht.
+ */
+declare module "*.css";
