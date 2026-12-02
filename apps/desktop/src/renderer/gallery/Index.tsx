@@ -7,6 +7,7 @@ import { STATES } from "./states.tsx";
 
 const GROUPS = [...new Set(STATES.map((state) => state.group))];
 
+/** Übersicht der Zustandsgalerie: Liste aller Zustände, daneben der gewählte in einem eigenen Rahmen. */
 export function Index() {
   const [id, setId] = useState(STATES[0]!.id);
   const [lang, setLang] = useState("de");
