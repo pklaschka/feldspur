@@ -78,6 +78,7 @@ const ROOM_TITLES = {
   output: "Ausgabe",
 };
 
+/** Alle Zustände der Galerie in der Reihenfolge der Übersicht. */
 export const STATES: readonly GalleryState[] = [
   {
     id: "ui-platzhalter",
