@@ -5,6 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
+/** Raum „Vorschau“ eines Einsatzes; noch Platzhalter. */
 export function PreviewRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (

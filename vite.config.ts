@@ -82,6 +82,7 @@ export default defineConfig({
           "feldspur/no-raw-color": "error",
           "feldspur/no-fixed-text": "error",
           "feldspur/library-homes": "error",
+          "feldspur/export-docs": "error",
         },
       },
     ],

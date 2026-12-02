@@ -6,6 +6,7 @@
 import { bug } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";
 
+/** Baut eine Attrappe von `Platform` aus den angegebenen Aufrufen; jeder andere Aufruf wirft mit seinem Namen. */
 export function fakePlatform(calls: Partial<Platform> = {}): Platform {
   return new Proxy(calls as Platform, {
     get(target, name) {

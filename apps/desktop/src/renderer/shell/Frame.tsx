@@ -11,6 +11,7 @@ import { ROOM_COMMANDS } from "./commands.ts";
 import { LanguageSwitch } from "./LanguageSwitch.tsx";
 import { ROOMS } from "./rooms.ts";
 
+/** Leiste mit den fünf Räumen des Einsatzes und daneben der Inhalt (`children`). */
 export function Frame(props: { sessionId: string; children: ReactNode }) {
   const { t } = useLingui();
   return (

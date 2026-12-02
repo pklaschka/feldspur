@@ -75,6 +75,7 @@ describe("Lauf in Oxlint", () => {
       "gallery/index.ts": `export {};\n`,
       "ui/fehler.ts": `export function a() {\n  throw new Error("Satz");\n}\nexport class B extends Error {}\ndeclare const E: { x(): Error };\nexport function c() {\n  throw E.x();\n}\n`,
       "ui/kanal.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
+      "ui/export.ts": `/** Kopf der Datei. */\nimport "react";\n\nexport const ohne = 1;\n// nur eine Zeile\nexport function auchOhne() {}\n/** Beschrieben. */\nexport const mit = 2;\n/** Beschrieben. */\nexport interface Mit {}\nexport type { Mit as Weiter };\n`,
       "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
       "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
       "ui/datei.ts": big,
@@ -97,6 +98,7 @@ ${big}`,
       "library-homes",
       "no-plain-error",
       "ipc-through-handle",
+      "export-docs",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -137,6 +139,7 @@ ${big}`,
     ${"galerie.ts"}          | ${"module-boundaries"}  | ${1}
     ${"fehler.ts"}           | ${"no-plain-error"}     | ${2}
     ${"kanal.ts"}            | ${"ipc-through-handle"} | ${1}
+    ${"export.ts"}           | ${"export-docs"}        | ${2}
     ${"lang.ts"}             | ${"max-function-lines"} | ${1}
     ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
     ${"datei.ts"}            | ${"max-lines"}          | ${1}

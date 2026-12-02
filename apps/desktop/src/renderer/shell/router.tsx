@@ -117,6 +117,7 @@ const roomRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([startRoute, sessionRoute.addChildren([sessionIndexRoute, roomRoute])]);
 
+/** Baut den Router der App; ohne Angabe liegt der Ort im Hash der Adresse, Tests geben einen Verlauf im Speicher. */
 export function createAppRouter(history: RouterHistory = createHashHistory()) {
   // Die Ladeanzeige gilt für jede Route, auch wenn erst ihre Komponente auf Daten wartet.
   return createRouter({ routeTree, history, defaultPreload: false, defaultPendingComponent: Pending });

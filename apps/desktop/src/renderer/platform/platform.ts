@@ -5,4 +5,5 @@
  */
 import type { FeldspurApi } from "../../shared/api.ts";
 
+/** Schnittstelle der Oberfläche nach außen; heute die Brücke zum Hauptprozess. */
 export type Platform = FeldspurApi;

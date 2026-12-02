@@ -9,6 +9,7 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
+/** Stand der Wiedergabe, den alle Räume eines Einsatzes teilen. */
 export interface PlaybackState {
   /** Abspielposition als lokale Zeit des Einsatzes in Millisekunden (`LocalMs` im Kern); `null` ohne Position. */
   positionMs: number | null;
@@ -19,6 +20,7 @@ const START: PlaybackState = { positionMs: null, playing: false };
 
 const store = createStore<PlaybackState>()(() => START);
 
+/** Handlungen an der gemeinsamen Wiedergabe; gelesen wird mit `usePlayback`. */
 export const playback = {
   /** Springt an eine Stelle; die Wiedergabe läuft weiter oder bleibt stehen, wie sie war. */
   seek: (positionMs: number) => store.setState({ positionMs }),

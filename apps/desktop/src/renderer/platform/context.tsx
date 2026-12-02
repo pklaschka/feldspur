@@ -9,6 +9,7 @@ import type { Platform } from "./platform.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
 
+/** Stellt allem darunter `Platform` und den Zwischenspeicher von TanStack Query bereit. */
 export function PlatformProvider(props: { platform: Platform; queryClient: QueryClient; children: ReactNode }) {
   return (
     <PlatformContext value={props.platform}>

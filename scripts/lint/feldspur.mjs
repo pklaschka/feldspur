@@ -285,6 +285,30 @@ const rules = {
     },
   },
 
+  "export-docs": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      return {
+        ExportNamedDeclaration(node) {
+          // Weitergereichtes (`export { a } from`, `export type { A }`) ist an seiner Quelle beschrieben.
+          if (!node.declaration) return;
+          const documented = context.sourceCode
+            .getCommentsBefore(node)
+            .some((c) => c.type === "Block" && c.value.startsWith("*"));
+          if (documented) return;
+          const d = node.declaration;
+          const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? "Der Export";
+          context.report({
+            node,
+            loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 6 } },
+            message: `${name} hat keinen Doku-Kommentar. Was ein Modul zeigt, liest man an der Stelle, an der man es benutzt (Tooltip im Editor); deshalb bekommt jeder Export direkt darüber einen Satz in \`/** … */\`: was er ist oder tut, nicht wie.`,
+          });
+        },
+      };
+    },
+  },
+
   "no-fixed-text": {
     meta: { type: "problem", schema: [] },
     create(context) {

@@ -97,6 +97,8 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 - Zustandsgalerie: Wer einen Baustein oder einen Zustand eines Raums baut, trägt ihn im selben PR in
   `apps/desktop/src/renderer/gallery/states.tsx` ein. `vp run gallery` (in `apps/desktop`) prüft jeden Zustand mit
   axe, hell und dunkel, deutsch und englisch; die CI führt das aus.
+- Jeder Export der Oberfläche trägt direkt darüber einen Doku-Kommentar (`/** … */`, Regel `feldspur/export-docs`):
+  ein Satz, was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// lange-datei: <warum>`, `// lange-funktion: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren

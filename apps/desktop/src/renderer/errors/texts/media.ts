@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import type { MediaErrors } from "@feldspur/media/error-codes";
 import type { ErrorTexts } from "../types.ts";
 
+/** Text je Kennung aus `packages/media`. */
 export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   "media/export.onlyContext": {
     title: msg`Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.`,

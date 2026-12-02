@@ -21,6 +21,7 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { playback } from "./playback.ts";
 
+/** Store eines Raums: Zustand lesen und Ereignisse melden. */
 export interface RoomStore<State, Event> {
   /** Meldet dem Raum ein Ereignis; der einzige Weg, seinen Zustand zu ändern. */
   send: (event: Event) => void;
