@@ -77,6 +77,24 @@ describe("Ortszeit", () => {
     expect(formatLocal(localMs(2026, 9, 14, 10, 15, 0, 1500))).toBe("2026-09-14T10:15:01.500");
   });
 
+  it("lässt Felder auch nach unten überlaufen und schneidet Bruchteile ab", () => {
+    expect(formatLocal(localMs(2026, 9, 14, -1))).toBe("2026-09-13T23:00:00");
+    expect(formatLocal(localMs(2026, 3, 0))).toBe("2026-02-28T00:00:00");
+    expect(formatLocal(localMs(2026, 0, 5))).toBe("2025-12-05T00:00:00");
+    expect(formatLocal(localMs(2026, 9, 14, 10, 15, 30.5))).toBe("2026-09-14T10:15:30");
+  });
+
+  it("wirft bei Unsinn nicht, sondern rechnet und schreibt NaN", () => {
+    expect(localMs(Number.NaN, 9, 14)).toBeNaN();
+    expect(formatClock(Number.NaN)).toBe("NaN:NaN:NaN");
+    expect(formatLocal(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
+  });
+
+  it("schneidet Bruchteile einer Millisekunde beim Anzeigen ab, statt zu runden", () => {
+    expect(formatClock(999.6)).toBe("00:00:00");
+    expect(formatLocal(0.5)).toBe("1970-01-01T00:00:00");
+  });
+
   it("erkennt Daten, die es nicht gibt", () => {
     expect(isValidLocal(2026, 2, 28)).toBe(true);
     expect(isValidLocal(2026, 2, 29)).toBe(false);
@@ -91,6 +109,9 @@ describe("Ortszeit", () => {
     expect(formatLocal(dayStartMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
     expect(formatLocal(dayStartMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
     expect(dayStartMs("gestern")).toBeNaN();
+    expect(dayStartMs("2026-00-10")).toBeNaN();
+    expect(dayStartMs("2026-13-01")).toBeNaN();
+    expect(dayStartMs("2026-02-00")).toBeNaN();
   });
 
   it("stempelt jetzt als UTC mit Millisekunden", () => {
