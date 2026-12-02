@@ -12,6 +12,7 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                               |
 | `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                               |
 | `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                               |
+| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen             | alles; niemand bindet sie ein        |
 
 ## Regeln, die Lint prüft
 

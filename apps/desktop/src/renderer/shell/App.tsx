@@ -9,6 +9,7 @@ import { bindKeys } from "../commands/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, PlatformProvider, type Platform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
+import { Pending } from "./Pending.tsx";
 import { createAppRouter } from "./router.tsx";
 
 /** Die ganze Oberfläche; `platform` ist die Schnittstelle nach außen, `history` der Verlauf des Routers (Tests: im Speicher). */
@@ -21,7 +22,13 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
   return (
     <I18nRoot>
       <PlatformProvider platform={props.platform} queryClient={queryClient}>
-        <Suspense>
+        <Suspense
+          fallback={
+            <main>
+              <Pending />
+            </main>
+          }
+        >
           <RouterProvider router={router} />
         </Suspense>
       </PlatformProvider>

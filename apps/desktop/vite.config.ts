@@ -38,7 +38,8 @@ const shared: PackConfig = {
   },
 };
 
-export default defineConfig({
+/** Einrichtung der Oberfläche; die Zustandsgalerie (`vite.gallery.config.ts`) baut mit derselben. */
+export const renderer = {
   root: "src/renderer",
   base: "./",
   // Tailwind bringt die Plugin-Typen des normalen Vite mit; zur Laufzeit passen sie zu Vite+.
@@ -58,6 +59,10 @@ export default defineConfig({
       },
     },
   },
+} satisfies UserConfig;
+
+export default defineConfig({
+  ...renderer,
   pack: [
     { ...shared, entry: { main: "src/main/main.ts" }, clean: true },
     // Eigener Durchlauf, damit der Preload eine einzige Datei ohne require() auf Nachbardateien bleibt.

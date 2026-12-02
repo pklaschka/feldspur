@@ -13,6 +13,7 @@
     "probe": "vpx scripts/probe-folder.ts",
     "desktop": "vp run @feldspur/desktop#build && vp run @feldspur/desktop#start",
     "e2e": "vp run @feldspur/desktop#e2e",
+    "gallery": "vp run @feldspur/desktop#gallery",
     "i18n": "lingui extract --clean",
     "i18n:check": "lingui extract --clean && git diff --exit-code -- apps/desktop/src/renderer/i18n/locales",
     "handbook": "quarto render handbuch",

@@ -9,7 +9,8 @@
     "build": "vp build && vp pack",
     "start": "electron .",
     "native": "node ../../scripts/fetch-electron-sqlite.mjs",
-    "e2e": "vp run build && vpx test/smoke.e2e.ts"
+    "e2e": "vp run build && vpx test/smoke.e2e.ts",
+    "gallery": "vp build -c vite.gallery.config.ts && vpx test/gallery.a11y.ts"
   },
   "dependencies": {
     "@feldspur/core": "workspace:*",
@@ -31,6 +32,7 @@
     "@tailwindcss/vite": "4.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "axe-core": "4.14.1",
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0",
     "happy-dom": "21.0.4",
