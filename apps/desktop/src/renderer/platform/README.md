@@ -1,7 +1,8 @@
 # Modul `platform`
 
 **Wofür:** Die Naht der Oberfläche nach außen. Alles, was von außerhalb kommt (Hauptprozess, Dateidialoge,
-Medienwerkzeuge), läuft hier durch, und nur hier steht `window.feldspur`.
+Medienwerkzeuge), läuft hier durch, und nur hier steht `window.feldspur`. Dazu der Zustand, den Räume teilen oder
+der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 **Nach außen** (`index.ts`):
 
@@ -9,9 +10,13 @@ Medienwerkzeuge), läuft hier durch, und nur hier steht `window.feldspur`.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
 - `fakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
 - `createQueryClient()`, `projectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
+- `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
+- `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
 
 **Regeln:**
 
 - Der Hauptprozess hält die Wahrheit. Nach jeder Änderung schickt er eine fertige Ansicht zurück; die wird
   eingesetzt, nicht nachgeladen. Nur dieses Modul schreibt in den Zwischenspeicher.
 - Über die Brücke gehen Zahlen und Texte, keine `Temporal`-Objekte (sie überstehen IPC nicht).
+- Zustand (die Bibliothek) und Immer stehen nur hier und in den `store.ts` der Räume
+  (Lint: `feldspur/library-homes`). Ein Store zeigt nach außen benannte Aktionen oder `send`, nie `setState`.
