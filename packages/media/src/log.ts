@@ -54,9 +54,8 @@ const AREA_WIDTH = 11;
 /** Eine Zeile ins Protokoll: Uhrzeit, Bereich, Text. */
 export function log(area: LogArea, message: string): void {
   if (!enabled) return;
-  const now = new Date();
-  const t = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
-  sink(`${t}.${String(now.getMilliseconds()).padStart(3, "0")} ${area.padEnd(AREA_WIDTH)}${message}`);
+  const t = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
+  sink(`${t} ${area.padEnd(AREA_WIDTH)}${message}`);
 }
 
 /** Dateigröße kurz und lesbar, wie sie im Protokoll steht. */

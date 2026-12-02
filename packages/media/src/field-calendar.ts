@@ -18,6 +18,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 type LocalMs = number;
 import { germanDate } from "./methods-table.ts";
 import { htmlEscape } from "./xml.ts";
+import { dayStartMs } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
@@ -102,7 +103,7 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
 }
 
 /** Mitternacht des Datums als LocalMs. */
-export const dayStart = (date: string): number => Date.parse(`${date}T00:00:00Z`);
+export const dayStart = (date: string): number => dayStartMs(date);
 
 /** Uhrzeit des Tages in ms (über Mitternacht hinaus größer als 24 h). */
 export const ofDay = (date: string, t: number): number => t - dayStart(date);

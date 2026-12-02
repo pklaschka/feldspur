@@ -59,6 +59,7 @@ import { log, logSince, logSize } from "./log.ts";
 import { sessionTranscriptHtml } from "./viewer/html.ts";
 import { xlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, ExportPrecheckError, friendlyWriteError, friendlyWriteErrorIn } from "./write-check.ts";
+import { nowIso } from "@feldspur/core/time";
 
 export interface ExportOptions {
   /** Ohne Video geht es schnell; nützlich zum Prüfen des Einsatztranskripts. */
@@ -664,7 +665,7 @@ export async function exportSession(
       const sizes = new Map<string, number>();
       for (const f of files) sizes.set(f, (await stat(outPath(outDir, f))).size);
       const json = roCrateJson(description, {
-        exportedAt: opts.exportedAt ?? new Date().toISOString(),
+        exportedAt: opts.exportedAt ?? nowIso(),
         sizes,
         software: opts.softwareRef,
       });

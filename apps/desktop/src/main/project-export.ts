@@ -40,6 +40,7 @@ import {
   type ProjectExportSession,
 } from "../shared/api.ts";
 import { beginBatch, exportSettings, runExport } from "./export.ts";
+import { nowIso } from "@feldspur/core/time";
 
 const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
 
@@ -239,7 +240,7 @@ export async function runProjectExport(
       if (folder.roCrate) {
         await writeFile(
           join(dir, RO_CRATE_NAME),
-          projectRoCrateJson(folder, { exportedAt: new Date().toISOString(), software: opts.softwareRef }),
+          projectRoCrateJson(folder, { exportedAt: nowIso(), software: opts.softwareRef }),
           "utf8",
         );
         files.push(RO_CRATE_NAME);

@@ -40,7 +40,7 @@ import {
   unpackEnvelope,
   viewerParts,
 } from "@feldspur/media";
-import { formatClock } from "@feldspur/core/time";
+import { formatClock, nowIso } from "@feldspur/core/time";
 import {
   EXPORT_CHECK_STEP,
   EXPORT_LEVELS_STEP,
@@ -552,7 +552,7 @@ export async function runExport(
     // Nicht rückgängig zu machen und kein Forschungsdatum: steht außerhalb des Verlaufs in der Projektdatei.
     s.saveExportRecord({
       sessionId,
-      exportedAt: new Date().toISOString(),
+      exportedAt: nowIso(),
       dir: r.dir,
       files: r.files,
       durationMs: r.durationMs,

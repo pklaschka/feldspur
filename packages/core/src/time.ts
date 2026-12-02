@@ -17,17 +17,60 @@ export type LocalMs = number;
 
 const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
-/** Datum und Uhrzeit (Monat 1–12) → LocalMs. Prüft nichts; dafür gibt es `isValidLocal`. */
+/**
+ * LocalMs als Kalenderdatum mit Uhrzeit, ohne Zone. Der Umweg über UTC ist nur das Lesen der Zahl: `LocalMs` zählt
+ * die Wanduhrzeit so, als wäre sie UTC.
+ */
+function toPlain(t: LocalMs): Temporal.PlainDateTime {
+  return Temporal.Instant.fromEpochMilliseconds(Math.round(t)).toZonedDateTimeISO("UTC").toPlainDateTime();
+}
+
+/** Kalenderdatum mit Uhrzeit → LocalMs (Umkehrung von `toPlain`). */
+function fromPlain(p: Temporal.PlainDateTime): LocalMs {
+  return p.toZonedDateTime("UTC").epochMilliseconds;
+}
+
+/**
+ * Datum und Uhrzeit (Monat 1–12) → LocalMs. Prüft nichts; dafür gibt es `isValidLocal`. Felder außerhalb ihres
+ * Bereichs laufen über (Stunde 24 ist 0 Uhr am Folgetag, der 31. Februar der 3. März), damit Rechnungen wie „Stunde
+ * plus 1“ ohne Sonderfall auskommen.
+ */
 export function localMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): LocalMs {
-  return Date.UTC(year, month - 1, day, hour, minute, second, ms);
+  return fromPlain(
+    new Temporal.PlainDateTime(year, 1, 1).add({
+      months: month - 1,
+      days: day - 1,
+      hours: hour,
+      minutes: minute,
+      seconds: second,
+      milliseconds: ms,
+    }),
+  );
 }
 
 /** Prüft, ob die Felder ein echtes Datum ergeben (kein 31. Februar). */
 export function isValidLocal(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): boolean {
-  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-  if (hour > 23 || minute > 59 || second > 59) return false;
-  const d = new Date(localMs(year, month, day, hour, minute, second));
-  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+  try {
+    Temporal.PlainDateTime.from({ year, month, day, hour, minute, second }, { overflow: "reject" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Prüft ein Kalenderdatum in der Form "2026-09-14" (kein 31. Februar). */
+export function isCalendarDate(text: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  return !!m && isValidLocal(Number(m[1]), Number(m[2]), Number(m[3]));
+}
+
+/**
+ * Mitternacht eines Kalenderdatums ("2026-09-14") als LocalMs. Wirft nicht: Ein Datum, das es nicht gibt, läuft
+ * über wie in `localMs`, alles andere ergibt NaN. Ältere Projektdateien können solche Daten enthalten.
+ */
+export function dayStartMs(date: string): LocalMs {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return m ? localMs(Number(m[1]), Number(m[2]), Number(m[3])) : Number.NaN;
 }
 
 /** "2026-09-14T10:15:00" oder "2026-09-14 10:15:00.250" → LocalMs. */
@@ -44,16 +87,13 @@ const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 /** LocalMs → "2026-09-14T10:15:00" (mit `.sss`, wenn nötig oder gewünscht). */
 export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
-  const d = new Date(t);
-  const base = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-  const ms = d.getUTCMilliseconds();
-  return opts.ms || ms ? `${base}.${pad(ms, 3)}` : base;
+  const p = toPlain(t);
+  return p.toString({ fractionalSecondDigits: opts.ms || p.millisecond ? 3 : 0 });
 }
 
 /** LocalMs → "10:15:00". */
 export function formatClock(t: LocalMs): string {
-  const d = new Date(t);
-  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  return toPlain(t).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 
 /** Dauer in ms → "−2:47" / "+0:04" / "1:02:03". */
@@ -71,42 +111,32 @@ export function formatDuration(ms: number, opts: { sign?: boolean } = {}): strin
   return h ? `${sign}${h}:${pad(m)}:${pad(s)}` : `${sign}${m}:${pad(s)}`;
 }
 
-// Ein Formatierer je Zeitzone: Das Anlegen ist teuer, und die Zeitbestimmung rechnet bei jedem Durchlauf viele
-// Belege um.
-const dtfCache = new Map<string, Intl.DateTimeFormat>();
-function dtf(timeZone: string): Intl.DateTimeFormat {
-  let f = dtfCache.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-    dtfCache.set(timeZone, f);
-  }
-  return f;
-}
-
-/** Echte UTC-Zeit → Wanduhrzeit in der Zeitzone (IANA, z. B. "Europe/Berlin"). */
+/**
+ * Echte UTC-Zeit → Wanduhrzeit in der Zeitzone (IANA, z. B. "Europe/Berlin"). Bruchteile einer Millisekunde bleiben
+ * erhalten: Gerechnet wird nur die Abweichung der Zone zu diesem Zeitpunkt.
+ */
 export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
-  const p = Object.fromEntries(
-    dtf(timeZone)
-      .formatToParts(new Date(utcMs))
-      .map((x) => [x.type, x.value]),
-  );
-  const whole = localMs(+p.year!, +p.month!, +p.day!, +p.hour!, +p.minute!, +p.second!);
-  return whole + (((utcMs % 1000) + 1000) % 1000);
+  const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
+  return utcMs + at.offsetNanoseconds / 1e6;
 }
 
-/** Wanduhrzeit in der Zeitzone → UTC. Bei doppelten Stunden gewinnt die frühere. */
+/**
+ * Wanduhrzeit in der Zeitzone → UTC. Die Zeitumstellung ist ausdrücklich geregelt:
+ *
+ * - **Doppelte Stunde** (Ende der Sommerzeit, 02:30 gibt es zweimal): Die frühere gewinnt.
+ * - **Fehlende Stunde** (Beginn der Sommerzeit, 02:30 gibt es nicht): Die Uhrzeit wird mit der Abweichung vor der
+ *   Umstellung gelesen und landet damit eine Stunde später auf der Wanduhr (02:30 wird 03:30 Sommerzeit). Das ist
+ *   die Zeit, die eine nicht umgestellte Uhr in diesem Moment zeigt.
+ *
+ * Beides entspricht `disambiguation: "compatible"` von Temporal.
+ */
 export function localToUtc(t: LocalMs, timeZone: string): number {
-  let guess = t;
-  // Die Abweichung der Zone hängt vom Zeitpunkt ab (Sommerzeit): schätzen, nachrechnen, korrigieren.
-  for (let i = 0; i < 3; i++) guess = t - (utcToLocal(guess, timeZone) - guess);
-  return guess;
+  const whole = Math.floor(t);
+  const utc = toPlain(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
+  return utc + (t - whole);
+}
+
+/** Jetzt als UTC-Zeitstempel für die Projektdatei und die Ausgabe: "2026-09-14T08:15:00.123Z". */
+export function nowIso(): string {
+  return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }

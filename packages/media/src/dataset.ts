@@ -314,7 +314,10 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
   const { input, resolved } = transcript;
   const d = cleanDataset(opts.dataset);
   const tz = input.session.timeZone;
-  const iso = (ms: number) => new Date(localToUtc(ms, tz)).toISOString().replace(/\.000Z$/, "Z");
+  const iso = (ms: number) =>
+    Temporal.Instant.fromEpochMilliseconds(Math.round(localToUtc(ms, tz)))
+      .toString({ smallestUnit: "millisecond" })
+      .replace(/\.000Z$/, "Z");
   const persons = new Map((opts.persons ?? []).map((p) => [p.id, p.name]));
   const devices = new Map(input.devices.map((x) => [x.id, x]));
   const personOf = (deviceId: Id | null) => {

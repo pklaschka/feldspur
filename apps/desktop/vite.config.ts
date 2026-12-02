@@ -25,7 +25,8 @@ const shared: PackConfig = {
   define: { __FELDSPUR_RELEASED__: JSON.stringify(released) },
   format: "cjs",
   platform: "node",
-  target: "node22",
+  // Electron 45 bringt Node 24 mit (dort gibt es Temporal schon, in Node selbst erst ab 26).
+  target: "node24",
   dts: false,
   deps: {
     alwaysBundle: [/^@feldspur\//, "better-sqlite3"],

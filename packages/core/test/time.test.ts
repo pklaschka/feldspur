@@ -3,7 +3,19 @@
  * der Ortszeit einer Zeitzone.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { formatClock, formatDuration, formatLocal, localMs, localToUtc, parseLocal, utcToLocal } from "../src/time.ts";
+import {
+  dayStartMs,
+  formatClock,
+  formatDuration,
+  formatLocal,
+  isCalendarDate,
+  isValidLocal,
+  localMs,
+  localToUtc,
+  nowIso,
+  parseLocal,
+  utcToLocal,
+} from "../src/time.ts";
 
 describe("Ortszeit", () => {
   it("liest und schreibt Ortszeiten verlustfrei", () => {
@@ -37,5 +49,51 @@ describe("Ortszeit", () => {
   `("rechnet UTC in Berliner Ortszeit um ($jahreszeit) und zurück", ({ utc, ortszeit }) => {
     expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(ortszeit);
     expect(localToUtc(parseLocal(ortszeit), "Europe/Berlin")).toBe(utc);
+  });
+
+  it.each`
+    fall                                  | ortszeit                 | utc
+    ${"doppelte Stunde: die frühere"}     | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
+    ${"kurz vor der doppelten Stunde"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
+    ${"nach der doppelten Stunde"}        | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
+    ${"fehlende Stunde: eine später"}     | ${"2026-03-29T02:30:00"} | ${"2026-03-29T01:30:00.000Z"}
+    ${"kurz vor der fehlenden Stunde"}    | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
+    ${"nach der fehlenden Stunde"}        | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
+    ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
+  `("Zeitumstellung, $fall: $ortszeit ist $utc", ({ ortszeit, utc }) => {
+    const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
+    expect(new Date(localToUtc(parseLocal(ortszeit), zone)).toISOString()).toBe(utc);
+  });
+
+  it("behält Millisekunden und ihre Bruchteile beim Umrechnen", () => {
+    const utc = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
+    expect(utcToLocal(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
+    expect(localToUtc(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
+  });
+
+  it("lässt Felder außerhalb ihres Bereichs überlaufen, statt zu werfen", () => {
+    expect(formatLocal(localMs(2026, 9, 14, 24))).toBe("2026-09-15T00:00:00");
+    expect(formatLocal(localMs(2026, 2, 31))).toBe("2026-03-03T00:00:00");
+    expect(formatLocal(localMs(2026, 9, 14, 10, 15, 0, 1500))).toBe("2026-09-14T10:15:01.500");
+  });
+
+  it("erkennt Daten, die es nicht gibt", () => {
+    expect(isValidLocal(2026, 2, 28)).toBe(true);
+    expect(isValidLocal(2026, 2, 29)).toBe(false);
+    expect(isValidLocal(2028, 2, 29)).toBe(true);
+    expect(isValidLocal(2026, 9, 14, 24)).toBe(false);
+    expect(isCalendarDate("2026-09-14")).toBe(true);
+    expect(isCalendarDate("2026-02-31")).toBe(false);
+    expect(isCalendarDate("14.09.2026")).toBe(false);
+  });
+
+  it("rechnet Mitternacht eines Kalenderdatums, auch für ein Datum, das es nicht gibt", () => {
+    expect(formatLocal(dayStartMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
+    expect(formatLocal(dayStartMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
+    expect(dayStartMs("gestern")).toBeNaN();
+  });
+
+  it("stempelt jetzt als UTC mit Millisekunden", () => {
+    expect(nowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 });

@@ -49,13 +49,13 @@ function seeded(): ProjectStore {
 describe("Dateinamen und Ordner", () => {
   it("legt Sicherungen neben das Projekt, mit Ortszeit und Anlass im Namen", () => {
     expect(backupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
-    const at = new Date(2026, 10, 18, 16, 47, 5);
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(backupFileName(project, "automatisch", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
 
   it("vergibt in derselben Sekunde einen freien Namen und listet die neueste zuerst", () => {
     const s = seeded();
-    const at = new Date(2026, 10, 18, 16, 47, 5);
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // Wenn: zwei Sicherungen in derselben Sekunde angelegt werden, dann bekommt die zweite einen anderen Namen
     const a = nextBackupPath(project, "manuell", at);
     s.backupTo(a);
@@ -106,8 +106,9 @@ describe("Sicherung anlegen", () => {
   it("dünnt automatische Sicherungen aus, von Hand angelegte nie", () => {
     // Angenommen: vier automatische Sicherungen und eine von Hand
     const s = seeded();
-    for (let i = 0; i < 4; i++) s.backupTo(nextBackupPath(project, "automatisch", new Date(2026, 10, 18, 10, i)));
-    s.backupTo(nextBackupPath(project, "manuell", new Date(2026, 10, 17)));
+    for (let i = 0; i < 4; i++)
+      s.backupTo(nextBackupPath(project, "automatisch", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    s.backupTo(nextBackupPath(project, "manuell", new Temporal.PlainDateTime(2026, 11, 17)));
     s.close();
     // Wenn: auf zwei automatische ausgedünnt wird
     const removed = rotateBackups(project, "automatisch", 2);

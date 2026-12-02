@@ -3,6 +3,7 @@
  * (`session:update`), bedient in `src/renderer/SessionDetails.tsx`. Ohne Electron, damit es sich direkt testen lässt.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
+import { dayStartMs, isCalendarDate } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
 
@@ -32,7 +33,7 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
     next.title = patch.title.trim();
   }
   if (patch.date !== undefined) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(patch.date) || Number.isNaN(Date.parse(patch.date))) {
+    if (!isCalendarDate(patch.date)) {
       throw new Error(`Datum bitte als JJJJ-MM-TT, nicht „${patch.date}“`);
     }
     next.date = patch.date;
@@ -60,7 +61,7 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
     );
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);
-  const shift = next.date ? Math.round((Date.parse(next.date) - Date.parse(before.date)) / DAY) * DAY : 0;
+  const shift = next.date ? Math.round((dayStartMs(next.date) - dayStartMs(before.date)) / DAY) * DAY : 0;
   s.transaction(() => {
     s.updateSession(sessionId, next);
     if (!shift) return;

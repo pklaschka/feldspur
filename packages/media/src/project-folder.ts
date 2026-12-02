@@ -72,10 +72,14 @@ export function projectSpan(sessions: readonly ProjectFolderSession[]): string {
 
 /** Tag und Uhrzeit einer Ausgabe für die Liste, in der Zeitzone des Rechners: „20.09.2026, 10:15“. */
 function exportedText(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+  let d: Temporal.ZonedDateTime;
+  try {
+    d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  } catch {
+    return "";
+  }
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.day)}.${pad(d.month)}.${d.year}, ${pad(d.hour)}:${pad(d.minute)}`;
 }
 
 /** Adresse einer Datei im Unterordner, für einen Verweis innerhalb des Projektordners. */

@@ -41,6 +41,11 @@ release. Add a tool name to select part of the graph. For example, run
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
+- Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
+  Gespeichert und über IPC gereicht werden weiter Zahlen (`LocalMs`, ms seit 1970) und ISO-Texte, weil
+  Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
+  bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
+  `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
 - Keine echten Forschungsdaten in Tests oder Fixtures.
 - Arbeitsprotokoll (Issue #168): Schritte mit Dateien (Einsammeln, Prüfen, Originale suchen, Ausgeben, Montage,
   Sicherungen, jeder ffmpeg/ffprobe-Aufruf mit Befehlszeile) mit `log(bereich, text)` aus `packages/media/src/log.ts`

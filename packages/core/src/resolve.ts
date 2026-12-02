@@ -412,9 +412,10 @@ function pickBest(cands: Candidate[]): Candidate | undefined {
   })[0];
 }
 
+/** UTC-Zeitstempel → Tag in der Zeitzone des Rechners: „20.09.2026“. */
 const dateText = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+  const d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+  return `${String(d.day).padStart(2, "0")}.${String(d.month).padStart(2, "0")}.${d.year}`;
 };
 
 /** Warum gerade dieser Beleg gilt, als Satzteil („genaueste Angabe (sekundengenau statt nur Minute)“). */

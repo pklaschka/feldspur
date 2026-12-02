@@ -8,6 +8,7 @@ import { app, net } from "electron";
 import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
 import { pickVersionDoi, zenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
+import { nowIso } from "@feldspur/core/time";
 
 /** Erscheinungsdatum der Version; setzt der Build ein (`apps/desktop/vite.config.ts`, aus CITATION.cff). */
 declare const __FELDSPUR_RELEASED__: string;
@@ -58,7 +59,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
       log("zitieren", `Version ${version} steht noch nicht auf Zenodo`);
       return { state: "missing" };
     }
-    const entry = { ...found, checkedAt: new Date().toISOString() };
+    const entry = { ...found, checkedAt: nowIso() };
     try {
       mkdirSync(dirname(file()), { recursive: true });
       writeFileSync(file(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));

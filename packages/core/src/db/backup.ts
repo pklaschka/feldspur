@@ -66,15 +66,23 @@ export function backupDir(projectPath: string): string {
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 /** Zeitstempel für Dateinamen, Ortszeit: 2026-11-18_16-47-05. */
-export function fileStamp(d: Date): string {
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_` +
-    `${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
-  );
+export function fileStamp(d: Temporal.PlainDateTime): string {
+  return `${d.toPlainDate().toString()}_${pad(d.hour)}-${pad(d.minute)}-${pad(d.second)}`;
+}
+
+/** Zeitpunkt (ms seit 1970, etwa `mtimeMs` einer Datei) als Ortszeit des Rechners, für `fileStamp`. */
+export function systemLocal(epochMs: number): Temporal.PlainDateTime {
+  return Temporal.Instant.fromEpochMilliseconds(Math.round(epochMs))
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainDateTime();
 }
 
 /** Dateiname einer Sicherung: `<Projekt>_<Zeit>_<Anlass>.feldspur`. */
-export function backupFileName(projectPath: string, kind: BackupKind, at: Date = new Date()): string {
+export function backupFileName(
+  projectPath: string,
+  kind: BackupKind,
+  at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
+): string {
   return `${projectBase(projectPath)}_${fileStamp(at)}_${kind}.feldspur`;
 }
 
@@ -105,8 +113,12 @@ export function listBackups(projectPath: string): BackupInfo[] {
     } catch {
       continue;
     }
-    const at = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s));
-    out.push({ path, fileName, kind: kind as BackupKind, createdAt: at.toISOString(), size, seq: Number(seq ?? 1) });
+    // Der Name trägt die Ortszeit des Rechners; `createdAt` ist derselbe Zeitpunkt in UTC.
+    const at = new Temporal.PlainDateTime(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s))
+      .toZonedDateTime(Temporal.Now.timeZoneId())
+      .toInstant();
+    const createdAt = at.toString({ fractionalSecondDigits: 3 });
+    out.push({ path, fileName, kind: kind as BackupKind, createdAt, size, seq: Number(seq ?? 1) });
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq).map(({ seq: _seq, ...b }) => b);
 }
@@ -130,7 +142,11 @@ export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACK
 }
 
 /** Freier Dateiname im Sicherungsordner (zwei Sicherungen in derselben Sekunde bekommen -2, -3 …). */
-export function nextBackupPath(projectPath: string, kind: BackupKind, at: Date = new Date()): string {
+export function nextBackupPath(
+  projectPath: string,
+  kind: BackupKind,
+  at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
+): string {
   const dir = backupDir(projectPath);
   const name = backupFileName(projectPath, kind, at);
   let path = join(dir, name);
