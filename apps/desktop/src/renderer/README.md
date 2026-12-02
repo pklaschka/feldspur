@@ -13,8 +13,6 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                               |
 | `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                               |
 
-`commands` entsteht im nächsten Schritt von Stufe 0.
-
 ## Regeln, die Lint prüft
 
 Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede Meldung nennt ihren Grund.
@@ -31,6 +29,9 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   - für eine Funktion, direkt über ihr: `// lange-funktion: <warum>`
 - **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
+- **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
+  Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt
+  Setter von außen.
 - **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.
 
 ## Muster
@@ -47,7 +48,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - Was dem Hauptprozess gehört (Projektstand, laufende Vorgänge), liegt im Zwischenspeicher von TanStack Query
   (`platform/queries.ts`). Nichts veraltet von selbst; die Antwort einer Änderung wird direkt eingesetzt.
 - Der Ort (Einsatz, Raum, später Reiter und Auswahl) ist die Adresse im Router (`shell/router.tsx`).
-- Zustand der Oberfläche liegt in einem Store je Raum, Entwürfe bleiben `useState` in der Komponente.
+- Zustand der Oberfläche liegt in einem Store je Raum (`createRoomStore` aus `platform`, Datei `store.ts` im Raum),
+  die Wiedergabe in `playback`. Entwürfe bleiben `useState` in der Komponente.
 
 Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Nachschlagen im alten
 Code: `git show v0.5.0:apps/desktop/src/renderer/<Datei>`.

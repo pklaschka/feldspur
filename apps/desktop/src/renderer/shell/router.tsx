@@ -17,7 +17,9 @@ import {
   redirect,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { APP_NAME } from "../i18n/index.ts";
+import { resetRoomStores } from "../platform/index.ts";
 import { Start } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Frame } from "./Frame.tsx";
@@ -57,6 +59,8 @@ const sessionRoute = createRoute({
   path: "/einsatz/$sessionId",
   component: function Session() {
     const { sessionId } = sessionRoute.useParams();
+    // Auswahl, offene Abläufe und Abspielposition gehören zum Einsatz: beim Wechsel und beim Verlassen leeren.
+    useEffect(() => resetRoomStores, [sessionId]);
     return (
       <Frame sessionId={sessionId}>
         <Outlet />

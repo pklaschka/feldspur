@@ -7,6 +7,11 @@
 import type { FeldspurApi } from "../shared/api.ts";
 
 declare global {
+  /** Von Vite gesetzt: `DEV` ist beim Entwickeln und in Tests wahr, in der gebauten App falsch. */
+  interface ImportMeta {
+    readonly env: { readonly DEV: boolean };
+  }
+
   interface Window {
     feldspur: FeldspurApi;
   }

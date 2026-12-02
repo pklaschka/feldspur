@@ -4,14 +4,17 @@
  * Verlauf im Speicher herein.
  */
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { bindKeys } from "../commands/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, PlatformProvider, type Platform } from "../platform/index.ts";
+import { ALL_COMMANDS } from "./commands.ts";
 import { createAppRouter } from "./router.tsx";
 
 export function App(props: { platform: Platform; history?: RouterHistory }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() => createAppRouter(props.history));
+  useEffect(() => bindKeys(ALL_COMMANDS), []);
   return (
     <I18nRoot>
       <PlatformProvider platform={props.platform} queryClient={queryClient}>
