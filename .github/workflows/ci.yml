@@ -89,3 +89,7 @@ jobs:
         run: |
           vp run @feldspur/desktop#native
           xvfb-run -a vp run e2e
+      # Jeder Zustand der Zustandsgalerie (apps/desktop/src/renderer/gallery) durch axe: WCAG 2.2 A und AA.
+      - name: Zustandsgalerie mit axe (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a vp run gallery

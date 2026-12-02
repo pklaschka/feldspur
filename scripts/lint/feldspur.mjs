@@ -9,8 +9,12 @@
 
 const RENDERER = "/apps/desktop/src/renderer/";
 
-/** Was ein Modul einbinden darf (außer sich selbst). `shell` setzt alles zusammen. */
+/**
+ * Was ein Modul einbinden darf (außer sich selbst). `shell` setzt alles zusammen; die Zustandsgalerie (`gallery`)
+ * zeigt alles und wird von niemandem eingebunden.
+ */
 const MAY_IMPORT = {
+  gallery: ["shell", "project", "rooms", "ui", "commands", "i18n", "platform"],
   shell: ["project", "rooms", "ui", "commands", "i18n", "platform"],
   project: ["ui", "commands", "i18n", "platform"],
   rooms: ["ui", "commands", "i18n", "platform"],
@@ -250,7 +254,8 @@ const rules = {
   "no-fixed-text": {
     meta: { type: "problem", schema: [] },
     create(context) {
-      if (!inRenderer(context)) return {};
+      // Die Zustandsgalerie ist eine Entwicklerseite; ihre Texte werden nicht übersetzt.
+      if (!inRenderer(context) || context.filename.replaceAll("\\", "/").includes(`${RENDERER}gallery/`)) return {};
       const message =
         "Fester Text in der Oberfläche. Jeder Text steht in einem Lingui-Makro (`<Trans>…</Trans>`, `t`…``, `msg`…``), damit er im Katalog landet und übersetzt werden kann. Namen, die nie übersetzt werden, kommen als Konstante herein (etwa `APP_NAME` aus i18n/index.ts).";
       const hasWords = (text) => typeof text === "string" && /\p{L}{2}/u.test(text);

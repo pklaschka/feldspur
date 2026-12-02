@@ -65,7 +65,7 @@ msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/Pending.tsx
 msgid "Lädt …"
 msgstr "Lädt …"
 

@@ -68,6 +68,12 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
   Textänderung `vp run i18n` und die Kataloge mit committen. Begriffe für die Übersetzung:
   `apps/desktop/src/renderer/i18n/GLOSSAR.md`.
+- Jede Handlung ist ein Befehl (`defineCommands` in `commands.ts` des Moduls, Handlung per `useCommand`); Knopf und
+  Taste rufen denselben. Tasten als Zeichen (`Mod+Z`) oder Lage (`Mod+[Digit1]`), Regeln in
+  `apps/desktop/src/renderer/commands/README.md`. Neue Befehlslisten in `shell/commands.ts` eintragen.
+- Zustandsgalerie: Wer einen Baustein oder einen Zustand eines Raums baut, trägt ihn im selben PR in
+  `apps/desktop/src/renderer/gallery/states.tsx` ein. `vp run gallery` (in `apps/desktop`) prüft jeden Zustand mit
+  axe, hell und dunkel, deutsch und englisch; die CI führt das aus.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// lange-datei: <warum>`, `// lange-funktion: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren

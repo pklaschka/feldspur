@@ -72,7 +72,8 @@ describe("Gerüst der Oberfläche", () => {
 
   it("sagt bei einem unbekannten Raum, dass es die Stelle nicht gibt, und lässt die Leiste stehen", async () => {
     const { host } = await open("/einsatz/s1/keller");
-    expect(host.textContent).toContain("Diese Stelle gibt es nicht.");
+    expect(host.querySelector("main")?.textContent).toContain("Diese Stelle gibt es nicht.");
+    expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
   it("wechselt die Sprache ohne Neuladen und nennt sie am Dokument", async () => {
@@ -97,6 +98,16 @@ describe("Gerüst der Oberfläche", () => {
     expect(history.location.pathname).toBe("/einsatz/s1/timeline");
     expect(host.querySelector("main h1")?.textContent).toBe("Zeitachse");
     expect(host.querySelector('nav [aria-current="page"]')?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
+  });
+
+  it("zeigt eine Ladeanzeige, solange das Projekt noch nicht da ist", async () => {
+    const host = document.createElement("div");
+    const platform = fakePlatform({ currentProject: () => new Promise(() => {}) });
+    await act(async () => {
+      createRoot(host).render(<App platform={platform} history={createMemoryHistory({ initialEntries: ["/"] })} />);
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(host.querySelector("main")?.textContent).toContain("Lädt …");
   });
 
   it("meldet einen Aufruf, den die Attrappe nicht vorsieht, mit seinem Namen", () => {
