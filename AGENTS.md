@@ -99,15 +99,15 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
 
-**Neuer IPC-Aufruf:** Kanal in `IPC` und Methode in der Schnittstelle (`apps/desktop/src/shared/api.ts`), Brücke in
-`apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` (ändert er
+**Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
+seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` (ändert er
 Daten: `undoable` oder `undoableView` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
 `apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `stillOpen(s)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await whileOpen(s, …)` auf sie
 warten.
 
-**Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api.ts`) ergänzen; `ExportChoices` und
-`ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export.ts`) und, falls sie das
+**Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
+`ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export.ts`) und, falls sie das
 Ergebnis ändert, den Fingerabdruck nachziehen.
 
 ## Tests lesbar schreiben
