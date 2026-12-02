@@ -70,6 +70,7 @@ export default defineConfig({
           "feldspur/max-function-lines": ["error", 60],
           "feldspur/no-raw-color": "error",
           "feldspur/no-fixed-text": "error",
+          "feldspur/library-homes": "error",
         },
       },
     ],

@@ -60,7 +60,7 @@ describe("Gerüst der Oberfläche", () => {
   `("öffnet hinter /einsatz/s1/$raum den Raum „$titel“ und markiert ihn in der Leiste", async ({ raum, titel }) => {
     const { host } = await open(`/einsatz/s1/${raum}`);
     expect(host.querySelector("main h1")?.textContent).toBe(titel);
-    expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe(titel);
+    expect(host.querySelector('nav [aria-current="page"]')?.firstChild?.textContent).toBe(titel);
     expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
@@ -82,10 +82,21 @@ describe("Gerüst der Oberfläche", () => {
     await act(async () => english.click());
     // Dann: stehen Raum, Leiste und Beschriftungen auf Englisch
     expect(host.querySelector("main h1")?.textContent).toBe("Timeline");
-    expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe("Timeline");
+    expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe("TimelineCtrl+2");
     expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Rooms");
     expect(english.getAttribute("aria-pressed")).toBe("true");
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("wechselt mit Strg und der Zifferntaste an der Stelle des Raums dorthin", async () => {
+    const { host, history } = await open("/einsatz/s1/material");
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "2", code: "Digit2", ctrlKey: true, bubbles: true }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(history.location.pathname).toBe("/einsatz/s1/timeline");
+    expect(host.querySelector("main h1")?.textContent).toBe("Zeitachse");
+    expect(host.querySelector('nav [aria-current="page"]')?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
   it("meldet einen Aufruf, den die Attrappe nicht vorsieht, mit seinem Namen", () => {

@@ -61,6 +61,16 @@ try {
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
+  await ablauf(
+    "Strg (auf dem Mac die Befehlstaste) und eine Zifferntaste öffnen den Raum an dieser Stelle",
+    async () => {
+      await page.keyboard.press("ControlOrMeta+2");
+      await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
+      await page.keyboard.press("ControlOrMeta+4");
+      await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    },
+  );
+
   await ablauf("Die Sprache wechselt ohne Neuladen und bleibt nach dem Neuladen gewählt", async () => {
     await page.getByRole("button", { name: "English" }).click();
     await page.getByRole("heading", { name: "Preview" }).waitFor();
