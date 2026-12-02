@@ -19,33 +19,28 @@ const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](
 
 /**
  * LocalMs als Kalenderdatum mit Uhrzeit, ohne Zone. Der Umweg über UTC ist nur das Lesen der Zahl: `LocalMs` zählt
- * die Wanduhrzeit so, als wäre sie UTC.
+ * die Wanduhrzeit so, als wäre sie UTC. Bruchteile einer Millisekunde fallen weg (abgeschnitten wie bei `Date`,
+ * damit eine Anzeige nicht kurz vor der vollen Sekunde schon die nächste zeigt).
  */
 function toPlain(t: LocalMs): Temporal.PlainDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(Math.round(t)).toZonedDateTimeISO("UTC").toPlainDateTime();
+  return Temporal.Instant.fromEpochMilliseconds(Math.floor(t)).toZonedDateTimeISO("UTC").toPlainDateTime();
 }
 
-/** Kalenderdatum mit Uhrzeit → LocalMs (Umkehrung von `toPlain`). */
-function fromPlain(p: Temporal.PlainDateTime): LocalMs {
-  return p.toZonedDateTime("UTC").epochMilliseconds;
-}
+const MS = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
 /**
  * Datum und Uhrzeit (Monat 1–12) → LocalMs. Prüft nichts; dafür gibt es `isValidLocal`. Felder außerhalb ihres
- * Bereichs laufen über (Stunde 24 ist 0 Uhr am Folgetag, der 31. Februar der 3. März), damit Rechnungen wie „Stunde
- * plus 1“ ohne Sonderfall auskommen.
+ * Bereichs laufen über, auch nach unten (Stunde 24 ist 0 Uhr am Folgetag, Stunde −1 ist 23 Uhr am Vortag, der
+ * 31. Februar der 3. März, Tag 0 der letzte Tag des Vormonats), damit Rechnungen wie „Stunde plus 1“ ohne Sonderfall
+ * auskommen. Bruchteile werden abgeschnitten. Wirft nicht: Ist ein Feld keine endliche Zahl, kommt NaN heraus.
  */
 export function localMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): LocalMs {
-  return fromPlain(
-    new Temporal.PlainDateTime(year, 1, 1).add({
-      months: month - 1,
-      days: day - 1,
-      hours: hour,
-      minutes: minute,
-      seconds: second,
-      milliseconds: ms,
-    }),
-  );
+  const fields = [year, month, day, hour, minute, second, ms];
+  if (!fields.every(Number.isFinite)) return Number.NaN;
+  const [y, mo, d, h, mi, s, f] = fields.map(Math.trunc) as [number, number, number, number, number, number, number];
+  // Monate über den Kalender (verschieden lang), alles Kleinere als feste Spanne in Millisekunden.
+  const monthStart = new Temporal.PlainDate(y, 1, 1).add({ months: mo - 1 }).toZonedDateTime("UTC").epochMilliseconds;
+  return monthStart + (d - 1) * MS.day + h * MS.hour + mi * MS.minute + s * MS.second + f;
 }
 
 /** Prüft, ob die Felder ein echtes Datum ergeben (kein 31. Februar). */
@@ -65,12 +60,15 @@ export function isCalendarDate(text: string): boolean {
 }
 
 /**
- * Mitternacht eines Kalenderdatums ("2026-09-14") als LocalMs. Wirft nicht: Ein Datum, das es nicht gibt, läuft
- * über wie in `localMs`, alles andere ergibt NaN. Ältere Projektdateien können solche Daten enthalten.
+ * Mitternacht eines Kalenderdatums ("2026-09-14") als LocalMs. Wirft nicht: Ein Tag, den der Monat nicht hat
+ * (31. Februar), läuft über wie in `localMs`; alles andere (Monat 0 oder 13, Tag 0, kein Datum) ergibt NaN. Ältere
+ * Projektdateien können solche Daten enthalten.
  */
 export function dayStartMs(date: string): LocalMs {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  return m ? localMs(Number(m[1]), Number(m[2]), Number(m[3])) : Number.NaN;
+  if (!m) return Number.NaN;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? localMs(year, month, day) : Number.NaN;
 }
 
 /** "2026-09-14T10:15:00" oder "2026-09-14 10:15:00.250" → LocalMs. */
@@ -85,14 +83,20 @@ export function parseLocal(text: string): LocalMs {
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
+// Keine Zeit (NaN, unendlich): Die Anzeige schreibt das hin, statt zu werfen, wie zuvor mit `Date`.
+const NO_CLOCK = "NaN:NaN:NaN";
+const NO_TIME = "NaN-NaN-NaN";
+
 /** LocalMs → "2026-09-14T10:15:00" (mit `.sss`, wenn nötig oder gewünscht). */
 export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
+  if (!Number.isFinite(t)) return `${NO_TIME}T${NO_CLOCK}`;
   const p = toPlain(t);
   return p.toString({ fractionalSecondDigits: opts.ms || p.millisecond ? 3 : 0 });
 }
 
 /** LocalMs → "10:15:00". */
 export function formatClock(t: LocalMs): string {
+  if (!Number.isFinite(t)) return NO_CLOCK;
   return toPlain(t).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 

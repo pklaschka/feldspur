@@ -80,6 +80,22 @@ describe("Dateinamen und Ordner", () => {
     // Dann: zählt nur die eigene Sicherung
     expect(listBackups(project)).toHaveLength(1);
   });
+
+  it.each`
+    name                                                        | grund
+    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30. Februar"}
+    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"Monat 13"}
+    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"Stunde 24"}
+    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"Minute 61"}
+  `("übergeht eine Datei mit unmöglichem Zeitpunkt im Namen ($grund), statt zu scheitern", ({ name }) => {
+    // Angenommen: neben einer echten Sicherung liegt eine von Hand umbenannte Datei
+    const s = seeded();
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    s.close();
+    writeFileSync(join(backupDir(project), name), "x");
+    // Dann: bleibt die Liste lesbar und zählt nur die echte Sicherung
+    expect(listBackups(project)).toHaveLength(1);
+  });
 });
 
 describe("Sicherung anlegen", () => {

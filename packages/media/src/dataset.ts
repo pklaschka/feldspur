@@ -315,7 +315,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
   const d = cleanDataset(opts.dataset);
   const tz = input.session.timeZone;
   const iso = (ms: number) =>
-    Temporal.Instant.fromEpochMilliseconds(Math.round(localToUtc(ms, tz)))
+    Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, tz)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((opts.persons ?? []).map((p) => [p.id, p.name]));
