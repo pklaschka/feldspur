@@ -13,7 +13,7 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                               |
 | `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                               |
 
-`commands` und `i18n` entstehen in den nächsten Schritten von Stufe 0.
+`commands` entsteht im nächsten Schritt von Stufe 0.
 
 ## Regeln, die Lint prüft
 
@@ -30,6 +30,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   - für die Datei, irgendwo in ihr: `// lange-datei: <warum sie am Stück lesbarer ist>`
   - für eine Funktion, direkt über ihr: `// lange-funktion: <warum>`
 - **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
+- **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.
 
 ## Muster
