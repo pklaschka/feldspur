@@ -15,6 +15,7 @@
  */
 import { COMPRESSOR, dbToGain, effectiveGainDb, levelActive, LIMIT_DB, type Source } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
+import { bug } from "@feldspur/core/errors";
 
 /** Werte pro Sekunde in der Hüllkurve. */
 export const ENVELOPE_RATE = 100;
@@ -323,7 +324,7 @@ export interface OffsetOptions {
  * mit Parabel-Interpolation etwas besser.
  */
 export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {}): OffsetEstimate | null {
-  if (a.rate !== b.rate) throw new Error("Hüllkurven mit unterschiedlicher Rate");
+  if (a.rate !== b.rate) throw bug("media/audio", "Hüllkurven mit unterschiedlicher Rate");
   const frameMs = 1000 / a.rate;
   let offsetFrames = 0;
   let aEnv = a.db;

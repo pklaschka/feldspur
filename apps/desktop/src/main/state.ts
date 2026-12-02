@@ -10,6 +10,16 @@ import type { ProjectInfo } from "../shared/api.ts";
 import { abortExport, exportRunning } from "./export.ts";
 import { rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
+import { busy, defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/state", {
+  noProject: state(),
+  projectSwitched: state(),
+  openDuringExport: busy(),
+  cannotOpen: outside<{ file: string; problem: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type StateErrors = ErrorsOf<typeof E>;
 
 let store: ProjectStore | null = null;
 let win: BrowserWindow | null = null;
@@ -55,7 +65,7 @@ export function projectInfo(): ProjectInfo | null {
 
 /** Das offene Projekt für einen IPC-Aufruf, der eins voraussetzt; sonst Fehler mit Meldung für die Oberfläche. */
 export function requireStore(): ProjectStore {
-  if (!store) throw new Error("Kein Projekt geöffnet");
+  if (!store) throw E.noProject();
   return store;
 }
 
@@ -64,7 +74,7 @@ export function requireStore(): ProjectStore {
  * verständlichen Meldung, statt in ein geschlossenes oder fremdes Projekt zu schreiben.
  */
 export function stillOpen(s: ProjectStore): ProjectStore {
-  if (store !== s) throw new Error("Das Projekt wurde inzwischen gewechselt");
+  if (store !== s) throw E.projectSwitched();
   return s;
 }
 
@@ -103,7 +113,7 @@ export function closeStore(): void {
  * Feldspur-Projekt); scheitert das, bleibt das bisherige Projekt offen. `fresh`: nichts automatisch sichern.
  */
 export function openStore(path: string, create: boolean, fresh = create): ProjectInfo | null {
-  if (exportRunning()) throw new Error("Während einer Ausgabe lässt sich kein anderes Projekt öffnen.");
+  if (exportRunning()) throw E.openDuringExport();
   const opts = bindingOpts();
   if (!create) {
     const check = checkProjectFile(path, opts);
@@ -112,7 +122,7 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
       const hint = listBackups(path).length
         ? ` Sicherungen dieses Projekts liegen im Ordner „${basename(backupDir(path))}“ daneben; mit „Sicherung als Kopie öffnen…“ lässt sich eine davon öffnen.`
         : "";
-      throw new Error(`„${basename(path)}“ lässt sich nicht öffnen. ${check.problem}${hint}`);
+      throw E.cannotOpen({ file: basename(path), problem: `${check.problem}${hint}` });
     }
   }
   // Erst das neue Projekt öffnen, dann das alte schließen: Scheitert das Öffnen (etwa weil sich vor einer Umstellung

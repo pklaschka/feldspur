@@ -3,16 +3,17 @@
 Die Oberfläche von Feldspur, neu aufgebaut für v0.6.0 (#251). Dieser Ordner ist in Module geteilt; jedes zeigt
 nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 
-| Modul      | Aufgabe                                                                                      | Darf einbinden                       |
-| ---------- | -------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                |
-| `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `ui`, `commands`, `i18n`, `platform` |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `ui`, `commands`, `i18n`, `platform` |
-| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                   |
-| `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                               |
-| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                               |
-| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                               |
-| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen             | alles; niemand bindet sie ein        |
+| Modul      | Aufgabe                                                                                      | Darf einbinden                                 |
+| ---------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                          |
+| `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                        | `i18n`, `platform`                             |
+| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                             |
+| `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                                         |
+| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                                         |
+| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                                         |
+| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen             | alles; niemand bindet sie ein                  |
 
 ## Regeln, die Lint prüft
 
@@ -33,6 +34,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt
   Setter von außen.
+- **Fehler** (`feldspur/no-plain-error`, gilt für den ganzen Code der App): kein `throw new Error("Satz")`. Fehler
+  tragen Kennung und Modul, den Text für Menschen hält `errors` (`errors/README.md`).
 - **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.
 
 ## Muster

@@ -18,6 +18,7 @@
 import { spawn } from "node:child_process";
 import { log, logCommand, logSince } from "./log.ts";
 import { toolPaths } from "./tools.ts";
+import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
 
 export type Tool = "ffmpeg" | "ffprobe";
 
@@ -34,19 +35,38 @@ export interface RunToolOptions {
   maxStdoutBytes?: number | undefined;
 }
 
-/** ffmpeg oder ffprobe ist gescheitert oder hat ein Zeitlimit überschritten. */
-export class ToolError extends Error {
+const E = defineErrors("media/process", {
+  toolFailed: outside<{ tool: string }>(),
+  toolNotStarted: outside<{ tool: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ProcessErrors = ErrorsOf<typeof E>;
+
+/**
+ * ffmpeg oder ffprobe ist gescheitert, ließ sich nicht starten oder hat ein Zeitlimit überschritten. Ein
+ * `FeldspurError` (`media/process.toolFailed` oder `.toolNotStarted`) mit dem, was die Entwicklung zum Nachsehen
+ * braucht.
+ */
+export class ToolError extends FeldspurError {
   override name = "ToolError";
   constructor(
-    message: string,
+    /** Erste Zeilen der Fehlerausgabe oder der Grund, warum das Programm nicht startete. */
+    detail: string,
     readonly tool: Tool,
     /** Rückgabewert des Prozesses; null bei Zeitlimit oder Startfehler. */
     readonly exitCode: number | null,
     /** Ende der Fehlerausgabe (höchstens 4000 Zeichen). */
     readonly stderr: string,
-    options?: ErrorOptions,
+    options?: { cause?: unknown; notStarted?: boolean },
   ) {
-    super(message, options);
+    super({
+      code: options?.notStarted ? E.toolNotStarted.code : E.toolFailed.code,
+      origin: "media/process",
+      kind: "outside",
+      params: { tool },
+      detail,
+      cause: options?.cause,
+    });
   }
 }
 
@@ -162,7 +182,12 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       if (child.pid === undefined) {
         log("ffmpeg", `#${run} lässt sich nicht starten: ${e.message}`);
         finish(() =>
-          reject(new ToolError(`${tool} lässt sich nicht starten: ${e.message}`, tool, null, err, { cause: e })),
+          reject(
+            new ToolError(`${tool} lässt sich nicht starten: ${e.message}`, tool, null, err, {
+              cause: e,
+              notStarted: true,
+            }),
+          ),
         );
       }
     });

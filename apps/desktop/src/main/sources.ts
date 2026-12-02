@@ -9,6 +9,27 @@
 import { contextKey, effectiveLocal, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { dropRefsTo } from "./context.ts";
 import { deviceGuess, evidenceFromExif, evidenceFromFilename, type ImageExif } from "@feldspur/media";
+import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/sources", {
+  deviceOtherSession: state(),
+  deviceNameMissing: input(),
+  mergeWithSelf: input(),
+  devicesOtherSessions: state(),
+  partOfSelf: input(),
+  imagesOtherSessions: state(),
+  onlyImagesJoin: state(),
+  onlyImagesSwitch: state(),
+  kindFromMainPage: state(),
+  hasDiaryEntries: state<{ label: string; count: number }>(),
+  recordingsOtherSessions: state(),
+  onlyAvFollow: state(),
+  lengthUnknown: state<{ label: string }>(),
+  followCycle: state(),
+  alreadyFollowed: state<{ taken: string; prev: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type SourcesErrors = ErrorsOf<typeof E>;
 
 /** Quelle aus dem Projekt nehmen; die Originaldatei bleibt, wo sie ist. Gibt die Einsatz-Id zurück. */
 export function removeSource(s: ProjectStore, sourceId: string): string {
@@ -36,11 +57,11 @@ export function moveSource(s: ProjectStore, sourceId: string, target: string | {
     let deviceId: string;
     if (typeof target === "string") {
       const to = s.getDevice(target);
-      if (to.sessionId !== src.sessionId) throw new Error("Gerät gehört zu einem anderen Einsatz");
+      if (to.sessionId !== src.sessionId) throw E.deviceOtherSession();
       deviceId = to.id;
     } else {
       const label = target.newLabel.trim();
-      if (!label) throw new Error("Bitte einen Namen für das neue Gerät angeben");
+      if (!label) throw E.deviceNameMissing();
       deviceId = s.addDevice({ sessionId: src.sessionId, label, matchKey: `manuell:${label}` }).id;
     }
     if (deviceId === src.deviceId) return;
@@ -55,10 +76,10 @@ export function moveSource(s: ProjectStore, sourceId: string, target: string | {
  * Die Uhrabweichung von intoId gilt danach für alle; war fromId die Referenz, wird intoId Referenz.
  */
 export function mergeDevices(s: ProjectStore, fromId: string, intoId: string): string {
-  if (fromId === intoId) throw new Error("Ein Gerät lässt sich nicht mit sich selbst zusammenlegen");
+  if (fromId === intoId) throw E.mergeWithSelf();
   const from = s.getDevice(fromId);
   const into = s.getDevice(intoId);
-  if (from.sessionId !== into.sessionId) throw new Error("Die Geräte gehören zu verschiedenen Einsätzen");
+  if (from.sessionId !== into.sessionId) throw E.devicesOtherSessions();
   s.transaction(() => {
     for (const src of s.listSources(from.sessionId).filter((x) => x.deviceId === fromId)) {
       s.updateSource(src.id, { deviceId: intoId });
@@ -82,13 +103,13 @@ export function setPartOf(s: ProjectStore, sourceId: string, mainId: string | nu
     s.updateSource(sourceId, { partOf: null });
     return src.sessionId;
   }
-  if (mainId === sourceId) throw new Error("Ein Bild kann nicht Teil von sich selbst sein");
+  if (mainId === sourceId) throw E.partOfSelf();
   let main = s.getSource(mainId);
   if (main.partOf) main = s.getSource(main.partOf);
-  if (main.id === sourceId) throw new Error("Ein Bild kann nicht Teil von sich selbst sein");
-  if (main.sessionId !== src.sessionId) throw new Error("Die Bilder gehören zu verschiedenen Einsätzen");
+  if (main.id === sourceId) throw E.partOfSelf();
+  if (main.sessionId !== src.sessionId) throw E.imagesOtherSessions();
   if (!IMAGE_KINDS.has(src.kind) || !IMAGE_KINDS.has(main.kind)) {
-    throw new Error("Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden");
+    throw E.onlyImagesJoin();
   }
   s.transaction(() => {
     for (const child of s.listSources(src.sessionId).filter((x) => x.partOf === sourceId)) {
@@ -111,17 +132,15 @@ export function setPartOf(s: ProjectStore, sourceId: string, mainId: string | nu
  */
 export function setSourceKind(s: ProjectStore, sourceId: string, kind: "diary" | "photo"): string {
   const src = s.getSource(sourceId);
-  if (!IMAGE_KINDS.has(src.kind)) throw new Error("Nur Fotos und Tagebuchseiten lassen sich umstellen");
-  if (src.partOf) throw new Error("Weitere Bilder einer Seite haben die Art ihrer Hauptseite");
+  if (!IMAGE_KINDS.has(src.kind)) throw E.onlyImagesSwitch();
+  if (src.partOf) throw E.kindFromMainPage();
   if (src.kind === kind) return src.sessionId;
   const parts = s.listSources(src.sessionId).filter((x) => x.partOf === sourceId);
   if (kind === "photo") {
     const ids = new Set([sourceId, ...parts.map((x) => x.id)]);
     const n = s.listDiaryEntries(src.sessionId).filter((e) => e.regions.some((r) => ids.has(r.sourceId))).length;
     if (n) {
-      throw new Error(
-        `${src.label} hat ${n === 1 ? "einen Tagebucheintrag" : `${n} Tagebucheinträge`}. Bitte erst die Einträge löschen, dann als Foto behandeln.`,
-      );
+      throw E.hasDiaryEntries({ label: src.label, count: n });
     }
   }
   s.transaction(() => {
@@ -174,18 +193,18 @@ export function setFollows(s: ProjectStore, sourceId: string, prevId: string | n
     return src.sessionId;
   }
   const prev = s.getSource(prevId);
-  if (prev.sessionId !== src.sessionId) throw new Error("Die Aufnahmen gehören zu verschiedenen Einsätzen");
+  if (prev.sessionId !== src.sessionId) throw E.recordingsOtherSessions();
   if (!AV_KINDS.has(src.kind) || !AV_KINDS.has(prev.kind)) {
-    throw new Error("Nur Audio- und Videoaufnahmen können einander fortsetzen");
+    throw E.onlyAvFollow();
   }
-  if (prev.durationMs === null) throw new Error(`${prev.label} hat keine bekannte Länge`);
+  if (prev.durationMs === null) throw E.lengthUnknown({ label: prev.label });
   // Keine Kreise: prev darf nicht (über Umwege) auf sourceId folgen.
   const byId = new Map(s.listSources(src.sessionId).map((x) => [x.id, x]));
   for (let cur: string | null = prevId, n = 0; cur && n < byId.size + 1; cur = byId.get(cur)?.follows ?? null, n++) {
-    if (cur === sourceId) throw new Error("Das ergäbe einen Kreis von Folgeaufnahmen");
+    if (cur === sourceId) throw E.followCycle();
   }
   const taken = [...byId.values()].find((x) => x.follows === prevId && x.id !== sourceId);
-  if (taken) throw new Error(`${taken.label} setzt ${prev.label} schon fort`);
+  if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: prev.label });
   s.updateSource(sourceId, { follows: prevId });
   return src.sessionId;
 }

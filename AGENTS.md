@@ -55,6 +55,27 @@ release. Add a tool name to select part of the graph. For example, run
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
+## Fehler
+
+Fehler tragen Kennung, Modul, Art und Werte, aber keinen Satz für Menschen (`packages/core/src/errors.ts`). Den Satz
+schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, README dort).
+
+- Nie `throw new Error("Satz")` (Lint-Regel `feldspur/no-plain-error`). Jedes Modul meldet seine Fehler oben an:
+  `const E = defineErrors("main/session", { titleEmpty: input(), dateFormat: input<{ given: string }>() })`, geworfen
+  wird `E.dateFormat({ given })`. Arten: `input` (Eingabe), `state` (passt nicht zum Stand), `busy` (gerade belegt),
+  `missing` (nicht mehr da), `outside` (Datei, Platte, Netz, Werkzeug). Was es nicht geben dürfte: `bug(modul, text)`.
+- Zu jeder Kennung gehört ein Text in `renderer/errors/texts/{core,media,main}.ts`; der Typ erzwingt das, und
+  `apps/desktop/test/error-texts.test.tsx` vergleicht beide Listen. Den Typ `…Errors` des Moduls in die Liste seines
+  Pakets eintragen (`packages/core/src/error-codes.ts`, `packages/media/src/error-codes.ts`,
+  `apps/desktop/src/shared/error-codes.ts`).
+- Werte sind sprachneutral (Name, Zahl, Pfad). Einen gefangenen fremden Fehler als `cause` mitgeben, nicht seinen
+  Text in den Satz kleben.
+- IPC nur über `handle` (`apps/desktop/src/main/ipc/handle.ts`, Regel `feldspur/ipc-through-handle`), nie
+  `ipcMain.handle` direkt: so kommt der Fehler mit allem in der Oberfläche an.
+- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `describeError`, nie `error.message`.
+- Tests prüfen die Kennung (`toThrow("main/session.dateFormat")` oder `expect.objectContaining({ code, params })`),
+  nicht den Satz.
+
 ## Oberfläche in Modulen
 
 Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
@@ -100,7 +121,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
    nachtragen.
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
-seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` (ändert er
+seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
 Daten: `undoable` oder `undoableView` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
 `apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `stillOpen(s)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await whileOpen(s, …)` auf sie
@@ -175,6 +196,23 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB.
 - Farben nicht auf `light-dark()` umstellen: die Canvas-Zeichnungen lesen die Farbvariablen per `getComputedStyle`
   und bekämen dann den unaufgelösten Ausdruck statt einer Farbe.
+
+## Lingui und Übersetzung
+
+- Für alles am Katalog die Skills aus <https://github.com/lingui/skills> nutzen (`.agents/skills/`, festgehalten in
+  `skills-lock.json`, für Claude Code verlinkt in `.claude/skills/`; aktualisieren mit `npx -y skills update`):
+  `lingui-best-practices` vor dem Schreiben oder Ändern von Texten in Makros, `enhanced-message-context` für
+  Kommentare an die Übersetzung, `find-unwrapped-strings` für die Suche nach Text ohne Makro,
+  `lingui-framework-setup` (Abschnitt Vite) bei Änderungen an Einbindung und Bau.
+- **Kommentar für die Übersetzung** (`comment`) ist Pflicht bei kurzen oder mehrdeutigen Texten (Knopf, Name einer
+  Taste, Überschrift), bei Sätzen, die sich auf den Satz davor beziehen („ihn“, „sie“), und bei Platzhaltern, deren
+  Name nicht sagt, was darin steht (`{label}`, `{given}`, `{name}`). Ganze, selbsterklärende Sätze bleiben ohne.
+  Dafür die Objektform nehmen (`t({ comment, message })`, `msg({ comment, message })`, `<Trans comment="…">`), für einen
+  Block gleichartiger Texte `// lingui-set comment="…"` und danach immer `// lingui-reset`.
+- Mengen mit `plural`/`<Plural>`, nie mit `count === 1 ? … : …`. `t` nie auf Modulebene, dort `msg`.
+- Werte in einem Text sind sprachneutral (Name, Zahl, Pfad, `hh:mm[:ss]`); ein fertiger deutscher Satz als Wert ist
+  nur die begründete Ausnahme und steht dann im Kommentar.
+- `vp run i18n:check` (Teil von `vp run check`) läuft als `lingui check sync --clean` und schreibt nichts.
 
 ## Modernes React
 

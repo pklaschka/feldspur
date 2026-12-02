@@ -4,6 +4,14 @@
  * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
  * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
  */
+import type { WireError } from "@feldspur/core/errors";
+
+/**
+ * Umschlag jeder Antwort auf einen Aufruf: der Wert oder der Fehler (`packages/core/src/errors.ts`). Der
+ * Hauptprozess packt ein (`apps/desktop/src/main/ipc/handle.ts`), die Brücke packt aus
+ * (`apps/desktop/src/preload/preload.ts`); die Oberfläche sieht den Umschlag nie.
+ */
+export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError };
 
 /**
  * Kanalnamen der IPC-Aufrufe; ein Aufruf aus `FeldspurApi` nutzt den Kanal mit demselben Schlüssel. Die Brücke

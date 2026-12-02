@@ -15,9 +15,12 @@ export function Frame(props: { sessionId: string; children: ReactNode }) {
   const { t } = useLingui();
   return (
     <div className="flex h-screen bg-bg text-ink">
-      <nav aria-label={t`Räume`} className="flex w-44 flex-col gap-1 bg-rail p-3 text-rail-ink">
+      <nav
+        aria-label={t({ comment: "Name der Leiste links mit den fünf Räumen eines Einsatzes", message: "Räume" })}
+        className="flex w-44 flex-col gap-1 bg-rail p-3 text-rail-ink"
+      >
         <Link to="/" className="mb-3 text-rail-muted">
-          <Trans>Projekt</Trans>
+          <Trans comment="Verweis in der Leiste links, führt zur Übersicht des Projekts">Projekt</Trans>
         </Link>
         {ROOMS.map((room) => (
           <RoomLink

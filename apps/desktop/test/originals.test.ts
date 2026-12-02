@@ -91,7 +91,9 @@ describe("Originale neu verknüpfen", () => {
     writeFileSync(join(dir, "fremd", "ZOOM0001.WAV"), "TON"); // gleiche Größe, anderer Inhalt
 
     // Wenn: sie einzeln oder per Suche gewählt wird, dann lehnt die App sie ab und der Ton bleibt offen
-    await expect(relinkFile(store, audio.id, join(dir, "fremd", "ZOOM0001.WAV"))).rejects.toThrow(/nicht das Original/);
+    await expect(relinkFile(store, audio.id, join(dir, "fremd", "ZOOM0001.WAV"))).rejects.toThrow(
+      "main/originals.notTheOriginal",
+    );
     const r = await searchOriginals(store, session.id, join(dir, "fremd"));
     expect(r.relinked).toEqual([]);
     expect(r.rejected).toEqual([

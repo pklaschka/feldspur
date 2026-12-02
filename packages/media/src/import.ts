@@ -25,6 +25,7 @@ import { refineClipTimes } from "./clip-times.ts";
 import { sha256File } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
+import { FeldspurError } from "@feldspur/core/errors";
 
 /** Eine gelesene Datei im Importplan: alles, was `applyImport` braucht, um daraus eine Quelle (`Source`) zu machen. */
 export interface ImportCandidate {
@@ -175,12 +176,18 @@ export class ScanCache {
   }
 }
 
+/** Erste Zeile dessen, was ein Fehler der Entwicklung sagt: bei ffmpeg der Anfang der Fehlerausgabe. */
+const errorLine = (e: unknown) => {
+  const text = e instanceof FeldspurError ? (e.detail ?? e.message) : e instanceof Error ? e.message : String(e);
+  return text.split("\n")[0] ?? text;
+};
+
 /** Kurzer deutscher Grund, warum eine Datei oder ein Ordner nicht lesbar war. */
 const errText = (e: unknown) => {
   const code = (e as NodeJS.ErrnoException).code;
   if (code === "ENOENT") return "nicht gefunden";
   if (code === "EACCES" || code === "EPERM") return "keine Leserechte";
-  return (e as Error).message.split("\n")[0] ?? String(e);
+  return errorLine(e);
 };
 
 /** Datei oder Ordner (mit allen Unterordnern) in `out` sammeln; `found` meldet jeden Fund für den Fortschritt. */
@@ -312,7 +319,7 @@ export async function inspectFile(
       if (probe.durationMs === null) warnings.push("Länge nicht lesbar");
     } catch (e) {
       opts.signal?.throwIfAborted();
-      warnings.push(`ffprobe: ${(e as Error).message.split("\n")[0]}`);
+      warnings.push(`ffprobe: ${errorLine(e)}`);
     }
   } else if (kind === "photo" || kind === "diary") {
     exif = await readImageExif(path);

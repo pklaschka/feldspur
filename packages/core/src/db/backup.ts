@@ -29,6 +29,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
+import { bug } from "../errors.ts";
 
 /** Stand des Schemas, den diese Version schreibt (steht in der Datei als `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -282,7 +283,7 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
  * schon etwas, wird es ersetzt (der Speichern-Dialog hat vorher gefragt).
  */
 export function copyProjectFile(src: string, dest: string, opts: { nativeBinding?: string } = {}): void {
-  if (resolve(src) === resolve(dest)) throw new Error("Quelle und Ziel sind dieselbe Datei.");
+  if (resolve(src) === resolve(dest)) throw bug("core/db", "Quelle und Ziel der Kopie sind dieselbe Datei");
   const db = new Database(src, {
     fileMustExist: true,
     ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),

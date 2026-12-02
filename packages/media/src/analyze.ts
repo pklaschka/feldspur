@@ -33,6 +33,7 @@ import {
 } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { nowIso } from "@feldspur/core/time";
+import { FeldspurError } from "@feldspur/core/errors";
 
 /** Erhöhen, wenn sich Hüllkurve oder Leerlauf-Erkennung ändern. */
 export const ANALYSIS_VERSION = 1;
@@ -108,7 +109,11 @@ export async function analyzeSession(
       analyzed++;
     } catch (e) {
       if (opts.signal?.aborted) throw e;
-      failed.push({ sourceId: s.id, fileName: s.fileName, message: (e as Error).message });
+      failed.push({
+        sourceId: s.id,
+        fileName: s.fileName,
+        message: e instanceof FeldspurError ? (e.detail ?? e.message) : (e as Error).message,
+      });
     }
   }
   opts.signal?.throwIfAborted();

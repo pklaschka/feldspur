@@ -11,6 +11,7 @@
  * UTC-Zeitstempeln und bei Geräten mit eigener Zeitzone wird umgerechnet (`utcToLocal`, `localToUtc`). Ohne Node,
  * auch die Oberfläche nutzt die Datei (`@feldspur/core/time`).
  */
+import { bug } from "./errors.ts";
 
 /** Wanduhrzeit am Einsatzort in ms, gelesen als UTC. */
 export type LocalMs = number;
@@ -74,10 +75,10 @@ export function dayStartMs(date: string): LocalMs {
 /** "2026-09-14T10:15:00" oder "2026-09-14 10:15:00.250" → LocalMs. */
 export function parseLocal(text: string): LocalMs {
   const m = LOCAL_RE.exec(text.trim());
-  if (!m) throw new Error(`Keine Ortszeit: "${text}"`);
+  if (!m) throw bug("core/time", `Keine Ortszeit: "${text}"`);
   const [y, mo, d, h, mi, s = "0", frac = "0"] = m.slice(1) as string[];
   const parts = [y, mo, d, h, mi, s].map(Number) as [number, number, number, number, number, number];
-  if (!isValidLocal(...parts)) throw new Error(`Ungültige Ortszeit: "${text}"`);
+  if (!isValidLocal(...parts)) throw bug("core/time", `Ungültige Ortszeit: "${text}"`);
   return localMs(...parts, Number(frac.padEnd(3, "0")));
 }
 

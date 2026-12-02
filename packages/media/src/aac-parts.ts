@@ -18,6 +18,7 @@ import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
+import { bug } from "@feldspur/core/errors";
 
 /** Abtastwerte je AAC-Block. */
 const BLOCK = 1024;
@@ -86,7 +87,7 @@ async function copySamples(files: { path: string; samples: number }[], from: num
           const end = (b - start) * BYTES;
           while (pos < end) {
             const { bytesRead } = await fh.read(buf, 0, Math.min(buf.length, end - pos), pos);
-            if (!bytesRead) throw new Error(`Tonstück ist kürzer als erwartet: ${f.path}`);
+            if (!bytesRead) throw bug("media/aac-parts", `Tonstück ist kürzer als erwartet: ${f.path}`);
             pos += bytesRead;
             if (!target.write(Buffer.from(buf.subarray(0, bytesRead))))
               await new Promise<void>((go) => target.once("drain", go));
@@ -108,9 +109,10 @@ function adtsBlocks(data: Buffer): number[] {
   const starts: number[] = [];
   let pos = 0;
   while (pos + 7 <= data.length) {
-    if (data[pos] !== 0xff || (data[pos + 1]! & 0xf0) !== 0xf0) throw new Error("AAC-Daten sind nicht lesbar");
+    if (data[pos] !== 0xff || (data[pos + 1]! & 0xf0) !== 0xf0)
+      throw bug("media/aac-parts", "AAC-Daten sind nicht lesbar");
     const length = ((data[pos + 3]! & 0x03) << 11) | (data[pos + 4]! << 3) | (data[pos + 5]! >> 5);
-    if (length < 7) throw new Error("AAC-Daten sind nicht lesbar");
+    if (length < 7) throw bug("media/aac-parts", "AAC-Daten sind nicht lesbar");
     starts.push(pos);
     pos += length;
   }
@@ -152,7 +154,7 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
         const skip = k === 0 ? 0 : lead + 1;
         const keep = last ? starts.length - 1 - skip : part / BLOCK + (k === 0 ? 1 : 0);
         if (keep <= 0 || skip + keep > starts.length - 1)
-          throw new Error(`Tonspur ${o.tag}: Teil ${k} hat zu wenige AAC-Blöcke`);
+          throw bug("media/aac-parts", `Tonspur ${o.tag}: Teil ${k} hat zu wenige AAC-Blöcke`);
         await writeFile(aac, data.subarray(starts[skip], starts[skip + keep]));
         return { aac, blocks: keep };
       }),
@@ -160,7 +162,7 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
   );
   signal?.throwIfAborted();
   const found = pieces.reduce((n, p) => n + p.blocks, 0);
-  if (found !== blocks) throw new Error(`Tonspur ${o.tag}: ${found} statt ${blocks} AAC-Blöcke`);
+  if (found !== blocks) throw bug("media/aac-parts", `Tonspur ${o.tag}: ${found} statt ${blocks} AAC-Blöcke`);
   // Aneinanderhängen, dann ohne Kodieren in .m4a verpacken. Die Zeiten setzt der Bitstromfilter so, wie ffmpeg sie
   // beim Kodieren am Stück schreibt: Der erste Block ist Vorlauf des Encoders (liegt vor der Zeit 0), der letzte
   // endet mit dem Ton.

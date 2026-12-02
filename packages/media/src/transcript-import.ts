@@ -7,6 +7,15 @@
  * `parseTranscript` auf (`apps/desktop/src/main/ipc/review.ts`). Hier wird nur Text zerlegt: kein Dateizugriff, kein
  * Zugriff auf das Projekt.
  */
+import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+
+const E = defineErrors("media/transcript-import", {
+  noSegments: input(),
+  unknownFormat: input(),
+  noTimedLines: input(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type TranscriptImportErrors = ErrorsOf<typeof E>;
 
 /** Eine eingelesene Zeile, noch ohne Bezug zu einer Quelle. */
 export interface ImportedLine {
@@ -80,7 +89,7 @@ interface WhisperSegment {
 function parseJson(text: string): ImportedLine[] {
   const data = JSON.parse(text) as { segments?: WhisperSegment[] } | WhisperSegment[];
   const segs = Array.isArray(data) ? data : (data.segments ?? []);
-  if (!Array.isArray(segs) || !segs.length) throw new Error("Keine Segmente im JSON gefunden");
+  if (!Array.isArray(segs) || !segs.length) throw E.noSegments();
   return segs.flatMap((s) => {
     if (typeof s.start !== "number" || typeof s.text !== "string") return [];
     const sp = s.speaker ? { speaker: speakerName(s.speaker), text: s.text } : splitSpeaker(s.text);
@@ -115,8 +124,8 @@ export function parseTranscript(text: string, fileName: string): ImportedLine[] 
   if (ext === "json") lines = parseJson(body);
   else if (ext === "tsv") lines = parseTsv(body);
   else if (ext === "srt" || ext === "vtt" || body.includes("-->")) lines = parseCues(body);
-  else throw new Error("Unbekanntes Format. Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper).");
-  if (!lines.length) throw new Error("Im Transkript wurden keine Zeilen mit Zeitangabe gefunden");
+  else throw E.unknownFormat();
+  if (!lines.length) throw E.noTimedLines();
   return lines.sort((a, b) => a.atMs - b.atMs);
 }
 

@@ -46,6 +46,17 @@ export default defineConfig({
       },
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
       {
+        // Fehler mit Kennung und Modul statt `new Error("Satz")`, IPC nur über `handle`: packages/core/src/errors.ts.
+        files: ["packages/*/src/**", "apps/*/src/**"],
+        rules: { "feldspur/no-plain-error": "error", "feldspur/ipc-through-handle": "error" },
+      },
+      {
+        // Die Fehlerklasse selbst, die Brücke (verpackt den übertragenen Fehler) und der Viewer der Ausgabe, der als
+        // eigenes Programm ohne den Kern läuft.
+        files: ["packages/core/src/errors.ts", "apps/desktop/src/preload/preload.ts", "packages/media/src/viewer/**"],
+        rules: { "feldspur/no-plain-error": "off" },
+      },
+      {
         // Oberfläche (#251): die Regeln des React Compilers und die eigenen Regeln aus scripts/lint/feldspur.mjs
         // als harte Prüfung. Erklärt in apps/desktop/src/renderer/README.md.
         files: ["apps/desktop/src/renderer/**"],

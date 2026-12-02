@@ -9,7 +9,8 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { dialog, ipcMain, shell } from "electron";
+import { dialog, shell } from "electron";
+import { handle } from "./handle.ts";
 import { IPC, type ExportRequest, type ProjectExportRequest } from "../../shared/api.ts";
 import {
   abortExport,
@@ -45,16 +46,14 @@ function softwareInfo(): { software: string; softwareRef: { version: string; url
 export function registerExportIpc(): void {
   registerOverlayBridge();
 
-  ipcMain.handle(IPC.previewExport, (_e, sessionId: string, realtime?: boolean) =>
+  handle(IPC.previewExport, (_e, sessionId: string, realtime?: boolean) =>
     previewExport(requireStore(), sessionId, realtime),
   );
-  ipcMain.handle(IPC.exportStatus, (_e, sessionId: string, opts: ExportRequest) =>
+  handle(IPC.exportStatus, (_e, sessionId: string, opts: ExportRequest) =>
     exportStatus(requireStore(), sessionId, opts),
   );
-  ipcMain.handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) =>
-    exportCard(requireStore(), sessionId, opts),
-  );
-  ipcMain.handle(IPC.openExportFile, async (_e, sessionId: string, name: string) => {
+  handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) => exportCard(requireStore(), sessionId, opts));
+  handle(IPC.openExportFile, async (_e, sessionId: string, name: string) => {
     // Nur Dateien, die zu dieser Ausgabe gehören: Der Name kommt aus dem Ausgabe-Vermerk, nie ein freier Pfad.
     const record = requireStore().getExportRecord(sessionId);
     if (!record?.files.includes(String(name))) return false;
@@ -62,7 +61,7 @@ export function registerExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  ipcMain.handle(IPC.watchPreview, (_e, sessionId: string, realtime?: boolean) =>
+  handle(IPC.watchPreview, (_e, sessionId: string, realtime?: boolean) =>
     watchPreview(requireStore(), sessionId, realtime),
   );
   // Auflösung und Bildrate gelten fürs ganze Projekt und stehen in der Projektdatei: ein Schritt für Rückgängig.
@@ -70,7 +69,7 @@ export function registerExportIpc(): void {
     setProjectFormat(s, format);
     return sessionId;
   });
-  ipcMain.handle(IPC.exportSession, async (e, sessionId: string, opts: ExportRequest) => {
+  handle(IPC.exportSession, async (e, sessionId: string, opts: ExportRequest) => {
     const s = requireStore();
     let parent = opts.dir;
     // Der Ordner der letzten Ausgabe (darin liegt der Unterordner des Einsatzes) dient als Vorgabe.
@@ -90,10 +89,10 @@ export function registerExportIpc(): void {
     }
     return runExport(s, e.sender, sessionId, parent, { ...opts, ...softwareInfo() });
   });
-  ipcMain.handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
+  handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
   // „Alle Einsätze ausgeben…“ in der Übersicht (Issue #209).
   let projectDir: string | null = null;
-  ipcMain.handle(IPC.exportProject, async (e, sessionIds: string[], opts: ProjectExportRequest) => {
+  handle(IPC.exportProject, async (e, sessionIds: string[], opts: ProjectExportRequest) => {
     const s = requireStore();
     let dir = typeof opts.dir === "string" && opts.dir ? opts.dir : undefined;
     if (!dir) {
@@ -111,8 +110,8 @@ export function registerExportIpc(): void {
     projectDir = result.dir;
     return result;
   });
-  ipcMain.handle(IPC.cancelProjectExport, () => abortExport());
-  ipcMain.handle(IPC.openProjectReadme, async () => {
+  handle(IPC.cancelProjectExport, () => abortExport());
+  handle(IPC.openProjectReadme, async () => {
     // Nur die LIESMICH des Ordners, den diese Sitzung zuletzt geschrieben hat: nie ein freier Pfad.
     const path = projectDir ? join(projectDir, README_NAME) : null;
     if (!path || !existsSync(path)) return false;
@@ -120,7 +119,7 @@ export function registerExportIpc(): void {
   });
   // „Ordner prüfen…“ (Issue #208): braucht kein offenes Projekt, liest nur.
   let folderCheck: AbortController | null = null;
-  ipcMain.handle(IPC.checkFolder, async (e, dir?: string) => {
+  handle(IPC.checkFolder, async (e, dir?: string) => {
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Ausgabeordner prüfen",
       buttonLabel: "Diesen Ordner prüfen",
@@ -150,9 +149,9 @@ export function registerExportIpc(): void {
       if (folderCheck === ctrl) folderCheck = null;
     }
   });
-  ipcMain.handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
+  handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
   // Originale: prüfen, in einem Ordner suchen, einzeln neu verknüpfen.
-  ipcMain.handle(IPC.checkOriginals, (e, sessionId: string, video: boolean) =>
+  handle(IPC.checkOriginals, (e, sessionId: string, video: boolean) =>
     checkOriginals(requireStore(), sessionId, {
       video,
       onProgress: (done, total, fileName) => {
@@ -161,7 +160,7 @@ export function registerExportIpc(): void {
       },
     }),
   );
-  ipcMain.handle(IPC.searchOriginals, async (e, sessionId: string) => {
+  handle(IPC.searchOriginals, async (e, sessionId: string) => {
     const s = requireStore();
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Ordner mit den Originalen wählen",
@@ -177,7 +176,7 @@ export function registerExportIpc(): void {
     const result = await whileOpen(s, search);
     return { view: buildSessionView(s, sessionId), result };
   });
-  ipcMain.handle(IPC.relinkOriginal, async (_e, sourceId: string) => {
+  handle(IPC.relinkOriginal, async (_e, sourceId: string) => {
     const s = requireStore();
     const src = s.getSource(sourceId);
     const r = await dialog.showOpenDialog(parentWindow(), {
@@ -190,5 +189,5 @@ export function registerExportIpc(): void {
     const sessionId = await whileOpen(s, relinkFile(stillOpen(s), sourceId, path));
     return buildSessionView(s, sessionId);
   });
-  ipcMain.handle(IPC.showInFolder, (_e, path: string) => shell.showItemInFolder(path));
+  handle(IPC.showInFolder, (_e, path: string) => shell.showItemInFolder(path));
 }

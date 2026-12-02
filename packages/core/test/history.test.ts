@@ -383,6 +383,8 @@ describe("Einsatz löschen", () => {
 
   it("meldet einen unbekannten Einsatz", () => {
     const { store } = setup();
-    expect(() => store.deleteSession("gibt-es-nicht")).toThrow(/Einsatz nicht gefunden/);
+    expect(() => store.deleteSession("gibt-es-nicht")).toThrow(
+      expect.objectContaining({ code: "core/db.notFound", params: { what: "session", id: "gibt-es-nicht" } }),
+    );
   });
 });

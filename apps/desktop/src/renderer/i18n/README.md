@@ -27,10 +27,28 @@ Text außerhalb einer Komponente (Listen, Befehle) wird mit `msg` nur beschriebe
 Die Lint-Regel `feldspur/no-fixed-text` meldet Text und lesbare Attribute (`title`, `aria-label`, `placeholder` …)
 außerhalb eines Makros.
 
+## Kommentare für die Übersetzung
+
+Wer übersetzt, sieht nur den Text, nicht das Fenster. Kurze oder mehrdeutige Texte (Knopf, Name einer Taste,
+Überschrift), Sätze, die sich auf den Satz davor beziehen, und Platzhalter mit nichtssagendem Namen bekommen deshalb
+einen `comment`: wo der Text steht und was gemeint ist, auf Deutsch, unter etwa 80 Zeichen. Ganze, selbsterklärende
+Sätze bleiben ohne Kommentar, sonst liest ihn niemand mehr.
+
+```tsx
+<Trans comment="Knopf: kopiert die technischen Angaben zum Fehler in die Zwischenablage">Einzelheiten kopieren</Trans>;
+msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` });
+// lingui-set comment="Name einer Taste, wie er auf der Tastatur steht"
+… ein Block gleichartiger Texte …
+// lingui-reset
+```
+
+Regeln und Beispiele dazu stehen in den Lingui-Skills (`.agents/skills/lingui-best-practices`,
+`enhanced-message-context`, `find-unwrapped-strings`); siehe `AGENTS.md`, Abschnitt „Lingui und Übersetzung“.
+
 ## Katalog
 
 - `locales/de.po` und `locales/en.po`. `vp run i18n` zieht beide aus dem Code und räumt Verwaistes weg.
-- `vp run check` prüft, dass der Katalog zum Code passt (`i18n:check`). Nach einer Textänderung also
+- `vp run check` prüft, dass der Katalog zum Code passt (`i18n:check`, das ist `lingui check sync --clean` und schreibt nichts). Nach einer Textänderung also
   `vp run i18n` laufen lassen und die `.po`-Dateien mit committen.
 - Fehlt eine englische Übersetzung, erscheint der deutsche Text. Bis zur Stufe „Englisch“ bricht das den Bau
   nicht; dort wird `lingui compile --strict` scharf geschaltet. Neue Texte trotzdem gleich mit übersetzen, wenn

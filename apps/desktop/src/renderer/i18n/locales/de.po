@@ -7,38 +7,487 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "„{file}“ ist ein Ordner, keine Datei."
+msgstr "„{file}“ ist ein Ordner, keine Datei."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "„{file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
+msgstr "„{file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "„{file}“ lässt sich nicht öffnen."
+msgstr "„{file}“ lässt sich nicht öffnen."
+
+#. {given}: was eingetippt wurde
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
+msgstr "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
+
+#. {given}: was eingetippt wurde; {format}: erwartete Schreibweise, „hh:mm“ oder „hh:mm[:ss]“
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
+msgstr "„{given}“ ist keine gültige Uhrzeit ({format})."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
+msgstr "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} hat keine bekannte Länge."
+msgstr "{label} hat keine bekannte Länge."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} hat keine Tonspur."
+msgstr "{label} hat keine Tonspur."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} hat keinen Ton."
+msgstr "{label} hat keinen Ton."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} ist keine Tagebuchseite."
+msgstr "{label} ist keine Tagebuchseite."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label} ist keine Ton- oder Videoaufnahme."
+msgstr "{label} ist keine Ton- oder Videoaufnahme."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{label}: Diese Datei ist nicht das Original."
+msgstr "{label}: Diese Datei ist nicht das Original."
+
+#. {problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen
+#. {problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{problem}"
+msgstr "{problem}"
+
+#. {reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{reason}."
+msgstr "{reason}."
+
+#. {taken}, {prev}: Kurznamen zweier Aufnahmen
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{taken} setzt {prev} schon fort."
+msgstr "{taken} setzt {prev} schon fort."
+
+#. {tool}: ffmpeg oder ffprobe
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{tool} konnte eine Datei nicht verarbeiten."
+msgstr "{tool} konnte eine Datei nicht verarbeiten."
+
+#. {tool}: ffmpeg oder ffprobe
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{tool} lässt sich nicht starten."
+msgstr "{tool} lässt sich nicht starten."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "An dieser Stelle läuft keine Aufnahme."
+msgstr "An dieser Stelle läuft keine Aufnahme."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
+msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Auf der Seite stehen datierte Einträge."
+msgstr "Auf der Seite stehen datierte Einträge."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Aus {fileName} ließ sich kein Standbild lesen."
+msgstr "Aus {fileName} ließ sich kein Standbild lesen."
+
+#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
 msgstr "Ausgabe"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
+msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
+msgstr "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
+
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild ab"
 msgstr "Bild ab"
 
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild auf"
 msgstr "Bild auf"
 
-#: apps/desktop/src/renderer/shell/router.tsx
-msgid "Das hat nicht geklappt"
-msgstr "Das hat nicht geklappt"
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Bitte dort schließen und erneut ausgeben."
+msgstr "Bitte dort schließen und erneut ausgeben."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Bitte einen anderen Namen oder Ordner wählen."
+msgstr "Bitte einen anderen Namen oder Ordner wählen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte einen anderen Namen wählen."
+msgstr "Bitte einen anderen Namen wählen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte einen anderen Ordner wählen."
+msgstr "Bitte einen anderen Ordner wählen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte einen Namen für das neue Gerät angeben."
+msgstr "Bitte einen Namen für das neue Gerät angeben."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte erneut ausgeben."
+msgstr "Bitte erneut ausgeben."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte erst die Einträge löschen, dann als Foto behandeln."
+msgstr "Bitte erst die Einträge löschen, dann als Foto behandeln."
+
+#. Hinweis nach einer Meldung, dass sich der Einsatz inzwischen geändert hat
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte noch einmal ansehen."
+msgstr "Bitte noch einmal ansehen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte warten oder abbrechen, dann löschen."
+msgstr "Bitte warten oder abbrechen, dann löschen."
+
+#. „sie“: die laufende Ausgabe aus dem Satz davor
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte warten, bis sie fertig ist."
+msgstr "Bitte warten, bis sie fertig ist."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte warten, dann löschen."
+msgstr "Bitte warten, dann löschen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das ergäbe einen Kreis von Folgeaufnahmen."
+msgstr "Das ergäbe einen Kreis von Folgeaufnahmen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
+msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Gerät gehört zu einem anderen Einsatz."
+msgstr "Das Gerät gehört zu einem anderen Einsatz."
+
+#: apps/desktop/src/renderer/errors/texts.ts
+msgid "Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet."
+msgstr "Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das ist keine Tagebuchseite."
+msgstr "Das ist keine Tagebuchseite."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Kontextstück gehört zu einem anderen Einsatz."
+msgstr "Das Kontextstück gehört zu einem anderen Einsatz."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
+msgstr "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Projekt wurde inzwischen gewechselt."
+msgstr "Das Projekt wurde inzwischen gewechselt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Projekt wurde nicht gefunden."
+msgstr "Das Projekt wurde nicht gefunden."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Projekt wurde während der Analyse gewechselt."
+msgstr "Das Projekt wurde während der Analyse gewechselt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Projekt wurde während des Einsammelns gewechselt."
+msgstr "Das Projekt wurde während des Einsammelns gewechselt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Stück ist gerade kein Kontext."
+msgstr "Das Stück ist gerade kein Kontext."
+
+#. {given}: was eingetippt wurde
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
+msgstr "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
+
+#. {need}: der fehlende Platzhalter des Musters, z. B. „YYYY“
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Dem Muster „{pattern}“ fehlt {need}."
+msgstr "Dem Muster „{pattern}“ fehlt {need}."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Datenträger ist voll."
+msgstr "Der Datenträger ist voll."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Der Rahmen ist zu klein."
+msgstr "Der Rahmen ist zu klein."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Der Titel darf nicht leer sein."
+msgstr "Der Titel darf nicht leer sein."
+
+#. {name}: Dateiname
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
+msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Analyse wurde abgebrochen."
+msgstr "Die Analyse wurde abgebrochen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
+msgstr "Die Aufnahmen gehören zu verschiedenen Einsätzen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die automatische Sicherung ist fehlgeschlagen."
+msgstr "Die automatische Sicherung ist fehlgeschlagen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Bilder gehören zu verschiedenen Einsätzen."
+msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
+
+#. {reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Datei bleibt deshalb unverändert ({reason})."
+msgstr "Die Datei bleibt deshalb unverändert ({reason})."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Datei gehört zu keinem Gerät."
+msgstr "Die Datei gehört zu keinem Gerät."
+
+#. {tool}: ffmpeg oder ffprobe
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Einzelheiten nennen, was {tool} gemeldet hat."
+msgstr "Die Einzelheiten nennen, was {tool} gemeldet hat."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Geräte gehören zu verschiedenen Einsätzen."
+msgstr "Die Geräte gehören zu verschiedenen Einsätzen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Kopie braucht einen anderen Namen als die Sicherung."
+msgstr "Die Kopie braucht einen anderen Namen als die Sicherung."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Kopie darf nicht das offene Projekt ersetzen."
+msgstr "Die Kopie darf nicht das offene Projekt ersetzen."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Kopie von {label} ({fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein."
+msgstr "Die Kopie von {label} ({fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Lage hat sich inzwischen geändert."
+msgstr "Die Lage hat sich inzwischen geändert."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Notiz ist leer."
+msgstr "Die Notiz ist leer."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden."
+msgstr "Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, vorher ließ sich aber keine Sicherung anlegen."
+msgstr "Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, vorher ließ sich aber keine Sicherung anlegen."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Projektdatei stammt aus einer neueren Feldspur-Version."
+msgstr "Die Projektdatei stammt aus einer neueren Feldspur-Version."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Quelle liegt noch nicht auf der Zeitachse."
+msgstr "Die Quelle liegt noch nicht auf der Zeitachse."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Referenzuhr hat keine Abweichung."
+msgstr "Die Referenzuhr hat keine Abweichung."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Seite gehört zu einem anderen Einsatz."
+msgstr "Die Seite gehört zu einem anderen Einsatz."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Seiten gehören zu verschiedenen Einsätzen."
+msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Stelle liegt hinter dem Ende der Aufnahme."
+msgstr "Die Stelle liegt hinter dem Ende der Aufnahme."
+
+#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Stelle liegt hinter dem Ende von {label}."
+msgstr "Die Stelle liegt hinter dem Ende von {label}."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Tonspuren dieses Einsatzes werden gerade analysiert."
+msgstr "Die Tonspuren dieses Einsatzes werden gerade analysiert."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Tonspuren dieses Einsatzes werden schon analysiert."
+msgstr "Die Tonspuren dieses Einsatzes werden schon analysiert."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Zeit kommt von der Hauptseite."
+msgstr "Die Zeit kommt von der Hauptseite."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
+msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Diese Sicherung lässt sich nicht öffnen."
+msgstr "Diese Sicherung lässt sich nicht öffnen."
 
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Diese Stelle gibt es nicht."
 msgstr "Diese Stelle gibt es nicht."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Diesen Rahmen gibt es nicht mehr."
+msgstr "Diesen Rahmen gibt es nicht mehr."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
+msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Dieser Eintrag ist nicht mehr da."
+msgstr "Dieser Eintrag ist nicht mehr da."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Dieses Format kennt Feldspur nicht."
+msgstr "Dieses Format kennt Feldspur nicht."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Dort läuft keine Aufnahme."
+msgstr "Dort läuft keine Aufnahme."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Dort liegt schon ein Feldspur-Projekt."
+msgstr "Dort liegt schon ein Feldspur-Projekt."
+
+#. „ihn“: der Text ohne Scan aus dem Satz davor
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Du kannst ihn löschen."
+msgstr "Du kannst ihn löschen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Ein Anker verbindet zwei verschiedene Aufnahmen."
+msgstr "Ein Anker verbindet zwei verschiedene Aufnahmen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Ein Bild kann nicht Teil von sich selbst sein."
+msgstr "Ein Bild kann nicht Teil von sich selbst sein."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
+msgstr "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Ein Text ohne Scan hat keine Seite und bleibt Kontext."
+msgstr "Ein Text ohne Scan hat keine Seite und bleibt Kontext."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Eine Datei ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
+msgstr "Eine Datei ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine Episode kann nur Strecken mit Aufnahme umfassen."
+msgstr "Eine Episode kann nur Strecken mit Aufnahme umfassen."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
+msgstr "Eine Sicherung kann die Projektdatei nicht ersetzen."
+
+#. Aufklappbare Zeile unter einer Fehlermeldung: technische Angaben zum Fehler
+#: apps/desktop/src/renderer/errors/ErrorNote.tsx
+msgid "Einzelheiten"
+msgstr "Einzelheiten"
+
+#. Knopf: kopiert die technischen Angaben zum Fehler in die Zwischenablage
+#: apps/desktop/src/renderer/errors/ErrorNote.tsx
+msgid "Einzelheiten kopieren"
+msgstr "Einzelheiten kopieren"
+
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Ende"
 msgstr "Ende"
 
+#. Name einer Taste, wie er auf der Tastatur steht
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Entf"
 msgstr "Entf"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Es läuft schon eine Ausgabe."
+msgstr "Es läuft schon eine Ausgabe."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Es wurde nichts übernommen."
+msgstr "Es wurde nichts übernommen."
+
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Esc"
 msgstr "Esc"
+
+#. Überschrift der Seite, die statt der App erscheint, wenn sie nicht laden konnte
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Fehler"
+msgstr "Fehler"
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
+msgstr "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
+msgstr "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
+
+#. {needed}, {free}: Größen mit Einheit, z. B. „12,4 GB“
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Für die Originale fehlt Platz: Sie brauchen {needed}, frei sind {free}."
+msgstr "Für die Originale fehlt Platz: Sie brauchen {needed}, frei sind {free}."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Für diesen Einsatz läuft gerade eine Ausgabe."
+msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Gelesene Zeitbelege lassen sich nur abschalten."
+msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Gesucht unter {path}."
+msgstr "Gesucht unter {path}."
 
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
@@ -65,31 +514,121 @@ msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Im JSON wurden keine Segmente gefunden."
+msgstr "Im JSON wurden keine Segmente gefunden."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
+msgstr "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
+
+#. {dir}: Pfad des Ordners; {name}: Dateiname
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
+msgstr "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
+
+#. {name}: Dateiname
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "In diesem Ordner liegt keine {name}."
+msgstr "In diesem Ordner liegt keine {name}."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In diesen Einsatz wird gerade eingesammelt."
+msgstr "In diesen Einsatz wird gerade eingesammelt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In diesen Einsatz wird schon eingesammelt."
+msgstr "In diesen Einsatz wird schon eingesammelt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Kein Projekt geöffnet."
+msgstr "Kein Projekt geöffnet."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Keine Quellen gewählt."
+msgstr "Keine Quellen gewählt."
+
+#. {dir}: Pfad des Ordners
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Keine Schreibrechte im Ordner „{dir}“."
+msgstr "Keine Schreibrechte im Ordner „{dir}“."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Keine Seiten angegeben."
+msgstr "Keine Seiten angegeben."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Kontext allein ergibt kein Einsatztranskript."
+msgstr "Kontext allein ergibt kein Einsatztranskript."
+
+#: apps/desktop/src/renderer/errors/ErrorNote.tsx
+msgid "Kopieren hat nicht geklappt"
+msgstr "Kopieren hat nicht geklappt"
+
+#. Bestätigung neben dem Knopf „Einzelheiten kopieren“
+#: apps/desktop/src/renderer/errors/ErrorNote.tsx
+msgid "Kopiert"
+msgstr "Kopiert"
+
+#. Platzhalter, solange ein Raum oder das Projekt geladen wird
 #: apps/desktop/src/renderer/shell/Pending.tsx
 msgid "Lädt …"
 msgstr "Lädt …"
 
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
 msgstr "Leertaste"
 
+#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
 msgstr "Material"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
+msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
+
 #: apps/desktop/src/renderer/project/Start.tsx
 msgid "Neues Projekt…"
 msgstr "Neues Projekt…"
 
+#. Überschrift, wenn es die Adresse (Einsatz oder Raum) nicht gibt
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Nicht gefunden"
 msgstr "Nicht gefunden"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
+msgstr "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
+msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Nur Fotos und Tagebuchseiten lassen sich umstellen."
+msgstr "Nur Fotos und Tagebuchseiten lassen sich umstellen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
+msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
+msgstr "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
+
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Pos1"
 msgstr "Pos1"
 
+#. Verweis in der Leiste links, führt zur Übersicht des Projekts
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Projekt"
 msgstr "Projekt"
@@ -98,41 +637,118 @@ msgstr "Projekt"
 msgid "Projekt öffnen…"
 msgstr "Projekt öffnen…"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
+msgstr "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
+msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Rahmen gehen nur auf Tagebuchseiten."
+msgstr "Rahmen gehen nur auf Tagebuchseiten."
+
+#. Name der Leiste links mit den fünf Räumen eines Einsatzes
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Räume"
 msgstr "Räume"
 
+#. Befehl: nimmt die letzte Änderung zurück
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Rückgängig"
 msgstr "Rückgängig"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Seitenzahl bitte als ganze Zahl ab 0."
+msgstr "Seitenzahl bitte als ganze Zahl ab 0."
+
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
+msgstr "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
+
+#. Name der Gruppe von Knöpfen, die die Sprache der Oberfläche umschalten
 #: apps/desktop/src/renderer/shell/LanguageSwitch.tsx
 msgid "Sprache"
 msgstr "Sprache"
 
+#. {given}: was eingetippt wurde
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
+msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
+
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Strg"
 msgstr "Strg"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
+msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Ton und Video können kein Kontext sein."
+msgstr "Ton und Video können kein Kontext sein."
+
+#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transkription"
 
+#. Name einer Taste, wie er auf der Tastatur steht
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Umschalt"
 msgstr "Umschalt"
 
+#. {given}: was eingetippt wurde
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Unbekannte Zeitzone „{given}“."
+msgstr "Unbekannte Zeitzone „{given}“."
+
+#: apps/desktop/src/renderer/errors/texts.ts
+msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
+msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
+
+#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Vorschau"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
+msgstr "Wähle einen anderen Ordner oder gib ohne Originale aus."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
+msgstr "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
+msgstr "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
+msgstr "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
+
+#. Befehl: stellt die zurückgenommene Änderung wieder her (Redo)
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Wiederholen"
 msgstr "Wiederholen"
 
+#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse"
 msgstr "Zeitachse"
+
+#. {status}: HTTP-Statuscode
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Zenodo hat nicht wie erwartet geantwortet (Status {status})."
+msgstr "Zenodo hat nicht wie erwartet geantwortet (Status {status})."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Zenodo hat nicht wie erwartet geantwortet."
+msgstr "Zenodo hat nicht wie erwartet geantwortet."

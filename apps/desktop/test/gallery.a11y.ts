@@ -51,6 +51,8 @@ try {
         if (!id && lang === "en") continue; // die Übersicht selbst gibt es nur auf Deutsch
         await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
         await page.locator("#root > *").first().waitFor();
+        // Der Lesefehler erscheint erst nach dem Platzhalter „Lädt …“; geprüft wird die Meldung, nicht der Platzhalter.
+        if (id === "start-fehler") await page.getByRole("alert").waitFor();
         await page.waitForTimeout(150);
         await page.evaluate(axeSource);
         const violations = await page.evaluate(async () => {
@@ -72,7 +74,7 @@ try {
 }
 
 // Fehler in der Konsole sind nur im Zustand erwartet, der einen Lesefehler zeigt.
-const unexpected = errors.filter((text) => !text.includes("Die Projektdatei ist beschädigt."));
+const unexpected = errors.filter((text) => !text.includes("main/state.cannotOpen"));
 for (const line of [...findings, ...unexpected.map((text) => `Konsole: ${text}`)]) console.error(line);
 if (findings.length || unexpected.length) {
   console.error(`Zustandsgalerie: ${findings.length} Befunde, ${unexpected.length} Fehler in der Konsole`);

@@ -25,13 +25,17 @@ describe.skipIf(!hasFfmpeg())("runTool", () => {
     expect(e).toBeInstanceOf(ToolError);
     expect(e.tool).toBe("ffmpeg");
     expect(e.exitCode).not.toBe(0);
-    expect(e.message).toMatch(/^ffmpeg \(\d+\): .*nicht\.wav/);
+    expect(e.code).toBe("media/process.toolFailed");
+    expect(e.detail).toMatch(/^ffmpeg \(\d+\): .*nicht\.wav/);
   });
 
   it("meldet ein fehlendes Programm", async () => {
     // Angenommen: der Pfad zu ffmpeg zeigt ins Leere
     setToolPaths({ ffmpeg: join(tmpdir(), "feldspur-kein-ffmpeg") });
-    await expect(runTool("ffmpeg", ["-version"])).rejects.toThrow(/lässt sich nicht starten/);
+    await expect(runTool("ffmpeg", ["-version"])).rejects.toMatchObject({
+      code: "media/process.toolNotStarted",
+      params: { tool: "ffmpeg" },
+    });
   });
 
   it("bricht ab, wenn das Signal abbricht", async () => {

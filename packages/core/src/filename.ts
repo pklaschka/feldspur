@@ -9,6 +9,13 @@
  * der Art „filename“. Das eigene Muster steht am Gerät (`Device.filenamePattern`).
  */
 import { isValidLocal, localMs, type LocalMs } from "./time.ts";
+import { defineErrors, type ErrorsOf, input } from "./errors.ts";
+
+const E = defineErrors("core/filename", {
+  patternNeeds: input<{ pattern: string; need: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type FilenameErrors = ErrorsOf<typeof E>;
 
 /** Uhrzeit, die ein Dateiname nennt, samt ihrer Genauigkeit. */
 export interface FilenameTime {
@@ -119,7 +126,7 @@ export function compileFilenamePattern(pattern: string): RegExp {
     }
   }
   for (const need of ["YYYY", "MM", "DD", "hh", "mm"]) {
-    if (!pattern.includes(need)) throw new Error(`Muster "${pattern}" braucht ${need}`);
+    if (!pattern.includes(need)) throw E.patternNeeds({ pattern, need });
   }
   return new RegExp(out);
 }

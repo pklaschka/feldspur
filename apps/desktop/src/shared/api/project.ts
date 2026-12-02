@@ -5,6 +5,7 @@
  * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
  * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
  */
+import type { WireError } from "@feldspur/core/errors";
 import type { BackupInfo, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { MethodsSessionSummary } from "@feldspur/media";
 
@@ -17,8 +18,8 @@ export interface BackupOverview {
   /** So viele automatische Sicherungen bleiben liegen. */
   keepAutomatic: number;
   lastAutomaticAt: string | null;
-  /** Meldung, wenn die letzte automatische Sicherung fehlgeschlagen ist. */
-  lastError: string | null;
+  /** Fehler der letzten automatischen Sicherung, wenn sie gescheitert ist; die Oberfläche zeigt ihn wie jeden Fehler. */
+  lastError: WireError | null;
 }
 
 /** Ein Eintrag der Liste „Zuletzt geöffnet“ auf der Startseite (`apps/desktop/src/main/recent.ts`). */

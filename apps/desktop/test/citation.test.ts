@@ -72,7 +72,7 @@ describe("DOI der Version bei Zenodo", () => {
   });
 
   it("hält eine unerwartete Antwort für einen Fehler, nicht für eine fehlende Version", () => {
-    expect(() => pickVersionDoi({ message: "rate limited" }, "0.5.0")).toThrow(/Unerwartete Antwort/);
+    expect(() => pickVersionDoi({ message: "rate limited" }, "0.5.0")).toThrow("shared/citation.zenodoShape");
   });
 
   it.each`

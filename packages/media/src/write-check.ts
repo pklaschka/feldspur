@@ -6,41 +6,39 @@
  */
 import { open } from "node:fs/promises";
 import { basename, dirname, resolve, sep } from "node:path";
+import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("media/write-check", {
+  fileOpenElsewhere: outside<{ file: string }>(),
+  someFileOpenElsewhere: outside(),
+  diskFull: outside(),
+  noWriteAccess: outside<{ dir: string }>(),
+  isFolder: outside<{ file: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type WriteCheckErrors = ErrorsOf<typeof E>;
 
 /**
- * Die Ausgabe scheiterte schon in der Vorabprüfung (Ordner anlegen, Zieldateien beschreibbar): Geschrieben wurde
- * noch nichts, eine frühere Ausgabe im selben Ordner ist unversehrt. Der Name bleibt „Error“, damit die Meldung
- * in der Oberfläche ohne Vorsatz erscheint.
- */
-export class ExportPrecheckError extends Error {}
-
-/**
- * Schreibfehler in einen Satz für Nutzer*innen übersetzen (EBUSY/EPERM, ENOSPC, EACCES); sonst die Originalmeldung.
+ * Macht aus den bekannten Schreibfehlern (EBUSY/EPERM, ENOSPC, EACCES) einen Fehler mit eigener Kennung, zu der die
+ * Oberfläche einen verständlichen Text hat; die Ursache bleibt dran. Alles andere kommt unverändert zurück.
  * `fallbackDir` nennt den Ordner, falls der Fehler keinen Pfad trägt.
  */
-export function writeErrorText(e: unknown, fallbackDir = ""): string {
+export function friendlyWriteError(e: unknown, fallbackDir = ""): unknown {
   const err = e as NodeJS.ErrnoException;
   const path = typeof err?.path === "string" ? err.path : "";
   switch (err?.code) {
     case "EBUSY":
     case "EPERM":
-      return `„${path ? basename(path) : "Eine Datei"}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA). Bitte dort schließen und erneut ausgeben.`;
+      return path
+        ? E.fileOpenElsewhere({ file: basename(path) }, { cause: e })
+        : E.someFileOpenElsewhere({}, { cause: e });
     case "ENOSPC":
-      return "Der Datenträger ist voll.";
+      return E.diskFull({}, { cause: e });
     case "EACCES":
-      return `Keine Schreibrechte im Ordner „${path ? dirname(path) : fallbackDir}“.`;
+      return E.noWriteAccess({ dir: path ? dirname(path) : fallbackDir }, { cause: e });
     default:
-      return err instanceof Error ? err.message : String(e);
+      return e;
   }
-}
-
-const FRIENDLY = new Set(["EBUSY", "EPERM", "ENOSPC", "EACCES"]);
-
-/** Wirft für die bekannten Schreibfehler einen Error mit verständlichem Text (Ursache bleibt dran), reicht alles andere unverändert durch. */
-export function friendlyWriteError(e: unknown, fallbackDir = ""): unknown {
-  const code = (e as NodeJS.ErrnoException)?.code;
-  if (!code || !FRIENDLY.has(code)) return e;
-  return new Error(writeErrorText(e, fallbackDir), { cause: e });
 }
 
 /**
@@ -73,8 +71,6 @@ export async function ensureWritable(paths: string[]): Promise<void> {
     // Unter Windows lässt sich auch ein Ordner so öffnen; einer am Platz der Zieldatei ist nie beschreibbar.
     const isDir = (await fh.stat()).isDirectory();
     await fh.close();
-    if (isDir) {
-      throw Object.assign(new Error(`„${basename(path)}“ ist ein Ordner, keine Datei.`), { code: "EISDIR", path });
-    }
+    if (isDir) throw E.isFolder({ file: basename(path) });
   }
 }

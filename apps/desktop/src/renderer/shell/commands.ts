@@ -13,8 +13,12 @@ import { ROOMS } from "./rooms.ts";
  * Taste beim Textfeld.
  */
 export const EDIT_COMMANDS = defineCommands("app", {
-  undo: { label: msg`Rückgängig`, keys: ["Mod+Z"] },
-  redo: { label: msg`Wiederholen`, keys: ["Mod+Shift+Z"], extraKeys: { windows: ["Mod+Y"], linux: ["Mod+Y"] } },
+  undo: { label: msg({ comment: "Befehl: nimmt die letzte Änderung zurück", message: "Rückgängig" }), keys: ["Mod+Z"] },
+  redo: {
+    label: msg({ comment: "Befehl: stellt die zurückgenommene Änderung wieder her (Redo)", message: "Wiederholen" }),
+    keys: ["Mod+Shift+Z"],
+    extraKeys: { windows: ["Mod+Y"], linux: ["Mod+Y"] },
+  },
 });
 
 /** Je Raum ein Befehl, der ihn öffnet: Mod und die Zifferntaste an seiner Stelle in der Leiste (als Lage). */

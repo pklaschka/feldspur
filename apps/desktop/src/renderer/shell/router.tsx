@@ -17,6 +17,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { ErrorNote } from "../errors/index.ts";
 import { resetRoomStores } from "../platform/index.ts";
 import { Start } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
@@ -28,7 +29,12 @@ import { roomById } from "./rooms.ts";
 function NotFound() {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Nicht gefunden`}>
+    <Placeholder
+      title={t({
+        comment: "Überschrift, wenn es die Adresse (Einsatz oder Raum) nicht gibt",
+        message: "Nicht gefunden",
+      })}
+    >
       <Trans>Diese Stelle gibt es nicht.</Trans>
     </Placeholder>
   );
@@ -41,10 +47,14 @@ const rootRoute = createRootRoute({
   errorComponent: function Failed({ error }) {
     const { t } = useLingui();
     return (
-      <main>
-        <Placeholder title={t`Das hat nicht geklappt`}>
-          {error instanceof Error ? error.message : String(error)}
-        </Placeholder>
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="sr-only">
+          {t({
+            comment: "Überschrift der Seite, die statt der App erscheint, wenn sie nicht laden konnte",
+            message: "Fehler",
+          })}
+        </h1>
+        <ErrorNote error={error} />
       </main>
     );
   },

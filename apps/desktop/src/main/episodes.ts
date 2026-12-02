@@ -9,6 +9,14 @@
  * umgerechnet.
  */
 import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
+import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+
+const E = defineErrors("main/episodes", {
+  noRecordingThere: state(),
+  noRecordingAt: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type EpisodesErrors = ErrorsOf<typeof E>;
 
 /** Halbe Länge einer Mini-Episode um eine laute Stelle. */
 const MINI_EPISODE_HALF_MS = 15_000;
@@ -53,17 +61,17 @@ export function moveEpisodeEdge(
   fromMs: number,
   toMs: number,
 ): void {
-  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) throw new Error("Ungültige Uhrzeit");
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) throw bug("main/episodes", "Uhrzeit ist keine endliche Zahl");
   const grow = edge === "start" ? toMs < fromMs : toMs > fromMs;
   const n = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
-  if (!n && grow) throw new Error("Dort läuft keine Aufnahme; eine Episode kann nur Strecken mit Aufnahme umfassen.");
+  if (!n && grow) throw E.noRecordingThere();
 }
 
 /** Kurze Episode um eine Uhrzeit, aus allen dort laufenden Aufnahmen. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: number): void {
-  if (!Number.isFinite(atMs)) throw new Error("Ungültige Uhrzeit");
+  if (!Number.isFinite(atMs)) throw bug("main/episodes", "Uhrzeit ist keine endliche Zahl");
   const n = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
-  if (!n) throw new Error("An dieser Stelle läuft keine Aufnahme.");
+  if (!n) throw E.noRecordingAt();
 }
 
 /** Hüllkurven für die Zeitachse: aus 100 Werten je Sekunde vier (jeweils der lauteste). */

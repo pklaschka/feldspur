@@ -1,0 +1,267 @@
+// lange-datei: eine Tabelle, je Kennung ein Eintrag; geteilt wäre sie schwerer zu durchsuchen
+/**
+ * Texte zu den Fehlern aus dem Hauptprozess (`apps/desktop/src/main`) und den gemeinsamen Dateien. Aufbau und
+ * Regeln: `../texts.ts`, `../README.md`. Die Reihenfolge folgt den Modulen.
+ */
+import { msg, plural } from "@lingui/core/macro";
+import type { MainErrors } from "../../../shared/error-codes.ts";
+import type { ErrorTexts } from "../types.ts";
+
+const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Randnotiz.` };
+const PAGE_NUMBER = { title: msg`Seitenzahl bitte als ganze Zahl ab 0.` };
+const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.` };
+const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
+const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
+const timeZoneUnknown = ({ given }: { given: string }) => ({
+  title: msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` }),
+});
+
+export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
+  "main/backup.autoBackupFailed": {
+    title: msg`Die automatische Sicherung ist fehlgeschlagen.`,
+    hint: msg`Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand.`,
+  },
+
+  "main/citation.zenodoStatus": ({ status }) => ({
+    title: msg({
+      comment: "{status}: HTTP-Statuscode",
+      message: `Zenodo hat nicht wie erwartet geantwortet (Status ${status}).`,
+    }),
+  }),
+  "shared/citation.zenodoShape": { title: msg`Zenodo hat nicht wie erwartet geantwortet.` },
+
+  "main/context.avNotContext": { title: msg`Ton und Video können kein Kontext sein.` },
+  "main/context.textStaysContext": {
+    title: msg`Ein Text ohne Scan hat keine Seite und bleibt Kontext.`,
+    hint: msg({ comment: "„ihn“: der Text ohne Scan aus dem Satz davor", message: "Du kannst ihn löschen." }),
+  },
+  "main/context.notDiaryPage": NOT_DIARY_PAGE,
+  "main/context.pageHasEntries": {
+    title: msg`Auf der Seite stehen datierte Einträge.`,
+    hint: msg`Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist.`,
+  },
+  "main/context.notContextNow": { title: msg`Das Stück ist gerade kein Kontext.` },
+  "main/context.otherSession": { title: msg`Das Kontextstück gehört zu einem anderen Einsatz.` },
+
+  "main/diary.regionNeedsDiaryPage": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
+  "main/diary.regionTooSmall": { title: msg`Der Rahmen ist zu klein.` },
+  "main/diary.pageOtherSession": { title: msg`Die Seite gehört zu einem anderen Einsatz.` },
+  "main/diary.regionNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
+  "main/diary.pageNumber": PAGE_NUMBER,
+  "main/diary.lookback": LOOKBACK,
+
+  "main/edits.clockInvalid": ({ given, format }) => ({
+    title: msg({
+      comment: "{given}: was eingetippt wurde; {format}: erwartete Schreibweise, „hh:mm“ oder „hh:mm[:ss]“",
+      message: `„${given}“ ist keine gültige Uhrzeit (${format}).`,
+    }),
+  }),
+  "main/edits.positionSeconds": ({ given }) => ({
+    title: msg({
+      comment: "{given}: was eingetippt wurde",
+      message: `„${given}“ ist keine gültige Stelle (Sekunden über 59).`,
+    }),
+  }),
+  "main/edits.positionFormat": ({ given }) => ({
+    title: msg({
+      comment: "{given}: was eingetippt wurde",
+      message: `Stelle bitte als m:ss oder h:mm:ss, nicht „${given}“.`,
+    }),
+  }),
+  "main/edits.fileWithoutDevice": { title: msg`Die Datei gehört zu keinem Gerät.` },
+  "main/edits.referenceHasNoOffset": { title: msg`Die Referenzuhr hat keine Abweichung.` },
+  "main/edits.noDeviceTime": {
+    title: msg`Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe.`,
+  },
+  "main/edits.diaryTimeFromNote": DIARY_TIME,
+  "main/edits.positionPastEnd": { title: msg`Die Stelle liegt hinter dem Ende der Aufnahme.` },
+  "main/edits.spokenTimeNeedsSound": { title: msg`Angesagte Uhrzeiten gibt es nur in Audio und Video.` },
+  "main/edits.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
+  "main/edits.notOnTimeline": { title: msg`Die Quelle liegt noch nicht auf der Zeitachse.` },
+  "main/edits.placementChanged": {
+    title: msg`Die Lage hat sich inzwischen geändert.`,
+    hint: msg({
+      comment: "Hinweis nach einer Meldung, dass sich der Einsatz inzwischen geändert hat",
+      message: "Bitte noch einmal ansehen.",
+    }),
+  },
+  "main/edits.evidenceNotOfSource": { title: msg`Diesen Zeitbeleg gibt es bei der Quelle nicht.` },
+  "main/edits.noSources": { title: msg`Keine Quellen gewählt.` },
+  "main/edits.readEvidenceOnlyDisable": { title: msg`Gelesene Zeitbelege lassen sich nur abschalten.` },
+  "main/edits.anchorSameSource": { title: msg`Ein Anker verbindet zwei verschiedene Aufnahmen.` },
+  "main/edits.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
+  "main/edits.positionPastEndOf": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `Die Stelle liegt hinter dem Ende von ${label}.`,
+    }),
+  }),
+  "main/edits.noSound": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} hat keinen Ton.`,
+    }),
+  }),
+  "main/edits.noPages": { title: msg`Keine Seiten angegeben.` },
+  "main/edits.notDiaryPage": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} ist keine Tagebuchseite.`,
+    }),
+  }),
+  "main/edits.pageNumber": PAGE_NUMBER,
+  "main/edits.pagesOtherSessions": { title: msg`Die Seiten gehören zu verschiedenen Einsätzen.` },
+
+  "main/episodes.noRecordingThere": {
+    title: msg`Dort läuft keine Aufnahme.`,
+    hint: msg`Eine Episode kann nur Strecken mit Aufnahme umfassen.`,
+  },
+  "main/episodes.noRecordingAt": { title: msg`An dieser Stelle läuft keine Aufnahme.` },
+
+  "main/export.exportRunning": {
+    title: msg`Es läuft schon eine Ausgabe.`,
+    hint: msg({
+      comment: "„sie“: die laufende Ausgabe aus dem Satz davor",
+      message: "Bitte warten, bis sie fertig ist.",
+    }),
+  },
+  "main/export.surfaceGone": {
+    title: msg`Das Fenster wurde während der Ausgabe neu geladen oder geschlossen.`,
+    hint: msg`Bitte erneut ausgeben.`,
+  },
+
+  "main/ipc/project.projectNotFound": ({ path }) => ({
+    title: msg`Das Projekt wurde nicht gefunden.`,
+    hint: msg`Gesucht unter ${path}.`,
+  }),
+  "main/ipc/project.backupUnreadable": ({ problem }) => ({
+    title: msg`Diese Sicherung lässt sich nicht öffnen.`,
+    hint: msg({
+      comment: "{problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen",
+      message: `${problem}`,
+    }),
+  }),
+  "main/ipc/project.copyWouldReplaceProject": {
+    title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
+    hint: msg`Bitte einen anderen Namen wählen.`,
+  },
+  "main/ipc/project.copyNeedsOtherName": { title: msg`Die Kopie braucht einen anderen Namen als die Sicherung.` },
+  "main/ipc/project.openDuringExport": OPEN_DURING_EXPORT,
+
+  "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
+  "main/ipc/review.noSoundTrack": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} hat keine Tonspur.`,
+    }),
+  }),
+
+  "main/ipc/sessions.importRunning": { title: msg`In diesen Einsatz wird schon eingesammelt.` },
+  "main/ipc/sessions.projectSwitchedDuringImport": {
+    title: msg`Das Projekt wurde während des Einsammelns gewechselt.`,
+    hint: msg`Es wurde nichts übernommen.`,
+  },
+  "main/ipc/sessions.deleteWhileImport": {
+    title: msg`In diesen Einsatz wird gerade eingesammelt.`,
+    hint: msg`Bitte warten oder abbrechen, dann löschen.`,
+  },
+  "main/ipc/sessions.deleteWhileExport": {
+    title: msg`Für diesen Einsatz läuft gerade eine Ausgabe.`,
+    hint: msg`Bitte warten oder abbrechen, dann löschen.`,
+  },
+  "main/ipc/sessions.deleteWhileAnalysis": {
+    title: msg`Die Tonspuren dieses Einsatzes werden gerade analysiert.`,
+    hint: msg`Bitte warten, dann löschen.`,
+  },
+
+  "main/ipc/sync.analysisRunning": { title: msg`Die Tonspuren dieses Einsatzes werden schon analysiert.` },
+  "main/ipc/sync.projectSwitchedDuringAnalysis": {
+    title: msg`Das Projekt wurde während der Analyse gewechselt.`,
+    hint: msg`Die Analyse wurde abgebrochen.`,
+  },
+  "main/ipc/sync.timeZoneUnknown": timeZoneUnknown,
+
+  "main/notes.noteEmpty": { title: msg`Die Notiz ist leer.` },
+
+  "main/originals.notTheOriginal": ({ label, reason }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label}: Diese Datei ist nicht das Original.`,
+    }),
+    hint: msg({
+      comment: "{reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen",
+      message: `${reason}.`,
+    }),
+  }),
+
+  "main/project-export.foreignReadme": ({ dir, name }) => ({
+    title: msg({
+      comment: "{dir}: Pfad des Ordners; {name}: Dateiname",
+      message: `In ${dir} liegt schon eine ${name}, die nicht von einem Projektordner stammt.`,
+    }),
+    hint: msg`Bitte einen anderen Ordner wählen.`,
+  }),
+  "main/project-export.projectFileInFolder": {
+    title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
+    hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
+  },
+
+  "main/session.titleEmpty": { title: msg`Der Titel darf nicht leer sein.` },
+  "main/session.dateFormat": ({ given }) => ({
+    title: msg({ comment: "{given}: was eingetippt wurde", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),
+  }),
+  "main/session.timeZoneUnknown": timeZoneUnknown,
+  "main/session.lookback": LOOKBACK,
+
+  "main/sources.deviceOtherSession": { title: msg`Das Gerät gehört zu einem anderen Einsatz.` },
+  "main/sources.deviceNameMissing": { title: msg`Bitte einen Namen für das neue Gerät angeben.` },
+  "main/sources.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },
+  "main/sources.devicesOtherSessions": { title: msg`Die Geräte gehören zu verschiedenen Einsätzen.` },
+  "main/sources.partOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
+  "main/sources.imagesOtherSessions": { title: msg`Die Bilder gehören zu verschiedenen Einsätzen.` },
+  "main/sources.onlyImagesJoin": {
+    title: msg`Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden.`,
+  },
+  "main/sources.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
+  "main/sources.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
+  "main/sources.hasDiaryEntries": ({ label, count }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} hat ${plural(count, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
+    }),
+    hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
+  }),
+  "main/sources.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
+  "main/sources.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
+  "main/sources.lengthUnknown": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} hat keine bekannte Länge.`,
+    }),
+  }),
+  "main/sources.followCycle": { title: msg`Das ergäbe einen Kreis von Folgeaufnahmen.` },
+  "main/sources.alreadyFollowed": ({ taken, prev }) => ({
+    title: msg({
+      comment: "{taken}, {prev}: Kurznamen zweier Aufnahmen",
+      message: `${taken} setzt ${prev} schon fort.`,
+    }),
+  }),
+
+  "main/state.noProject": { title: msg`Kein Projekt geöffnet.` },
+  "main/state.projectSwitched": { title: msg`Das Projekt wurde inzwischen gewechselt.` },
+  "main/state.openDuringExport": OPEN_DURING_EXPORT,
+  "main/state.cannotOpen": ({ file, problem }) => ({
+    title: msg`„${file}“ lässt sich nicht öffnen.`,
+    hint: msg({
+      comment: "{problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen",
+      message: `${problem}`,
+    }),
+  }),
+
+  "main/transcript.notAv": ({ label }) => ({
+    title: msg({
+      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      message: `${label} ist keine Ton- oder Videoaufnahme.`,
+    }),
+  }),
+};

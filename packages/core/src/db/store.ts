@@ -41,6 +41,17 @@ import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
 import { nowIso } from "../time.ts";
+import { defineErrors, type ErrorsOf, missing, outside, state } from "../errors.ts";
+
+const E = defineErrors("core/db", {
+  projectExists: state<{ path: string }>(),
+  schemaTooNew: outside<{ found: number; supported: number }>(),
+  migrationBackupFailed: outside<{ reason: string }>(),
+  backupWouldReplaceProject: state(),
+  notFound: missing<{ what: string; id: string }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type DbErrors = ErrorsOf<typeof E>;
 
 export { FILE_FORMAT, SCHEMA_VERSION };
 
@@ -95,7 +106,7 @@ export class ProjectStore {
     const store = ProjectStore.open(path, opts);
     if (store.getMeta("name") !== undefined) {
       store.close();
-      throw new Error(`Dort liegt schon ein Feldspur-Projekt: ${path}`);
+      throw E.projectExists({ path });
     }
     store.setMeta("name", opts.name);
     store.setMeta("created_at", nowIso());
@@ -110,9 +121,7 @@ export class ProjectStore {
     const version = sqlite.pragma("user_version", { simple: true }) as number;
     if (version > SCHEMA_VERSION) {
       sqlite.close();
-      throw new Error(
-        `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${version}, unterstützt bis ${SCHEMA_VERSION}).`,
-      );
+      throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
     }
     if (opts.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
       const dest = nextBackupPath(path, "vor-Aktualisierung");
@@ -120,9 +129,7 @@ export class ProjectStore {
         vacuumInto(sqlite, dest);
       } catch (e) {
         sqlite.close();
-        throw new Error(
-          `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${(e as Error).message}); die Datei bleibt deshalb unverändert.`,
-        );
+        throw E.migrationBackupFailed({ reason: (e as Error).message }, { cause: e });
       }
       rotateBackups(path, "vor-Aktualisierung");
     }
@@ -142,7 +149,7 @@ export class ProjectStore {
 
   /** Vollständige Kopie der Projektdatei nach `dest` schreiben (auch während sie offen ist). */
   backupTo(dest: string): void {
-    if (resolve(dest) === resolve(this.path)) throw new Error("Eine Sicherung kann die Projektdatei nicht ersetzen.");
+    if (resolve(dest) === resolve(this.path)) throw E.backupWouldReplaceProject();
     vacuumInto(this.sqlite, dest);
   }
 
@@ -191,7 +198,7 @@ export class ProjectStore {
 
   getSession(id: Id): FieldSession {
     const r = this.db.select().from(schema.sessions).where(eq(schema.sessions.id, id)).get();
-    if (!r) throw new Error(`Einsatz nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "session", id });
     return FieldSession.parse(r);
   }
 
@@ -277,7 +284,7 @@ export class ProjectStore {
 
   getDevice(id: Id): Device {
     const r = this.db.select().from(schema.devices).where(eq(schema.devices.id, id)).get();
-    if (!r) throw new Error(`Gerät nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "device", id });
     return Device.parse(r);
   }
 
@@ -363,7 +370,7 @@ export class ProjectStore {
 
   getSource(id: Id): Source {
     const r = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
-    if (!r) throw new Error(`Quelle nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "source", id });
     return Source.parse(r);
   }
 
@@ -393,7 +400,7 @@ export class ProjectStore {
     >,
   ): Source {
     const r = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
-    if (!r) throw new Error(`Quelle nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "source", id });
     const next = Source.parse({ ...r, ...patch });
     this.db.update(schema.sources).set(next).where(eq(schema.sources.id, id)).run();
     return next;
@@ -447,7 +454,7 @@ export class ProjectStore {
 
   getEvidence(id: Id): TimeEvidence {
     const row = this.db.select().from(schema.evidence).where(eq(schema.evidence.id, id)).get();
-    if (!row) throw new Error(`Zeitbeleg ${id} nicht gefunden`);
+    if (!row) throw E.notFound({ what: "evidence", id });
     return TimeEvidence.parse(row);
   }
 
@@ -529,7 +536,7 @@ export class ProjectStore {
 
   getAnchor(id: Id): SyncAnchor {
     const r = this.db.select().from(schema.anchors).where(eq(schema.anchors.id, id)).get();
-    if (!r) throw new Error(`Anker nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "anchor", id });
     return this.listAnchors(r.sessionId).find((a) => a.id === id)!;
   }
 
@@ -606,7 +613,7 @@ export class ProjectStore {
 
   updateDiaryEntry(id: Id, patch: Partial<Omit<DiaryEntry, "id" | "sessionId">>): DiaryEntry {
     const r = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
-    if (!r) throw new Error(`Tagebucheintrag nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "diaryEntry", id });
     const next = DiaryEntry.parse({ ...r, ...patch });
     this.db.update(schema.diaryEntries).set(next).where(eq(schema.diaryEntries.id, id)).run();
     return next;
@@ -614,7 +621,7 @@ export class ProjectStore {
 
   getDiaryEntry(id: Id): DiaryEntry {
     const r = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
-    if (!r) throw new Error(`Tagebucheintrag nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "diaryEntry", id });
     return DiaryEntry.parse(r);
   }
 
@@ -644,7 +651,7 @@ export class ProjectStore {
 
   getTranscriptLine(id: Id): TranscriptLine {
     const r = this.db.select().from(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).get();
-    if (!r) throw new Error(`Zeile nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "line", id });
     return TranscriptLine.parse(r);
   }
 
@@ -711,7 +718,7 @@ export class ProjectStore {
 
   getSourceNote(id: Id): SourceNote {
     const r = this.db.select().from(schema.sourceNotes).where(eq(schema.sourceNotes.id, id)).get();
-    if (!r) throw new Error(`Notiz nicht gefunden: ${id}`);
+    if (!r) throw E.notFound({ what: "note", id });
     return SourceNote.parse(r);
   }
 

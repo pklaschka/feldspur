@@ -218,7 +218,7 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
     const single = store.getExportRecord(ids[0]!)!.dir;
     // Wenn: dieser Ordner als Projektordner dienen soll, dann lehnt Feldspur ab und lässt die Datei, wie sie ist
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
-    await expect(runProjectExport(store, wc, ids, single, OPTS)).rejects.toThrow(/nicht von einem Projektordner/);
+    await expect(runProjectExport(store, wc, ids, single, OPTS)).rejects.toThrow("main/project-export.foreignReadme");
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);
     expect(exportRunning()).toBe(false);
     store.close();

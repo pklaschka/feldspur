@@ -8,6 +8,7 @@
  * (`Mod+[Digit1]`, die Taste an dieser Stelle der Tastatur, benannt nach `KeyboardEvent.code`). `Mod` ist Strg,
  * auf dem Mac die Befehlstaste.
  */
+import { bug } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
 export type KeyPlatform = "mac" | "windows" | "linux";
@@ -71,12 +72,12 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
     const id = `${scope}.${name}`;
     for (const key of allKeys(input)) {
       const problem = keyProblem(key);
-      if (problem) throw new Error(`Befehl ${id}, Taste ${key}: ${problem}`);
+      if (problem) throw bug("renderer/commands", `Befehl ${id}, Taste ${key}: ${problem}`);
     }
     out[name] = { ...input, id, scope };
   }
   const clash = findConflicts(Object.values(out))[0];
-  if (clash) throw new Error(`Taste ${clash.key} ist doppelt vergeben: ${clash.ids.join(" und ")}`);
+  if (clash) throw bug("renderer/commands", `Taste ${clash.key} ist doppelt vergeben: ${clash.ids.join(" und ")}`);
   return out as { readonly [K in keyof T & string]: Command };
 }
 

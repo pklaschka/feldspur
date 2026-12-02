@@ -41,6 +41,14 @@ import {
 } from "../shared/api.ts";
 import { beginBatch, exportSettings, runExport } from "./export.ts";
 import { nowIso } from "@feldspur/core/time";
+import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire } from "@feldspur/core/errors";
+
+const E = defineErrors("main/project-export", {
+  foreignReadme: state<{ dir: string; name: string }>(),
+  projectFileInFolder: state(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type ProjectExportErrors = ErrorsOf<typeof E>;
 
 const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
 
@@ -111,19 +119,13 @@ export async function runProjectExport(
       .flatMap((id) => (known.has(id) ? [known.get(id)!] : []))
       .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
     const readmePath = join(dir, README_NAME);
-    if (existsSync(readmePath) && !hasProjectReadme(dir))
-      throw new Error(
-        `In ${dir} liegt schon eine ${README_NAME}, die nicht von einem Projektordner stammt. Bitte einen anderen Ordner wählen.`,
-      );
+    if (existsSync(readmePath) && !hasProjectReadme(dir)) throw E.foreignReadme({ dir, name: README_NAME });
     // Mit den Originalen kommt die Projektdatei einmal für alle Einsätze oben in den Projektordner, nicht in jeden
     // Einsatzordner: Sie ist für alle dieselbe und wäre sonst bei zehn Einsätzen zehnmal da.
     const projectFile = projectFileName(s);
     const projectPath = join(dir, projectFile);
     const projectIsOpen = same(projectPath, s.path);
-    if (opts.originals === true && projectIsOpen)
-      throw new Error(
-        `Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden. Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
-      );
+    if (opts.originals === true && projectIsOpen) throw E.projectFileInFolder();
     mkdirSync(dir, { recursive: true });
     log("ausgabe", `Projektordner ${dir}: ${chosen.length} Einsätze`);
     // Ab jetzt ändert sich der Ordner: Die alte Beschreibung gilt nicht mehr, bis die neue geschrieben ist. Dasselbe
@@ -176,7 +178,7 @@ export async function runProjectExport(
         }
       } catch (e) {
         row.outcome = "failed";
-        row.detail = e instanceof Error ? e.message : String(e);
+        row.error = toWire(toFeldspurError(e, "main/project-export"));
       }
     }
     send({ index: chosen.length, total: chosen.length, sessionId: null });

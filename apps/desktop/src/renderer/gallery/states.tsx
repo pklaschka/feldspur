@@ -5,7 +5,10 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { fakePlatform, type Platform } from "../platform/index.ts";
+import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
+import { ErrorNote } from "../errors/index.ts";
+import { I18nRoot } from "../i18n/index.ts";
+import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { PROJECT, SESSION_ID } from "./fixtures.ts";
@@ -24,6 +27,48 @@ export interface GalleryState {
 function app(at: string, calls: Partial<Platform> = { currentProject: async () => PROJECT }): () => ReactNode {
   return () => <App platform={fakePlatform(calls)} history={createMemoryHistory({ initialEntries: [at] })} />;
 }
+
+/** Ein Fehler, wie er aus dem Hauptprozess ankommt (`platform/bridge.ts`). */
+function failure(code: string, kind: ErrorKind, params: WireError["params"] = FAILURE_PARAMS[code] ?? {}) {
+  return fromWire({
+    code,
+    origin: code.split(".")[0]!,
+    kind,
+    params,
+    message: `${code} ${JSON.stringify(params)}`,
+    stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
+    cause: kind === "outside" || kind === "bug" ? "Error: SQLITE_NOTADB: file is not a database" : undefined,
+    channel: "project:open",
+  });
+}
+
+const FAILURE_PARAMS: Record<string, WireError["params"]> = {
+  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "Die Datei ist keine Projektdatei von Feldspur." },
+  "main/session.dateFormat": { given: "12.3." },
+};
+
+/** Die Meldung allein, je Art des Fehlers einmal. */
+function note(code: string, kind: ErrorKind): () => ReactNode {
+  return () => (
+    <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
+      <I18nRoot>
+        <main className="mx-auto max-w-xl px-6 py-16">
+          <h1 className="sr-only">Meldung</h1>
+          <ErrorNote error={failure(code, kind)} />
+        </main>
+      </I18nRoot>
+    </PlatformProvider>
+  );
+}
+
+const ERROR_STATES: readonly GalleryState[] = [
+  ["eingabe", "Eingabe passt nicht (input)", "main/session.dateFormat", "input"] as const,
+  ["belegt", "Etwas anderes läuft (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
+  ["stand", "Passt nicht zum Stand (state)", "main/edits.placementChanged", "state"] as const,
+  ["fehlt", "Nicht mehr da (missing)", "core/db.notFound", "missing"] as const,
+  ["umgebung", "Umgebung spielt nicht mit (outside)", "main/state.cannotOpen", "outside"] as const,
+  ["unerwartet", "Unerwartet (bug)", "unexpected", "bug"] as const,
+].map(([id, title, code, kind]) => ({ id: `fehler-${id}`, group: "errors", title, render: note(code, kind) }));
 
 const ROOM_TITLES = {
   material: "Material",
@@ -44,6 +89,7 @@ export const STATES: readonly GalleryState[] = [
       </main>
     ),
   },
+  ...ERROR_STATES,
   {
     id: "start-ohne-projekt",
     group: "project",
@@ -61,7 +107,7 @@ export const STATES: readonly GalleryState[] = [
     id: "start-fehler",
     group: "shell",
     title: "Projekt lässt sich nicht lesen",
-    render: app("/", { currentProject: () => Promise.reject(new Error("Die Projektdatei ist beschädigt.")) }),
+    render: app("/", { currentProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
   },
   { id: "raum-unbekannt", group: "shell", title: "Adresse ohne Raum", render: app(`/einsatz/${SESSION_ID}/keller`) },
   ...Object.entries(ROOM_TITLES).map(([room, title]) => ({

@@ -2,6 +2,7 @@
  * Lint-Regeln für die Oberfläche von Feldspur (`apps/desktop/src/renderer`), als JS-Plugin für Oxlint eingebunden in
  * `vite.config.ts`. Sie prüfen, was der Umsetzungsplan für das Redesign (#251) festlegt: Modulgrenzen, die eine
  * Brücke zum Hauptprozess, Temporal statt Date, Richtwerte für die Länge, Farben nur über Variablen und Bibliotheken an ihrem Ort.
+ * Zwei Regeln gelten für den ganzen Code der App: Fehler mit Kennung statt `new Error` und IPC nur über `handle`.
  *
  * Jede Meldung nennt ihren Grund und, wo es eine begründete Ausnahme gibt, den Weg dorthin. Erklärt sind die
  * Regeln in `apps/desktop/src/renderer/README.md`, getestet in `scripts/lint/feldspur.test.ts`.
@@ -14,10 +15,11 @@ const RENDERER = "/apps/desktop/src/renderer/";
  * zeigt alles und wird von niemandem eingebunden.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "ui", "commands", "i18n", "platform"],
-  project: ["ui", "commands", "i18n", "platform"],
-  rooms: ["ui", "commands", "i18n", "platform"],
+  gallery: ["shell", "project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
+  shell: ["project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
+  project: ["errors", "ui", "commands", "i18n", "platform"],
+  rooms: ["errors", "ui", "commands", "i18n", "platform"],
+  errors: ["i18n", "platform"],
   ui: ["commands", "i18n"],
   commands: ["i18n"],
   i18n: [],
@@ -245,6 +247,38 @@ const rules = {
             node,
             message:
               "`setState` von außen an einem Store. Ein Store zeigt nur benannte Aktionen (`playback.seek`) oder `send` mit einem Ereignis, damit nachvollziehbar bleibt, wer den Zustand wie ändert. Stattdessen eine Aktion oder ein Ereignis im Store ergänzen.",
+          });
+        },
+      };
+    },
+  },
+
+  "no-plain-error": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      const message =
+        'Fehler in Feldspur tragen eine Kennung und ihr Modul (packages/core/src/errors.ts), keinen fertigen Satz: Den Text für Menschen schlägt die Oberfläche unter der Kennung im Katalog nach, in ihrer Sprache. Stattdessen den Fehler im Modul anmelden (`defineErrors("<modul>", { name: input() })`) und `throw E.name(…)` schreiben; für Zustände, die es nicht geben dürfte, `throw bug("<modul>", "<was los ist>")`.';
+      return {
+        "NewExpression[callee.name='Error']"(node) {
+          context.report({ node, message });
+        },
+        "ClassDeclaration[superClass.name='Error']"(node) {
+          context.report({ node, message });
+        },
+      };
+    },
+  },
+
+  "ipc-through-handle": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (context.filename.replaceAll("\\", "/").endsWith("/main/ipc/handle.ts")) return {};
+      return {
+        "CallExpression[callee.object.name='ipcMain'][callee.property.name='handle']"(node) {
+          context.report({
+            node,
+            message:
+              "`ipcMain.handle` steht nur in main/ipc/handle.ts. Der Helfer `handle` dort überträgt Fehler mit Kennung, Modul und Kanal in die Oberfläche; an ihm vorbei käme nur ein Satz in einer Zeichenkette an. Stattdessen `handle(IPC.name, …)` oder `undoable(…)` nutzen.",
           });
         },
       };

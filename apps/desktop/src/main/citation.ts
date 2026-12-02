@@ -9,6 +9,13 @@ import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
 import { pickVersionDoi, zenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
 import { nowIso } from "@feldspur/core/time";
+import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+
+const E = defineErrors("main/citation", {
+  zenodoStatus: outside<{ status: number }>(),
+});
+/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+export type CitationErrors = ErrorsOf<typeof E>;
 
 /** Erscheinungsdatum der Version; setzt der Build ein (`apps/desktop/vite.config.ts`, aus CITATION.cff). */
 declare const __FELDSPUR_RELEASED__: string;
@@ -53,7 +60,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
   log("zitieren", `fragt Zenodo nach Version ${version}: ${url}`);
   try {
     const res = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
-    if (!res.ok) throw new Error(`Zenodo antwortet mit ${res.status}`);
+    if (!res.ok) throw E.zenodoStatus({ status: res.status });
     const found = pickVersionDoi(await res.json(), version);
     if (!found) {
       log("zitieren", `Version ${version} steht noch nicht auf Zenodo`);
