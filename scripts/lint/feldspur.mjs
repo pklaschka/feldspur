@@ -1,7 +1,7 @@
 /**
  * Lint-Regeln für die Oberfläche von Feldspur (`apps/desktop/src/renderer`), als JS-Plugin für Oxlint eingebunden in
  * `vite.config.ts`. Sie prüfen, was der Umsetzungsplan für das Redesign (#251) festlegt: Modulgrenzen, die eine
- * Brücke zum Hauptprozess, Temporal statt Date, Richtwerte für die Länge und Farben nur über Variablen.
+ * Brücke zum Hauptprozess, Temporal statt Date, Richtwerte für die Länge, Farben nur über Variablen und Bibliotheken an ihrem Ort.
  *
  * Jede Meldung nennt ihren Grund und, wo es eine begründete Ausnahme gibt, den Weg dorthin. Erklärt sind die
  * Regeln in `apps/desktop/src/renderer/README.md`, getestet in `scripts/lint/feldspur.test.ts`.
@@ -206,6 +206,43 @@ const rules = {
       return {
         Literal: (node) => check(node, node.value),
         TemplateElement: (node) => check(node, node.value?.raw),
+      };
+    },
+  },
+
+  "library-homes": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const file = context.filename.replaceAll("\\", "/");
+      const storeFile = file.includes(`${RENDERER}platform/`) || file.endsWith("/store.ts");
+      const homes = [
+        {
+          test: (source) => source.startsWith("@tanstack/hotkeys"),
+          allowed: file.endsWith("/commands/binding.ts"),
+          message:
+            "TanStack Hotkeys steht nur in commands/binding.ts. Die Bibliothek ist eine Vorabversion und soll sich an einer Stelle austauschen lassen. Stattdessen Befehle über commands/index.ts anmelden (`defineCommands`) und anhängen (`useCommand`).",
+        },
+        {
+          test: (source) => source === "immer" || source === "zustand" || source.startsWith("zustand/"),
+          allowed: storeFile,
+          message:
+            "Zustand und Immer stehen nur in `platform` und in der store.ts eines Raums. So hat der Zustand eines Raums genau einen Ort. Stattdessen den Store des Raums mit `createRoomStore` aus platform/index.ts in einer store.ts anlegen und dort einbinden.",
+        },
+      ];
+      return {
+        ImportDeclaration(node) {
+          const hit = homes.find((home) => home.test(String(node.source.value)) && !home.allowed);
+          if (hit) context.report({ node: node.source, message: hit.message });
+        },
+        "CallExpression[callee.property.name='setState']"(node) {
+          if (storeFile) return;
+          context.report({
+            node,
+            message:
+              "`setState` von außen an einem Store. Ein Store zeigt nur benannte Aktionen (`playback.seek`) oder `send` mit einem Ereignis, damit nachvollziehbar bleibt, wer den Zustand wie ändert. Stattdessen eine Aktion oder ein Ereignis im Store ergänzen.",
+          });
+        },
       };
     },
   },

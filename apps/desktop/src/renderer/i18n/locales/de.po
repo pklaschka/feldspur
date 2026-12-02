@@ -12,6 +12,14 @@ msgstr ""
 msgid "Ausgabe"
 msgstr "Ausgabe"
 
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Bild ab"
+msgstr "Bild ab"
+
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Bild auf"
+msgstr "Bild auf"
+
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Das hat nicht geklappt"
 msgstr "Das hat nicht geklappt"
@@ -19,6 +27,18 @@ msgstr "Das hat nicht geklappt"
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Diese Stelle gibt es nicht."
 msgstr "Diese Stelle gibt es nicht."
+
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Ende"
+msgstr "Ende"
+
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Entf"
+msgstr "Entf"
+
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Esc"
+msgstr "Esc"
 
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
@@ -49,6 +69,10 @@ msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche en
 msgid "Lädt …"
 msgstr "Lädt …"
 
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Leertaste"
+msgstr "Leertaste"
+
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
@@ -62,6 +86,10 @@ msgstr "Neues Projekt…"
 msgid "Nicht gefunden"
 msgstr "Nicht gefunden"
 
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Pos1"
+msgstr "Pos1"
+
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Projekt"
 msgstr "Projekt"
@@ -74,19 +102,35 @@ msgstr "Projekt öffnen…"
 msgid "Räume"
 msgstr "Räume"
 
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Rückgängig"
+msgstr "Rückgängig"
+
 #: apps/desktop/src/renderer/shell/LanguageSwitch.tsx
 msgid "Sprache"
 msgstr "Sprache"
+
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Strg"
+msgstr "Strg"
 
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transkription"
 
+#: apps/desktop/src/renderer/commands/label.ts
+msgid "Umschalt"
+msgstr "Umschalt"
+
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Vorschau"
+
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Wiederholen"
+msgstr "Wiederholen"
 
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
