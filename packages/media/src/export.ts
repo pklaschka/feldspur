@@ -1,12 +1,12 @@
 /**
- * Ausgeben: Einsatztranskript (.docx), Dokumentvariablen (.xlsx), Begleitprotokoll (.csv) und Montagevideo in einen Ordner.
+ * Export: session transcript (.docx), document variables (.xlsx), companion log (.csv) and montage video into one
+ * folder.
  *
- * Einordnung: letzter Schritt der App. Die Oberfläche löst die Ausgabe über IPC aus;
- * `apps/desktop/src/main/export.ts` wählt Ordner und Einstellungen und ruft `exportSession` auf. Diese Datei legt
- * Reihenfolge und Dateinamen fest und schreibt die Tabellen selbst; die übrigen Dateien bauen eigene Module:
- * `packages/media/src/session-transcript.ts` (Inhalt), `docx.ts`, `montage-video.ts`, `fcpxml.ts`, `viewer/html.ts`,
- * `readme.ts`. Was die Oberfläche zeichnen muss (Einblendungen, PDF-Seiten), kommt als Rückruf herein (`overlay`,
- * `renderImage`).
+ * Context: last step of the app. The UI triggers the export via IPC; `apps/desktop/src/main/export.ts` chooses folder
+ * and settings and calls `exportSession`. This file fixes order and file names and writes the tables itself; the other
+ * files are built by their own modules: `packages/media/src/session-transcript.ts` (content), `docx.ts`,
+ * `montage-video.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`. What the UI has to draw (overlays, PDF pages) comes
+ * in as a callback (`overlay`, `renderImage`).
  */
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
@@ -67,115 +67,119 @@ const E = defineErrors("media/export", {
   nothingTimed: state(),
   projectFileInFolder: state(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type MediaExportErrors = ErrorsOf<typeof E>;
 
 export interface ExportOptions {
-  /** Ohne Video geht es schnell; nützlich zum Prüfen des Einsatztranskripts. */
+  /** Without video it is fast; useful for checking the session transcript. */
   video?: boolean;
-  /** Zeichnet Uhrzeit, Leisten und Tafeltexte ins Video (in der App über die Oberfläche). */
+  /** Draws time of day, bars and card texts into the video (in the app via the UI). */
   overlay?: OverlayRenderer;
   onProgress?: (step: string, done: number, total: number) => void;
   /**
-   * Dateien dieser Ausgabe mit ihrem Stand (Issue #199), in der Reihenfolge, in der sie entstehen; bei jeder Änderung
-   * die ganze Liste. Die Kopien der Originale stehen als ein Eintrag `Originale/`.
+   * Files of this export with their state (issue #199), in the order they are created; the whole list on every change.
+   * The copies of the originals appear as one entry `Originale/`.
    */
   onFiles?: (files: ExportFileProgress[]) => void;
-  /** Stelle der laufenden Montage (Abschnitt, Uhrzeit des Feldtags). */
+  /** Position of the running montage (segment, time of day of the field day). */
   onMontagePosition?: (at: MontagePosition) => void;
-  /** Die Vorabprüfung ist durch, gleich entsteht die erste Datei im Zielordner. */
+  /** The pre-check is done; the first file in the target folder is about to be created. */
   onWriting?: () => void;
   /**
-   * Dateien der letzten Ausgabe dieses Einsatzes im selben Ordner (#227). Was davon diesmal nicht entsteht (etwa das
-   * Montagevideo oder die Prüfsummenliste, wenn sie abgewählt sind), wird vor dem Schreiben entfernt, damit der Ordner
-   * nicht zwei Fassungen mischt. Dasselbe gilt ohne diese Liste für alle Namen, die eine Ausgabe mit diesem Dateinamen
-   * schreiben könnte (etwa nach einer abgebrochenen Ausgabe). Andere Dateien im Ordner bleiben unberührt.
+   * Files of this session's last export in the same folder (#227). Whatever of them is not created this time (such as
+   * the montage video or the checksum list if they are deselected) is removed before writing, so the folder does not
+   * mix two versions. Without this list the same applies to all names an export with this file name could write (e.g.
+   * after a cancelled export). Other files in the folder stay untouched.
    */
   previousFiles?: readonly string[];
-  /** Zusätzlich eine Schnittliste für DaVinci Resolve (FCPXML) mit Standbildern daneben. */
+  /** Additionally an edit list for DaVinci Resolve (FCPXML) with stills next to it. */
   resolve?: boolean;
-  /** Zwischenspeicher für fertige Videoabschnitte (je Einsatz ein eigener Ordner). */
+  /** Cache for finished video segments (one folder of its own per session). */
   cacheDir?: string;
-  /** Alles in Echtzeit (Standard) oder Episoden mit kurzen Tafeln dazwischen. */
+  /** Everything in real time (default) or episodes with short cards in between. */
   mode?: MontageMode;
-  /** Episoden auch in Echtzeit benennen (siehe SessionTranscriptOptions.episodes). */
+  /** Name episodes in real time too (see SessionTranscriptOptions.episodes). */
   episodes?: boolean;
-  /** Ton aller laufenden Geräte übereinander (Standard) oder nur die Hauptquelle. */
+  /** Audio of all running devices on top of each other (default) or only the main source. */
   audioMix?: "all" | "main";
-  /** Nach der Mischung je Gerät eine eigene Tonspur ins Montagevideo (ab zwei Geräten mit Ton). */
+  /** After the mix, one audio track of its own per device in the montage video (from two devices with audio). */
   deviceTracks?: boolean;
-  /** Auflösung und Bildrate des Montagevideos (Issue #250); gilt auch für Schnittliste und Viewer. */
+  /** Resolution and frame rate of the montage video (issue #250); also applies to edit list and viewer. */
   format?: MontageFormat;
-  /** Viewer (.html) neben dem Montagevideo: Einsatztranskript synchron zum Video im Browser (nur mit Video). */
+  /**
+   * Viewer (.html) next to the montage video: session transcript in sync with the video in the browser (only with
+   * video).
+   */
   viewer?: boolean;
-  /** LIESMICH.html in den Ordner: was darin liegt, wie man zitiert, Tabelle für den Methodenteil (Issues #130, #149). */
+  /**
+   * LIESMICH.html into the folder: what it contains, how to cite, table for the methods section (issues #130, #149).
+   */
   readme?: boolean;
-  /** Zeile zur Software (Version, DOI) für die LIESMICH; die App liefert sie. */
+  /** Line about the software (version, DOI) for the LIESMICH; the app provides it. */
   software?: string;
   /**
-   * Änderungsprotokoll dieses Einsatzes als fertige CSV (Issue #204); die App liefert es, weil Bereiche und Felder dort
-   * lesbar gemacht werden. Ohne Wert entfällt die Datei.
+   * This session's change log as a finished CSV (issue #204); the app provides it because areas and fields are made
+   * readable there. Without a value the file is omitted.
    */
   changeLog?: string;
-  /** Prüfsummenliste aller Dateien der Ausgabe als letzte Datei (Issue #204). */
+  /** Checksum list of all files of the export as the last file (issue #204). */
   manifest?: boolean;
-  /** Metadaten als RO-Crate (`ro-crate-metadata.json`, Issue #206), nach der LIESMICH. */
+  /** Metadata as RO-Crate (`ro-crate-metadata.json`, issue #206), after the LIESMICH. */
   roCrate?: boolean;
-  /** Angaben zum Datensatz, schon aus Projekt und Einsatz zusammengeführt (`mergeDataset`); für LIESMICH und Metadaten. */
+  /** Dataset details, already merged from project and session (`mergeDataset`); for LIESMICH and metadata. */
   dataset?: DatasetInfo;
   /**
-   * Kopien der Originale nach `Originale/<Gerät>/` (Issue #208), jede gegen ihre Prüfsumme geprüft. Vorher wird der
-   * Platz geprüft; reicht er nicht, bricht die Ausgabe ab, bevor sie etwas schreibt.
+   * Copies of the originals to `Originale/<device>/` (issue #208), each checked against its checksum. The space is
+   * checked before; if it is not enough, the export aborts before writing anything.
    */
   originals?: boolean;
   /**
-   * Mit den Originalen auch eine Kopie der Projektdatei in den Ordner; Standard: ja. Der Projektordner (Issue #209)
-   * schaltet sie je Einsatz aus und legt eine einzige Kopie für alle Einsätze daneben.
+   * With the originals also a copy of the project file into the folder; default: yes. The project folder (issue #209)
+   * switches it off per session and puts a single copy for all sessions next to them.
    */
   projectFile?: boolean;
-  /** Feldspur mit Version und Adresse für die Metadaten; die App liefert sie. */
+  /** Feldspur with version and address for the metadata; the app provides it. */
   softwareRef?: { version: string; url: string };
-  /** Zeitpunkt der Ausgabe (ISO 8601) für die Metadaten; Standard: jetzt. */
+  /** Time of the export (ISO 8601) for the metadata; default: now. */
   exportedAt?: string;
   /**
-   * Bilder, die ffmpeg nicht lesen kann (PDF-Seiten), als JPEG liefern. In der App zeichnet
-   * die Oberfläche sie mit pdf.js; ohne diese Hilfe fehlen solche Ausschnitte.
+   * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app
+   * the UI draws them with pdf.js; without this help such cut-outs are missing.
    */
   renderImage?: (src: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**
-   * Abbrechen: exportSession wirft dann einen AbortError (laufende ffmpeg-Prozesse werden beendet).
-   * Fertige Videoabschnitte bleiben im cacheDir; im Ausgabeordner können einzelne Dateien fehlen.
+   * Cancel: exportSession then throws an AbortError (running ffmpeg processes are terminated).
+   * Finished video segments stay in cacheDir; individual files may be missing in the export folder.
    */
   signal?: AbortSignal;
 }
 
 /**
- * Stand einer Datei während der Ausgabe: steht noch aus, entsteht gerade, liegt fertig im Ordner, oder lag schon
- * unverändert aus der letzten Ausgabe dort („kept“, nur bei den Kopien der Originale). Fertig heißt: vollständig
- * geschrieben.
+ * State of a file during the export: still pending, being created, finished in the folder, or already there unchanged
+ * from the last export (“kept”, only for the copies of the originals). Finished means: completely written.
  */
 export type ExportFileState = "pending" | "active" | "done" | "kept";
 
 export interface ExportFileProgress {
-  /** Name im Ausgabeordner; `Originale/` für alle Kopien der Originale zusammen. */
+  /** Name in the export folder; `Originale/` for all copies of the originals together. */
   name: string;
   state: ExportFileState;
 }
 
 export interface ExportResult {
   dir: string;
-  /** Namen der geschriebenen Dateien, relativ zu `dir`, in der Reihenfolge des Schreibens. */
+  /** Names of the written files, relative to `dir`, in the order of writing. */
   files: string[];
-  /** Länge der Montage in ms (auch ohne Montagevideo). */
+  /** Length of the montage in ms (also without montage video). */
   durationMs: number;
 }
 
-/** Dateiname ohne Zeichen, die Windows oder macOS stören. */
+/** File name without characters that bother Windows or macOS. */
 export function safeName(s: string): string {
   return (
     s
       .normalize("NFC")
-      // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen unzulässig
+      // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
       .replace(/\s+/g, "_")
       .replace(/^[._]+/, "")
@@ -185,9 +189,9 @@ export function safeName(s: string): string {
 }
 
 /**
- * Dokumentvariablen für MAXQDA (Variablen › Dokumentvariablen importieren): erste Spalten Dokumentgruppe und
- * Dokumentname, danach je Variable eine Spalte. Der Dokumentname ist der Name, den MAXQDA beim Import des
- * Einsatztranskripts vergibt (Dateiname ohne Endung); die Gruppe bleibt leer und lässt sich in Excel nachtragen.
+ * Document variables for MAXQDA (Variables › Import document variables): first columns document group and document
+ * name, then one column per variable. The document name is the name MAXQDA assigns when importing the session
+ * transcript (file name without extension); the group stays empty and can be filled in in Excel.
  */
 export function documentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
   const h = transcript.header;
@@ -195,7 +199,7 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     transcript.input.sources.filter((s) => transcript.resolved.placements.has(s.id)).map((s) => s.deviceId),
   );
   const devices = transcript.input.devices.filter((d) => placed.has(d.id)).map((d) => d.label);
-  // Beginn und Ende des Einsatzes, nicht des Videos: Der Nachlauf nach dem letzten Ereignis zählt nicht mit.
+  // Start and end of the session, not of the video: the tail after the last event does not count.
   const first = sessionSegments(transcript.plan)[0];
   const last = sessionSegments(transcript.plan).at(-1);
   const vars: [string, Cell][] = [
@@ -207,7 +211,7 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     ["Geräte", devices.join(", ")],
     ["Referenzuhr", h.reference ?? ""],
     ["Quellen", h.sources.length],
-    // Nur mit Kontext: So bleiben Ausgaben ohne Kontext Zeichen für Zeichen wie vor Issue #108.
+    // Only with context: that way exports without context stay character for character as before issue #108.
     ...(h.contextCount ? [["Kontextstücke", h.contextCount] as [string, Cell]] : []),
     ["Beginn", first ? formatClock(first.fromMs) : ""],
     ["Ende", last ? formatClock(last.toMs) : ""],
@@ -216,7 +220,7 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     ["Montage-ID", h.montageId],
   ];
   for (const [k, v] of Object.entries(h.extra)) {
-    // Eigene Felder dürfen eingebaute nicht überschreiben; MAXQDA erlaubt höchstens 63 Zeichen im Namen.
+    // Custom fields must not overwrite built-in ones; MAXQDA allows at most 63 characters in the name.
     const name = (vars.some(([n]) => n === k) ? `${k} (Einsatz)` : k).slice(0, 63);
     if (k.trim()) vars.push([name, v]);
   }
@@ -227,8 +231,8 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
 }
 
 /**
- * Gemeinsamer Namensanfang aller Dateien einer Ausgabe: „Feldtag_{Datum}_{Titel}“, nach Episoden geschnitten mit
- * „_Episoden“. Ist zugleich der Dokumentname in MAXQDA (siehe `documentVariables`).
+ * Common name prefix of all files of an export: “Feldtag_{date}_{title}”, with “_Episoden” when cut by episodes. Is
+ * also the document name in MAXQDA (see `documentVariables`).
  */
 export function baseName(transcript: SessionTranscript): string {
   const base = `Feldtag_${transcript.header.date}_${safeName(transcript.header.title)}`;
@@ -236,8 +240,9 @@ export function baseName(transcript: SessionTranscript): string {
 }
 
 /**
- * Begleitprotokoll: Nachweis je Quelle (Semikolon, UTF-8 mit BOM für Excel). Eine Zeile je Quelle des Einsatzes,
- * auch für solche ohne Lage auf der Zeitachse. Ohne `levels` steht bei der Lautstärke überall „unverändert“.
+ * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
+ * those without a position on the timeline. Without `levels` the loudness column says “unverändert” (unchanged)
+ * everywhere.
  */
 export function protocolCsv(
   store: ProjectStore,
@@ -265,7 +270,7 @@ export function protocolCsv(
     "setzt fort",
     "Lautstärke im Montagevideo",
   ];
-  // Kontext (Issue #108): eigene Spalten nur, wenn es Kontext gibt.
+  // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
   const pieces = new Map(transcript.context.map((c) => [c.key, c]));
   const entriesOf = (s: Source) => {
@@ -331,7 +336,7 @@ export function protocolCsv(
   return excelCsv([head, ...rows]);
 }
 
-/** Standbild: Rasterbilder über ffmpeg, PDF-Seiten über die Oberfläche (falls verfügbar). */
+/** Still: raster images via ffmpeg, PDF pages via the UI (if available). */
 async function stillOf(
   src: Source,
   ref: ImageRef,
@@ -340,46 +345,47 @@ async function stillOf(
   opts: ExportOptions,
 ): Promise<Still | null> {
   if (canRenderStill(src)) {
-    log("ausgabe", `Standbild ${name} aus ${src.originalPath}`);
+    log("export", `still ${name} from ${src.originalPath}`);
     return renderStill(src, ref, work, { name, signal: opts.signal });
   }
   if (!opts.renderImage) {
-    log("ausgabe", `kein Standbild für ${src.originalPath} (Format ohne Vorschau)`);
+    log("export", `no still for ${src.originalPath} (format without preview)`);
     return null;
   }
-  log("ausgabe", `Standbild ${name} aus ${src.originalPath} über die Oberfläche`);
+  log("export", `still ${name} from ${src.originalPath} via the UI`);
   const data = await opts.renderImage(src, ref).catch(() => null);
   const size = data && jpegSize(data);
-  if (!data || !size) log("ausgabe", `  Standbild ${name} fehlgeschlagen`);
+  if (!data || !size) log("export", `  still ${name} failed`);
   return data && size ? { data, ...size } : null;
 }
 
-/** Schreibt eine Ausgabedatei und vermerkt sie im Protokoll. */
+/** Writes an export file and records it in the log. */
 async function writeOut(path: string, data: string | Uint8Array, what: string): Promise<void> {
   await writeFile(path, data, typeof data === "string" ? "utf8" : undefined);
   log(
-    "ausgabe",
-    `schreibt ${what} ${path} (${logSize(typeof data === "string" ? Buffer.byteLength(data) : data.byteLength)})`,
+    "export",
+    `writes ${what} ${path} (${logSize(typeof data === "string" ? Buffer.byteLength(data) : data.byteLength)})`,
   );
 }
 
-/** Pfad einer Ausgabedatei im Zielordner; bricht ab, falls ein Name doch aus dem Ordner herausführen würde. */
+/** Path of an export file in the target folder; aborts if a name would lead out of the folder after all. */
 function outPath(outDir: string, name: string): string {
   const dir = resolve(outDir);
   const path = resolve(dir, name);
-  if (!path.startsWith(dir + sep)) throw bug("media/export", `Ungültiger Dateiname für die Ausgabe: ${name}`);
+  if (!path.startsWith(dir + sep)) throw bug("media/export", `Invalid file name for the export: ${name}`);
   return path;
 }
 
 /**
- * Einen Einsatz (`FieldSession`) nach `outDir` ausgeben. Ablauf: Einsatztranskript rechnen, Zielordner prüfen (bis
- * hierhin ist nichts geschrieben; Fehler tragen eine Kennung aus `write-check.ts` oder `originals-copy.ts`), Reste früherer Ausgaben entfernen,
- * Standbilder, Lautstärke, Montagevideo, dann die Dokumente; LIESMICH und Prüfsummenliste zuletzt.
- * Zwischendateien liegen in einem eigenen Ordner im Temp-Verzeichnis, der am Ende wieder verschwindet.
+ * Export a session (`FieldSession`) to `outDir`. Procedure: compute the session transcript, check the target folder (up
+ * to here nothing is written; errors carry a code from `write-check.ts` or `originals-copy.ts`), remove leftovers of
+ * earlier exports, stills, loudness, montage video, then the documents; LIESMICH and checksum list last. Intermediate
+ * files live in a folder of their own in the temp directory, which disappears again at the end.
  */
 /**
- * Name der Kopie der Projektdatei im Ausgabeordner: der Projektname mit Endung `.feldspur`. Sie enthält Pfade des
- * eigenen Rechners; geöffnet findet „Originale suchen“ die Kopien unter `Originale/` über ihre Prüfsumme.
+ * Name of the project file copy in the export folder: the project name with extension `.feldspur`. It contains paths of
+ * one's own computer; when opened, “Originale suchen” (find originals) finds the copies under `Originale/` by their
+ * checksum.
  */
 export function projectFileName(store: ProjectStore): string {
   return `${safeName(store.getMeta("name") || "Projekt")}.feldspur`;
@@ -396,11 +402,11 @@ export async function exportSession(
   const transcript = buildSessionTranscript(store, sessionId, { mode: opts.mode, episodes: opts.episodes });
   if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
   const base = baseName(transcript);
-  // planned: was diese Ausgabe schreibt. possible: was eine Ausgabe mit anderen Einstellungen hier geschrieben hätte.
-  // leftover: was davon (oder von der letzten Ausgabe) diesmal nicht entsteht und deshalb entfernt wird.
-  // Kopien der Originale (Issue #208): alle Quellen des Einsatzes, wie im Begleitprotokoll.
+  // planned: what this export writes. possible: what an export with other settings would have written here.
+  // leftover: what of it (or of the last export) is not created this time and is therefore removed.
+  // Copies of the originals (issue #208): all sources of the session, as in the companion log.
   const copies = opts.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
-  // Mit den Originalen auch die Projektdatei (Zuri 27.11.2026): Rohmaterial und Arbeitsstand liegen dann beisammen.
+  // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
   const project = opts.originals && opts.projectFile !== false ? projectFileName(store) : null;
   const planned = [
     ...copies.map((c) => c.path),
@@ -429,17 +435,18 @@ export async function exportSession(
   const leftover = [...new Set([...(opts.previousFiles ?? []), ...possible])].filter((f) => !plannedSet.has(f));
   const started = performance.now();
   log(
-    "ausgabe",
-    `beginnt ${base} nach ${outDir} (Montagevideo ${opts.video !== false ? "ja" : "nein"}, Viewer ${opts.viewer ? "ja" : "nein"}, Originale ${opts.originals ? `ja (${copies.length})` : "nein"}, LIESMICH ${opts.readme ? "ja" : "nein"}, Metadaten ${opts.roCrate ? "ja" : "nein"}, Änderungsprotokoll ${opts.changeLog !== undefined ? "ja" : "nein"}, Prüfsummen ${opts.manifest ? "ja" : "nein"}, Schnittliste ${opts.resolve ? "ja" : "nein"}, ${transcript.entries.length} Einträge, ${formatDuration(transcript.plan.durationMs)})`,
+    "export",
+    `starts ${base} to ${outDir} (montage video ${opts.video !== false ? "yes" : "no"}, viewer ${opts.viewer ? "yes" : "no"}, originals ${opts.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${opts.readme ? "yes" : "no"}, metadata ${opts.roCrate ? "yes" : "no"}, change log ${opts.changeLog !== undefined ? "yes" : "no"}, checksums ${opts.manifest ? "yes" : "no"}, edit list ${opts.resolve ? "yes" : "no"}, ${transcript.entries.length} entries, ${formatDuration(transcript.plan.durationMs)})`,
   );
   try {
     await mkdir(outDir, { recursive: true });
-    // Gesperrte oder schreibgeschützte Dateien (z. B. noch in Word offen) sofort melden, nicht erst nach dem Video.
+    // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
     await ensureWritable([...planned, ...leftover].map((name) => outPath(outDir, name)));
-    // Die offene Projektdatei liegt selbst im Ordner und hieße wie ihre Kopie: vor der langen Arbeit sagen.
+    // The open project file itself lies in the folder and would have the same name as its copy: say so before the long
+    // work.
     if (project && resolve(outPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
     if (copies.length) {
-      // Platz nur für Kopien, die nicht schon aus der letzten Ausgabe daliegen.
+      // Space only for copies that are not already there from the last export.
       const previous = new Set(opts.previousFiles ?? []);
       const needed = copies
         .filter((c) => !(previous.has(c.path) && existsSync(outPath(outDir, c.path))))
@@ -447,13 +454,13 @@ export async function exportSession(
       await ensureSpace(outDir, needed);
     }
   } catch (e) {
-    // Noch nichts geschrieben; eine frühere Ausgabe im selben Ordner ist unversehrt.
+    // Nothing written yet; an earlier export in the same folder is intact.
     const friendly = friendlyWriteError(e, outDir);
-    log("ausgabe", `Vorprüfung gescheitert: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
+    log("export", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
     throw friendly;
   }
   opts.onWriting?.();
-  // Liste der Dateien in der Reihenfolge, in der sie unten entstehen (Issue #199).
+  // List of files in the order in which they are created below (issue #199).
   const order = [
     ...(copies.length ? [`${ORIGINALS_DIR}/`] : []),
     ...(opts.video !== false ? [`${base}.mp4`] : []),
@@ -476,39 +483,39 @@ export async function exportSession(
     opts.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
   };
   opts.onFiles?.(order.map((f) => ({ name: f, state: "pending" })));
-  // Geschrieben: in die Ergebnisliste und als fertig melden. Ab dem Einsatztranskript entstehen die Dateien ohne
-  // Zwischenschritte nacheinander; dort ist die nächste ausstehende ab jetzt in Arbeit. Davor (Originale, Standbilder,
-  // Pegel, Montagevideo) setzen die Schritte selbst, was gerade entsteht.
+  // Written: into the result list and reported as finished. From the session transcript on, the files are created one
+  // after the other without intermediate steps; there the next pending one is now in progress. Before that (originals,
+  // stills, levels, montage video) the steps themselves set what is being created.
   let inSequence = false;
   const wrote = (name: string) => {
-    if (!fileState.has(name)) log("ausgabe", `Datei fehlt in der Liste für den Fortschritt: ${name}`);
+    if (!fileState.has(name)) log("export", `file missing from the progress list: ${name}`);
     files.push(name);
     mark(name, "done");
     const next = inSequence ? order.find((f) => fileState.get(f) === "pending") : undefined;
     if (next) mark(next, "active");
   };
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
-  log("ausgabe", `Zielordner beschreibbar; Arbeitsordner ${work}`);
+  log("export", `target folder writable; working folder ${work}`);
   try {
-    // Was im Ordner liegt, kann selbst ein Original sein (Projekt aus dem Ausgabeordner geöffnet, Kopien als Originale
-    // verknüpft): Solche Dateien räumt die Ausgabe nie weg, auch wenn sie diesmal nicht dazugehören.
+    // What lies in the folder can itself be an original (project opened from the export folder, copies linked as
+    // originals): the export never removes such files, even if they do not belong to it this time.
     const originals = new Set(transcript.input.sources.map((s) => resolve(s.originalPath)));
     for (const f of leftover) {
       const path = outPath(outDir, f);
       if (!existsSync(path)) continue;
       if (originals.has(resolve(path))) {
-        log("ausgabe", `bleibt liegen, weil es das Original einer Quelle ist: ${f}`);
+        log("export", `stays because it is the original of a source: ${f}`);
         continue;
       }
       if (resolve(path) === resolve(store.path)) {
-        log("ausgabe", `bleibt liegen, weil es die offene Projektdatei ist: ${f}`);
+        log("export", `stays because it is the open project file: ${f}`);
         continue;
       }
       await rm(path, { force: true });
-      log("ausgabe", `entfernt ${f} aus einer früheren Ausgabe (diesmal nicht dabei)`);
+      log("export", `removes ${f} from an earlier export (not included this time)`);
     }
     if (opts.previousFiles?.some((f) => f.startsWith(`${ORIGINALS_DIR}/`))) await pruneOriginalsDir(outDir);
-    // Originale zuerst: Das dauert am längsten, und LIESMICH, Metadaten und Prüfsummenliste müssen die Kopien kennen.
+    // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
       for (const c of copies) outPath(outDir, c.path);
@@ -518,7 +525,7 @@ export async function exportSession(
         signal,
         onProgress: (done, total) => opts.onProgress?.("Originale kopieren", done, total),
       });
-      // „Unverändert übernommen“ nur, wenn wirklich Kopien daliegen und keine neu kopiert wurde.
+      // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.
       const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
       mark(`${ORIGINALS_DIR}/`, allKept ? "kept" : "done");
     }
@@ -549,9 +556,10 @@ export async function exportSession(
 
     files.push(...copied.files);
     const media = `${base}.mp4`;
-    // Pegel nur für das Montagevideo neu messen (dekodiert ganze Dateien); ohne Video gilt, was schon gemessen ist.
-    // Die App misst schon vor den Standbildern (`apps/desktop/src/main/export.ts`); hier bleibt nur, was dabei nicht
-    // lesbar war. Der Schritt wird dann ein zweites Mal gemeldet, die Oberfläche hält den Fortschritt fest.
+    // Re-measure levels only for the montage video (decodes whole files); without video what has already been measured
+    // applies.
+    // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
+    // remains here. The step is then reported a second time; the UI holds the progress.
     const levels = await sessionLevels(store, sessionId, {
       measureMissing: opts.video !== false,
       signal,
@@ -583,7 +591,7 @@ export async function exportSession(
         audioMix: opts.audioMix,
         format,
       });
-      await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "Schnittliste");
+      await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
       wrote(`${base}_Resolve.fcpxml`);
     }
 
@@ -592,7 +600,7 @@ export async function exportSession(
     mark(`${base}.docx`, "active");
     inSequence = true;
     const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
-    await writeOut(outPath(outDir, `${base}.docx`), docx, "Einsatztranskript");
+    await writeOut(outPath(outDir, `${base}.docx`), docx, "session transcript");
     wrote(`${base}.docx`);
     if (montage && opts.viewer) {
       opts.onProgress?.("Viewer", 0, 1);
@@ -602,38 +610,38 @@ export async function exportSession(
         contextStills,
         audioTracks: montage.audioTracks,
         fps: opts.format?.fps,
-        // Wellenform der Gerätespuren aus der Tonspur-Analyse; ohne Analyse bleibt die Aufnahme ein glatter Balken.
+        // Waveform of the device tracks from the audio analysis; without analysis the recording stays a plain bar.
         envelopes: new Map(
           store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, unpackEnvelope(a.envelope, a.envelopeRate)]),
         ),
       });
-      await writeOut(outPath(outDir, `${base}.html`), html, "Viewer");
+      await writeOut(outPath(outDir, `${base}.html`), html, "viewer");
       wrote(`${base}.html`);
     }
     await writeOut(
       outPath(outDir, `${base}_Variablen.xlsx`),
       xlsx(documentVariables(transcript, base), "Dokumentvariablen"),
-      "Dokumentvariablen",
+      "document variables",
     );
     wrote(`${base}_Variablen.xlsx`);
     await writeOut(
       outPath(outDir, `${base}_Begleitprotokoll.csv`),
       protocolCsv(store, transcript, levels),
-      "Begleitprotokoll",
+      "companion log",
     );
     wrote(`${base}_Begleitprotokoll.csv`);
     if (opts.changeLog !== undefined) {
-      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "Änderungsprotokoll");
+      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "change log");
       wrote(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
-      // Eine in sich stimmige Kopie, auch während das Projekt offen ist (VACUUM INTO), mit dem Stand beim Ausgeben.
+      // A self-consistent copy, also while the project is open (VACUUM INTO), with the state at export.
       store.backupTo(outPath(outDir, project));
-      log("ausgabe", `Projektdatei kopiert: ${project}`);
+      log("export", `project file copied: ${project}`);
       wrote(project);
     }
-    // LIESMICH und Metadaten beschreiben dieselbe Ausgabe aus einem Datenobjekt (Issue #206). Beide stehen nach allen
-    // Inhalten, damit sie jede Datei der Ausgabe nennen, auch sich selbst und die Prüfsummenliste.
+    // LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
+    // they name every file of the export, including themselves and the checksum list.
     const copyOf = new Map(
       copies.filter((c) => copied.files.includes(c.path)).map((c) => [c.source.id, c.path] as const),
     );
@@ -658,11 +666,11 @@ export async function exportSession(
         description,
         missingOriginals: copied.missing.map((x) => x.label),
       });
-      await writeOut(outPath(outDir, README_NAME), html, "LIESMICH");
+      await writeOut(outPath(outDir, README_NAME), html, "LIESMICH (readme)");
       wrote(README_NAME);
     }
     if (opts.roCrate) {
-      // Größen der schon geschriebenen Dateien; die Prüfsummenliste entsteht erst danach und steht ohne Größe da.
+      // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
       const sizes = new Map<string, number>();
       for (const f of files) sizes.set(f, (await stat(outPath(outDir, f))).size);
       const json = roCrateJson(description, {
@@ -670,34 +678,35 @@ export async function exportSession(
         sizes,
         software: opts.softwareRef,
       });
-      await writeOut(outPath(outDir, RO_CRATE_NAME), json, "Metadaten");
+      await writeOut(outPath(outDir, RO_CRATE_NAME), json, "metadata");
       wrote(RO_CRATE_NAME);
     }
     if (opts.manifest) {
-      // Ganz zuletzt: Prüfsummen aller anderen Dateien, im Format von sha256sum (prüfbar mit `sha256sum -c`).
+      // At the very end: checksums of all other files, in sha256sum format (checkable with `sha256sum -c`).
       const lines: string[] = [];
-      // Kopien der Originale sind beim Kopieren schon gegen ihre Prüfsumme geprüft: nicht ein zweites Mal lesen.
+      // Copies of the originals were already checked against their checksum while copying: do not read them a second
+      // time.
       const known = new Map(copies.map((c) => [c.path, c.source.sha256]));
       for (const [i, f] of files.entries()) {
         opts.onProgress?.("Prüfsummen", i, files.length);
         lines.push(`${known.get(f) ?? (await sha256File(outPath(outDir, f), { signal }))}  ${f}`);
       }
-      await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "Prüfsummenliste");
+      await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
       wrote(MANIFEST_NAME);
     }
     opts.onProgress?.("Fertig", 1, 1);
-    log("ausgabe", `fertig nach ${logSince(started)}: ${files.join(", ")}`);
+    log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return { dir: outDir, files, durationMs: transcript.plan.durationMs };
   } catch (e) {
-    log("ausgabe", `abgebrochen nach ${logSince(started)}: ${e instanceof Error ? e.message : String(e)}`);
+    log("export", `cancelled after ${logSince(started)}: ${e instanceof Error ? e.message : String(e)}`);
     throw friendlyWriteErrorIn(e, outDir);
   } finally {
-    // Nach einem Abbruch hält ffmpeg unter Windows Dateien im Arbeitsordner noch kurz offen (EBUSY). Mehrmals
-    // versuchen; scheitert das Aufräumen trotzdem, bleibt der Ordner im Temp-Verzeichnis, statt den eigentlichen
-    // Fehler oder Abbruch zu verdecken.
+    // After a cancellation ffmpeg on Windows briefly keeps files in the working folder open (EBUSY). Try several times;
+    // if cleanup still fails, the folder stays in the temp directory rather than masking the actual error or
+    // cancellation.
     await rm(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).then(
-      () => log("ausgabe", `Arbeitsordner entfernt`),
-      (e: unknown) => log("ausgabe", `Arbeitsordner bleibt liegen (${e instanceof Error ? e.message : String(e)})`),
+      () => log("export", `working folder removed`),
+      (e: unknown) => log("export", `working folder stays (${e instanceof Error ? e.message : String(e)})`),
     );
   }
 }

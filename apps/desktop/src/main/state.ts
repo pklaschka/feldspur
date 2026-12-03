@@ -1,6 +1,6 @@
 /**
- * Zustand des Hauptprozesses: offenes Projekt, Fenster, laufende Arbeiten. Die IPC-Aufrufe in ipc/ greifen nur
- * hierüber darauf zu; `stillOpen` hält die Regel für Aufrufe mit `await` fest.
+ * State of the main process: open project, window, running jobs. The IPC calls in ipc/ access it only through here;
+ * `stillOpen` captures the rule for calls with `await`.
  */
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -18,37 +18,37 @@ const E = defineErrors("main/state", {
   openDuringExport: busy(),
   cannotOpen: outside<{ file: string; problem: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
 
 let store: ProjectStore | null = null;
 let win: BrowserWindow | null = null;
-/** Zuletzt gescheitertes Öffnen: dort sucht „Sicherung als Kopie öffnen…“ zuerst nach Sicherungen. */
+/** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
 let failedPath: string | null = null;
-/** Laufendes Einsammeln je Einsatz, zum Abbrechen. */
+/** Running collection per session, for cancelling. */
 export const importing = new Map<string, AbortController>();
-/** Einsätze, deren Tonspuren gerade analysiert werden, zum Abbrechen. */
+/** Sessions whose audio tracks are currently being analysed, for cancelling. */
 export const analyzing = new Map<string, AbortController>();
-/** Automatische Sicherungen des offenen Projekts; `main.ts` stößt sie regelmäßig an (`backup.ts`). */
+/** Automatic backups of the open project; `main.ts` triggers them regularly (`backup.ts`). */
 export const autoBackup = new AutoBackup();
 
-/** Das offene Projekt, falls eins offen ist. */
+/** The open project, if one is open. */
 export const currentStore = (): ProjectStore | null => store;
 
-/** Pfad des Projekts, das sich zuletzt nicht öffnen ließ; null nach dem nächsten gelungenen Öffnen. */
+/** Path of the project that last failed to open; null after the next successful open. */
 export const lastFailedPath = (): string | null => failedPath;
 
-/** Das Hauptfenster; null, bevor es angelegt ist (Projektdatei als Argument beim Start). */
+/** The main window; null before it is created (project file as an argument at startup). */
 export const mainWindow = (): BrowserWindow | null => win;
 
-/** Das Hauptfenster als Eltern für Dialoge. */
+/** The main window as parent for dialogs. */
 export const parentWindow = (): BrowserWindow => win!;
 
 export function setWindow(w: BrowserWindow): void {
   win = w;
 }
 
-/** Die gebündelte App lädt better-sqlite3 über eine Datei neben der App (siehe scripts/fetch-electron-sqlite.mjs). */
+/** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
 function nativeBinding(): string | undefined {
   const candidates = [
     join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
@@ -57,21 +57,21 @@ function nativeBinding(): string | undefined {
   return candidates.find((p) => existsSync(p));
 }
 
-/** Das offene Projekt, wie es die Oberfläche braucht: Pfad, Name und die Liste der Einsätze (Reiter). */
+/** The open project as the UI needs it: path, name and the list of sessions (tabs). */
 export function projectInfo(): ProjectInfo | null {
   if (!store) return null;
   return { path: store.path, name: store.getMeta("name") ?? basename(store.path), sessions: store.listSessions() };
 }
 
-/** Das offene Projekt für einen IPC-Aufruf, der eins voraussetzt; sonst Fehler mit Meldung für die Oberfläche. */
+/** The open project for an IPC call that requires one; otherwise an error with a message for the UI. */
 export function requireStore(): ProjectStore {
   if (!store) throw E.noProject();
   return store;
 }
 
 /**
- * Nach jedem `await` in einem IPC-Aufruf: Ist das Projekt von vorher noch offen? Sonst endet der Aufruf mit einer
- * verständlichen Meldung, statt in ein geschlossenes oder fremdes Projekt zu schreiben.
+ * After every `await` in an IPC call: is the project from before still open? Otherwise the call ends with an
+ * understandable message instead of writing into a closed or different project.
  */
 export function stillOpen(s: ProjectStore): ProjectStore {
   if (store !== s) throw E.projectSwitched();
@@ -79,9 +79,9 @@ export function stillOpen(s: ProjectStore): ProjectStore {
 }
 
 /**
- * Auf eine Arbeit warten, die selbst nach einem `await` noch ins Projekt schreibt (erst Prüfsumme oder Pegel rechnen,
- * dann speichern). Wurde das Projekt inzwischen gewechselt, zählt das und nicht der Folgefehler aus dem
- * geschlossenen Projekt.
+ * Wait for a job that itself still writes to the project after an `await` (first compute a checksum or level, then
+ * save). If the project has been switched in the meantime, that is what counts, not the follow-up error from the closed
+ * project.
  */
 export async function whileOpen<T>(s: ProjectStore, work: Promise<T>): Promise<T> {
   try {
@@ -91,16 +91,16 @@ export async function whileOpen<T>(s: ProjectStore, work: Promise<T>): Promise<T
   }
 }
 
-/** Optionen für alles in `packages/core`, das eine Projektdatei öffnet (auch Prüfen und Kopieren von Sicherungen). */
+/** Options for everything in `packages/core` that opens a project file (including checking and copying backups). */
 export function bindingOpts(): { nativeBinding?: string } {
   const binding = nativeBinding();
   return binding ? { nativeBinding: binding } : {};
 }
 
-/** Projekt schließen; vorher Änderungen seit der letzten automatischen Sicherung sichern. */
+/** Close the project; before that, back up changes since the last automatic backup. */
 export function closeStore(): void {
   if (!store) return;
-  // Eine laufende Analyse oder Ausgabe liest und schreibt dieses Projekt; sie endet mit dem Projekt.
+  // A running analysis or export reads and writes this project; it ends with the project.
   for (const ctrl of analyzing.values()) ctrl.abort();
   abortExport();
   autoBackup.detach();
@@ -109,8 +109,8 @@ export function closeStore(): void {
 }
 
 /**
- * Projekt öffnen oder anlegen. Eine vorhandene Datei wird vorher geprüft (vollständig, nicht beschädigt, ein
- * Feldspur-Projekt); scheitert das, bleibt das bisherige Projekt offen. `fresh`: nichts automatisch sichern.
+ * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
+ * fails, the previous project stays open. `fresh`: do not back up automatically.
  */
 export function openStore(path: string, create: boolean, fresh = create): ProjectInfo | null {
   if (exportRunning()) throw E.openDuringExport();
@@ -125,8 +125,8 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
       throw E.cannotOpen({ file: basename(path), problem: `${check.problem}${hint}` });
     }
   }
-  // Erst das neue Projekt öffnen, dann das alte schließen: Scheitert das Öffnen (etwa weil sich vor einer Umstellung
-  // keine Sicherung anlegen lässt), bleibt das bisherige Projekt nutzbar.
+  // First open the new project, then close the old one: if opening fails (for instance because no backup can be made
+  // before a migration), the previous project remains usable.
   const next = create
     ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...opts })
     : ProjectStore.open(path, { ...opts, backupBeforeMigration: true });

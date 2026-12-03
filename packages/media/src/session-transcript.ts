@@ -1,15 +1,17 @@
 /**
- * Einsatztranskript: alles eines Einsatzes in einer Reihenfolge, mit der Stelle im Montagevideo.
- * Daraus entstehen das .docx für MAXQDA und die Einblendungen im Video.
+ * Session transcript (= “Einsatztranskript”): everything of a session in one order, with the position in the montage
+ * video.
+ * From it the .docx for MAXQDA and the overlays in the video are created.
  *
- * Einordnung: Drehscheibe des Schritts „Ausgeben“. `buildSessionTranscript` liest den Einsatz aus der Projektdatei,
- * lässt `packages/core/src/resolve.ts` die Lage aller Quellen aus den Zeitbelegen berechnen und `planMontage` (core)
- * die Montage planen, und stellt alles in eine Reihenfolge. Das Ergebnis (`SessionTranscript`) wird nie gespeichert,
- * sondern bei jedem Bedarf neu gebaut. Darauf bauen auf: `export.ts` (alle Dateien der Ausgabe), `docx.ts`,
- * `montage-video.ts` und `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts`
- * (Übersicht) und `export-state.ts` (ist die letzte Ausgabe noch aktuell?), alle in `packages/media/src/`.
+ * Context: hub of the “Ausgeben” (export) step. `buildSessionTranscript` reads the session from the project file,
+ * has `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage`
+ * (core)
+ * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored,
+ * but rebuilt whenever needed. Built on it: `export.ts` (all files of the export), `docx.ts`,
+ * `montage-video.ts` and `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts`
+ * (overview) and `export-state.ts` (is the last export still current?), all in `packages/media/src/`.
  *
- * Hier entsteht auch die Montage-ID (unten: `montageId`, `textBlock`).
+ * The montage ID is also created here (below: `montageId`, `textBlock`).
  */
 import { createHash } from "node:crypto";
 import {
@@ -31,133 +33,139 @@ import { contextBody, contextHeadDetails, contextPieces } from "./context.ts";
 import { datasetLines, sessionDataset } from "./dataset.ts";
 
 /**
- * Art einer Zeile der Chronologie:
- * - card: Zwischenzeit zwischen Episoden (Tafel) oder Leerlauf
- * - episode: Kopf einer Episode
- * - start: eine Ton- oder Videoaufnahme beginnt
- * - photo: Foto
- * - diary: Tagebucheintrag
- * - line: Zeile einer Mitschrift (Transkript)
- * - sync: bestätigtes Klatschen (Anker)
- * - end: Ende der Montage
+ * Kind of a line of the chronology:
+ * - card: interval between episodes (card) or idle gap
+ * - episode: head of an episode
+ * - start: an audio or video recording begins
+ * - photo: photo
+ * - diary: diary entry
+ * - line: line of a transcription (transcript)
+ * - sync: confirmed clap (anchor)
+ * - end: end of the montage
  */
 export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "diary" | "line" | "sync" | "end";
 
-/** Bildausschnitt für das Dokument: ganzes Foto oder Rahmen auf einer Scan-Seite. */
+/** Image section for the document: whole photo or frame on a scan page. */
 export interface ImageRef {
   sourceId: Id;
-  /** Rahmen in Anteilen der Seite (0 bis 1); fehlt beim ganzen Bild. */
+  /** Frame in fractions of the page (0 to 1); missing for the whole image. */
   region?: { page: number; x: number; y: number; w: number; h: number };
 }
 
 /**
- * Woher eine Zeile stammt, damit die App von ihr zur Bearbeitung springen kann (Schritt „Vorschau“, Issue #131).
- * Geht in keine Ausgabe und nicht in die Montage-ID ein.
+ * Where a line comes from, so the app can jump from it to editing (“Vorschau” (preview) step, issue #131).
+ * Goes into no export and not into the montage ID.
  */
 export interface EntryOrigin {
-  /** source: Beginn einer Aufnahme oder Foto · line: Mitschriftzeile · diary: Tagebucheintrag · sync: Klatscher. */
+  /** source: start of a recording or photo · line: transcription line · diary: diary entry · sync: clap. */
   kind: "source" | "line" | "diary" | "sync" | "episode";
-  /** Quelle (source, line, sync), Tagebucheintrag (diary; die App öffnet seine Seite) oder leer (episode). */
+  /** Source (source, line, sync), diary entry (diary; the app opens its page) or empty (episode). */
   id: Id;
-  /** Stelle in der Aufnahme in ms (line, sync). */
+  /** Position in the recording in ms (line, sync). */
   atMs?: number;
-  /** Uhrzeit der Stelle (Ortszeit des Einsatzes in ms, `LocalMs`); bei Episoden ihr Beginn, `endMs` ihr Ende. */
+  /** Time of day of the position (session local time in ms, `LocalMs`); for episodes their start, `endMs` their end. */
   clockMs: number;
   endMs?: number;
 }
 
-/** Eine Zeile der Chronologie: im Dokument ein Absatz mit Zeitmarke. */
+/** A line of the chronology: in the document a paragraph with time mark. */
 export interface SessionTranscriptEntry {
-  /** Stelle im Montagevideo, in ms ab dessen Beginn; daraus wird die Zeitmarke. */
+  /** Position in the montage video, in ms from its start; the time mark is made from it. */
   montageMs: number;
   kind: SessionTranscriptKind;
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
   clock: string;
-  /** Uhrzeit als Zahl (Beginn bei Spannen), für Einblendungen. Ortszeit des Einsatzes in ms (`LocalMs`). */
+  /** Time of day as a number (start for spans), for overlays. Session local time in ms (`LocalMs`). */
   clockMs?: number;
-  /** Fett vor dem Text, z. B. „Foto F-003“; leer bei Mitschrift aus nur einer Aufnahme. */
+  /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
   head: string;
   body: string;
-  /** Bilder unter der Zeile: das Foto selbst oder die Rahmen eines Tagebucheintrags. */
+  /** Images below the line: the photo itself or the frames of a diary entry. */
   images: ImageRef[];
-  /** Mitschrift: Sprecher*in, steht auch vorn im body („B1: …“). Für den Viewer, der sie hervorhebt. */
+  /** Transcription: speaker, also at the front of body (“B1: …”). For the viewer, which highlights them. */
   speaker?: string;
-  /** Tagebuch: Schlüssel der Kontextstücke, auf die der Eintrag verweist (stehen auch am Ende von body). */
+  /** Diary: keys of the context items the entry refers to (also at the end of body). */
   contextRefs?: string[];
-  /** Herkunft der Zeile; fehlt bei Tafeln und am Ende. */
+  /** Origin of the line; missing for cards and at the end. */
   origin?: EntryOrigin;
 }
 
-/** Kopf des Einsatztranskripts: Angaben zum Einsatz (`FieldSession`) und die Kennung dieser Fassung. */
+/** Head of the session transcript: details of the session (`FieldSession`) and the identifier of this version. */
 export interface SessionTranscriptHeader {
   title: string;
-  /** Datum des Einsatzes, „2026-09-14“. */
+  /** Date of the session, “2026-09-14”. */
   date: string;
   place: string;
-  /** Namen der Personen, denen im Einsatz ein Gerät zugeordnet ist. */
+  /** Names of the people assigned a device in the session. */
   researchers: string[];
-  /** Bezeichnung des Referenzgeräts (Referenzuhr); null, wenn keins festgelegt ist. */
+  /** Name of the reference device (reference clock); null if none is set. */
   reference: string | null;
-  /** Kurzzeichen der Quellen, die vorkommen: alle mit Lage auf der Zeitachse und alle, die Kontext tragen. */
+  /** Short labels of the sources that occur: all with a position on the timeline and all that carry context. */
   sources: string[];
-  /** Freie Felder des Einsatzes für den Quellennachweis (DOI, Projektnummer, …). */
+  /** Free fields of the session for the source reference (DOI, project number, …). */
   extra: Record<string, string>;
   /**
-   * Kennung der Ausgabe in drei Blöcken, z. B. „FS-7KQ2-M9XD-3F8A“. Die ersten beiden Blöcke beschreiben die
-   * Montage (Einsatz, Art, Lage der Quellen), der dritte den Textstand des Einsatztranskripts. Steht im Kopf
-   * des Dokuments, im Viewer und in den Dokumentvariablen. Gleicher Stand → gleiche Kennung.
+   * Identifier of the export in three blocks, e.g. “FS-7KQ2-M9XD-3F8A”. The first two blocks describe the
+   * montage (session, kind, position of the sources), the third the text state of the session transcript. Appears in
+   * the head
+   * of the document, in the viewer and in the document variables. Same state → same identifier.
    */
   montageId: string;
   /**
-   * Die ersten beiden Blöcke von `montageId`, z. B. „FS-7KQ2-M9XD“. So steht die Kennung im Video eingeblendet:
-   * Das Video enthält keinen Text und muss nicht neu gerechnet werden, wenn sich nur der Text ändert.
+   * The first two blocks of `montageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
+   * the video contains no text and need not be rendered again if only the text changes.
    */
   montageVideoId: string;
-  /** „Episoden“ oder „Echtzeit“. */
+  /** “Episoden” or “Echtzeit” (episodes or real time). */
   modeLabel: string;
   /**
-   * Angaben zum Datensatz (Issue #206), soweit eingetragen: Projekt, darüber der Einsatz. Je Feld Beschriftung und
-   * Wert in einer Zeile. Fehlt, wenn nichts eingetragen ist; dann bleiben Kopf und Montage-ID wie vorher.
+   * Dataset details (issue #206), as far as entered: project, above it the session. Per field label and
+   * value in one line. Missing if nothing is entered; then head and montage ID stay as before.
    */
   dataset?: [string, string][];
-  /** Anzahl der Kontextstücke; fehlt, wenn es keine gibt (dann bleibt alles wie vor Issue #108). */
+  /** Number of context items; missing if there are none (then everything stays as before issue #108). */
   contextCount?: number;
 }
 
 /**
- * Kontextstück im Einsatztranskript: steht vor der ersten Zeitmarke, ohne Zeitmarke und ohne Stelle im Video.
- * Absichtlich kein SessionTranscriptEntry: Die tragen eine Stelle im Video und speisen die Einblendungen.
+ * Context item in the session transcript: stands before the first time mark, without time mark and without position in
+ * the video.
+ * Deliberately no SessionTranscriptEntry: those carry a position in the video and feed the overlays.
  */
 export interface SessionTranscriptContext {
-  /** Schlüssel des Kontextstücks; Tagebucheinträge verweisen darüber auf es (`contextRefs`). */
+  /** Key of the context item; diary entries refer to it through this (`contextRefs`). */
   key: string;
   position: number;
-  /** Fett: „Kontext · Karte 2: Standplan“. Der Wortlaut „Kontext · “ am Anfang ist fest (zum Suchen in MAXQDA). */
+  /**
+   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed (for searching in MAXQDA).
+   */
   head: string;
-  /** Grau dahinter: Fundstelle, Person, entstanden, notiert, erwähnt um. */
+  /** Grey after it: location, person, created, noted, mentioned at. */
   details: string;
-  /** Text darunter („Kurzform: …“); leer bei Fotos ohne Text. */
+  /** Text below (“Kurzform: …”); empty for photos without text. */
   body: string;
   images: ImageRef[];
 }
 
-/** Das ganze Einsatztranskript samt allem, was die übrigen Ausgaben daraus brauchen. */
+/** The whole session transcript with everything the other outputs need from it. */
 export interface SessionTranscript {
   header: SessionTranscriptHeader;
-  /** Plan der Montage aus `packages/core`: Abschnitte und die Umrechnung von Uhrzeit in Stelle im Video. */
+  /**
+   * Plan of the montage from `packages/core`: sections and the conversion of time of day into position in the video.
+   */
   plan: MontagePlan;
-  /** Episoden benannt (Zeilen „Episode n“, Zwischenzeiten)? Sonst nur Uhrzeit, Quellen und Leerlauf. */
+  /** Episodes named (lines “Episode n”, intervals)? Otherwise only time of day, sources and idle gaps. */
   episodes: boolean;
   entries: SessionTranscriptEntry[];
-  /** Kontextstücke in ihrer Reihenfolge, vor der Chronologie (leer, wenn es keine gibt). */
+  /** Context items in their order, before the chronology (empty if there are none). */
   context: SessionTranscriptContext[];
-  /** Grundlage für die Montage (Lagen, Quellen). */
+  /** Basis for the montage (positions, sources). */
   input: ResolveInput;
-  /** Berechnete Zeitachse zu `input`: Lage jeder Quelle, Uhr jedes Geräts. */
+  /** Computed timeline for `input`: position of each source, clock of each device. */
   resolved: ResolveResult;
 }
 
-/** Reihenfolge der Arten, wenn zwei Zeilen an derselben Stelle und zur selben Uhrzeit stehen. */
+/** Order of the kinds when two lines stand at the same position and the same time of day. */
 const ORDER: Record<SessionTranscriptKind, number> = {
   card: 0,
   episode: 1,
@@ -171,7 +179,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
 
 const hm = (ms: number) => formatClock(ms).slice(0, 5);
 
-/** MAXQDA-/f4-Zeitmarke: #hh:mm:ss-z# mit Zehntelsekunden. */
+/** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function timestamp(ms: number): string {
   const t = Math.max(0, Math.round(ms / 100));
   const tenths = t % 10;
@@ -181,18 +189,18 @@ export function timestamp(ms: number): string {
 }
 
 export interface SessionTranscriptOptions {
-  /** Alles in Echtzeit (Standard) oder Episoden mit kurzen Tafeln dazwischen. */
+  /** Everything in real time (default) or episodes with short cards in between. */
   mode?: MontageMode;
   /**
-   * Episoden im Einsatztranskript und Video benennen. Nur auf Wunsch; bei mode "episodes" immer.
-   * Ohne sie bleibt die Echtzeit-Montage gleich lang, nur ohne Episoden- und Zwischenzeit-Zeilen.
+   * Name episodes in the session transcript and video. Only on request; always with mode "episodes".
+   * Without them the real-time montage stays the same length, only without episode and interval lines.
    */
   episodes?: boolean;
 }
 
 /**
- * Baut das Einsatztranskript aus dem jetzigen Stand des Projekts. Liest nur aus der Projektdatei (und, für Notizen
- * im Kontext, deren Originaldateien); schreibt nichts. Gleicher Stand ergibt dieselbe Montage-ID.
+ * Builds the session transcript from the current state of the project. Reads only from the project file (and, for notes
+ * in the context, their original files); writes nothing. The same state yields the same montage ID.
  */
 export function buildSessionTranscript(
   store: ProjectStore,
@@ -205,15 +213,15 @@ export function buildSessionTranscript(
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
   const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
-  // Letztes Ereignis (Fotos, Scans, Tagebucheinträge nach ihrer Notierzeit, wie in `computeEpisodes`): Danach läuft
-  // das Video noch eine Minute weiter, damit seine Stelle sicher im Video liegt.
+  // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
+  // the video runs one more minute, so its position surely lies in the video.
   const events = [
     ...input.sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
       .map((s) => res.placements.get(s.id)?.startMs),
     ...[...res.diary.values()].map((d) => d.notedAtMs),
   ].filter((t): t is number => t !== undefined);
-  // In Zwischenzeiten stehen Fotos und Tagebucheinträge; Tagebuchseiten zeigen sich über ihre Einträge.
+  // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
     ep,
     (kind, id) =>
@@ -234,7 +242,8 @@ export function buildSessionTranscript(
   const label = (id: Id) => src.get(id)?.label ?? "?";
 
   const entries: SessionTranscriptEntry[] = [];
-  // Uhrzeit je Zeile, nur zum Sortieren an derselben Stelle im Video (Zwischentafel nach Episoden, Issue #153).
+  // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
+  // #153).
   const realMs = new Map<SessionTranscriptEntry, number>();
   const push = (e: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, atMs?: number) => {
     const entry = { images: [], ...e };
@@ -242,7 +251,7 @@ export function buildSessionTranscript(
     if (atMs !== undefined) realMs.set(entry, atMs);
   };
 
-  // Tafeln und Episoden.
+  // Cards and episodes.
   for (const seg of plan.segments) {
     if (seg.kind === "episode") {
       if (!named) continue;
@@ -258,7 +267,7 @@ export function buildSessionTranscript(
       continue;
     }
     const span = seg.toMs - seg.fromMs;
-    // Aufnahmen, die in dieser Zwischenzeit liefen, ohne dass dort eine Episode ist.
+    // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((s) => {
       const p = res.placements.get(s.id);
       return p && (s.kind === "audio" || s.kind === "video") && p.startMs < seg.toMs && p.endMs > seg.fromMs;
@@ -267,7 +276,7 @@ export function buildSessionTranscript(
       const start = res.placements.get(s.id)!.startMs;
       return (loud.get(s.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
     });
-    // Ohne Episoden zählt eine Zwischenzeit nur, wenn dort eine Aufnahme im Leerlauf weiterlief; ebenso der Nachlauf.
+    // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
     const parts = [
       named && span > 0 ? `${formatDuration(span)} ohne Episode` : "",
@@ -288,7 +297,7 @@ export function buildSessionTranscript(
     });
   }
 
-  // Quellen: Beginn von Audio/Video, Fotos.
+  // Sources: start of audio/video, photos.
   for (const s of input.sources) {
     const p = res.placements.get(s.id);
     if (!p || s.partOf) continue;
@@ -327,7 +336,7 @@ export function buildSessionTranscript(
     }
   }
 
-  // Kontext: vor der Chronologie, ohne Zeitmarke (Issue #108).
+  // Context: before the chronology, without time mark (issue #108).
   const pieces = contextPieces(input, res, persons);
   const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
   const context: SessionTranscriptContext[] = pieces.map((p) => ({
@@ -339,7 +348,7 @@ export function buildSessionTranscript(
     images: p.images,
   }));
 
-  // Tagebuch: am Beginn des Bezugszeitraums.
+  // Diary: at the start of the lookback.
   const numbered = input.diaryEntries.toSorted((a, b) => {
     const pa = res.diary.get(a.id)?.notedAtMs ?? Infinity;
     const pb = res.diary.get(b.id)?.notedAtMs ?? Infinity;
@@ -350,12 +359,12 @@ export function buildSessionTranscript(
     if (!dp) continue;
     const at = plan.toMontage(dp.notedAtMs, e.id);
     if (at === null) continue;
-    // Der erste Rahmen bestimmt, unter welcher Seite der Eintrag geführt wird; Teile einer Seite zählen zur Seite.
+    // The first frame determines under which page the entry is listed; parts of a page count toward the page.
     const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
     const page = first?.partOf ? src.get(first.partOf) : first;
     const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
     const modeLabel = e.mode === "full" ? "Volltext" : e.mode === "short" ? "Kurzform" : "nur Scan";
-    // Verweise auf Kontextstücke im selben Absatz, damit keine zweite Zeitmarke nötig wird. Ruhende fehlen.
+    // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(e.contextRefs)].filter((k) => pieceByKey.has(k));
     const refs = refKeys.map((k) => pieceByKey.get(k)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
@@ -375,7 +384,7 @@ export function buildSessionTranscript(
     );
   }
 
-  // Bestätigte Klatscher als Sync-Signal.
+  // Confirmed claps as sync signal.
   for (const a of input.anchors) {
     if (a.proposed || a.kind !== "clap") continue;
     const p = res.placements.get(a.a.sourceId);
@@ -421,7 +430,7 @@ export function buildSessionTranscript(
   }
 
   push({ montageMs: plan.durationMs, kind: "end", clock: "", head: "Ende", body: "Ende der Montage" });
-  // An derselben Stelle: Tafel und Episodenkopf zuerst, dann nach Uhrzeit, bei gleicher Uhrzeit nach Art.
+  // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
   const lead = (e: SessionTranscriptEntry) =>
     e.kind === "card" || e.kind === "episode" ? 0 : e.kind === "end" ? 2 : 1;
   entries.sort(
@@ -432,7 +441,7 @@ export function buildSessionTranscript(
       ORDER[a.kind] - ORDER[b.kind],
   );
 
-  // Quellen, die Kontext tragen: Kontext-Quellen selbst und Tagebuchseiten mit Kontext-Einträgen.
+  // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
   for (const p of pieces) {
     if (p.source) contextSources.add(p.source.id);
@@ -457,9 +466,9 @@ export function buildSessionTranscript(
     extra: input.session.extra,
     ...(dataset.length ? { dataset } : {}),
   };
-  // Erst die Kennung der Montage, dann der Block für den Text: Das Video trägt nur die erste (`montageVideoId`).
+  // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
   const montageVideoId = montageId(sessionId, plan, named, input.sources, res);
-  // Bilder über die Prüfsumme der Datei, nicht über die interne Kennung der Quelle.
+  // Images via the file's checksum, not via the source's internal identifier.
   const image = (i: ImageRef) => [src.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
   const text = textBlock({
     ...stated,
@@ -483,17 +492,17 @@ export function buildSessionTranscript(
   };
 }
 
-/** Eine Zeile des Einsatztranskripts als Text (ohne Bilder), wie sie im Dokument steht. */
+/** One line of the session transcript as text (without images), as it appears in the document. */
 export function entryText(e: SessionTranscriptEntry): string {
   const clock = e.clock ? `Uhrzeit ${e.clock} · ` : "";
   const head = e.head ? `${e.head}: ` : "";
   return `${timestamp(e.montageMs)} ${clock}${head}${e.body}`;
 }
 
-// Ohne leicht verwechselbare Zeichen (0/O, 1/I).
+// Without easily confused characters (0/O, 1/I).
 const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-/** Die ersten `length` Bytes eines SHA-1 als Zeichen aus `ID_ALPHABET`. */
+/** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */
 function idChars(json: unknown, length: number): string {
   const bytes = createHash("sha1").update(JSON.stringify(json)).digest();
   let id = "";
@@ -502,24 +511,26 @@ function idChars(json: unknown, length: number): string {
 }
 
 /**
- * Dritter Block der Montage-ID: alles, was im Einsatztranskript steht (Kopf, Zeilen mit Zeitmarke, Bilder, Kontext).
- * Ändert sich mit jedem Wort, aber auch, wenn Zeilen an einer anderen Stelle im Video stehen.
+ * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
+ * context).
+ * Changes with every word, but also when lines stand at a different position in the video.
  */
 function textBlock(content: unknown): string {
   return idChars(content, 4);
 }
 
 /**
- * Die ersten beiden Blöcke der Montage-ID: Einsatz, Art der Montage und Lage der Quellen. Quellen gehen mit ihrer
- * Prüfsumme ein, nicht mit ihrer internen Kennung: Dieselben Dateien an derselben Stelle ergeben im selben Einsatz
- * dieselbe Kennung.
+ * The first two blocks of the montage ID: session, kind of montage and position of the sources. Sources go in with
+ * their
+ * checksum, not with their internal identifier: the same files at the same position yield the same
+ * identifier in the same session.
  */
 function montageId(sessionId: Id, plan: MontagePlan, named: boolean, sources: Source[], res: ResolveResult): string {
   const id = idChars(
     {
       sessionId,
       mode: plan.mode,
-      // Echtzeit mit benannten Episoden wie bisher; ohne Episoden ist es eine andere Montage.
+      // Real time with named episodes as before; without episodes it is a different montage.
       ...(plan.mode === "realtime" && !named ? { episodes: false } : {}),
       durationMs: Math.round(plan.durationMs),
       sources: sources

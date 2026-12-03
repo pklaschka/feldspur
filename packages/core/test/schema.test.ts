@@ -1,12 +1,12 @@
 /**
- * Das Schema steht zweimal da: als SQL in den Migrationen (das legt die Datei tatsächlich an) und als Drizzle-
- * Beschreibung in schema.ts (für Abfragen und Typen). Dieser Test wendet alle Migrationen an und vergleicht das
- * Ergebnis mit Drizzle: Tabellen, Spalten mit Typ, NOT NULL, Standardwert und Primärschlüssel, Fremdschlüssel
- * (Spalte, Ziel, ON DELETE) und Indizes (Name, UNIQUE, Spalten) (Issue #191).
+ * The schema exists twice: as SQL in the migrations (that is what actually creates the file) and as a Drizzle
+ * description in schema.ts (for queries and types). This test applies all migrations and compares the result with
+ * Drizzle: tables, columns with type, NOT NULL, default and primary key, foreign keys (column, target, ON DELETE) and
+ * indexes (name, UNIQUE, columns) (issue #191).
  *
- * Nicht verglichen werden: AUTOINCREMENT, ON UPDATE, zusammengesetzte Fremdschlüssel (nur die erste Spalte),
- * UNIQUE als Spalten- oder Tabellen-Constraint (heute gibt es nur CREATE UNIQUE INDEX), Teilindizes (WHERE) und die
- * Reihenfolge in zusammengesetzten Primärschlüsseln. Wer so etwas einführt, ergänzt den Vergleich.
+ * Not compared: AUTOINCREMENT, ON UPDATE, composite foreign keys (only the first column), UNIQUE as a column or table
+ * constraint (today there is only CREATE UNIQUE INDEX), partial indexes (WHERE) and the order in composite primary
+ * keys. Whoever introduces something like that extends the comparison.
  */
 import Database from "better-sqlite3";
 import { is, SQL } from "drizzle-orm";
@@ -19,20 +19,20 @@ const db = new Database(":memory:");
 for (const m of MIGRATIONS) db.exec(m);
 
 /**
- * Bewusste Abweichungen beim Standardwert, je Spalte mit Grund. Drizzle schreibt seinen Standard bei Inserts selbst;
- * der Standard der Datei greift nur bei rohem SQL.
+ * Deliberate differences in the default value, per column with reason. Drizzle writes its default itself on inserts;
+ * the file's default only applies to raw SQL.
  */
 const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: string }> = {
   "devices.timestamps_are_utc": {
     drizzle: "1",
     file: "0",
-    why: "Drizzle-Inserts sollen wie Zod „true“ schreiben; „false“ ließe UTC-Zeitstempel als Ortszeit lesen",
+    why: "Drizzle inserts should write “true” like Zod; “false” would read UTC timestamps as local time",
   },
 };
 
 const tables = (Object.values(schema) as unknown[]).filter((t): t is SQLiteTable => is(t, SQLiteTable));
 
-/** Standardwert so, wie SQLite ihn in PRAGMA table_info nennt. */
+/** Default value as SQLite names it in PRAGMA table_info. */
 function drizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
   if (!col.hasDefault || col.default === undefined) return null;
   const d = col.default as unknown;
@@ -61,8 +61,8 @@ interface Idx {
   origin: string;
 }
 
-describe("Schema der Projektdatei", () => {
-  it("kennt dieselben Tabellen wie die Migrationen", () => {
+describe("schema of the project file", () => {
+  it("knows the same tables as the migrations", () => {
     const inFile = (
       db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as {
         name: string;
@@ -77,7 +77,7 @@ describe("Schema der Projektdatei", () => {
     const cfg = getTableConfig(table);
     const info = db.pragma(`table_info(${name})`) as Info[];
 
-    it("hat dieselben Spalten mit Typ, NOT NULL, Standardwert und Primärschlüssel", () => {
+    it("has the same columns with type, NOT NULL, default and primary key", () => {
       const file = info
         .map((c) => ({
           name: c.name,
@@ -104,14 +104,15 @@ describe("Schema der Projektdatei", () => {
       Object.entries(DEFAULT_EXCEPTIONS)
         .filter(([key]) => key.startsWith(`${name}.`))
         .map(([key, e]) => [key.slice(name.length + 1), e] as const),
-    )("weicht bei %s bewusst ab", (column, e) => {
-      // Die Ausnahme gilt nur, solange beide Seiten genau so aussehen; ändert sich eine, muss sie neu begründet werden.
+    )("deliberately differs for %s", (column, e) => {
+      // The exception only holds as long as both sides look exactly like this; if one changes, it must be justified
+      // again.
       expect(drizzleDefault(cfg.columns.find((c) => c.name === column)!)).toBe(e.drizzle);
       expect(info.find((c) => c.name === column)!.dflt_value).toBe(e.file);
       expect(e.why).not.toBe("");
     });
 
-    it("hat dieselben Fremdschlüssel", () => {
+    it("has the same foreign keys", () => {
       const file = (db.pragma(`foreign_key_list(${name})`) as Fk[])
         .map((f) => `${f.from} → ${f.table}.${f.to} (${f.on_delete.toLowerCase()})`)
         .sort();
@@ -124,7 +125,7 @@ describe("Schema der Projektdatei", () => {
       expect(drizzle).toEqual(file);
     });
 
-    it("hat dieselben Indizes", () => {
+    it("has the same indexes", () => {
       const file = (db.pragma(`index_list(${name})`) as Idx[])
         .filter((i) => i.origin === "c")
         .map((i) => {

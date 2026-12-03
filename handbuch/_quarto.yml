@@ -6,12 +6,12 @@ project:
     - bilder/logo.svg
     - bilder/social-preview.png
   # Bricht ab, wenn die Webseite etwas von fremden Servern lädt.
-  # Stand in die Zitierangaben der Webseite (siehe zitierangaben.ts), das Tastenkürzel-Spickblatt als PDF
-  # (spickblatt.ts), danach die Prüfung.
+  # Stand in die Zitierangaben der Webseite (siehe citation-details.ts), das Tastenkürzel-Spickblatt als PDF
+  # (cheat-sheet.ts), danach die Prüfung.
   post-render:
-    - zitierangaben.ts
-    - spickblatt.ts
-    - extern-pruefen.ts
+    - citation-details.ts
+    - cheat-sheet.ts
+    - check-external.ts
 
 manuscript:
   article: index.qmd

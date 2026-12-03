@@ -1,5 +1,5 @@
 /**
- * Excel-Datei ohne Fremdbibliothek (`packages/media/src/xlsx.ts`) und die Dokumentvariablen für MAXQDA
+ * Excel file without third-party library (`packages/media/src/xlsx.ts`) and the document variables for MAXQDA
  * (`documentVariables` in `packages/media/src/export.ts`).
  */
 import { inflateRawSync } from "node:zlib";
@@ -8,7 +8,7 @@ import { documentVariables } from "../src/export.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 import { columnName, xlsx } from "../src/xlsx.ts";
 
-/** ZIP lesen (nur, was xlsx() schreibt): Name → Text. */
+/** Read ZIP (only what xlsx() writes): name → text. */
 export function unzip(buf: Buffer): Record<string, string> {
   const out: Record<string, string> = {};
   let at = 0;
@@ -24,9 +24,9 @@ export function unzip(buf: Buffer): Record<string, string> {
   return out;
 }
 
-describe("Excel-Datei", () => {
+describe("Excel file", () => {
   it.each`
-    nummer | spalte
+    number | column
     ${0}   | ${"A"}
     ${1}   | ${"B"}
     ${25}  | ${"Z"}
@@ -34,18 +34,18 @@ describe("Excel-Datei", () => {
     ${27}  | ${"AB"}
     ${701} | ${"ZZ"}
     ${702} | ${"AAA"}
-  `("Spalte $nummer heißt $spalte wie in Excel", ({ nummer, spalte }) => {
-    expect(columnName(nummer)).toBe(spalte);
+  `("column $number is called $column as in Excel", ({ number, column }) => {
+    expect(columnName(number)).toBe(column);
   });
 
-  it("schreibt Text und Zahlen in ein gültiges Archiv", () => {
-    // Wenn: eine Tabelle mit Sonderzeichen, Zahl und leerer Zeile geschrieben wird
+  it("writes text and numbers into a valid archive", () => {
+    // When: a table with special characters, a number and an empty row is written
     const buf = xlsx([
       ["Name", "Zahl"],
       ["Ä & <b>", 1.5],
       [null, ""],
     ]);
-    // Dann: ein gültiges Archiv mit maskiertem Text, Zahl und leerer Zeile
+    // Then: a valid archive with escaped text, number and empty row
     const files = unzip(buf);
     expect(Object.keys(files)).toContain("[Content_Types].xml");
     const sheet = files["xl/worksheets/sheet1.xml"]!;
@@ -54,12 +54,12 @@ describe("Excel-Datei", () => {
     expect(sheet).toContain('<row r="3"></row>');
   });
 
-  it("gleicher Inhalt ergibt Byte für Byte dieselbe Datei", () => {
+  it("the same content yields the same file byte for byte", () => {
     expect(xlsx([["Name"]]).equals(xlsx([["Name"]]))).toBe(true);
   });
 });
 
-describe("Dokumentvariablen für MAXQDA", () => {
+describe("Document variables for MAXQDA", () => {
   const transcript = {
     header: {
       title: "Testmarkt",
@@ -88,10 +88,10 @@ describe("Dokumentvariablen für MAXQDA", () => {
     resolved: { placements: new Map([["s1", {}]]) },
   } as unknown as SessionTranscript;
 
-  it("beginnt mit Dokumentgruppe und Dokumentname, danach eine Spalte je Variable", () => {
-    // Wenn: die Variablen für das Dokument „Feldtag_2026-09-14_Testmarkt“ gebildet werden
+  it("starts with document group and document name, then one column per variable", () => {
+    // When: the variables for the document “Feldtag_2026-09-14_Testmarkt” are formed
     const [head, row] = documentVariables(transcript, "Feldtag_2026-09-14_Testmarkt");
-    // Dann: erst Gruppe und Name, danach die Angaben; ein doppelter Name bekommt „(Einsatz)“, ein leerer fällt weg
+    // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
     expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);
     const v = Object.fromEntries(head!.map((k, i) => [k, row![i]]));
@@ -106,7 +106,7 @@ describe("Dokumentvariablen für MAXQDA", () => {
       "Videolänge (Min.)": 1.5,
       DOI: "10.1234/abc",
       "Ort (Einsatz)": "doppelt",
-      // die ganze Montage-ID mit allen drei Blöcken, nicht nur die beiden aus dem Video
+      // the whole montage ID with all three blocks, not only the two from the video
       "Montage-ID": "FS-ABCD-EFGH-JKLM",
     });
     expect(head).not.toContain(" ");

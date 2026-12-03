@@ -252,7 +252,7 @@ vp run probe /pfad/1_Rohquellen --reference ZOOM0004.m4a \
 ```
 
 Abgleich mit dem Begleitprotokoll des Testpakets als Test:
-`FELDSPUR_TESTPAKET=/pfad/1_Rohquellen vp run test`.
+`FELDSPUR_TEST_PACKAGE=/pfad/1_Rohquellen vp run test`.
 
 ## Handbuch und README
 
@@ -266,7 +266,7 @@ vp run readme                          # README.md aus README.qmd neu erzeugen (
 ```
 
 Das PDF setzt das in Quarto enthaltene Typst, LaTeX ist nicht nötig. Die Webseite lädt nichts von fremden Servern
-(keine CDNs, keine Webfonts) und setzt keine Cookies; `handbuch/extern-pruefen.ts` prüft das nach jedem Rendern. Der Workflow
+(keine CDNs, keine Webfonts) und setzt keine Cookies; `handbuch/check-external.ts` prüft das nach jedem Rendern. Der Workflow
 „Handbuch-Webseite“ prüft außerdem, dass README.md zu den Quellen passt, und veröffentlicht die Seite bei Änderungen
 auf main über GitHub Pages (einmalig unter Settings → Pages die Quelle „GitHub Actions“ wählen). Bildschirmfotos in
 `handbuch/bilder/` zeigen nur erfundene Daten.

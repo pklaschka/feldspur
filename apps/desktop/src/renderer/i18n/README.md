@@ -31,13 +31,13 @@ außerhalb eines Makros.
 
 Wer übersetzt, sieht nur den Text, nicht das Fenster. Kurze oder mehrdeutige Texte (Knopf, Name einer Taste,
 Überschrift), Sätze, die sich auf den Satz davor beziehen, und Platzhalter mit nichtssagendem Namen bekommen deshalb
-einen `comment`: wo der Text steht und was gemeint ist, auf Deutsch, unter etwa 80 Zeichen. Ganze, selbsterklärende
+einen `comment`: wo der Text steht und was gemeint ist, auf Englisch (wie aller Code), unter etwa 80 Zeichen. Ganze, selbsterklärende
 Sätze bleiben ohne Kommentar, sonst liest ihn niemand mehr.
 
 ```tsx
-<Trans comment="Knopf: kopiert die technischen Angaben zum Fehler in die Zwischenablage">Einzelheiten kopieren</Trans>;
-msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` });
-// lingui-set comment="Name einer Taste, wie er auf der Tastatur steht"
+<Trans comment="Button: copies the technical details of the error to the clipboard">Einzelheiten kopieren</Trans>;
+msg({ comment: "{given}: what was typed in", message: `Unbekannte Zeitzone „${given}“.` });
+// lingui-set comment="Name of a key as printed on the keyboard"
 … ein Block gleichartiger Texte …
 // lingui-reset
 ```

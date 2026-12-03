@@ -1,11 +1,11 @@
 /**
- * Testhilfe für die Ausgabe-Tests (`export-*.test.ts`, `project-switch.test.ts`): steht für das Fenster, an das der
- * Hauptprozess Fortschritt und Aufträge schickt.
+ * Test helper for the export tests (`export-*.test.ts`, `project-switch.test.ts`): stands in for the window to which
+ * the main process sends progress and requests.
  */
 import { EventEmitter } from "node:events";
 import type { WebContents } from "electron";
 
-/** Ersatz für die Oberfläche: nimmt Nachrichten entgegen und kennt die Ereignisse, auf die die Ausgabe hört. */
+/** Stand-in for the UI: receives messages and knows the events the export listens to. */
 export function fakeWebContents(send: (channel: string, ...args: never[]) => unknown = () => {}): WebContents {
   let throttling = true;
   return Object.assign(new EventEmitter(), {

@@ -1,283 +1,282 @@
 /**
- * Datenmodell von Feldspur.
+ * Feldspur's data model.
  *
- * Projekt (.feldspur-Datei) → Einsätze → Quellen. Jede Quelle gehört zu einem Gerät,
- * jedes Gerät zu einer forschenden Person. Die Lage einer Quelle auf der Zeitachse
- * wird nie direkt gespeichert, sondern aus ihren Zeitbelegen (`TimeEvidence`),
- * der Uhrabweichung ihres Geräts und Sync-Ankern berechnet (siehe resolve.ts).
- * So bleibt jederzeit nachvollziehbar, worauf sich eine Einordnung stützt.
+ * Project (.feldspur file) → sessions → sources. Every source belongs to a device,
+ * every device to a researcher. The position of a source on the timeline
+ * is never stored directly but computed from its time evidence (`TimeEvidence`),
+ * its device's clock offset and sync anchors (see resolve.ts).
+ * That way it always stays traceable what a placement is based on.
  *
- * Die Zod-Schemas sind Typ und Prüfung zugleich: `packages/core/src/db/store.ts` prüft damit alles, was in die
- * Projektdatei geht oder aus ihr gelesen wird. Die Tabellen dazu stehen in `packages/core/src/db/schema.ts`. Die
- * Oberfläche erreicht die Typen über `@feldspur/core/model`.
+ * The Zod schemas are type and validation at once: `packages/core/src/db/store.ts` uses them to validate everything
+ * that goes into the project file or is read from it. The corresponding tables are in `packages/core/src/db/schema.ts`.
+ * The UI reaches the types via `@feldspur/core/model`.
  *
- * Deutsch ↔ Code: Einsatz = `FieldSession`, Quelle = `Source`, Gerät = `Device`, Zeitbeleg = `TimeEvidence`,
- * Anker = `SyncAnchor`, Tagebucheintrag = `DiaryEntry`, Mitschrift-Zeile = `TranscriptLine`,
- * Kontext/Chronologie = `Role`, Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
+ * German ↔ code: Einsatz = `FieldSession`, Quelle = `Source`, Gerät = `Device`, Zeitbeleg = `TimeEvidence`, Anker =
+ * `SyncAnchor`, Tagebucheintrag = `DiaryEntry`, Mitschrift-Zeile = `TranscriptLine`, Kontext/Chronologie = `Role`,
+ * Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
  */
 import { z } from "zod";
 
-/** Kennung einer Zeile in der Projektdatei. `ProjectStore` vergibt eine UUID, wenn keine mitkommt. */
+/** Identifier of a row in the project file. `ProjectStore` assigns a UUID if none is given. */
 export const Id = z.string().min(1);
 export type Id = z.infer<typeof Id>;
 
 /** Ortszeit in ms (siehe time.ts). */
 const LocalMs = z.number().int();
-/** Position innerhalb einer Quelle in ms ab Dateianfang. */
+/** Position within a source in ms from the start of the file. */
 const MediaMs = z.number().int().nonnegative();
 
 /**
- * Rolle einer Quelle oder eines Tagebucheintrags: „timeline“ = gehört auf die Zeitachse (Chronologie);
- * „context“ = bewusst ohne Uhrzeit, gilt für den ganzen Tag (Karte, Personenliste, Zwischenzusammenfassung) und steht
- * im Einsatztranskript vor der ersten Zeitmarke. Zeitbelege und Notierzeit bleiben gespeichert, ruhen aber.
+ * Role of a source or a diary entry: “timeline” = belongs on the timeline (chronology); “context” = deliberately
+ * without a time of day, applies to the whole day (map, list of people, interim summary) and stands in the session
+ * transcript before the first timestamp. Time evidence and noted-at time stay stored but are dormant.
  */
 export const Role = z.enum(["timeline", "context"]);
 export type Role = z.infer<typeof Role>;
 
 /**
- * Art einer Quelle. Bestimmt das Kurzzeichen (V, A, F, T, N, G, X; `LABEL_PREFIX` in `packages/core/src/db/store.ts`)
- * und die Form auf der Zeitachse: „video“ und „audio“ sind Strecken, alles andere Zeitpunkte. „diary“ =
- * Tagebuch-Scan (Bild oder PDF), „note“ = Textdatei, „gps“ = Wegaufzeichnung. Beim Einsammeln aus Dateiendung und
- * Namen erkannt (`packages/media/src/classify.ts`); zwischen Foto und Tagebuch-Scan lässt sich von Hand umstellen
- * (`setSourceKind` in `apps/desktop/src/main/sources.ts`).
+ * Kind of source. Determines the short label (V, A, F, T, N, G, X; `LABEL_PREFIX` in `packages/core/src/db/store.ts`)
+ * and the shape on the timeline: “video” and “audio” are ranges, everything else points in time. “diary” = diary scan
+ * (image or PDF), “note” = text file, “gps” = track recording. Detected from file extension and name when collecting
+ * (`packages/media/src/classify.ts`); photo and diary scan can be switched by hand (`setSourceKind` in
+ * `apps/desktop/src/main/sources.ts`).
  */
 export const SourceKind = z.enum(["video", "audio", "photo", "diary", "note", "gps", "other"]);
 export type SourceKind = z.infer<typeof SourceKind>;
 
 /**
- * Angaben zum Datensatz (Issue #206): was Forschende über ihr Material sagen, alles freiwillig und als Text. Fürs
- * Projekt einmal eingetragen (`project_meta`, Schlüssel `dataset`), je Einsatz einzeln überschreibbar
- * (`FieldSession.dataset`); ein leeres Feld im Einsatz heißt „wie im Projekt“. Personen stehen je Zeile, Schlagworte
- * durch Komma getrennt. Gelesen und zusammengeführt in `packages/media/src/dataset.ts`.
+ * Dataset details (issue #206): what researchers say about their material, all optional and as text. Entered once for
+ * the project (`project_meta`, key `dataset`), overridable per session (`FieldSession.dataset`); an empty field in the
+ * session means “as in the project”. People one per line, keywords separated by commas. Read and merged in
+ * `packages/media/src/dataset.ts`.
  */
 export const DatasetInfo = z.object({
   title: z.string().optional(),
-  /** Urheber*innen, eine Person je Zeile, auf Wunsch mit ORCID dahinter. */
+  /** Creators, one person per line, optionally followed by an ORCID. */
   creators: z.string().optional(),
-  /** Mitwirkende, wie `creators`. */
+  /** Contributors, like `creators`. */
   contributors: z.string().optional(),
   description: z.string().optional(),
-  /** Schlagworte, durch Komma getrennt. */
+  /** Keywords, separated by commas. */
   keywords: z.string().optional(),
-  /** Lizenz als Name („CC BY 4.0“) oder Adresse. */
+  /** Licence as a name (“CC BY 4.0”) or address. */
   license: z.string().optional(),
-  /** Zugang: wer die Daten unter welchen Bedingungen bekommt. Bewusst ohne Vorgabe. */
+  /** Access: who gets the data under which conditions. Deliberately without a default. */
   access: z.string().optional(),
-  /** Gehört zu: größeres Projekt, Studie oder Sammlung, gern mit DOI oder Adresse. */
+  /** Part of: larger project, study or collection, ideally with DOI or address. */
   partOf: z.string().optional(),
 });
 export type DatasetInfo = z.infer<typeof DatasetInfo>;
 
-/** Ein Feldeinsatz: ein Tag, ein Ort, ein späteres MAXQDA-Dokument. */
+/** A field session: one day, one place, one later MAXQDA document. */
 export const FieldSession = z.object({
   id: Id,
   title: z.string().min(1),
-  /** Kalendertag, an dem der Einsatz beginnt, "2026-09-14". */
+  /** Calendar day on which the session begins, "2026-09-14". */
   date: z.iso.date(),
   place: z.string().default(""),
-  /** IANA-Zeitzone des Ortes, um UTC-Zeitstempel in Ortszeit umzurechnen. */
+  /** IANA time zone of the place, to convert UTC timestamps into local time. */
   timeZone: z.string().default("Europe/Berlin"),
-  /** Standard-Bezugszeitraum für Tagebucheinträge: so weit reicht ein Eintrag vor die Notierzeit zurück. */
+  /** Default lookback for diary entries: this far back before the noted-at time an entry reaches. */
   diaryLookbackMs: z
     .number()
     .int()
     .nonnegative()
     .default(15 * 60_000),
-  /** Optionale Felder für den Quellennachweis (DOI, Projektnummer, …). */
+  /** Optional fields for the source citation (DOI, project number, …). */
   extra: z.record(z.string(), z.string()).default({}),
   /**
-   * Episoden bilden (Zeiträume mit hörbarer Aufnahme, dazwischen Zwischenzeiten). Nur auf Wunsch:
-   * ohne sie zeigt die Zeitachse keine Episoden und die Ausgabe läuft in Echtzeit ohne Episodenzeilen.
+   * Form episodes (periods with an audible recording, intervals in between). Only on request:
+   * without them the timeline shows no episodes and the export runs in real time without episode lines.
    */
   episodes: z.boolean().default(false),
-  /** Angaben zum Datensatz nur für diesen Einsatz (Issue #206); was fehlt, kommt aus dem Projekt. */
+  /** Dataset details only for this session (issue #206); whatever is missing comes from the project. */
   dataset: DatasetInfo.default({}),
 });
 export type FieldSession = z.infer<typeof FieldSession>;
 
-/** Forschende Person, der Geräte gehören (`Device.personId`). Gilt für das ganze Projekt, nicht je Einsatz. */
+/** Researcher who owns devices (`Device.personId`). Applies to the whole project, not per session. */
 export const Person = z.object({
   id: Id,
   name: z.string().min(1),
-  /** Rolle im Einsatz, z. B. "Forschende", "Hilfskraft". */
+  /** Role in the session, e.g. "Forschende", "Hilfskraft". */
   role: z.string().default(""),
 });
 export type Person = z.infer<typeof Person>;
 
 /**
- * Woher die Uhrabweichung eines Geräts stammt: „reference“ = das Gerät ist die Referenzuhr, „manual“ = von Hand
- * eingetragen, „anchor“ = aus einem Anker gespeichert, „unknown“ = noch nicht abgeglichen. Abweichungen, die die
- * Zeitbestimmung aus Ankern oder Ansagen errechnet, stehen nicht hier, sondern in `DeviceClock`
- * (`packages/core/src/resolve.ts`).
+ * Where a device's clock offset comes from: “reference” = the device is the reference clock, “manual” = entered by
+ * hand, “anchor” = stored from an anchor, “unknown” = not synced yet. Offsets that time resolution computes from
+ * anchors or announcements are not stored here but in `DeviceClock` (`packages/core/src/resolve.ts`).
  */
 export const OffsetBasis = z.enum(["reference", "manual", "anchor", "unknown"]);
 export type OffsetBasis = z.infer<typeof OffsetBasis>;
 
 /**
- * Gerät (`Device`): alles mit einer eigenen Uhr, auch das Tagebuch. Gehört zu genau einem Einsatz. Hier hängt, wie
- * die Zeitstempel seiner Quellen zu lesen sind: Uhrabweichung, UTC oder Ortszeit, Zeitzone, Dateinamen-Muster.
+ * Device (`Device`): anything with its own clock, including the diary. Belongs to exactly one session. This is where it
+ * is defined how the timestamps of its sources are read: clock offset, UTC or local time, time zone, file name pattern.
  */
 export const Device = z.object({
   id: Id,
   sessionId: Id,
   label: z.string().min(1),
   personId: Id.nullable().default(null),
-  /** Erkennungsmerkmal beim Import (Hersteller/Modell oder Dateinamen-Familie). */
+  /** Identifying feature on import (manufacturer/model or file name family). */
   matchKey: z.string().default(""),
-  /** Die Referenzuhr des Einsatzes. Genau ein Gerät pro Einsatz sollte sie sein. */
+  /** The session's reference clock. Exactly one device per session should be it. */
   isReference: z.boolean().default(false),
   /**
-   * Uhrabweichung: Geräteuhr minus Referenzuhr. Positiv = Gerät geht vor.
-   * Kamera geht 2:47 vor → +167000. Nur gültig, wenn offsetBasis ≠ "unknown".
+   * Clock offset: device clock minus reference clock. Positive = device is ahead.
+   * Camera is 2:47 ahead → +167000. Only valid if offsetBasis ≠ "unknown".
    */
   clockOffsetMs: z.number().int().default(0),
-  /** ± Unsicherheit der Abweichung in ms. */
+  /** ± uncertainty of the offset in ms. */
   clockOffsetUncertaintyMs: z.number().int().nonnegative().default(0),
   offsetBasis: OffsetBasis.default("unknown"),
   /**
-   * Als UTC markierte Zeitstempel (creation_time "…Z") sind laut Format UTC und werden in die
-   * Ortszeit des Einsatzes umgerechnet. Manche Kameras schreiben dort aber die Ortszeit hinein;
-   * für solche Geräte false (beim Einsammeln am Dateinamen erkannt oder von Hand umgestellt).
+   * Timestamps marked as UTC (creation_time "…Z") are UTC according to the format and are converted to the
+   * session's local time. Some cameras write local time there, though;
+   * for such devices false (detected from the file name when collecting, or switched by hand).
    */
   timestampsAreUtc: z.boolean().default(true),
   /**
-   * Zeitzone, auf die die Geräteuhr gestellt ist (IANA, z. B. "UTC", "America/New_York").
-   * null = wie der Einsatz. Ortszeit-Belege des Geräts werden von hier in die Einsatzzeit umgerechnet.
+   * Time zone the device clock is set to (IANA, e.g. "UTC", "America/New_York").
+   * null = like the session. The device's local-time evidence is converted from here into session time.
    */
   timeZone: z.string().nullable().default(null),
-  /** Eigenes Dateinamen-Muster, z. B. "REC_YYYYMMDD_hhmm". */
+  /** Own file name pattern, e.g. "REC_YYYYMMDD_hhmm". */
   filenamePattern: z.string().nullable().default(null),
 });
 export type Device = z.infer<typeof Device>;
 
 /**
- * Quelle (`Source`): eine eingesammelte Originaldatei mit Prüfsumme und Kurzzeichen. Feldspur merkt sich nur den
- * Pfad und die Prüfsumme, die Datei selbst bleibt, wo sie ist. Die Lage auf der Zeitachse steht nicht hier.
+ * Source (`Source`): a collected original file with checksum and short label. Feldspur only remembers the path and the
+ * checksum; the file itself stays where it is. The position on the timeline is not stored here.
  */
 export const Source = z.object({
   id: Id,
   sessionId: Id,
-  /** null = keinem Gerät zugeordnet; Zeiten einer Geräteuhr gelten dann als nicht abgeglichen. */
+  /** null = not assigned to a device; times of a device clock then count as not synced. */
   deviceId: Id.nullable(),
-  /** Kurzzeichen im Quellennachweis: V-01, A-01, F-001, T-01. */
+  /** Short label in the source citation: V-01, A-01, F-001, T-01. */
   label: z.string().min(1),
   kind: SourceKind,
   title: z.string().default(""),
-  /** Pfad der Originaldatei zum Importzeitpunkt. Originale werden nie verändert. */
+  /** Path of the original file at import time. Originals are never changed. */
   originalPath: z.string(),
   fileName: z.string(),
   sizeBytes: z.number().int().nonnegative(),
-  /** Prüfsumme der Originaldatei; je Einsatz eindeutig, dieselbe Datei kommt nicht zweimal hinein. */
+  /** Checksum of the original file; unique per session, the same file does not get in twice. */
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
-  /** Länge bei Audio/Video, sonst null (Zeitpunkt statt Strecke). */
+  /** Length for audio/video, otherwise null (point in time instead of range). */
   durationMs: z.number().int().nonnegative().nullable(),
-  /** Ausgelesene technische Metadaten, unverändert zur Dokumentation. */
+  /** Technical metadata as read, unchanged for documentation. */
   metadata: z.record(z.string(), z.unknown()).default({}),
   importedAt: z.iso.datetime(),
   /**
-   * Weiteres Bild derselben Seite (z. B. Seite in zwei Fotos, Rückseite): Id der Hauptquelle.
-   * Teile übernehmen Lage und Kurzzeichen der Hauptquelle.
+   * Additional image of the same page (e.g. page in two photos, back side): id of the main source.
+   * Parts take over position and short label of the main source.
    */
   partOf: Id.nullable().default(null),
   /**
-   * Folgeaufnahme: Diese Datei setzt die genannte Aufnahme nahtlos fort (Rekorder teilt einen
-   * Dauermitschnitt in mehrere Dateien). Beginn = Ende der Vorgängerdatei.
+   * Follow-up recording: this file seamlessly continues the named recording (a recorder splits a
+   * continuous recording into several files). Start = end of the previous file.
    */
   follows: Id.nullable().default(null),
   /**
-   * Lautstärke beim Abhören und in der Montage (siehe level.ts): automatisch auf gleichen
-   * Sprachpegel, von Hand (levelGainDb) oder unverändert. Das Original bleibt, wie es ist.
+   * Loudness when listening and in the montage (see level.ts): automatically to the same
+   * speech level, by hand (levelGainDb) or unchanged. The original stays as it is.
    */
   levelMode: z.enum(["auto", "manual", "off"]).default("auto"),
   levelGainDb: z.number().default(0),
-  /** Leise Stellen anheben (Kompressor). */
+  /** Raise quiet passages (compressor). */
   levelCompress: z.boolean().default(true),
   /**
-   * Tagebuch-Scans: Seitenzahl im Notizbuch für das (erste) Bild; null = nicht gezählt.
-   * Bei PDFs zählt jede PDF-Seite weiter. Siehe pages.ts.
+   * Diary scans: page number in the notebook for the (first) image; null = not counted.
+   * For PDFs every PDF page counts on. See pages.ts.
    */
   firstPage: z.number().int().nullable().default(null),
-  /** Tagebuch-Scans: Ein Bild zeigt eine Doppelseite (links und rechts je eine Seite). */
+  /** Diary scans: an image shows a double page (one page each left and right). */
   pageSpread: z.boolean().default(false),
-  /** Chronologie oder Kontext (siehe Role). Tagebuchseiten werden über ihre Einträge Kontext, nicht hier. */
+  /** Chronology or context (see Role). Diary pages become context via their entries, not here. */
   role: Role.default("timeline"),
-  /** Gewünschte Stelle unter den Kontextstücken des Einsatzes; null = keine (dann nach Fundstelle ans Ende). */
+  /** Desired position among the session's context items; null = none (then at the end by location). */
   contextOrder: z.number().int().nullable().default(null),
-  /** Freie Angabe, wann ein Kontextstück entstand („am Vorabend“). Nur Nachweis, keine Lage. */
+  /** Free text on when a context item was made (“am Vorabend”, the evening before). Only evidence, no position. */
   contextMade: z.string().default(""),
 });
 export type Source = z.infer<typeof Source>;
 
 /**
- * Art eines Zeitbelegs, von automatisch bis Handarbeit (Konzept: „Fünf Zeitquellen“).
- * - metadata: Datei-Metadaten (creation_time, EXIF DateTimeOriginal)
- * - filename: Uhrzeit im Dateinamen
- * - spoken: angesagte Uhrzeit („es ist jetzt halb elf“), beim Anhören markiert
- * - anchor: abgeleitet aus einem Sync-Anker zu einer bereits eingeordneten Quelle
- * - manual: von Hand auf der Zeitachse platziert; gewinnt immer
- * - checked: eine unsichere Lage wurde geprüft und so bestätigt, wie sie war; gilt dann als sicher
+ * Kind of time evidence, from automatic to manual work (concept: “Fünf Zeitquellen”, five time sources).
+ * - metadata: file metadata (creation_time, EXIF DateTimeOriginal)
+ * - filename: time of day in the file name
+ * - spoken: announced time of day (“es ist jetzt halb elf”), marked while listening
+ * - anchor: derived from a sync anchor to an already placed source
+ * - manual: placed by hand on the timeline; always wins
+ * - checked: an uncertain position was checked and confirmed as it was; then counts as certain
  */
 export const EvidenceKind = z.enum(["metadata", "filename", "spoken", "anchor", "manual", "checked"]);
 export type EvidenceKind = z.infer<typeof EvidenceKind>;
 
 /**
- * Bewusste Entscheidung bei widersprüchlichen Zeitbelegen. Hängt am Beleg der Art „checked“:
- * dessen Lage ist die entschiedene, hier steht, worauf sie sich stützt und was die Forscherin dabei sah.
+ * Deliberate decision on contradicting time evidence. Attached to the evidence of kind “checked”:
+ * its position is the decided one; this records what it is based on and what the researcher saw at the time.
  */
 export const Decision = z.object({
-  /** Wann entschieden wurde (ISO, UTC). */
+  /** When it was decided (ISO, UTC). */
   at: z.iso.datetime(),
-  /** Beleg, der gelten soll; null = Lage bestätigt, ohne einen Beleg zu wählen. */
+  /** Evidence that is to apply; null = position confirmed without choosing evidence. */
   basisId: Id.nullable(),
-  /** Art des gewählten Belegs, damit der Satz auch dann noch stimmt, wenn der Beleg gelöscht ist. */
+  /** Kind of the chosen evidence, so the sentence still holds when the evidence has been deleted. */
   basisKind: z.string().default(""),
   reason: z.string().default(""),
-  /** Stand beim Entscheiden: Abweichung jedes Belegs von der entschiedenen Lage. */
+  /** State at decision time: offset of each piece of evidence from the decided position. */
   seen: z.array(z.object({ id: Id, kind: z.string(), differenceMs: z.number().int() })).default([]),
 });
 export type Decision = z.infer<typeof Decision>;
 
 /**
- * Zeitbeleg (`TimeEvidence`): eine Angabe, wann eine Stelle einer Quelle war. Eine Quelle kann mehrere haben;
- * welcher gilt und ob sie sich widersprechen, rechnet `packages/core/src/resolve.ts` aus. Beim Einsammeln entstehen
- * die Arten „metadata“ und „filename“ (`packages/media/src/evidence.ts`); „anchor“ leitet die Zeitbestimmung selbst
- * ab und speichert es nicht; die übrigen entstehen durch Handlungen in der App.
+ * Time evidence (`TimeEvidence`): a statement of when a point in a source was. A source can have several;
+ * `packages/core/src/resolve.ts` works out which applies and whether they contradict each other. Collecting creates the
+ * kinds “metadata” and “filename” (`packages/media/src/evidence.ts`); “anchor” is derived by time resolution itself and
+ * not stored; the others come from actions in the app.
  */
 export const TimeEvidence = z.object({
   id: Id,
   sourceId: Id,
   kind: EvidenceKind,
   /**
-   * "device": Zeit stammt von der Geräteuhr und wird um deren Abweichung korrigiert.
-   * "true": Zeit ist schon Referenzzeit (Ansage, manuell, Anker).
+   * "device": time comes from the device clock and is corrected by its offset.
+   * "true": time is already reference time (announcement, manual, anchor).
    *
-   * Tagebuchseiten bekommen keine Zeitbelege: ihre Lage folgt aus den Einträgen
-   * (`DiaryEntry.notedAtMs`), weil eine Seite mehrere Uhrzeiten tragen kann.
+   * Diary pages get no time evidence: their position follows from the entries
+   * (`DiaryEntry.notedAtMs`), because one page can carry several times of day.
    */
   clock: z.enum(["device", "true"]),
-  /** Stelle in der Quelle, für die die Zeit gilt (0 = Anfang). */
+  /** Position in the source for which the time applies (0 = start). */
   atMediaMs: MediaMs.default(0),
-  /** Ortszeit, die an dieser Stelle galt (bzw. die Geräteuhr zeigte). */
+  /** Local time that applied at this position (or that the device clock showed). */
   localMs: LocalMs,
-  /** Falls die Angabe als UTC markiert war: der UTC-Wert, um je nach Geräteeinstellung umzurechnen. */
+  /** If the value was marked as UTC: the UTC value, to convert depending on the device setting. */
   utcMs: z.number().int().nullable().default(null),
-  /** ± Unsicherheit der Angabe selbst. */
+  /** ± uncertainty of the value itself. */
   uncertaintyMs: z.number().int().nonnegative(),
-  /** Menschenlesbar, woraus die Angabe stammt: "EXIF DateTimeOriginal", "Dateiname REC_…". */
+  /** Human-readable origin of the value: "EXIF DateTimeOriginal", "Dateiname REC_…". */
   detail: z.string(),
-  /** Rohwert wie gelesen, für das Begleitprotokoll. */
+  /** Raw value as read, for the companion log. */
   raw: z.string().default(""),
-  /** Abgeschaltete Belege bestimmen die Lage nicht, bleiben aber gespeichert und im Vergleich sichtbar. */
+  /** Switched-off evidence does not determine the position, but stays stored and visible in the comparison. */
   enabled: z.boolean().default(true),
-  /** Nur bei kind "checked": die Entscheidung bei einem Widerspruch (ältere Bestätigungen: null). */
+  /** Only for kind "checked": the decision on a contradiction (older confirmations: null). */
   decision: Decision.nullable().optional(),
 });
 export type TimeEvidence = z.infer<typeof TimeEvidence>;
 
 /**
- * Anker (`SyncAnchor`): „Dieser Moment in Quelle A = dieser Moment in Quelle B“. Aus einem Anker ergibt sich die
- * Uhrabweichung eines Geräts oder direkt die Lage einer Quelle ohne eigene Zeit (`packages/core/src/resolve.ts`).
- * Vorschläge („clap“ = Klatschen, „audio-correlation“ = Tonspur-Vergleich) findet `packages/media/src/sync.ts`.
+ * Anchor (`SyncAnchor`): “this moment in source A = this moment in source B”. An anchor yields a device's clock offset
+ * or directly the position of a source without its own time (`packages/core/src/resolve.ts`). Suggestions (“clap”,
+ * “audio-correlation” = audio track comparison) are found by `packages/media/src/sync.ts`.
  */
 export const SyncAnchor = z.object({
   id: Id,
@@ -285,101 +284,103 @@ export const SyncAnchor = z.object({
   kind: z.enum(["clap", "audio-correlation", "manual"]),
   a: z.object({ sourceId: Id, atMediaMs: MediaMs }),
   b: z.object({ sourceId: Id, atMediaMs: MediaMs }),
-  /** ± Unsicherheit, mit der die beiden Stellen zusammenfallen. */
+  /** ± uncertainty with which the two points coincide. */
   uncertaintyMs: z.number().int().nonnegative().default(50),
   note: z.string().default(""),
   enabled: z.boolean().default(true),
-  /** Automatisch gefunden und noch nicht bestätigt. Zählt erst nach Bestätigung. */
+  /** Found automatically and not confirmed yet. Counts only after confirmation. */
   proposed: z.boolean().default(false),
-  /** Bei Vorschlägen: Eindeutigkeit 0 … 1. */
+  /** For suggestions: distinctness 0 … 1. */
   confidence: z.number().min(0).max(1).nullable().default(null),
 });
 export type SyncAnchor = z.infer<typeof SyncAnchor>;
 
-/** Wie weit ein Tagebucheintrag abgetippt ist: „scan“ = nur Scan, „short“ = Kurzform, „full“ = Volltext. */
+/** How far a diary entry is typed up: “scan” = scan only, “short” = short form, “full” = full text. */
 export const DiaryMode = z.enum(["scan", "short", "full"]);
 export type DiaryMode = z.infer<typeof DiaryMode>;
 
 /**
- * Ein Tagebucheintrag. Seiten (Scans) und Einträge sind zweierlei: ein Eintrag
- * liegt als Rahmen auf einer oder mehreren Seiten, eine Seite kann mehrere
- * Einträge tragen.
+ * A diary entry. Pages (scans) and entries are two different things: an entry
+ * lies as a frame on one or more pages, a page can carry several
+ * entries.
  */
 export const DiaryEntry = z.object({
   id: Id,
   sessionId: Id,
-  /** Rahmen auf Scan-Seiten, in Lesereihenfolge. Region in relativen Koordinaten 0..1. */
+  /** Frames on scan pages, in reading order. Region in relative coordinates 0..1. */
   regions: z
     .array(
       z.object({
         sourceId: Id,
-        /** Seite innerhalb eines mehrseitigen PDF-Scans (ab 0); bei Bildern immer 0. */
+        /** Page within a multi-page PDF scan (from 0); always 0 for images. */
         page: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
         w: z.number().min(0).max(1).default(1),
         h: z.number().min(0).max(1).default(1),
-        /** Seitenzahl im Notizbuch, von Hand am Eintrag eingetragen; fehlt = aus der Zählung des Scans. */
+        /** Page number in the notebook, entered by hand on the entry; missing = from the scan's numbering. */
         pageNo: z.number().int().nonnegative().nullable().optional(),
       }),
     )
     .default([]),
-  /** Notierzeit (Randnotiz). null = noch nicht zugeordnet. */
+  /** Noted-at time (margin note). null = not assigned yet. */
   notedAtMs: LocalMs.nullable(),
-  /** Abweichender Bezugszeitraum für diesen Eintrag; null = Standard des Einsatzes. */
+  /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
   mode: DiaryMode.default("scan"),
   shortText: z.string().default(""),
   fullText: z.string().default(""),
-  /** Chronologie oder Kontext (siehe Role). Ein Kontext-Eintrag ohne Rahmen ist ein Text ohne Scan. */
+  /** Chronology or context (see Role). A context entry without a frame is a text without a scan. */
   role: Role.default("timeline"),
   contextOrder: z.number().int().nullable().default(null),
-  /** Titel, unter dem ein Kontextstück im Einsatztranskript steht („Karte 2: Standplan“); leer = Fundstelle. */
+  /** Title under which a context item appears in the session transcript (“Karte 2: Standplan”); empty = location. */
   title: z.string().default(""),
   contextMade: z.string().default(""),
-  /** Verweise auf Kontextstücke: „entry:<id>“ oder „source:<id>“. Ziele, die gerade kein Kontext sind, ruhen. */
+  /**
+   * References to context items: “entry:<id>” or “source:<id>”. Targets that are not context at the moment are dormant.
+   */
   contextRefs: z.array(z.string()).default([]),
 });
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
 
 /**
- * Eine Zeile Mitschrift zu einer Ton- oder Videoquelle. Gespeichert wird die Stelle in der Aufnahme,
- * nicht die Uhrzeit: So bleibt die Zeile richtig, wenn sich der Abgleich oder die Montage ändert.
+ * One transcript line for an audio or video source. The position in the recording is stored,
+ * not the time of day: that way the line stays correct when the sync or the montage changes.
  */
 export const TranscriptLine = z.object({
   id: Id,
   sourceId: Id,
-  /** Stelle in der Aufnahme in ms ab Dateibeginn. */
+  /** Position in the recording in ms from the start of the file. */
   atMs: z.number().int().nonnegative(),
-  /** Sprecherkürzel, z. B. „B1“ oder „H“; leer = ohne Angabe. */
+  /** Speaker abbreviation, e.g. “B1” or “H”; empty = not given. */
   speaker: z.string().default(""),
   text: z.string().default(""),
 });
 export type TranscriptLine = z.infer<typeof TranscriptLine>;
 
 /**
- * Arbeitsnotiz zu einer Datei, z. B. „ab 12:30 noch abtippen, zwei Stimmen durcheinander“.
- * Mit Strecke (fromMs/toMs, Stelle in der Aufnahme) oder ohne (gilt für die ganze Datei).
- * Notizen sind Arbeitsstand, kein Forschungsmaterial: sie gehen nicht ins Einsatztranskript.
+ * Working note on a file, e.g. “ab 12:30 noch abtippen, zwei Stimmen durcheinander”.
+ * With a range (fromMs/toMs, position in the recording) or without (applies to the whole file).
+ * Notes are work in progress, not research material: they do not go into the session transcript.
  */
 export const SourceNote = z.object({
   id: Id,
   sourceId: Id,
-  /** Beginn der Strecke in ms ab Dateibeginn; null = ganze Datei. */
+  /** Start of the range in ms from the start of the file; null = whole file. */
   fromMs: z.number().int().nonnegative().nullable().default(null),
-  /** Ende der Strecke; null = nur ein Zeitpunkt (oder ganze Datei, wenn fromMs null ist). */
+  /** End of the range; null = only a point in time (or whole file if fromMs is null). */
   toMs: z.number().int().nonnegative().nullable().default(null),
   text: z.string().default(""),
-  /** Abgehakt, z. B. wenn der Abschnitt inzwischen abgetippt ist. */
+  /** Ticked off, e.g. when the passage has been typed up in the meantime. */
   done: z.boolean().default(false),
   createdAt: z.iso.datetime(),
 });
 export type SourceNote = z.infer<typeof SourceNote>;
 
 /**
- * Episode von Hand angepasst: eine Strecke einer Aufnahme (ms ab Dateibeginn) gehört sicher zu einer Episode
- * („include“, z. B. eine laute Stelle in der Stille) oder nicht („exclude“). Bezogen auf die Aufnahme statt auf die
- * Uhrzeit, damit die Anpassung beim späteren Abgleich der Uhren mitwandert.
+ * Episode adjusted by hand: a range of a recording (ms from the start of the file) definitely belongs to an episode
+ * (“include”, e.g. a loud passage in the silence) or not (“exclude”). Relative to the recording instead of the time of
+ * day, so the adjustment moves along when the clocks are synced later.
  */
 export const EpisodeEdit = z.object({
   id: Id,
@@ -391,71 +392,73 @@ export const EpisodeEdit = z.object({
 });
 export type EpisodeEdit = z.infer<typeof EpisodeEdit>;
 
-/** Strecke von–bis in ms. Je nach Stelle ab Dateianfang (Tonspur-Analyse) oder als Ortszeit (Episoden). */
+/**
+ * Range from–to in ms. Depending on the place from the start of the file (audio analysis) or as local time (episodes).
+ */
 export const Interval = z.object({ startMs: z.number().int(), endMs: z.number().int() });
 export type Interval = z.infer<typeof Interval>;
 
 /**
- * Ergebnis der Tonspur-Analyse einer Quelle (zwischengespeichert, weil das
- * Dekodieren langer Aufnahmen dauert). Zeiten in ms ab Dateianfang.
+ * Result of a source's audio analysis (cached because
+ * decoding long recordings takes time). Times in ms from the start of the file.
  */
 export const AudioAnalysis = z.object({
   sourceId: Id,
-  /** Hüllkurve, 1 Byte je Wert (siehe @feldspur/media packEnvelope). */
+  /** Envelope, 1 byte per value (see @feldspur/media packEnvelope). */
   envelope: z.instanceof(Uint8Array),
-  /** Werte der Hüllkurve je Sekunde. */
+  /** Envelope values per second. */
   envelopeRate: z.number().int().positive(),
   /** Grundrauschen in dBFS. */
   noiseFloorDb: z.number(),
-  /** Leerlauf: Strecken langer Stille. Sie zählen nicht zu Episoden (episodes.ts). */
+  /** Idle gaps: ranges of long silence. They do not count towards episodes (episodes.ts). */
   idle: z.array(Interval),
-  /** Kurze laute Stellen innerhalb der Stille (Stimmen, Klatschen), mit dB über dem Grundrauschen. */
+  /** Short loud passages within the silence (voices, claps), with dB above the noise floor. */
   loudInIdle: z.array(z.object({ atMs: z.number().int(), aboveFloorDb: z.number() })),
-  /** Sprachpegel in dBFS (level.ts speechLevelDb); null = nichts Hörbares oder noch nicht berechnet. */
+  /** Speech level in dBFS (level.ts speechLevelDb); null = nothing audible or not computed yet. */
   speechLevelDb: z.number().nullable().default(null),
-  /** Version des Analyseverfahrens; bei Änderung wird neu analysiert. */
+  /** Version of the analysis method; on a change it is analysed again. */
   version: z.number().int(),
   analyzedAt: z.iso.datetime(),
 });
 export type AudioAnalysis = z.infer<typeof AudioAnalysis>;
 
-/** Einstellungen einer Ausgabe, soweit sie das Ergebnis verändern. */
+/** Settings of an export, as far as they change the result. */
 export const ExportSettings = z.object({
-  /** Montagevideo mit ausgeben. */
+  /** Export the montage video too. */
   video: z.boolean(),
-  /** Schnittliste für DaVinci Resolve (FCPXML, `packages/media/src/fcpxml.ts`). */
+  /** Edit list for DaVinci Resolve (FCPXML, `packages/media/src/fcpxml.ts`). */
   resolve: z.boolean(),
-  /** Ton aller Geräte mischen; false = nur der Ton der Hauptquelle. */
+  /** Mix the audio of all devices; false = only the audio of the main source. */
   mixAudio: z.boolean(),
-  /** Montage in Echtzeit; false = nach Episoden geschnitten (montage.ts). */
+  /** Montage in real time; false = cut by episodes (montage.ts). */
   realtime: z.boolean(),
-  /** Je Gerät eine eigene Tonspur im Montagevideo (Issue #122). Ältere Ausgaben kannten das nicht: aus. */
+  /** One audio track per device in the montage video (issue #122). Older exports did not know this: off. */
   deviceTracks: z.boolean().default(false),
-  /** Viewer (.html) neben dem Montagevideo (Issue #122). Ältere Ausgaben kannten ihn nicht: aus. */
+  /** Viewer (.html) next to the montage video (issue #122). Older exports did not know it: off. */
   viewer: z.boolean().default(false),
-  /** LIESMICH.html mit der Tabelle für den Methodenteil (Issues #130, #149). Ältere Ausgaben kannten sie nicht: aus. */
+  /** LIESMICH.html with the table for the methods section (issues #130, #149). Older exports did not know it: off. */
   readme: z.boolean().default(false),
-  /** Änderungsprotokoll des Einsatzes als CSV (Issue #204). Ältere Ausgaben kannten es nicht: aus. */
+  /** The session's change log as CSV (issue #204). Older exports did not know it: off. */
   changeLog: z.boolean().default(false),
-  /** Prüfsummenliste manifest-sha256.txt (Issue #204). Ältere Ausgaben kannten sie nicht: aus. */
+  /** Checksum list manifest-sha256.txt (issue #204). Older exports did not know it: off. */
   manifest: z.boolean().default(false),
-  /** Metadaten als RO-Crate (ro-crate-metadata.json, Issue #206). Ältere Ausgaben kannten sie nicht: aus. */
+  /** Metadata as RO-Crate (ro-crate-metadata.json, issue #206). Older exports did not know it: off. */
   roCrate: z.boolean().default(false),
-  /** Kopien der Originale unter Originale/ (Issue #208). Ältere Ausgaben kannten sie nicht: aus. */
+  /** Copies of the originals under Originale/ (issue #208). Older exports did not know it: off. */
   originals: z.boolean().default(false),
-  /** Bildhöhe des Montagevideos in Pixeln (Issue #250). Ältere Ausgaben waren immer 1280 × 720. */
+  /** Frame height of the montage video in pixels (issue #250). Older exports were always 1280 × 720. */
   videoHeight: z.number().int().default(720),
-  /** Bilder je Sekunde im Montagevideo (Issue #250). Ältere Ausgaben hatten immer 25. */
+  /** Frames per second in the montage video (issue #250). Older exports always had 25. */
   videoFps: z.number().int().default(25),
 });
 export type ExportSettings = z.infer<typeof ExportSettings>;
 
 /**
- * Fingerabdruck einer Ausgabe, in Teilen, damit sich sagen lässt, was sich seitdem geändert hat:
- * - content: SHA-256 über alles aus der Projektdatei, was in Einsatztranskript, Variablen, Protokoll und Video eingeht
- * - originals: je Quelle Größe und Änderungszeit der Originaldatei beim Ausgeben („missing“, wenn sie fehlte)
- * - version: Verfahren des Fingerabdrucks; ein anderes zählt immer als veraltet
- * Berechnet und verglichen in `packages/media/src/export-state.ts`.
+ * Fingerprint of an export, in parts, so it can be said what has changed since:
+ * - content: SHA-256 over everything from the project file that goes into session transcript, variables, log and video
+ * - originals: per source size and modification time of the original file at export (“missing” if it was missing)
+ * - version: method of the fingerprint; a different one always counts as outdated
+ * Computed and compared in `packages/media/src/export-state.ts`.
  */
 export const ExportFingerprint = z.object({
   version: z.number().int(),
@@ -464,15 +467,15 @@ export const ExportFingerprint = z.object({
 });
 export type ExportFingerprint = z.infer<typeof ExportFingerprint>;
 
-/** Was von der letzten Ausgabe eines Einsatzes in der Projektdatei steht. */
+/** What the project file holds about a session's last export. */
 export const ExportRecord = z.object({
   sessionId: Id,
   exportedAt: z.iso.datetime(),
-  /** Ordner, in den ausgegeben wurde. */
+  /** Folder that was exported into. */
   dir: z.string(),
-  /** Dateinamen im Ordner, ohne Pfad. */
+  /** File names in the folder, without path. */
   files: z.array(z.string()),
-  /** Länge der Montage in ms. */
+  /** Length of the montage in ms. */
   durationMs: z.number().int().nonnegative(),
   options: ExportSettings,
   fingerprint: ExportFingerprint,

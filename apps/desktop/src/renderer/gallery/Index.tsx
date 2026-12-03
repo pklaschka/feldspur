@@ -1,20 +1,20 @@
 /**
- * Übersicht der Zustandsgalerie: links alle Zustände nach Modul, rechts der gewählte in einem eigenen Rahmen, so
- * wie ihn der Prüflauf einzeln öffnet. Entwicklerseite; ihre Texte stehen nicht im Katalog.
+ * Overview of the state gallery: on the left all states by module, on the right the chosen one in its own frame, as the
+ * check run opens it individually. Developer page; its texts are not in the catalog.
  */
 import { useState } from "react";
 import { STATES } from "./states.tsx";
 
 const GROUPS = [...new Set(STATES.map((state) => state.group))];
 
-/** Übersicht der Zustandsgalerie: Liste aller Zustände, daneben der gewählte in einem eigenen Rahmen. */
+/** Overview of the state gallery: list of all states, next to it the chosen one in its own frame. */
 export function Index() {
   const [id, setId] = useState(STATES[0]!.id);
   const [lang, setLang] = useState("de");
   const current = STATES.find((state) => state.id === id)!;
   return (
     <div className="flex h-screen bg-bg text-ink">
-      <nav aria-label="Zustände" className="flex w-72 flex-col gap-3 overflow-auto border-r border-line p-4">
+      <nav aria-label="States" className="flex w-72 flex-col gap-3 overflow-auto border-r border-line p-4">
         <h1 className="font-serif text-xl">Zustandsgalerie</h1>
         <label className="flex items-center gap-2">
           Sprache

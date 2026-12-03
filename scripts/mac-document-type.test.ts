@@ -1,6 +1,7 @@
 /**
- * Prüft die Einträge aus `scripts/mac-document-type.mjs` und das Dateisymbol in `packaging/`: Stimmt hier etwas nicht,
- * zeigt Finder für Projektdateien wieder ein leeres Blatt (Issue #165).
+ * Checks the entries from `scripts/mac-document-type.mjs` and the file icon in `packaging/`: if something is wrong
+ * here,
+ * Finder shows an empty sheet for project files again (issue #165).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,41 +13,41 @@ const plist = macDocumentTypes();
 const type = plist.UTExportedTypeDeclarations[0]!;
 const document = plist.CFBundleDocumentTypes[0]!;
 
-describe("Projektdateien unter macOS", () => {
-  it("Feldspur meldet einen eigenen Dateityp für die Endung .feldspur an", () => {
+describe("Project files on macOS", () => {
+  it("Feldspur registers its own file type for the extension .feldspur", () => {
     expect(type.UTTypeIdentifier).toBe(PROJECT_UTI);
     expect(type.UTTypeTagSpecification["public.filename-extension"]).toEqual([PROJECT_EXTENSION]);
   });
 
-  it("der Dokumenttyp verweist auf diesen Dateityp, nicht nur auf die Endung", () => {
+  it("the document type refers to this file type, not only to the extension", () => {
     expect(document.LSItemContentTypes).toEqual([PROJECT_UTI]);
     expect(document).not.toHaveProperty("CFBundleTypeExtensions");
   });
 
-  it("Feldspur öffnet die eigenen Projektdateien als erste Wahl", () => {
+  it("Feldspur opens its own project files as first choice", () => {
     expect(document.LSHandlerRank).toBe("Owner");
   });
 
-  it("Dateityp und Dokumenttyp tragen dasselbe Symbol, und es liegt im Paketordner", () => {
+  it("file type and document type carry the same icon, and it lies in the package folder", () => {
     expect(type.UTTypeIconFile).toBe(PROJECT_ICON_FILE);
     expect(document.CFBundleTypeIconFile).toBe(PROJECT_ICON_FILE);
     expect(existsSync(join(root, "packaging", PROJECT_ICON_FILE))).toBe(true);
   });
 
   it.each`
-    groesse | kennung
+    size    | code
     ${16}   | ${"icp4"}
     ${32}   | ${"icp5"}
     ${128}  | ${"ic07"}
     ${256}  | ${"ic08"}
     ${512}  | ${"ic09"}
     ${1024} | ${"ic10"}
-  `("das Symbol bringt $groesse px mit ($kennung), auch für Listen und Spalten im Finder", ({ kennung }) => {
-    expect(icnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(kennung);
+  `("the icon brings $size px ($code), also for lists and columns in Finder", ({ code }) => {
+    expect(icnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(code);
   });
 });
 
-/** Kennungen der Bilder in einer .icns-Datei (Kopf „icns“, dann Blöcke aus Kennung, Länge, Inhalt). */
+/** Identifiers of the images in an .icns file (header “icns”, then blocks of identifier, length, content). */
 function icnsTypes(data: Buffer): string[] {
   const types: string[] = [];
   for (let at = 8; at < data.length; at += data.readUInt32BE(at + 4)) types.push(data.toString("latin1", at, at + 4));

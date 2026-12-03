@@ -1,15 +1,15 @@
 /**
- * Raum „Zeitachse“: Episoden und die Zwischenzeiten dazwischen.
+ * Room “Zeitachse” (timeline): episodes and the gaps between them.
  *
- * Zeiten: Felder auf `…Ms` sind Millisekunden. Uhrzeiten auf der Zeitachse (`startMs`, `endMs`, `clockMs`, `fromMs`/
- * `toMs` von Episoden, Lücken und Bezugszeiträumen) sind Ortszeit des Einsatzes (`LocalMs`,
- * `packages/core/src/time.ts`); Stellen in einer Aufnahme (`atMs`, `atMediaMs`) zählen ab Dateibeginn.
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
+ * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 
-/** Eine Episode auf der Zeitachse (Uhrzeiten in ms) mit den Kurzzeichen der Aufnahmen, die darin laufen. */
+/** An episode on the timeline (times of day in ms) with the short labels of the recordings running in it. */
 export interface EpisodeRow {
   index: number;
   startMs: number;
@@ -17,12 +17,12 @@ export interface EpisodeRow {
   sourceLabels: string[];
 }
 
-/** Zeit zwischen zwei Episoden, mit dem, was in dieser Zeit sonst vorliegt. */
+/** Time between two episodes, with whatever else exists in that time. */
 export interface GapRow {
   startMs: number;
   endMs: number;
-  /** Fotos, Tagebuch in der Zwischenzeit. */
+  /** Photos, diary in the gap. */
   itemLabels: string[];
-  /** Laute Stellen im Leerlauf (Wachhund), als Uhrzeiten. */
+  /** Loud spots within idle gaps (watchdog), as times of day. */
   loudAtMs: number[];
 }

@@ -1,7 +1,8 @@
 /**
- * Tonspur in Teilen gleichzeitig kodieren (`encodeAacParts` in `packages/media/src/aac-parts.ts`, Issue #249): Das
- * Ergebnis muss sich einfügen wie eine am Stück kodierte Spur (gleiche Länge, gleiche Zeiten) und darf an den
- * Nahtstellen nicht knacken.
+ * Encode an audio track in parts at the same time (`encodeAacParts` in `packages/media/src/aac-parts.ts`, issue #249):
+ * the
+ * result must fit in like a track encoded in one piece (same length, same times) and must not click at the
+ * seams.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,13 +13,14 @@ import { encodeAacParts, limiter } from "../src/aac-parts.ts";
 import { ff, hasFfmpeg } from "./fixtures.ts";
 
 const RATE = 48_000;
-/** Teile von 300 Blöcken (6,4 s) statt zwei Minuten, damit der Test mit wenig Ton mehrere Nähte hat. */
+/** Parts of 300 blocks (6.4 s) instead of two minutes, so the test has several seams with little audio. */
 const PART_BLOCKS = 300;
 
 /**
- * Zeiten und Größen aller AAC-Blöcke einer Datei, je Zeile "Beginn,Dauer,Größe". Beim letzten Block fehlt die Dauer:
- * Je nach ffmpeg-Fassung endet er am Stück kodiert mit dem Ton oder erst mit dem vollen Block; die Länge der Spur
- * prüft `duration`.
+ * Times and sizes of all AAC blocks of a file, one line each "start,duration,size". The last block has no duration:
+ * depending on the ffmpeg version, encoded in one piece it ends with the audio or only with the full block; the track's
+ * length
+ * is checked by `duration`.
  */
 function packets(file: string): string[] {
   const lines = execFileSync("ffprobe", [
@@ -37,20 +39,20 @@ function packets(file: string): string[] {
   return [...lines, `${last[0]},,${last[2]}`];
 }
 
-/** Dauer der Tonspur in Sekunden, wie Player sie lesen. */
+/** Duration of the audio track in seconds, as players read it. */
 function duration(file: string): number {
   return Number(
     execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0", file]).toString(),
   );
 }
 
-/** Dekodierter Ton als Abtastwerte (16 Bit, Stereo, Kanäle abwechselnd). */
+/** Decoded audio as samples (16 bit, stereo, channels interleaved). */
 function decode(file: string): Int16Array {
   const raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
   return new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2);
 }
 
-/** Mittlere Abweichung zweier Tonfolgen im AAC-Block `block` (1024 Abtastwerte, Stereo). */
+/** Mean deviation of two audio sequences in AAC block `block` (1024 samples, stereo). */
 function deviation(a: Int16Array, b: Int16Array, block: number): number {
   let sum = 0;
   for (let i = block * 2048; i < (block + 1) * 2048; i++) sum += (a[i]! - b[i]!) ** 2;
@@ -59,7 +61,7 @@ function deviation(a: Int16Array, b: Int16Array, block: number): number {
 
 describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
   let dir: string;
-  /** Roher Ton der ganzen Spur und derselbe Ton in zwei ungleich langen Stücken, wie die Montage sie liefert. */
+  /** Raw audio of the whole track and the same audio in two pieces of unequal length, as the montage delivers them. */
   let all: string;
   let pieces: string[];
   let direct: string;
@@ -67,7 +69,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-aac-"));
     all = join(dir, "alles.pcm");
-    // Angenommen: 20,3 s Ton aus Rauschen mit schwankender Lautstärke und einem Dauerton, am Stück kodiert als Vergleich.
+    // Given: 20.3 s of audio from noise with varying loudness and a steady tone, encoded in one piece for comparison.
     ff(
       "-f",
       "lavfi",
@@ -99,32 +101,33 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
       ...(partBlocks ? { partBlocks } : {}),
     });
 
-  it("eine kurze Spur aus einem Teil ist dieselbe wie am Stück kodiert", async () => {
-    const out = join(dir, "ein-teil.m4a");
+  it("a short track from one part is the same as encoded in one piece", async () => {
+    const out = join(dir, "one-part.m4a");
     await encode(out);
     expect(packets(out)).toEqual(packets(direct));
     expect(duration(out)).toBeCloseTo(20.3, 3);
   });
 
-  it("mehrere Teile ergeben eine Spur mit denselben Zeiten und derselben Länge", async () => {
+  it("several parts make one track with the same times and the same length", async () => {
     const out = join(dir, "teile.m4a");
     await encode(out, PART_BLOCKS);
     const times = (file: string) => packets(file).map((l) => l.split(",").slice(0, 2).join());
     expect(times(out)).toEqual(times(direct));
     expect(duration(out)).toBeCloseTo(20.3, 3);
-    // Zwischendateien sind aufgeräumt.
+    // Intermediate files are cleaned up.
     expect(() => readFileSync(join(dir, "spur.aac"))).toThrow();
   });
 
-  it("an den Nahtstellen klingt der Ton wie überall sonst", async () => {
+  it("at the seams the audio sounds like everywhere else", async () => {
     const out = join(dir, "naehte.m4a");
     await encode(out, PART_BLOCKS);
     const original = new Int16Array(readFileSync(all).buffer.slice(0));
     const whole = decode(direct);
     const parts = decode(out);
     expect(parts.length).toBe(whole.length);
-    // Dann: Um jede Naht weicht der Ton vom Original nicht stärker ab als die am Stück kodierte Spur an derselben
-    // Stelle (bis auf den üblichen Spielraum des Encoders). Ein Knacksen wäre ein Vielfaches davon.
+    // Then: around each seam the audio deviates from the original no more than the track encoded in one piece at the
+    // same
+    // place (except for the encoder's usual margin). A click would be many times that.
     const blocks = Math.floor(original.length / 2048);
     for (let seam = PART_BLOCKS; seam < blocks - 2; seam += PART_BLOCKS) {
       for (const block of [seam - 1, seam, seam + 1, seam + 2]) {

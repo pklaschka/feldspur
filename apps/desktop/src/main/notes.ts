@@ -1,6 +1,6 @@
 /**
- * Arbeitsnotizen zu Dateien anlegen, ändern, löschen; zur ganzen Datei oder zu einer Stelle bzw. Strecke darin.
- * Aufgerufen aus `ipc/review.ts` (Kanäle `note:…`), bedient in `src/renderer/Notes.tsx`.
+ * Create, change, delete work notes on files; for the whole file or for a point or stretch in it. Called from
+ * `ipc/review.ts` (channels `note:…`), operated in `src/renderer/Notes.tsx`.
  */
 import type { ProjectStore, SourceNote } from "@feldspur/core";
 import type { SourceNoteInput } from "../shared/api.ts";
@@ -9,17 +9,17 @@ import { bug, defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 const E = defineErrors("main/notes", {
   noteEmpty: input(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type NotesErrors = ErrorsOf<typeof E>;
 
-/** Stelle auf die Länge der Aufnahme begrenzen; null bleibt null. */
+/** Clamp a point to the length of the recording; null stays null. */
 function clampMs(max: number | null, ms: number | null | undefined): number | null {
   if (ms === null || ms === undefined) return null;
-  if (!Number.isFinite(ms)) throw bug("main/notes", "Stelle in der Aufnahme ist keine endliche Zahl");
+  if (!Number.isFinite(ms)) throw bug("main/notes", "point in the recording is not a finite number");
   return Math.min(Math.max(0, Math.round(ms)), max ?? Number.MAX_SAFE_INTEGER);
 }
 
-/** Strecke ordnen: Ende vor Beginn wird getauscht, Ende ohne Beginn ist nicht erlaubt. */
+/** Order a stretch: end before start is swapped, end without start is not allowed. */
 function range(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
   let from = clampMs(max, fromMs);
   let to = clampMs(max, toMs);
@@ -29,7 +29,7 @@ function range(max: number | null, fromMs: number | null | undefined, toMs: numb
   return { fromMs: from, toMs: to };
 }
 
-/** Gibt die Einsatz-Id zurück. */
+/** Returns the session id. */
 export function addNote(s: ProjectStore, sourceId: string, input: SourceNoteInput): string {
   const src = s.getSource(sourceId);
   const text = (input.text ?? "").trim();
@@ -38,7 +38,7 @@ export function addNote(s: ProjectStore, sourceId: string, input: SourceNoteInpu
   return src.sessionId;
 }
 
-/** Gibt die Einsatz-Id zurück. */
+/** Returns the session id. */
 export function updateNote(s: ProjectStore, noteId: string, patch: SourceNoteInput): string {
   const n = s.getSourceNote(noteId);
   const src = s.getSource(n.sourceId);
@@ -62,7 +62,7 @@ export function updateNote(s: ProjectStore, noteId: string, patch: SourceNoteInp
   return src.sessionId;
 }
 
-/** Gibt die Einsatz-Id zurück. */
+/** Returns the session id. */
 export function deleteNote(s: ProjectStore, noteId: string): string {
   const n = s.getSourceNote(noteId);
   s.deleteSourceNote(noteId);

@@ -1,6 +1,6 @@
 /**
- * Schritt „Ausgeben“, erneut in denselben Ordner (`apps/desktop/src/main/export.ts`): Alte Dateien werden aufgeräumt,
- * die Prüfsummenliste stimmt, und zwei Einsätze kommen sich nicht in die Quere. Braucht ffmpeg, sonst übersprungen.
+ * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/export.ts`): old files are cleaned up,
+ * the checksum list is correct, and two sessions do not get in each other's way. Needs ffmpeg, otherwise skipped.
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
 }));
 const { cancelExport, exportSettings, runExport } = await import("../src/main/export.ts");
 
-/** Prüft die Prüfsummenliste wie `sha256sum -c`: Name → stimmt die Prüfsumme? */
+/** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
 function checkManifest(dir: string): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const line of readFileSync(join(dir, "manifest-sha256.txt"), "utf8").trim().split("\n")) {
@@ -43,7 +43,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
   const ALL: ExportChoices = { video: false, readme: true, changeLog: true, manifest: true };
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-erneut-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-again-"));
     raw = join(dir, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 4, creationTime: "2026-09-14T08:18:47.000000Z" });
@@ -62,34 +62,39 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
   };
   const exportTo = async (id: string, out: string, opts: ExportChoices) => {
     const r = await runExport(store, wc, id, out, opts);
-    if (!("dir" in r)) throw new Error(`keine Ausgabe: ${JSON.stringify(r)}`);
+    if (!("dir" in r)) throw new Error(`no export: ${JSON.stringify(r)}`);
     return r;
   };
 
   it.each`
-    abgewaehlt                             | weg
+    deselected                             | gone
     ${{ manifest: false }}                 | ${["manifest-sha256.txt"]}
     ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "Feldtag_2026-09-14_Weniger_Aenderungsprotokoll.csv"]}
-  `("räumt Dateien der letzten Ausgabe weg, die diesmal nicht entstehen: $weg (#227)", async ({ abgewaehlt, weg }) => {
-    // Angenommen: ein Einsatz, mit allen Nachweisen ausgegeben, und eine fremde Datei im selben Ordner
-    const id = await session("Weniger");
-    const out = join(dir, `weniger-${weg.length}`);
-    const first = await exportTo(id, out, ALL);
-    for (const f of weg) expect(first.files.map((p) => basename(p))).toContain(f);
-    writeFileSync(join(first.dir, "eigene-notiz.txt"), "bleibt");
-    // Wenn: ohne diese Teile erneut in denselben Ordner ausgegeben wird
-    const again = await exportTo(id, out, { ...ALL, ...abgewaehlt });
-    // Dann: liegen genau die neuen Dateien im Ordner, dazu die fremde Datei
-    expect(again.dir).toBe(first.dir);
-    expect(readdirSync(again.dir).sort()).toEqual([...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort());
-    for (const f of weg) expect(readdirSync(again.dir)).not.toContain(f);
-    // Und: die Prüfsummenliste (wo es eine gibt) stimmt für jede Datei
-    if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
-      expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
-  });
+  `(
+    "cleans up files of the last export that are not produced this time: $gone (#227)",
+    async ({ deselected, gone }) => {
+      // Given: a session, exported with all records, and a foreign file in the same folder
+      const id = await session("Weniger");
+      const out = join(dir, `weniger-${gone.length}`);
+      const first = await exportTo(id, out, ALL);
+      for (const f of gone) expect(first.files.map((p) => basename(p))).toContain(f);
+      writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
+      // When: exported again into the same folder without these parts
+      const again = await exportTo(id, out, { ...ALL, ...deselected });
+      // Then: exactly the new files are in the folder, plus the foreign file
+      expect(again.dir).toBe(first.dir);
+      expect(readdirSync(again.dir).sort()).toEqual(
+        [...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort(),
+      );
+      for (const f of gone) expect(readdirSync(again.dir)).not.toContain(f);
+      // And: the checksum list (where there is one) is correct for every file
+      if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
+        expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
+    },
+  );
 
-  it("räumt auch nach einer abgebrochenen Ausgabe auf (#227)", async () => {
-    // Angenommen: eine Ausgabe mit allen Nachweisen, die nächste in denselben Ordner wird beim Video abgebrochen
+  it("also cleans up after a cancelled export (#227)", async () => {
+    // Given: an export with all records; the next one into the same folder is cancelled during the video
     const id = await session("Abbruch");
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
@@ -98,26 +103,27 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
     });
     expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toEqual({ cancelled: true });
     expect(store.getExportRecord(id)).toBeNull();
-    // Wenn: danach ohne LIESMICH und Prüfsummenliste ausgegeben wird
+    // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
-    // Dann: liegen LIESMICH und Prüfsummenliste der ersten Ausgabe nicht mehr im Ordner
+    // Then: LIESMICH and checksum list of the first export are no longer in the folder
     expect(again.dir).toBe(first.dir);
     expect(readdirSync(again.dir).sort()).toEqual(again.files.map((p) => basename(p)).sort());
   });
 
-  it("gibt zwei Einsätze mit gleichem Datum und Titel in getrennte Ordner aus (#230)", async () => {
-    // Angenommen: zwei Einsätze „Doppelt“ am selben Tag; der zweite schreibt „Doppelt?“, was im Dateinamen gleich wird
+  it("exports two sessions with the same date and title into separate folders (#230)", async () => {
+    // Given: two sessions “Doppelt” on the same day; the second one writes “Doppelt?”, which becomes the same in the
+    // file name
     const one = await session("Doppelt", "2026-09-20");
     const two = await session("Doppelt?", "2026-09-20");
     const out = join(dir, "doppelt");
-    // Wenn: beide in denselben Ordner ausgegeben werden
+    // When: both are exported into the same folder
     const a = await exportTo(one, out, ALL);
     const b = await exportTo(two, out, ALL);
-    // Dann: liegt jeder in seinem eigenen Ordner, und keiner hat die Dateien des anderen überschrieben
+    // Then: each lies in its own folder, and neither has overwritten the other's files
     expect(basename(a.dir)).toBe("Feldtag_2026-09-20_Doppelt");
     expect(basename(b.dir)).toBe("Feldtag_2026-09-20_Doppelt (2)");
     expect(Object.values(checkManifest(a.dir)).every(Boolean)).toBe(true);
-    // Und: beide Ausgaben stehen zu Recht auf „aktuell“
+    // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
       const record = store.getExportRecord(id)!;
       const status = compareExport(store, record, exportSettings(store, id, ALL));
@@ -127,9 +133,9 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
       });
       expect(methodsSummary(store, id, record.options).exported).toBe("current");
     }
-    // Wenn: der zweite erneut ausgegeben wird, dann bleibt er in seinem Ordner
+    // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);
-    // Wenn: der erste in einen anderen Ordner zieht, dann bleibt der zweite trotzdem in seinem
+    // When: the first one moves to another folder, the second one still stays in its own
     await exportTo(one, join(dir, "anderswo"), ALL);
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);
   });

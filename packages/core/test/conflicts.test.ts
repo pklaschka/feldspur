@@ -1,6 +1,6 @@
 /**
- * Widersprüche zwischen Zeitbelegen: Rundung, Zeitzonen, Geräteabweichung, Entscheidungen.
- * Alle Fälle am erfundenen Testmarkt (14.09.2026, Europe/Berlin).
+ * Contradictions between pieces of time evidence: rounding, time zones, device offset, decisions.
+ * All cases at the made-up test market (14.09.2026, Europe/Berlin).
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Decision, Device, TimeEvidence } from "../src/model.ts";
@@ -12,13 +12,13 @@ import {
   type Placement,
 } from "../src/resolve.ts";
 import { formatClock, localMs, localToUtc } from "../src/time.ts";
-import { T, testmarkt } from "./scenario.ts";
+import { T, testMarket } from "./scenario.ts";
 
 type Ev = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "localMs">;
 
-/** Ein Foto „P.jpg“ auf einem eigenen Gerät mit den gegebenen Belegen. */
+/** A photo “P.jpg” on a device of its own with the given evidence. */
 function photo(evs: Ev[], device: Partial<Device> = {}, date = "2026-09-14", timeZone = "Europe/Berlin") {
-  const input = testmarkt();
+  const input = testMarket();
   input.session = { ...input.session, date, timeZone };
   input.devices.push({ ...input.devices[1]!, id: "cam", label: "Kamera Stativ", ...device });
   input.sources.push({ ...input.sources[3]!, id: "P.jpg", label: "F-009", deviceId: "cam" });
@@ -48,19 +48,19 @@ const minuteName = (h: number, m: number): Ev => ({
   uncertaintyMs: 30_000,
 });
 
-describe("Rundung und Unsicherheit", () => {
-  it("1: EXIF sekundengenau, Dateiname minutengenau, passt", () => {
+describe("rounding and uncertainty", () => {
+  it("1: EXIF to the second, file name to the minute, fits", () => {
     const { of, p } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 7) }, minuteName(10, 32)], known);
     expect(verdict(of("exif"))).toBe("chosen");
     expect(verdict(of("name"))).toBe("agrees");
     expect(p.status).toBe("ok");
   });
 
-  it("2: aufgerundete Minute ist Rundung, kein Widerspruch", () => {
-    // Wenn: die Metadaten in derselben Minute liegen, dann passt der Dateiname
+  it("2: a rounded-up minute is rounding, not a contradiction", () => {
+    // When: the metadata lie in the same minute, the file name fits
     const ok = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 58) }, minuteName(10, 32)], known);
     expect(verdict(ok.of("name"))).toBe("agrees");
-    // Wenn: die Metadaten 8 s nach der Minute liegen, dann ist es Rundung, kein Widerspruch
+    // When: the metadata lie 8 s after the minute, it is rounding, not a contradiction
     const r = photo([{ id: "exif", kind: "metadata", localMs: T(10, 33, 8) }, minuteName(10, 32)], known);
     expect(verdict(r.of("name"))).toBe("rounding");
     expect(r.p.status).toBe("ok");
@@ -68,15 +68,15 @@ describe("Rundung und Unsicherheit", () => {
     expect(r.p.notes.join()).not.toContain("Widerspruch");
   });
 
-  it("3: über einer Minute ist es ein deutlicher Widerspruch", () => {
+  it("3: above one minute it is a clear contradiction", () => {
     const { of, p } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 33, 35) }, minuteName(10, 32)], known);
     expect(of("name")).toMatchObject({ verdict: "conflict", severity: "clear" });
     expect(p.status).toBe("check");
     expect(p.conflict).toMatchObject({ state: "open", severity: "clear", count: 1 });
   });
 
-  it("4: zwei sekundengenaue Angaben: 4 s Rundung, 9 s Widerspruch", () => {
-    // Wenn: 4 s auseinander, dann Rundung
+  it("4: two values to the second: 4 s rounding, 9 s contradiction", () => {
+    // When: 4 s apart, then rounding
     const a = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -85,7 +85,7 @@ describe("Rundung und Unsicherheit", () => {
       known,
     );
     expect(verdict(a.of("name"))).toBe("rounding");
-    // Wenn: 9 s auseinander, dann Widerspruch
+    // When: 9 s apart, then contradiction
     const b = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -96,12 +96,12 @@ describe("Rundung und Unsicherheit", () => {
     expect(b.of("name")).toMatchObject({ verdict: "conflict", severity: "clear" });
   });
 
-  it("5: Grenze zwischen deutlich und stark liegt bei 5 Minuten", () => {
+  it("5: the boundary between clear and strong is at 5 minutes", () => {
     expect(assessDeviation(4 * 60_000 + 59_000, 2_000).severity).toBe("clear");
     expect(assessDeviation(5 * 60_000, 2_000).severity).toBe("strong");
   });
 
-  it("6: grobe Handeingabe passt im Rahmen, kein Stunden-Hinweis bei großer Unsicherheit", () => {
+  it("6: a rough manual entry fits within the margin, no hours hint with large uncertainty", () => {
     const { of } = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -113,7 +113,7 @@ describe("Rundung und Unsicherheit", () => {
     expect(assessDeviation(30 * 60_000, 15 * 60_000 + 1_000).hours).toBeUndefined();
   });
 
-  it("7: gleiche Geräteuhr: die Unsicherheit der Uhrabweichung zählt nicht doppelt", () => {
+  it("7: same device clock: the uncertainty of the clock offset does not count twice", () => {
     const { of } = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -121,13 +121,13 @@ describe("Rundung und Unsicherheit", () => {
       ],
       { offsetBasis: "manual", clockOffsetMs: 0, clockOffsetUncertaintyMs: 60_000 },
     );
-    // Verwendet wird der Dateiname (± 0,5 s), die Metadaten widersprechen ihm um 40 s.
+    // The file name is used (± 0.5 s), the metadata contradict it by 40 s.
     expect(verdict(of("name"))).toBe("chosen");
     expect(of("exif")).toMatchObject({ verdict: "conflict", severity: "clear" });
   });
 });
 
-describe("Zeitzonen und UTC", () => {
+describe("time zones and UTC", () => {
   const utc = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
     localToUtc(localMs(...date, h, m, s), "UTC");
   const stamp = (h: number, m: number, s: number, date?: [number, number, number]): Ev => ({
@@ -137,7 +137,7 @@ describe("Zeitzonen und UTC", () => {
     utcMs: utc(h, m, s, date),
   });
 
-  it("8: als UTC markierter Stempel, richtig umgerechnet, passt zum Dateinamen", () => {
+  it("8: a stamp marked as UTC, converted correctly, fits the file name", () => {
     const { of } = photo([stamp(8, 18, 47), { id: "name", kind: "filename", localMs: T(10, 18, 47) }], {
       ...known,
       timestampsAreUtc: true,
@@ -146,7 +146,7 @@ describe("Zeitzonen und UTC", () => {
     expect(verdict(of("name"))).toBe("agrees");
   });
 
-  it("9: im Winter beträgt der Abstand eine Stunde", () => {
+  it("9: in winter the gap is one hour", () => {
     const d: [number, number, number] = [2026, 1, 14];
     const { of } = photo(
       [stamp(9, 18, 47, d), { id: "name", kind: "filename", localMs: localMs(2026, 1, 14, 10, 18, 47) }],
@@ -156,30 +156,30 @@ describe("Zeitzonen und UTC", () => {
     expect(verdict(of("name"))).toBe("agrees");
   });
 
-  it("10: falsche Lesart „Sind UTC“ bleibt ein starker Widerspruch mit Ursache utc", () => {
-    // Angenommen: der Stempel ist schon Ortszeit, das Gerät steht aber auf „Sind UTC“
+  it("10: wrong reading “Sind UTC” stays a strong contradiction with cause utc", () => {
+    // Given: the stamp is already local time, but the device is set to “Sind UTC” (are UTC)
     const { of, p, input } = photo([stamp(10, 18, 47), { id: "name", kind: "filename", localMs: T(10, 18, 47) }], {
       ...known,
       timestampsAreUtc: true,
     });
-    // Dann: starker Widerspruch mit Ursache utc
+    // Then: strong contradiction with cause utc
     const conflicting = p.comparison.find((c) => c.verdict === "conflict")!;
     expect(conflicting).toMatchObject({ severity: "strong", cause: "utc", utcEvidenceId: "meta" });
     expect(p.status).toBe("check");
-    // Umgestellt auf „schon Ortszeit“: passt.
-    // Wenn: das Gerät auf „schon Ortszeit“ umgestellt wird, dann passt es
+    // Switched to “schon Ortszeit” (already local time): fits.
+    // When: the device is switched to “schon Ortszeit” (already local time), it fits
     input.devices.find((d) => d.id === "cam")!.timestampsAreUtc = false;
     const after = resolveTimeline(input).placements.get("P.jpg")!;
     expect(after.conflict.state).toBe("none");
     void of;
   });
 
-  it("11: umgekehrt: Gerät liest als Ortszeit, Stempel ist echte UTC", () => {
+  it("11: the other way round: device reads as local time, stamp is true UTC", () => {
     const { p } = photo([stamp(8, 18, 47), { id: "name", kind: "filename", localMs: T(10, 18, 47) }], known);
     expect(p.comparison.find((c) => c.verdict === "conflict")).toMatchObject({ cause: "utc", utcEvidenceId: "meta" });
   });
 
-  it("12: Geräteuhr in UTC: beide Belege der Geräteuhr werden gleich umgerechnet", () => {
+  it("12: device clock in UTC: both pieces of evidence from the device clock are converted the same way", () => {
     const { of, p } = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(8, 32, 7) },
@@ -194,7 +194,7 @@ describe("Zeitzonen und UTC", () => {
     expect(p.conflict.state).toBe("none");
   });
 
-  it("13: glatter Versatz um Stunden gegen eine Handeingabe", () => {
+  it("13: even shift by hours against a manual entry", () => {
     const at = (h: number, m: number) =>
       photo(
         [
@@ -203,19 +203,19 @@ describe("Zeitzonen und UTC", () => {
         ],
         known,
       ).of("exif");
-    // Dann: ganze Stunden daneben heißt Ursache „Stunden“, krumme Abstände Ursache „Uhr“
+    // Then: whole hours off means cause “hours”, odd gaps cause “clock”
     expect(at(12, 32)).toMatchObject({ verdict: "conflict", severity: "strong", cause: "hours" });
     expect(at(11, 32)).toMatchObject({ cause: "hours" });
     expect(at(11, 40).cause).toBe("clock");
   });
 
-  it("14: Viertelstunden-Raster (z. B. 5:30 Stunden)", () => {
-    // 5:30 Stunden und 4 s ist ein Stundenversatz, 5:37 Stunden nicht
+  it("14: quarter-hour grid (e.g. 5:30 hours)", () => {
+    // 5:30 hours and 4 s is an hour shift, 5:37 hours is not
     expect(assessDeviation(5.5 * 3_600_000 + 4_000, 2_000)).toMatchObject({ verdict: "conflict", hours: true });
     expect(assessDeviation(5.5 * 3_600_000 + 7 * 60_000, 2_000).hours).toBeUndefined();
   });
 
-  it("15: Nacht der Zeitumstellung mit Geräteuhr in anderer Zone rechnet ohne Absturz", () => {
+  it("15: the night of the clock change with a device clock in another zone computes without crashing", () => {
     const night = (h: number, m: number) => localMs(2026, 10, 25, h, m, 0);
     const { p } = photo(
       [
@@ -229,15 +229,15 @@ describe("Zeitzonen und UTC", () => {
     expect(p.comparison).toHaveLength(2);
   });
 
-  it("16: mehr als ein Tag Abstand ist stark", () => {
+  it("16: more than one day apart is strong", () => {
     expect(assessDeviation(26 * 3_600_000, 2_000)).toMatchObject({ verdict: "conflict", severity: "strong" });
   });
 });
 
-describe("Geräteabweichung", () => {
+describe("device offset", () => {
   const manualAt = (t: number): Ev => ({ id: "hand", kind: "manual", localMs: t });
 
-  it("17: bekannte Abweichung wird herausgerechnet, dann passt es", () => {
+  it("17: a known offset is factored out, then it fits", () => {
     const { of } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 34, 54) }, manualAt(T(10, 32, 7))], {
       offsetBasis: "manual",
       clockOffsetMs: 167_000,
@@ -245,19 +245,19 @@ describe("Geräteabweichung", () => {
     expect(verdict(of("exif"))).toBe("agrees");
   });
 
-  it("18: unbekannte Abweichung: erwarteter Abstand, kein Widerspruch", () => {
+  it("18: unknown offset: expected gap, not a contradiction", () => {
     const { of, p } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 34, 54) }, manualAt(T(10, 32, 7))]);
     expect(verdict(of("exif"))).toBe("unsynced");
     expect(p.conflict.state).toBe("none");
     expect(p.notes.join()).not.toContain("Widerspruch");
   });
 
-  it("19: abgeglichene Uhr, Handeingabe 2:47 daneben: Ursache Geräteuhr", () => {
+  it("19: synced clock, manual entry 2:47 off: cause device clock", () => {
     const { of } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 34, 54) }, manualAt(T(10, 32, 7))], known);
     expect(of("exif")).toMatchObject({ verdict: "conflict", severity: "clear", cause: "clock" });
   });
 
-  it("20: Abstand zwischen zwei Belegen der Geräteuhr bleibt beim Abgleichen gleich", () => {
+  it("20: the gap between two pieces of evidence from the device clock stays the same when syncing", () => {
     const evs: Ev[] = [
       { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
       { id: "name", kind: "filename", localMs: T(10, 45, 30) },
@@ -268,19 +268,19 @@ describe("Geräteabweichung", () => {
     expect(before.verdict).toBe("conflict");
   });
 
-  it("verwendeter Beleg nennt den Grund für seinen Vorrang", () => {
-    // Wenn: Metadaten und Dateiname, dann gewinnt die genauere Angabe
+  it("the evidence used names the reason for its precedence", () => {
+    // When: metadata and file name, the more precise value wins
     const { p } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 7) }, minuteName(10, 32)], known);
     expect(p.basis.reason).toBe("genaueste Angabe (sekundengenau statt nur Minute)");
-    // Wenn: zusätzlich von Hand, dann gewinnt die Handeingabe
+    // When: additionally by hand, the manual entry wins
     const hand = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 7) }, manualAt(T(10, 32, 7))], known).p;
     expect(hand.basis.reason).toContain("von Hand");
-    // Wenn: nur ein Beleg, dann gilt er als einziger
+    // When: only one piece of evidence, it applies as the only one
     const only = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 7) }], known).p;
     expect(only.basis.reason).toBe("einziger Zeitbeleg");
   });
 
-  it("abgeschaltete Belege werden verglichen, zählen aber nicht", () => {
+  it("switched-off evidence is compared but does not count", () => {
     const { of, p } = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -294,7 +294,7 @@ describe("Geräteabweichung", () => {
   });
 });
 
-describe("Entscheidungen", () => {
+describe("Decisions", () => {
   const exif: Ev = { id: "exif", kind: "metadata", localMs: T(10, 32, 7) };
   const name: Ev = { id: "name", kind: "filename", localMs: T(10, 45, 30), uncertaintyMs: 30_000 };
   const decision = (seen: Decision["seen"]): Decision => ({
@@ -316,14 +316,14 @@ describe("Entscheidungen", () => {
   ];
   const state = (p: Placement) => [p.conflict.state, p.status];
 
-  it("entschieden: Status sicher, Widerspruch bleibt sichtbar", () => {
+  it("decided: status certain, contradiction stays visible", () => {
     const { p } = photo([exif, name, checked(decision(seenNow))], known);
     expect(state(p)).toEqual(["decided", "ok"]);
     expect(p.conflict.severity).toBe("strong");
     expect(p.basis.reason).toBe("deine Entscheidung vom 18.11.2026");
   });
 
-  it("neuer widersprechender Beleg macht die Entscheidung veraltet", () => {
+  it("new contradicting evidence makes the decision stale", () => {
     const spoken: Ev = { id: "ansage", kind: "spoken", localMs: T(10, 31, 10) };
     const { p } = photo([exif, name, spoken, checked(decision(seenNow))], known);
     expect(state(p)).toEqual(["stale", "check"]);
@@ -333,9 +333,9 @@ describe("Entscheidungen", () => {
     expect(p.notes).toContain("Entscheidung neu prüfen");
   });
 
-  it("Uhr nachträglich abgeglichen: die Entscheidung wandert mit ihrem Beleg mit (#117)", () => {
-    // Entschieden „Metadaten gilt“; danach wird die Kamerauhr um 2 Min. abgeglichen. Bestätigt war der Beleg,
-    // keine feste Uhrzeit: Die Lage folgt den Metadaten, die Entscheidung bleibt gültig.
+  it("clock synced later: the decision moves along with its evidence (#117)", () => {
+    // Decided “metadata applies”; afterwards the camera clock is synced by 2 min. The evidence was confirmed,
+    // not a fixed time of day: the position follows the metadata, the decision stays valid.
     const { p } = photo([exif, name, checked(decision(seenNow))], {
       offsetBasis: "manual",
       clockOffsetMs: 120_000,
@@ -344,7 +344,7 @@ describe("Entscheidungen", () => {
     expect(formatClock(p.startMs)).toBe("10:30:07");
   });
 
-  it("auch eine Bestätigung ohne Widerspruch folgt der neu abgeglichenen Uhr (#117)", () => {
+  it("a confirmation without contradiction also follows the newly synced clock (#117)", () => {
     const chk: Ev = {
       ...checked(decision([{ id: "exif", kind: "metadata", differenceMs: 0 }])),
       uncertaintyMs: 60_000,
@@ -355,16 +355,16 @@ describe("Entscheidungen", () => {
     expect(p.status).toBe("ok");
   });
 
-  it("ein passender neuer Beleg und abgeschaltete Belege ändern nichts", () => {
-    // Wenn: eine passende Ansage dazukommt, dann bleibt die Entscheidung gültig
+  it("a matching new piece of evidence and switched-off evidence change nothing", () => {
+    // When: a matching announcement is added, the decision stays valid
     const fits: Ev = { id: "ansage", kind: "spoken", localMs: T(10, 32, 7) };
     expect(state(photo([exif, name, fits, checked(decision(seenNow))], known).p)).toEqual(["decided", "ok"]);
-    // Wenn: der widersprechende Beleg abgeschaltet ist, dann gibt es keinen Widerspruch
+    // When: the contradicting evidence is switched off, there is no contradiction
     const off = { ...name, enabled: false };
     expect(photo([exif, off, checked(decision(seenNow))], known).p.conflict.state).toBe("none");
   });
 
-  it("alte Bestätigung ohne Entscheidung veraltet nie", () => {
+  it("an old confirmation without decision never becomes stale", () => {
     const spoken: Ev = { id: "ansage", kind: "spoken", localMs: T(10, 31, 10) };
     const { p } = photo([exif, name, spoken, checked(null)], known);
     expect(state(p)).toEqual(["decided", "ok"]);
@@ -372,16 +372,16 @@ describe("Entscheidungen", () => {
   });
 });
 
-describe("Genauigkeit als Text", () => {
+describe("precision as text", () => {
   it.each`
-    unsicherheitMs | text
-    ${500}         | ${"sekundengenau"}
-    ${30_000}      | ${"nur Minute"}
-    ${5_000}       | ${"auf 5 Sekunden genau"}
-    ${60_000}      | ${"auf 1 Minute genau"}
-    ${61_000}      | ${"auf 1 Minute genau"}
-    ${120_000}     | ${"auf 2 Minuten genau"}
-  `("± $unsicherheitMs ms heißt „$text“", ({ unsicherheitMs, text }) => {
-    expect(precisionText(unsicherheitMs)).toBe(text);
+    uncertaintyMs | text
+    ${500}        | ${"sekundengenau"}
+    ${30_000}     | ${"nur Minute"}
+    ${5_000}      | ${"auf 5 Sekunden genau"}
+    ${60_000}     | ${"auf 1 Minute genau"}
+    ${61_000}     | ${"auf 1 Minute genau"}
+    ${120_000}    | ${"auf 2 Minuten genau"}
+  `("± $uncertaintyMs ms reads “$text”", ({ uncertaintyMs, text }) => {
+    expect(precisionText(uncertaintyMs)).toBe(text);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * Quellen und Geräte pflegen (`apps/desktop/src/main/sources.ts`): entfernen, einem anderen Gerät zuordnen, Geräte
- * zusammenlegen, Bilder zu einer Seite verbinden, Folgeaufnahmen erkennen. Geprüft am Hauptprozess, ohne Oberfläche.
+ * Maintaining sources and devices (`apps/desktop/src/main/sources.ts`): remove, assign to another device, merge
+ * devices, join images into a page, detect follow-up recordings. Checked against the main process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,7 +33,7 @@ afterEach(() => {
 let n = 0;
 const sha = () => (++n).toString(16).padStart(64, "0");
 
-/** Erfundener Einsatz: Rekorder mit drei geteilten Dateien, zwei Tagebücher, eine GoPro. */
+/** Made-up session: recorder with three split files, two diaries, a GoPro. */
 function seed() {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   const rec = store.addDevice({
@@ -51,7 +51,7 @@ function seed() {
   const a1 = audio("REC001.WAV", 3_600_000);
   const a2 = audio("REC002.WAV", 3_600_000);
   const a3 = audio("REC003.WAV", 1_200_000);
-  // Rekorder schreibt den Beginn jeder Datei; a3 hat eine Lücke (neu gestartet).
+  // The recorder writes the start of every file; a3 has a gap (restarted).
   for (const [src, h] of [
     [a1, 9],
     [a2, 10],
@@ -89,27 +89,27 @@ function seed() {
   return { session, rec, diaryA, diaryB, gopro, a1, a2, a3, p1, p1b, g1, g2 };
 }
 
-describe("Quellen pflegen", () => {
-  it("entfernt eine Quelle und das dann leere Gerät", () => {
+describe("Maintaining sources", () => {
+  it("removes a source and the device that is then empty", () => {
     const { session, p1b, diaryB } = seed();
-    // Wenn: die einzige Seite eines Tagebuchs entfernt wird, dann ist auch das Tagebuch weg
+    // When: the only page of a diary is removed, the diary is gone too
     removeSource(store, p1b.id);
     expect(store.listSources(session.id).some((x) => x.id === p1b.id)).toBe(false);
     expect(store.listDevices(session.id).some((d) => d.id === diaryB.id)).toBe(false);
   });
 
-  it("verschiebt eine Quelle in ein anderes oder neues Gerät", () => {
+  it("moves a source into another or a new device", () => {
     const { session, p1b, diaryA } = seed();
-    // Wenn: die Seite in ein anderes Tagebuch verschoben wird, dann gehört sie dorthin
+    // When: the page is moved into another diary, it belongs there
     moveSource(store, p1b.id, diaryA.id);
     expect(store.getSource(p1b.id).deviceId).toBe(diaryA.id);
-    // Wenn: sie in ein neues Gerät verschoben wird, dann trägt es den Namen
+    // When: it is moved into a new device, the device carries the name
     moveSource(store, p1b.id, { newLabel: "Feldnotizen" });
     const dev = store.getDevice(store.getSource(p1b.id).deviceId!);
     expect(dev.label).toBe("Feldnotizen");
-    // Wenn: der Name leer ist, dann lehnt die App ab
+    // When: the name is empty, the app rejects it
     expect(() => moveSource(store, p1b.id, { newLabel: "  " })).toThrow("main/sources.deviceNameMissing");
-    // Dann: ist das leere alte Tagebuch weg
+    // Then: the empty old diary is gone
     expect(
       store
         .listDevices(session.id)
@@ -118,37 +118,37 @@ describe("Quellen pflegen", () => {
     ).toEqual(["Feldnotizen", "GoPro", "Rekorder", "Tagebuch"]);
   });
 
-  it("legt Geräte zusammen und reicht die Referenz weiter", () => {
+  it("merges devices and passes on the reference", () => {
     const { session, rec, gopro, g1 } = seed();
-    // Wenn: der Rekorder in die GoPro übergeht, dann liegen alle Quellen dort und die GoPro wird Referenzuhr
+    // When: the recorder is merged into the GoPro, all sources lie there and the GoPro becomes the reference clock
     mergeDevices(store, rec.id, gopro.id);
     expect(store.getSource(g1.id).deviceId).toBe(gopro.id);
     expect(store.listSources(session.id).filter((x) => x.deviceId === gopro.id)).toHaveLength(5);
     expect(store.getDevice(gopro.id).isReference).toBe(true);
-    // Wenn: ein Gerät mit sich selbst zusammengelegt werden soll, dann lehnt die App ab
+    // When: a device is to be merged with itself, the app rejects it
     expect(() => mergeDevices(store, gopro.id, gopro.id)).toThrow();
   });
 
-  it("verbindet Bilder zu einer Seite", () => {
+  it("joins images into a page", () => {
     const { p1, p1b, a1, diaryA } = seed();
-    // Wenn: ein Bild an eine Seite gehängt wird, dann wird es Tagebuch und kommt ins selbe Gerät
+    // When: an image is attached to a page, it becomes a diary and goes into the same device
     setPartOf(store, p1b.id, p1.id);
     expect(store.getSource(p1b.id)).toMatchObject({ partOf: p1.id, deviceId: diaryA.id, kind: "diary" });
-    // Wenn: eine Seite an sich selbst oder Ton an eine Seite soll, dann lehnt die App ab
+    // When: a page is to be attached to itself or audio to a page, the app rejects it
     expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/sources.partOfSelf");
     expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/sources.onlyImagesJoin");
-    // Wenn: die Verbindung gelöst wird, dann steht das Bild wieder allein
+    // When: the link is undone, the image stands alone again
     setPartOf(store, p1b.id, null);
     expect(store.getSource(p1b.id).partOf).toBeNull();
   });
 
-  it("ein angehängtes Foto wird Tagebuchseite mit T-Kurzzeichen", () => {
+  it("an attached photo becomes a diary page with a T short label", () => {
     const { p1, session } = seed();
-    // Angenommen: ein Foto F-001 allein auf dem Gerät Fotos
-    const fotos = store.addDevice({ sessionId: session.id, label: "Fotos" });
+    // Given: a photo F-001 alone on the device Fotos
+    const photos = store.addDevice({ sessionId: session.id, label: "Fotos" });
     const f = store.addSource({
       sessionId: session.id,
-      deviceId: fotos.id,
+      deviceId: photos.id,
       kind: "photo",
       originalPath: "/x",
       fileName: "IMG_0001.jpg",
@@ -158,42 +158,42 @@ describe("Quellen pflegen", () => {
       metadata: {},
     });
     expect(f.label).toBe("F-001");
-    // Wenn: es an eine Tagebuchseite gehängt wird, dann heißt es T-03 und das leere Gerät ist weg
+    // When: it is attached to a diary page, it is called T-03 and the empty device is gone
     setPartOf(store, f.id, p1.id);
     expect(store.getSource(f.id)).toMatchObject({ kind: "diary", label: "T-03" });
-    expect(store.listDevices(session.id).some((d) => d.id === fotos.id)).toBe(false);
+    expect(store.listDevices(session.id).some((d) => d.id === photos.id)).toBe(false);
   });
 
-  it("erkennt Folgeaufnahmen an der Zeit und am GoPro-Namen, aber nicht über eine Lücke", () => {
+  it("detects follow-up recordings by time and by GoPro name, but not across a gap", () => {
     const { session, a1, a2, a3, g1, g2 } = seed();
-    // Wenn: Folgeaufnahmen gesucht werden, dann gelten a2 und g2 als Fortsetzung, a3 nach der Lücke nicht
+    // When: follow-up recordings are searched, a2 and g2 count as continuations, a3 after the gap does not
     expect(linkFollowUps(store, session.id)).toBe(2);
     expect(store.getSource(a2.id).follows).toBe(a1.id);
     expect(store.getSource(a3.id).follows).toBeNull();
     expect(store.getSource(g2.id).follows).toBe(g1.id);
-    // Wenn: noch einmal gesucht wird, dann kommt nichts dazu
+    // When: searched again, nothing is added
     expect(linkFollowUps(store, session.id)).toBe(0);
   });
 
-  it("Folgeaufnahmen lassen sich von Hand setzen, ohne Kreise und Doppelungen", () => {
+  it("follow-up recordings can be set by hand, without cycles and duplicates", () => {
     const { a1, a2, a3, p1 } = seed();
-    // Angenommen: a2 setzt a1 fort, a3 setzt a2 fort
+    // Given: a2 continues a1, a3 continues a2
     setFollows(store, a2.id, a1.id);
     setFollows(store, a3.id, a2.id);
-    // Wenn: daraus ein Kreis, eine zweite Fortsetzung oder ein Foto würde, dann lehnt die App ab
+    // When: this would create a cycle, a second continuation or a photo, the app rejects it
     expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/sources.followCycle");
     expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/sources.alreadyFollowed");
     expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/sources.onlyAvFollow");
-    // Wenn: die Fortsetzung gelöst wird, dann steht a3 allein
+    // When: the continuation is undone, a3 stands alone
     setFollows(store, a3.id, null);
     expect(store.getSource(a3.id).follows).toBeNull();
   });
 });
 
-describe("Bild als Tagebuchseite oder Foto behandeln", () => {
+describe("treating an image as a diary page or a photo", () => {
   const exif = { make: "Fairphone", model: "FP5", dateTimeOriginal: "2026:09:14 10:12:34" };
 
-  /** Ein abfotografiertes Notizbuch: Handyfoto mit EXIF, dazu ein weiteres Bild derselben Seite. */
+  /** A photographed notebook: phone photo with EXIF, plus another image of the same page. */
   function seedPhoto() {
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
     const phone = store.addDevice({
@@ -218,48 +218,48 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
     return { session, phone, photo, part };
   }
 
-  it("ein Foto wird Tagebuchseite: Kurzzeichen F→T, Gerät Tagebuch, leeres Altgerät weg, rückgängig zu machen", () => {
+  it("a photo becomes a diary page: short label F→T, device diary, empty old device gone, can be undone", () => {
     const { session, phone, photo, part } = seedPhoto();
     expect(store.getSource(photo.id).label).toBe("F-001");
-    // Wenn: das Foto mit weiterem Bild Tagebuchseite wird
+    // When: the photo with the additional image becomes a diary page
     store.history.record("Bildart geändert", () => setSourceKind(store, photo.id, "diary"));
     const page = store.getSource(photo.id);
-    // Dann: heißen beide T, liegen im neuen Tagebuch, und das leere Handy-Gerät ist weg
+    // Then: both are called T, lie in the new diary, and the empty phone device is gone
     const devices = store.listDevices(session.id);
     expect(devices).toHaveLength(1);
     expect(devices[0]).toMatchObject({ label: "Tagebuch", matchKey: "diary" });
     expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
-    // Wenn: nur das weitere Bild Foto werden soll, dann lehnt die App ab
+    // When: only the additional image is to become a photo, the app rejects it
     expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/sources.kindFromMainPage");
 
-    // Wenn: rückgängig, dann ist alles wie vorher, das Handy wieder Referenzuhr
+    // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");
     expect(store.getSource(photo.id)).toMatchObject({ kind: "photo", label: "F-001", deviceId: phone.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "photo", deviceId: phone.id });
     expect(store.getDevice(phone.id).isReference).toBe(true);
   });
 
-  it("nutzt ein vorhandenes Tagebuch-Gerät", () => {
+  it("uses an existing diary device", () => {
     const { session, photo } = seedPhoto();
-    // Angenommen: es gibt schon ein Tagebuch-Gerät
+    // Given: there already is a diary device
     const diary = store.addDevice({ sessionId: session.id, label: "Tagebuch", matchKey: "diary" });
-    // Wenn: das Foto Tagebuchseite wird, dann kommt es dorthin
+    // When: the photo becomes a diary page, it goes there
     setSourceKind(store, photo.id, "diary");
     expect(store.getSource(photo.id).deviceId).toBe(diary.id);
   });
 
-  it("Tagebuchseite liegt nur nach ihren Randnotizen; als Foto wieder nach EXIF", () => {
+  it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
     const row = () => buildSessionView(store, session.id).rows.find((r) => r.id === photo.id)!;
-    // Angenommen: das Foto liegt nach seinen EXIF-Daten
+    // Given: the photo is positioned by its EXIF data
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
-    // Wenn: es Tagebuchseite wird
+    // When: it becomes a diary page
     setSourceKind(store, photo.id, "diary");
-    // Dann: bleibt die Seite ohne Lage, denn die Aufnahmezeit des Fotos ist keine Notierzeit
+    // Then: the page stays without a position, because the photo's capture time is not a noted-at time
     expect(row().startMs).toBeNull();
     expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
-    // Wenn: eine Randnotiz mit Notierzeit dazukommt, dann liegt die Seite danach und kann kein Foto mehr werden
+    // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
     const e = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
     patchEntry(store, e.id, { notedAt: "14:30" });
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
@@ -267,20 +267,20 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
       expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
     );
 
-    // Wenn: die Notiz gelöscht und die Seite wieder Foto wird
+    // When: the note is deleted and the page becomes a photo again
     store.deleteDiaryEntry(e.id);
     setSourceKind(store, photo.id, "photo");
-    // Dann: heißt es wieder F-001 und liegt nach EXIF
+    // Then: it is called F-001 again and is positioned by EXIF
     const back = store.getSource(photo.id);
-    expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 ist wieder frei
-    // Dann: kommt es wie beim Einsammeln zum Gerät nach dem Modell aus den EXIF-Daten
+    expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
+    // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
   });
 
-  it("eine als Tagebuch eingesammelte Datei bekommt als Foto ihre Zeitbelege nach", () => {
+  it("a file collected as a diary gets its time evidence back as a photo", () => {
     const { session, diaryA } = seed();
-    // Angenommen: ein Bild mit Uhrzeit im Namen wurde als Tagebuchseite eingesammelt
+    // Given: an image with a time of day in its name was collected as a diary page
     const scan = store.addSource({
       sessionId: session.id,
       deviceId: diaryA.id,
@@ -292,18 +292,18 @@ describe("Bild als Tagebuchseite oder Foto behandeln", () => {
       durationMs: null,
       metadata: {},
     });
-    // Wenn: es Foto wird
+    // When: it becomes a photo
     setSourceKind(store, scan.id, "photo");
-    // Dann: heißt es F-001, liegt bei den Fotos, und die Uhrzeit aus dem Namen gilt als Beleg
+    // Then: it is called F-001, lies with the photos, and the time from the name counts as evidence
     const src = store.getSource(scan.id);
     expect(src.label).toBe("F-001");
     expect(store.getDevice(src.deviceId!).label).toMatch(/^Fotos/);
-    expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // hat noch S01.jpg
+    expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
     const evs = store.listEvidence(session.id).filter((e) => e.sourceId === scan.id);
     expect(evs.map((e) => e.kind)).toEqual(["filename"]);
   });
 
-  it("nur Fotos und Tagebuchseiten lassen sich umstellen", () => {
+  it("only photos and diary pages can be switched", () => {
     const { a1 } = seed();
     expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/sources.onlyImagesSwitch");
   });

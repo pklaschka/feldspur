@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Fehlertexte der Oberfläche (`apps/desktop/src/renderer/errors`): Zu jedem angemeldeten Fehler gibt es einen Text,
- * die Meldung zeigt ihn mit seinen Werten, und Einzelheiten erscheinen nur, wo sie weiterhelfen.
+ * The UI's error texts (`apps/desktop/src/renderer/errors`): every registered error has a text, the message shows it
+ * with its values, and details appear only where they help.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,7 +19,7 @@ import { reviveError, withErrors } from "../src/renderer/platform/bridge.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-/** Alle Kennungen aus den `defineErrors`-Aufrufen im Code der App. */
+/** All codes from the `defineErrors` calls in the app's code. */
 function definedCodes(): string[] {
   const codes: string[] = [];
   const walk = (dir: string) => {
@@ -38,7 +38,7 @@ function definedCodes(): string[] {
   return codes.sort();
 }
 
-/** Hängt die Meldung zu einem Fehler ein und gibt ihr Element zurück. */
+/** Mounts the message for an error and returns its element. */
 async function show(error: unknown, calls: Partial<Platform> = {}) {
   const host = document.createElement("div");
   const tree: ReactNode = (
@@ -58,57 +58,57 @@ const failure = (code: string, kind: ErrorKind, params: Record<string, string | 
 beforeEach(() => setLocale("de"));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("Texte zu den Kennungen", () => {
-  it("hat zu jedem angemeldeten Fehler einen Text und keinen zu viel", () => {
+describe("texts for the codes", () => {
+  it("has a text for every registered error and none too many", () => {
     const defined = definedCodes();
     expect(defined.length).toBeGreaterThan(100);
     expect([...TEXT_CODES].sort()).toEqual(defined);
   });
 
   it.each`
-    kennung                                  | werte                        | titel                                               | hinweis
+    code                                     | values                       | title                                               | note
     ${"main/session.dateFormat"}             | ${{ given: "12.3." }}        | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
     ${"main/ipc/sessions.deleteWhileImport"} | ${{}}                        | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
-  `("$kennung mit $werte liest sich als „$titel“", ({ kennung, werte, titel, hinweis }) => {
-    const shown = describeError(failure(kennung, "state", werte), i18n);
-    expect(shown.title).toMatch(titel);
-    expect(shown.hint).toBe(hinweis);
+  `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
+    const shown = describeError(failure(code, "state", values), i18n);
+    expect(shown.title).toMatch(title);
+    expect(shown.hint).toBe(note);
   });
 
   it.each`
-    fall                         | fehler
-    ${"bug() aus einem Modul"}   | ${bug("main/context", "Unbekanntes Kontextstück")}
-    ${"ein fremder Error"}       | ${new TypeError("x is not a function")}
-    ${"eine unbekannte Kennung"} | ${failure("main/kommt-spaeter.neu", "state")}
-  `("$fall bekommt den allgemeinen Text, nie den Text für die Entwicklung", ({ fehler }) => {
-    const shown = describeError(fehler, i18n);
+    scenario                 | error
+    ${"bug() from a module"} | ${bug("main/context", "Unknown context item")}
+    ${"a foreign Error"}     | ${new TypeError("x is not a function")}
+    ${"an unknown code"}     | ${failure("main/comes-later.new", "state")}
+  `("$scenario gets the general text, never the text for development", ({ error }) => {
+    const shown = describeError(error, i18n);
     expect(shown.title).toBe("Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet.");
     expect(shown.title + shown.hint).not.toMatch(/Kontextstück|not a function|kommt-spaeter/);
   });
 
-  it("folgt der Sprache der Oberfläche", () => {
+  it("follows the UI language", () => {
     setLocale("en");
     expect(describeError(new Error("x"), i18n).title).toBe("That did not work, and Feldspur did not expect it.");
   });
 });
 
-describe("Einzelheiten für die Entwicklung", () => {
+describe("details for development", () => {
   it.each`
-    art          | einzelheiten
+    kind         | details
     ${"input"}   | ${false}
     ${"state"}   | ${false}
     ${"busy"}    | ${false}
     ${"missing"} | ${false}
     ${"outside"} | ${true}
     ${"bug"}     | ${true}
-  `("Art $art: Einzelheiten $einzelheiten", ({ art, einzelheiten }) => {
-    expect(describeError(failure("main/state.noProject", art), i18n).details !== null).toBe(einzelheiten);
+  `("kind $kind: details $details", ({ kind, details }) => {
+    expect(describeError(failure("main/state.noProject", kind), i18n).details !== null).toBe(details);
   });
 
-  it("nennen Kennung, Modul, Kanal, Werte und den rohen Text", () => {
+  it("name code, module, channel, values and the raw text", () => {
     const shown = describeError(
       failure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
       i18n,
@@ -120,7 +120,7 @@ describe("Einzelheiten für die Entwicklung", () => {
     expect(shown.details).toContain("message: main/state.cannotOpen roh");
   });
 
-  it("zeigen die ganze Ursachenkette, Glied für Glied", () => {
+  it("show the whole cause chain, link by link", () => {
     const disk = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
     const error = fromWire(
       toWire(
@@ -129,16 +129,16 @@ describe("Einzelheiten für die Entwicklung", () => {
           origin: "main/state",
           kind: "outside",
           params: { file: "Zoo.feldspur", problem: "" },
-          cause: new Error("ffmpeg beendet mit 1", { cause: disk }),
+          cause: new Error("ffmpeg exited with 1", { cause: disk }),
         }),
       ),
     );
     const details = describeError(error, i18n).details!;
-    expect(details).toMatch(/cause: Error: ffmpeg beendet mit 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
+    expect(details).toMatch(/cause: Error: ffmpeg exited with 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
   });
 });
 
-describe("Sammelfehler", () => {
+describe("Aggregate errors", () => {
   const collected = () =>
     fromWire({
       code: "main/ipc/sessions.filesSkipped",
@@ -165,7 +165,7 @@ describe("Sammelfehler", () => {
       ],
     });
 
-  it("nennt, wie viele von wie vielen, und jeden Einzelfehler mit eigenem Satz", () => {
+  it("names how many out of how many, and each individual error with its own sentence", () => {
     const shown = describeError(collected(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
     expect(shown.parts.map((p) => p.title)).toEqual([
@@ -176,42 +176,42 @@ describe("Sammelfehler", () => {
     expect(shown.details).toContain("cause: Error [EACCES]: EACCES: permission denied");
   });
 
-  it("zählt richtig in der Einzahl und auf Englisch", () => {
+  it("counts correctly in the singular and in English", () => {
     const one = fromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
     expect(describeError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
     setLocale("en");
     expect(describeError(one, i18n).title).toBe("One of 3 files could not be collected.");
   });
 
-  it("zeigt die Einzelfehler als Liste unter dem Satz", async () => {
+  it("shows the individual errors as a list below the sentence", async () => {
     const host = await show(collected());
     const items = [...host.querySelectorAll("li")].map((li) => li.getAttribute("data-error-code"));
     expect(items).toEqual(["media/import.fileUnreadable", "media/import.folderUnreadable"]);
   });
 });
 
-describe("Meldung", () => {
-  it("zeigt bei einer Eingabe nur den Satz", async () => {
+describe("Message", () => {
+  it("shows only the sentence for an input error", async () => {
     const host = await show(failure("main/session.titleEmpty", "input"));
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Der Titel darf nicht leer sein.");
     expect(host.querySelector("details")).toBeNull();
   });
 
-  it("bietet bei Unerwartetem die Einzelheiten zum Kopieren an", async () => {
+  it("offers the details for copying when something unexpected happens", async () => {
     const copyText = vi.fn(async () => {});
-    const host = await show(bug("main/context", "Unbekanntes Kontextstück: k-17"), { copyText });
-    // Wenn: jemand die Einzelheiten kopiert
+    const host = await show(bug("main/context", "Unknown context item: k-17"), { copyText });
+    // When: someone copies the details
     const copy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
     await act(async () => copy.click());
-    // Dann: landet der Block für die Entwicklung in der Zwischenablage, und die Meldung bestätigt es
+    // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));
-    expect(copyText).toHaveBeenCalledWith(expect.stringContaining("Unbekanntes Kontextstück: k-17"));
+    expect(copyText).toHaveBeenCalledWith(expect.stringContaining("Unknown context item: k-17"));
     expect(host.querySelector("[role=status]")?.textContent).toBe("Kopiert");
   });
 });
 
-describe("Brücke", () => {
-  it("macht aus dem, was ein Aufruf wirft, wieder den Fehler aus dem Hauptprozess", async () => {
+describe("bridge", () => {
+  it("turns what a call throws back into the error from the main process", async () => {
     const wire = {
       code: "main/state.noProject",
       origin: "main/state",
@@ -224,12 +224,12 @@ describe("Brücke", () => {
         currentProject: () =>
           Promise.reject(new Error(`Error invoking remote method: Error: feldspur-error:${JSON.stringify(wire)}`)),
         pathForFile: () => {
-          throw new Error("kein Pfad");
+          throw new Error("no path");
         },
       }),
     );
     await expect(api.currentProject()).rejects.toMatchObject({ code: "main/state.noProject", kind: "state" });
-    // Fremdes, auch sofort Geworfenes, wird ein unerwarteter Fehler aus der Brücke
+    // Anything foreign, even if thrown immediately, becomes an unexpected error from the bridge
     expect(() => api.pathForFile(new File([], "a"))).toThrow(
       expect.objectContaining({ code: "unexpected", origin: "renderer/platform" }),
     );

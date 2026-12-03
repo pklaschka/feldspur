@@ -1,17 +1,16 @@
 /**
- * Kodiert eine Tonspur in Teilen gleichzeitig nach AAC (Issue #249). Der AAC-Encoder von ffmpeg nutzt nur einen
- * Kern und schafft je Spur etwa das 50- bis 110-Fache der Echtzeit; bei langen Einsätzen wartete die Ausgabe am Ende
- * auf den Ton. Hier wird die Spur in Teile von zwei Minuten geschnitten, jeder Teil für sich kodiert und das Ergebnis
- * ohne erneutes Kodieren aneinandergehängt.
+ * Encodes an audio track to AAC in parts at the same time (issue #249). ffmpeg's AAC encoder uses only one core and
+ * manages about 50 to 110 times real time per track; for long sessions the export waited for the audio at the end. Here
+ * the track is cut into parts of two minutes, each part encoded on its own and the result joined without re-encoding.
  *
- * Damit an den Nahtstellen nichts knackt: AAC arbeitet in Blöcken von 1024 Abtastwerten, die sich mit dem Block davor
- * überlappen. Alle Teile liegen deshalb auf demselben 1024er-Raster der ganzen Spur, und jeder Teil wird mit etwas
- * Vorlauf und Nachlauf kodiert (derselbe Ton wie im Nachbarteil). Die Blöcke aus Vor- und Nachlauf werden verworfen;
- * an der Naht folgt so auf den letzten Block des einen Teils genau der Block, der auch beim Kodieren am Stück gefolgt
- * wäre. Eine kurze Spur (ein Teil) ist bitgleich mit dem Kodieren am Stück.
+ * So nothing clicks at the seams: AAC works in blocks of 1024 samples that overlap with the block before. All parts
+ * therefore lie on the same 1024 grid of the whole track, and each part is encoded with some lead-in and lead-out (the
+ * same audio as in the neighbouring part). The blocks from lead-in and lead-out are discarded; at the seam the last
+ * block of one part is thus followed by exactly the block that would have followed when encoding in one piece. A short
+ * track (one part) is bit-identical to encoding in one piece.
  *
- * Einordnung: Hilfsmodul von `montage-video.ts` (Schritt Ausgeben). Eingang sind die rohen Tonstücke der Montage
- * (PCM, 16 Bit, Stereo), Ausgang ist eine .m4a-Datei je Tonspur für den Zwischenspeicher.
+ * Context: helper module of `montage-video.ts` (“Ausgeben”, export step). Input are the montage's raw audio pieces
+ * (PCM, 16 bit, stereo), output is one .m4a file per audio track for the cache.
  */
 import { createWriteStream } from "node:fs";
 import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -20,22 +19,22 @@ import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
 import { bug } from "@feldspur/core/errors";
 
-/** Abtastwerte je AAC-Block. */
+/** Samples per AAC block. */
 const BLOCK = 1024;
-/** Bytes je Abtastzeitpunkt im rohen Ton (16 Bit, Stereo). */
+/** Bytes per sampling point in the raw audio (16 bit, stereo). */
 const BYTES = 4;
-/** Länge eines Teils in Blöcken: 5625 × 1024 Abtastwerte sind bei 48 kHz genau zwei Minuten. */
+/** Length of a part in blocks: 5625 × 1024 samples are exactly two minutes at 48 kHz. */
 const PART_BLOCKS = 5625;
 /**
- * Vorlauf in Blöcken (gut fünf Sekunden): So lange braucht die Ratensteuerung des Encoders nach einem Neustart, bis
- * sie rechnet wie mitten in der Spur. Gemessen an rosa Rauschen: Mit 32 Blöcken rauschen die ersten Sekunden nach der
- * Naht gut 2 dB mehr als am Stück kodiert, mit 256 Blöcken ist kein Unterschied mehr messbar.
+ * Lead-in in blocks (a good five seconds): that is how long the encoder's rate control needs after a restart until it
+ * computes as in the middle of the track. Measured on pink noise: with 32 blocks the first seconds after the seam are a
+ * good 2 dB noisier than when encoded in one piece, with 256 blocks no difference is measurable anymore.
  */
 const LEAD = 256;
-/** Nachlauf in Blöcken: Der Encoder schaut für die Wahl der Fensterform einen Block voraus. */
+/** Lead-out in blocks: the encoder looks one block ahead to choose the window shape. */
 const TAIL = 4;
 
-/** Höchstens `n` Aufgaben gleichzeitig; weitere warten, bis eine fertig ist. */
+/** At most `n` tasks at the same time; more wait until one is done. */
 export function limiter(n: number): <T>(work: () => Promise<T>) => Promise<T> {
   let free = Math.max(1, n);
   const waiting: (() => void)[] = [];
@@ -53,25 +52,25 @@ export function limiter(n: number): <T>(work: () => Promise<T>) => Promise<T> {
 }
 
 export interface AacPartsOptions {
-  /** Rohe Tonstücke in ihrer Reihenfolge: PCM, 16 Bit, Stereo, ohne Kopf. */
+  /** Raw audio pieces in their order: PCM, 16 bit, stereo, without header. */
   pcmFiles: string[];
-  /** Abtastrate der Stücke in Hz. */
+  /** Sample rate of the pieces in Hz. */
   rate: number;
-  /** Bitrate für ffmpeg, z. B. "160k". */
+  /** Bit rate for ffmpeg, e.g. "160k". */
   bitrate: string;
   /** Fertige Tonspur (.m4a). */
   out: string;
-  /** Arbeitsordner und Namensanfang für die Zwischendateien. */
+  /** Working folder and name prefix for the intermediate files. */
   dir: string;
   tag: string;
-  /** Begrenzt, wie viele Teile über alle Tonspuren hinweg gleichzeitig kodiert werden (siehe `limiter`). */
+  /** Limits how many parts are encoded at the same time across all audio tracks (see `limiter`). */
   slot: <T>(work: () => Promise<T>) => Promise<T>;
   signal?: AbortSignal | undefined;
-  /** Länge eines Teils in Blöcken; nur für Tests kürzer. */
+  /** Length of a part in blocks; shorter only for tests. */
   partBlocks?: number;
 }
 
-/** Schreibt die Abtastwerte `from` bis `to` (über alle Stücke gezählt) als rohen Ton nach `out`. */
+/** Writes samples `from` to `to` (counted across all pieces) as raw audio to `out`. */
 async function copySamples(files: { path: string; samples: number }[], from: number, to: number, out: string) {
   const target = createWriteStream(out);
   const buf = Buffer.allocUnsafe(1 << 20);
@@ -87,7 +86,7 @@ async function copySamples(files: { path: string; samples: number }[], from: num
           const end = (b - start) * BYTES;
           while (pos < end) {
             const { bytesRead } = await fh.read(buf, 0, Math.min(buf.length, end - pos), pos);
-            if (!bytesRead) throw bug("media/aac-parts", `Tonstück ist kürzer als erwartet: ${f.path}`);
+            if (!bytesRead) throw bug("media/aac-parts", `Audio piece is shorter than expected: ${f.path}`);
             pos += bytesRead;
             if (!target.write(Buffer.from(buf.subarray(0, bytesRead))))
               await new Promise<void>((go) => target.once("drain", go));
@@ -104,15 +103,15 @@ async function copySamples(files: { path: string; samples: number }[], from: num
   }
 }
 
-/** Anfänge der AAC-Blöcke in einer ADTS-Datei (jeder Block trägt seine Länge im Kopf). */
+/** Starts of the AAC blocks in an ADTS file (each block carries its length in the header). */
 function adtsBlocks(data: Buffer): number[] {
   const starts: number[] = [];
   let pos = 0;
   while (pos + 7 <= data.length) {
     if (data[pos] !== 0xff || (data[pos + 1]! & 0xf0) !== 0xf0)
-      throw bug("media/aac-parts", "AAC-Daten sind nicht lesbar");
+      throw bug("media/aac-parts", "AAC data is not readable");
     const length = ((data[pos + 3]! & 0x03) << 11) | (data[pos + 4]! << 3) | (data[pos + 5]! >> 5);
-    if (length < 7) throw bug("media/aac-parts", "AAC-Daten sind nicht lesbar");
+    if (length < 7) throw bug("media/aac-parts", "AAC data is not readable");
     starts.push(pos);
     pos += length;
   }
@@ -120,7 +119,7 @@ function adtsBlocks(data: Buffer): number[] {
   return starts;
 }
 
-/** Kodiert die Stücke einer Tonspur in Teilen gleichzeitig nach AAC und schreibt sie als .m4a nach `out`. */
+/** Encodes the pieces of an audio track to AAC in parts at the same time and writes them as .m4a to `out`. */
 export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
   const { signal } = o;
   const run = (args: string[]) => runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
@@ -129,16 +128,16 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
   );
   const total = files.reduce((n, f) => n + f.samples, 0);
   const part = (o.partBlocks ?? PART_BLOCKS) * BLOCK;
-  // Der letzte Teil darf bis zu anderthalb Teile lang sein, damit kein winziger Rest für sich kodiert wird.
+  // The last part may be up to one and a half parts long, so no tiny remainder is encoded on its own.
   const count = Math.max(1, Math.round(total / part));
-  // Blöcke der ganzen Spur: einer Vorlauf des Encoders, dann je angefangene 1024 Abtastwerte einer.
+  // Blocks of the whole track: one encoder priming block, then one per started 1024 samples.
   const blocks = Math.ceil(total / BLOCK) + 1;
   const pieces = await Promise.all(
     Array.from({ length: count }, (_, k) =>
       o.slot(async () => {
         signal?.throwIfAborted();
         const last = k === count - 1;
-        // Vorlauf: derselbe Ton wie am Ende des Teils davor, höchstens bis zum Anfang der Spur.
+        // Lead-in: the same audio as at the end of the previous part, at most back to the start of the track.
         const lead = Math.min(LEAD, (k * part) / BLOCK);
         const from = k * part - lead * BLOCK;
         const to = last ? total : Math.min(total, (k + 1) * part + TAIL * BLOCK);
@@ -147,14 +146,14 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
         await copySamples(files, from, to, pcm);
         await run(["-f", "s16le", "-ar", String(o.rate), "-ac", "2", "-i", pcm, "-c:a", "aac", "-b:a", o.bitrate, aac]);
         await rm(pcm, { force: true });
-        // Behalten: ohne den Vorlauf (und den einen Block, den der Encoder selbst davorsetzt) genau die Blöcke
-        // dieses Teils; der erste Teil behält seinen Encoder-Vorlauf, der letzte alles bis zum Ende.
+        // Keep: without the lead-in (and the one block the encoder itself puts in front) exactly the blocks
+        // of this part; the first part keeps its encoder priming, the last one everything up to the end.
         const data = await readFile(aac);
         const starts = adtsBlocks(data);
         const skip = k === 0 ? 0 : lead + 1;
         const keep = last ? starts.length - 1 - skip : part / BLOCK + (k === 0 ? 1 : 0);
         if (keep <= 0 || skip + keep > starts.length - 1)
-          throw bug("media/aac-parts", `Tonspur ${o.tag}: Teil ${k} hat zu wenige AAC-Blöcke`);
+          throw bug("media/aac-parts", `Audio track ${o.tag}: part ${k} has too few AAC blocks`);
         await writeFile(aac, data.subarray(starts[skip], starts[skip + keep]));
         return { aac, blocks: keep };
       }),
@@ -162,10 +161,9 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
   );
   signal?.throwIfAborted();
   const found = pieces.reduce((n, p) => n + p.blocks, 0);
-  if (found !== blocks) throw bug("media/aac-parts", `Tonspur ${o.tag}: ${found} statt ${blocks} AAC-Blöcke`);
-  // Aneinanderhängen, dann ohne Kodieren in .m4a verpacken. Die Zeiten setzt der Bitstromfilter so, wie ffmpeg sie
-  // beim Kodieren am Stück schreibt: Der erste Block ist Vorlauf des Encoders (liegt vor der Zeit 0), der letzte
-  // endet mit dem Ton.
+  if (found !== blocks) throw bug("media/aac-parts", `Audio track ${o.tag}: ${found} instead of ${blocks} AAC blocks`);
+  // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
+  // in one piece: the first block is the encoder's priming (lies before time 0), the last one ends with the audio.
   const joined = join(o.dir, `${o.tag}.aac`);
   const target = createWriteStream(joined);
   try {

@@ -1,16 +1,16 @@
 /**
- * Projektstand aus dem Hauptprozess im Zwischenspeicher von TanStack Query. Der Hauptprozess ist für die Oberfläche
- * der Server: Er hält die Wahrheit (Projektdatei) und schickt nach jeder Änderung eine fertige neue Ansicht.
+ * Project state from the main process in the TanStack Query cache. For the UI, the main process is the server: it holds
+ * the truth (project file) and sends a finished new view after every change.
  *
- * Deshalb veraltet hier nichts von selbst (`staleTime: Infinity`) und nichts wird im Hintergrund neu geholt. Eine
- * Änderung setzt ihre Antwort direkt ein (`setProject`); Query behält dabei unveränderte Teile der alten Ansicht
- * (structural sharing), sodass nur neu zeichnet, was sich wirklich geändert hat.
+ * That is why nothing here goes stale on its own (`staleTime: Infinity`) and nothing is refetched in the background. A
+ * change inserts its reply directly (`setProject`); Query keeps unchanged parts of the old view (structural sharing),
+ * so only what really changed re-renders.
  */
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
-/** Ein Zwischenspeicher je Fenster (und je Test). */
+/** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -21,12 +21,12 @@ export function createQueryClient(): QueryClient {
 
 const PROJECT_KEY = ["project"] as const;
 
-/** Das offene Projekt mit der Liste seiner Einsätze; `null`, solange keines offen ist. */
+/** The open project with the list of its sessions; `null` while none is open. */
 export function projectQuery(platform: Platform) {
   return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.currentProject() });
 }
 
-/** Setzt das Projekt ein, das ein ändernder Aufruf zurückgegeben hat (öffnen, anlegen, Einsatz ändern). */
+/** Inserts the project returned by a changing call (open, create, change session). */
 export function setProject(client: QueryClient, project: ProjectInfo | null): void {
   client.setQueryData(PROJECT_KEY, project);
 }

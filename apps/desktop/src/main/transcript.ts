@@ -1,9 +1,9 @@
 /**
- * Mitschrift: Zeilen zu Ton- und Videoquellen anlegen, ändern, löschen. Aufgerufen aus `ipc/review.ts` (Kanäle
- * `transcript:…`), bedient in `src/renderer/Transcriber.tsx`.
+ * Transcript (= „Mitschrift“): create, change, delete lines for audio and video sources. Called from `ipc/review.ts`
+ * (channels `transcript:…`), operated in `src/renderer/Transcriber.tsx`.
  *
- * Eine Zeile hängt an einer Stelle der Aufnahme (ms ab Dateibeginn), nie an einer Uhrzeit: Die Uhrzeit ergibt sich
- * erst aus der Lage der Quelle und wandert mit, wenn sich der Abgleich ändert.
+ * A line is attached to a point in the recording (ms from the start of the file), never to a time of day: the time of
+ * day only follows from the source's position and moves along when the sync changes.
  */
 import type { ProjectStore, TranscriptLine } from "@feldspur/core";
 import type { TranscriptPatch } from "../shared/api.ts";
@@ -12,20 +12,20 @@ import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 const E = defineErrors("main/transcript", {
   notAv: state<{ label: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type TranscriptErrors = ErrorsOf<typeof E>;
 
 const AV = new Set(["audio", "video"]);
 
-/** Stelle auf die Länge der Aufnahme begrenzen. */
+/** Clamp a point to the length of the recording. */
 function clampAt(s: ProjectStore, sourceId: string, atMs: number): number {
-  if (!Number.isFinite(atMs)) throw bug("main/transcript", "Stelle in der Aufnahme ist keine endliche Zahl");
+  if (!Number.isFinite(atMs)) throw bug("main/transcript", "point in the recording is not a finite number");
   const src = s.getSource(sourceId);
   const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMs)), max);
 }
 
-/** Neue Zeile an einer Stelle der Aufnahme; Sprecher und Text ohne Leerraum am Rand. */
+/** New line at a point in the recording; speaker and text without surrounding whitespace. */
 export function addLine(
   s: ProjectStore,
   sourceId: string,
@@ -41,7 +41,7 @@ export function addLine(
   });
 }
 
-/** Gibt die Einsatz-Id zurück. */
+/** Returns the session id. */
 export function updateLine(s: ProjectStore, lineId: string, patch: TranscriptPatch): string {
   const l = s.getTranscriptLine(lineId);
   const next: Partial<TranscriptLine> = {};
@@ -52,7 +52,7 @@ export function updateLine(s: ProjectStore, lineId: string, patch: TranscriptPat
   return s.getSource(l.sourceId).sessionId;
 }
 
-/** Gibt die Einsatz-Id zurück. */
+/** Returns the session id. */
 export function deleteLine(s: ProjectStore, lineId: string): string {
   const l = s.getTranscriptLine(lineId);
   s.deleteTranscriptLine(lineId);
@@ -60,8 +60,8 @@ export function deleteLine(s: ProjectStore, lineId: string): string {
 }
 
 /**
- * Fertiges Transkript (z. B. aus Whisper) an eine Aufnahme hängen. "replace" löscht die bisherige
- * Mitschrift dieser Aufnahme. Zeilen hinter dem Ende der Aufnahme werden verworfen.
+ * Attach a finished transcript (e.g. from Whisper) to a recording. "replace" deletes the existing transcript of this
+ * recording. Lines beyond the end of the recording are discarded.
  */
 export function importLines(
   s: ProjectStore,

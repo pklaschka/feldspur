@@ -1,6 +1,6 @@
 /**
- * Stand einer Ausgabe über Neustarts hinweg (`packages/media/src/export-state.ts`, Issue #72): Wann gilt eine Ausgabe
- * als veraltet, und mit welcher Begründung?
+ * State of an export across restarts (`packages/media/src/export-state.ts`, issue #72): when does an export count
+ * as outdated, and with what reason?
  */
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,32 +27,32 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
 };
 
-describe("Einstellungen im Vergleich", () => {
-  it("nennt nur, was sich unterscheidet", () => {
-    // Gleiche Einstellungen: kein Unterschied; nur ohne Video: genau dieser
+describe("Settings compared", () => {
+  it("names only what differs", () => {
+    // Same settings: no difference; only without video: exactly this one
     expect(settingsDifference(SETTINGS, SETTINGS)).toEqual([]);
     expect(settingsDifference(SETTINGS, { ...SETTINGS, video: false })).toEqual([
       "damals mit Montagevideo, jetzt ohne Montagevideo",
     ]);
   });
 
-  it("liest eine ältere Ausgabe ohne Gerätespuren als „ohne“", () => {
-    // Angenommen: eine ältere Ausgabe kannte die Einstellung „Gerätespuren“ noch nicht
+  it("reads an older export without device tracks as “without”", () => {
+    // Given: an older export did not yet know the setting “Gerätespuren” (device tracks)
     const { deviceTracks: _d, ...older } = SETTINGS;
-    // Dann: gilt sie als „ohne“, im Vergleich mit „mit“ und mit „ohne“
+    // Then: it counts as “without”, compared with “with” and with “without”
     expect(settingsDifference(older as ExportSettings, SETTINGS)).toEqual([
       "damals ohne Tonspuren je Gerät, jetzt mit einer Tonspur je Gerät",
     ]);
     expect(settingsDifference(older as ExportSettings, { ...SETTINGS, deviceTracks: false })).toEqual([]);
   });
 
-  it("nennt eine andere Auflösung oder Bildrate des Videos mit beiden Formaten", () => {
+  it("names a different resolution or frame rate of the video with both formats", () => {
     expect(settingsDifference(SETTINGS, { ...SETTINGS, videoHeight: 360, videoFps: 10 })).toEqual([
       "damals 1280 × 720, 25 Bilder/s, jetzt 640 × 360, 10 Bilder/s",
     ]);
   });
 
-  it("liest eine Ausgabe von vor der Wahl des Formats als 1280 × 720 bei 25 Bildern/s", () => {
+  it("reads an export from before the format choice as 1280 × 720 at 25 frames/s", () => {
     const { videoHeight: _h, videoFps: _f, ...older } = SETTINGS;
     expect(settingsDifference(older as ExportSettings, SETTINGS)).toEqual([]);
     expect(settingsDifference(older as ExportSettings, { ...SETTINGS, videoFps: 30 })).toEqual([
@@ -60,13 +60,13 @@ describe("Einstellungen im Vergleich", () => {
     ]);
   });
 
-  it("vergleicht das Format nur, wenn damals und jetzt ein Video dabei ist", () => {
+  it("compares the format only if a video is included then and now", () => {
     const without = { ...SETTINGS, video: false };
     expect(settingsDifference(without, { ...without, videoHeight: 1080 })).toEqual([]);
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Stand der Ausgabe über Neustarts", () => {
+describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
   let dir: string;
   let raw: string;
   let out: string;
@@ -74,7 +74,7 @@ describe.skipIf(!hasFfmpeg())("Stand der Ausgabe über Neustarts", () => {
   let store: ProjectStore;
   let sessionId: string;
 
-  /** So, wie die App nach einer Ausgabe speichert. */
+  /** As the app stores it after an export. */
   const record = (settings = SETTINGS) =>
     store.saveExportRecord({
       sessionId,
@@ -86,16 +86,16 @@ describe.skipIf(!hasFfmpeg())("Stand der Ausgabe über Neustarts", () => {
       fingerprint: exportFingerprint(store, sessionId, settings),
     });
   const status = (settings = SETTINGS) => compareExport(store, store.getExportRecord(sessionId)!, settings);
-  /** Projekt schließen und neu öffnen, wie bei einem Neustart der App. */
+  /** Close and reopen the project, as on a restart of the app. */
   const restart = () => {
     store.close();
     store = ProjectStore.open(path);
   };
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-exportstand-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-export-state-"));
     raw = join(dir, "roh");
-    out = join(dir, "aus");
+    out = join(dir, "out");
     mkdirSync(raw);
     mkdirSync(out);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -111,86 +111,86 @@ describe.skipIf(!hasFfmpeg())("Stand der Ausgabe über Neustarts", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("unveränderte Daten und gleiche Einstellungen bleiben nach dem Neustart aktuell", () => {
-    // Angenommen: eine Ausgabe ist gespeichert
+  it("unchanged data and the same settings stay current after the restart", () => {
+    // Given: an export is stored
     record();
-    // Wenn: die App neu startet
+    // When: the app restarts
     restart();
-    // Dann: ist die Ausgabe aktuell, keine Datei fehlt
+    // Then: the export is current, no file is missing
     expect(status()).toMatchObject({ differences: [], missingFiles: [] });
   });
 
-  it("eine Änderung am Einsatz macht die Ausgabe auch nach dem Neustart veraltet", () => {
-    // Angenommen: eine Ausgabe ist gespeichert, die App neu gestartet
+  it("a change to the session makes the export outdated even after the restart", () => {
+    // Given: an export is stored, the app restarted
     record();
     restart();
-    // Wenn: der Ort geändert und wieder neu gestartet wird
+    // When: the place is changed and the app restarted again
     store.updateSession(sessionId, { place: "Marktplatz" });
     restart();
-    // Dann: ist die Ausgabe veraltet (Inhalt)
+    // Then: the export is outdated (content)
     expect(status().differences.map((d) => d.kind)).toEqual(["content"]);
   });
 
-  it("rückgängig gemacht ist sie wieder aktuell", () => {
-    // Angenommen: eine Ausgabe ist gespeichert
+  it("once undone it is current again", () => {
+    // Given: an export is stored
     record();
-    // Wenn: der Ort geändert wird, dann ist sie veraltet
+    // When: the place is changed, then it is outdated
     store.history.record("Ort", () => store.updateSession(sessionId, { place: "Marktplatz" }));
     expect(status().differences).toHaveLength(1);
-    // Wenn: das rückgängig gemacht wird, dann ist sie wieder aktuell
+    // When: that is undone, then it is current again
     store.history.undo();
     expect(status().differences).toEqual([]);
   });
 
-  it("andere Einstellungen zählen als veraltet", () => {
-    // Angenommen: eine Ausgabe mit Montagevideo
+  it("different settings count as outdated", () => {
+    // Given: an export with montage video
     record();
-    // Wenn: jetzt ohne Montagevideo ausgegeben werden soll
+    // When: it is now to be exported without montage video
     const st = status({ ...SETTINGS, video: false });
-    // Dann: ist sie veraltet und der Unterschied wird genannt
+    // Then: it is outdated and the difference is named
     expect(st.differences.map((d) => d.kind)).toEqual(["settings"]);
     expect(st.differences[0]!.text).toBe("Einstellung anders: damals mit Montagevideo, jetzt ohne Montagevideo.");
   });
 
-  it("nennt veränderte und fehlende Originale mit Kurzzeichen", () => {
-    // Angenommen: eine Ausgabe ist gespeichert
+  it("names changed and missing originals with short labels", () => {
+    // Given: an export is stored
     record();
-    // Wenn: ein Original verändert und eines gelöscht wird
+    // When: one original is changed and one deleted
     const [a, b] = store.listSources(sessionId);
-    appendFileSync(a!.originalPath, "verändert");
+    appendFileSync(a!.originalPath, "changed");
     unlinkSync(b!.originalPath);
     const st = status();
-    // Dann: werden beide mit Kurzzeichen genannt
+    // Then: both are named with short labels
     expect(st.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([a!.label]);
     expect(st.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([b!.label]);
   });
 
-  it("eine neue Quelle macht die Ausgabe veraltet", async () => {
-    // Angenommen: eine Ausgabe ist gespeichert
+  it("a new source makes the export outdated", async () => {
+    // Given: an export is stored
     record();
-    // Wenn: ein weiteres Foto eingesammelt wird
+    // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
     const kinds = status().differences.map((d) => d.kind);
-    // Dann: ist sie veraltet (Inhalt und Quellen)
+    // Then: it is outdated (content and sources)
     expect(kinds).toContain("content");
     expect(kinds).toContain("sources");
   });
 
-  it("ein Abdruck aus einer älteren Fassung gilt nie als aktuell", () => {
-    // Angenommen: eine Ausgabe mit dem Abdruck einer älteren Feldspur-Fassung
+  it("a fingerprint from an older version never counts as current", () => {
+    // Given: an export with the fingerprint of an older Feldspur version
     const r = record();
     store.saveExportRecord({ ...r, fingerprint: { ...r.fingerprint, version: FINGERPRINT_VERSION - 1 } });
-    // Dann: gilt sie als veraltet (Fassung)
+    // Then: it counts as outdated (version)
     expect(status().differences.map((d) => d.kind)).toEqual(["version"]);
   });
 
-  it("meldet Dateien, die im Ausgabeordner fehlen", () => {
-    // Angenommen: eine Ausgabe ist gespeichert
+  it("reports files missing in the export folder", () => {
+    // Given: an export is stored
     record();
-    // Wenn: die .docx im Ausgabeordner gelöscht wird
+    // When: the .docx in the export folder is deleted
     unlinkSync(join(out, "Feldtag.docx"));
-    // Dann: wird sie als fehlend gemeldet, der Inhalt bleibt aktuell
+    // Then: it is reported as missing, the content stays current
     expect(status()).toMatchObject({ differences: [], missingFiles: ["Feldtag.docx"] });
   });
 });

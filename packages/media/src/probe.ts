@@ -1,26 +1,27 @@
 /**
- * Metadaten aus Audio/Video lesen (ffprobe) und aus Bildern (EXIF).
+ * Read metadata from audio/video (ffprobe) and from images (EXIF).
  *
- * Einordnung: Schritt „Einsammeln“. `packages/media/src/import.ts` liest damit jede neue Datei; die Zeitbelege
- * (`TimeEvidence`) aus Tags und EXIF bildet `packages/media/src/evidence.ts`. Hier wird nur gelesen, nichts gedeutet.
- * Außerdem fragt `packages/media/src/montage-video.ts` über `probeMedia` nach, ob ein Video eine Tonspur hat.
+ * Context: “Einsammeln” (collect) step. `packages/media/src/import.ts` reads every new file with it; the time evidence
+ * (`TimeEvidence`) from tags and EXIF is formed by `packages/media/src/evidence.ts`. Only reading happens here, no
+ * interpreting. In addition `packages/media/src/montage-video.ts` asks via `probeMedia` whether a video has an audio
+ * track.
  */
 import { readFile } from "node:fs/promises";
 import exifr from "exifr";
 import { PROBE_TIMEOUT_MS, runTool } from "./process.ts";
 
-/** Was ffprobe über eine Ton- oder Videodatei sagt. */
+/** What ffprobe says about an audio or video file. */
 export interface MediaProbe {
-  /** Länge laut Container; null, wenn ffprobe keine nennt. */
+  /** Length according to the container; null if ffprobe names none. */
   durationMs: number | null;
   hasVideo: boolean;
   hasAudio: boolean;
-  /** Alle Tags aus Container und Streams, Schlüssel klein geschrieben. */
+  /** All tags from container and streams, keys in lower case. */
   tags: Record<string, string>;
   formatName: string;
   width?: number;
   height?: number;
-  /** Bildrate des Videos als Bruch (50/1, 30000/1001), um einen Timecode in Zeit umzurechnen. */
+  /** Frame rate of the video as a fraction (50/1, 30000/1001), to convert a timecode into time. */
   frameRate?: { num: number; den: number };
 }
 
@@ -35,7 +36,7 @@ interface FfprobeJson {
   }[];
 }
 
-/** "30000/1001" → { num, den }; "0/0" und Unsinn → undefined. */
+/** "30000/1001" → { num, den }; "0/0" and nonsense → undefined. */
 export function parseFrameRate(text: string | undefined): { num: number; den: number } | undefined {
   const m = /^(\d+)\/(\d+)$/.exec(text ?? "");
   if (!m) return undefined;
@@ -43,7 +44,7 @@ export function parseFrameRate(text: string | undefined): { num: number; den: nu
   return num > 0 && den > 0 && num / den <= 1000 ? { num, den } : undefined;
 }
 
-/** Startet ffprobe für eine Datei. Wirft einen `ToolError`, wenn die Datei nicht lesbar oder kein Medium ist. */
+/** Starts ffprobe for a file. Throws a `ToolError` if the file is not readable or not media. */
 export async function probeMedia(path: string, opts: { signal?: AbortSignal } = {}): Promise<MediaProbe> {
   const stdout = await runTool(
     "ffprobe",
@@ -55,7 +56,7 @@ export async function probeMedia(path: string, opts: { signal?: AbortSignal } = 
   );
   const j = JSON.parse(stdout) as FfprobeJson;
   const tags: Record<string, string> = {};
-  // Stream-Tags zuerst, Container-Tags überschreiben: der Container ist maßgeblich.
+  // Stream tags first, container tags overwrite: the container is authoritative.
   for (const s of j.streams ?? []) for (const [k, v] of Object.entries(s.tags ?? {})) tags[k.toLowerCase()] ??= v;
   for (const [k, v] of Object.entries(j.format?.tags ?? {})) tags[k.toLowerCase()] = v;
   const video = j.streams?.find((s) => s.codec_type === "video");
@@ -73,24 +74,24 @@ export async function probeMedia(path: string, opts: { signal?: AbortSignal } = 
   };
 }
 
-/** EXIF-Angaben eines Bildes, unverändert als Text; die Deutung (Zeitzone, Zeitbeleg) geschieht beim Einsammeln. */
+/** EXIF details of an image, unchanged as text; interpretation (time zone, time evidence) happens when collecting. */
 export interface ImageExif {
   make?: string;
   model?: string;
-  /** "2026:09:14 10:12:34" wie in der Datei. */
+  /** "2026:09:14 10:12:34" as in the file. */
   dateTimeOriginal?: string;
-  /** Sekundenbruchteil zur Aufnahmezeit (`SubSecTimeOriginal`), als Ziffernfolge. */
+  /** Fraction of a second of the capture time (`SubSecTimeOriginal`), as a digit sequence. */
   subSec?: string;
-  /** Abstand zu UTC, den die Kamera notiert hat (`OffsetTimeOriginal`), z. B. "+02:00". */
+  /** Offset from UTC the camera recorded (`OffsetTimeOriginal`), e.g. "+02:00". */
   offsetTime?: string;
   gps?: { latitude: number; longitude: number };
 }
 
-/** EXIF eines Bildes; null, wenn die Datei nicht lesbar ist oder keine der gesuchten Angaben enthält. */
+/** EXIF of an image; null if the file is not readable or contains none of the wanted details. */
 export async function readImageExif(path: string): Promise<ImageExif | null> {
   let raw: Record<string, unknown> | undefined;
   try {
-    // Ein Buffer umgeht exifr 7.1.3s FileHandle-Pfad, der mit Node 26 inkompatibel ist.
+    // A Buffer bypasses exifr 7.1.3's FileHandle path, which is incompatible with Node 26.
     raw = (await exifr.parse(await readFile(path), {
       tiff: true,
       exif: true,

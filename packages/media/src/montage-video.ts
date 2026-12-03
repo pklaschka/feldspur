@@ -1,32 +1,36 @@
 /**
- * Montagevideo: nur, was zum Zuordnen nötig ist. Episoden in voller Länge mit kurzen Tafeln
- * für übersprungene Zwischenzeiten, oder alles in Echtzeit.
+ * Montage video: only what is needed for matching. Episodes at full length with short cards
+ * for skipped intervals, or everything in real time.
  *
- * Aufbau (Standard 1280×720, 25 fps; wählbar, `MontageFormat`): oben Uhrzeit, Einsatz und Montage-ID; in der Mitte die laufenden
- * Videos (gleichzeitige nebeneinander) mit Kurzzeichen, Datei und Stelle im Original; unten die
- * laufenden Tonquellen. Fotos und Tagebuch stehen im Einsatztranskript, nicht im Video.
- * Text zeichnet ein OverlayRenderer (in der App: die Oberfläche per Canvas), weil die
- * LGPL-Fassung von ffmpeg nicht überall Schrift setzen kann. Ohne Renderer entsteht das Video
- * trotzdem, nur ohne Einblendungen.
+ * Layout (default 1280×720, 25 fps; selectable, `MontageFormat`): at the top time of day, session and montage ID; in
+ * the middle the running
+ * videos (simultaneous ones side by side) with short label, file and position in the original; at the bottom the
+ * running audio sources. Photos and diary are in the session transcript, not in the video.
+ * Text is drawn by an OverlayRenderer (in the app: the UI via canvas), because the
+ * LGPL build of ffmpeg cannot set text everywhere. Without a renderer the video is still
+ * created, just without overlays.
  *
- * Wo kein Video läuft, steht je Sekunde ein Bild (die Uhrzeit ändert sich nicht öfter), sonst so viele, wie das Format vorgibt:
- * Die Bildrate im fertigen Video wechselt also, die Zeiten bleiben auf das Bild genau (Issue #249).
+ * Where no video runs, there is one frame per second (the time of day does not change more often), otherwise as many as
+ * the format specifies:
+ * the frame rate in the finished video therefore varies, the times stay exact to the frame (issue #249).
  *
- * Das Video entsteht stückweise mit festen Parametern und wird ohne Neukodierung verbunden.
- * Der Ton wird als PCM je Stück erzeugt und am Ende je Spur einmal kodiert (in Teilen gleichzeitig, `aac-parts.ts`), damit er auf die
- * Probe genau zur Bildzeit passt.
+ * The video is created piece by piece with fixed parameters and joined without re-encoding.
+ * The audio is produced as PCM per piece and encoded once per track at the end (in parts at the same time,
+ * `aac-parts.ts`), so it matches the
+ * frame time exactly to the sample.
  *
- * Tonspuren: Spur 1 ist immer die Mischung (oder nur die Hauptquelle) und als Standard markiert; das hören
- * MAXQDA und jeder Player. Auf Wunsch folgt je Gerät eine eigene Spur, so lang wie das Video und stumm, wo
- * das Gerät nicht läuft (Issue #122). Schnittprogramme, VLC und der Viewer können sie einzeln abspielen.
+ * Audio tracks: track 1 is always the mix (or only the main source) and marked as default; that is what
+ * MAXQDA and every player play. On request one track of its own per device follows, as long as the video and silent
+ * where
+ * the device is not running (issue #122). Editing programs, VLC and the viewer can play them individually.
  *
- * Einordnung: Schritt „Ausgeben“. `exportSession` (`packages/media/src/export.ts`) ruft `renderMontage` mit dem
- * fertigen Einsatztranskript (`SessionTranscript`) auf. Der Weg im Inneren: `planPieces` teilt die Montage in Stücke
- * (`Piece`), `chunks` teilt lange Stücke in Abschnitte von höchstens einer Minute, jeder Abschnitt wird einzeln
- * gerechnet und im Zwischenspeicher abgelegt, am Ende fügt ein ffmpeg-Lauf Bild, Ton und Kapitel zusammen.
- * Den `OverlayRenderer` stellt der Hauptprozess (`overlayVia` in `apps/desktop/src/main/export.ts`); gezeichnet wird
- * in `apps/desktop/src/renderer/overlay.ts`. `planPieces` ist zugleich die Grundlage für die Vorschau
- * (`montage-preview.ts`), die Resolve-Schnittliste (`fcpxml.ts`) und den Viewer (`viewer/html.ts`).
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
+ * finished session transcript (`SessionTranscript`). The path inside: `planPieces` splits the montage into pieces
+ * (`Piece`), `chunks` splits long pieces into segments of at most one minute, each segment is rendered individually and
+ * stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The `OverlayRenderer` is provided by
+ * the main process (`overlayVia` in `apps/desktop/src/main/export.ts`); drawing happens in
+ * `apps/desktop/src/renderer/overlay.ts`. `planPieces` is also the basis for the preview (`montage-preview.ts`), the
+ * Resolve edit list (`fcpxml.ts`) and the viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
@@ -49,102 +53,104 @@ import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
 
-/** Dauer eines Bilds in ms bei `fps` Bildern je Sekunde. */
+/** Duration of one frame in ms at `fps` frames per second. */
 const frameMs = (fps: number) => 1000 / fps;
-/** Abtastrate des Tons im Montagevideo, in Hz. */
+/** Sample rate of the audio in the montage video, in Hz. */
 const RATE = 48_000;
 
-/** Was für die ganze Montage gleich bleibt (Kopfzeile). */
+/** What stays the same for the whole montage (header). */
 export interface OverlayHeader {
   title: string;
   date: string;
-  /** Ordnet Video und Einsatztranskript einander zu: die ersten beiden Blöcke der Montage-ID, z. B. „FS-7KQ2-M9XD“. */
+  /**
+   * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
+   */
   montageId: string;
   modeLabel: string;
 }
 
-/** Herkunft einer laufenden Datei an einer Stelle: zum Wiederfinden im Original. */
+/** Origin of a running file at one position: for finding it again in the original. */
 export interface OverlayMedia {
-  /** Kurzzeichen und Gerät, z. B. „V-01 Kamera Stativ“. */
+  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
-  /** Stelle in der Originaldatei. */
+  /** Position in the original file. */
   atMs: number;
 }
 
-/** Was in einer Sekunde Montage zu sehen ist. */
+/** What can be seen in one second of montage. */
 export interface OverlayFrame {
-  /** Stelle im Montagevideo, in ms ab dessen Beginn. */
+  /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Uhrzeit an dieser Stelle (Ortszeit des Einsatzes in ms, `LocalMs`); in Tafeln der Beginn der Zwischenzeit. */
+  /** Time of day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
   clockMs: number;
-  /** episode: Episode; gap: Zwischenzeit in Echtzeit; card: kurze Tafel für eine Zwischenzeit. */
+  /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
   title: string;
-  /** Text einer Tafel. */
+  /** Text of a card. */
   body: string;
-  /** Laufende Videos, in der Reihenfolge der Felder. */
+  /** Running videos, in the order of the cells. */
   tiles: OverlayMedia[];
-  /** Laufende Tonquellen ohne eigenes Bild. */
+  /** Running audio sources without an image of their own. */
   sounds: OverlayMedia[];
 }
 
 /**
- * Zeichnet die Einblendungen: je Eintrag in `frames` (einer je Sekunde) ein PNG in Bildgröße, das ffmpeg über das
- * Bild legt. Kommt von außen, weil hier keine Schrift gesetzt werden kann (siehe Kopf der Datei).
+ * Draws the overlays: for each entry in `frames` (one per second) a PNG at frame size that ffmpeg lays over the image.
+ * Comes from outside because no text can be set here (see top of file).
  */
 export type OverlayRenderer = (
   header: OverlayHeader,
   frames: OverlayFrame[],
-  /** Format des Montagevideos: Größe der PNGs und Aufbau des Bilds (`montageLayout`). */
+  /** Format of the montage video: size of the PNGs and layout of the frame (`montageLayout`). */
   format: MontageFormat,
 ) => Promise<Buffer[]>;
 
-/** Eine Aufnahme, die in einem Stück läuft, mit der Stelle, an der das Stück in ihr beginnt. */
+/** A recording running in a piece, with the position at which the piece begins in it. */
 export interface MediaRef {
   source: Source;
-  /** Stelle in der Datei am Beginn des Stücks. */
+  /** Position in the file at the start of the piece. */
   fromMs: number;
-  /** Kurzzeichen und Gerät, z. B. „V-01 Kamera Stativ“. */
+  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
 }
 
 /**
- * Stück der Montage: ein Zeitraum, in dem durchgehend dieselben Aufnahmen laufen, oder eine Tafel. Innerhalb eines
- * Stücks ändert sich der Bildaufbau nicht (welche Videos in welchem Feld, welche Tonquellen).
+ * Piece of the montage: a period in which the same recordings run throughout, or a card. Within a piece the frame
+ * layout does not change (which videos in which cell, which audio sources).
  */
 export interface Piece {
-  /** Grenzen in Bildern ab Montagebeginn (`f1` ausschließlich). */
+  /** Boundaries in frames from the start of the montage (`f1` exclusive). */
   f0: number;
   f1: number;
   kind: OverlayFrame["kind"];
-  /** Uhrzeit am Beginn des Stücks, Ortszeit des Einsatzes in ms (außer in Tafeln läuft sie mit). */
+  /** Time of day at the start of the piece, session local time in ms (it runs along except in cards). */
   clock0: number;
   title: string;
   body: string;
-  /** Gleichzeitig laufende Videos (höchstens MAX_TILES), nebeneinander im Hauptfeld. */
+  /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
   videos: MediaRef[];
-  /** Laufende Tonquellen, die Hauptquelle zuerst (Referenzgerät, sonst die längste). */
+  /** Running audio sources, the main source first (reference device, otherwise the longest). */
   audios: MediaRef[];
 }
 
 /**
- * Hardware-Dekodierung der Videos (`-hwaccel auto`), solange sie geht. Eigentlich weicht ffmpeg von selbst auf
- * Software aus; dem statischen ffmpeg unter Linux fehlen aber ohne Grafiktreiber-Bibliotheken (libva, CUDA) die
- * Geräte, und es stürzt ab. Scheitert ein Abschnitt mit Hardware-Dekodierung und gelingt ohne, rechnet Feldspur bis
- * zum Neustart ohne. Bewusst kein Muster in der Fehlerausgabe: Die Meldungen unterscheiden sich je System und Treiber
- * (VAAPI, VideoToolbox, D3D11), ein Absturz hinterlässt oft gar keine.
+ * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
+ * itself; but the static ffmpeg on Linux lacks the devices without graphics driver libraries (libva, CUDA), and it
+ * crashes. If a segment fails with hardware decoding and succeeds without, Feldspur renders without until restart.
+ * Deliberately no pattern in the error output: the messages differ per system and driver (VAAPI, VideoToolbox, D3D11),
+ * a crash often leaves none at all.
  */
 let hwaccel = true;
 
 const withoutHwaccel = (args: string[]) => args.filter((a, k) => a !== "-hwaccel" && args[k - 1] !== "-hwaccel");
 
-/** ffmpeg mit Fortschritt: meldet die schon geschriebene Ausgabezeit in ms. */
+/** ffmpeg with progress: reports the output time already written in ms. */
 async function ffProgress(args: string[], onTimeMs: (ms: number) => void, signal?: AbortSignal): Promise<void> {
   let buf = "";
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
     signal,
-    // ffmpeg meldet Fortschritt etwa jede halbe Sekunde; bleibt er aus, hängt der Prozess.
+    // ffmpeg reports progress about every half second; if it stops, the process is hanging.
     idleTimeoutMs: STALL_MS,
     onStdout: (d) => {
       buf += d.toString();
@@ -158,32 +164,31 @@ async function ffProgress(args: string[], onTimeMs: (ms: number) => void, signal
   });
 }
 
-/** ffmpeg ohne Fortschritt, für die kurzen Läufe (Ton je Stück, Zusammenfügen). */
+/** ffmpeg without progress, for the short runs (audio per piece, joining). */
 async function ff(args: string[], signal?: AbortSignal): Promise<void> {
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
 }
 
 /**
- * Bild mit laufendem Video, kbit/s, für die Größenschätzung: ein mittlerer Wert. Die Encoder rechnen auf Qualität,
- * nicht auf eine Bitrate (siehe `encoders`); ruhiges Bild liegt darunter, unruhiges darüber. Den Rest gleicht der
- * gelernte Faktor in der App aus.
+ * Image with running video, kbit/s, for the size estimate: a medium value. The encoders aim for quality, not a bit rate
+ * (see `encoders`); calm images lie below, busy ones above. The learned factor in the app evens out the rest.
  */
 const VIDEO_KBPS = 3000;
-/** Tonspur 1 (Mischung oder Hauptquelle) und jede Spur je Gerät, kbit/s. */
+/** Audio track 1 (mix or main source) and each track per device, kbit/s. */
 const MIX_KBPS = 160;
 const DEVICE_TRACK_KBPS = 128;
 
 /**
- * Bild ohne laufendes Video (Tafel, Uhrzeit auf leerem Grund), kbit/s. Hardware-Encoder sparen dort weniger als
- * libx264; der Wert liegt dazwischen, den Rest gleicht der gelernte Faktor in der App aus.
+ * Image without running video (card, time of day on an empty background), kbit/s. Hardware encoders save less there
+ * than libx264; the value lies in between, the learned factor in the app evens out the rest.
  */
 const STILL_KBPS = 600;
 
 /**
- * Wie viel Bild ein Format gegenüber 1280 × 720 bei 25 Bildern/s braucht (Issue #250), für die Größenschätzung und
- * die Obergrenze der Bitrate: linear mit der Zahl der Pixel, mit der Wurzel der Bildrate. Weniger Bilder je Sekunde
- * sparen weniger als ihr Anteil, weil sich zwischen zwei Bildern mehr ändert. Ohne Video (`still`) steht ohnehin nur
- * ein Bild je Sekunde, dort zählen nur die Pixel.
+ * How much image a format needs compared with 1280 × 720 at 25 frames/s (issue #250), for the size estimate and the
+ * upper bit rate limit: linear with the number of pixels, with the square root of the frame rate. Fewer frames per
+ * second save less than their share, because more changes between two frames. Without video (`still`) there is only one
+ * frame per second anyway; there only the pixels count.
  */
 function pictureScale(f: MontageFormat, still = false): number {
   const pixels = (widthOf(f.height) * f.height) / (widthOf(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
@@ -191,10 +196,10 @@ function pictureScale(f: MontageFormat, still = false): number {
 }
 
 /**
- * Ungefähre Größe des Montagevideos in Bytes, Stück für Stück: volle Bildbitrate nur, wo ein Video läuft, sonst
- * kaum etwas; Ton nur, wo eine Tonquelle läuft (Stille kostet in AAC fast nichts). `video` ist das Video mit
- * Tonspur 1, `deviceTracks` kommt mit einer Spur je Gerät dazu (erst ab zwei Geräten mit Ton). Eine Schätzung; je
- * nach Encoder und Bild weicht die echte Datei ab.
+ * Approximate size of the montage video in bytes, piece by piece: full image bit rate only where a video runs,
+ * otherwise hardly anything; audio only where an audio source runs (silence costs almost nothing in AAC). `video` is
+ * the video with audio track 1, `deviceTracks` is added with one track per device (only from two devices with audio).
+ * An estimate; depending on encoder and image the real file deviates.
  */
 export function estimateMontageBytes(
   transcript: SessionTranscript,
@@ -221,31 +226,31 @@ export function estimateMontageBytes(
 }
 
 /**
- * Obergrenze der Bildbitrate (kbit/s) bei 1280 × 720 und 25 Bildern/s, wo ein Encoder eine braucht. Sie greift nur
- * bei sehr unruhigem Bild (bewegtes Wasser, Laub im Wind); mit 3000 kbit/s zerfiel solches Bild in Blöcke (Issue
- * #252). In anderen Formaten wächst oder schrumpft sie wie das Bild (`maxVideoKbps`).
+ * Upper limit of the image bit rate (kbit/s) at 1280 × 720 and 25 frames/s, where an encoder needs one. It only applies
+ * to very busy images (moving water, leaves in the wind); with 3000 kbit/s such images broke into blocks (issue #252).
+ * In other formats it grows or shrinks like the image (`maxVideoKbps`).
  */
 const MAX_VIDEO_KBPS = 8000;
 
-/** Obergrenze der Bildbitrate im Format `f`, auf 100 kbit/s gerundet; im Standardformat `MAX_VIDEO_KBPS`. */
+/** Upper limit of the image bit rate in format `f`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
 function maxVideoKbps(f: MontageFormat): number {
   return Math.round((MAX_VIDEO_KBPS * pictureScale(f)) / 100) * 100;
 }
 
 /**
- * H.264-Encoder in der Reihenfolge, in der Feldspur sie versucht; es gilt der erste, den dieses ffmpeg kennt und mit
- * dem ein Probebild gelingt. Alle rechnen auf gleichbleibende Qualität: Ruhiges Bild wird klein, unruhiges bekommt,
- * was es braucht. Eine feste Bitrate kann das nicht, sie ist nur der Rückfall, wo der Encoder nichts anderes kann.
+ * H.264 encoders in the order Feldspur tries them; the first one this ffmpeg knows and with which a test frame succeeds
+ * is used. All aim for constant quality: calm images become small, busy ones get what they need. A fixed bit rate
+ * cannot do that; it is only the fallback where the encoder can do nothing else.
  *
- * - libx264 (Entwicklung): CRF.
- * - VideoToolbox (macOS): `-q:v` gibt es nur auf Apple Silicon mit dem Hardware-Encoder; auf Intel-Macs lehnt ffmpeg
- *   es ab, dort gilt die Bitrate.
- * - Media Foundation (Windows): Qualitätsmodus, wenn der Encoder des Rechners ihn kann, sonst die Bitrate.
- * - OpenH264 (Linux): kennt keine feste Qualität; `-qmin` hält es bei ruhigem Bild davon ab, die Bitrate
- *   auszuschöpfen, die Bitrate deckelt unruhiges Bild.
+ * - libx264 (development): CRF.
+ * - VideoToolbox (macOS): `-q:v` exists only on Apple Silicon with the hardware encoder; on Intel Macs ffmpeg rejects
+ *   it, there the bit rate applies.
+ * - Media Foundation (Windows): quality mode if the computer's encoder supports it, otherwise the bit rate.
+ * - OpenH264 (Linux): knows no fixed quality; `-qmin` keeps it from exhausting the bit rate on calm images, the bit
+ *   rate caps busy images.
  *
- * Die Stufen sind an libx264 mit CRF 23 ausgerichtet (gemessen an ruhigem, mittlerem und sehr unruhigem Bild, siehe
- * Issue #252): ähnliche Qualität bei ähnlicher Größe. Die Rechenzeit der Encoder ändert sich dadurch nicht.
+ * The levels are aligned with libx264 at CRF 23 (measured on calm, medium and very busy images, see issue #252):
+ * similar quality at similar size. The encoders' computing time does not change because of it.
  */
 function encoders(f: MontageFormat): (readonly [codec: string, ...args: string[]])[] {
   const max = `${maxVideoKbps(f)}k`;
@@ -260,7 +265,7 @@ function encoders(f: MontageFormat): (readonly [codec: string, ...args: string[]
   ];
 }
 
-/** Ein paar Bilder in Größe der Montage rechnen und verwerfen: Nimmt der Encoder diese Einstellungen an? */
+/** Render a few frames at montage size and discard them: does the encoder accept these settings? */
 async function encoderWorks(enc: string[], f: MontageFormat): Promise<boolean> {
   try {
     const frames = [
@@ -276,14 +281,17 @@ async function encoderWorks(enc: string[], f: MontageFormat): Promise<boolean> {
     });
     return true;
   } catch (e) {
-    log("montage", `Encoder ${enc.slice(1).join(" ")} geht hier nicht: ${e instanceof Error ? e.message : String(e)}`);
+    log(
+      "montage",
+      `encoder ${enc.slice(1).join(" ")} does not work here: ${e instanceof Error ? e.message : String(e)}`,
+    );
     return false;
   }
 }
 
 /**
- * Der erste Eintrag aus `encoders(format)`, den dieses ffmpeg kennt (`listing` ist die Ausgabe von `ffmpeg -encoders`)
- * und mit dem ein Probebild in diesem Format gelingt.
+ * The first entry from `encoders(format)` this ffmpeg knows (`listing` is the output of `ffmpeg -encoders`) and with
+ * which a test frame in this format succeeds.
  */
 export async function pickEncoder(
   listing: string,
@@ -295,15 +303,15 @@ export async function pickEncoder(
     .filter(([codec]) => has(codec))
     .map(([codec, ...args]) => ["-c:v", codec, ...args]);
   for (const enc of known) if (await works(enc, format)) return enc;
-  // Nichts gelingt (etwa ein ffmpeg, das gar nicht läuft): bei H.264 mit Bitrate bleiben, die jeder der Encoder
-  // annimmt, statt auf MPEG-4 auszuweichen. Der Abschnitt meldet dann den eigentlichen Fehler.
+  // Nothing succeeds (e.g. an ffmpeg that does not run at all): stay with H.264 at a bit rate that every encoder
+  // accepts, instead of falling back to MPEG-4. The segment then reports the actual error.
   return known.find((enc) => enc.includes("-b:v")) ?? known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", "4"];
 }
 
 const encoderCache = new Map<string, Promise<string[]>>();
 /**
- * Encoder-Argumente für das Bild im Format `format`, einmal je Programmlauf und Format bestimmt: Ein Hardware-Encoder
- * kann eine Größe ablehnen, die er in einer anderen annimmt, und die Obergrenze der Bitrate hängt am Format.
+ * Encoder arguments for the image in format `format`, determined once per program run and format: a hardware encoder
+ * can reject one size that it accepts in another, and the upper bit rate limit depends on the format.
  */
 export function videoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<string[]> {
   const key = `${format.height}p${format.fps}`;
@@ -312,7 +320,7 @@ export function videoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<st
     got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })
       .then((listing) => pickEncoder(listing, encoderWorks, format))
       .catch((e: unknown) => {
-        // Ließ sich ffmpeg nicht fragen, beim nächsten Mal neu versuchen statt den Fehler zu behalten.
+        // If ffmpeg could not be asked, try again next time instead of keeping the error.
         encoderCache.delete(key);
         throw e;
       });
@@ -321,7 +329,7 @@ export function videoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<st
   return got;
 }
 
-/** Stücke der Montage: Grenzen dort, wo eine Aufnahme beginnt oder endet, in Bildern bei `fps` Bildern je Sekunde. */
+/** Pieces of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
 export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): Piece[] {
   const { input, resolved, plan } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d]));
@@ -340,7 +348,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
 
   const pieces: Piece[] = [];
   for (const seg of plan.segments) {
-    // Kurze Tafel für eine übersprungene Zwischenzeit.
+    // Short card for a skipped interval.
     if (seg.kind === "card" && plan.mode !== "realtime") {
       const card = transcript.entries.find((e) => e.kind === "card" && e.montageMs === seg.montageStartMs);
       pieces.push({
@@ -356,7 +364,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       continue;
     }
 
-    // Episode (oder Zwischenzeit in Echtzeit): Schnittpunkte an Beginn und Ende jeder Aufnahme.
+    // Episode (or interval in real time): cut points at the start and end of every recording.
     const from = seg.fromMs;
     const to = seg.toMs;
     const toM = (t: number) => seg.montageStartMs + (t - from);
@@ -373,7 +381,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       const f0 = frame(toM(a));
       const f1 = frame(toM(b));
       if (f1 <= f0) continue;
-      // Zwischen zwei Schnittpunkten läuft überall dasselbe; die Mitte umgeht Randfälle genau auf der Grenze.
+      // Between two cut points the same runs everywhere; the middle avoids edge cases exactly on the boundary.
       const mid = (a + b) / 2;
       const running = av.filter((s) => covering(s, mid));
       const videos = running
@@ -381,7 +389,8 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         .sort((x, y) => place(x.id)!.startMs - place(y.id)!.startMs)
         .slice(0, MAX_TILES);
       const audioOnly = running.filter((s) => s.kind === "audio");
-      // Hauptquelle: die Tonaufnahme des Referenzgeräts, sonst die längste Tonaufnahme, sonst das erste Video.
+      // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
+      // first video.
       const mainAudio =
         audioOnly.find((s) => s.deviceId === refDevice) ??
         audioOnly.toSorted((x, y) => span(place(y.id)!) - span(place(x.id)!))[0] ??
@@ -407,7 +416,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       });
     }
   }
-  // Lückenlos machen (Rundung): jedes Stück endet, wo das nächste beginnt.
+  // Make gapless (rounding): every piece ends where the next begins.
   pieces.sort((a, b) => a.f0 - b.f0);
   for (let i = 0; i + 1 < pieces.length; i++) pieces[i]!.f1 = pieces[i + 1]!.f0;
   return pieces.filter((p) => p.f1 > p.f0);
@@ -415,18 +424,18 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
 
 const span = (p: Placement) => p.endMs - p.startMs;
 
-/** Eine eigene Tonspur je Gerät im Montagevideo. */
+/** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
   deviceId: Id;
-  /** Name der Spur, wie Player ihn zeigen: das Gerät, z. B. „Audiorekorder ZOOM“. */
+  /** Name of the track as players show it: the device, e.g. “Audiorekorder ZOOM”. */
   title: string;
-  /** Kurzzeichen der Aufnahmen dieses Geräts in der Montage, z. B. ["A-01", "A-02"]. */
+  /** Short labels of this device's recordings in the montage, e.g. ["A-01", "A-02"]. */
   labels: string[];
 }
 
 /**
- * Geräte mit Ton in der Montage, in der Reihenfolge der Spuren: das Referenzgerät zuerst, dann wie im Einsatz.
- * Ob eine Videodatei wirklich Ton hat, weiß erst ffprobe; hier zählt jede Ton- und Videoquelle.
+ * Devices with audio in the montage, in track order: the reference device first, then as in the session.
+ * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
  */
 export function deviceTracksOf(transcript: SessionTranscript, pieces: Piece[] = planPieces(transcript)): DeviceTrack[] {
   const sounding = new Map<Id, Set<string>>();
@@ -443,18 +452,18 @@ export function deviceTracksOf(transcript: SessionTranscript, pieces: Piece[] = 
     .map((d) => ({ deviceId: d.id, title: d.label, labels: [...sounding.get(d.id)!].sort() }));
 }
 
-/** Name der ersten Tonspur, je nach Mischung. */
+/** Name of the first audio track, depending on the mix. */
 export function mixTrackTitle(audioMix: "all" | "main" = "all"): string {
   return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
 }
 
-/** Kopfzeile der Einblendungen; die Montage-ID in der Kurzform, wie sie im Video steht (`montageVideoId`). */
+/** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
 export function overlayHeader(transcript: SessionTranscript): OverlayHeader {
   const h = transcript.header;
   return { title: h.title, date: h.date, montageId: h.montageVideoId, modeLabel: h.modeLabel };
 }
 
-/** Einblendung an einer Stelle eines Stücks (ms ab Stückbeginn); `fps` wie beim Planen der Stücke. */
+/** Overlay at a position in a piece (ms from the start of the piece); `fps` as when planning the pieces. */
 function frameAt(p: Piece, offsetMs: number, fps: number): OverlayFrame {
   const media = (m: MediaRef): OverlayMedia => ({
     label: m.label,
@@ -473,66 +482,66 @@ function frameAt(p: Piece, offsetMs: number, fps: number): OverlayFrame {
   };
 }
 
-/** Eine Einblendung je angefangener Sekunde des Stücks: Feiner als sekundenweise zeigt das Video die Uhrzeit nicht. */
+/** One overlay per started second of the piece: the video does not show the time of day finer than per second. */
 function framesFor(p: Piece, fps: number): OverlayFrame[] {
-  // In ganzen Bildern gerechnet: (f1 − f0) · 1000 / fps ergäbe bei 30 Bildern/s für 30 Bilder 1000,0000000000002 ms.
+  // Computed in whole frames: (f1 − f0) · 1000 / fps would yield 1000.0000000000002 ms for 30 frames at 30 frames/s.
   const n = Math.ceil((p.f1 - p.f0) / fps);
   return Array.from({ length: n }, (_, k) => frameAt(p, k * 1000, fps));
 }
 
 export interface MontageVideoOptions {
-  /** Arbeitsordner der Ausgabe; darin legt renderMontage den Unterordner `montage` für Zwischendateien an. */
+  /** Working folder of the export; renderMontage creates the subfolder `montage` for intermediate files in it. */
   workDir: string;
-  /** Zeichnet die Einblendungen; ohne ihn entsteht das Video ohne Text. */
+  /** Draws the overlays; without it the video is created without text. */
   overlay?: OverlayRenderer;
-  /** Fortschritt in Sekunden Montage. */
+  /** Progress in seconds of montage. */
   onProgress?: (done: number, total: number) => void;
-  /** Wo die Montage gerade ist (Issue #199): erster noch nicht fertiger Abschnitt und seine Uhrzeit. */
+  /** Where the montage currently is (issue #199): first unfinished segment and its time of day. */
   onPosition?: (at: MontagePosition) => void;
   /**
-   * Ordner für fertige Abschnitte. Was sich seit der letzten Ausgabe nicht geändert hat, wird
-   * übernommen statt neu gerechnet. Nicht mehr gebrauchte Abschnitte werden danach gelöscht.
+   * Folder for finished segments. Whatever has not changed since the last export is
+   * taken over instead of rendered again. Segments no longer needed are deleted afterwards.
    */
   cacheDir?: string;
-  /** Ton: alle laufenden Geräte übereinander (Standard) oder nur die Hauptquelle. */
+  /** Audio: all running devices on top of each other (default) or only the main source. */
   audioMix?: "all" | "main";
   /**
-   * Zusätzlich je Gerät eine eigene Tonspur nach der Mischung (siehe deviceTracks). Nur, wenn mindestens zwei
-   * Geräte Ton haben; sonst wäre die Gerätespur dasselbe wie Spur 1.
+   * Additionally one audio track of its own per device after the mix (see deviceTracks). Only if at least two devices
+   * have audio; otherwise the device track would be the same as track 1.
    */
   deviceTracks?: boolean;
-  /** Wie viele Abschnitte gleichzeitig; Standard: ein Kern bleibt frei, höchstens 4. */
+  /** How many segments at the same time; default: one core stays free, at most 4. */
   parallel?: number;
-  /** Auflösung und Bildrate (Issue #250); Standard 1280 × 720 bei 25 Bildern/s. */
+  /** Resolution and frame rate (issue #250); default 1280 × 720 at 25 frames/s. */
   format?: MontageFormat;
-  /** Lautstärke-Angleichung je Quelle (audioLevelOf); fehlt eine Quelle, bleibt ihr Ton unverändert. */
+  /** Loudness matching per source (audioLevelOf); if a source is missing, its audio stays unchanged. */
   levels?: Map<string, AudioLevel | null>;
   /**
-   * Abbrechen: laufende ffmpeg-Prozesse werden beendet, renderMontage wirft einen AbortError.
-   * Schon fertige Abschnitte bleiben im Zwischenspeicher (cacheDir) und werden beim nächsten Mal übernommen.
+   * Cancel: running ffmpeg processes are terminated, renderMontage throws an AbortError.
+   * Already finished segments stay in the cache (cacheDir) and are taken over next time.
    */
   signal?: AbortSignal;
 }
 
 /**
- * Stelle der laufenden Montage für die Anzeige (Issue #199). Abschnitte entstehen parallel; gemeldet wird der erste,
- * der noch nicht fertig ist, denn bis dorthin liegt das Video vollständig vor.
+ * Position of the running montage for display (issue #199). Segments are created in parallel; the first one that is not
+ * finished yet is reported, because up to there the video exists completely.
  */
 export interface MontagePosition {
-  /** Abschnitt ab 1 und Zahl der Abschnitte. */
+  /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /** Uhrzeit des Feldtags an dieser Stelle und am Ende der Montage (Ortszeit des Einsatzes, `LocalMs`). */
+  /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
   clockMs: number;
   endClockMs: number;
 }
 
-/** Längere Stücke werden in Abschnitte dieser Länge (in Sekunden) geteilt: parallel rechenbar, feiner Fortschritt. */
+/** Longer pieces are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
-/** Erhöhen, wenn sich das Aussehen oder der Aufbau der Abschnitte ändert, damit alte nicht wiederverwendet werden. */
+/** Increase when the look or structure of the segments changes, so old ones are not reused. */
 const LOOK_VERSION = 6;
 
-/** Teilt Stücke in Abschnitte von höchstens `CHUNK_S` Sekunden; Uhrzeit und Stellen in den Dateien rücken mit. */
+/** Splits pieces into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function chunks(pieces: Piece[], fps: number): Piece[] {
   const most = CHUNK_S * fps;
   return pieces.flatMap((p) => {
@@ -553,9 +562,9 @@ function chunks(pieces: Piece[], fps: number): Piece[] {
 }
 
 /**
- * Einfache Warteschlange: höchstens n Aufgaben gleichzeitig. Scheitert eine oder wird abgebrochen,
- * beginnt keine neue mehr, und onError erfährt es sofort (renderMontage bricht damit die laufenden ab).
- * Laufende werden noch abgewartet, dann kommt der erste Fehler.
+ * Simple queue: at most n tasks at the same time. If one fails or is cancelled,
+ * no new one starts, and onError learns of it immediately (renderMontage uses that to cancel the running ones).
+ * Running ones are still awaited, then the first error comes.
  */
 async function pool<T>(
   items: T[],
@@ -583,14 +592,14 @@ async function pool<T>(
 }
 
 /**
- * Stellt die Standbilder eines Abschnitts ohne Video an ihren Platz: Der Encoder bekommt `stills` Bilder dicht an dicht
- * (je 1/`fps` s), dieser Bitstromfilter streckt die Zeiten danach auf eine Sekunde je Bild. Das letzte Bild steht nur
- * so lange, bis der Abschnitt nach `frameCount` Bildern zu 1/`fps` s endet. So hat der Abschnitt genau die Länge, die
- * er mit `fps` Bildern je Sekunde hätte, und der Ton bleibt auf die Probe genau am Bild.
+ * Puts the stills of a segment without video in place: the encoder gets `stills` frames back to back (each 1/`fps` s),
+ * this bitstream filter then stretches the times to one second per frame. The last frame only stands until the segment
+ * ends after `frameCount` frames of 1/`fps` s. That way the segment has exactly the length it would have with `fps`
+ * frames per second, and the audio stays on the frame exactly to the sample.
  *
- * Die Dekodierzeit (DTS) behält ihren Abstand zur Anzeigezeit, statt mitgestreckt zu werden: libx264 schreibt sie zwei
- * Bilder früher, und gestreckt wären das zwei Sekunden, um die die Spur am Ende zu kurz geriete. Das geht, weil diese
- * Abschnitte keine umsortierten Bilder haben (jedes zweite Bild ist ein Schlüsselbild).
+ * The decoding time (DTS) keeps its distance to the presentation time instead of being stretched too: libx264 writes it
+ * two frames earlier, and stretched that would be two seconds by which the track would come out too short at the end.
+ * This works because these segments have no reordered frames (every second frame is a keyframe).
  */
 function stillTimes(stills: number, frameCount: number, fps: number): string[] {
   const last = frameCount - (stills - 1) * fps;
@@ -598,16 +607,16 @@ function stillTimes(stills: number, frameCount: number, fps: number): string[] {
   return ["-bsf:v", `setts=pts=PTS*${fps}:dts=PTS*${fps}-(PTS-DTS):duration=${duration}`];
 }
 
-/** Was im fertigen Video steckt, soweit andere Ausgaben es brauchen (der Viewer). */
+/** What is in the finished video, as far as other outputs need it (the viewer). */
 export interface MontageResult {
-  /** Tonspuren in ihrer Reihenfolge; Spur 1 ist die Mischung, danach je Gerät eine. */
+  /** Audio tracks in their order; track 1 is the mix, then one per device. */
   audioTracks: { title: string; deviceId?: Id }[];
 }
 
 /**
- * Rechnet das Montagevideo nach `outFile`. Bild und Ton entstehen nebeneinander: die Bildabschnitte parallel (jeder
- * mit einem Schlüssel aus allem, was sein Aussehen bestimmt, im Zwischenspeicher), der Ton je Spur einmal über die
- * ganze Länge. Bei Abbruch oder Fehler bleibt keine halbe Datei in `outFile` zurück.
+ * Renders the montage video to `outFile`. Image and audio are created side by side: the image segments in parallel
+ * (each with a key from everything that determines its look, in the cache), the audio once per track over the whole
+ * length. On cancellation or error no half file is left in `outFile`.
  */
 export async function renderMontage(
   transcript: SessionTranscript,
@@ -617,8 +626,8 @@ export async function renderMontage(
   const outer = opts.signal;
   outer?.throwIfAborted();
   const started = performance.now();
-  // Scheitert ein Teil (ein Abschnitt oder der Ton), beendet `inner` alle übrigen ffmpeg-Prozesse,
-  // statt sie zu Ende rechnen zu lassen (Issue #136). Gemeldet wird der erste echte Fehler.
+  // If a part fails (a segment or the audio), `inner` terminates all other ffmpeg processes
+  // instead of letting them finish (issue #136). The first real error is reported.
   const inner = new AbortController();
   const signal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
   let firstError: unknown = null;
@@ -628,7 +637,7 @@ export async function renderMontage(
   };
   const dir = join(opts.workDir, "montage");
   await mkdir(dir, { recursive: true });
-  // Stücke für den Ton (ganze Länge), Abschnitte (`parts`, höchstens eine Minute) für das Bild.
+  // Pieces for the audio (whole length), segments (`parts`, at most one minute) for the image.
   const format = opts.format ?? DEFAULT_FORMAT;
   const fps = format.fps;
   const oneFrameMs = frameMs(fps);
@@ -639,20 +648,20 @@ export async function renderMontage(
   const enc = await videoEncoder(format);
   const cacheDir = opts.cacheDir ?? join(dir, "abschnitte");
   await mkdir(cacheDir, { recursive: true });
-  // Ein Kern bleibt für die Oberfläche und den Ton frei. Mehr als vier gleichzeitig bringt nichts: Spätestens dann
-  // ist der Encoder ausgelastet (gemessen für Issue #249; mit VideoToolbox schon bei drei).
+  // One core stays free for the UI and the audio. More than four at the same time brings nothing: by then at the latest
+  // the encoder is saturated (measured for issue #249; with VideoToolbox already at three).
   const parallel = opts.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
 
-  // Dateien im Zwischenspeicher, die diese Ausgabe braucht; alles andere wird am Ende gelöscht.
+  // Files in the cache that this export needs; everything else is deleted at the end.
   const used = new Set<string>();
-  // Kennung einer Originaldatei für die Schlüssel: Pfad, Größe, Änderungszeit (schnell, ohne die Datei zu lesen).
+  // Identifier of an original file for the keys: path, size, modification time (fast, without reading the file).
   const fileId = async (path: string) => {
     const st = await stat(path);
     return `${path}|${st.size}|${st.mtimeMs}`;
   };
 
-  // Welche Tonquellen je Stück: alle laufenden übereinander oder nur die Hauptquelle.
-  // Videos ohne Tonspur fallen heraus (einmal je Datei nachgesehen).
+  // Which audio sources per piece: all running ones on top of each other or only the main source.
+  // Videos without an audio track drop out (checked once per file).
   const soundCache = new Map<string, Promise<boolean>>();
   const hasSound = (src: Source) => {
     if (src.kind === "audio") return Promise.resolve(true);
@@ -661,7 +670,7 @@ export async function renderMontage(
       got = probeMedia(src.originalPath, { signal }).then(
         (pr) => pr.hasAudio,
         (e: unknown) => {
-          // Nicht lesbar: ohne Ton weiter. Abgebrochen: nicht als „ohne Ton“ merken, sondern abbrechen.
+          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
           if (signal?.aborted) throw e;
           return false;
         },
@@ -676,12 +685,12 @@ export async function renderMontage(
     return wanted.filter((_, k) => ok[k]);
   };
 
-  // Ton nebenher: je Stück PCM mit exakter Länge, danach AAC in Teilen gleichzeitig (`aac-parts.ts`), über alle
-  // Tonspuren zusammen höchstens so viele Teile, wie Kerne da sind (höchstens acht). Unverändert:
-  // aus dem Zwischenspeicher.
+  // Audio alongside: per piece PCM with exact length, then AAC in parts at the same time (`aac-parts.ts`), across all
+  // audio tracks together at most as many parts as there are cores (at most eight). Unchanged:
+  // from the cache.
   const audioSlot = limiter(Math.max(2, Math.min(8, availableParallelism())));
   const RAW = ["-f", "s16le", "-c:a", "pcm_s16le"];
-  // Eine Spur entsteht aus den Tonquellen je Stück (sounds[i]); mehrere Quellen werden gleich laut addiert.
+  // A track is made from the audio sources per piece (sounds[i]); several sources are added at equal loudness.
   const renderTrack = async (tag: string, sounds: MediaRef[][], bitrate: string): Promise<string> => {
     const audioKey = createHash("sha1")
       .update(
@@ -701,20 +710,21 @@ export async function renderMontage(
         ) + bitrate,
       )
       .digest("hex");
-    const cached = join(cacheDir, `ton-${audioKey}.m4a`);
+    const cached = join(cacheDir, `audio-${audioKey}.m4a`);
     used.add(basename(cached));
     if (await exists(cached)) {
-      log("montage", `Ton aus dem Zwischenspeicher: ${cached}`);
+      log("montage", `audio from the cache: ${cached}`);
       return cached;
     }
-    log("montage", `mischt Ton neu: ${cached}`);
+    log("montage", `mixes audio anew: ${cached}`);
     const aList: string[] = [];
     for (const [i, p] of pieces.entries()) {
       signal?.throwIfAborted();
       const durS = ((p.f1 - p.f0) * oneFrameMs) / 1000;
       const aOut = join(dir, `${tag}-${i}.pcm`);
       const samples = Math.round(durS * RATE);
-      // Auf die Probe genau so lang wie das Bild des Stücks: zu kurzen Ton mit Stille auffüllen, zu langen kappen.
+      // Exactly as long as the piece's image to the sample: pad audio that is too short with silence, cut audio that is
+      // too long.
       const fit = `apad,atrim=end_sample=${samples}`;
       const src = sounds[i]!;
       if (!src.length) {
@@ -723,7 +733,7 @@ export async function renderMontage(
           signal,
         );
       } else {
-        // Mehrere Geräte übereinander: gleich laut addiert, ein Begrenzer fängt Spitzen ab.
+        // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
         const args: string[] = [];
         const f: string[] = [];
         for (const [k, a] of src.entries()) {
@@ -749,9 +759,9 @@ export async function renderMontage(
     return cached;
   };
 
-  // Spur 1: Mischung oder Hauptquelle. Dazu, falls gewünscht, je Gerät eine Spur. Alle Spuren gleichzeitig, und jede
-  // in Teilen: Der AAC-Encoder nutzt nur einen Kern und schafft etwa das 50- bis 110-Fache der Echtzeit. Nacheinander
-  // und am Stück gerechnet, wartete eine lange Ausgabe am Ende auf den Ton (Issue #249).
+  // Track 1: mix or main source. Plus, if wanted, one track per device. All tracks at the same time, and each in parts:
+  // the AAC encoder uses only one core and manages about 50 to 110 times real time. Rendered one after the other and in
+  // one piece, a long export waited for the audio at the end (issue #249).
   const devices = opts.deviceTracks ? deviceTracksOf(transcript, pieces) : [];
   const audioDone = (async () => {
     const all = await Promise.all(
@@ -771,23 +781,24 @@ export async function renderMontage(
         ),
       ),
     ]);
-    log("montage", `Ton fertig nach ${logSince(started)}`);
+    log("montage", `audio done after ${logSince(started)}`);
     return { mix: mix!, perDevice: files.map((file, k) => ({ track: withSound[k]!, file })) };
   })();
-  // Scheitert der Ton, gleich alles beenden; der Fehler kommt beim Zusammenfügen bzw. im catch unten.
+  // If the audio fails, terminate everything right away; the error comes when joining or in the catch below.
   audioDone.catch(fail);
 
   try {
     const totalS = Math.round((pieces.at(-1)?.f1 ?? 0) / fps);
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
-    // In Tafeln steht die Uhr (siehe `framesFor`); nur sonst läuft sie mit den Bildern weiter.
+    // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
     const clockAt = (p: Piece, frames: number) => (p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs);
     const endClockMs = last ? clockAt(last, last.f1 - last.f0) : 0;
     const report = () => {
       let f = 0;
       for (const v of doneFrames.values()) f += v;
-      // Stelle vor dem Fortschritt melden: Wer beides zusammen weitergibt, hat so mit dem Fortschritt die neue Stelle.
+      // Report the position before the progress: whoever passes on both together thus has the new position with the
+      // progress.
       const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.f1 - p.f0);
       const p = parts[open];
       if (p)
@@ -820,11 +831,13 @@ export async function renderMontage(
               videos: await Promise.all(
                 p.videos.map(async (v) => ({ id: await fileId(v.source.originalPath), fromMs: v.fromMs })),
               ),
-              // Die Stelle im Video gehört nicht zum Bild: Abschnitte bleiben gültig, wenn sich davor etwas ändert.
+              // The position in the video does not belong to the image: segments stay valid if something changes before
+              // them.
               frames: frames?.map(({ montageMs: _m, ...f }) => f),
               header: frames ? header : null,
-              // Bildrate steckt schon in `frameCount` und den Stellen; die Größe nicht. Im Standardformat fehlt das
-              // Format im Schlüssel, damit Abschnitte von vor Issue #250 gültig bleiben.
+              // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
+              // format the
+              // format is missing from the key, so segments from before issue #250 stay valid.
               ...(isDefaultFormat(format) ? {} : { format }),
             }),
           )
@@ -834,7 +847,7 @@ export async function renderMontage(
         used.add(`${key}.mp4`);
         const what = `Abschnitt ${i + 1}/${parts.length} (${durS.toFixed(1).replace(".", ",")} s, ${p.videos.length} ${p.videos.length === 1 ? "Video" : "Videos"})`;
         if (await exists(vOut)) {
-          log("montage", `${what} aus dem Zwischenspeicher: ${vOut}`);
+          log("montage", `${what} from the cache: ${vOut}`);
           doneFrames.set(i, frameCount);
           report();
           return;
@@ -842,25 +855,25 @@ export async function renderMontage(
 
         log(
           "montage",
-          `${what} wird gerechnet: ${p.videos.map((v) => v.source.originalPath).join(", ") || "nur Einblendungen"}`,
+          `${what} is being rendered: ${p.videos.map((v) => v.source.originalPath).join(", ") || "overlays only"}`,
         );
         const pdir = join(dir, `p${i}`);
         await mkdir(pdir, { recursive: true });
-        // Ohne Video ändert sich das Bild höchstens einmal je Sekunde (die Uhrzeit): Dann entsteht auch nur ein Bild je
-        // Sekunde, das im fertigen Video eine Sekunde lang steht (Issue #249). 24 von 25 Bildern zu kodieren, die
-        // nichts Neues zeigen, kostete vorher den größten Teil der Rechenzeit dieser Abschnitte, und beim
-        // Hardware-Encoder (VideoToolbox) Durchsatz, der den Abschnitten mit Video fehlte.
-        // Die Standbilder gehen dicht an dicht durch ffmpeg, als wären es `fps` je Sekunde: So bekommt der Encoder
-        // dieselben Einstellungen wie in den Abschnitten mit Video. An ihre Stelle im Video rückt sie `stillTimes`.
+        // Without video the image changes at most once per second (the time of day): then only one frame per second is
+        // created too, which stands for one second in the finished video (issue #249). Encoding 24 of 25 frames that
+        // show nothing new used to cost most of the computing time of these segments, and with the hardware encoder
+        // (VideoToolbox) throughput that the segments with video lacked.
+        // The stills go through ffmpeg back to back as if they were `fps` per second: that way the encoder gets the
+        // same settings as in the segments with video. `stillTimes` moves them to their place in the video.
         const still = p.videos.length === 0;
-        // Angefangene Sekunden in ganzen Bildern gezählt (siehe `framesFor`), nicht aus der gerundeten Dauer.
+        // Started seconds counted in whole frames (see `framesFor`), not from the rounded duration.
         const stills = Math.ceil(frameCount / fps);
         const srcDur = still ? ((stills + 1) / fps).toFixed(3) : (stills + 1).toString();
         const args: string[] = ["-f", "lavfi", "-i", `color=c=0x10171b:s=${layout.w}x${layout.h}:r=${fps}:d=${srcDur}`];
         const filters: string[] = [];
         let last = "[0:v]";
         let input = 1;
-        // Gleichzeitige Videos nebeneinander, jedes in sein Feld eingepasst.
+        // Simultaneous videos side by side, each fitted into its cell.
         const tiles = videoTiles(p.videos.length, layout);
         for (const [k, v] of p.videos.entries()) {
           const box = tiles[k]!;
@@ -879,7 +892,8 @@ export async function renderMontage(
           await Promise.all(pngs.map((b, j) => writeFile(join(pdir, `o${String(j).padStart(5, "0")}.png`), b)));
           args.push("-framerate", String(still ? fps : 1), "-i", join(pdir, "o%05d.png"));
           filters.push(
-            // Erst ins Format der Überlagerung wandeln, dann vervielfachen: sonst wandelt ffmpeg dasselbe Bild 25-mal.
+            // First convert into the overlay's format, then multiply: otherwise ffmpeg converts the same image 25
+            // times.
             still ? `[${input}:v]null[o${input}]` : `[${input}:v]format=yuva420p,fps=${fps}[o${input}]`,
             `${last}[o${input}]overlay=0:0:eof_action=repeat[b${input}]`,
           );
@@ -901,39 +915,40 @@ export async function renderMontage(
           "-r",
           String(fps),
           ...enc,
-          // Alle zwei Sekunden ein Bild, an das Player springen können, mit und ohne Video.
+          // Every two seconds a frame players can jump to, with and without video.
           "-g",
           String(still ? 2 : fps * 2),
           ...(still ? stillTimes(stills, frameCount, fps) : []),
           "-an",
           tmp,
         ];
-        // ffmpeg meldet die Zeit vor dem Strecken der Standbilder (`stillTimes`): dort zählt jedes Bild `fps`-fach.
+        // ffmpeg reports the time before the stills are stretched (`stillTimes`): there every frame counts `fps` times.
         const progress = (ms: number) => {
           doneFrames.set(i, Math.min(frameCount, Math.round(ms / oneFrameMs) * (still ? fps : 1)));
           report();
         };
-        // Mehrere Abschnitte laufen gleichzeitig: Jeder merkt sich, ob er mit Hardware-Dekodierung begonnen hat.
+        // Several segments run at the same time: each remembers whether it started with hardware decoding.
         const hw = hwaccel && p.videos.length > 0;
         try {
           await ffProgress(hw ? full : withoutHwaccel(full), progress, signal);
         } catch (e) {
-          // Abgebrochen (auch weil ein anderer Abschnitt oder der Ton gescheitert ist) oder ohnehin ohne: Fehler melden.
+          // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
           if (!hw || signal?.aborted || !(e instanceof ToolError)) throw e;
-          // Sonst einmal ohne Hardware-Dekodierung, auch nach einem Stillstand (hängender Treiber). Lag es nicht
-          // daran, scheitert auch dieser Lauf, und sein Fehler nennt den Grund ohne die Meldungen der Treiber.
-          log("montage", `${what}: mit Hardware-Dekodierung gescheitert (${e.message}), rechnet ohne neu`);
+          // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
+          // this run fails too, and its error names the reason without the drivers' messages.
+          log("montage", `${what}: failed with hardware decoding (${e.message}), rendering again without`);
           doneFrames.set(i, 0);
           report();
           await ffProgress(withoutHwaccel(full), progress, signal);
-          if (hwaccel) log("montage", "Hardware-Dekodierung geht hier nicht, bis zum Neustart abgeschaltet");
+          if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
         await rename(tmp, vOut).catch(async () => {
           await copyFile(tmp, vOut);
         });
-        // Aufräumen darf die Ausgabe nicht scheitern lassen: Unter macOS meldet rm gelegentlich ENOTEMPTY,
-        // wenn das System noch Dateien im Ordner anlegt oder freigibt. Der Arbeitsordner wird am Ende ohnehin entfernt.
+        // Cleanup must not make the export fail: on macOS rm occasionally reports ENOTEMPTY
+        // when the system is still creating or releasing files in the folder. The working folder is removed at the end
+        // anyway.
         await rm(pdir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
         doneFrames.set(i, frameCount);
         report();
@@ -942,8 +957,8 @@ export async function renderMontage(
       fail,
     );
 
-    // Die Länge steht ausdrücklich dabei: Der nächste Abschnitt beginnt genau nach `f1 - f0` Bildern, auch wo ein
-    // Abschnitt aus Standbildern besteht oder ein Encoder die Dauer des letzten Bilds anders vermerkt.
+    // The length is stated explicitly: the next segment begins exactly after `f1 - f0` frames, also where a segment
+    // consists of stills or an encoder records the duration of the last frame differently.
     await writeFile(
       join(dir, "v.txt"),
       vFiles
@@ -954,21 +969,21 @@ export async function renderMontage(
         .join("\n"),
     );
     await writeFile(join(dir, "meta.txt"), chapterFile(transcript));
-    log("montage", `Abschnitte fertig nach ${logSince(started)}`);
+    log("montage", `segments done after ${logSince(started)}`);
     const audio = await audioDone;
     signal?.throwIfAborted();
-    // Spur 1 trägt die Mischung und ist Standard; die Gerätespuren folgen, nicht als Standard markiert.
+    // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
       { file: audio.mix, title: mixTrackTitle(opts.audioMix) },
       ...audio.perDevice.map((d) => ({ file: d.file, title: d.track.title })),
     ];
     const meta = 1 + tracks.length;
-    // Endet die Montage ohne Video, steht ihr letztes Standbild bis zum Ende. Ältere ffmpeg-Fassungen (6.x) lesen die
-    // Dauer dieses einen Bilds falsch aus dem Abschnitt; hier steht sie deshalb noch einmal ausdrücklich. Gerechnet über
-    // die Dekodierzeit: Der MP4-Muxer nimmt als Spurlänge letzte DTS plus Dauer, weniger erste DTS. libx264 mancher
-    // Fassungen (etwa aus Homebrew und choco) legt die DTS ein Bild vor die PTS, ein Abschnitt aus nur einem Standbild
-    // aber nicht; beginnt die Montage so, geriete die Bildspur mit PTS gerechnet ein Bild zu kurz. Wo DTS und PTS
-    // überall gleich sind (das ffmpeg der App), ändert sich nichts.
+    // If the montage ends without video, its last still stands until the end. Older ffmpeg versions (6.x) read the
+    // duration of this one frame wrongly from the segment; it is therefore stated explicitly once more here. Computed
+    // via the decoding time: the MP4 muxer takes as track length last DTS plus duration, minus first DTS. libx264 of
+    // some builds (e.g. from Homebrew and choco) puts the DTS one frame before the PTS, but a segment of only one still
+    // does not; if the montage begins like that, the image track computed with PTS would come out one frame too short.
+    // Where DTS and PTS are equal everywhere (the app's ffmpeg), nothing changes.
     const tail = parts.at(-1);
     const packets = parts.reduce((n, p) => n + (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / fps)), 0);
     const lastStill =
@@ -978,8 +993,8 @@ export async function renderMontage(
             `setts=pts=PTS:dts=DTS:duration=if(eq(N\\,${packets - 1})\\,${(tail.f1 / fps).toFixed(6)}/TB-DTS+STARTDTS\\,DURATION)`,
           ]
         : [];
-    log("montage", `setzt ${vFiles.length} Abschnitte und ${tracks.length} Tonspuren zusammen: ${outFile}`);
-    // Abgebrochen oder gescheitert: keine halbe Videodatei im Ausgabeordner liegen lassen.
+    log("montage", `joins ${vFiles.length} segments and ${tracks.length} audio tracks: ${outFile}`);
+    // Cancelled or failed: do not leave a half video file in the export folder.
     await ff(
       [
         "-f",
@@ -1015,18 +1030,18 @@ export async function renderMontage(
       ],
       signal,
     ).catch(async (e: unknown) => {
-      // Unter Windows hält der eben beendete ffmpeg-Prozess die Datei noch kurz offen: mehrmals versuchen,
-      // und ein Aufräumfehler darf den eigentlichen Fehler (z. B. den Abbruch) nicht verdecken.
+      // On Windows the ffmpeg process that just ended still keeps the file open briefly: try several times,
+      // and a cleanup error must not mask the actual error (e.g. the cancellation).
       await rm(outFile, { force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
       throw e;
     });
-    // Zwischenspeicher aufräumen: nur behalten, was diese Ausgabe gebraucht hat.
+    // Clean up the cache: keep only what this export needed.
     for (const f of await readdir(cacheDir)) {
       if (used.has(f)) continue;
-      log("montage", `räumt Zwischenspeicher auf: ${join(cacheDir, f)}`);
+      log("montage", `cleans up cache: ${join(cacheDir, f)}`);
       await rm(join(cacheDir, f), { force: true });
     }
-    // Zuletzt benutzt: danach richtet sich, wann pruneMontageCache den Ordner wegräumt.
+    // Last used: determines when pruneMontageCache removes the folder.
     const now = new Date();
     await utimes(cacheDir, now, now);
     return {
@@ -1036,7 +1051,7 @@ export async function renderMontage(
       ],
     };
   } catch (e) {
-    // Erst zurückkehren, wenn auch der Ton steht: Danach löscht exportSession den Arbeitsordner.
+    // Only return once the audio is done too: afterwards exportSession deletes the working folder.
     inner.abort();
     await audioDone.catch(() => {});
     throw outer?.aborted ? e : (firstError ?? e);
@@ -1052,7 +1067,7 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** Kapitel je Episode und Tafel (nur mit Episoden), dazu Titel und Herkunft als Metadaten. */
+/** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
 function chapterFile(transcript: SessionTranscript): string {
   const esc = (s: string) => s.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
   const h = transcript.header;
@@ -1078,13 +1093,13 @@ function chapterFile(transcript: SessionTranscript): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** So lange bleibt der Zwischenspeicher eines Einsatzes nach seiner letzten Ausgabe liegen. */
+/** This long a session's cache stays after its last export. */
 const MONTAGE_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Zwischenspeicher von Einsätzen entfernen, die länger als `maxAgeMs` nicht ausgegeben wurden. Fertige Abschnitte
- * beschleunigen nur die nächste Ausgabe; je Einsatz liegt sonst dauerhaft etwa ein Montagevideo auf der Platte.
- * Nicht schon beim Löschen eines Einsatzes, denn das lässt sich rückgängig machen. Gibt die entfernten Ordner zurück.
+ * Remove caches of sessions that have not been exported for longer than `maxAgeMs`. Finished segments only speed up the
+ * next export; otherwise about one montage video per session stays on disk permanently. Not already when a session is
+ * deleted, because that can be undone. Returns the removed folders.
  */
 export async function pruneMontageCache(
   root: string,
@@ -1097,7 +1112,7 @@ export async function pruneMontageCache(
     const dir = join(root, e.name);
     const { mtimeMs } = await stat(dir);
     if (now - mtimeMs < maxAgeMs) continue;
-    log("montage", `räumt alten Zwischenspeicher weg: ${dir}`);
+    log("montage", `removes old cache: ${dir}`);
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     removed.push(dir);
   }

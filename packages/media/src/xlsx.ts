@@ -1,18 +1,18 @@
 /**
- * Kleinste mögliche Excel-Datei (.xlsx) mit einem Tabellenblatt, ohne zusätzliche Abhängigkeit.
- * Reicht für Tabellen, die MAXQDA einliest (Dokumentvariablen). Text steht direkt in der Zelle (inlineStr),
- * Zahlen als Zahl.
+ * Smallest possible Excel file (.xlsx) with one worksheet, without an additional dependency.
+ * Enough for tables that MAXQDA reads in (document variables). Text is directly in the cell (inlineStr),
+ * numbers as numbers.
  *
- * Einordnung: Schritt „Ausgeben“. `exportSession` (`packages/media/src/export.ts`) schreibt damit die Datei
- * `…_Variablen.xlsx`; den Inhalt stellt dort `documentVariables` zusammen.
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file
+ * `…_Variablen.xlsx` with it; the content is assembled there by `documentVariables`.
  */
 import { crc32, deflateRawSync } from "node:zlib";
 import { xmlEscape } from "./xml.ts";
 
-/** Inhalt einer Zelle; null und "" lassen die Zelle leer. */
+/** Content of a cell; null and "" leave the cell empty. */
 export type Cell = string | number | null;
 
-/** Spaltenname wie in Excel: 0 → A, 25 → Z, 26 → AA. */
+/** Column name as in Excel: 0 → A, 25 → Z, 26 → AA. */
 export function columnName(i: number): string {
   let s = "";
   for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
@@ -37,7 +37,7 @@ function sheetXml(rows: Cell[][]): string {
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
 }
 
-/** Tabelle als .xlsx; die erste Zeile sind die Spaltenköpfe. */
+/** Table as .xlsx; the first row is the column headers. */
 export function xlsx(rows: Cell[][], sheetName = "Tabelle1"): Buffer {
   const files: [string, string][] = [
     [
@@ -65,12 +65,12 @@ export function xlsx(rows: Cell[][], sheetName = "Tabelle1"): Buffer {
   return zip(files.map(([name, text]) => ({ name, data: Buffer.from(text, "utf8") })));
 }
 
-/** ZIP-Archiv (Deflate), wie es Office-Dateien brauchen. */
+/** ZIP archive (Deflate), as Office files need it. */
 function zip(entries: { name: string; data: Buffer }[]): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
-  // Fester Zeitstempel 1.1.1980: gleiche Tabelle → gleiche Datei.
+  // Fixed timestamp 1.1.1980: same table → same file.
   const time = 0;
   const date = (0 << 9) | (1 << 5) | 1;
   for (const e of entries) {

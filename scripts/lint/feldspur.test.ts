@@ -1,7 +1,7 @@
 /**
- * Die eigenen Lint-Regeln der Oberfläche (`scripts/lint/feldspur.mjs`): Modulgrenzen als reine Funktion, dazu ein
- * Lauf von `vp lint` über kleine Beispieldateien, der zeigt, dass jede Regel in Oxlint wirklich anschlägt und dass
- * die begründete Ausnahme für lange Dateien und Funktionen gilt.
+ * The UI's own lint rules (`scripts/lint/feldspur.mjs`): module boundaries as a pure function, plus a
+ * run of `vp lint` over small example files that shows that every rule really fires in Oxlint and that
+ * the justified exception for long files and functions applies.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -13,43 +13,43 @@ import { boundaryProblem, moduleOf } from "./feldspur.mjs";
 
 const R = "/repo/apps/desktop/src/renderer";
 
-describe("Modulgrenzen", () => {
+describe("Module boundaries", () => {
   it.each`
-    datei                             | modul
+    file                              | module
     ${`${R}/rooms/material/Room.tsx`} | ${"rooms/material"}
     ${`${R}/shell/App.tsx`}           | ${"shell"}
     ${`${R}/main.tsx`}                | ${""}
-  `("$datei gehört zu „$modul“", ({ datei, modul }) => {
-    expect(moduleOf(datei)?.name).toBe(modul);
+  `("$file belongs to “$module”", ({ file, module }) => {
+    expect(moduleOf(file)?.name).toBe(module);
   });
 
-  it("kennt Dateien außerhalb der Oberfläche nicht", () => {
+  it("does not know files outside the UI", () => {
     expect(moduleOf("/repo/packages/core/src/time.ts")).toBeNull();
   });
 
   it.each`
-    fall                                        | datei                             | importiert                      | meldung
-    ${"Raum bindet Baustein über die Tür"}      | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
-    ${"Raum bindet eigene Datei"}               | ${`${R}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
-    ${"Raum bindet anderen Raum"}               | ${`${R}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Räume kennen einander nicht/}
-    ${"Raum bindet Baustein an der Tür vorbei"} | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/an seiner Tür vorbei/}
-    ${"Baustein bindet die Naht nach außen"}    | ${`${R}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/nur in eine Richtung/}
-    ${"Raum bindet den Rahmen"}                 | ${`${R}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/nur in eine Richtung/}
-    ${"Rahmen bindet Raum über die Tür"}        | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
-    ${"Einstieg bindet Rahmen über die Tür"}    | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
-    ${"Einstieg greift in den Rahmen"}          | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/an seiner Tür vorbei/}
-    ${"Raum bindet Fehlermeldung über die Tür"} | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
-    ${"Baustein bindet Fehlermeldung"}          | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/nur in eine Richtung/}
-    ${"Paket von außen"}                        | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
-    ${"gemeinsame Typen der App"}               | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
-  `("$fall", ({ datei, importiert, meldung }) => {
-    const problem = boundaryProblem(datei, importiert);
-    if (meldung === null) expect(problem).toBeNull();
-    else expect(problem).toMatch(meldung);
+    scenario                                            | file                              | imported                        | message
+    ${"room imports building block via the door"}       | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
+    ${"room imports its own file"}                      | ${`${R}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
+    ${"room imports another room"}                      | ${`${R}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Rooms do not know each other/}
+    ${"room imports building block past the door"}      | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/imported past its door/}
+    ${"building block imports the seam to the outside"} | ${`${R}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/run in one direction only/}
+    ${"room imports the shell"}                         | ${`${R}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/run in one direction only/}
+    ${"shell imports room via the door"}                | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
+    ${"entry point imports shell via the door"}         | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
+    ${"entry point reaches into the shell"}             | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/imported past its door/}
+    ${"room imports error message via the door"}        | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
+    ${"building block imports error message"}           | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
+    ${"package from outside"}                           | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
+    ${"shared types of the app"}                        | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
+  `("$scenario", ({ file, imported, message }) => {
+    const problem = boundaryProblem(file, imported);
+    if (message === null) expect(problem).toBeNull();
+    else expect(problem).toMatch(message);
   });
 });
 
-describe("Lauf in Oxlint", () => {
+describe("Run in Oxlint", () => {
   const plugin = join(dirname(fileURLToPath(import.meta.url)), "feldspur.mjs");
   const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
   let dir: string;
@@ -61,25 +61,26 @@ describe("Lauf in Oxlint", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
     const files: Record<string, string> = {
-      "rooms/a/quer.ts": `import "../b/index.ts";\n`,
+      "rooms/a/across.ts": `import "../b/index.ts";\n`,
       "rooms/b/index.ts": `export {};\n`,
-      "ui/bruecke.ts": `export const api = window.feldspur;\n`,
-      "ui/datum.ts": `export const jetzt = new Date();\nexport const lauf = Date.now();\n`,
-      "ui/farbe.ts": `export const rot = "#ff0000";\nexport const issue = "#251";\n`,
-      "ui/text.tsx": `export const A = () => <p title="Fester Titel">Fester Text</p>;\nexport const B = () => <Trans>In Ordnung</Trans>;\nexport const C = (p: { name: string }) => <p title={p.name}>{p.name} · 12</p>;\n`,
-      "ui/tasten.ts": `import "@tanstack/hotkeys";\nimport "zustand";\ndeclare const store: { setState(v: unknown): void };\nstore.setState({});\n`,
+      "ui/bridge.ts": `export const api = window.feldspur;\n`,
+      "ui/date.ts": `export const now = new Date();\nexport const elapsed = Date.now();\n`,
+      "ui/color.ts": `export const red = "#ff0000";\nexport const issue = "#251";\n`,
+      "ui/text.tsx": `export const A = () => <p title="Fixed title">Fixed text</p>;\nexport const B = () => <Trans>Fine</Trans>;\nexport const C = (p: { name: string }) => <p title={p.name}>{p.name} · 12</p>;\n`,
+      "ui/keys.ts": `import "@tanstack/hotkeys";\nimport "zustand";\ndeclare const store: { setState(v: unknown): void };\nstore.setState({});\n`,
       "commands/binding.ts": `import "@tanstack/hotkeys";\n`,
       "rooms/a/store.ts": `import "zustand";\nimport "immer";\n`,
-      "gallery/zustand.tsx": `import "../rooms/b/index.ts";\nexport const Z = () => <p>Entwicklertext</p>;\n`,
-      "ui/galerie.ts": `import "../gallery/index.ts";\n`,
+      "gallery/state.tsx": `import "../rooms/b/index.ts";\nexport const Z = () => <p>Developer text</p>;\n`,
+      "ui/gallery.ts": `import "../gallery/index.ts";\n`,
       "gallery/index.ts": `export {};\n`,
-      "ui/fehler.ts": `export function a() {\n  throw new Error("Satz");\n}\nexport class B extends Error {}\ndeclare const E: { x(): Error };\nexport function c() {\n  throw E.x();\n}\n`,
-      "ui/kanal.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
-      "ui/export.ts": `/** Kopf der Datei. */\nimport "react";\n\nexport const ohne = 1;\n// nur eine Zeile\nexport function auchOhne() {}\n/** Beschrieben. */\nexport const mit = 2;\n/** Beschrieben. */\nexport interface Mit {}\nexport type { Mit as Weiter };\n`,
-      "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
-      "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
-      "ui/datei.ts": big,
-      "ui/datei-begruendet.ts": `// lange-datei: Beispieldaten, die zusammengehören
+      "ui/error.ts": `export function a() {\n  throw new Error("Sentence");\n}\nexport class B extends Error {}\ndeclare const E: { x(): Error };\nexport function c() {\n  throw E.x();\n}\n`,
+      "ui/channel.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
+      "ui/export.ts": `/** Head of the file. */\nimport "react";\n\nexport const undocumented = 1;\n// only a line comment\nexport function alsoUndocumented() {}\n/** Documented. */\nexport const documented = 2;\n/** Documented. */\nexport interface Documented {}\nexport type { Documented as Forwarded };\n`,
+      "ui/german.ts": `// Wenn: something happens\n// When: it is fine\nexport const größe = 1;\nexport const size = 2;\n`,
+      "ui/long.ts": `export function long() {\n${long(61)}\n}\n`,
+      "ui/long-justified.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${long(61)}\n}\n`,
+      "ui/file.ts": big,
+      "ui/file-justified.ts": `// long-file: example data that belongs together
 ${big}`,
     };
     for (const [name, text] of Object.entries(files)) {
@@ -99,6 +100,7 @@ ${big}`,
       "no-plain-error",
       "ipc-through-handle",
       "export-docs",
+      "english-code",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -125,26 +127,27 @@ ${big}`,
     output.split("\n").filter((l) => l.includes(`${file}:`) && l.includes(`feldspur(${rule})`)).length;
 
   it.each`
-    datei                    | regel                   | treffer
-    ${"quer.ts"}             | ${"module-boundaries"}  | ${1}
-    ${"bruecke.ts"}          | ${"no-bridge"}          | ${1}
-    ${"datum.ts"}            | ${"no-date"}            | ${1}
-    ${"farbe.ts"}            | ${"no-raw-color"}       | ${1}
-    ${"text.tsx"}            | ${"no-fixed-text"}      | ${2}
-    ${"tasten.ts"}           | ${"library-homes"}      | ${3}
-    ${"binding.ts"}          | ${"library-homes"}      | ${0}
-    ${"store.ts"}            | ${"library-homes"}      | ${0}
-    ${"zustand.tsx"}         | ${"module-boundaries"}  | ${0}
-    ${"zustand.tsx"}         | ${"no-fixed-text"}      | ${0}
-    ${"galerie.ts"}          | ${"module-boundaries"}  | ${1}
-    ${"fehler.ts"}           | ${"no-plain-error"}     | ${2}
-    ${"kanal.ts"}            | ${"ipc-through-handle"} | ${1}
-    ${"export.ts"}           | ${"export-docs"}        | ${2}
-    ${"lang.ts"}             | ${"max-function-lines"} | ${1}
-    ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
-    ${"datei.ts"}            | ${"max-lines"}          | ${1}
-    ${"datei-begruendet.ts"} | ${"max-lines"}          | ${0}
-  `("$datei: $regel schlägt $treffer-mal an", ({ datei, regel, treffer }) => {
-    expect(hits(datei, regel), output).toBe(treffer);
+    file                   | rule                    | hits
+    ${"across.ts"}         | ${"module-boundaries"}  | ${1}
+    ${"bridge.ts"}         | ${"no-bridge"}          | ${1}
+    ${"date.ts"}           | ${"no-date"}            | ${1}
+    ${"color.ts"}          | ${"no-raw-color"}       | ${1}
+    ${"text.tsx"}          | ${"no-fixed-text"}      | ${2}
+    ${"keys.ts"}           | ${"library-homes"}      | ${3}
+    ${"binding.ts"}        | ${"library-homes"}      | ${0}
+    ${"store.ts"}          | ${"library-homes"}      | ${0}
+    ${"state.tsx"}         | ${"module-boundaries"}  | ${0}
+    ${"state.tsx"}         | ${"no-fixed-text"}      | ${0}
+    ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
+    ${"error.ts"}          | ${"no-plain-error"}     | ${2}
+    ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}
+    ${"export.ts"}         | ${"export-docs"}        | ${2}
+    ${"german.ts"}         | ${"english-code"}       | ${2}
+    ${"long.ts"}           | ${"max-function-lines"} | ${1}
+    ${"long-justified.ts"} | ${"max-function-lines"} | ${0}
+    ${"file.ts"}           | ${"max-lines"}          | ${1}
+    ${"file-justified.ts"} | ${"max-lines"}          | ${0}
+  `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
+    expect(hits(file, rule), output).toBe(expected);
   });
 });

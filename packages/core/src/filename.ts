@@ -1,12 +1,12 @@
 /**
- * Uhrzeiten aus Dateinamen lesen.
+ * Reading times of day from file names.
  *
- * Eingebaute Muster decken gängige Handys, Rekorder und Messenger ab. Pro Gerät
- * kann ein eigenes Muster mit Platzhaltern hinterlegt werden:
- * YYYY MM DD hh mm ss (z. B. "REC_YYYYMMDD_hhmm").
+ * Built-in patterns cover common phones, recorders and messengers. Per device
+ * a custom pattern with placeholders can be stored:
+ * YYYY MM DD hh mm ss (e.g. "REC_YYYYMMDD_hhmm").
  *
- * Gehört zum Einsammeln: `packages/media/src/evidence.ts` macht aus dem Ergebnis einen Zeitbeleg (`TimeEvidence`)
- * der Art „filename“. Das eigene Muster steht am Gerät (`Device.filenamePattern`).
+ * Part of collecting: `packages/media/src/evidence.ts` turns the result into time evidence (`TimeEvidence`) of kind
+ * “filename”. The custom pattern is stored on the device (`Device.filenamePattern`).
  */
 import { isValidLocal, localMs, type LocalMs } from "./time.ts";
 import { defineErrors, type ErrorsOf, input } from "./errors.ts";
@@ -14,20 +14,22 @@ import { defineErrors, type ErrorsOf, input } from "./errors.ts";
 const E = defineErrors("core/filename", {
   patternNeeds: input<{ pattern: string; need: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type FilenameErrors = ErrorsOf<typeof E>;
 
-/** Uhrzeit, die ein Dateiname nennt, samt ihrer Genauigkeit. */
+/** Time of day a file name states, together with its precision. */
 export interface FilenameTime {
-  /** Mitte des möglichen Zeitraums. */
+  /** Middle of the possible period. */
   localMs: LocalMs;
-  /** ± halbe Auflösung: Sekunde → 500 ms, Minute → 30 s. */
+  /** ± half the resolution: second → 500 ms, minute → 30 s. */
   uncertaintyMs: number;
-  /** Welcher Teil des Namens getroffen wurde. */
+  /** Which part of the name matched. */
   matched: string;
-  /** Name des Musters, das getroffen hat (eingebaut oder das eigene). */
+  /** Name of the pattern that matched (built-in or the custom one). */
   pattern: string;
-  /** Der Name trägt UTC statt Ortszeit (Google Pixel). `localMs` ist dann die UTC-Wanduhrzeit wie geschrieben. */
+  /**
+   * The name carries UTC instead of local time (Google Pixel). `localMs` is then the UTC wall-clock time as written.
+   */
   utc?: boolean;
 }
 
@@ -48,14 +50,14 @@ interface BuiltinPattern {
 }
 
 /**
- * Ein Dateiname mit Millisekunden bezeichnet den Moment, in dem die App die Aufnahme angelegt hat. Bis das erste Bild
- * oder der erste Ton wirklich aufgezeichnet ist, vergeht etwas Zeit; deshalb nicht auf die Millisekunde genau.
+ * A file name with milliseconds denotes the moment the app created the recording. Some time passes until the first
+ * frame or the first sound is really recorded; therefore not exact to the millisecond.
  */
 const MS_NAME_UNCERTAINTY = 250;
 
-// Reihenfolge = Priorität. Alle verlangen Datum und mindestens Stunde+Minute.
+// Order = priority. All require a date and at least hour+minute.
 const BUILTIN: BuiltinPattern[] = [
-  // Google Pixel: PXL_20260907_151441849.mp4 (auch .MP.jpg, .NIGHT.jpg, …). Uhrzeit in UTC, mit Millisekunden.
+  // Google Pixel: PXL_20260907_151441849.mp4 (also .MP.jpg, .NIGHT.jpg, …). Time of day in UTC, with milliseconds.
   {
     name: "PXL_YYYYMMDD_hhmmssSSS (UTC)",
     re: /(?<![A-Za-z0-9])PXL_(?<Y>20\d{2})(?<M>\d{2})(?<D>\d{2})_(?<h>\d{2})(?<m>\d{2})(?<s>\d{2})(?<ms>\d{3})(?!\d)/,
@@ -82,8 +84,8 @@ function toResult(g: Groups, matched: string, pattern: string, utc = false): Fil
   const [Y, M, D, h, m] = [g.Y, g.M, g.D, g.h, g.m].map(Number) as [number, number, number, number, number];
   const s = g.s === undefined ? undefined : Number(g.s);
   if (!isValidLocal(Y, M, D, h, m, s ?? 0)) return null;
-  // Der Name nennt nur den Beginn einer Minute bzw. Sekunde. Als Lage gilt die Mitte dieses Zeitraums, damit die
-  // Unsicherheit nach beiden Seiten gleich ist: Minute → :30 ± 30 s, Sekunde → ,5 ± 0,5 s.
+  // The name only states the start of a minute or second. The position is the middle of that period, so the uncertainty
+  // is equal on both sides: minute → :30 ± 30 s, second → .5 ± 0.5 s.
   if (s === undefined) {
     return { localMs: localMs(Y, M, D, h, m, 30), uncertaintyMs: 30_000, matched, pattern };
   }
@@ -99,7 +101,7 @@ function toResult(g: Groups, matched: string, pattern: string, utc = false): Fil
   return { localMs: localMs(Y, M, D, h, m, s, 500), uncertaintyMs: 500, matched, pattern, ...extra };
 }
 
-/** Platzhalter eines eigenen Musters und die Zifferngruppen, für die sie stehen. */
+/** Placeholders of a custom pattern and the digit groups they stand for. */
 const TOKEN: Record<string, string> = {
   YYYY: "(?<Y>\\d{4})",
   MM: "(?<M>\\d{2})",
@@ -109,7 +111,7 @@ const TOKEN: Record<string, string> = {
   ss: "(?<s>\\d{2})",
 };
 
-/** Eigenes Muster wie "REC_YYYYMMDD_hhmm" → RegExp. `*` steht für beliebige Zeichen. */
+/** Custom pattern like "REC_YYYYMMDD_hhmm" → RegExp. `*` stands for any characters. */
 export function compileFilenamePattern(pattern: string): RegExp {
   let out = "";
   for (let i = 0; i < pattern.length;) {
@@ -131,7 +133,7 @@ export function compileFilenamePattern(pattern: string): RegExp {
   return new RegExp(out);
 }
 
-/** Liest eine Uhrzeit aus dem Dateinamen (ohne Ordner). Eigenes Muster hat Vorrang. */
+/** Reads a time of day from the file name (without folder). The custom pattern takes precedence. */
 export function timeFromFilename(fileName: string, customPattern?: string | null): FilenameTime | null {
   const base = fileName.replace(/^.*[\\/]/, "");
   const candidates: BuiltinPattern[] = customPattern

@@ -1,33 +1,34 @@
 /**
- * Lautstärke angleichen: Feldaufnahmen sind sehr unterschiedlich laut (Ansteckmikro direkt am Mund,
- * Kamera drei Meter weg). Jede Ton- und Videoquelle bekommt eine Verstärkung, damit Sprache in allen
- * etwa gleich laut ist, und auf Wunsch einen Kompressor, der leise Stellen näher an laute heranholt.
+ * Loudness matching: field recordings differ a lot in loudness (lavalier mic right at the mouth,
+ * camera three metres away). Every audio and video source gets a gain so that speech is
+ * about equally loud in all of them, and on request a compressor that brings quiet passages closer to loud ones.
  *
- * Gilt beim Abhören in der App (Web Audio) und im Montagevideo (FFmpeg) mit denselben Werten.
- * Die Originaldateien bleiben unverändert. Ohne Node, damit die Oberfläche es direkt nutzen kann.
+ * Applies when listening in the app (Web Audio) and in the montage video (FFmpeg) with the same values.
+ * The original files stay unchanged. Without Node, so the UI can use it directly.
  *
- * Wer es benutzt: Die Tonspur-Analyse misst den Sprachpegel (`packages/media/src/analyze.ts`), die Oberfläche hört
- * damit ab (`apps/desktop/src/renderer/level.ts`), die Montage baut daraus die FFmpeg-Filter
- * (`packages/media/src/audio.ts`). Die Einstellung je Quelle steht in `Source.levelMode`, `levelGainDb` und
- * `levelCompress` (`packages/core/src/model.ts`).
+ * Who uses it: the audio analysis measures the speech level (`packages/media/src/analyze.ts`), the UI listens with it
+ * (`apps/desktop/src/renderer/level.ts`), the montage builds the FFmpeg filters from it
+ * (`packages/media/src/audio.ts`). The setting per source is in `Source.levelMode`, `levelGainDb` and `levelCompress`
+ * (`packages/core/src/model.ts`).
  */
 
-/** Sprachpegel, auf den „automatisch“ angleicht (dBFS, Mittel über die lauten Stellen). */
+/** Speech level that “automatisch” (automatic) matches to (dBFS, mean over the loud passages). */
 export const LEVEL_TARGET_DB = -20;
-/** Grenzen der automatischen Verstärkung: sehr leise Aufnahmen nicht ins Rauschen hochziehen. */
+/** Limits of the automatic gain: do not pull very quiet recordings up into the noise. */
 export const LEVEL_MAX_BOOST_DB = 30;
-/** Gegenstück: sehr laute Aufnahmen höchstens um so viel absenken. */
+/** Counterpart: lower very loud recordings by at most this much. */
 export const LEVEL_MAX_CUT_DB = -20;
-/** Grenzen für „von Hand“. */
+/** Limits for “von Hand” (by hand). */
 export const LEVEL_MANUAL_RANGE_DB = [-30, 40] as const;
 
 /**
- * Kompressor „leise Stellen anheben“. Werte für Web Audio (DynamicsCompressorNode) und FFmpeg
- * (acompressor) gleich gewählt. Über der Schwelle wird der Pegel im Verhältnis 1:ratio gedämpft, die
- * Aufholverstärkung hebt danach alles wieder an: leise Sprecher*innen rücken näher an laute heran.
+ * Compressor “leise Stellen anheben” (raise quiet passages). Values chosen the same for Web Audio
+ * (DynamicsCompressorNode) and FFmpeg
+ * (acompressor). Above the threshold the level is attenuated at a ratio of 1:ratio, the
+ * makeup gain then raises everything again: quiet speakers move closer to loud ones.
  *
- * Die Aufholverstärkung folgt der Formel, die Web Audio fest eingebaut hat (Spezifikation:
- * (1 / Verstärkung bei 0 dBFS)^0,6). FFmpeg bekommt sie ausdrücklich, damit beides gleich klingt.
+ * The makeup gain follows the formula Web Audio has built in (specification:
+ * (1 / gain at 0 dBFS)^0.6). FFmpeg gets it explicitly so both sound the same.
  */
 export const COMPRESSOR = {
   thresholdDb: -32,
@@ -35,32 +36,32 @@ export const COMPRESSOR = {
   kneeDb: 8,
   attackMs: 5,
   releaseMs: 250,
-  /** 0,6 · |Schwelle| · (1 − 1/ratio), wie Web Audio sie selbst anwendet. */
+  /** 0.6 · |threshold| · (1 − 1/ratio), as Web Audio applies it itself. */
   makeupDb: Math.round(0.6 * 32 * (1 - 1 / 4) * 10) / 10,
 } as const;
-/** Begrenzer am Ende, damit verstärkte Spitzen nicht übersteuern. */
+/** Limiter at the end, so amplified peaks do not clip. */
 export const LIMIT_DB = -1;
 
-/** „auto“ = auf den gemeinsamen Sprachpegel angleichen, „manual“ = von Hand, „off“ = Ton unverändert. */
+/** “auto” = match to the common speech level, “manual” = by hand, “off” = audio unchanged. */
 export type LevelMode = "auto" | "manual" | "off";
 
-/** Lautstärke-Einstellung einer Quelle; dieselben drei Felder wie an `Source`. */
+/** Loudness setting of a source; the same three fields as on `Source`. */
 export interface LevelSetting {
   levelMode: LevelMode;
-  /** Nur bei „von Hand“. */
+  /** Only for “manual”. */
   levelGainDb: number;
   levelCompress: boolean;
 }
 
 /**
- * Sprachpegel aus der Hüllkurve (dBFS je 10 ms): angelehnt an EBU R 128 mit zwei Schwellen. Erst
- * fallen Stille und Rauschen weg (unter −60 dBFS), dann alles mehr als 15 dB unter dem Mittel der
- * übrigen. Das Mittel der Leistung, die bleibt, ist der Pegel, mit dem gesprochen wurde. Lange
- * Pausen ändern ihn deshalb kaum. null, wenn nichts hörbar ist.
+ * Speech level from the envelope (dBFS per 10 ms): based on EBU R 128 with two thresholds. First
+ * silence and noise drop out (below −60 dBFS), then everything more than 15 dB below the mean of the
+ * rest. The mean power that remains is the level at which people spoke. Long
+ * pauses therefore barely change it. null if nothing is audible.
  */
 export function speechLevelDb(db: ArrayLike<number>): number | null {
   const absGate = -60;
-  // Gemittelt wird die Leistung (10^(dB/10)), nicht der dB-Wert.
+  // The power (10^(dB/10)) is averaged, not the dB value.
   let sum = 0;
   let n = 0;
   for (let i = 0; i < db.length; i++) {
@@ -84,23 +85,23 @@ export function speechLevelDb(db: ArrayLike<number>): number | null {
   return Math.round(10 * Math.log10(sum2 / n2) * 10) / 10;
 }
 
-/** Verstärkung in dB, die für eine Quelle gilt. measuredDb = Sprachpegel, null = noch nicht gemessen. */
+/** Gain in dB that applies to a source. measuredDb = speech level, null = not measured yet. */
 export function effectiveGainDb(level: LevelSetting, measuredDb: number | null): number {
   if (level.levelMode === "off") return 0;
   if (level.levelMode === "manual") {
     const [lo, hi] = LEVEL_MANUAL_RANGE_DB;
     return Math.min(hi, Math.max(lo, level.levelGainDb));
   }
-  // Automatisch, aber noch nicht gemessen: nichts verstellen, bis die Analyse gelaufen ist.
+  // Automatic, but not measured yet: change nothing until the analysis has run.
   if (measuredDb === null) return 0;
   const g = LEVEL_TARGET_DB - measuredDb;
   return Math.round(Math.min(LEVEL_MAX_BOOST_DB, Math.max(LEVEL_MAX_CUT_DB, g)) * 10) / 10;
 }
 
-/** Ob überhaupt bearbeitet wird (sonst Ton unverändert durchreichen). */
+/** Whether processing happens at all (otherwise pass the audio through unchanged). */
 export function levelActive(level: LevelSetting, gainDb: number): boolean {
   return level.levelMode !== "off" && (gainDb !== 0 || level.levelCompress);
 }
 
-/** dB → Faktor für die Amplitude (+6 dB ≈ doppelt). */
+/** dB → factor for the amplitude (+6 dB ≈ double). */
 export const dbToGain = (db: number) => 10 ** (db / 20);

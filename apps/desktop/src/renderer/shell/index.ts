@@ -1,2 +1,2 @@
-/** Tür des Moduls `shell`: der Rahmen, der Räume und Projekt zusammensetzt. Siehe `README.md`. */
+/** Door of the `shell` module: the frame that composes rooms and project. See `README.md`. */
 export { App } from "./App.tsx";

@@ -1,17 +1,16 @@
 /**
- * Originaldateien prüfen und wiederfinden (Issues #70, #74).
+ * Checking and finding original files again (issues #70, #74).
  *
- * Feldspur verändert Originale nie und speichert beim Einsammeln Pfad, Größe und SHA-256. Hier wird nachgesehen,
- * ob die Datei noch da ist und noch dieselbe ist, und eine verschobene Datei über Größe und Prüfsumme wiedergefunden.
- * Ein Pfad wird nur übernommen, wenn die Prüfsumme stimmt: Ein gleicher Name allein genügt nie.
+ * Feldspur never changes originals and stores path, size and SHA-256 when collecting. Here it is checked whether the
+ * file is still there and still the same, and a moved file is found again via size and checksum. A path is only taken
+ * over if the checksum matches: an equal name alone is never enough.
  *
- * Prüfergebnisse sind kein Forschungsdatum und kein Zeitbeleg: Sie werden nicht in die Projektdatei geschrieben.
+ * Check results are neither research data nor time evidence: they are not written into the project file.
  *
- * Einordnung: Aufgerufen wird alles hier vom Hauptprozess (`apps/desktop/src/main/originals.ts`). Die schnelle
- * Prüfung (`quickCheck`) liefert den Zustand für die Ansicht und den Schutz vor der Ausgabe, die volle
- * (`checkSources`) läuft, wenn Forschende die Originale prüfen oder suchen lassen
- * (`apps/desktop/src/renderer/Originals.tsx`). `findOriginals` und `verifyOriginal` dienen dem Neu-Verknüpfen,
- * `exportVerdict` entscheidet, was eine Ausgabe sperrt.
+ * Context: everything here is called by the main process (`apps/desktop/src/main/originals.ts`). The quick check
+ * (`quickCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`) runs
+ * when researchers have the originals checked or searched (`apps/desktop/src/renderer/Originals.tsx`). `findOriginals`
+ * and `verifyOriginal` serve relinking, `exportVerdict` decides what blocks an export.
  */
 import { stat, readdir } from "node:fs/promises";
 import { statSync } from "node:fs";
@@ -21,37 +20,37 @@ import { sha256File, type HashOptions } from "./hash.ts";
 import { log } from "./log.ts";
 
 /**
- * Zustand einer Originaldatei:
- * - ok: Größe und Prüfsumme wie beim Einsammeln
- * - unchecked: Datei da, Größe stimmt, Prüfsumme noch nicht gerechnet
- * - changed: Größe oder Prüfsumme anders als beim Einsammeln
- * - missing: unter dem gespeicherten Pfad liegt keine Datei
- * - unreadable: da, aber nicht lesbar (Rechte, Ordner statt Datei, Laufwerksfehler)
+ * State of an original file:
+ * - ok: size and checksum as when collecting
+ * - unchecked: file there, size matches, checksum not computed yet
+ * - changed: size or checksum different from when collecting
+ * - missing: there is no file at the stored path
+ * - unreadable: there, but not readable (permissions, folder instead of file, drive error)
  */
 export type FileState = "ok" | "unchecked" | "changed" | "missing" | "unreadable";
 
-/** Prüfergebnis für eine Quelle (`Source`). */
+/** Check result for a source (`Source`). */
 export interface FileCheck {
   sourceId: Id;
   state: FileState;
-  /** Kurzer Satz für die Oberfläche, z. B. „Größe anders: 12 MB statt 14 MB“. */
+  /** Short sentence for the UI, e.g. “Größe anders: 12 MB statt 14 MB”. */
   detail: string;
 }
 
-/** Was eine Prüfung über eine Datei weiß; dient als Schlüssel für schon gerechnete Prüfsummen. */
+/** What a check knows about a file; serves as the key for already computed checksums. */
 export interface FileStamp {
   path: string;
-  /** Größe in Bytes. */
+  /** Size in bytes. */
   size: number;
-  /** Änderungszeit laut Dateisystem. */
+  /** Modification time according to the file system. */
   mtimeMs: number;
 }
 
 const stampKey = (s: FileStamp) => `${s.path}|${s.size}|${s.mtimeMs}`;
 
 /**
- * Gerechnete Prüfsummen, damit eine zweite Prüfung (oder der Export gleich nach der Prüfung) nicht erneut
- * stundenlange Videos liest. Gilt nur, solange Pfad, Größe und Änderungszeit gleich bleiben.
+ * Computed checksums, so a second check (or the export right after the check) does not read videos hours long again.
+ * Only valid as long as path, size and modification time stay the same.
  */
 export class HashCache {
   private readonly known = new Map<string, string>();
@@ -61,7 +60,7 @@ export class HashCache {
   set(stamp: FileStamp, sha256: string): void {
     this.known.set(stampKey(stamp), sha256);
   }
-  /** Bekannte Prüfsumme oder, falls noch keine da ist, die Datei jetzt lesen und das Ergebnis merken. */
+  /** Known checksum or, if there is none yet, read the file now and remember the result. */
   async hash(stamp: FileStamp, opts: HashOptions = {}): Promise<string> {
     const hit = this.get(stamp);
     if (hit) return hit;
@@ -92,7 +91,7 @@ function fromStat(path: string, st: { isFile(): boolean; size: number; mtimeMs: 
   return { ok: true, stamp: { path, size: st.size, mtimeMs: st.mtimeMs } };
 }
 
-/** Synchron, nur für `quickCheck` (läuft beim Aufbau der Ansicht mit). Alles andere nimmt `statLater`. */
+/** Synchronous, only for `quickCheck` (runs while the view is built). Everything else uses `statLater`. */
 function statNow(path: string): Stat {
   try {
     return fromStat(path, statSync(path));
@@ -110,8 +109,8 @@ async function statLater(path: string): Promise<Stat> {
 }
 
 /**
- * Urteil aus dem, was bekannt ist, vom Billigen zum Teuren: erst da und lesbar, dann die Größe, zuletzt die
- * Prüfsumme. Ohne `hash` bleibt eine Datei mit passender Größe „unchecked“, nie „ok“.
+ * Verdict from what is known, from cheap to expensive: first there and readable, then the size, finally the checksum.
+ * Without `hash` a file with a matching size stays “unchecked”, never “ok”.
  */
 function judge(src: Source, st: Stat, hash: string | undefined): FileCheck {
   if (!st.ok) return { sourceId: src.id, state: st.state, detail: st.detail };
@@ -129,26 +128,26 @@ function judge(src: Source, st: Stat, hash: string | undefined): FileCheck {
 }
 
 /**
- * Schnelle Prüfung ohne Lesen der Datei: da, Größe gleich, und eine schon gerechnete Prüfsumme, falls bekannt.
- * Synchron, damit sie beim Aufbau der Ansicht mitlaufen kann.
+ * Quick check without reading the file: there, size equal, and an already computed checksum if known.
+ * Synchronous, so it can run while the view is built.
  */
 export function quickCheck(src: Source, cache?: HashCache): FileCheck {
   const st = statNow(src.originalPath);
   return judge(src, st, st.ok ? cache?.get(st.stamp) : undefined);
 }
 
-/** Vollständige Prüfung: Existenz, Größe und SHA-256. Liest jede Datei einmal (Cache hilft beim zweiten Mal). */
+/** Full check: existence, size and SHA-256. Reads every file once (the cache helps the second time). */
 export async function checkSources(
   sources: Source[],
   opts: {
     cache?: HashCache;
     onProgress?: (done: number, total: number, fileName: string) => void;
     /**
-     * Gelesene Bytes über alle Dateien (schon geprüfte zählen sofort), für einen gleichmäßigen Balken auch bei
-     * wenigen großen Videos.
+     * Bytes read across all files (already checked ones count immediately), for an even bar also with
+     * a few large videos.
      */
     onBytes?: (done: number, total: number, fileName: string) => void;
-    /** Bricht die Prüfung ab, auch mitten in einer Datei (wirft einen AbortError). */
+    /** Aborts the check, also in the middle of a file (throws an AbortError). */
     signal?: AbortSignal;
   } = {},
 ): Promise<FileCheck[]> {
@@ -162,7 +161,7 @@ export async function checkSources(
     opts.onBytes?.(before, totalBytes, src.fileName);
     const st = await statLater(src.originalPath);
     let hash: string | undefined;
-    // Gelesen wird nur, wenn die Größe stimmt: Eine andere Größe ist schon ohne Prüfsumme „changed“.
+    // Only read if the size matches: a different size is “changed” even without a checksum.
     if (st.ok && st.stamp.size === src.sizeBytes) {
       try {
         hash = await cache.hash(st.stamp, {
@@ -172,7 +171,7 @@ export async function checkSources(
       } catch (e) {
         if (opts.signal?.aborted) throw e;
         const bad = fromError(e) as { state: "unreadable"; detail: string };
-        log("prüfen", `${src.label} ${src.originalPath}: nicht lesbar (${bad.detail})`);
+        log("check", `${src.label} ${src.originalPath}: not readable (${bad.detail})`);
         out.push({ sourceId: src.id, ...bad });
         before += src.sizeBytes;
         continue;
@@ -180,7 +179,7 @@ export async function checkSources(
     }
     const verdict = judge(src, st, hash);
     log(
-      "prüfen",
+      "check",
       `${src.label} ${src.originalPath}: ${verdict.state}${"detail" in verdict && verdict.detail ? ` (${verdict.detail})` : ""}`,
     );
     out.push(verdict);
@@ -191,13 +190,13 @@ export async function checkSources(
   return out;
 }
 
-/** Zustände, bei denen die gespeicherte Datei nicht (mehr) das Original ist. */
+/** States in which the stored file is not (or no longer) the original. */
 export const NEEDS_RELINK: ReadonlySet<FileState> = new Set(["missing", "unreadable", "changed"]);
 
-/** Ergebnis von `verifyOriginal`; `reason` ist ein Satz für die Oberfläche. */
+/** Result of `verifyOriginal`; `reason` is a sentence for the UI. */
 export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: string };
 
-/** Ist die Datei unter path genau das Original von src? Nur dann darf der Pfad übernommen werden. */
+/** Is the file at path exactly the original of src? Only then may the path be taken over. */
 export async function verifyOriginal(src: Source, path: string, cache?: HashCache): Promise<VerifyResult> {
   const st = await statLater(path);
   if (!st.ok) return { ok: false, reason: st.detail };
@@ -214,31 +213,31 @@ export async function verifyOriginal(src: Source, path: string, cache?: HashCach
   return { ok: true, stamp: st.stamp };
 }
 
-/** Ergebnis von `findOriginals`. */
+/** Result of `findOriginals`. */
 export interface FindResult {
-  /** Gefunden und per Prüfsumme bestätigt. */
+  /** Found and confirmed by checksum. */
   found: { sourceId: Id; path: string }[];
-  /** Gleichnamige Dateien, die nicht passen (andere Größe oder Prüfsumme): nicht übernommen. */
+  /** Files with the same name that do not match (different size or checksum): not taken over. */
   rejected: { sourceId: Id; path: string; reason: string }[];
-  /** Durchsuchte Dateien. */
+  /** Files searched. */
   scanned: number;
-  /** Die Suche hat bei maxFiles aufgehört. */
+  /** The search stopped at maxFiles. */
   truncated: boolean;
 }
 
 export interface FindOptions {
   cache?: HashCache;
-  /** Höchstens so viele Dateien ansehen (Schutz vor dem Durchsuchen ganzer Laufwerke). */
+  /** Look at at most this many files (protection against searching whole drives). */
   maxFiles?: number;
   /** So viele Ebenen von Unterordnern (Standard 8). */
   maxDepth?: number;
-  onProgress?: (scanned: number, phase: "suchen" | "prüfen", fileName: string) => void;
+  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void;
 }
 
 /**
- * Fehlende Originale in einem Ordner (mit Unterordnern) suchen. Kandidaten sind Dateien gleicher Größe, gleicher
- * Name zuerst; übernommen wird nur, was die Prüfsumme bestätigt. So findet sich auch eine umbenannte Datei, und
- * eine gleichnamige, aber andere Datei wird nie übernommen.
+ * Search for missing originals in a folder (with subfolders). Candidates are files of the same size, same name first;
+ * only what the checksum confirms is taken over. That way a renamed file is found too, and a file with the same name
+ * but different content is never taken over.
  */
 export async function findOriginals(sources: Source[], dir: string, opts: FindOptions = {}): Promise<FindResult> {
   const cache = opts.cache ?? new HashCache();
@@ -251,17 +250,17 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
   let scanned = 0;
   let truncated = false;
 
-  // 1. Durchgang, ohne eine Datei zu lesen: Kandidaten gleicher Größe und gleichnamige Dateien sammeln.
+  // 1st pass, without reading a file: collect candidates of the same size and files with the same name.
   const walk = async (d: string, depth: number): Promise<void> => {
     if (truncated) return;
     let entries;
     try {
       entries = await readdir(d, { withFileTypes: true });
     } catch {
-      return; // nicht lesbarer Unterordner: weitersuchen
+      return; // unreadable subfolder: keep searching
     }
     for (const e of entries) {
-      if (e.name.startsWith(".")) continue; // versteckte Ordner und Dateien (.git, .Trash, ._x)
+      if (e.name.startsWith(".")) continue; // hidden folders and files (.git, .Trash, ._x)
       const p = join(d, e.name);
       if (e.isDirectory()) {
         if (depth < maxDepth) await walk(p, depth + 1);
@@ -272,7 +271,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
         truncated = true;
         return;
       }
-      if (scanned % 500 === 0) opts.onProgress?.(scanned, "suchen", e.name);
+      if (scanned % 500 === 0) opts.onProgress?.(scanned, "search", e.name);
       const isName = names.has(e.name.toLowerCase());
       const st = await statLater(p);
       if (!st.ok) continue;
@@ -284,8 +283,8 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
   await walk(dir, 0);
   if (truncated) scanned = maxFiles;
 
-  // 2. Durchgang: je Quelle die Kandidaten per Prüfsumme prüfen. Eine gefundene Datei gilt nur für eine Quelle
-  // (`taken`), damit zwei Quellen mit gleichem Inhalt nicht auf dieselbe Datei zeigen.
+  // 2nd pass: check the candidates per source by checksum. A found file only counts for one source
+  // (`taken`), so two sources with the same content do not point to the same file.
   const found: FindResult["found"] = [];
   const rejected: FindResult["rejected"] = [];
   const taken = new Set<string>();
@@ -299,7 +298,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
       );
     let hit: string | null = null;
     for (const c of candidates) {
-      opts.onProgress?.(++checked, "prüfen", basename(c.path));
+      opts.onProgress?.(++checked, "check", basename(c.path));
       let h: string;
       try {
         h = await cache.hash(c);
@@ -313,22 +312,22 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
     }
     if (hit) {
       taken.add(hit);
-      log("originale", `${src.label} gefunden: ${hit}`);
+      log("originals", `${src.label} found: ${hit}`);
       found.push({ sourceId: src.id, path: hit });
       continue;
     }
-    // Gleichnamig, aber nicht das Original: melden, damit klar ist, warum nichts übernommen wurde.
+    // Same name, but not the original: report it, so it is clear why nothing was taken over.
     for (const c of sameName.filter((x) => basename(x.path).toLowerCase() === lower)) {
       let reason = `Größe passt nicht (${size(c.size)} statt ${size(src.sizeBytes)})`;
       if (c.size === src.sizeBytes) reason = "Prüfsumme passt nicht";
-      log("originale", `${src.label} nicht übernommen: ${c.path} (${reason})`);
+      log("originals", `${src.label} not taken over: ${c.path} (${reason})`);
       rejected.push({ sourceId: src.id, path: c.path, reason });
     }
   }
   return { found, rejected, scanned, truncated };
 }
 
-/** Teilt die Prüfergebnisse für eine Ausgabe in Sperren und Warnungen (siehe Handbuch „Originaldateien“). */
+/** Splits the check results for an export into blocks and warnings (see manual “Originaldateien”). */
 export function exportVerdict(
   sources: Source[],
   checks: FileCheck[],
@@ -340,7 +339,7 @@ export function exportVerdict(
   for (const c of checks) {
     if (c.state === "ok" || c.state === "unchecked") continue;
     const k = kind.get(c.sourceId);
-    // Ohne die Datei bricht die Ausgabe ab: Bilder braucht das Einsatztranskript, Ton und Video das Montagevideo.
+    // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
     const needed = k === "photo" || k === "diary" || (opts.video && (k === "audio" || k === "video"));
     if ((c.state === "missing" || c.state === "unreadable") && needed) blocking.push(c);
     else warnings.push(c);

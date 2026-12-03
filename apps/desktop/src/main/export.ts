@@ -1,12 +1,11 @@
 /**
- * Ausgeben aus der App: Ordner wählen, Export anstoßen, Einblendungen von der Oberfläche zeichnen lassen.
+ * Exporting from the app: choose a folder, start the export, let the UI draw the overlays.
  *
- * Schritt „Ausgeben“: `ipc/export.ts` nimmt die Aufrufe der Oberfläche an und ruft hierher. Diese Datei hält fest,
- * welche Ausgabe gerade läuft (immer nur eine), und verbindet die Teile: Prüfung der Originale (`originals.ts`),
- * Montagevideo, Einsatztranskript und Begleitprotokoll aus `packages/media` (`exportSession`) und den Vermerk über die
- * letzte Ausgabe in der Projektdatei. Einblendungen und Standbilder aus PDF zeichnet die Oberfläche
- * (`src/renderer/overlay.ts`, `stillRender.ts`); dafür fragt hier ausnahmsweise der Hauptprozess die Oberfläche
- * (`askRenderer`), nicht umgekehrt.
+ * “Ausgeben” (export) step: `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
+ * export is currently running (only ever one) and connects the parts: checking the originals (`originals.ts`), montage
+ * video, session transcript and companion log from `packages/media` (`exportSession`) and the record of the last export
+ * in the project file. Overlays and stills from PDFs are drawn by the UI (`src/renderer/overlay.ts`, `stillRender.ts`);
+ * for that, exceptionally, the main process asks the UI (`askRenderer`), not the other way round.
  */
 import { join, resolve } from "node:path";
 import { app, ipcMain, powerSaveBlocker, type WebContents } from "electron";
@@ -62,29 +61,29 @@ const E = defineErrors("main/export", {
   exportRunning: busy(),
   surfaceGone: state(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportErrors = ErrorsOf<typeof E>;
 
-/** So viele Einblendungen gehen in einer Anfrage an die Oberfläche. */
+/** This many overlays go to the UI in one request. */
 const CHUNK = 60;
-/** Einsatz der laufenden Ausgabe und der Schalter zum Abbrechen; beide null, solange nichts läuft. */
+/** Session of the running export and the switch for cancelling; both null while nothing runs. */
 let running: string | null = null;
 let controller: AbortController | null = null;
 
 /**
- * „Alle Einsätze ausgeben…“ läuft (`project-export.ts`): eine Folge einzelner Ausgaben. Zwischen zweien läuft kurz
- * keine, trotzdem darf weder das Projekt gewechselt noch eine andere Ausgabe begonnen werden.
+ * “Alle Einsätze ausgeben…” (export all sessions) is running (`project-export.ts`): a sequence of single exports.
+ * Between two of them none runs briefly, yet neither may the project be switched nor another export be started.
  */
 let batch: { aborted: boolean } | null = null;
 
-/** Läuft gerade eine Ausgabe? Dann nicht schließen, ohne zu fragen. */
+/** Is an export running? Then do not close without asking. */
 export function exportRunning(): boolean {
   return running !== null || batch !== null;
 }
 
 /**
- * Eine Folge von Ausgaben beginnen. `aborted` sagt, ob inzwischen abgebrochen wurde (dann folgt kein weiterer
- * Einsatz), `end` gibt die App wieder frei.
+ * Start a sequence of exports. `aborted` says whether it has been cancelled in the meantime (then no further session
+ * follows), `end` releases the app again.
  */
 export function beginBatch(): { aborted: () => boolean; end: () => void } {
   if (exportRunning()) throw E.exportRunning();
@@ -98,14 +97,14 @@ export function beginBatch(): { aborted: () => boolean; end: () => void } {
   };
 }
 
-/** Einsatz, für den gerade ausgegeben wird (null = keine Ausgabe). */
+/** Session currently being exported (null = no export). */
 export function exportingSession(): string | null {
   return running;
 }
-/** Laufende Nummer, über die eine Antwort der Oberfläche zu ihrer Anfrage findet. */
+/** Sequence number by which a reply from the UI finds its request. */
 let nextId = 1;
 
-/** Fortschritt höchstens alle 100 ms senden (die Prüfsumme meldet jedes gelesene MB), Anfang und Ende immer. */
+/** Send progress at most every 100 ms (the checksum reports every MB read), start and end always. */
 function throttled(send: (done: number, total: number) => void): (done: number, total: number) => void {
   let last = 0;
   return (done, total) => {
@@ -116,19 +115,18 @@ function throttled(send: (done: number, total: number) => void): (done: number, 
   };
 }
 /**
- * Anfragen an die Oberfläche (Einblendungen, Standbilder), die noch auf Antwort warten. Jede endet spätestens
- * mit Abbruch, Zeitlimit oder wenn die Oberfläche neu lädt oder abstürzt (Issue #137); sonst hinge die Ausgabe
- * und sperrte jede weitere bis zum Neustart.
+ * Requests to the UI (overlays, stills) still waiting for a reply. Each ends at the latest on cancel, timeout or when
+ * the UI reloads or crashes (issue #137); otherwise the export would hang and block every further one until restart.
  */
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
-/** So lange darf die Oberfläche für ein Häppchen Einblendungen oder ein Standbild brauchen. */
+/** How long the UI may take for a chunk of overlays or a still. */
 const BRIDGE_TIMEOUT_MS = 120_000;
 const RENDERER_EVENTS = ["render-process-gone", "did-start-loading", "destroyed"] as const;
 
 /**
- * Eine Anfrage an die Oberfläche schicken (`send` bekommt die Nummer) und auf ihre Antwort warten. Die Antwort trifft
- * in `registerOverlayBridge` ein; die Gegenseite ist `onOverlayRequest`/`onStillRequest` in
- * `apps/desktop/src/preload/preload.ts`. `what` benennt das Erwartete für die Fehlermeldung.
+ * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
+ * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onStillRequest` in
+ * `apps/desktop/src/preload/preload.ts`. `what` names what is expected, for the error message.
  */
 function askRenderer<T>(wc: WebContents, signal: AbortSignal, what: string, send: (id: number) => void): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -148,13 +146,7 @@ function askRenderer<T>(wc: WebContents, signal: AbortSignal, what: string, send
     const onAbort = () => fail(signal.reason);
     const onGone = () => fail(rendererGone());
     const timer = setTimeout(
-      () =>
-        fail(
-          bug(
-            "main/export",
-            `Die Oberfläche hat ${what} nicht innerhalb von ${BRIDGE_TIMEOUT_MS / 60_000} Minuten geliefert`,
-          ),
-        ),
+      () => fail(bug("main/export", `The UI did not deliver ${what} within ${BRIDGE_TIMEOUT_MS / 60_000} minutes`)),
       BRIDGE_TIMEOUT_MS,
     );
     pending.set(id, {
@@ -174,15 +166,15 @@ function rendererGone(): Error {
   return E.surfaceGone();
 }
 
-/** Lässt die Oberfläche einen Bildausschnitt als JPEG zeichnen (PDF-Seiten kann ffmpeg nicht lesen). */
+/** Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). */
 function stillVia(wc: WebContents, signal: AbortSignal) {
   return (src: { id: string; fileName: string }, ref: ImageRef) =>
-    askRenderer<Buffer | null>(wc, signal, "ein Standbild", (id) =>
+    askRenderer<Buffer | null>(wc, signal, "a still", (id) =>
       wc.send(IPC.stillRequest, id, ref, /\.pdf$/i.test(src.fileName)),
     );
 }
 
-/** Antworten der Oberfläche auf `askRenderer` annehmen; einmal beim Start angemeldet (`ipc/export.ts`). */
+/** Accept the UI's replies to `askRenderer`; registered once at startup (`ipc/export.ts`). */
 export function registerOverlayBridge(): void {
   ipcMain.on(IPC.stillReply, (_e, id: number, jpeg: Uint8Array | null) => {
     pending.get(id)?.resolve(jpeg ? Buffer.from(jpeg) : null);
@@ -195,10 +187,10 @@ export function registerOverlayBridge(): void {
   });
 }
 
-/** Lässt die Oberfläche die Einblendungen zeichnen, in Häppchen, damit die IPC-Nachrichten klein bleiben. */
+/** Has the UI draw the overlays, in chunks so the IPC messages stay small. */
 function overlayVia(wc: WebContents, signal: AbortSignal): OverlayRenderer {
   const ask = (tl: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>
-    askRenderer<Buffer[]>(wc, signal, "die Einblendungen", (id) => wc.send(IPC.overlayRequest, id, tl, frames, format));
+    askRenderer<Buffer[]>(wc, signal, "the overlays", (id) => wc.send(IPC.overlayRequest, id, tl, frames, format));
   return async (tl, frames, format) => {
     const out: Buffer[] = [];
     for (let i = 0; i < frames.length; i += CHUNK) out.push(...(await ask(tl, frames.slice(i, i + CHUNK), format)));
@@ -206,13 +198,13 @@ function overlayVia(wc: WebContents, signal: AbortSignal): OverlayRenderer {
   };
 }
 
-/** Das Format, das eine Ausgabe mit diesen Einstellungen rechnet. */
+/** The format that an export with these settings renders. */
 const formatOf = (settings: ExportSettings): MontageFormat =>
   montageFormat({ height: settings.videoHeight, fps: settings.videoFps });
 
 /**
- * Echtzeit ist der Standard. Nach Episoden geschnitten wird nur, wenn der Einsatz Episoden bildet
- * und ausdrücklich realtime === false verlangt ist.
+ * Real time is the default. Cutting by episodes only happens if the session forms episodes and realtime === false is
+ * explicitly requested.
  */
 function modeOf(s: ProjectStore, sessionId: string, realtime?: boolean) {
   const episodes = s.getSession(sessionId).episodes;
@@ -220,14 +212,15 @@ function modeOf(s: ProjectStore, sessionId: string, realtime?: boolean) {
 }
 
 /**
- * Die Montage zum Ansehen im Schritt „Vorschau“ (Issue #131, `Watch.tsx` in der Oberfläche): die Seite des Viewers in
- * der Fassung für die App und der Ablauf zum Abspielen aus den Originalen. Gerechnet wird kein Video, gelesen keine
- * Datei; die Wellenformen kommen aus der Tonspur-Analyse, soweit sie schon vorliegt.
+ * The montage for viewing in the “Vorschau” (preview) step (issue #131, `Watch.tsx` in the UI): the viewer page in its
+ * app version and the playlist for playing from the originals. No video is rendered and no file is read; the waveforms
+ * come from the audio analysis, as far as it is available.
  */
 export function watchPreview(s: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
   const transcript = buildSessionTranscript(s, sessionId, modeOf(s, sessionId, realtime));
   const format = projectFormat(s);
-  // Gerätespuren wie im Montagevideo mit „Tonspur je Gerät“: erst ab zwei Geräten mit Ton.
+  // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
+  // audio.
   const devices = deviceTracksOf(transcript, planPieces(transcript, format.fps));
   const audioTracks = [{ title: mixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
   const parts = viewerParts(transcript, {
@@ -257,11 +250,11 @@ export function watchPreview(s: ProjectStore, sessionId: string, realtime?: bool
 }
 
 /**
- * Ordner der Ausgabe im gewählten Ordner `parent`: `<base>`, außer ein anderer Einsatz dieses Projekts hat schon dorthin
- * ausgegeben (gleiches Datum und gleicher Titel, oder Titel, die sich nur in Zeichen unterscheiden, die nicht in
- * Dateinamen dürfen). Dann `<base> (2)`, `<base> (3)` …: der erste Ordner, den kein anderer Einsatz belegt (#230). Groß-
- * und Kleinschreibung zählen nicht, weil macOS und Windows sie im Dateinamen meist nicht unterscheiden. Hat dieser
- * Einsatz schon in einen dieser Ordner ausgegeben, bleibt er dort, auch wenn inzwischen ein niedrigerer frei ist.
+ * Export folder inside the chosen folder `parent`: `<base>`, unless another session of this project has already
+ * exported there (same date and same title, or titles that differ only in characters not allowed in file names). Then
+ * `<base> (2)`, `<base> (3)` …: the first folder no other session occupies (#230). Case does not matter because macOS
+ * and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
+ * folders, it stays there even if a lower one has become free.
  */
 function exportDir(s: ProjectStore, sessionId: string, parent: string, base: string): string {
   const key = (d: string) => resolve(d).toLowerCase();
@@ -286,8 +279,8 @@ function exportDir(s: ProjectStore, sessionId: string, parent: string, base: str
 }
 
 /**
- * Vorschau im Schritt „Ausgeben“: das Einsatztranskript, wie es im .docx stehen wird, dazu Dauer, Episoden und die
- * geschätzte Größe des Montagevideos (`montage-size.ts`). Liest nur.
+ * Preview in the “Ausgeben” (export) step: the session transcript as it will appear in the .docx, plus duration,
+ * episodes and the estimated size of the montage video (`montage-size.ts`). Read-only.
  */
 export function previewExport(s: ProjectStore, sessionId: string, realtime?: boolean): SessionTranscriptPreview {
   const transcript = buildSessionTranscript(s, sessionId, modeOf(s, sessionId, realtime));
@@ -310,9 +303,9 @@ export function previewExport(s: ProjectStore, sessionId: string, realtime?: boo
   };
 }
 
-/** Einstellungen so, wie sie das Ergebnis bestimmen (Episodenschnitt nur, wenn der Einsatz Episoden bildet). */
+/** Settings as they determine the result (episode cut only if the session forms episodes). */
 export function exportSettings(s: ProjectStore, sessionId: string, opts: ExportChoices): ExportSettings {
-  // Ohne Angabe gilt das Format, das für das Projekt gewählt ist.
+  // Without a value, the format chosen for the project applies.
   const format = montageFormat({
     height: opts.videoHeight ?? projectFormat(s).height,
     fps: opts.videoFps ?? projectFormat(s).fps,
@@ -322,32 +315,32 @@ export function exportSettings(s: ProjectStore, sessionId: string, opts: ExportC
     resolve: opts.resolve === true,
     mixAudio: opts.mixAudio !== false,
     realtime: modeOf(s, sessionId, opts.realtime).mode === "realtime",
-    // Ohne Video gibt es keine Tonspuren: dann zählt die Einstellung nicht.
+    // Without video there are no audio tracks: then the setting does not matter.
     deviceTracks: opts.video && opts.deviceTracks !== false,
-    // Der Viewer gehört zum Video.
+    // The viewer belongs to the video.
     viewer: opts.video && opts.viewer !== false,
     readme: opts.readme !== false,
     changeLog: opts.changeLog !== false,
     manifest: opts.manifest !== false,
-    // Auf Wunsch (Issue #206): Ohne ausdrückliche Wahl kommen keine Metadaten in den Ordner.
+    // On request (issue #206): without an explicit choice, no metadata goes into the folder.
     roCrate: opts.roCrate === true,
-    // Standard aus (Issue #208): Die Originale eines Feldtags sind schnell 40 GB.
+    // Off by default (issue #208): the originals of a field day easily reach 40 GB.
     originals: opts.originals === true,
     videoHeight: format.height,
     videoFps: format.fps,
   };
 }
 
-/** Letzte Ausgabe des Einsatzes im Vergleich zum jetzigen Stand; null, wenn er noch nie ausgegeben wurde. */
+/** Last export of the session compared with the current state; null if it has never been exported. */
 export function exportStatus(s: ProjectStore, sessionId: string, opts: ExportChoices): ExportStatus | null {
   const record = s.getExportRecord(sessionId);
   return record ? compareExport(s, record, exportSettings(s, sessionId, opts)) : null;
 }
 
 /**
- * Übersicht des Projekts (Issue #203): je Einsatz die Kennwerte und sein Stand. Die Zahlen beschreiben den Stand im
- * Projekt. Verglichen wird mit der letzten Ausgabe in ihren eigenen Einstellungen: „stale“ heißt, im Einsatz hat sich
- * seitdem etwas geändert. Ein Einsatz ohne Ausgabe wird so beschrieben, wie er mit Montagevideo ausgegeben würde.
+ * Project overview (issue #203): per session the key figures and its state. The numbers describe the state in the
+ * project. The comparison is with the last export in its own settings: “stale” means something in the session has
+ * changed since. A session without an export is described as it would be exported with a montage video.
  */
 export function projectOverview(s: ProjectStore): OverviewSession[] {
   return s.listSessions().map((x) => {
@@ -357,8 +350,8 @@ export function projectOverview(s: ProjectStore): OverviewSession[] {
 }
 
 /**
- * Zahlen für die Beleg-Karte nach der Ausgabe (Issue #192), mit denselben Einstellungen wie die Ausgabe: Zeitspanne
- * der Montage, Quellen und Geräte, Zeilen des Einsatztranskripts und die Montage-ID.
+ * Numbers for the receipt card after the export (issue #192), with the same settings as the export: time span of the
+ * montage, sources and devices, lines of the session transcript and the montage ID.
  */
 export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<typeof exportSettings>[2]): ExportCard {
   const settings = exportSettings(s, sessionId, opts);
@@ -368,7 +361,7 @@ export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<
     episodes: session.episodes,
   });
   const { input } = transcript;
-  // Ohne Nachlauf: „bis“ ist das Ende des Einsatzes, nicht des Videos.
+  // Without tail: “to” is the end of the session, not of the video.
   const segments = sessionSegments(transcript.plan);
   const hm = (ms: number) => formatClock(ms).slice(0, 5);
   return {
@@ -378,7 +371,7 @@ export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<
     from: segments.length ? hm(segments[0]!.fromMs) : null,
     to: segments.length ? hm(segments.at(-1)!.toMs) : null,
     sources: input.sources.length,
-    // Tagebuchseiten hängen nicht an einem Gerät, auch wenn ein Scanner eingetragen ist.
+    // Diary pages do not belong to a device, even if a scanner is entered.
     devices: new Set(input.sources.filter((x) => x.kind !== "diary" && x.deviceId).map((x) => x.deviceId)).size,
     lines: transcript.entries.length,
     montageId: transcript.header.montageId,
@@ -386,9 +379,9 @@ export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<
 }
 
 /**
- * Während der Ausgabe wach bleiben (Issue #142): Der Rechner geht nicht in den Ruhezustand, der Bildschirm darf
- * aber aus. Die Oberfläche zeichnet die Einblendungen und wird sonst gedrosselt, wenn ihr Fenster verdeckt ist oder
- * der Bildschirm aus ist; auch das wird für die Dauer der Ausgabe abgeschaltet. Gibt das Aufräumen zurück.
+ * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
+ * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
+ * switched off for the duration of the export. Returns the cleanup.
  */
 function keepAwake(wc: WebContents): () => void {
   const blocker = powerSaveBlocker.start("prevent-app-suspension");
@@ -400,34 +393,34 @@ function keepAwake(wc: WebContents): () => void {
   };
 }
 
-/** Ordner der Montage-Zwischenspeicher, je Einsatz ein Unterordner. */
+/** Folder of the montage caches, one subfolder per session. */
 export function montageCacheRoot(): string {
   return join(app.getPath("userData"), "Montage-Zwischenspeicher");
 }
 
-/** Laufende Ausgabe abbrechen, welche es auch ist: beim Schließen der App. */
+/** Cancel the running export, whichever it is: when the app closes. */
 export function abortExport(): void {
   if (batch) batch.aborted = true;
   controller?.abort();
 }
 
-/** Fortschritt melden, solange das Fenster noch da ist (beim Schließen läuft die Ausgabe noch kurz weiter). */
+/** Report progress as long as the window is still there (on closing, the export keeps running briefly). */
 function safeSend(wc: WebContents, channel: string, ...args: unknown[]): void {
   if (!wc.isDestroyed()) wc.send(channel, ...args);
 }
 
-/** Laufende Ausgabe dieses Einsatzes abbrechen (sonst nichts). */
+/** Cancel the running export of this session (nothing else). */
 export function cancelExport(sessionId: string): void {
   if (running !== sessionId) return;
-  // Wer mitten in „Alle Einsätze ausgeben…“ abbricht, meint das Ganze.
+  // Whoever cancels in the middle of “Alle Einsätze ausgeben…” (export all sessions) means the whole thing.
   if (batch) batch.aborted = true;
   controller?.abort();
 }
 
 /**
- * Eine Ausgabe von Anfang bis Ende, in den Ordner `parent` (schon gewählt, siehe `ipc/export.ts`): Originale prüfen,
- * fehlende Sprachpegel messen, Stand festhalten, schreiben lassen, Ausgabe vermerken. Das Ergebnis sagt der Oberfläche,
- * ob geschrieben, abgebrochen oder wegen der Prüfung angehalten wurde (`ExportRunResult`).
+ * One export from start to end, into the folder `parent` (already chosen, see `ipc/export.ts`): check originals,
+ * measure missing speech levels, record the state, have the files written, record the export. The result tells the UI
+ * whether files were written, the export was cancelled or it was stopped because of the check (`ExportRunResult`).
  */
 export async function runExport(
   s: ProjectStore,
@@ -435,27 +428,27 @@ export async function runExport(
   sessionId: string,
   parent: string,
   opts: ExportChoices & {
-    /** Zeile zur Software (Version, DOI) für die LIESMICH. */
+    /** Line about the software (version, DOI) for the LIESMICH (readme). */
     software?: string;
-    /** Feldspur mit Version und Adresse für die Metadaten (RO-Crate). */
+    /** Feldspur with version and address for the metadata (RO-Crate). */
     softwareRef?: { version: string; url: string };
-    /** Auffälligkeiten der Prüfung bewusst übergehen (fehlende Pflichtdateien halten die Ausgabe trotzdem an). */
+    /** Deliberately skip findings of the check (missing required files still stop the export). */
     acceptOriginals?: boolean;
-    /** Kopie der Projektdatei zu den Originalen (Standard ja); der Projektordner legt sie einmal für alle ab. */
+    /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
     projectFile?: boolean;
   },
 ): Promise<ExportRunResult> {
-  // Eine Ausgabe nach der anderen: ffmpeg und die Einblendungen brauchen die ganze Maschine.
+  // One export after the other: ffmpeg and the overlays need the whole machine.
   if (running) throw E.exportRunning();
   running = sessionId;
   const ctrl = new AbortController();
   controller = ctrl;
   const sleepAgain = keepAwake(wc);
   try {
-    // Erster Schritt der Ausgabe, erst nach der Ordnerwahl (Issue #116): Originale mit Prüfsumme prüfen. Das dauert
-    // bei großen Einsätzen Minuten, schon geprüfte Dateien merkt sich die App. Findet die Prüfung etwas, entscheidet
-    // die Person; der gewählte Ordner kommt mit zurück, damit „Trotzdem ausgeben“ nicht noch einmal fragt.
-    // Jede Meldung geht über sendState, damit die Oberfläche immer den aktuellen Schritt samt Dateiliste sieht.
+    // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
+    // For large sessions this takes minutes; the app remembers files already checked. If the check finds something, the
+    // person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask again.
+    // Every message goes through sendState so the UI always sees the current step including the file list.
     let last = { step: EXPORT_CHECK_STEP, done: 0, total: 1 };
     let fileList: ExportFileProgress[] | undefined;
     let montageAt: MontagePosition | undefined;
@@ -480,8 +473,8 @@ export async function runExport(
     if (check.blocking.length || (check.warnings.length && !opts.acceptOriginals)) {
       return { originals: check, parent };
     }
-    // Fehlende Sprachpegel zuerst messen: Sie gehören zum Stand der Ausgabe (Lautstärke im Video, Begleitprotokoll).
-    // Gemessen erst während der Ausgabe, stünde eine frische Ausgabe sofort als „Veraltet“ da.
+    // Measure missing speech levels first: they are part of the export's state (loudness in the video, companion log).
+    // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
     try {
       await sessionLevels(s, sessionId, {
         measureMissing: opts.video,
@@ -495,7 +488,7 @@ export async function runExport(
       if (ctrl.signal.aborted) return { cancelled: true };
       throw e;
     }
-    // Stand beim Start: Was sich während der Ausgabe ändert, kommt in die nächste (und macht diese veraltet).
+    // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
     const settings = exportSettings(s, sessionId, opts);
     const fingerprint = exportFingerprint(s, sessionId, settings);
     const dir = exportDir(
@@ -506,9 +499,9 @@ export async function runExport(
     );
     const previous = s.getExportRecord(sessionId);
     const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
-    // Sobald in denselben Ordner geschrieben wird, gilt der alte Stand nicht mehr: Schlägt die Ausgabe fehl, bricht
-    // sie ab oder stürzt die App ab, lägen dort sonst halbe Dateien unter dem Vermerk „aktuell“. Scheitert schon die
-    // Vorabprüfung, ist noch nichts geschrieben: Stand behalten.
+    // As soon as files are written into the same folder, the old state no longer holds: if the export fails, is
+    // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current). If
+    // the pre-check already fails, nothing has been written yet: keep the state.
     const r = await exportSession(s, sessionId, dir, {
       signal: ctrl.signal,
       video: opts.video,
@@ -521,7 +514,7 @@ export async function runExport(
       format: formatOf(settings),
       readme: settings.readme,
       software: opts.software,
-      // Stand beim Start, wie der Fingerabdruck.
+      // State at the start, like the fingerprint.
       changeLog: settings.changeLog
         ? sessionChangeLogCsv(
             s.history,
@@ -537,8 +530,8 @@ export async function runExport(
       softwareRef: opts.softwareRef,
       ...modeOf(s, sessionId, opts.realtime),
       cacheDir: join(montageCacheRoot(), sessionId),
-      // Jede Meldung trägt die Dateiliste und die Stelle der Montage mit (Issue #199), damit die Oberfläche den
-      // ganzen Stand aus der letzten Meldung lesen kann.
+      // Every message carries the file list and the position in the montage (issue #199), so the UI can read the whole
+      // state from the last message.
       onProgress: (step, done, total) => {
         last = { step, done, total };
         sendState();
@@ -560,7 +553,7 @@ export async function runExport(
       throw e;
     });
     if (!r) return { cancelled: true };
-    // Nicht rückgängig zu machen und kein Forschungsdatum: steht außerhalb des Verlaufs in der Projektdatei.
+    // Cannot be undone and is not research data: stored outside the history in the project file.
     s.saveExportRecord({
       sessionId,
       exportedAt: nowIso(),

@@ -1,7 +1,7 @@
 /**
- * Hauptprozess für den Prüflauf der Zustandsgalerie (`gallery.a11y.ts`): öffnet ein Fenster mit der gebauten
- * Galerie und sonst nichts. So läuft die Prüfung in derselben Chromium-Fassung wie die App, ohne deren
- * Hauptprozess; die Galerie braucht ihn nicht, weil sie mit einer Attrappe arbeitet.
+ * Main process for the state gallery check run (`gallery.a11y.ts`): opens a window with the built gallery and nothing
+ * else. That way the check runs in the same Chromium version as the app, without its main process; the gallery does not
+ * need it because it works with a stand-in.
  */
 const { app, BrowserWindow } = require("electron");
 const { join } = require("node:path");

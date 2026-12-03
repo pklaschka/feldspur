@@ -1,17 +1,17 @@
 /**
- * Meldung zu einem Fehler an der Stelle, an der er auftrat: was los ist, was sich tun lässt und, wo es hilft, die
- * Einzelheiten zum Weitergeben. Nimmt, was ein `catch`, eine Abfrage oder der Router liefert. Bei einem Sammelfehler
- * stehen unter dem Satz die Einzelfehler als Liste.
+ * Message about an error at the place where it occurred: what is wrong, what can be done and, where it helps, the
+ * details to pass on. Takes whatever a `catch`, a query or the router delivers. For an aggregate error, the individual
+ * errors are listed below the sentence.
  *
- * Noch das nackte Gerüst wie `ui/Placeholder`; Gestalt und Töne je Art bekommt die Meldung mit den Bausteinen in
- * Stufe 1 (#251).
+ * Still the bare scaffold like `ui/Placeholder`; the message gets its shape and tones per kind with the building blocks
+ * in stage 1 (#251).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { usePlatform } from "../platform/index.ts";
 import { describeError } from "./describe.ts";
 
-/** Zeigt zu einem gefangenen Fehler Satz, Hinweis und, wo es hilft, Einzelheiten zum Kopieren. */
+/** Shows the sentence, hint and, where it helps, details to copy for a caught error. */
 export function ErrorNote(props: { error: unknown }) {
   const { i18n } = useLingui();
   const shown = describeError(props.error, i18n);
@@ -32,7 +32,7 @@ function Parts(props: { parts: ReturnType<typeof describeError>["parts"] }) {
       className="mt-1 flex max-h-40 list-disc flex-col gap-0.5 overflow-auto pl-5 text-sm text-ink-2"
       tabIndex={0}
       aria-label={t({
-        comment: "Liste unter einer Fehlermeldung: was im Einzelnen nicht geklappt hat",
+        comment: "List below an error message: what exactly did not work",
         message: "Im Einzelnen",
       })}
     >
@@ -56,20 +56,20 @@ function Details(props: { text: string }) {
   return (
     <details className="mt-2 text-sm text-ink-2">
       <summary className="cursor-default">
-        <Trans comment="Aufklappbare Zeile unter einer Fehlermeldung: technische Angaben zum Fehler">
-          Einzelheiten
-        </Trans>
+        <Trans comment="Expandable row below an error message: technical details of the error">Einzelheiten</Trans>
       </summary>
       <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs" tabIndex={0}>
         {props.text}
       </pre>
       <button type="button" className="mt-2 underline" onClick={copy}>
-        <Trans comment="Knopf: kopiert die technischen Angaben zum Fehler in die Zwischenablage">
+        <Trans comment="Button: copies the technical details of the error to the clipboard">
           Einzelheiten kopieren
         </Trans>
       </button>{" "}
       <span role="status">
-        {copied === "yes" && <Trans comment="Bestätigung neben dem Knopf „Einzelheiten kopieren“">Kopiert</Trans>}
+        {copied === "yes" && (
+          <Trans comment="Confirmation next to the “Einzelheiten kopieren” (copy details) button">Kopiert</Trans>
+        )}
         {copied === "failed" && <Trans>Kopieren hat nicht geklappt</Trans>}
       </span>
     </details>

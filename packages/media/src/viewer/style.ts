@@ -1,12 +1,12 @@
 /**
- * Aussehen des Viewers (Issue #122), aus dem freigegebenen Entwurf (feldspur-design/html-viewer/runde3).
+ * Look of the viewer (issue #122), from the approved draft (feldspur-design/html-viewer/runde3).
  *
- * Gehört zum Schritt „Ausgeben“: `sessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) schreibt das CSS
- * unverändert in das `<style>` der Viewer-Datei; die Klassen und IDs stehen dort im HTML-Gerüst. Zustände schaltet
- * das Skript (`packages/media/src/viewer/runtime.ts`) über `data-`-Attribute (z. B. `data-kontext`, `data-ton`,
- * `data-theme`) und Variablen (`--fs`, `--zx`, `--zw`, `--lab`, `--tlw`); das CSS reagiert nur darauf.
- * Die dunklen Farben stehen zweimal (von Hand gewählt und nach Systemeinstellung) und müssen gleich bleiben.
- * Die Kommentare im CSS sind Teil der Zeichenkette und landen mit in der ausgegebenen Datei.
+ * Belongs to the “Ausgeben” (export) step: `sessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes the CSS
+ * unchanged into the `<style>` of the viewer file; the classes and IDs are in the HTML skeleton there. The script
+ * (`packages/media/src/viewer/runtime.ts`) switches states via `data-` attributes (e.g. `data-context`, `data-sound`,
+ * `data-theme`) and variables (`--fs`, `--zx`, `--zw`, `--lab`, `--tlw`); the CSS only reacts to them.
+ * The dark colours appear twice (chosen by hand and by system setting) and must stay the same.
+ * The comments in the CSS are part of the string and end up in the exported file.
  */
 export const VIEWER_CSS = String.raw`
 /* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles.css (--rail*, --k-*, --st-*),
@@ -99,7 +99,7 @@ svg.fl { flex: none; }
 
 /* ───── Aufbau ───── */
 .app { display: grid; grid-template-columns: minmax(400px, 46fr) minmax(0, 54fr); height: 100dvh; }
-.app[data-kontext="offen"] { grid-template-columns: minmax(380px, 40fr) minmax(0, 36fr) minmax(320px, 24fr); }
+.app[data-context="open"] { grid-template-columns: minmax(380px, 40fr) minmax(0, 36fr) minmax(320px, 24fr); }
 
 /* ───── Bühne: oben der Projektor in Umbra, darunter der Tisch in Salbei ───── */
 .stage { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; scrollbar-color: var(--line-2) transparent; }
@@ -124,7 +124,7 @@ svg.fl { flex: none; }
 .v-missing code { font-family: inherit; color: var(--frame-ink); font-weight: 600; overflow-wrap: anywhere; }
 .v-missing p { color: var(--frame-muted); max-width: 46ch; }
 .v-missing .btn { color: var(--frame-ink); border-color: var(--frame-muted); margin-top: 6px; }
-.app[data-video="fehlt"] .v-missing { display: grid; }
+.app[data-video="missing"] .v-missing { display: grid; }
 
 .transport { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; flex: none; min-width: 0; }
 .play { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--ocker); color: #3a281d; display: grid; place-items: center; flex: none; margin-right: 4px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35); }
@@ -187,13 +187,13 @@ svg.fl { flex: none; }
 .clip span { position: absolute; left: 6px; top: 3px; font-size: 0.72rem; font-weight: 600; line-height: 1; color: var(--ink); background: color-mix(in srgb, var(--panel) 84%, transparent); padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
 .lane.k-audio { --k: var(--k-audio); }
 .lane.k-video { --k: var(--k-video); }
-.lane[data-hoerbar="false"] { --k: var(--line-2); }
-.lane[data-hoerbar="false"] .name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.lane[data-audible="false"] { --k: var(--line-2); }
+.lane[data-audible="false"] .name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .ms { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); font-size: 0.78rem; font-weight: 600; color: var(--ink-2); padding: 0; flex: none; box-shadow: 0 1px 0 var(--line-2); }
 .ms:hover { border-color: var(--ink-2); }
 .ms.solo[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .ms.mute[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); box-shadow: none; }
-.app:not([data-ton="frei"]) .ms { display: none; }
+.app:not([data-sound="free"]) .ms { display: none; }
 /* Zeitzeiger: die Fahne aus dem Symbol, ragt über das Blatt hinaus */
 .playhead { position: absolute; top: -9px; bottom: -6px; left: var(--lab); width: 0; pointer-events: none; z-index: 2; }
 .playhead i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; }
@@ -204,14 +204,14 @@ svg.fl { flex: none; }
 .focusring { position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
 /* Tonspuren: Standard ist die Mischung. Die Einzelspuren öffnet ein ruhiger Knopf. */
 #mix-state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.ton-btn { color: var(--ink-2); border-color: var(--line-2); background: var(--panel); flex: none; position: relative; z-index: 2; }
+.sound-btn { color: var(--ink-2); border-color: var(--line-2); background: var(--panel); flex: none; position: relative; z-index: 2; }
 #mix-state, #mix-reset { position: relative; z-index: 2; }
-.ton-btn .ok { display: none; color: var(--good); }
-.app[data-ton="frei"] .ton-btn { border-color: transparent; color: var(--good); font-weight: 600; }
-.app[data-ton="frei"] .ton-btn .ok { display: block; } .app[data-ton="frei"] .ton-btn .mx { display: none; }
-.ton-known { display: none; grid-column: 1 / -1; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 7px 8px 7px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 0.86rem; }
-.ton-known .btn { background: var(--panel); border-color: var(--line-2); color: var(--ink); margin-left: auto; }
-.app[data-ton="bekannt"] .ton-known { display: flex; }
+.sound-btn .ok { display: none; color: var(--good); }
+.app[data-sound="free"] .sound-btn { border-color: transparent; color: var(--good); font-weight: 600; }
+.app[data-sound="free"] .sound-btn .ok { display: block; } .app[data-sound="free"] .sound-btn .mx { display: none; }
+.sound-known { display: none; grid-column: 1 / -1; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 7px 8px 7px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 0.86rem; }
+.sound-known .btn { background: var(--panel); border-color: var(--line-2); color: var(--ink); margin-left: auto; }
+.app[data-sound="known"] .sound-known { display: flex; }
 .tl-foot { color: var(--muted); font-size: 0.8rem; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; padding-left: calc(var(--lab) + 0px); flex: none; }
 .tl-foot span { display: inline-flex; align-items: center; gap: 6px; }
 .tl-foot i { display: inline-block; flex: none; }
@@ -267,7 +267,7 @@ svg.fl { flex: none; }
 .tr { list-style: none; margin: 0; padding: 0 0 40vh; }
 /* Randspalte: Uhrzeit, dann das Zeichen der Zeilenart (Linien-Icons der Marke) */
 .ln { display: grid; grid-template-columns: var(--gut, calc(72px * var(--fs))) 20px minmax(0, 68ch); column-gap: 10px; padding: 4px 22px; cursor: pointer; overflow-wrap: anywhere; }
-.tr[data-zeit="marke"] { --gut: calc(108px * var(--fs)); }
+.tr[data-time="mark"] { --gut: calc(108px * var(--fs)); }
 .ln:hover { background: var(--panel-2); }
 .tm { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--st-clock); align-self: start; font-size: calc(14.7px * var(--fs)); line-height: calc(24px * var(--fs)); white-space: nowrap; }
 .ln:hover .tm { text-decoration: underline; text-underline-offset: 3px; }
@@ -299,10 +299,10 @@ svg.fl { flex: none; }
 .k-episode .body { color: var(--st-clock); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .k-episode .gl { color: var(--st-episode); height: calc(30px * var(--fs)); }
 .k-episode .tm { line-height: calc(30px * var(--fs)); }
-.lage { display: flex; gap: 2px; width: 84px; height: 7px; flex: none; align-self: center; }
-.lage i { border-radius: 4px; background: var(--line-2); min-width: 3px; }
-.lage i.g { background: none; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 2px, transparent 2px 4px); }
-.lage i.on { background: var(--accent); }
+.where { display: flex; gap: 2px; width: 84px; height: 7px; flex: none; align-self: center; }
+.where i { border-radius: 4px; background: var(--line-2); min-width: 3px; }
+.where i.g { background: none; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 2px, transparent 2px 4px); }
+.where i.on { background: var(--accent); }
 /* Tagebuch: ein Zettel aus dem Feldbuch, in Serifenschrift */
 .k-diary { padding-block: 8px; }
 .k-diary .tx { background: color-mix(in srgb, var(--st-diary) 7%, var(--panel)); padding: 9px 14px 11px; border-radius: 2px 9px 2px 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--st-diary) 16%, transparent), 0 2px 0 color-mix(in srgb, var(--st-diary) 14%, transparent), 0 10px 14px -12px rgb(var(--shadow) / 0.5); position: relative; }
@@ -319,20 +319,20 @@ svg.fl { flex: none; }
 .ref:hover { color: var(--accent); text-decoration-color: currentColor; }
 mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
 mark.cur { outline: 2px solid var(--accent); }
-.tr[data-zeit="video"] .tm .c, .tr[data-zeit="marke"] .tm .c, .tr[data-zeit="uhr"] .tm .v, .tr[data-zeit="marke"] .tm .v, .tr[data-zeit="uhr"] .tm .m, .tr[data-zeit="video"] .tm .m { display: none; }
+.tr[data-time="video"] .tm .c, .tr[data-time="mark"] .tm .c, .tr[data-time="clock"] .tm .v, .tr[data-time="mark"] .tm .v, .tr[data-time="clock"] .tm .m, .tr[data-time="video"] .tm .m { display: none; }
 .tr.no-line .k-line, .tr.no-diary .k-diary, .tr.no-photo .k-photo, .tr.no-tech .k-start, .tr.no-tech .k-sync, .tr.no-tech .k-card { display: none; }
 .back { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; background: var(--rail); color: var(--rail-ink); border: none; border-radius: 999px; padding: 8px 16px 8px 12px; display: none; align-items: center; gap: 8px; box-shadow: 0 0 0 1px var(--rail-line), 0 10px 30px -8px rgb(var(--shadow) / 0.5); font-weight: 600; white-space: nowrap; }
 .back svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .back[data-dir="up"] svg { transform: rotate(180deg); }
 .back .num { font-weight: 400; color: var(--ocker); }
-.sheet[data-folgt="false"] .back.show { display: inline-flex; }
+.sheet[data-follows="false"] .back.show { display: inline-flex; }
 .empty { padding: 30px 22px; color: var(--muted); display: none; }
 .toast { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); background: var(--rail); color: var(--rail-ink); border-radius: 8px; padding: 8px 14px; max-width: min(92%, 560px); font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 6; box-shadow: 0 0 0 1px var(--rail-line); }
 .toast.show { opacity: 1; }
 
 /* ───── Kontext ───── */
 .context { background: var(--panel-2); border-left: 1px solid var(--line); display: none; flex-direction: column; min-width: 0; min-height: 0; z-index: 2; }
-.app[data-kontext="offen"] .context { display: flex; }
+.app[data-context="open"] .context { display: flex; }
 .c-head { display: flex; align-items: center; gap: 9px; padding: 12px 12px 4px 20px; }
 .c-head h2 { font-size: 1.24rem; }
 .c-head .kmark { height: 22px; min-width: 22px; font-size: 13px; border-radius: 5px; }
@@ -347,7 +347,7 @@ mark.cur { outline: 2px solid var(--accent); }
 .c-item .body { white-space: pre-line; margin-top: 6px; }
 .c-item .imgs { margin-top: 10px; }
 .c-item .img { max-width: 100%; }
-.zeitlos { display: inline-block; font-size: 0.8em; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 8px; margin-top: 6px; }
+.timeless { display: inline-block; font-size: 0.8em; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 8px; margin-top: 6px; }
 
 /* ───── Dialoge ───── */
 dialog { border: none; border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 24px 60px -10px rgb(0 0 0 / 0.55); max-width: min(92vw, 980px); }
@@ -413,13 +413,13 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 
 /* ───── Schmaler ───── */
 @media (max-width: 1180px) {
-  .app, .app[data-kontext="offen"] { grid-template-columns: minmax(360px, 46fr) minmax(0, 54fr); }
+  .app, .app[data-context="open"] { grid-template-columns: minmax(360px, 46fr) minmax(0, 54fr); }
   .context { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 54vw); z-index: 30; box-shadow: -18px 0 40px -18px rgb(var(--shadow) / 0.35); }
   .tl-lab .name { max-width: 15ch; }
   .wordmark { display: none; }
 }
 @media (max-width: 860px) {
-  .app, .app[data-kontext="offen"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app, .app[data-context="open"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .stage { overflow: visible; }
   .proj { padding: 9px 14px 8px; gap: 8px; }
   .desk { padding: 14px 14px 10px; gap: 6px; flex: none; }
@@ -437,12 +437,12 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .grid { top: 8px; bottom: 9px; }
   .tl-lab .name, .tl-lab .cap { display: none; }
   .tl-row.eps .tl-lab, .tl-row.marks .tl-lab, .tl-row.ruler .tl-lab { padding: 0; }
-  .stage[data-spuren="zu"] .tl-lab { padding: 0; }
-  .stage[data-spuren="zu"] #lanes > .lane, .stage[data-spuren="zu"] .tl .tl-head, .stage[data-spuren="zu"] .ton-known { display: none; }
+  .stage[data-tracks="closed"] .tl-lab { padding: 0; }
+  .stage[data-tracks="closed"] #lanes > .lane, .stage[data-tracks="closed"] .tl .tl-head, .stage[data-tracks="closed"] .sound-known { display: none; }
   .tl-head .tl-lab:first-child { display: none; } .tl-head .tl-lab:last-child { grid-column: 1 / -1; }
   .grid span:nth-of-type(even) { display: none; }
-  .stage[data-spuren="auf"] .lane .name { display: block; max-width: 9ch; font-size: 0.8rem; }
-  .stage[data-spuren="auf"] .tl-lab { gap: 4px; padding-right: 6px; }
+  .stage[data-tracks="open"] .lane .name { display: block; max-width: 9ch; font-size: 0.8rem; }
+  .stage[data-tracks="open"] .tl-lab { gap: 4px; padding-right: 6px; }
   .tl-foot, .facts { display: none; }
   .meta { display: grid; }
   .bar { padding: 8px 14px 8px; }
@@ -450,7 +450,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .ln { column-gap: 8px; grid-template-columns: var(--gut, calc(66px * var(--fs))) 18px minmax(0, 1fr); }
   .k-card::before { left: 14px; right: 14px; }
   .k-episode { margin-top: 10px; }
-  .lage { width: 54px; }
+  .where { width: 54px; }
   .context { width: 100%; }
   .btn .lbl { display: none; }
   .steps { font-size: 0.8rem; }
@@ -468,7 +468,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 
 /* ───── Ergänzungen zum Entwurf ───── */
 .video video { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--frame); }
-.app[data-video="fehlt"] .video video, .app[data-video="fehlt"] .v-play { display: none; }
+.app[data-video="missing"] .video video, .app[data-video="missing"] .v-play { display: none; }
 #lb .big { background: var(--print); }
 #lb .big img { display: block; max-width: min(86vw, 940px); max-height: 74vh; width: auto; height: auto; margin: auto; }
 .noimg { font-style: italic; color: var(--muted); font-size: 0.9em; }
@@ -516,15 +516,16 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 `;
 
 /**
- * Zusätze für die Fassung in der App (Schritt „Vorschau“, Issue #131; `ViewerOptions.app` in `html.ts`): die Bühne
- * aus den Originalen statt des Montagevideos, „Bearbeiten“ an den Zeilen, und was dort entfällt.
+ * Additions for the version in the app (“Vorschau” (preview) step, issue #131; `ViewerOptions.app` in `html.ts`): the
+ * stage
+ * from the originals instead of the montage video, “Bearbeiten” (edit) on the lines, and what is dropped there.
  */
 export const VIEWER_APP_CSS = String.raw`
 /* Der Titel steht schon im Kopf der App; im Vollbild bleibt er. */
 .proj:not(:fullscreen) > .title { display: none; }
 .v-missing { display: none; }
 /* Die Freigabe der Einzelspuren braucht es nicht: Die App spielt die Aufnahmen ohnehin einzeln. */
-#ton-btn, .ton-known { display: none !important; }
+#sound-btn, .sound-known { display: none !important; }
 /* Bühne: Felder und Einblendungen liegen in Anteilen der Bildgröße, wie im Montagevideo. */
 #vid { position: absolute; inset: 0; background: #10171b; }
 #vid video { position: absolute; background: #000; object-fit: contain; }

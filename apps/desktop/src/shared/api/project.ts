@@ -1,47 +1,47 @@
 /**
- * Projekt und Übersicht: das offene Projekt, zuletzt geöffnete, Sicherungen, „Feldspur zitieren“, Angaben zu
- * einem neuen oder geänderten Einsatz und die Karten der Übersicht.
+ * Project and overview: the open project, recently opened ones, backups, “Feldspur zitieren” (cite Feldspur), details
+ * for a new or changed session and the overview cards.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { BackupInfo, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { MethodsSessionSummary } from "@feldspur/media";
 
-/** Sicherungen des offenen Projekts (Dialog „Sicherungen“). */
+/** Backups of the open project (“Sicherungen” dialog). */
 export interface BackupOverview {
-  /** Ordner neben der Projektdatei. */
+  /** Folder next to the project file. */
   dir: string;
   /** Neueste zuerst. */
   backups: BackupInfo[];
   /** So viele automatische Sicherungen bleiben liegen. */
   keepAutomatic: number;
   lastAutomaticAt: string | null;
-  /** Fehler der letzten automatischen Sicherung, wenn sie gescheitert ist; die Oberfläche zeigt ihn wie jeden Fehler. */
+  /** Error of the last automatic backup if it failed; the UI shows it like any error. */
   lastError: WireError | null;
 }
 
-/** Ein Eintrag der Liste „Zuletzt geöffnet“ auf der Startseite (`apps/desktop/src/main/recent.ts`). */
+/** An entry of the “Zuletzt geöffnet” (recent) list on the start page (`apps/desktop/src/main/recent.ts`). */
 export interface RecentProject {
   path: string;
   name: string;
-  /** ISO-Zeitpunkt des letzten Öffnens. */
+  /** ISO timestamp of the last open. */
   openedAt: string;
-  /** Ordner der Projektdatei zum Anzeigen, Benutzerordner als „~“ (siehe `apps/desktop/src/shared/folder.ts`). */
+  /** Folder of the project file for display, home folder as “~” (see `apps/desktop/src/shared/folder.ts`). */
   folder: string;
-  /** Datei nicht mehr da (verschoben, gelöscht, Laufwerk fehlt). */
+  /** File no longer there (moved, deleted, drive missing). */
   missing: boolean;
 }
 
-/** Das offene Projekt: die Datei und ihre Einsätze (`FieldSession`), aus denen die Oberfläche die Reiter baut. */
+/** The open project: the file and its sessions (`FieldSession`), from which the UI builds the tabs. */
 export interface ProjectInfo {
   path: string;
   name: string;
   sessions: FieldSession[];
 }
 
-/** Angaben für einen neuen Einsatz. */
+/** Details for a new session. */
 export interface NewSessionInput {
   title: string;
   /** Kalendertag, „2026-09-14“. */
@@ -49,32 +49,32 @@ export interface NewSessionInput {
   place: string;
 }
 
-/** Einsatzdaten ändern; nur gesetzte Felder werden übernommen. */
+/** Change session details; only fields that are set are taken over. */
 export interface SessionPatch {
   title?: string;
   date?: string;
   place?: string;
   timeZone?: string;
   diaryLookbackMin?: number;
-  /** Episoden bilden (nur auf Wunsch). */
+  /** Form episodes (only on request). */
   episodes?: boolean;
-  /** Zusatzfelder für den Quellennachweis, z. B. { DOI: "10.…" }. Ersetzt alle bisherigen. */
+  /** Extra fields for the source citation, e.g. { DOI: "10.…" }. Replaces all previous ones. */
   extra?: Record<string, string>;
-  /** Angaben zum Datensatz nur für diesen Einsatz (Issue #206); leere Felder gelten wie im Projekt. Ersetzt alle. */
+  /** Dataset details for this session only (issue #206); empty fields count as in the project. Replaces all. */
   dataset?: DatasetInfo;
 }
 
-/** Angaben für „Feldspur zitieren“ (Issue #163). */
+/** Details for “Feldspur zitieren” (cite Feldspur, issue #163). */
 export interface CitationInfo {
-  /** Laufende Version der App. */
+  /** Running version of the app. */
   version: string;
-  /** Erscheinungsdatum dieser Version, `YYYY-MM-DD` (aus CITATION.cff beim Bauen). */
+  /** Release date of this version, `YYYY-MM-DD` (from CITATION.cff at build time). */
   released: string;
-  /** Schon nachgeschlagene DOI dieser Version. */
+  /** DOI of this version already looked up. */
   versionDoi: { doi: string; url: string; checkedAt: string } | null;
 }
 
-/** Ergebnis des Nachschlagens bei Zenodo: gefunden, Version dort (noch) nicht vorhanden, kein Netz, abgebrochen. */
+/** Result of the Zenodo lookup: found, version not (yet) there, no network, cancelled. */
 export type CitationLookup =
   | { state: "found"; versionDoi: { doi: string; url: string; checkedAt: string } }
   | { state: "missing" }
@@ -82,36 +82,36 @@ export type CitationLookup =
   | { state: "cancelled" };
 
 /**
- * Beleg-Karte nach einer Ausgabe (Issue #192): der Einsatz in wenigen gezählten Tatsachen, gezählt aus dem jetzigen
- * Stand. Gilt für den jetzigen Stand, also nur, solange die Ausgabe aktuell ist.
+ * Receipt card after an export (issue #192): the session in a few counted facts, counted from the current state.
+ * Applies to the current state, so only while the export is current.
  */
 export interface ExportCard {
   title: string;
   /** Kalendertag, "2026-09-14". */
   date: string;
   place: string;
-  /** Erste und letzte Uhrzeit der Montage, "10:15"; null, wenn nichts auf der Zeitachse liegt. */
+  /** First and last time of day of the montage, "10:15"; null if nothing lies on the timeline. */
   from: string | null;
   to: string | null;
-  /** Dateien des Einsatzes und Geräte, von denen sie stammen (ohne Tagebuch). */
+  /** Files of the session and the devices they come from (without the diary). */
   sources: number;
   devices: number;
-  /** Zeilen des Einsatztranskripts (Chronologie). */
+  /** Lines of the session transcript (chronology). */
   lines: number;
   montageId: string;
 }
 
-/** Ein Einsatz in der Übersicht (Issue #203): seine Kennwerte, dazu die Tatsachen, die auch an seinen Reitern stehen. */
+/** A session in the overview (issue #203): its key figures, plus the facts also shown on its tabs. */
 export interface OverviewSession extends MethodsSessionSummary {
   place: string;
 }
 
-/** Übersicht des Projekts (Issue #203): alle Einsätze mit ihren Kennwerten und die Angaben zur Software. */
+/** Project overview (issue #203): all sessions with their key figures and the details about the software. */
 export interface ProjectOverview {
   sessions: OverviewSession[];
   citation: CitationInfo;
-  /** Angaben zum Datensatz für das ganze Projekt (Issue #206). */
+  /** Dataset details for the whole project (issue #206). */
   dataset: DatasetInfo;
-  /** Forschende an den Geräten aller Einsätze: in der Übersicht die Vorschläge für „Urheber*innen“. */
+  /** Researchers at the devices of all sessions: in the overview, the suggestions for “Urheber*innen” (creators). */
   researchers: string[];
 }

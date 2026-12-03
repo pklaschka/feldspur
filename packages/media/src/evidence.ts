@@ -1,31 +1,31 @@
 /**
- * Aus ausgelesenen Metadaten und Dateinamen Zeitbelege machen (rein, ohne I/O).
+ * Turn read metadata and file names into time evidence (pure, without I/O).
  *
- * Einordnung: Schritt Einsammeln. `packages/media/src/probe.ts` liest die Metadaten aus der Datei, diese Datei deutet
- * sie, `packages/media/src/import.ts` setzt beides je Datei zusammen (`inspectFile`, `rereadSource`). Danach schärft
- * `packages/media/src/clip-times.ts` die Belege über alle Clips eines Geräts nach. Wo eine Quelle am Ende auf der
- * Zeitachse liegt, entscheidet erst die Zeitbestimmung im Kern (`packages/core/src/resolve.ts`).
+ * Context: “Einsammeln” (collect) step. `packages/media/src/probe.ts` reads the metadata from the file, this file
+ * interprets them, `packages/media/src/import.ts` combines both per file (`inspectFile`, `rereadSource`). Afterwards
+ * `packages/media/src/clip-times.ts` sharpens the evidence across all clips of a device. Where a source finally lies on
+ * the timeline is only decided by time resolution in the core (`packages/core/src/resolve.ts`).
  */
 import { localMs, isValidLocal, timeFromFilename, type SourceKind, type TimeEvidence } from "@feldspur/core";
 import type { ImageExif, MediaProbe } from "./probe.ts";
 
-/** Zeitbeleg (`TimeEvidence`) vor dem Speichern: noch ohne Kennung und ohne Quelle. */
+/** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
 export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(Z|[+-]\d{2}:?\d{2})?$/;
 
 export interface ParsedStamp {
-  /** Wanduhrzeit wie geschrieben, in ms (als wäre sie UTC, wie `LocalMs` im Kern). */
+  /** Wall-clock time as written, in ms (as if it were UTC, like `LocalMs` in the core). */
   local: number;
-  /** UTC, falls eine Zone angegeben war. */
+  /** UTC, if a zone was given. */
   utc: number | null;
-  /** Zonenangabe wie geschrieben („Z“, „+02:00“, „+0200“); null = keine. */
+  /** Zone as written (“Z”, “+02:00”, “+0200”); null = none. */
   zone: string | null;
 }
 
 /**
- * Zeitstempel lesen: "2026-09-14T10:18:47.000000Z", "2026-09-14T10:15:00+0200", "2026:09:14 10:12:34" (EXIF).
- * null bei unlesbarem Text, ungültigem Datum oder Platzhalter-Datum.
+ * Read timestamps: "2026-09-14T10:18:47.000000Z", "2026-09-14T10:15:00+0200", "2026:09:14 10:12:34" (EXIF).
+ * null for unreadable text, invalid date or placeholder date.
  */
 export function parseStamp(text: string): ParsedStamp | null {
   const norm = text.trim().replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
@@ -33,7 +33,7 @@ export function parseStamp(text: string): ParsedStamp | null {
   if (!m) return null;
   const [Y, M, D, h, mi, s] = m.slice(1, 7).map(Number) as [number, number, number, number, number, number];
   if (!isValidLocal(Y, M, D, h, mi, s)) return null;
-  // Platzhalter-Daten alter Geräte (1904, 1970, 2000-01-01) sind keine Zeitangabe.
+  // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
   if (Y < 2000 || (Y === 2000 && M === 1 && D === 1)) return null;
   const ms = m[7] ? Number(m[7].slice(0, 3).padEnd(3, "0")) : 0;
   const local = localMs(Y, M, D, h, mi, s, ms);
@@ -49,13 +49,13 @@ export function parseStamp(text: string): ParsedStamp | null {
 }
 
 /**
- * Zeitbelege aus Audio/Video-Metadaten.
+ * Time evidence from audio/video metadata.
  *
- * Reihenfolge der Felder: Apple-Aufnahmedatum (mit echter Ortszeit-Zone), Kamera-XML (Panasonic u. a.),
- * BWF-Felder von Rekordern, dann das allgemeine creation_time.
- * Annahme: Die Angabe bezeichnet den Aufnahmebeginn. Ob ein Gerät in creation_time stattdessen das Ende schreibt
- * (viele Android-Handys), lässt sich erst im Vergleich mit Dateiname und Länge oder den anderen Clips des Geräts
- * erkennen: siehe clip-times.ts.
+ * Order of the fields: Apple recording date (with real local-time zone), camera XML (Panasonic and others),
+ * BWF fields from recorders, then the general creation_time.
+ * Assumption: the value denotes the start of recording. Whether a device writes the end into creation_time instead
+ * (many Android phones) can only be recognized by comparing with file name and length or with the device's other clips:
+ * see clip-times.ts.
  */
 export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const t = probe.tags;
@@ -68,7 +68,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       clock: "device",
       atMediaMs: 0,
       localMs: appleStamp.local,
-      utcMs: null, // schon Ortszeit mit Zone, keine Umrechnung nötig
+      utcMs: null, // already local time with zone, no conversion needed
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn, Apple)",
       raw: `com.apple.quicktime.creationdate=${apple}`,
@@ -82,15 +82,15 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       clock: "device",
       atMediaMs: 0,
       localMs: xml.stamp.local,
-      // Wie bei creation_time: die Geräteeinstellung „Zeitstempel sind UTC“ entscheidet, welche Lesart gilt.
+      // As with creation_time: the device setting “Zeitstempel sind UTC” decides which reading applies.
       utcMs: xml.stamp.utc,
       uncertaintyMs: 1000,
       detail: `Metadaten (Aufnahmebeginn, Kamera-XML${zoneText})`,
       raw: `${xml.key}: ${xml.field}=${xml.text}`,
     });
   }
-  // BWF (WAV von Rekordern): ffprobe zeigt origination_date/-time als "date" und
-  // ein reines Uhrzeit-"creation_time"; manche Werkzeuge behalten die Originalnamen.
+  // BWF (WAV from recorders): ffprobe shows origination_date/-time as "date" and
+  // a time-only "creation_time"; some tools keep the original names.
   const bwfDate =
     t["origination_date"] ?? (/^\d{4}[-:/]\d{2}[-:/]\d{2}$/.test(t["date"] ?? "") ? t["date"] : undefined);
   const bwfTime =
@@ -111,7 +111,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       });
     }
   }
-  // Nur, wenn keines der Felder davor einen Beleg ergab.
+  // Only if none of the fields before yielded evidence.
   const ct = t["creation_time"];
   const ctStamp = ct ? parseStamp(ct) : null;
   if (ct && ctStamp && out.length === 0) {
@@ -119,8 +119,8 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      // Viele Geräte schreiben Ortszeit mit "Z". Wie geschrieben lesen; echte UTC
-      // wird über die Geräteeinstellung „Zeitstempel sind UTC“ umgerechnet.
+      // Many devices write local time with "Z". Read as written; true UTC
+      // is converted via the device setting “Zeitstempel sind UTC”.
       localMs: ctStamp.local,
       utcMs: ctStamp.utc,
       uncertaintyMs: 1000,
@@ -132,8 +132,9 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
 }
 
 /**
- * Profikameras (Panasonic „Semi-Pro“/P2, ähnlich Sony und Canon) legen ein XML mit Aufnahmedaten in die Datei. Darin
- * steht der Aufnahmebeginn ausdrücklich als Beginn und mit der Zeitzone der Kamera (`<Shoot><StartDate>`).
+ * Professional cameras (Panasonic “Semi-Pro”/P2, similarly Sony and Canon) put an XML with recording data into the
+ * file. It states the start of recording explicitly as the start and with the camera's time zone
+ * (`<Shoot><StartDate>`).
  */
 export function cameraXmlStart(
   tags: Record<string, string>,
@@ -154,8 +155,8 @@ export function cameraXmlStart(
 }
 
 /**
- * Zeitbeleg eines Fotos aus EXIF (DateTimeOriginal, mit SubSec auf 50 ms genau). Gelesen als Ortszeit der Kamera;
- * eine Zonenangabe (OffsetTime) steht nur im Rohtext.
+ * Time evidence of a photo from EXIF (DateTimeOriginal, exact to 50 ms with SubSec). Read as the camera's local time; a
+ * zone (OffsetTime) only appears in the raw text.
  */
 export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   if (!exif?.dateTimeOriginal) return [];
@@ -177,8 +178,8 @@ export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
 }
 
 /**
- * Zeitbeleg aus einer Uhrzeit im Dateinamen (Muster in `packages/core/src/filename.ts`); leer, wenn der Name keine
- * trägt.
+ * Time evidence from a time of day in the file name (patterns in `packages/core/src/filename.ts`); empty if the name
+ * carries none.
  */
 export function evidenceFromFilename(fileName: string, customPattern?: string | null): EvidenceDraft[] {
   const f = timeFromFilename(fileName, customPattern);
@@ -189,7 +190,7 @@ export function evidenceFromFilename(fileName: string, customPattern?: string | 
       clock: "device",
       atMediaMs: 0,
       localMs: f.localMs,
-      // Pixel-Namen tragen UTC: umgerechnet wie als UTC markierte Metadaten.
+      // Pixel names carry UTC: converted like metadata marked as UTC.
       utcMs: f.utc ? f.localMs : null,
       uncertaintyMs: f.uncertaintyMs,
       detail: f.utc ? `Dateiname „${f.matched}“ (UTC)` : `Dateiname „${f.matched}“`,
@@ -198,7 +199,7 @@ export function evidenceFromFilename(fileName: string, customPattern?: string | 
   ];
 }
 
-/** Welche Belege für eine Quellenart sinnvoll sind. Bei Tagebuchscans ist die Scanzeit keine Notierzeit. */
+/** Which evidence makes sense for a source kind. For diary scans the scan time is not a noted-at time. */
 export function evidenceAppliesTo(kind: SourceKind): boolean {
   return kind !== "diary" && kind !== "note";
 }

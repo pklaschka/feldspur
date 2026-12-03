@@ -1,6 +1,6 @@
 /**
- * Test-Fixtures, die zur Laufzeit mit FFmpeg erzeugt werden. Es liegen keine
- * Mediendateien im Repository, und es kommen nie echte Forschungsdaten vor.
+ * Test fixtures generated at runtime with FFmpeg. There are no
+ * media files in the repository, and real research data never appears.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,8 +20,8 @@ export const ff = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", 
 
 let h264Args: string[] | null = null;
 /**
- * H.264-Encoder für erzeugte Videos: libx264, wo es ihn gibt (Entwicklung, macOS, Windows). Die LGPL-Fassung aus dem
- * Installationspaket, mit der die CI unter Linux prüft, hat stattdessen OpenH264.
+ * H.264 encoder for generated videos: libx264 where available (development, macOS, Windows). The LGPL version from the
+ * installer, with which CI checks on Linux, has OpenH264 instead.
  */
 export function h264(): string[] {
   if (!h264Args) {
@@ -74,13 +74,13 @@ export function makeAudio(
   );
 }
 
-/** Minimales EXIF (Make, Model, DateTimeOriginal) als APP1-Segment. */
+/** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
 function exifSegment(make: string, model: string, dateTimeOriginal: string): Buffer {
   const ascii = (s: string) => Buffer.from(`${s}\0`, "ascii");
   const makeB = ascii(make);
   const modelB = ascii(model);
   const dtoB = ascii(dateTimeOriginal);
-  // TIFF-Layout (little endian): Header 8 | IFD0 (3 Einträge) | ExifIFD (1 Eintrag) | Daten
+  // TIFF layout (little endian): header 8 | IFD0 (3 entries) | ExifIFD (1 entry) | data
   const ifd0Size = 2 + 3 * 12 + 4;
   const exifIfdSize = 2 + 1 * 12 + 4;
   const ifd0 = 8;
@@ -135,8 +135,8 @@ export function makePhoto(
 }
 
 /**
- * Erfundene Tagebuchseite: liniertes Papier mit „Schrift“ als graue Striche,
- * in Absätzen, damit sich Einträge als Rahmen darauf ziehen lassen.
+ * Invented diary page: lined paper with “writing” as grey strokes,
+ * in paragraphs, so entries can be drawn on it as frames.
  */
 export function makeDiaryPage(path: string, seed: number) {
   const w = 620;
@@ -161,8 +161,8 @@ export function makeDiaryPage(path: string, seed: number) {
 }
 
 /**
- * Erfundener PDF-Scan: je Seite ein paar Zeilen Text auf hellem Papier.
- * Von Hand geschrieben, damit die Tests ohne PDF-Bibliothek auskommen.
+ * Invented PDF scan: a few lines of text on light paper per page.
+ * Written by hand, so the tests get by without a PDF library.
  */
 export function makePdf(path: string, pages: string[][]) {
   const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
@@ -196,7 +196,7 @@ export function makePdf(path: string, pages: string[][]) {
   writeFileSync(path, out, "latin1");
 }
 
-/** Ein kleiner erfundener Feldtag wie im Testpaket, nur kürzer. */
+/** A small invented field day like in the test package, only shorter. */
 export function makeFieldDay(dir: string) {
   mkdirSync(join(dir, "Kamera"), { recursive: true });
   mkdirSync(join(dir, "Handy"), { recursive: true });
@@ -214,7 +214,7 @@ export function makeFieldDay(dir: string) {
   writeFileSync(join(dir, "Kamera", "C0012M01.XML"), "<x/>");
 }
 
-/** Ausdruck für FFmpeg aevalsrc: Raumrauschen, Sprech-Abschnitte (Töne), Klatscher. */
+/** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
 function audioExpr(opts: { talk?: [number, number][]; claps?: number[] }): string {
   const noise = "0.003*(random(0)-0.5)";
   const talk = (opts.talk ?? []).map(([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`);
@@ -261,9 +261,9 @@ export function makeSyncVideo(
 }
 
 /**
- * Feldtag zum Abgleichen: Diktiergerät 10 Min. ab 10:15:00 (Referenz), mit
- * Gesprächen am Anfang und Ende und langer Stille dazwischen. Die Kamera geht
- * 2:47 vor; in beiden Clips wird geklatscht.
+ * Field day for aligning: voice recorder 10 min from 10:15:00 (reference), with
+ * conversations at the beginning and end and long silence in between. The camera runs
+ * 2:47 fast; there is clapping in both clips.
  */
 export function makeSyncDay(dir: string) {
   mkdirSync(dir, { recursive: true });
@@ -276,8 +276,8 @@ export function makeSyncDay(dir: string) {
     ],
     claps: [80, 300, 502.5],
   });
-  // Clip 1: echte Zeit 10:16:00 (= Rekorder 60 s), Kamera zeigt 10:18:47. Klatschen bei 20 s.
+  // Clip 1: real time 10:16:00 (= recorder 60 s), camera shows 10:18:47. Clap at 20 s.
   makeSyncVideo(join(dir, "C0001.MP4"), { seconds: 30, creationTime: "2026-09-14T08:18:47.000000Z", claps: [20] });
-  // Clip 2: echte Zeit 10:23:00 (= Rekorder 480 s), Kamera zeigt 10:25:47. Klatschen bei 22,5 s.
+  // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Clap at 22.5 s.
   makeSyncVideo(join(dir, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
 }

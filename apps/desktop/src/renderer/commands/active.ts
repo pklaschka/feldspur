@@ -1,7 +1,7 @@
 /**
- * Welche Befehle gerade gelten. Ein Befehl gilt, solange eine offene Komponente ihm eine Handlung angehängt hat
- * (`useCommand.ts`); Knöpfe, Tasten und später das Menü führen ihn über `runCommand` aus und lesen hier, ob er
- * gerade zu haben ist. Ohne React, damit auch Code außerhalb von Komponenten (Tastenbindung, Tests) mitliest.
+ * Which commands currently apply. A command applies as long as an open component has attached a handler to it
+ * (`useCommand.ts`); buttons, keys and later the menu run it via `runCommand` and read here whether it is currently
+ * available. Without React, so code outside components (key binding, tests) can read along.
  */
 import type { Command } from "./define.ts";
 
@@ -15,8 +15,8 @@ function changed(): void {
 }
 
 /**
- * Hängt einem Befehl eine Handlung an und gibt die Funktion zum Abhängen zurück. Hängen zwei Komponenten an
- * denselben Befehl an, gilt die zuletzt angehängte (etwa ein Blatt über dem Raum), bis sie wieder abhängt.
+ * Attaches a handler to a command and returns the function for detaching it. If two components attach to the same
+ * command, the one attached last applies (such as a sheet above the room) until it detaches again.
  */
 export function attachHandler(command: Command, handler: Handler): () => void {
   handlers.set(command.id, [...(handlers.get(command.id) ?? []), handler]);
@@ -29,19 +29,19 @@ export function attachHandler(command: Command, handler: Handler): () => void {
   };
 }
 
-/** Ob der Befehl gerade gilt. */
+/** Whether the command currently applies. */
 export function isActive(command: Command): boolean {
   return handlers.has(command.id);
 }
 
-/** Führt den Befehl aus, wenn er gerade gilt, und sagt, ob er galt. */
+/** Runs the command if it currently applies, and says whether it did. */
 export function runCommand(command: Command): boolean {
   const handler = handlers.get(command.id)?.at(-1);
   handler?.();
   return handler !== undefined;
 }
 
-/** Meldet jede Änderung an den geltenden Befehlen; Form für `useSyncExternalStore`. */
+/** Reports every change to the applicable commands; shaped for `useSyncExternalStore`. */
 export function subscribeActive(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

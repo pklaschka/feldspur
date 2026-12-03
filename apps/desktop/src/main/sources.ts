@@ -1,10 +1,10 @@
 /**
- * Quellen und Geräte pflegen: entfernen, umhängen, Geräte zusammenlegen, Bilder zu Seiten und Aufnahmen zu
- * Folgeaufnahmen verbinden.
+ * Maintain sources and devices: remove, reassign, merge devices, join images into pages and recordings into follow-up
+ * recordings.
  *
- * Gehört zum Aufräumen nach dem Einsammeln: aufgerufen aus `ipc/sessions.ts` (Kanäle `source:…`, `device:merge`),
- * bedient über das Menü an einer Quelle (`src/renderer/SourceMenu.tsx`). Das Gerät zählt, weil jedes Gerät eine
- * eigene Uhr mit eigener Abweichung hat: Eine Quelle umzuhängen ändert, welche Abweichung für sie gilt.
+ * Part of tidying up after collecting: called from `ipc/sessions.ts` (channels `source:…`, `device:merge`), operated
+ * via the menu on a source (`src/renderer/SourceMenu.tsx`). The device matters because every device has its own clock
+ * with its own offset: reassigning a source changes which offset applies to it.
  */
 import { contextKey, effectiveLocal, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { dropRefsTo } from "./context.ts";
@@ -28,14 +28,14 @@ const E = defineErrors("main/sources", {
   followCycle: state(),
   alreadyFollowed: state<{ taken: string; prev: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SourcesErrors = ErrorsOf<typeof E>;
 
-/** Quelle aus dem Projekt nehmen; die Originaldatei bleibt, wo sie ist. Gibt die Einsatz-Id zurück. */
+/** Remove a source from the project; the original file stays where it is. Returns the session id. */
 export function removeSource(s: ProjectStore, sourceId: string): string {
   const src = s.getSource(sourceId);
   s.transaction(() => {
-    // Einträge, die nur auf dieser Seite liegen, gehen mit ihr; Verweise auf sie und auf die Quelle entfallen.
+    // Entries lying only on this page go with it; references to them and to the source are dropped.
     const gone = s
       .listDiaryEntries(src.sessionId)
       .filter((e) => e.regions.length && e.regions.every((r) => r.sourceId === sourceId))
@@ -47,8 +47,8 @@ export function removeSource(s: ProjectStore, sourceId: string): string {
 }
 
 /**
- * Quelle einem anderen Gerät zuordnen. target = Geräte-Id, oder { newLabel } für ein neues Gerät.
- * Ein dadurch leeres Gerät verschwindet; war es die Referenzuhr, wird das Zielgerät Referenz.
+ * Assign a source to another device. target = device id, or { newLabel } for a new device. A device left empty
+ * disappears; if it was the reference clock, the target device becomes the reference.
  */
 export function moveSource(s: ProjectStore, sourceId: string, target: string | { newLabel: string }): string {
   const src = s.getSource(sourceId);
@@ -72,8 +72,8 @@ export function moveSource(s: ProjectStore, sourceId: string, target: string | {
 }
 
 /**
- * Alle Quellen von fromId nach intoId verschieben und fromId löschen.
- * Die Uhrabweichung von intoId gilt danach für alle; war fromId die Referenz, wird intoId Referenz.
+ * Move all sources from fromId to intoId and delete fromId. The clock offset of intoId then applies to all; if fromId
+ * was the reference, intoId becomes the reference.
  */
 export function mergeDevices(s: ProjectStore, fromId: string, intoId: string): string {
   if (fromId === intoId) throw E.mergeWithSelf();
@@ -94,8 +94,8 @@ const IMAGE_KINDS = new Set(["photo", "diary"]);
 const AV_KINDS = new Set(["audio", "video"]);
 
 /**
- * Bild als weiteren Teil einer Seite an eine Hauptquelle hängen (mainId), oder lösen (null).
- * Hat das Bild selbst schon Teile, wandern diese mit zur neuen Hauptquelle.
+ * Attach an image as a further part of a page to a main source (mainId), or detach it (null). If the image itself
+ * already has parts, they move along to the new main source.
  */
 export function setPartOf(s: ProjectStore, sourceId: string, mainId: string | null): string {
   const src = s.getSource(sourceId);
@@ -115,7 +115,7 @@ export function setPartOf(s: ProjectStore, sourceId: string, mainId: string | nu
     for (const child of s.listSources(src.sessionId).filter((x) => x.partOf === sourceId)) {
       s.updateSource(child.id, { partOf: main.id });
     }
-    // Wechselt die Art (Foto an Tagebuchseite), passt auch das Kurzzeichen dazu: F-… wird T-…
+    // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
     const label = src.kind === main.kind ? src.label : s.nextLabel(src.sessionId, main.kind);
     s.updateSource(sourceId, { partOf: main.id, kind: main.kind, deviceId: main.deviceId, label });
     if (src.deviceId && src.deviceId !== main.deviceId) s.deleteDeviceIfEmpty(src.deviceId);
@@ -124,11 +124,11 @@ export function setPartOf(s: ProjectStore, sourceId: string, mainId: string | nu
 }
 
 /**
- * Bild als Tagebuchseite oder als Foto behandeln. Die Einschätzung beim Einsammeln richtet sich nach Dateiname
- * und Kamera-EXIF; abfotografierte Notizbuchseiten landen so oft bei den Fotos. Neues Kurzzeichen, weitere Bilder
- * der Seite ziehen mit. Das Gerät wählt sich wie beim Einsammeln: Tagebuch für Seiten, für Fotos nach Modell
- * bzw. Dateinamen-Familie. Ein dadurch leeres Gerät verschwindet. Zeitbelege bleiben erhalten (eine Tagebuchseite
- * liegt trotzdem nur nach ihren Randnotizen); fehlen einem neuen Foto welche, kommen sie aus EXIF und Dateinamen.
+ * Treat an image as a diary page or as a photo. The assessment during collecting depends on the file name and camera
+ * EXIF; photographed notebook pages therefore often end up among the photos. New short label; further images of the
+ * page follow. The device is chosen as during collecting: diary for pages, for photos by model or file name family. A
+ * device left empty disappears. Time evidence is kept (a diary page is still positioned only by its margin notes); if a
+ * new photo lacks some, it comes from EXIF and file names.
  */
 export function setSourceKind(s: ProjectStore, sourceId: string, kind: "diary" | "photo"): string {
   const src = s.getSource(sourceId);
@@ -164,7 +164,7 @@ export function setSourceKind(s: ProjectStore, sourceId: string, kind: "diary" |
   return src.sessionId;
 }
 
-/** Gerät für ein umgestelltes Bild: vorhandenes passendes Gerät, sonst neu wie beim Einsammeln. */
+/** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
 function targetDevice(s: ProjectStore, src: Source, kind: "diary" | "photo", from: Device | null): Device {
   const exif = (src.metadata.exif ?? null) as ImageExif | null;
   const guess = deviceGuess(src.fileName, kind, exif, null);
@@ -185,7 +185,7 @@ function targetDevice(s: ProjectStore, src: Source, kind: "diary" | "photo", fro
   });
 }
 
-/** Folgeaufnahme setzen: sourceId setzt prevId nahtlos fort (null = lösen). */
+/** Set a follow-up recording: sourceId seamlessly continues prevId (null = detach). */
 export function setFollows(s: ProjectStore, sourceId: string, prevId: string | null): string {
   const src = s.getSource(sourceId);
   if (prevId === null) {
@@ -198,7 +198,7 @@ export function setFollows(s: ProjectStore, sourceId: string, prevId: string | n
     throw E.onlyAvFollow();
   }
   if (prev.durationMs === null) throw E.lengthUnknown({ label: prev.label });
-  // Keine Kreise: prev darf nicht (über Umwege) auf sourceId folgen.
+  // No cycles: prev must not (indirectly) follow sourceId.
   const byId = new Map(s.listSources(src.sessionId).map((x) => [x.id, x]));
   for (let cur: string | null = prevId, n = 0; cur && n < byId.size + 1; cur = byId.get(cur)?.follows ?? null, n++) {
     if (cur === sourceId) throw E.followCycle();
@@ -209,14 +209,14 @@ export function setFollows(s: ProjectStore, sourceId: string, prevId: string | n
   return src.sessionId;
 }
 
-/** Bis zu dieser Lücke (ms) zwischen Ende und nächstem Beginn gilt eine Datei als Fortsetzung. */
+/** Up to this gap (ms) between end and next start, a file counts as a continuation. */
 const FOLLOW_GAP_MS = 3_000;
 
 /**
- * Folgeaufnahmen nach dem Einsammeln erkennen: gleiches Gerät, gleiche Art, und
- * (a) die Metadatenzeit der nächsten Datei liegt am Ende der vorigen, oder
- * (b) GoPro-Kapitel (GX01xxxx → GX02xxxx). Setzt nur, wo noch nichts gesetzt ist.
- * Gibt die Zahl neu verketteter Dateien zurück.
+ * Detect follow-up recordings after collecting: same device, same kind, and
+ * (a) the metadata time of the next file lies at the end of the previous one, or
+ * (b) GoPro chapters (GX01xxxx → GX02xxxx). Sets only where nothing is set yet.
+ * Returns the number of newly chained files.
  */
 export function linkFollowUps(s: ProjectStore, sessionId: string): number {
   const sources = s.listSources(sessionId).filter((x) => AV_KINDS.has(x.kind) && x.deviceId && !x.partOf);
@@ -250,7 +250,7 @@ export function linkFollowUps(s: ProjectStore, sessionId: string): number {
   return linked;
 }
 
-/** GoPro-Kapitel: GX010123.MP4 → GX020123.MP4 (auch GH/GL). */
+/** GoPro chapters: GX010123.MP4 → GX020123.MP4 (also GH/GL). */
 function goproNext(fileName: string): string | null {
   const m = /^(G[HXL])(\d{2})(\d{4})(\.\w+)$/i.exec(fileName);
   if (!m) return null;

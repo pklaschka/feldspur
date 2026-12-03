@@ -1,4 +1,4 @@
-/** Zahlen für die Meldung nach dem Einsammeln (Issue #197, `apps/desktop/src/main/import-tally.ts`). */
+/** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { tallyRows } from "../src/main/import-tally.ts";
 import type { SourceRow } from "../src/shared/api.ts";
@@ -7,8 +7,8 @@ const t = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 const row = (p: Partial<SourceRow>) =>
   ({ id: "x", kind: "video", deviceId: "d1", startMs: null, endMs: null, durationMs: null, ...p }) as SourceRow;
 
-describe("Meldung nach dem Einsammeln", () => {
-  // Angenommen: zwei neue Aufnahmen, ein neues Tagebuch, und eine schon vorhandene Aufnahme eines dritten Geräts
+describe("message after collecting", () => {
+  // Given: two new recordings, a new diary and an already existing recording from a third device
   const rows = [
     row({ id: "v", kind: "video", deviceId: "kamera", startMs: t("09:57"), endMs: t("10:57"), durationMs: 3_600_000 }),
     row({
@@ -23,7 +23,7 @@ describe("Meldung nach dem Einsammeln", () => {
     row({ id: "alt", kind: "audio", deviceId: "handy", startMs: t("07:00"), endMs: t("18:00"), durationMs: 1 }),
   ];
 
-  it("zählt nur die neu übernommenen Quellen, Geräte ohne Tagebuch, Spanne und Länge wie auf der Zeitachse", () => {
+  it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
     expect(tallyRows(rows, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
@@ -33,7 +33,7 @@ describe("Meldung nach dem Einsammeln", () => {
     });
   });
 
-  it("ist leer, wenn nichts Neues dazukam", () => {
+  it("is empty if nothing new was added", () => {
     expect(tallyRows(rows, new Set())).toEqual({ kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 });
   });
 });

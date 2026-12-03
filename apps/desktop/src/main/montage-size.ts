@@ -1,10 +1,10 @@
 /**
- * Größenschätzung des Montagevideos, an diesem Rechner nachgeschärft. Wie groß die Datei wirklich wird, hängt am
- * Encoder (VideoToolbox, Media Foundation, libx264 …) und am Bild. Nach jeder Ausgabe merkt sich die App, um welchen
- * Faktor die Schätzung danebenlag, im Benutzerordner (nicht in der Projektdatei), und rechnet ihn künftig ein.
+ * Size estimate of the montage video, refined on this machine. How big the file really gets depends on the encoder
+ * (VideoToolbox, Media Foundation, libx264 …) and on the picture. After each export the app remembers, in the user data
+ * folder (not in the project file), by which factor the estimate was off, and applies it in future.
  *
- * Gehört zum Schritt „Ausgeben“: `export.ts` zeigt die Schätzung in der Vorschau (`montageSize`) und lernt nach
- * jeder Ausgabe mit Video dazu (`learnMontageSize`). Die Grundschätzung kommt aus `packages/media`.
+ * Belongs to the “Ausgeben” (export) step: `export.ts` shows the estimate in the preview (`montageSize`) and learns
+ * after each export with video (`learnMontageSize`). The base estimate comes from `packages/media`.
  */
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,7 +12,7 @@ import { app } from "electron";
 import { buildSessionTranscript, estimateMontageBytes, log, type MontageFormat } from "@feldspur/media";
 import type { ProjectStore } from "@feldspur/core";
 
-/** So viele Ausgaben fließen in den Faktor ein (die jüngsten). */
+/** This many exports feed into the factor (the most recent). */
 const KEEP = 5;
 
 const file = () => join(app.getPath("userData"), "groessenschaetzung.json");
@@ -26,13 +26,13 @@ function readRatios(): number[] {
   }
 }
 
-/** Mittlerer Faktor echt/geschätzt (geometrisch, damit 0,5 und 2 sich aufheben); ohne Ausgabe 1. */
+/** Mean factor actual/estimated (geometric, so 0.5 and 2 cancel out); 1 without exports. */
 export function sizeFactor(ratios: number[] = readRatios()): number {
   if (!ratios.length) return 1;
   return Math.exp(ratios.reduce((a, r) => a + Math.log(r), 0) / ratios.length);
 }
 
-/** Schätzung für die Vorschau im Format `format` (Auflösung, Bildrate), mit dem gelernten Faktor. */
+/** Estimate for the preview in format `format` (resolution, frame rate), with the learned factor. */
 export function montageSize(
   transcript: Parameters<typeof estimateMontageBytes>[0],
   format: MontageFormat,
@@ -45,7 +45,7 @@ export function montageSize(
   return { video: Math.round(raw.video * f), deviceTracks: Math.round(raw.deviceTracks * f) };
 }
 
-/** Nach einer Ausgabe: echte Größe des Videos gegen die Schätzung halten und den Faktor fortschreiben. */
+/** After an export: compare the video's real size with the estimate and update the factor. */
 export function learnMontageSize(
   s: ProjectStore,
   sessionId: string,
@@ -63,10 +63,10 @@ export function learnMontageSize(
     mkdirSync(dirname(file()), { recursive: true });
     writeFileSync(file(), JSON.stringify({ ratios }, null, 2));
     log(
-      "ausgabe",
-      `Größe Montagevideo: geschätzt ${estimated} B, echt ${actual} B, Faktor jetzt ${sizeFactor(ratios).toFixed(2)}`,
+      "export",
+      `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${sizeFactor(ratios).toFixed(2)}`,
     );
   } catch {
-    // Nur eine Schätzung: Scheitert das Lernen, bleibt der alte Faktor.
+    // Only an estimate: if learning fails, the old factor stays.
   }
 }

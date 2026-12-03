@@ -1,6 +1,6 @@
 /**
- * Auflösung und Bildrate des Montagevideos je Projekt (Issue #250, `apps/desktop/src/main/montage-format.ts`): stehen
- * in der Projektdatei, lassen sich rückgängig machen, gelten für Ausgabe, Ausgabestand und Größenschätzung.
+ * Resolution and frame rate of the montage video per project (issue #250, `apps/desktop/src/main/montage-format.ts`):
+ * stored in the project file, can be undone, apply to export, export state and size estimate.
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,33 +21,33 @@ const { projectFormat, setProjectFormat } = await import("../src/main/montage-fo
 const { exportSettings, previewExport } = await import("../src/main/export.ts");
 const { buildSessionView } = await import("../src/main/view.ts");
 
-describe("Format des Montagevideos je Projekt", () => {
-  it("ohne Wahl 1280 × 720 bei 25 Bildern/s, wie bisher", () => {
+describe("montage video format per project", () => {
+  it("without a choice 1280 × 720 at 25 frames/s, as before", () => {
     const store = ProjectStore.open(":memory:");
     expect(projectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.close();
   });
 
-  it("bleibt in der Projektdatei und gilt nach dem Öffnen wieder", () => {
-    // Angenommen: ein Projekt auf der Platte, in dem 640 × 360 bei 10 Bildern/s gewählt ist
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-projekt-"));
+  it("stays in the project file and applies again after opening", () => {
+    // Given: a project on disk in which 640 × 360 at 10 frames/s is chosen
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-project-"));
     const path = join(dir, "Projekt.feldspur");
     const store = ProjectStore.create(path, { name: "Projekt" });
     setProjectFormat(store, { height: 360, fps: 10 });
     store.close();
-    // Wenn: es neu geöffnet wird, dann gilt die Wahl noch
+    // When: it is reopened, the choice still applies
     const again = ProjectStore.open(path);
     expect(projectFormat(again)).toEqual({ height: 360, fps: 10 });
     again.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("lässt sich rückgängig machen und wiederholen", () => {
+  it("can be undone and redone", () => {
     const store = ProjectStore.open(":memory:");
-    // Wenn: das Format als Schritt geändert wird (so wie der IPC-Aufruf)
+    // When: the format is changed as a step (like the IPC call)
     store.history.record("Videoeinstellungen geändert", () => setProjectFormat(store, { height: 1080, fps: 30 }));
     expect(projectFormat(store)).toEqual({ height: 1080, fps: 30 });
-    // Wenn: rückgängig, dann wieder der Standard; wiederholen, dann wieder die Wahl
+    // When: undone, the default again; redone, the choice again
     expect(store.history.undo()).toBe("Videoeinstellungen geändert");
     expect(projectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.history.redo();
@@ -55,21 +55,21 @@ describe("Format des Montagevideos je Projekt", () => {
     store.close();
   });
 
-  it("übernimmt Ungültiges nicht", () => {
+  it("does not accept invalid values", () => {
     const store = ProjectStore.open(":memory:");
     setProjectFormat(store, { height: 480, fps: 60 });
     expect(projectFormat(store)).toEqual({ height: 720, fps: 25 });
-    store.setMeta("montage_format", "kein JSON");
+    store.setMeta("montage_format", "not JSON");
     expect(projectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.close();
   });
 
-  it("Ansicht und Einstellungen der Ausgabe folgen dem Projekt, eine ausdrückliche Angabe geht vor", () => {
-    // Angenommen: ein Einsatz in einem Projekt mit 960 × 540 bei 15 Bildern/s
+  it("view and export settings follow the project; an explicit value takes precedence", () => {
+    // Given: a session in a project with 960 × 540 at 15 frames/s
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     setProjectFormat(store, { height: 540, fps: 15 });
-    // Dann: die Ansicht nennt es, die Einstellungen der Ausgabe übernehmen es
+    // Then: the view names it, the export settings take it over
     expect(buildSessionView(store, sessionId).montageFormat).toEqual({ height: 540, fps: 15 });
     expect(exportSettings(store, sessionId, { video: true })).toMatchObject({ videoHeight: 540, videoFps: 15 });
     expect(exportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
@@ -80,10 +80,10 @@ describe("Format des Montagevideos je Projekt", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Größenschätzung im gewählten Format", () => {
-  it("schätzt das Video in 640 × 360 kleiner als in 1280 × 720", async () => {
-    // Angenommen: ein Einsatz mit einem kurzen Video
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-groesse-"));
+describe.skipIf(!hasFfmpeg())("size estimate in the chosen format", () => {
+  it("estimates the video in 640 × 360 smaller than in 1280 × 720", async () => {
+    // Given: a session with a short video
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-size-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 8, creationTime: "2026-09-14T08:18:47.000000Z" });
@@ -91,7 +91,7 @@ describe.skipIf(!hasFfmpeg())("Größenschätzung im gewählten Format", () => {
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
     const standard = previewExport(store, sessionId).videoBytes.video;
-    // Wenn: das Projekt auf 640 × 360 bei 10 Bildern/s umgestellt wird, dann sinkt die Schätzung deutlich
+    // When: the project is switched to 640 × 360 at 10 frames/s, the estimate drops clearly
     setProjectFormat(store, { height: 360, fps: 10 });
     expect(previewExport(store, sessionId).videoBytes.video).toBeLessThan(standard / 3);
     store.close();

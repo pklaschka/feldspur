@@ -1,11 +1,11 @@
 /**
- * Abgleich mit dem erfundenen Testpaket (Markttag 14.09.2026), das außerhalb
- * des Repositorys liegt. Läuft nur, wenn FELDSPUR_TESTPAKET auf den Ordner
- * `1_Rohquellen` zeigt:
+ * Alignment with the invented test package (market day 14.09.2026), which lies outside
+ * the repository. Runs only if FELDSPUR_TEST_PACKAGE points to the folder
+ * `1_Rohquellen`:
  *
- *   FELDSPUR_TESTPAKET=/pfad/1_Rohquellen pnpm test
+ *   FELDSPUR_TEST_PACKAGE=/path/1_Rohquellen pnpm test
  *
- * Erwartete Werte stammen aus dem Begleitprotokoll des Pakets.
+ * Expected values come from the package's companion log.
  */
 import { existsSync } from "node:fs";
 import { formatClock, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
@@ -13,11 +13,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 
-const dir = process.env.FELDSPUR_TESTPAKET;
+const dir = process.env.FELDSPUR_TEST_PACKAGE;
 
 describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
-  it("ordnet alle Quellen wie im Begleitprotokoll ein", async () => {
-    // Angenommen: das Testpaket ist eingesammelt
+  it("places all sources as in the companion log", async () => {
+    // Given: the test package is collected
     const plan = await scanPaths([dir!]);
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
@@ -27,14 +27,14 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     expect(src("ZOOM0004.m4a").sha256).toBe("1d4aa2011a2e5b54774409ea1c1bd432e4d366a2a848d52749a1a8074b64ed8f");
     expect(src("C0012.MP4").sha256).toBe("7f5b5af0b4b034c1e0821b60ca049d0dcfc298654479f53b71b6aad4c2e82bdb");
 
-    // Wenn: wie im Begleitprotokoll Referenz, Handy-Abweichung, Klatschen und Tagebuchzeiten eingetragen sind
+    // When: reference, phone offset, clap and diary times are entered as in the companion log
     store.setReferenceDevice(src("ZOOM0004.m4a").deviceId!);
     store.updateDevice(src("IMG_0231.jpg").deviceId!, {
       clockOffsetMs: 4_000,
       clockOffsetUncertaintyMs: 1_000,
       offsetBasis: "manual",
     });
-    // Klatschen um 10:16:20: Audio bei 1:20, Clip 1 bei 0:20.
+    // Clap at 10:16:20: audio at 1:20, clip 1 at 0:20.
     store.addAnchor({
       sessionId: session.id,
       kind: "clap",
@@ -55,7 +55,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       lookbackMs: 8 * 60_000,
     });
 
-    // Dann: liegen alle Quellen wie im Begleitprotokoll
+    // Then: all sources lie as in the companion log
     const tl = resolveTimeline(store.loadResolveInput(session.id));
     const at = (n: string) => formatClock(tl.placements.get(src(n).id)!.startMs);
     expect({
@@ -80,21 +80,21 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     store.close();
   });
 
-  it("findet die Kamera-Abweichung selbst über das Klatschen und teilt den Tag in Episoden", async () => {
-    // Angenommen: das Testpaket ist eingesammelt, der Rekorder ist Referenz
+  it("finds the camera offset itself via the clap and splits the day into episodes", async () => {
+    // Given: the test package is collected, the recorder is reference
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
     const { sources } = applyImport(store, session.id, await scanPaths([dir!]));
     const src = (n: string) => sources.find((s) => s.fileName === n)!;
     store.setReferenceDevice(src("ZOOM0004.m4a").deviceId!);
 
-    // Wenn: analysiert wird, dann zwei sichere Klatsch-Vorschläge mit +2:47
+    // When: analysed, then two reliable clap proposals with +2:47
     const r = await analyzeSession(store, session.id);
     expect(r.proposals.map((p) => [p.method, p.confidence, p.impliedDeviceOffsetMs])).toEqual([
       ["clap", "high", 167_000],
       ["clap", "high", 167_000],
     ]);
-    // Wenn: beide bestätigt sind, dann liegt der zweite Clip richtig und der Tag zerfällt in zwei Episoden
+    // When: both are confirmed, then the second clip lies correctly and the day splits into two episodes
     for (const a of store.listAnchors(session.id)) store.confirmAnchor(a.id);
 
     const tl = resolveTimeline(store.loadResolveInput(session.id));
@@ -105,7 +105,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       "10:15:00–10:17:00",
       "10:39:50–10:41:30",
     ]);
-    // Wachhund: das einzelne Geräusch um 10:36 in der Stille wird gemeldet.
+    // Watchdog: the single sound at 10:36 in the silence is reported.
     const zoom = store.listAudioAnalyses(session.id).find((a) => a.sourceId === src("ZOOM0004.m4a").id)!;
     expect(zoom.loudInIdle.some((l) => l.atMs === 1_260_000)).toBe(true);
     store.close();

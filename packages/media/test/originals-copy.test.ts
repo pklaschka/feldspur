@@ -1,6 +1,6 @@
 /**
- * Originale in den Ausgabeordner kopieren und den Ordner später prüfen (Issue #208,
- * `packages/media/src/originals-copy.ts`, eingebunden in `packages/media/src/export.ts`).
+ * Copying originals into the export folder and checking the folder later (issue #208,
+ * `packages/media/src/originals-copy.ts`, wired into `packages/media/src/export.ts`).
  */
 import { createHash } from "node:crypto";
 import {
@@ -27,11 +27,11 @@ const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex")
 
 let dir: string;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-originale-"));
+  dir = mkdtempSync(join(tmpdir(), "feldspur-originals-"));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
-/** Eine ausgedachte Quelle mit echter Datei auf der Platte. */
+/** An invented source with a real file on disk. */
 function source(label: string, fileName: string, deviceId: string | null, content = `${label}:${fileName}`): Source {
   const raw = join(dir, "roh", label);
   mkdirSync(raw, { recursive: true });
@@ -48,9 +48,9 @@ function source(label: string, fileName: string, deviceId: string | null, conten
 }
 const device = (id: string, label: string) => ({ id, label }) as Device;
 
-describe("Kopierplan", () => {
-  it("legt je Gerät einen Ordner an und stellt das Kurzzeichen vor den Dateinamen", () => {
-    // Angenommen: zwei Karten mit gleichem Dateinamen, ein Gerät mit Sonderzeichen und eine Quelle ohne Gerät
+describe("Copy plan", () => {
+  it("creates one folder per device and puts the short label before the file name", () => {
+    // Given: two cards with the same file name, a device with special characters and a source without device
     const plan = planOriginals(
       [
         source("A1", "C0001.MP4", "k1"),
@@ -60,7 +60,7 @@ describe("Kopierplan", () => {
       ],
       [device("k1", "Kamera"), device("k2", "kamera"), device("t", "Ton: Zoom/H5")],
     );
-    // Dann: stoßen die beiden C0001.MP4 nicht zusammen, und kein Pfad enthält „:“ oder einen zweiten Trenner
+    // Then: the two C0001.MP4 do not collide, and no path contains “:” or a second separator
     expect(plan.map((c) => c.path)).toEqual([
       "Originale/Kamera/A1_C0001.MP4",
       "Originale/kamera_2/B1_C0001.MP4",
@@ -70,8 +70,8 @@ describe("Kopierplan", () => {
   });
 });
 
-describe("Kopierplan bei sehr langen Namen", () => {
-  it("kürzt den Namen und behält die Endung", () => {
+describe("Copy plan with very long names", () => {
+  it("shortens the name and keeps the extension", () => {
     const [copy] = planOriginals([source("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
     const name = copy!.path.split("/").at(-1)!;
     expect(name.length).toBeLessThanOrEqual(120);
@@ -79,23 +79,23 @@ describe("Kopierplan bei sehr langen Namen", () => {
   });
 });
 
-describe("Kopieren", () => {
-  it("fasst ein Original nicht an, das selbst schon an der Stelle der Kopie liegt", async () => {
-    // Angenommen: Das Projekt aus dem Ausgabeordner ist geöffnet, die Kopie in „Originale“ ist jetzt das Original
-    const out = join(dir, "selbst");
+describe("Copying", () => {
+  it("does not touch an original that itself already lies in the place of the copy", async () => {
+    // Given: the project from the export folder is open, the copy in “Originale” is now the original
+    const out = join(dir, "self");
     const s = source("V5", "clip.mp4", null, "unersetzlich");
     const plan = planOriginals([s], []);
     const dest = join(out, ...plan[0]!.path.split("/"));
     mkdirSync(join(dest, ".."), { recursive: true });
     writeFileSync(dest, "unersetzlich");
-    // Wenn: in denselben Ordner ausgegeben wird, ohne dass die Datei zu einer letzten Ausgabe gehörte
+    // When: exported into the same folder without the file having belonged to a last export
     const r = await copyOriginals(out, [{ source: { ...s, originalPath: dest }, path: plan[0]!.path }]);
-    // Dann: zählt sie als Kopie und ist unberührt
+    // Then: it counts as a copy and is untouched
     expect(r).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
     expect(readFileSync(dest, "utf8")).toBe("unersetzlich");
   });
 
-  it("kopiert, liest jede Kopie nach und meldet Fortschritt bis zum Doppelten der Größe", async () => {
+  it("copies, re-reads every copy and reports progress up to twice the size", async () => {
     const s = source("V1", "clip.mp4", "k", "x".repeat(3000));
     const out = join(dir, "kopie");
     const seen: [number, number][] = [];
@@ -107,26 +107,26 @@ describe("Kopieren", () => {
     expect(seen.at(-1)).toEqual([6000, 6000]);
   });
 
-  it("lässt bei erneuter Ausgabe Kopien gleicher Größe liegen, die zur letzten Ausgabe gehörten", async () => {
+  it("on re-export leaves copies of the same size in place that belonged to the last export", async () => {
     const s = source("V2", "clip.mp4", "k");
     const plan = planOriginals([s], [device("k", "Kamera")]);
     const out = join(dir, "erneut");
     await copyOriginals(out, plan);
     const dest = join(out, "Originale", "Kamera", "V2_clip.mp4");
     const before = statSync(dest).mtimeMs;
-    // Wenn: noch einmal ausgegeben wird, mit der Kopie in der letzten Ausgabe
+    // When: exported once more, with the copy in the last export
     const r = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path] });
-    // Dann: bleibt sie liegen
+    // Then: it stays in place
     expect(r.kept).toEqual([plan[0]!.path]);
     expect(statSync(dest).mtimeMs).toBe(before);
-    // Wenn: die Datei nicht zur letzten Ausgabe gehörte, dann wird sie neu geschrieben
+    // When: the file did not belong to the last export, then it is written anew
     expect((await copyOriginals(out, plan)).kept).toEqual([]);
   });
 
-  it("bricht ab und entfernt die Kopie, wenn sie nicht zur Prüfsumme vom Einsammeln passt", async () => {
-    // Angenommen: das Original hat sich seit dem Einsammeln verändert
+  it("aborts and removes the copy if it does not match the checksum from collecting", async () => {
+    // Given: the original has changed since collecting
     const s = source("V3", "clip.mp4", null);
-    writeFileSync(s.originalPath, "verändert");
+    writeFileSync(s.originalPath, "changed");
     const out = join(dir, "falsch");
     await expect(copyOriginals(out, planOriginals([s], []))).rejects.toMatchObject({
       code: "media/originals-copy.copyMismatch",
@@ -134,7 +134,7 @@ describe("Kopieren", () => {
     expect(existsSync(join(out, "Originale", "Ohne_Gerät", "V3_clip.mp4"))).toBe(false);
   });
 
-  it("überspringt ein fehlendes Original und nennt es", async () => {
+  it("skips a missing original and names it", async () => {
     const s = source("V4", "weg.mp4", null);
     rmSync(s.originalPath);
     const r = await copyOriginals(join(dir, "fehlt"), planOriginals([s], []));
@@ -143,9 +143,9 @@ describe("Kopieren", () => {
   });
 });
 
-describe("Platzprüfung", () => {
-  it("lässt kleine Originale durch und meldet zu große verständlich", async () => {
-    await expect(ensureSpace(join(dir, "gibt-es-noch-nicht", "tief"), 1000)).resolves.toBeUndefined();
+describe("Space check", () => {
+  it("lets small originals through and reports too large ones understandably", async () => {
+    await expect(ensureSpace(join(dir, "does-not-exist-yet", "tief"), 1000)).resolves.toBeUndefined();
     await expect(ensureSpace(dir, 1024 ** 5)).rejects.toMatchObject({
       code: "media/originals-copy.notEnoughSpace",
       params: { needed: "1048576,0 GB", free: expect.any(String) },
@@ -153,8 +153,8 @@ describe("Platzprüfung", () => {
   });
 });
 
-describe("Ordner prüfen", () => {
-  /** Ein Ordner mit Prüfsummenliste über zwei Dateien, eine davon in einem Unterordner. */
+describe("Checking a folder", () => {
+  /** A folder with a checksum list over two files, one of them in a subfolder. */
   function folder(name: string): string {
     const d = join(dir, name);
     mkdirSync(join(d, "Originale", "Kamera"), { recursive: true });
@@ -164,41 +164,41 @@ describe("Ordner prüfen", () => {
     return d;
   }
 
-  it("meldet einen unveränderten Ordner und übergeht Systemdateien", async () => {
+  it("reports an unchanged folder and ignores system files", async () => {
     const d = folder("heil");
     writeFileSync(join(d, ".DS_Store"), "");
     expect(await verifyFolder(d)).toEqual({ dir: d, listed: 2, ok: 2, missing: [], changed: [], extra: [] });
   });
 
-  it("zählt fehlende, veränderte und dazugekommene Dateien getrennt", async () => {
+  it("counts missing, changed and added files separately", async () => {
     const d = folder("beschaedigt");
     rmSync(join(d, "a.docx"));
     writeFileSync(join(d, "Originale", "Kamera", "A1_c.mp4"), "zwei!");
-    writeFileSync(join(d, "notiz.txt"), "später");
+    writeFileSync(join(d, "notiz.txt"), "later");
     const r = await verifyFolder(d);
     expect(r).toMatchObject({ listed: 2, ok: 0, missing: ["a.docx"], changed: ["Originale/Kamera/A1_c.mp4"] });
     expect(r.extra).toEqual(["notiz.txt"]);
   });
 
-  it("sagt, wenn die Prüfsummenliste fehlt", async () => {
-    mkdirSync(join(dir, "ohne-liste"));
-    await expect(verifyFolder(join(dir, "ohne-liste"))).rejects.toMatchObject({
+  it("says when the checksum list is missing", async () => {
+    mkdirSync(join(dir, "without-list"));
+    await expect(verifyFolder(join(dir, "without-list"))).rejects.toMatchObject({
       code: "media/originals-copy.noManifest",
     });
   });
 
-  it("liest die Liste auch im Binärformat von sha256sum", () => {
+  it("reads the list in sha256sum's binary format too", () => {
     expect(parseManifest(`${"A".repeat(64)} *x y.mp4\r\nKommentar\n`)).toEqual([
       { sha: "a".repeat(64), path: "x y.mp4" },
     ]);
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
+describe.skipIf(!hasFfmpeg())("Export with originals", () => {
   let store: ProjectStore;
   let sessionId: string;
 
-  // Angenommen: ein Einsatz mit zwei Fotos
+  // Given: a session with two photos
   beforeAll(async () => {
     const raw = join(dir, "fotos");
     mkdirSync(raw);
@@ -210,8 +210,8 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
   });
   afterAll(() => store?.close());
 
-  it("legt die Kopien in den Ordner, nennt sie in LIESMICH, Metadaten und Prüfsummenliste", async () => {
-    // Wenn: mit Originalen, LIESMICH, Metadaten und Prüfsummenliste ausgegeben wird
+  it("puts the copies into the folder, names them in LIESMICH, metadata and checksum list", async () => {
+    // When: exported with originals, LIESMICH, metadata and checksum list
     const out = join(dir, "ausgabe");
     const r = await exportSession(store, sessionId, out, {
       video: false,
@@ -220,38 +220,38 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
       roCrate: true,
       manifest: true,
     });
-    // Dann: stehen die Kopien vorn in der Dateiliste und liegen im Ordner
+    // Then: the copies are at the front of the file list and lie in the folder
     const copies = r.files.filter((f) => f.startsWith("Originale/"));
     expect(copies).toHaveLength(2);
     expect(r.files.slice(0, 2)).toEqual(copies);
     for (const s of store.listSources(sessionId))
       expect(copies.some((c) => c.endsWith(`/${s.label}_${s.fileName}`))).toBe(true);
-    // Und: die LIESMICH fasst sie zu einem Eintrag zusammen
+    // And: the LIESMICH sums them up in one entry
     const readme = readFileSync(join(out, README_NAME), "utf8");
     expect(readme).toContain("<dt>Originale/</dt>");
     expect(readme).not.toContain(`<dt>${copies[0]}</dt>`);
-    // Und: die Metadaten führen jede Kopie als Datei im Datensatz
+    // And: the metadata lists every copy as a file in the dataset
     const crate = JSON.parse(readFileSync(join(out, RO_CRATE_NAME), "utf8")) as { "@graph": { "@id": string }[] };
     const ids = crate["@graph"].map((e) => e["@id"]);
     expect(ids).toContain("Originale/");
     for (const c of copies) expect(ids).toContain(c);
-    // Und: die Projektdatei liegt als Kopie daneben, lässt sich öffnen und nennt die LIESMICH
+    // And: the project file lies next to them as a copy, can be opened and names the LIESMICH
     const project = projectFileName(store);
     expect(project).toBe("Projekt.feldspur");
     expect(r.files).toContain(project);
-    // Geöffnet wird eine Kopie davon: Öffnen schreibt in die Datei, die Prüfung unten soll sie unverändert sehen.
+    // A copy of it is opened: opening writes into the file, the check below should see it unchanged.
     copyFileSync(join(out, project), join(dir, "geoeffnet.feldspur"));
     const copy = ProjectStore.open(join(dir, "geoeffnet.feldspur"));
     expect(copy.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
     copy.close();
     expect(readme).toContain(`<dt>${project}</dt><dd>Projektdatei:`);
-    // Und: die Prüfsummenliste deckt sie ab, „Ordner prüfen“ findet alles unverändert
+    // And: the checksum list covers it, “Ordner prüfen” (check folder) finds everything unchanged
     const check = await verifyFolder(out);
     expect(check).toMatchObject({ listed: r.files.length - 1, missing: [], changed: [], extra: [] });
   });
 
-  it("führt Originale, Resolve-Datei und Projektdatei in der Dateiliste während der Ausgabe (#199)", async () => {
-    // Wenn: mit Originalen, Resolve-Datei, LIESMICH und Prüfsummenliste ausgegeben wird
+  it("lists originals, Resolve file and project file in the file list during the export (#199)", async () => {
+    // When: exported with originals, Resolve file, LIESMICH and checksum list
     const out = join(dir, "liste");
     let last: { name: string; state: string }[] = [];
     const r = await exportSession(store, sessionId, out, {
@@ -262,18 +262,18 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
       manifest: true,
       onFiles: (list) => (last = list),
     });
-    // Dann: deckt die letzte Liste genau das Ergebnis ab, die Kopien zusammengefasst unter „Originale/“
+    // Then: the last list covers exactly the result, the copies summed up under “Originale/”
     const expanded = last.flatMap((f) =>
       f.name === "Originale/" ? r.files.filter((x) => x.startsWith("Originale/")) : [f.name],
     );
     expect(expanded).toEqual(r.files);
     expect(last.map((f) => f.name)).toEqual(expect.arrayContaining(["Originale/", projectFileName(store)]));
     expect(last.some((f) => f.name.endsWith(".fcpxml"))).toBe(true);
-    // Und: alles ist fertig (frisch kopiert, nicht übernommen)
+    // And: everything is done (freshly copied, not taken over)
     expect(last.every((f) => f.state === "done")).toBe(true);
   });
 
-  it("entfernt die Kopien, wenn erneut ohne Originale ausgegeben wird", async () => {
+  it("removes the copies when exported again without originals", async () => {
     const out = join(dir, "umschalten");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
     const second = await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
@@ -282,26 +282,26 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
     expect(existsSync(join(out, projectFileName(store)))).toBe(false);
   });
 
-  it("lässt die Projektdatei weg, wenn der Projektordner sie einmal für alle ablegt", async () => {
-    // Angenommen: der Einsatz wurde schon einmal mit Originalen und Projektdatei in diesen Ordner ausgegeben
-    const out = join(dir, "im-projektordner");
+  it("leaves out the project file when the project folder stores it once for all", async () => {
+    // Given: the session was already exported once into this folder with originals and project file
+    const out = join(dir, "in-project-folder");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
     expect(first.files).toContain(projectFileName(store));
-    // Wenn: er als Teil eines Projektordners ausgegeben wird (mit Originalen, ohne eigene Projektdatei)
+    // When: it is exported as part of a project folder (with originals, without its own project file)
     const second = await exportSession(store, sessionId, out, {
       video: false,
       originals: true,
       projectFile: false,
       previousFiles: first.files,
     });
-    // Dann: liegen die Originale im Ordner, die Projektdatei nicht mehr
+    // Then: the originals lie in the folder, the project file no longer does
     expect(second.files.filter((f) => f.startsWith("Originale/"))).toHaveLength(2);
     expect(second.files).not.toContain(projectFileName(store));
     expect(existsSync(join(out, projectFileName(store)))).toBe(false);
   });
 
-  it("räumt Kopien nicht weg, die inzwischen als Originale verknüpft sind", async () => {
-    // Angenommen: mit Originalen ausgegeben, danach sind die Kopien im Ordner die Originale der Quellen
+  it("does not clear away copies that are meanwhile linked as originals", async () => {
+    // Given: exported with originals, afterwards the copies in the folder are the sources' originals
     const out = join(dir, "verknuepft");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
     const copies = first.files.filter((f) => f.startsWith("Originale/"));
@@ -309,9 +309,9 @@ describe.skipIf(!hasFfmpeg())("Ausgabe mit Originalen", () => {
       const copy = copies.find((f) => f.endsWith(`/${s.label}_${s.fileName}`))!;
       store.updateSource(s.id, { originalPath: join(out, ...copy.split("/")) });
     }
-    // Wenn: erneut ohne Originale ausgegeben wird
+    // When: exported again without originals
     await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
-    // Dann: liegen die Dateien noch da
+    // Then: the files are still there
     for (const f of copies) expect(existsSync(join(out, ...f.split("/")))).toBe(true);
   });
 });

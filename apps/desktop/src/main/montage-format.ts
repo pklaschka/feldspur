@@ -1,18 +1,17 @@
 /**
- * Auflösung und Bildrate des Montagevideos je Projekt (Issue #250). Stehen in der Projektdatei (`project_meta`), damit
- * sie mit dem Projekt wandern und auf jedem Rechner gleich ausgegeben wird.
+ * Resolution and frame rate of the montage video per project (issue #250). Stored in the project file (`project_meta`)
+ * so they travel with the project and the export is the same on every machine.
  *
- * Gelesen von `export.ts` (Vorschau, Größenschätzung, Einstellungen der Ausgabe) und `view.ts` (`montageFormat` in der
- * Ansicht); geschrieben über `ipc/export.ts` als Schritt für Rückgängig. Die wählbaren Werte stehen in
- * `packages/media/src/layout.ts`.
+ * Read by `export.ts` (preview, size estimate, export settings) and `view.ts` (`montageFormat` in the view); written
+ * via `ipc/export.ts` as an undo step. The selectable values live in `packages/media/src/layout.ts`.
  */
 import type { ProjectStore } from "@feldspur/core";
 import { montageFormat, type MontageFormat } from "@feldspur/media";
 
-/** Schlüssel in `project_meta`, unter dem das Format steht. */
+/** Key in `project_meta` under which the format is stored. */
 const FORMAT_KEY = "montage_format";
 
-/** Format des Montagevideos für dieses Projekt; ohne (gültigen) Eintrag der Standard, 1280 × 720 bei 25 Bildern/s. */
+/** Montage video format for this project; without a (valid) entry the default, 1280 × 720 at 25 frames/s. */
 export function projectFormat(s: ProjectStore): MontageFormat {
   const raw = s.getMeta(FORMAT_KEY);
   try {
@@ -22,7 +21,7 @@ export function projectFormat(s: ProjectStore): MontageFormat {
   }
 }
 
-/** Format für das Projekt merken; Ungültiges wird je Teil zum Standard. */
+/** Remember the format for the project; invalid parts fall back to the default. */
 export function setProjectFormat(s: ProjectStore, format: MontageFormat): void {
   const f = montageFormat(format);
   s.setMeta(FORMAT_KEY, JSON.stringify({ height: f.height, fps: f.fps }));

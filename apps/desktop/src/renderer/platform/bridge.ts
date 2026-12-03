@@ -1,19 +1,19 @@
 /**
- * Die eine Stelle, an der die Oberfläche `window.feldspur` anfasst (Brücke aus
- * `apps/desktop/src/preload/preload.ts`). Alle anderen Module bekommen die Schnittstelle über `usePlatform`.
+ * The one place where the UI touches `window.feldspur` (bridge from `apps/desktop/src/preload/preload.ts`). All other
+ * modules get the interface via `usePlatform`.
  *
- * Hier werden auch Fehler aus dem Hauptprozess wieder zu `FeldspurError` (`packages/core/src/errors.ts`): Was ein
- * Aufruf der Schnittstelle wirft, ist danach immer ein `FeldspurError` mit Kennung, Modul und Kanal.
+ * This is also where errors from the main process become `FeldspurError` again (`packages/core/src/errors.ts`):
+ * whatever a call to the interface throws is then always a `FeldspurError` with code, module and channel.
  */
 import { decodeWire, toFeldspurError, type FeldspurError } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";
 
-/** Fehler eines Aufrufs: der übertragene aus dem Hauptprozess, sonst ein unerwarteter aus der Brücke. */
+/** Error of a call: the transmitted one from the main process, otherwise an unexpected one from the bridge. */
 export function reviveError(e: unknown): FeldspurError {
   return decodeWire(e) ?? toFeldspurError(e, "renderer/platform");
 }
 
-/** Hüllt jeden Aufruf so ein, dass Fehler als `FeldspurError` ankommen, gleich ob sofort geworfen oder als abgelehnte `Promise`. */
+/** Wraps every call so that errors arrive as `FeldspurError`, whether thrown immediately or as a rejected `Promise`. */
 export function withErrors(api: Platform): Platform {
   const wrap =
     (fn: (...args: unknown[]) => unknown) =>
@@ -36,7 +36,7 @@ export function withErrors(api: Platform): Platform {
   return out as unknown as Platform;
 }
 
-/** Die echte Schnittstelle zum Hauptprozess, für den Start der App in `apps/desktop/src/renderer/main.tsx`. */
+/** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */
 export function bridge(): Platform {
   return withErrors(window.feldspur);
 }

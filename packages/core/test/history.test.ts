@@ -1,7 +1,7 @@
 /**
- * Rückgängig und Wiederholen sowie das dauerhafte Änderungsprotokoll (`packages/core/src/db/history.ts`), dazu das
- * Löschen eines Einsatzes (`deleteSession` in `packages/core/src/db/store.ts`), das sich vollständig zurückholen
- * lassen muss. Meist mit einer Projektdatei im Speicher (`:memory:`).
+ * Undo and redo as well as the permanent change log (`packages/core/src/db/history.ts`), plus deleting a session
+ * (`deleteSession` in `packages/core/src/db/store.ts`), which must be fully recoverable. Mostly with a project file in
+ * memory (`:memory:`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,138 +38,138 @@ function setup() {
   return { store, session, device, source };
 }
 
-describe("Rückgängig und Wiederholen", () => {
-  it("macht eine Änderung rückgängig und wiederholt sie", () => {
-    // Angenommen: ein Projekt mit dem Gerät „Rekorder“, noch ohne Verlauf
+describe("undo and redo", () => {
+  it("undoes a change and redoes it", () => {
+    // Given: a project with the device “Rekorder”, no history yet
     const { store, device } = setup();
     expect(store.history.state()).toMatchObject({ undo: null, redo: null });
-    // Wenn: das Gerät umbenannt wird, steht der Schritt zum Rückgängigmachen bereit
+    // When: the device is renamed, the step is ready to be undone
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
     expect(store.history.state().undo).toBe("Gerät umbenannt");
-    // Wenn: rückgängig, dann alter Name und der Schritt steht zum Wiederholen bereit
+    // When: undone, the old name, and the step is ready to be redone
     expect(store.history.undo()).toBe("Gerät umbenannt");
     expect(store.getDevice(device.id).label).toBe("Rekorder");
     expect(store.history.state()).toMatchObject({ undo: null, redo: "Gerät umbenannt" });
-    // Wenn: wiederholt, dann wieder der neue Name
+    // When: redone, the new name again
     expect(store.history.redo()).toBe("Gerät umbenannt");
     expect(store.getDevice(device.id).label).toBe("Diktiergerät");
   });
 
-  it("holt gelöschte Quellen samt abhängiger Zeilen zurück", () => {
-    // Angenommen: eine Quelle mit einem Zeitbeleg
+  it("brings back deleted sources including dependent rows", () => {
+    // Given: a source with one piece of time evidence
     const { store, session, source } = setup();
-    // Wenn: die Quelle entfernt wird, ist sie weg
+    // When: the source is removed, it is gone
     store.history.record("Quelle entfernt", () => store.deleteSource(source.id));
     expect(store.listSources(session.id)).toHaveLength(0);
-    // Wenn: rückgängig, dann sind Quelle und Beleg zurück
+    // When: undone, source and evidence are back
     store.history.undo();
     expect(store.listSources(session.id).map((s) => s.id)).toEqual([source.id]);
     expect(store.listEvidence(session.id)).toHaveLength(1);
-    // Wenn: wiederholt und noch einmal rückgängig, dann gilt dasselbe wieder
+    // When: redone and undone once more, the same holds again
     store.history.redo();
     expect(store.listSources(session.id)).toHaveLength(0);
     store.history.undo();
     expect(store.listEvidence(session.id)).toHaveLength(1);
   });
 
-  it("nennt die betroffenen Zeilen, damit die Oberfläche dorthin springen kann", () => {
-    // Angenommen: eine neue Mitschriftzeile als Schritt
+  it("names the affected rows so the UI can jump there", () => {
+    // Given: a new transcript line as a step
     const { store, source } = setup();
     const line = store.history.record("Mitschrift geändert", () =>
       store.addTranscriptLine({ sourceId: source.id, atMs: 12_000, speaker: "", text: "Hallo" }),
     );
-    // Wenn: rückgängig
+    // When: undone
     store.history.undo();
-    // Beim Rückgängigmachen verschwindet die Zeile; genannt wird sie trotzdem, mit ihren alten Werten.
+    // On undo the line disappears; it is named anyway, with its old values.
     expect(store.history.lastTouched()).toEqual([
       { table: "transcript_lines", row: expect.objectContaining({ id: line.id, source_id: source.id, at_ms: 12_000 }) },
     ]);
-    // Wenn: wiederholt, dann wird die Zeile wieder genannt
+    // When: redone, the line is named again
     store.history.redo();
     expect(store.history.lastTouched()[0]).toMatchObject({ table: "transcript_lines", row: { id: line.id } });
   });
 
-  it("mehrere Schritte nacheinander, neue Aktion verwirft Wiederholen", () => {
-    // Angenommen: zwei Umbenennungen A und B, B rückgängig gemacht
+  it("several steps in a row, a new action discards redo", () => {
+    // Given: two renames A and B, B undone
     const { store, device } = setup();
     store.history.record("A", () => store.updateDevice(device.id, { label: "A" }));
     store.history.record("B", () => store.updateDevice(device.id, { label: "B" }));
     store.history.undo();
-    // Dann: der Name ist A
+    // Then: the name is A
     expect(store.getDevice(device.id).label).toBe("A");
-    // Wenn: eine neue Umbenennung C folgt, dann ist B nicht mehr wiederholbar
+    // When: a new rename C follows, B can no longer be redone
     store.history.record("C", () => store.updateDevice(device.id, { label: "C" }));
     expect(store.history.state()).toMatchObject({ undo: "C", redo: null });
-    // Wenn: zweimal rückgängig, dann der ursprüngliche Name
+    // When: undone twice, the original name
     store.history.undo();
     store.history.undo();
     expect(store.getDevice(device.id).label).toBe("Rekorder");
   });
 
-  it("Aktionen ohne Änderung erzeugen keinen Schritt", () => {
+  it("actions without a change create no step", () => {
     const { store } = setup();
     store.history.record("nichts", () => 1);
     expect(store.history.state().undo).toBeNull();
   });
 
-  it("Änderungen außerhalb eines Schritts leeren den Verlauf", () => {
-    // Angenommen: ein Schritt A im Verlauf
+  it("changes outside a step clear the history", () => {
+    // Given: a step A in the history
     const { store, device } = setup();
     store.history.record("A", () => store.updateDevice(device.id, { label: "A" }));
-    // Wenn: etwas außerhalb eines Schritts in die Projektdatei schreibt
+    // When: something writes into the project file outside a step
     store.updateDevice(device.id, { label: "von woanders" });
-    // Dann: ist der Verlauf leer, nichts wird zurückgedreht
+    // Then: the history is empty, nothing is rolled back
     expect(store.history.state()).toMatchObject({ undo: null, redo: null });
     expect(store.history.undo()).toBeNull();
     expect(store.getDevice(device.id).label).toBe("von woanders");
   });
 
-  it("der Stand der letzten Ausgabe leert den Verlauf nicht und landet nicht im Protokoll", () => {
-    // Angenommen: ein Schritt A im Verlauf
+  it("the state of the last export does not clear the history and does not end up in the log", () => {
+    // Given: a step A in the history
     const { store, device, session } = setup();
     store.history.record("A", () => store.updateDevice(device.id, { label: "A" }));
     const before = store.history.changeLog().length;
-    // Wenn: der Stand der letzten Ausgabe gespeichert wird
+    // When: the state of the last export is stored
     store.saveExportRecord({
       sessionId: session.id,
       exportedAt: new Date().toISOString(),
-      dir: "/aus",
+      dir: "/out",
       files: ["a.docx"],
       durationMs: 1000,
       options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
       fingerprint: { version: 1, content: "x", originals: {} },
     });
-    // Dann: bleibt A rückgängig zu machen, ohne neuen Eintrag im Protokoll, und der Ausgabestand bleibt
+    // Then: A can still be undone, without a new entry in the log, and the export state stays
     expect(store.history.state().undo).toBe("A");
     expect(store.history.changeLog()).toHaveLength(before);
     expect(store.history.undo()).toBe("A");
     expect(store.getExportRecord(session.id)?.files).toEqual(["a.docx"]);
   });
 
-  it("ein Fehler in der Aktion hinterlässt keinen Schritt", () => {
+  it("an error in the action leaves no step behind", () => {
     const { store, device } = setup();
-    // Wenn: die Aktion nach einer halben Änderung scheitert
+    // When: the action fails after half a change
     expect(() =>
       store.history.record("kaputt", () => {
         store.updateDevice(device.id, { label: "halb" });
-        throw new Error("geht nicht");
+        throw new Error("does not work");
       }),
-    ).toThrow("geht nicht");
-    // Dann: ist nichts geändert und kein Schritt entstanden
+    ).toThrow("does not work");
+    // Then: nothing has changed and no step was created
     expect(store.getDevice(device.id).label).toBe("Rekorder");
     expect(store.history.state().undo).toBeNull();
   });
 });
 
-describe("Dauerhaftes Änderungsprotokoll", () => {
-  it("hält jede Aktion mit Werten vorher und nachher fest", () => {
+describe("permanent change log", () => {
+  it("records every action with values before and after", () => {
     const { store, device } = setup();
-    // Wenn: das Gerät umbenannt wird
+    // When: the device is renamed
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
-    // Dann: steht der Schritt mit Namen vorher und nachher im Protokoll
+    // Then: the step with the name before and after is in the log
     const [step] = store.history.changeLog();
     expect(step).toMatchObject({ label: "Gerät umbenannt" });
-    // updateDevice setzt erst die Referenzuhr zurück, dann alles: zwei Zeilen, die letzte mit dem neuen Namen.
+    // updateDevice first resets the reference clock, then everything: two rows, the last one with the new name.
     expect(step!.changes.at(-1)).toEqual({
       table: "devices",
       op: "update",
@@ -179,13 +179,13 @@ describe("Dauerhaftes Änderungsprotokoll", () => {
     });
   });
 
-  it("protokolliert Rückgängig und Wiederholen als eigene Schritte", () => {
+  it("logs undo and redo as steps of their own", () => {
     const { store, device } = setup();
-    // Wenn: umbenannt, rückgängig gemacht und wiederholt
+    // When: renamed, undone and redone
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
     store.history.undo();
     store.history.redo();
-    // Dann: drei Einträge, Rückgängig mit den umgekehrten Werten
+    // Then: three entries, undo with the inverted values
     expect(
       store.history
         .changeLog()
@@ -198,15 +198,15 @@ describe("Dauerhaftes Änderungsprotokoll", () => {
     });
   });
 
-  it("fasst Änderungen ohne Beschriftung zu einem Schritt zusammen und überlebt das Schließen", () => {
+  it("combines changes without a label into one step and survives closing", () => {
     const dir = mkdtempSync(join(tmpdir(), "feldspur-log-"));
     const file = join(dir, "p.feldspur");
     try {
-      // Wenn: ohne Schritt Einsatz und Gerät angelegt werden
+      // When: session and device are created without a step
       const store = ProjectStore.open(file);
       const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
       store.addDevice({ sessionId: session.id, label: "A", isReference: true });
-      // Dann: ein Eintrag ohne Beschriftung mit allen drei Zeilen
+      // Then: one entry without a label with all three rows
       const log = store.history.changeLog();
       expect(log).toHaveLength(1);
       expect(log[0]).toMatchObject({ label: null });
@@ -215,7 +215,7 @@ describe("Dauerhaftes Änderungsprotokoll", () => {
         "sessions:insert",
         "devices:insert",
       ]);
-      // Wenn: das Projekt geschlossen und wieder geöffnet wird, dann ist der Eintrag noch da
+      // When: the project is closed and reopened, the entry is still there
       store.close();
       const again = ProjectStore.open(file);
       expect(again.history.changeLog()).toHaveLength(1);
@@ -225,22 +225,22 @@ describe("Dauerhaftes Änderungsprotokoll", () => {
     }
   });
 
-  it("blättert mit before zu älteren Schritten", () => {
-    // Angenommen: drei Umbenennungen nach dem Anlegen
+  it("pages to older steps with before", () => {
+    // Given: three renames after creating
     const { store, device } = setup();
     for (const l of ["B", "C", "D"]) store.history.record(`→ ${l}`, () => store.updateDevice(device.id, { label: l }));
-    // Wenn: zwei Einträge geholt werden, dann die neuesten
+    // When: two entries are fetched, the newest ones
     const first = store.history.changeLog({ limit: 2 });
     expect(first.map((s) => s.label)).toEqual(["→ D", "→ C"]);
-    // Wenn: ab dem ältesten davon weitergeblättert wird, dann die nächsten
+    // When: paging on from the oldest of them, the next ones
     const more = store.history.changeLog({ limit: 2, before: first.at(-1)!.step });
-    // Ganz zu Beginn: das Anlegen ohne Beschriftung.
+    // At the very beginning: the creation without a label.
     expect(more.map((s) => s.label)).toEqual(["→ B", null]);
   });
 });
 
-describe("Einsatz löschen", () => {
-  /** Alles, was zu einem Einsatz gehört, so wie der Store es liefert. */
+describe("deleting a session", () => {
+  /** Everything that belongs to a session, as the store returns it. */
   function snapshot(store: ProjectStore, sessionId: string) {
     return {
       sessions: store.listSessions(),
@@ -282,7 +282,7 @@ describe("Einsatz löschen", () => {
       durationMs: null,
       metadata: {},
     });
-    // Verweise zwischen Quellen (Folgeaufnahme) setzt SQLite beim Löschen auf NULL; auch das muss zurückkommen.
+    // SQLite sets references between sources (follow-up recording) to NULL on delete; that must come back too.
     store.updateSource(video.id, { follows: source.id });
     store.addAnchor({
       sessionId: session.id,
@@ -314,7 +314,7 @@ describe("Einsatz löschen", () => {
     store.saveExportRecord({
       sessionId: session.id,
       exportedAt: new Date().toISOString(),
-      dir: "/aus",
+      dir: "/out",
       files: ["a.docx"],
       durationMs: 1000,
       options: { video: false, resolve: false, mixAudio: true, realtime: true, deviceTracks: false },
@@ -324,15 +324,15 @@ describe("Einsatz löschen", () => {
     return { store, session, device, other };
   }
 
-  it("entfernt Quellen, Belege, Tagebuch und Mitschrift; Rückgängig holt alles zurück", () => {
-    // Angenommen: ein Einsatz mit drei Quellen, Anker, Tagebuch, Mitschrift und Analyse, dazu ein zweiter Einsatz
+  it("removes sources, evidence, diary and transcript; undo brings everything back", () => {
+    // Given: a session with three sources, anchor, diary, transcript and analysis, plus a second session
     const { store, session, other } = seed();
     const before = snapshot(store, session.id);
     expect(before.sources).toHaveLength(3);
     expect(before.anchors).toHaveLength(1);
     expect(before.analyses).toHaveLength(1);
 
-    // Wenn: der Einsatz gelöscht wird, bleibt nur der andere, ohne Reste
+    // When: the session is deleted, only the other one remains, without leftovers
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
     const gone = snapshot(store, session.id);
@@ -349,21 +349,21 @@ describe("Einsatz löschen", () => {
       exportRecord: null,
     });
 
-    // Wenn: rückgängig, dann ist alles wie vorher
+    // When: undone, everything is as before
     expect(store.history.undo()).toBe("Einsatz gelöscht");
     expect(snapshot(store, session.id)).toEqual(before);
-    // Wenn: wiederholt und wieder rückgängig, dann gilt dasselbe
+    // When: redone and undone again, the same holds
     store.history.redo();
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
     store.history.undo();
     expect(snapshot(store, session.id)).toEqual(before);
   });
 
-  it("steht mit jeder Zeile im Änderungsprotokoll", () => {
+  it("appears with every row in the change log", () => {
     const { store, session } = seed();
-    // Wenn: der Einsatz gelöscht wird
+    // When: the session is deleted
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
-    // Dann: nennt der Protokolleintrag jede betroffene Tabelle
+    // Then: the log entry names every affected table
     const step = store.history.changeLog({ limit: 1 })[0]!;
     expect(step.label).toBe("Einsatz gelöscht");
     expect(new Set(step.changes.map((c) => c.table))).toEqual(
@@ -381,10 +381,10 @@ describe("Einsatz löschen", () => {
     );
   });
 
-  it("meldet einen unbekannten Einsatz", () => {
+  it("reports an unknown session", () => {
     const { store } = setup();
-    expect(() => store.deleteSession("gibt-es-nicht")).toThrow(
-      expect.objectContaining({ code: "core/db.notFound", params: { what: "session", id: "gibt-es-nicht" } }),
+    expect(() => store.deleteSession("does-not-exist")).toThrow(
+      expect.objectContaining({ code: "core/db.notFound", params: { what: "session", id: "does-not-exist" } }),
     );
   });
 });

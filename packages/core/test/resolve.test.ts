@@ -1,29 +1,29 @@
 /**
- * Zeitbestimmung (`packages/core/src/resolve.ts`) am erfundenen Testmarkt aus `packages/core/test/scenario.ts`:
- * der Normalfall, Sonderfälle (Anker, Handeingaben, angesagte Uhrzeiten …), Folgeaufnahmen und Seiten aus mehreren
- * Bildern.
- * Widersprüche zwischen Zeitbelegen stehen in `conflicts.test.ts`, Kontext in `context.test.ts`.
+ * Time resolution (`packages/core/src/resolve.ts`) at the made-up test market from `packages/core/test/scenario.ts`:
+ * the normal case, special cases (anchors, manual entries, announced times …), follow-up recordings and pages from
+ * several images.
+ * Contradictions between pieces of time evidence are in `conflicts.test.ts`, context in `context.test.ts`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { combineUncertainty, resolveTimeline } from "../src/resolve.ts";
 import { formatClock } from "../src/time.ts";
-import { CONTEXT_DEFAULTS, T, testmarkt } from "./scenario.ts";
+import { CONTEXT_DEFAULTS, T, testMarket } from "./scenario.ts";
 
 const clock = (ms: number | undefined) => (ms === undefined ? undefined : formatClock(ms));
 
-describe("Zeitbestimmung am Testmarkt", () => {
-  // Angenommen: der erfundene Markttag aus scenario.ts (Rekorder als Referenz, Kamera mit Klatschen, zwei Handys)
-  const input = testmarkt();
+describe("Time resolution on the test market", () => {
+  // Given: the made-up market day from scenario.ts (recorder as reference, camera with clap, two phones)
+  const input = testMarket();
   const res = resolveTimeline(input);
   const p = (id: string) => res.placements.get(id)!;
 
-  it("Referenzuhr: Diktiergerät aus Metadaten, sicher", () => {
+  it("reference clock: recorder from metadata, certain", () => {
     expect(clock(p("ZOOM0004.m4a").startMs)).toBe("10:15:00");
     expect(clock(p("ZOOM0004.m4a").endMs)).toBe("10:41:30");
     expect(p("ZOOM0004.m4a").status).toBe("ok");
   });
 
-  it("Kamera: Abweichung +2:47 aus dem Klatschen, gilt für beide Clips", () => {
+  it("camera: offset +2:47 from the clap, applies to both clips", () => {
     const cam = res.deviceClocks.get("camA")!;
     expect(cam.offsetMs).toBe(167_000);
     expect(cam.basis).toBe("anchor");
@@ -40,29 +40,29 @@ describe("Zeitbestimmung am Testmarkt", () => {
     expect(p("IMG_0231.jpg").status).toBe("ok");
   });
 
-  it("Handy B: nur Dateiname, Uhr unbekannt → prüfen", () => {
+  it("phone B: file name only, clock unknown → check", () => {
     expect(clock(p("IMG_20260914_104050.jpg").startMs)).toBe("10:40:50");
     expect(p("IMG_20260914_104050.jpg").status).toBe("check");
     expect(p("IMG_20260914_104050.jpg").notes).toContain("Uhr weicht ab?");
   });
 
-  it("Tagebuch: Bezugszeitraum reicht vor die Notierzeit zurück", () => {
+  it("diary: lookback reaches back before the noted-at time", () => {
     expect(clock(res.diary.get("d1")!.fromMs)).toBe("10:05:00");
     expect(clock(res.diary.get("d2")!.fromMs)).toBe("10:17:00");
     expect(clock(p("Tagebuch_S01.jpg").startMs)).toBe("10:12:00");
     expect(clock(p("Tagebuch_S01.jpg").endMs)).toBe("10:12:00");
   });
 
-  it("am Testmarkt gibt es keine Widersprüche", () => {
+  it("there are no contradictions at the test market", () => {
     expect(res.anchorConflicts).toEqual([]);
     for (const pl of res.placements.values()) expect(pl.conflicts).toEqual([]);
   });
 });
 
-describe("Zeitbestimmung: Sonderfälle", () => {
-  it("Quelle ohne eigene Zeit erbt die Lage über einen Anker", () => {
-    // Angenommen: ein Leihgerät ohne eigene Zeit, per Klatschen mit dem zweiten Kameraclip verbunden
-    const input = testmarkt();
+describe("time resolution: special cases", () => {
+  it("a source without its own time inherits the position via an anchor", () => {
+    // Given: a borrowed device without its own time, connected to the second camera clip by a clap
+    const input = testMarket();
     input.sources.push({ ...input.sources[1]!, id: "LEIH.MP4", label: "V-03", deviceId: "leih" });
     input.anchors.push({
       id: "clap2",
@@ -76,27 +76,27 @@ describe("Zeitbestimmung: Sonderfälle", () => {
       proposed: false,
       confidence: null,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
     const pl = res.placements.get("LEIH.MP4")!;
-    // Dann: liegt es über den Anker 5 s vor dem Klatschen
+    // Then: it lies 5 s before the clap via the anchor
     expect(formatClock(pl.startMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
     expect(pl.basis.detail).toBe("Sync-Signal mit V-02");
     expect(pl.status).toBe("ok");
   });
 
-  it("ohne Belege bleibt eine Quelle unplatziert", () => {
-    // Angenommen: dasselbe Leihgerät, aber ohne Anker
-    const input = testmarkt();
+  it("without evidence a source stays unplaced", () => {
+    // Given: the same borrowed device, but without an anchor
+    const input = testMarket();
     input.sources.push({ ...input.sources[1]!, id: "LEIH.MP4", label: "V-03", deviceId: "leih" });
-    // Dann: bekommt es keinen Platz auf der Zeitachse
+    // Then: it gets no place on the timeline
     expect(resolveTimeline(input).placements.has("LEIH.MP4")).toBe(false);
   });
 
-  it("manuelle Platzierung gewinnt, Widerspruch wird gemeldet", () => {
-    // Angenommen: ein Foto mit Metadaten 10:12:30 bekommt von Hand 10:20
-    const input = testmarkt();
+  it("manual placement wins, contradiction is reported", () => {
+    // Given: a photo with metadata 10:12:30 gets 10:20 by hand
+    const input = testMarket();
     input.evidence.push({
       id: "man",
       sourceId: "IMG_0231.jpg",
@@ -110,20 +110,20 @@ describe("Zeitbestimmung: Sonderfälle", () => {
       raw: "",
       enabled: true,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
-    // Dann: gilt die Handeingabe, und der Unterschied zu den Metadaten wird gemeldet
+    // Then: the manual entry applies, and the difference to the metadata is reported
     expect(formatClock(pl.startMs)).toBe("10:20:00");
     expect(pl.status).toBe("check");
     expect(pl.conflicts).toHaveLength(1);
     expect(pl.conflicts[0]!.differenceMs).toBe(T(10, 12, 30) - T(10, 20));
   });
 
-  it("angesagte Uhrzeit in einem Clip gleicht die ganze Kamera ab", () => {
-    // Angenommen: kein Klatschen, aber eine angesagte Uhrzeit im zweiten Kameraclip
-    const input = testmarkt();
+  it("an announced time of day in one clip syncs the whole camera", () => {
+    // Given: no clap, but an announced time of day in the second camera clip
+    const input = testMarket();
     input.anchors = [];
-    // Im zweiten Clip sagt jemand bei 0:30 „zehn Uhr vierzig und vierzig Sekunden“.
+    // In the second clip someone says “ten forty and forty seconds” at 0:30.
     input.evidence.push({
       id: "ansage",
       sourceId: "C0013.MP4",
@@ -137,21 +137,21 @@ describe("Zeitbestimmung: Sonderfälle", () => {
       raw: "",
       enabled: true,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: gilt die Abweichung für die ganze Kamera, auch für den ersten Clip
+    // Then: the offset applies to the whole camera, also to the first clip
     const cam = res.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("spoken");
     expect(cam.offsetMs).toBe(167_000);
-    // Der erste Clip hat keine Ansage, liegt aber über die abgeglichene Uhr richtig.
+    // The first clip has no announcement, but lies correctly via the synced clock.
     expect(formatClock(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
     expect(res.placements.get("C0012.MP4")!.status).toBe("check"); // ± 2,2 s
   });
 
-  it("Anker schlägt eine minutengenaue Ansage derselben Kamera (#117)", () => {
-    // Angenommen: Klatschen und eine auf die Minute gerundete Ansage in derselben Kamera
-    const input = testmarkt();
-    // Angesagt „zehn Uhr vierzig“ bei 0:30, auf die Minute gerundet: 20 s neben dem Klatschen.
+  it("an anchor beats an announcement of the same camera exact to the minute (#117)", () => {
+    // Given: a clap and an announcement rounded to the minute in the same camera
+    const input = testMarket();
+    // Announced “ten forty” at 0:30, rounded to the minute: 20 s off from the clap.
     input.evidence.push({
       id: "ansage",
       sourceId: "C0013.MP4",
@@ -165,9 +165,9 @@ describe("Zeitbestimmung: Sonderfälle", () => {
       raw: "",
       enabled: true,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: gilt der genauere Anker, ohne Widerspruch
+    // Then: the more precise anchor applies, without contradiction
     const cam = res.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("anchor");
     expect(cam.offsetMs).toBe(167_000);
@@ -176,9 +176,9 @@ describe("Zeitbestimmung: Sonderfälle", () => {
     expect(res.anchorConflicts).toEqual([]);
   });
 
-  it("Anker gilt weiter, wenn der verankerte Clip selbst bestätigt ist (#117)", () => {
-    // Angenommen: Klatschen, minutengenaue Ansage und „Lage passt“ auf dem verankerten Clip
-    const input = testmarkt();
+  it("an anchor still applies if the anchored clip itself is confirmed (#117)", () => {
+    // Given: a clap, an announcement exact to the minute and “Lage passt” (position fits) on the anchored clip
+    const input = testMarket();
     input.evidence.push(
       {
         id: "ansage",
@@ -193,7 +193,8 @@ describe("Zeitbestimmung: Sonderfälle", () => {
         raw: "",
         enabled: true,
       },
-      // „Lage passt“ auf den verankerten Clip: folgt den Metadaten, hängt also weiter an der Kamerauhr.
+      // “Lage passt” (position fits) on the anchored clip: follows the metadata, so it still depends on the camera
+      // clock.
       {
         id: "chk",
         sourceId: "C0012.MP4",
@@ -215,32 +216,32 @@ describe("Zeitbestimmung: Sonderfälle", () => {
         },
       },
     );
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: bleibt die Kamera am Anker, der bestätigte Clip behält seine Lage
+    // Then: the camera stays at the anchor, the confirmed clip keeps its position
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
     expect(formatClock(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
     expect(res.placements.get("C0012.MP4")!.basis.kind).toBe("checked");
     expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
-  it("Anker schlägt eine von Hand eingetragene Abweichung derselben Kamera", () => {
-    // Angenommen: Die Kamera-Abweichung ist von Hand auf +2:45 geschätzt, das Klatschen misst +2:47
-    const input = testmarkt();
+  it("an anchor beats an offset entered by hand for the same camera", () => {
+    // Given: the camera offset is estimated by hand at +2:45, the clap measures +2:47
+    const input = testMarket();
     const cam = input.devices.find((d) => d.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: gilt der Anker für die ganze Kamera, ohne Widerspruch
+    // Then: the anchor applies to the whole camera, without contradiction
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
     expect(res.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
     expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
     expect(res.anchorConflicts).toEqual([]);
   });
 
-  it("Anker schlägt die Handeingabe auch, wenn der verankerte Clip über eine Ansage liegt", () => {
-    // Angenommen: Abweichung von Hand +2:45, im verankerten Clip eine sekundengenaue Ansage (wie am 08.09.)
-    const input = testmarkt();
+  it("an anchor beats the manual entry even if the anchored clip is placed via an announcement", () => {
+    // Given: offset by hand +2:45, an announcement exact to the second in the anchored clip (as on 08.09.)
+    const input = testMarket();
     const cam = input.devices.find((d) => d.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     input.evidence.push({
@@ -256,52 +257,52 @@ describe("Zeitbestimmung: Sonderfälle", () => {
       raw: "",
       enabled: true,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: richtet der Anker die Kamerauhr, und der zweite Clip folgt ihr
+    // Then: the anchor sets the camera clock, and the second clip follows it
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
     expect(res.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
     expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
-  /** Kamera von Hand um 28 s daneben geschätzt, dazu ein Anker vom ersten Clip zu einem Foto von Handy B (#228). */
-  const fotoAnKamera = (
-    opts: { swap?: boolean; fotoZuerst?: boolean; klatschen?: boolean; ohneZeit?: boolean } = {},
+  /** Camera estimated by hand 28 s off, plus an anchor from the first clip to a photo from phone B (#228). */
+  const photoOnCamera = (
+    opts: { swap?: boolean; photoFirst?: boolean; clap?: boolean; withoutTime?: boolean } = {},
   ) => {
-    const input = testmarkt();
-    // Ohne eigene Zeit: das Foto trägt weder Metadaten noch eine Zeit im Dateinamen, nur der Anker legt es.
-    if (opts.ohneZeit) input.evidence = input.evidence.filter((e) => e.sourceId !== "IMG_20260914_104050.jpg");
+    const input = testMarket();
+    // Without its own time: the photo carries neither metadata nor a time in the file name; only the anchor places it.
+    if (opts.withoutTime) input.evidence = input.evidence.filter((e) => e.sourceId !== "IMG_20260914_104050.jpg");
     const cam = input.devices.find((d) => d.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 195_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     const clip = { sourceId: "C0012.MP4", atMediaMs: 5_000 };
-    const foto = { sourceId: "IMG_20260914_104050.jpg", atMediaMs: 0 };
+    const photo = { sourceId: "IMG_20260914_104050.jpg", atMediaMs: 0 };
     const anchor = {
       ...input.anchors[0]!,
       id: "foto",
       kind: "manual" as const,
-      a: opts.swap ? foto : clip,
-      b: opts.swap ? clip : foto,
+      a: opts.swap ? photo : clip,
+      b: opts.swap ? clip : photo,
     };
-    if (opts.klatschen === false) input.anchors[0]!.enabled = false;
-    input.anchors = opts.fotoZuerst ? [anchor, ...input.anchors] : [...input.anchors, anchor];
+    if (opts.clap === false) input.anchors[0]!.enabled = false;
+    input.anchors = opts.photoFirst ? [anchor, ...input.anchors] : [...input.anchors, anchor];
     return input;
   };
 
   it.each`
-    reihenfolge                                   | swap     | fotoZuerst | ohneZeit
-    ${"Klatschen zuerst"}                         | ${false} | ${false}   | ${false}
-    ${"Foto-Anker zuerst"}                        | ${false} | ${true}    | ${false}
-    ${"Seiten vertauscht"}                        | ${true}  | ${true}    | ${false}
-    ${"Foto ohne eigene Zeit, Klatschen zuerst"}  | ${false} | ${false}   | ${true}
-    ${"Foto ohne eigene Zeit, Foto-Anker zuerst"} | ${false} | ${true}    | ${true}
+    order                                               | swap     | photoFirst | withoutTime
+    ${"clap first"}                                     | ${false} | ${false}   | ${false}
+    ${"photo anchor first"}                             | ${false} | ${true}    | ${false}
+    ${"sides swapped"}                                  | ${true}  | ${true}    | ${false}
+    ${"photo without its own time, clap first"}         | ${false} | ${false}   | ${true}
+    ${"photo without its own time, photo anchor first"} | ${false} | ${true}    | ${true}
   `(
-    "Ankerkette über eine von Hand geschätzte Kamera zieht das Foto mit ($reihenfolge, #228)",
-    ({ swap, fotoZuerst, ohneZeit }) => {
-      // Angenommen: Kamera von Hand +3:15 (wahr +2:47), Foto von Handy B per Anker an Clip V-01 bei 0:05
-      const input = fotoAnKamera({ swap, fotoZuerst, ohneZeit });
-      // Wenn: das Klatschen die Kamera an die Referenz bindet
+    "an anchor chain via a camera estimated by hand pulls the photo along ($order, #228)",
+    ({ swap, photoFirst, withoutTime }) => {
+      // Given: camera by hand +3:15 (true +2:47), photo from phone B anchored to clip V-01 at 0:05
+      const input = photoOnCamera({ swap, photoFirst, withoutTime });
+      // When: the clap binds the camera to the reference
       const res = resolveTimeline(input);
-      // Dann: rückt das Foto mit der Kamera, und kein Anker widerspricht
+      // Then: the photo moves with the camera, and no anchor contradicts
       expect(res.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
       expect(clock(res.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:16:05");
       expect(res.placements.get("IMG_20260914_104050.jpg")!.status).toBe("ok");
@@ -309,128 +310,128 @@ describe("Zeitbestimmung: Sonderfälle", () => {
     },
   );
 
-  it("ein Anker zu einem Foto ohne abgeglichene Uhr misst die von Hand geschätzte Kamera nicht (#228)", () => {
-    // Angenommen: Kamera von Hand +3:15, kein Klatschen, nur der Anker Foto = V-01 bei 0:05
-    const input = fotoAnKamera({ klatschen: false });
-    // Wenn: Feldspur die Zeitachse berechnet
+  it("an anchor to a photo without a synced clock does not measure the camera estimated by hand (#228)", () => {
+    // Given: camera by hand +3:15, no clap, only the anchor photo = V-01 at 0:05
+    const input = photoOnCamera({ clap: false });
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: bleibt die Kamera bei der Handeingabe, das Foto folgt ihr, der zweite Clip liegt wie ohne den Anker
-    const ohne = resolveTimeline({ ...input, anchors: [] });
+    // Then: the camera stays at the manual entry, the photo follows it, the second clip lies as without the anchor
+    const without = resolveTimeline({ ...input, anchors: [] });
     expect(res.deviceClocks.get("camA")!.basis).toBe("manual");
     expect(res.deviceClocks.get("phoneB")!.basis).toBe("anchor");
     expect(clock(res.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:15:37");
-    expect(res.placements.get("C0013.MP4")).toEqual(ohne.placements.get("C0013.MP4"));
+    expect(res.placements.get("C0013.MP4")).toEqual(without.placements.get("C0013.MP4"));
   });
 
-  it("ohne Anker gilt wieder die Handeingabe", () => {
-    // Angenommen: Abweichung von Hand +2:45, das Klatschen ist abgeschaltet
-    const input = testmarkt();
+  it("without the anchor the manual entry applies again", () => {
+    // Given: offset by hand +2:45, the clap is switched off
+    const input = testMarket();
     const cam = input.devices.find((d) => d.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     input.anchors[0]!.enabled = false;
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: zählt die eingetragene Abweichung
+    // Then: the entered offset counts
     expect(res.deviceClocks.get("camA")!.basis).toBe("manual");
     expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:12");
   });
 
-  it("abgeschalteter Beleg zählt nicht", () => {
-    // Angenommen: der einzige Beleg eines Fotos ist abgeschaltet
-    const input = testmarkt();
+  it("switched-off evidence does not count", () => {
+    // Given: a photo's only evidence is switched off
+    const input = testMarket();
     input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!.enabled = false;
-    // Dann: hat das Foto keinen Platz auf der Zeitachse
+    // Then: the photo has no place on the timeline
     expect(resolveTimeline(input).placements.has("IMG_0231.jpg")).toBe(false);
   });
 
-  it("Geräteeinstellung „Zeitstempel sind UTC“ rechnet in Ortszeit um", () => {
-    // Angenommen: Handy B schreibt UTC, und am Gerät ist „Zeitstempel sind UTC“ gesetzt
-    const input = testmarkt();
+  it("device setting “Zeitstempel sind UTC” converts into local time", () => {
+    // Given: phone B writes UTC, and the device has “Zeitstempel sind UTC” (timestamps are UTC) set
+    const input = testMarket();
     const ev = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
     ev.utcMs = Date.UTC(2026, 8, 14, 8, 40, 50);
     input.devices.find((d) => d.id === "phoneB")!.timestampsAreUtc = true;
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
-    // Dann: liegt das Foto in Berliner Ortszeit
+    // Then: the photo lies in Berlin local time
     expect(formatClock(pl.startMs)).toBe("10:40:50");
   });
 
-  it("Zeitzone der Geräteuhr: Ortszeit-Belege werden in die Einsatzzeit umgerechnet", () => {
-    // Angenommen: Handy B ist auf UTC gestellt und am Gerät steht die Zeitzone UTC
-    const input = testmarkt();
+  it("time zone of the device clock: local-time evidence is converted into session time", () => {
+    // Given: phone B is set to UTC and the device has the time zone UTC
+    const input = testMarket();
     const ev = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
-    ev.localMs = Date.UTC(2026, 8, 14, 8, 40, 50); // Handy auf UTC gestellt
+    ev.localMs = Date.UTC(2026, 8, 14, 8, 40, 50); // phone set to UTC
     input.devices.find((d) => d.id === "phoneB")!.timeZone = "UTC";
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
-    // Dann: liegt das Foto in der Einsatzzeit
+    // Then: the photo lies in session time
     expect(formatClock(pl.startMs)).toBe("10:40:50");
   });
 
-  it("Zeitzone gilt nicht für angesagte oder von Hand gesetzte Zeiten", () => {
-    // Angenommen: das Gerät steht auf New York, die Uhrzeit wurde aber von Hand gesetzt
-    const input = testmarkt();
+  it("the time zone does not apply to announced or manually set times", () => {
+    // Given: the device is set to New York, but the time of day was set by hand
+    const input = testMarket();
     input.devices.find((d) => d.id === "phoneB")!.timeZone = "America/New_York";
     const ev = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
     ev.kind = "manual";
     ev.clock = "true";
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
-    // Dann: bleibt die Handeingabe unverändert
+    // Then: the manual entry stays unchanged
     expect(formatClock(pl.startMs)).toBe("10:40:50");
   });
 
-  it("ohne Referenzuhr ist keine Lage sicher", () => {
-    // Angenommen: kein Gerät ist Referenz, keine Abweichung bekannt
-    const input = testmarkt();
+  it("without a reference clock no position is certain", () => {
+    // Given: no device is the reference, no offset is known
+    const input = testMarket();
     for (const d of input.devices) {
       d.isReference = false;
       d.offsetBasis = "unknown";
     }
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: weist es darauf hin, und keine Kamerauhr ist abgeglichen
+    // Then: it points this out, and no camera clock is synced
     expect(res.placements.get("ZOOM0004.m4a")!.notes).toContain("Keine Referenzuhr gewählt");
     expect(res.deviceClocks.get("camA")!.offsetMs).toBeNull();
   });
 
-  it("widersprüchlicher zweiter Anker wird gemeldet", () => {
-    // Angenommen: ein zweiter Anker, der 10 s neben dem Klatschen liegt
-    const input = testmarkt();
+  it("a contradicting second anchor is reported", () => {
+    // Given: a second anchor that lies 10 s off from the clap
+    const input = testMarket();
     input.anchors.push({
       id: "bad",
       sessionId: "s1",
       kind: "manual",
       a: { sourceId: "ZOOM0004.m4a", atMediaMs: 1_530_000 }, // 10:40:30
-      b: { sourceId: "C0013.MP4", atMediaMs: 30_000 }, // laut Kamera 10:40:40
+      b: { sourceId: "C0013.MP4", atMediaMs: 30_000 }, // according to the camera 10:40:40
       uncertaintyMs: 50,
       note: "",
       enabled: true,
       proposed: false,
       confidence: null,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: wird er mit dem Unterschied gemeldet
+    // Then: it is reported with the difference
     expect(res.anchorConflicts).toEqual([{ anchorId: "bad", differenceMs: 10_000 }]);
-    // und: beide verankerten Aufnahmen sind nicht mehr „sicher“
+    // and: both anchored recordings are no longer “certain”
     for (const id of ["ZOOM0004.m4a", "C0013.MP4"]) {
       expect(res.placements.get(id)!.status).toBe("check");
       expect(res.placements.get(id)!.notes).toContain("Anker widerspricht um 0:10");
     }
-    // und: Aufnahmen ohne diesen Anker bleiben, wie sie waren
+    // and: recordings without this anchor stay as they were
     expect(res.placements.get("C0012.MP4")!.status).toBe("ok");
   });
 
-  it("Unsicherheiten addieren sich quadratisch", () => {
+  it("uncertainties add up quadratically", () => {
     expect(combineUncertainty(3000, 4000)).toBe(5000);
   });
 });
 
-describe("Folgeaufnahmen und Seiten aus mehreren Bildern", () => {
-  it("eine Folgeaufnahme beginnt am Ende der Vorgängerdatei, auch über mehrere Glieder", () => {
-    // Angenommen: zwei Folgeaufnahmen hängen hintereinander an A-01
-    const input = testmarkt();
+describe("follow-up recordings and pages from several images", () => {
+  it("a follow-up recording begins at the end of the previous file, also across several links", () => {
+    // Given: two follow-up recordings hang one after the other on A-01
+    const input = testMarket();
     const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
     input.sources.push(
       {
@@ -450,9 +451,9 @@ describe("Folgeaufnahmen und Seiten aus mehreren Bildern", () => {
         follows: "ZOOM0004_002.m4a",
       },
     );
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: beginnt jede am Ende der vorigen
+    // Then: each begins at the end of the previous one
     const two = res.placements.get("ZOOM0004_002.m4a")!;
     expect(clock(two.startMs)).toBe("10:41:30");
     expect(two.basis.kind).toBe("follows");
@@ -461,9 +462,9 @@ describe("Folgeaufnahmen und Seiten aus mehreren Bildern", () => {
     expect(clock(res.placements.get("ZOOM0004_003.m4a")!.startMs)).toBe("10:51:30");
   });
 
-  it("eine eigene Handeingabe geht der Verkettung vor", () => {
-    // Angenommen: eine Folgeaufnahme hat zusätzlich eine Uhrzeit von Hand
-    const input = testmarkt();
+  it("an own manual entry takes precedence over the chaining", () => {
+    // Given: a follow-up recording additionally has a time of day by hand
+    const input = testMarket();
     const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
     input.sources.push({
       ...base,
@@ -486,13 +487,13 @@ describe("Folgeaufnahmen und Seiten aus mehreren Bildern", () => {
       raw: "",
       enabled: true,
     });
-    // Dann: gilt die Handeingabe
+    // Then: the manual entry applies
     expect(clock(resolveTimeline(input).placements.get("Z2")!.startMs)).toBe("11:00:00");
   });
 
-  it("ein weiteres Bild einer Seite liegt wie die Hauptquelle, Rahmen darauf zählen für sie", () => {
-    // Angenommen: ein zweites Bild von Tagebuchseite 2, darauf ein Rahmen notiert um 10:35
-    const input = testmarkt();
+  it("an additional image of a page lies like the main source, frames on it count for it", () => {
+    // Given: a second image of diary page 2, with a frame noted at 10:35
+    const input = testMarket();
     const page = input.sources.find((s) => s.id === "Tagebuch_S02.jpg")!;
     input.sources.push({ ...page, id: "S02b", label: "T-03", fileName: "S02b.jpg", partOf: "Tagebuch_S02.jpg" });
     input.diaryEntries.push({
@@ -506,9 +507,9 @@ describe("Folgeaufnahmen und Seiten aus mehreren Bildern", () => {
       fullText: "",
       ...CONTEXT_DEFAULTS,
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: zählt der Rahmen für die Seite, und das Bild liegt wie die Seite
+    // Then: the frame counts for the page, and the image lies like the page
     const main = res.placements.get("Tagebuch_S02.jpg")!;
     const part = res.placements.get("S02b")!;
     expect(clock(main.endMs)).toBe("10:35:00");

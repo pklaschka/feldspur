@@ -1,6 +1,6 @@
 /**
- * Tagebuch abtippen: Einträge mit Notierzeit und Rahmen auf den Seiten, Seitenzahlen und Bezugszeitraum
- * (`apps/desktop/src/main/diary.ts`), geprüft am Hauptprozess mit einer Projektdatei im Wegwerf-Ordner.
+ * Type up diary: entries with noted-at time and frames on the pages, page numbers and lookback
+ * (`apps/desktop/src/main/diary.ts`), checked against the main process with a project file in a throwaway folder.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,7 +30,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** Erfundener Einsatz mit zwei Tagebuchseiten. */
+/** Made-up session with two diary pages. */
 function seed() {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   const dev = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
@@ -48,61 +48,61 @@ function seed() {
   return { session, p1, p2 };
 }
 
-describe("Tagebuch abtippen", () => {
-  it("zwei Einträge auf einer Seite, jeder mit eigener Zeit", () => {
+describe("Typing up the diary", () => {
+  it("two entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
-    // Wenn: unten und oben auf der Seite je ein Eintrag mit eigener Zeit angelegt wird
+    // When: one entry each with its own time is created at the bottom and at the top of the page
     const a = createEntry(store, p1.id, { x: 0.1, y: 0.5, w: 0.8, h: 0.3 }).entry;
     const b = createEntry(store, p1.id, { x: 0.1, y: 0.1, w: 0.8, h: 0.3 }).entry;
     patchEntry(store, a.id, { notedAt: "14:23", shortText: "Streit am Käsestand", mode: "short" });
     patchEntry(store, b.id, { notedAt: "14:05", lookbackMin: 5, fullText: "Ankunft, viel los.", mode: "full" });
     const view = buildSessionView(store, session.id);
-    // Dann: sind sie nach Lage auf der Seite nummeriert, oben zuerst
+    // Then: they are numbered by position on the page, top first
     expect(view.diary.map((d) => [d.number, d.id])).toEqual([
       [1, b.id],
       [2, a.id],
     ]);
-    // Dann: reicht jeder Bezugszeitraum vor seine Notierzeit zurück, ohne Angabe 15 Minuten
+    // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = view.diary;
     expect(first!.window).toEqual({ fromMs: expect.any(Number), toMs: expect.any(Number) });
     expect(formatClock(first!.window!.fromMs)).toBe("14:00:00");
     expect(formatClock(second!.window!.fromMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
-    // Dann: steht die Seite von der ersten bis zur letzten Notierzeit
+    // Then: the page stands from the first to the last noted-at time
     const page = view.rows.find((r) => r.id === p1.id)!;
     expect(formatClock(page.startMs!)).toBe("14:05:00");
     expect(formatClock(page.endMs!)).toBe("14:23:00");
   });
 
-  it("Eintrag läuft über zwei Seiten", () => {
+  it("entry runs across two pages", () => {
     const { session, p1, p2 } = seed();
-    // Wenn: ein Eintrag unten auf Seite 1 beginnt und oben auf Seite 2 weitergeht
+    // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const e = createEntry(store, p1.id, { x: 0, y: 0.7, w: 1, h: 0.3 }).entry;
     addRegion(store, e.id, p2.id, { x: 0, y: 0, w: 1, h: 0.2 });
     patchEntry(store, e.id, { notedAt: "15:00" });
-    // Dann: nennt er beide Seiten, und auch Seite 2 liegt auf der Achse
+    // Then: it names both pages, and page 2 also lies on the axis
     const view = buildSessionView(store, session.id);
     expect(view.diary[0]!.regions.map((r) => r.pageLabel)).toEqual(["T-01", "T-02"]);
     expect(view.rows.find((r) => r.id === p2.id)!.startMs).not.toBeNull();
-    // Wenn: ein Rahmen entfernt wird, dann bleibt einer; ist auch der weg, dann der ganze Eintrag
+    // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, e.id, 1);
     expect(buildSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
     removeRegion(store, e.id, 0);
     expect(buildSessionView(store, session.id).diary).toHaveLength(0);
   });
 
-  it("Doppelseiten: erst links, dann rechts, mit Seitenzahlen aus dem Notizbuch", () => {
+  it("double pages: first left, then right, with page numbers from the notebook", () => {
     const { session, p1, p2 } = seed();
-    // Angenommen: rechts oben wurde vor links unten angelegt, dazu ein Eintrag auf der nächsten Doppelseite
+    // Given: top right was created before bottom left, plus an entry on the next double page
     const right = createEntry(store, p1.id, { x: 0.55, y: 0.05, w: 0.4, h: 0.3 }).entry;
     const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, w: 0.4, h: 0.3 }).entry;
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, w: 0.4, h: 0.3 }).entry;
-    // Wenn: das Notizbuch ab Seite 11 als Doppelseiten gezählt wird
+    // When: the notebook is counted as double pages from page 11
     setPageNumbering(store, [
       { sourceId: p1.id, firstPage: 11, spread: true },
       { sourceId: p2.id, firstPage: 13, spread: true },
     ]);
-    // Dann: kommt links vor rechts, mit Seitenzahlen aus dem Notizbuch
+    // Then: left comes before right, with page numbers from the notebook
     const view = buildSessionView(store, session.id);
     expect(view.diary.map((d) => [d.id, d.regions[0]!.pageLabel])).toEqual([
       [left.id, "T-01 · S. 11"],
@@ -110,67 +110,67 @@ describe("Tagebuch abtippen", () => {
       [next.id, "T-02 · S. 13"],
     ]);
     expect(view.rows.find((r) => r.id === p1.id)).toMatchObject({ firstPage: 11, pageSpread: true });
-    // Wenn: die Zählung entfernt wird, dann bleiben Kurzzeichen und Hälfte
+    // When: the numbering is removed, short label and half remain
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
     expect(buildSessionView(store, session.id).diary[1]!.regions[0]!.pageLabel).toBe("T-01 rechts");
-    // Wenn: die erste Seitenzahl negativ ist, dann lehnt die App ab
+    // When: the first page number is negative, the app rejects it
     expect(() => setPageNumbering(store, [{ sourceId: p1.id, firstPage: -1, spread: false }])).toThrow();
   });
 
-  it("Seitenzahl von Hand am Eintrag, auch über der Zählung des Scans", () => {
+  it("page number by hand on the entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
     const e = createEntry(store, p1.id, { x: 0.05, y: 0.1, w: 0.4, h: 0.3 }).entry;
-    // Angenommen: der Scan zählt ab Seite 11
+    // Given: the scan counts from page 11
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
-    // Wenn: am Eintrag Seite 23 eingetragen wird, dann gilt sie
+    // When: page 23 is entered on the entry, it applies
     setRegionPage(store, e.id, 0, 23);
     let r = buildSessionView(store, session.id).diary[0]!.regions[0]!;
     expect(r).toMatchObject({ pageLabel: "T-01 · S. 23", pageNo: 23, pageNoOwn: true });
-    // Wenn: sie gelöscht wird, dann gilt wieder die Zählung des Scans
+    // When: it is deleted, the scan's numbering applies again
     setRegionPage(store, e.id, 0, null);
     r = buildSessionView(store, session.id).diary[0]!.regions[0]!;
     expect(r).toMatchObject({ pageLabel: "T-01 · S. 11", pageNo: 11, pageNoOwn: false });
     expect(store.getDiaryEntry(e.id).regions[0]).not.toHaveProperty("pageNo");
-    // Wenn: der Rahmen nicht existiert, dann lehnt die App ab
+    // When: the frame does not exist, the app rejects it
     expect(() => setRegionPage(store, e.id, 3, 1)).toThrow();
   });
 
-  it("Rahmen werden auf die Seite begrenzt, zu kleine abgelehnt", () => {
+  it("frames are clamped to the page, too small ones rejected", () => {
     const { p1 } = seed();
-    // Wenn: ein Rahmen über die Seite hinausragt, dann wird er begrenzt
+    // When: a frame extends beyond the page, it is clamped
     const e = createEntry(store, p1.id, { x: 0.9, y: -0.2, w: 0.5, h: 0.5 }).entry;
     expect(e.regions[0]).toMatchObject({ x: 0.9, y: 0, h: 0.5 });
     expect(e.regions[0]!.w).toBeCloseTo(0.1);
-    // Wenn: er zu schmal ist, dann lehnt die App ab
+    // When: it is too narrow, the app rejects it
     expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, w: 0.001, h: 0.2 })).toThrow("main/diary.regionTooSmall");
   });
 
-  it("Eingaben werden geprüft, Löschen entfernt den Eintrag", () => {
+  it("input is validated, deleting removes the entry", () => {
     const { session, p1 } = seed();
     const e = createEntry(store, p1.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
-    // Wenn: Notierzeit oder Bezugszeitraum unlesbar sind, dann lehnt die App ab
+    // When: noted-at time or lookback are unreadable, the app rejects them
     expect(() => patchEntry(store, e.id, { notedAt: "später" })).toThrow();
     expect(() => patchEntry(store, e.id, { lookbackMin: -3 })).toThrow();
-    // Wenn: die Notierzeit geleert und der Eintrag gelöscht wird, dann ist er weg
+    // When: the noted-at time is cleared and the entry deleted, it is gone
     patchEntry(store, e.id, { notedAt: "" });
     deleteEntry(store, e.id);
     expect(buildSessionView(store, session.id).diary).toHaveLength(0);
   });
 
-  it("neuer Eintrag übernimmt die Form des zuletzt angelegten, „Nur Scan“ nicht", () => {
+  it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
-    // Wenn: der erste Eintrag angelegt wird, dann in Kurzform
+    // When: the first entry is created, then in short form
     const a = createEntry(store, p1.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry;
     expect(a.mode).toBe("short");
-    // Wenn: er auf Volltext umgestellt wird, dann kommt der nächste als Volltext
+    // When: it is switched to full text, the next one comes as full text
     patchEntry(store, a.id, { mode: "full" });
     const b = createEntry(store, p1.id, { x: 0, y: 0.4, w: 1, h: 0.3 }).entry;
     expect(b.mode).toBe("full");
-    // Wenn: der zweite auf „Nur Scan“ umgestellt wird
+    // When: the second one is switched to “Nur Scan” (scan only)
     patchEntry(store, b.id, { mode: "scan" });
-    // Wenn: auf der nächsten Seite einer angelegt wird, dann zählt der letzte abgetippte, nicht der Scan
+    // When: one is created on the next page, the last typed-up one counts, not the scan
     expect(createEntry(store, p2.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry.mode).toBe("full");
-    // Wenn: in einem anderen Einsatz einer angelegt wird, dann wieder mit Kurzform
+    // When: one is created in another session, then short form again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
     const p3 = store.addSource({
@@ -184,19 +184,19 @@ describe("Tagebuch abtippen", () => {
     expect(buildSessionView(store, session.id).diary).toHaveLength(3);
   });
 
-  it("Rahmen verschieben und in der Größe ändern, Seite und Seitenzahl bleiben", () => {
+  it("move and resize frames, page and page number stay", () => {
     const { p1, p2 } = seed();
     const e = createEntry(store, p1.id, { x: 0.1, y: 0.1, w: 0.5, h: 0.2 }).entry;
-    // Angenommen: ein Eintrag über zwei Seiten, der zweite Rahmen hat Seite 7
+    // Given: an entry across two pages, the second frame has page 7
     addRegion(store, e.id, p2.id, { x: 0, y: 0, w: 1, h: 0.5 });
     setRegionPage(store, e.id, 1, 7);
-    // Wenn: der zweite Rahmen verschoben und vergrößert wird
+    // When: the second frame is moved and enlarged
     moveRegion(store, e.id, 1, { x: 0.2, y: 0.3, w: 0.6, h: 0.4 });
-    // Dann: bleiben Seite und Seitenzahl, der erste Rahmen ist unverändert
+    // Then: page and page number stay, the first frame is unchanged
     const [first, second] = store.getDiaryEntry(e.id).regions;
     expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, w: 0.5, h: 0.2 });
     expect(second).toMatchObject({ sourceId: p2.id, page: 0, x: 0.2, y: 0.3, w: 0.6, h: 0.4, pageNo: 7 });
-    // Wenn: über den Rand hinaus verschoben wird, dann wird begrenzt; zu klein oder falscher Rahmen wird abgelehnt
+    // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
     moveRegion(store, e.id, 0, { x: 0.8, y: 0.9, w: 0.5, h: 0.5 });
     expect(store.getDiaryEntry(e.id).regions[0]).toMatchObject({ x: 0.8, y: 0.9 });
     expect(store.getDiaryEntry(e.id).regions[0]!.w).toBeCloseTo(0.2);

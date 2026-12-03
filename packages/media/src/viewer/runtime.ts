@@ -1,39 +1,40 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 /**
- * Verhalten des Viewers im Browser. Die Funktion wird über Function#toString in die HTML-Datei geschrieben und dort
- * aufgerufen. Deshalb: keine Importe zur Laufzeit (nur Typen), keine Bezüge auf andere Teile dieses Moduls, und nur
- * Sprachmittel und Web-APIs, die alle heutigen Browser kennen (nicht nur Chromium). Was nur manche Browser können
- * (Dateizugriff, WebCodecs), wird vorher geprüft.
+ * Behaviour of the viewer in the browser. The function is written into the HTML file via Function#toString and
+ * called there. Therefore: no imports at runtime (types only), no references to other parts of this module, and only
+ * language features and web APIs that all current browsers know (not only Chromium). What only some browsers can do
+ * (file access, WebCodecs) is checked first.
  *
- * Die DOM-Typen gelten durch die Referenz oben für das ganze Paket; im Node-Code bitte trotzdem nicht verwenden.
+ * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
- * Einordnung: Teil des Viewers aus dem Schritt „Ausgeben“. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * bettet die Funktion ein. In der App läuft dieselbe Funktion im Schritt „Vorschau“ (Issue #131): Dort ruft
- * `apps/desktop/src/renderer/watch/frame.ts` sie in einem eigenen Rahmen auf und gibt ihr mit `ViewerHost` eine
- * Wiedergabe aus den Originalen statt des Montagevideos. Das HTML-Gerüst mit allen IDs und die Daten (`D`,
- * Typ `ViewerData`) kommen aus `html.ts`, das Aussehen aus `style.ts`. Aufbau unten: Hilfen, Zustand (`S`), Zeilen,
- * Kontext, Bilder, Zeitleiste, Video, Tonspuren, Suche, Ansicht, Tasten, Start. Es gibt kein Framework: Das Skript
- * setzt `data-`-Attribute und CSS-Variablen, den Rest erledigt das CSS.
- * Kommentare innerhalb der Funktion können mit in der ausgegebenen HTML-Datei landen, deshalb dort sparsam bleiben.
+ * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
+ * embeds the function. In the app the same function runs in the “Vorschau” (preview) step (issue #131): there
+ * `apps/desktop/src/renderer/watch/frame.ts` calls it in a frame of its own and gives it, with `ViewerHost`, a
+ * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`D`,
+ * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`S`), lines,
+ * context, images, timeline, video, audio tracks, search, view, keys, start. There is no framework: the script
+ * sets `data-` attributes and CSS variables, the CSS does the rest.
+ * Comments inside the function can end up in the exported HTML file, so keep them sparse there.
  */
 import type { ViewerData } from "./html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
 
 /**
- * Was die App dem Viewer anstelle der Videodatei gibt (Schritt „Vorschau“). In der HTML-Datei gibt es das nicht.
+ * What the app gives the viewer instead of the video file (“Vorschau” (preview) step). The HTML file has no such thing.
  */
 export interface ViewerHost {
-  /** Wiedergabe mit den Eigenschaften und Ereignissen eines `<video>`, soweit der Viewer sie nutzt. */
+  /** Playback with the properties and events of a `<video>`, as far as the viewer uses them. */
   video: HTMLVideoElement;
-  /** Solo und Stumm: die Tonspuren (Index wie `ViewerData.audio`), die zu hören sein sollen; null = alle. */
+  /** Solo and mute: the audio tracks (index like `ViewerData.audio`) that should be audible; null = all. */
   mix: (tracks: number[] | null) => void;
 }
 
 /**
- * Einstieg des Viewers, einmal beim Laden der Seite aufgerufen. `readMp4` ist `readMp4Audio`
- * (`packages/media/src/viewer/mp4-audio.ts`), als Argument übergeben, weil die Funktion nichts von außen kennen darf.
- * Zeiten ohne Zusatz sind hier Sekunden Videozeit (wie `video.currentTime`), die Daten in `D` dagegen ms.
+ * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`
+ * (`packages/media/src/viewer/mp4-audio.ts`), passed as an argument because the function must not know anything from
+ * outside.
+ * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `D` on the other hand ms.
  */
 export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
   // ───── Hilfen ─────
@@ -46,12 +47,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   const p2 = (n: number) => String(n).padStart(2, "0");
   const D = JSON.parse($("feldspur-daten").textContent || "{}") as ViewerData;
-  // Freigabe des Videos merken unter den ersten beiden Blöcken der Montage-ID: Die stehen für das Video,
-  // der dritte Block nur für den Textstand.
+  // Remember access to the video under the first two blocks of the montage ID: they stand for the video,
+  // the third block only for the text state.
   const videoKey = D.montageId.split("-").slice(0, 3).join("-");
   const DUR = Math.max(0.001, D.durationMs / 1000);
   const clamp = (t: number) => Math.min(DUR, Math.max(0, t));
-  /** Uhrzeit (ms) an einer Stelle des Videos (s); in einer Tafel steht sie still. */
+  /** Time of day (ms) at a position of the video (s); in a card it stands still. */
   const clockMsAt = (t: number) => {
     const ms = t * 1000;
     const s = D.segments.find((x) => ms >= x.m0 && ms < x.m1) ?? D.segments[D.segments.length - 1];
@@ -82,37 +83,37 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     t: 0,
     playing: false,
     rate: 1,
-    // „Text läuft mit“: Das Einsatztranskript scrollt zur aktuellen Zeile.
+    // “Text läuft mit” (text follows): the session transcript scrolls to the current line.
     follow: true,
-    // Index der aktuellen Zeile in `entries`, −1 = keine.
+    // Index of the current line in `entries`, −1 = none.
     cur: -1,
     q: "",
     hits: [] as { e: Entry; m: HTMLElement }[],
     hit: -1,
-    // Solo und stumm geschaltete Gerätespuren (Index in `lanes`).
+    // Device tracks switched to solo and mute (index in `lanes`).
     solo: new Set<number>(),
     mute: new Set<number>(),
-    // Tonspuren: nur die Mischung · Video von früher bekannt, Zugriff noch zu bestätigen · Einzelspuren frei.
-    ton: (host ? "frei" : "mix") as "mix" | "bekannt" | "frei",
-    // Bis dahin (performance.now) gilt Scrollen als vom Skript ausgelöst und beendet das Mitlaufen nicht.
+    // Audio tracks: only the mix · video known from earlier, access still to be confirmed · individual tracks granted.
+    sound: (host ? "free" : "mix") as "mix" | "known" | "free",
+    // Until then (performance.now) scrolling counts as triggered by the script and does not end following.
     progUntil: 0,
     userMuted: false,
     volume: 1,
-    // Das Montagevideo liegt nicht neben der HTML-Datei oder lässt sich nicht laden.
+    // The montage video is not next to the HTML file or cannot be loaded.
     missing: false,
-    // Sichtbarer Ausschnitt der Zeitleiste (s) und ihre Maße in px: Breite der Beschriftung, Breite der Bahn.
+    // Visible section of the timeline (s) and its dimensions in px: width of the labels, width of the lane.
     v0: 0,
     v1: DUR,
     tlLab: 0,
     tlW: 0,
-    // Von Hand gewählte Videodatei und, wo der Browser das kann, ihr Dateizugriff (zum Merken der Freigabe).
+    // Video file chosen by hand and, where the browser can, its file handle (for remembering access).
     picked: null as File | null,
     pickedHandle: null as FileSystemFileHandle | null,
     knownHandle: null as FileSystemFileHandle | null,
   };
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-  // ───── Zeilen (stehen schon als HTML in der Seite) ─────
+  // ───── Lines (already in the page as HTML) ─────
   interface Entry {
     li: HTMLElement;
     t: number;
@@ -132,7 +133,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     };
   });
   const hiddenKinds = new Set<string>();
-  // Beginn einer Aufnahme, Sync-Hinweis und Tafel teilen sich einen Schalter („Beginn, Sync, Leerlauf“).
+  // Start of a recording, sync note and card share one toggle (“Beginn, Sync, Leerlauf”).
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
   const visible = (e: Entry) => !hiddenKinds.has(GROUP_OF[e.kind] ?? e.kind);
   entries.forEach((e) =>
@@ -144,7 +145,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   );
 
   function fillText(node: HTMLElement, text: string): number {
-    // Nur Textknoten, nie innerHTML mit Daten.
+    // Only text nodes, never innerHTML with data.
     node.textContent = "";
     const q = S.q.toLowerCase();
     if (!q) {
@@ -165,7 +166,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     return n;
   }
 
-  // Zeilenarten ein- und ausblenden
+  // Show and hide line kinds
   const GROUPS: [string, string, string][] = [
     ["line", "Mitschrift", "var(--ink-2)"],
     ["diary", "Tagebuch", "var(--st-diary)"],
@@ -219,8 +220,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   function toggleContext(open?: boolean) {
     if (!ctxBtn) return;
-    const now = open ?? app.dataset.kontext !== "offen";
-    app.dataset.kontext = now ? "offen" : "zu";
+    const now = open ?? app.dataset.context !== "open";
+    app.dataset.context = now ? "open" : "closed";
     ctxBtn.setAttribute("aria-expanded", String(now));
     if (now) $("ctx-close").focus({ preventScroll: true });
     else ctxBtn.focus({ preventScroll: true });
@@ -249,7 +250,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     }),
   );
 
-  // ───── Bilder groß ─────
+  // ───── Images large ─────
   document.querySelectorAll<HTMLButtonElement>("button.img").forEach((b) =>
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -322,7 +323,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       );
     let s: HTMLElement | null = null;
     let m: HTMLElement | null = null;
-    // Solo- und Stumm-Knopf nur, wenn das Gerät eine eigene Tonspur im Video hat (Spur 0 ist die Mischung).
+    // Solo and mute button only if the device has its own audio track in the video (track 0 is the mix).
     if (lane.audio > 0) {
       s = el("button", "ms solo", "S");
       m = el("button", "ms mute", "M");
@@ -352,7 +353,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       d.style.width = pct((c.m1 - c.m0) / 1000);
       d.title = `${c.label} · ${c.file} · ${clock(c.m0 / 1000)}–${clock(c.m1 / 1000 - 0.001)}`;
       if (c.w && c.ws) {
-        // Hüllkurve der Aufnahme; gezeichnet wird nur der sichtbare Ausschnitt (drawWaves).
+        // Envelope of the recording; only the visible section is drawn (drawWaves).
         const bin = atob(c.w);
         const data = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
@@ -378,14 +379,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const toggleSet = (set: Set<number>, n: number) => (set.has(n) ? set.delete(n) : set.add(n));
   const audible = (n: number) => !S.mute.has(n) && (!S.solo.size || S.solo.has(n));
   const controllable = lanes.filter((l) => l.lane.audio > 0);
-  // Gerätespuren gibt es nur, wenn das Video sie hat (ab zwei Geräten mit Ton).
-  $("ton-btn").hidden = controllable.length < 2;
+  // Device tracks exist only if the video has them (from two devices with audio).
+  $("sound-btn").hidden = controllable.length < 2;
 
   const seekEl = $<HTMLInputElement>("seek");
   seekEl.max = String(Math.floor(DUR));
   seekEl.addEventListener("input", () => seek(Number(seekEl.value)));
 
-  // Zoom: sichtbarer Ausschnitt v0…v1 (s). Die Bahnen verschieben nur ihren Inhalt (.zin).
+  // Zoom: visible section v0…v1 (s). The lanes only shift their content (.zin).
   const MIN_SPAN = Math.min(DUR, 20);
   function setView(v0: number, v1: number) {
     const span = Math.min(DUR, Math.max(MIN_SPAN, v1 - v0));
@@ -399,7 +400,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const z = DUR / span;
     tl.dataset.zoom = z < 1.01 ? "1" : "n";
     $("zoom-lvl").textContent = ` · ${z < 10 ? z.toFixed(1).replace(".", ",") : Math.round(z)}×`;
-    // Beschriftung der Episoden bleibt sichtbar, auch wenn ihr Anfang links aus dem Ausschnitt ragt.
+    // The episodes' labels stay visible even if their start sticks out of the section on the left.
     eps.querySelectorAll<HTMLElement>(".seg.ep").forEach((b) => {
       const cut = ((S.v0 - Number(b.dataset.m0) / 1000) / span) * S.tlW;
       b.style.paddingLeft = cut > 0 ? `${cut + 11}px` : "";
@@ -414,13 +415,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const f = (at - S.v0) / span;
     setView(at - f * next, at - f * next + next);
   }
-  /** Wellenformen: ein Strich je BAR_PX, nur im sichtbaren Ausschnitt (und etwas darüber hinaus). */
+  /** Waveforms: one bar per BAR_PX, only in the visible section (and a bit beyond). */
   const BAR_PX = 1.6;
   function drawWaves() {
     if (!S.tlW) return;
     const span = S.v1 - S.v0;
     for (const w of waves) {
-      // Strichbreite in Sekunden: an ein festes Raster gebunden, damit beim Verschieben nichts flimmert.
+      // Bar width in seconds: bound to a fixed grid so nothing flickers when shifting.
       const bar = Math.max(w.step, (span / S.tlW) * BAR_PX);
       const a = Math.max(0, Math.floor((S.v0 - span * 0.5 - w.t0) / bar));
       const b = Math.min(Math.ceil(w.dur / bar), Math.ceil((S.v1 + span * 0.5 - w.t0) / bar));
@@ -434,7 +435,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         d += `M${((k + 0.5) * bar).toFixed(3)} ${(50 - h).toFixed(1)}V${(50 + h).toFixed(1)}`;
       }
       w.path.setAttribute("d", d);
-      // Weit vergrößert werden die Striche breiter, damit kein Kamm entsteht.
+      // Zoomed in far, the bars get wider so no comb appears.
       (w.path as SVGElement).style.strokeWidth = `${Math.max(1.5, (bar / span) * S.tlW - 0.6).toFixed(2)}px`;
     }
   }
@@ -453,7 +454,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!S.tlW) return;
     const span = S.v1 - S.v0;
     const step = STEPS.find((s) => (s / span) * S.tlW >= 78) ?? STEPS[STEPS.length - 1]!;
-    // In Echtzeit nach Uhrzeit runden (volle Viertelstunden), sonst nach Videozeit.
+    // In real time round by time of day (full quarter hours), otherwise by video time.
     const offset = D.realtime ? (clockMsAt(0) / 1000) % step : 0;
     for (let t = Math.ceil((S.v0 + offset) / step) * step - offset; t <= S.v1; t += step) {
       const x = ((t - S.v0) / span) * S.tlW;
@@ -466,7 +467,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       g.append(i, s);
     }
   }
-  /** Misst die Zeitleiste neu aus (nach Größenänderung, Vollbild, Auf- und Zuklappen) und zeichnet nach. */
+  /** Measures the timeline anew (after resizing, full screen, expanding and collapsing) and redraws. */
   function layoutTimeline() {
     const a = tl.getBoundingClientRect();
     const b = eps.parentElement!.parentElement!.getBoundingClientRect();
@@ -486,7 +487,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     ph.style.visibility = x < -1 || x > S.tlW + 1 ? "hidden" : "visible";
     ph.style.transform = `translateX(${x}px)`;
   }
-  /** Beim Abspielen und Springen bleibt der Zeitzeiger im Ausschnitt. */
+  /** When playing and jumping, the playhead stays in the section. */
   function keepInView() {
     const span = S.v1 - S.v0;
     if (span >= DUR) return;
@@ -536,7 +537,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   tl.addEventListener("pointerup", endDrag);
   tl.addEventListener("pointercancel", endDrag);
   tl.addEventListener("pointerleave", () => ($("tip").style.display = "none"));
-  // Mausrad zoomt (ohne Strg), Umschalt+Rad oder seitliches Wischen verschiebt.
+  // Mouse wheel zooms (without Ctrl), Shift+wheel or sideways swiping shifts.
   tl.addEventListener(
     "wheel",
     (ev) => {
@@ -559,9 +560,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   $("zoom-out").addEventListener("click", () => zoomAt(2, S.t >= S.v0 && S.t <= S.v1 ? S.t : (S.v0 + S.v1) / 2));
   $("zoom-all").addEventListener("click", () => setView(0, DUR));
   addEventListener("resize", layoutTimeline);
-  // Zeitzeiger, Raster und Wellen rechnen in px mit der gemessenen Breite, der Inhalt der Bahnen sitzt in %. Ändert
-  // sich die Breite der Bahnen ohne neues Fenstermaß (Rollbalken, Beschriftungen links, Hinweisleisten, die Freigabe
-  // der Einzelspuren), muss neu gemessen werden, sonst verrutscht alles in px gegen den Inhalt.
+  // Playhead, grid and waves compute in px with the measured width, the content of the lanes sits in %. If
+  // the width of the lanes changes without a new window size (scroll bar, labels on the left, notice bars, granting
+  // the individual tracks), it must be measured again, otherwise everything in px slips against the content.
   let layoutFrame = 0;
   new ResizeObserver(() => {
     if (layoutFrame) return;
@@ -574,7 +575,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // ───── Video ─────
   function setMissing(on: boolean) {
     S.missing = on;
-    app.dataset.video = on ? "fehlt" : "ok";
+    app.dataset.video = on ? "missing" : "ok";
     if (on) setPlayingUi(false);
   }
   vid.addEventListener("error", () => setMissing(true));
@@ -598,7 +599,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     $("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
     $("play-ic").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
   }
-  // Abspielen läuft immer über das <video>; `S.playing` und die Tonwiedergabe folgen seinen Ereignissen unten.
+  // Playing always goes through the <video>; `S.playing` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
     if (S.missing) return;
     if (on) {
@@ -637,19 +638,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     requestAnimationFrame(tick);
   }
   /**
-   * Einen gemerkten Stand wiederherstellen (die Vorschau in der App nach einem Schrittwechsel): Stelle `t` (s), ob
-   * der Text mitläuft, und welche Zeile oben stand (`top`: Stelle der Zeile in s, `dy` ihr Abstand zum oberen Rand).
-   * Es wird nichts animiert, denn man war ja schon dort; bis der Text steht, bleibt er unsichtbar.
+   * Restore a remembered state (the preview in the app after changing steps): position `t` (s), whether
+   * the text follows, and which line was at the top (`top`: position of the line in s, `dy` its distance to the top
+   * edge).
+   * Nothing is animated, because one was already there; until the text is in place, it stays invisible.
    */
   function restore(r: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) {
     S.t = clamp(r.t);
     if (!S.missing && vid.readyState > 0) vid.currentTime = S.t;
     keepInView();
-    // Die aktuelle Zeile bestimmen, ohne dass das Mitlaufen schon scrollt.
+    // Determine the current line without following already scrolling.
     S.follow = false;
     update();
     S.follow = r.follow;
-    $("sheet").dataset.folgt = String(r.follow);
+    $("sheet").dataset.follows = String(r.follow);
     $("follow").setAttribute("aria-checked", String(r.follow));
     const anchor = r.top ? entries.find((e) => e.t >= r.top!.t - 0.0005 && visible(e))?.li : undefined;
     const cur = S.cur >= 0 ? entries[S.cur]!.li : undefined;
@@ -657,7 +659,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!li) return backState();
     sc.style.visibility = "hidden";
     place(li, anchor ? r.top!.dy : followAt(), () => {
-      // Lief der Text mit und ist die aktuelle Zeile trotzdem aus dem ruhigen Bereich, dorthin, ebenfalls ohne Animation.
+      // If the text was following and the current line is still outside the calm area, go there, also without
+      // animation.
       if (r.follow && cur && anchor) {
         const top = rel(cur);
         if (top <= Math.max(sc.clientHeight * 0.12, 70) || top + cur.offsetHeight >= sc.clientHeight * 0.7)
@@ -670,16 +673,16 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       backState();
     });
   }
-  /** Zur Stelle `t` (s) springen; `follow` schaltet „Text läuft mit“ wieder ein. */
+  /** Jump to position `t` (s); `follow` switches “Text läuft mit” (text follows) back on. */
   function seek(t: number, follow?: boolean) {
     S.t = clamp(t);
     if (!S.missing && vid.readyState > 0) vid.currentTime = S.t;
     keepInView();
-    // Erst die aktuelle Zeile bestimmen, dann mitlaufen: sonst scrollt der Text zur vorigen Zeile.
+    // First determine the current line, then follow: otherwise the text scrolls to the previous line.
     update();
     if (follow) setFollow(true, true);
   }
-  /** Alles nachziehen, was von der aktuellen Stelle abhängt: Uhr, Zeitzeiger, Episode, aktuelle Zeile. */
+  /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function update() {
     $("now-clock").textContent = clock(S.t);
     $("now-vt-t").textContent = vt(S.t);
@@ -692,7 +695,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       if (on) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
     });
-    // Aktuelle Zeile: die letzte sichtbare Zeile, die schon begonnen hat (Episodenköpfe zählen nicht).
+    // Current line: the last visible line that has already begun (episode heads do not count).
     let lo = 0;
     let hi = entries.length;
     while (lo < hi) {
@@ -711,17 +714,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     backState();
   }
   const rel = (li: HTMLElement) => li.getBoundingClientRect().top - sc.getBoundingClientRect().top;
-  /** Wo die aktuelle Zeile beim Mitlaufen steht: gut ein Viertel unter dem oberen Rand. */
+  /** Where the current line stands while following: a good quarter below the top edge. */
   const followAt = () => Math.max(sc.clientHeight * 0.28, 76);
   /**
-   * Die Zeile `li` sofort auf `want` px unter den oberen Rand des Textes legen. Zeilen außerhalb des Bildes haben nur
-   * eine geschätzte Höhe (content-visibility, Bilder laden spät); sobald sie gezeichnet sind, verschiebt sich das Ziel.
-   * Deshalb wird in den nächsten Bildern ohne Animation nachgerückt, bis die Zeile steht.
+   * Put the line `li` immediately at `want` px below the top edge of the text. Lines outside the view have only
+   * an estimated height (content-visibility, images load late); as soon as they are drawn, the target shifts.
+   * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
   function place(li: HTMLElement, want: number, done?: () => void) {
     scrollTarget = null;
-    // Zeilen außer Sicht haben nur geschätzte Höhen (content-visibility); erst gezeigt bekommen sie ihre echte, und die
-    // Zeile rückt nach. Deshalb so lange nachstellen, bis sie zwei Bilder lang ruhig steht (höchstens etwa 1 s).
+    // Lines out of view have only estimated heights (content-visibility); only once shown do they get their real one,
+    // and the
+    // line moves. Therefore keep adjusting until it stays still for two frames (at most about 1 s).
     let rounds = 0;
     let calm = 0;
     const fix = () => {
@@ -741,18 +745,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!li) return;
     const top = rel(li);
     const h = sc.clientHeight;
-    // Nur schieben, wenn die Zeile den ruhigen Bereich verlässt: so steht der Text die meiste Zeit still.
+    // Only shift when the line leaves the calm area: that way the text stands still most of the time.
     if (!always && top > Math.max(h * 0.12, 70) && top + li.offsetHeight < h * 0.7) return;
     const want = followAt();
-    // Weite Wege nicht animieren: Über geschätzte Höhen hinweg landet ein weiches Scrollen daneben und müsste am Ende
-    // ruckartig nachrücken. Weich nur, wenn das Ziel schon fast im Bild ist.
+    // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
+    // jump at the end. Smooth only when the target is almost in view already.
     if (reduce.matches || Math.abs(top - want) > h * 1.5) return place(li, want);
     S.progUntil = performance.now() + 900;
     scrollTarget = li;
     sc.scrollTo({ top: Math.max(0, sc.scrollTop + top - want), behavior: "smooth" });
   }
-  // Zeilen außerhalb des Bildes haben nur eine geschätzte Höhe (content-visibility, Bilder laden spät). Steht die
-  // Zeile nach dem Scrollen nicht, wo sie hin sollte, einmal ohne Animation nachrücken.
+  // Lines outside the view have only an estimated height (content-visibility, images load late). If the
+  // line is not where it should be after scrolling, adjust once without animation.
   let scrollTarget: HTMLElement | null = null;
   sc.addEventListener("scrollend", () => {
     const li = scrollTarget;
@@ -762,12 +766,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   function setFollow(on: boolean, quiet?: boolean) {
     S.follow = on;
-    $("sheet").dataset.folgt = String(on);
+    $("sheet").dataset.follows = String(on);
     $("follow").setAttribute("aria-checked", String(on));
     if (on) toCurrent(!quiet);
     backState();
   }
-  /** Knopf „zurück zur aktuellen Stelle“: nur ohne Mitlaufen und wenn die aktuelle Zeile aus dem Bild ist. */
+  /** Button “back to the current position”: only without following and when the current line is out of view. */
   function backState() {
     const li = S.cur >= 0 ? entries[S.cur]!.li : null;
     const b = $("back");
@@ -781,14 +785,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     b.dataset.dir = top < 0 ? "up" : "down";
     $("back-t").textContent = `· ${clock(S.t)}`;
   }
-  // Mitlaufen endet nur, wenn jemand selbst scrollt (Rad, Finger, Rollbalken, Bildtasten).
+  // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
   const user = () => {
     userAt = performance.now();
     S.progUntil = 0;
   };
   for (const n of ["wheel", "touchstart", "touchmove"]) sc.addEventListener(n, user, { passive: true });
-  // Rollbalken: der Klick trifft den Scrollbereich selbst. Ein Klick auf eine Zeile ist kein Scrollen.
+  // Scroll bar: the click hits the scroll area itself. A click on a line is not scrolling.
   sc.addEventListener("pointerdown", (ev) => ev.target === sc && user(), { passive: true });
   sc.addEventListener("keydown", (ev) => {
     if (["PageUp", "PageDown", "Home", "End"].includes(ev.key)) user();
@@ -803,9 +807,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     },
     { passive: true },
   );
-  // Eigener Scroll-Anker: Ändert sich die Höhe des Textes (eine Zeile wird erstmals gezeichnet und ersetzt ihre
-  // geschätzte Höhe, ein Bild lädt nach, das Fenster ändert die Größe), bleibt die oberste sichtbare Zeile, wo sie war.
-  // Der Anker des Browsers greift hier nicht verlässlich, weil die Zeilen außerhalb des Bildes übersprungen werden.
+  // Own scroll anchor: if the height of the text changes (a line is drawn for the first time and replaces its
+  // estimated height, an image loads, the window changes size), the topmost visible line stays where it was.
+  // The browser's anchor does not work reliably here, because the lines outside the view are skipped.
   let anchor: { li: HTMLElement; dy: number } | null = null;
   let noting = false;
   function noteAnchor() {
@@ -819,7 +823,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     });
   }
   new ResizeObserver(() => {
-    // Während weichen Scrollens rückt `scrollend` nach; ein Eingriff hier bräche das Scrollen ab.
+    // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
     if (!anchor || scrollTarget || noting) return;
     const d = rel(anchor.li) - anchor.dy;
     if (Math.abs(d) < 1) return;
@@ -850,7 +854,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     try {
       history.replaceState(null, "", `#t=${Math.floor(S.t)}`);
     } catch {
-      // Manche Browser erlauben das bei file:// nicht; die Stelle steht dann nur im kopierten Text.
+      // Some browsers do not allow this with file://; the position is then only in the copied text.
     }
     try {
       await navigator.clipboard.writeText(s);
@@ -866,7 +870,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   $("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]!));
   function applyVolume() {
-    // Spielt der Viewer die Gerätespuren selbst, bleibt das Video stumm, sonst wäre die Mischung doppelt zu hören.
+    // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
     const engineOn = engineWanted();
     vid.muted = S.userMuted || engineOn;
     vid.volume = S.volume;
@@ -881,14 +885,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     S.volume = Number((ev.target as HTMLInputElement).value) / 100;
     applyVolume();
   });
-  $("spuren-btn").addEventListener("click", () => {
-    const open = $("stage").dataset.spuren !== "auf";
-    $("stage").dataset.spuren = open ? "auf" : "zu";
-    $("spuren-btn").setAttribute("aria-expanded", String(open));
+  $("tracks-btn").addEventListener("click", () => {
+    const open = $("stage").dataset.tracks !== "open";
+    $("stage").dataset.tracks = open ? "open" : "closed";
+    $("tracks-btn").setAttribute("aria-expanded", String(open));
     layoutTimeline();
   });
 
-  // Vollbild: Bild und Steuerleiste.
+  // Full screen: image and control bar.
   const proj = $("proj");
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -901,7 +905,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     requestAnimationFrame(layoutTimeline);
   });
 
-  // Video fehlt: selbst wählen. Die gewählte Datei gilt danach auch als Freigabe der Einzelspuren.
+  // Video missing: choose it yourself. The chosen file then also counts as granting the individual tracks.
   async function pickVideo(): Promise<{ file: File; handle: FileSystemFileHandle | null } | null> {
     const w = window as unknown as {
       showOpenFilePicker?: (o: unknown) => Promise<FileSystemFileHandle[]>;
@@ -938,47 +942,47 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     vid.src = URL.createObjectURL(got.file);
   });
 
-  // ───── Tonspuren ─────
-  // Standard: die Mischung (Spur 1), so wie jeder Player sie spielt. Erst nach der Freigabe spielt der Viewer
-  // die Gerätespuren selbst: Datei lesen (readMp4), Pakete mit WebCodecs entschlüsseln, über Web Audio synchron
-  // zum (dann stummen) Video ausgeben. Safari kann mehrere Tonspuren selbst (audioTracks).
+  // ───── Audio tracks ─────
+  // Default: the mix (track 1), as every player plays it. Only after access is granted does the viewer play
+  // the device tracks itself: read the file (readMp4), decode packets with WebCodecs, output via Web Audio in sync
+  // with the (then muted) video. Safari can handle several audio tracks itself (audioTracks).
   interface NativeTrack {
     enabled: boolean;
   }
   const nativeTracks = () =>
     (vid as unknown as { audioTracks?: { length: number; [i: number]: NativeTrack } }).audioTracks;
-  // Der Browser bietet die Tonspuren des Videos selbst an (gesetzt, sobald das Video geladen ist).
+  // The browser offers the video's audio tracks itself (set as soon as the video is loaded).
   let nativeOk = !!host;
   const canEngine = () =>
     typeof (window as unknown as { AudioDecoder?: unknown }).AudioDecoder === "function" &&
     typeof AudioContext === "function";
 
-  /** Eigene Tonwiedergabe der Gerätespuren aus der freigegebenen Videodatei. */
+  /** Own audio playback of the device tracks from the granted video file. */
   interface Engine {
     file: File;
     info: Mp4AudioInfo;
     ctx: AudioContext;
     master: GainNode;
-    /** Ein Regler je Tonspur der Datei (Index wie `info.audio`). */
+    /** One gain node per audio track of the file (index like `info.audio`). */
     gains: GainNode[];
-    /** Entschlüsselte Blöcke, Schlüssel „Spur:Block“. */
+    /** Decoded blocks, key “track:block”. */
     cache: Map<string, Promise<{ buf: AudioBuffer; start: number } | null>>;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
-    /** Dieser Zeitpunkt der Audio-Uhr (`ctx`) entspricht dieser Videozeit (`v`); null = steht. */
+    /** This point of the audio clock (`ctx`) corresponds to this video time (`v`); null = stopped. */
     anchor: { ctx: number; v: number } | null;
-    /** Zählt bei jedem Halt hoch: Blöcke, die für einen früheren Lauf bestellt wurden, werden verworfen. */
+    /** Counts up at every stop: blocks requested for an earlier run are discarded. */
     gen: number;
     timer: number;
   }
   let engine: Engine | null = null;
-  // Der Ton wird in Blöcken von so vielen Sekunden entschlüsselt und eingeplant.
+  // The audio is decoded and scheduled in blocks of this many seconds.
   const BLOCK = 2;
 
-  // Die eigene Wiedergabe springt nur ein, wenn wirklich etwas solo oder stumm ist, und nur bei normalem Tempo:
-  // schneller oder langsamer kann sie nicht, dann bleibt es bei der Mischung des Videos.
+  // The own playback only steps in when something really is solo or muted, and only at normal speed:
+  // it cannot go faster or slower, then the video's mix stays.
   function engineWanted() {
-    return S.ton === "frei" && !nativeOk && !!engine && (S.solo.size > 0 || S.mute.size > 0) && S.rate === 1;
+    return S.sound === "free" && !nativeOk && !!engine && (S.solo.size > 0 || S.mute.size > 0) && S.rate === 1;
   }
   function makeEngine(file: File, info: Mp4AudioInfo): Engine {
     const ctx = new AudioContext({ latencyHint: "playback" });
@@ -1018,7 +1022,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const i0 = lowerBound(tk.times, t0);
     const i1 = lowerBound(tk.times, t0 + BLOCK);
     if (i1 <= i0) return null;
-    // Zwei Pakete davor zum Einschwingen des Decoders; ihre Ausgabe wird verworfen.
+    // Two packets before it to let the decoder settle; their output is discarded.
     const p0 = Math.max(0, i0 - 2);
     let from = Infinity;
     let to = 0;
@@ -1080,14 +1084,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!p) {
       p = decodeBlock(e, e.info.audio[k]!, b).catch(() => null);
       e.cache.set(key, p);
-      // Höchstens etwa eine Minute Ton je Spur im Speicher.
+      // At most about one minute of audio per track in memory.
       if (e.cache.size > 30 * e.info.audio.length) e.cache.delete(e.cache.keys().next().value!);
     }
     return p;
   }
-  /** Tonspuren, die gerade zu hören sein sollen (Indizes im Video). */
+  /** Audio tracks that should be audible right now (indices in the video). */
   const wantedTracks = () => lanes.filter((l, n) => l.lane.audio > 0 && audible(n)).map((l) => l.lane.audio);
-  /** Plant die nächsten Sekunden Ton ein (alle 200 ms) und setzt neu an, wenn Bild und Ton auseinanderlaufen. */
+  /** Schedules the next seconds of audio (every 200 ms) and restarts when image and audio drift apart. */
   function pump() {
     const e = engine;
     if (!e || !e.anchor) return;
@@ -1130,7 +1134,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       try {
         s.stop();
       } catch {
-        // schon beendet
+        // already ended
       }
     }
     e.sources.clear();
@@ -1147,15 +1151,15 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     e.timer = setInterval(pump, 200) as unknown as number;
   }
 
-  /** Wendet Solo und Stumm an: Knöpfe, Beschriftung, Tonspuren des Browsers oder eigene Wiedergabe. */
+  /** Applies solo and mute: buttons, labels, the browser's audio tracks or own playback. */
   function mix() {
     const solos = lanes.filter((_, n) => S.solo.has(n));
     const mutes = lanes.filter((_, n) => S.mute.has(n));
-    const custom = S.ton === "frei" && (solos.length > 0 || mutes.length > 0);
+    const custom = S.sound === "free" && (solos.length > 0 || mutes.length > 0);
     lanes.forEach((l, n) => {
       l.s?.setAttribute("aria-pressed", String(S.solo.has(n)));
       l.m?.setAttribute("aria-pressed", String(S.mute.has(n)));
-      l.row.dataset.hoerbar = String(!custom || (l.lane.audio > 0 && audible(n)));
+      l.row.dataset.audible = String(!custom || (l.lane.audio > 0 && audible(n)));
     });
     $("mix-reset").hidden = !solos.length && !mutes.length;
     const names = (ls: typeof lanes) => ls.map((l) => l.lane.title).join(", ");
@@ -1166,10 +1170,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
           ? `Nur ${names(solos)}`
           : mutes.length
             ? `Stumm: ${names(mutes)}`
-            : S.ton === "frei"
+            : S.sound === "free"
               ? "Zu hören: alle Geräte"
               : "Zu hören: Mischung";
-    if (nativeOk && S.ton === "frei") {
+    if (nativeOk && S.sound === "free") {
       const list = nativeTracks();
       if (list) {
         const want = new Set(custom ? wantedTracks() : [0]);
@@ -1188,51 +1192,51 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
 
   // Assistent „Erweiterte Tonspurkontrolle“
-  const ton = $<HTMLDialogElement>("ton");
-  function setTon(z: "mix" | "bekannt" | "frei") {
-    S.ton = z;
-    app.dataset.ton = z;
-    if (z !== "frei") {
+  const soundDialog = $<HTMLDialogElement>("sound");
+  function setSound(z: "mix" | "known" | "free") {
+    S.sound = z;
+    app.dataset.sound = z;
+    if (z !== "free") {
       S.solo.clear();
       S.mute.clear();
     }
-    $("ton-lbl").textContent = z === "frei" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
-    $("ton-btn").title =
-      z === "frei"
+    $("sound-lbl").textContent = z === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
+    $("sound-btn").title =
+      z === "free"
         ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
     mix();
     layoutTimeline();
   }
-  function tonStep(n: number) {
-    ton.dataset.at = String(n);
-    [...$("ton-steps").children].forEach((li, i) => {
+  function soundStep(n: number) {
+    soundDialog.dataset.at = String(n);
+    [...$("sound-steps").children].forEach((li, i) => {
       li.classList.toggle("done", i + 1 < n);
       if (i + 1 === n) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    if (n !== 2) $("ton-err").hidden = true;
+    if (n !== 2) $("sound-err").hidden = true;
   }
-  function tonOpen(n: number) {
-    tonStep(n);
+  function soundOpen(n: number) {
+    soundStep(n);
     const supported = nativeOk || canEngine();
-    $("ton-unsupported").hidden = supported;
-    $("ton-next").hidden = !supported;
-    if (!ton.open) ton.showModal();
-    // focusVisible kennt noch nicht jeder Browser; ohne zeigt er nach einem Tastendruck den Fokusring, das ist recht.
-    (ton.querySelector<HTMLElement>(`.wiz-foot[data-step="${n}"] .fill`) ?? $("ton-pick")).focus({
+    $("sound-unsupported").hidden = supported;
+    $("sound-next").hidden = !supported;
+    if (!soundDialog.open) soundDialog.showModal();
+    // Not every browser knows focusVisible yet; without it, it shows the focus ring after a key press, which is fine.
+    (soundDialog.querySelector<HTMLElement>(`.wiz-foot[data-step="${n}"] .fill`) ?? $("sound-pick")).focus({
       focusVisible: false,
     } as FocusOptions);
   }
-  function tonError(head: string, got: string) {
-    $("ton-err-h").textContent = head;
-    $("ton-got").textContent = got;
-    $("ton-err").hidden = false;
+  function soundError(head: string, got: string) {
+    $("sound-err-h").textContent = head;
+    $("sound-got").textContent = got;
+    $("sound-err").hidden = false;
   }
-  $("ton-exp").textContent = `${D.mediaFile} · ${vt(DUR)} · ${D.audio.length} Tonspuren`;
-  $("ton-found").textContent = `${D.audio.length} Tonspuren gefunden: ${D.audio.join(", ")}.`;
+  $("sound-exp").textContent = `${D.mediaFile} · ${vt(DUR)} · ${D.audio.length} Tonspuren`;
+  $("sound-found").textContent = `${D.audio.length} Tonspuren gefunden: ${D.audio.join(", ")}.`;
 
-  // Freigabe merken (nur Chrome und Edge können einen Dateizugriff speichern), in IndexedDB (nichts sonst wird gespeichert).
+  // Remember access (only Chrome and Edge can store a file handle), in IndexedDB (nothing else is stored).
   function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T | undefined> {
     return new Promise((resolve) => {
       try {
@@ -1255,23 +1259,24 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
 
   /**
-   * Freigabe: prüft, ob `file` das erwartete Montagevideo ist (Zahl der Tonspuren, Dauer) und ob der Browser den Ton
-   * entschlüsseln kann, und schaltet dann die Einzelspuren frei. `quiet`: ohne Meldungen im Assistenten (beim
-   * Wiedererkennen nach dem Laden). `handle` wird, wenn vorhanden, für das nächste Mal gemerkt.
+   * Access: checks whether `file` is the expected montage video (number of audio tracks, duration) and whether the
+   * browser can
+   * decode the audio, and then grants the individual tracks. `quiet`: without messages in the wizard (when
+   * recognizing it again after loading). `handle` is remembered for next time, if present.
    */
   async function grant(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
-    $("ton-wait").hidden = quiet;
-    $("ton-err").hidden = true;
+    $("sound-wait").hidden = quiet;
+    $("sound-err").hidden = true;
     let info: Mp4AudioInfo | null = null;
     try {
       info = await readMp4(async (o, l) => new Uint8Array(await file.slice(o, o + l).arrayBuffer()), file.size);
     } catch {
       info = null;
     }
-    $("ton-wait").hidden = true;
+    $("sound-wait").hidden = true;
     if (!info || info.audio.length !== D.audio.length || Math.abs(info.durationS - DUR) > 2) {
       if (!quiet)
-        tonError(
+        soundError(
           "Das ist ein anderes Video.",
           `${file.name} · ${info ? `${vt(info.durationS)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
         );
@@ -1285,7 +1290,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       ...(tk.config ? { description: tk.config } : {}),
     }).catch(() => ({ supported: false }));
     if (!support.supported) {
-      if (!quiet) tonError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${tk.codec}`);
+      if (!quiet) soundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${tk.codec}`);
       return false;
     }
     if (engine) {
@@ -1294,28 +1299,28 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     }
     engine = makeEngine(file, info);
     if (handle) await idb("readwrite", (s) => s.put(handle, videoKey));
-    setTon("frei");
+    setSound("free");
     return true;
   }
   async function grantAndShow(file: File, handle: FileSystemFileHandle | null) {
-    if (await grant(file, handle)) tonOpen(3);
+    if (await grant(file, handle)) soundOpen(3);
   }
-  $("ton-btn").addEventListener("click", () => tonOpen(S.ton === "frei" ? 3 : 1));
-  $("ton-next").addEventListener("click", () => {
+  $("sound-btn").addEventListener("click", () => soundOpen(S.sound === "free" ? 3 : 1));
+  $("sound-next").addEventListener("click", () => {
     if (nativeOk) {
-      setTon("frei");
-      tonOpen(3);
+      setSound("free");
+      soundOpen(3);
     } else if (S.picked) {
-      tonStep(2);
+      soundStep(2);
       void grantAndShow(S.picked, S.pickedHandle);
-    } else tonOpen(2);
+    } else soundOpen(2);
   });
-  $("ton-prev").addEventListener("click", () => tonStep(1));
-  $("ton-pick").addEventListener("click", async () => {
+  $("sound-prev").addEventListener("click", () => soundStep(1));
+  $("sound-pick").addEventListener("click", async () => {
     const got = await pickVideo();
     if (got) await grantAndShow(got.file, got.handle);
   });
-  $("ton-again").addEventListener("click", async () => {
+  $("sound-again").addEventListener("click", async () => {
     const h = S.knownHandle as unknown as {
       requestPermission?: (o: unknown) => Promise<string>;
       getFile: () => Promise<File>;
@@ -1325,10 +1330,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (p !== "granted") return;
     if (await grant(await h.getFile(), S.knownHandle, true))
       toast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
-    else tonOpen(2);
+    else soundOpen(2);
   });
   {
-    const dz = $("ton-drop");
+    const dz = $("sound-drop");
     for (const n of ["dragenter", "dragover"])
       dz.addEventListener(n, (ev) => {
         ev.preventDefault();
@@ -1378,7 +1383,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     $("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && visible(e))
       ? "none"
       : "block";
-    // Ungültiger Wert, damit `update` die aktuelle Zeile neu bestimmt (die Sichtbarkeit kann sich geändert haben).
+    // Invalid value, so `update` determines the current line anew (visibility may have changed).
     S.cur = -2;
     update();
   }
@@ -1412,8 +1417,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   $("q-next").addEventListener("click", () => gotoHit(1));
   $("q-prev").addEventListener("click", () => gotoHit(-1));
 
-  // ───── Ansicht ─────
-  // Schaltergruppe (Schriftgröße, Zeitangabe am Rand, hell/dunkel): genau ein Knopf ist gedrückt.
+  // ───── View ─────
+  // Toggle group (font size, time in the margin, light/dark): exactly one button is pressed.
   function seg3(id: string, fn: (v: string) => void) {
     $(id).addEventListener("click", (ev) => {
       const b = (ev.target as HTMLElement).closest("button");
@@ -1425,7 +1430,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     });
   }
   seg3("fsz", (v) => document.documentElement.style.setProperty("--fs", v));
-  seg3("zeit", (v) => (tr.dataset.zeit = v));
+  seg3("margin-time", (v) => (tr.dataset.time = v));
   seg3("theme", (v) => {
     if (v) document.documentElement.dataset.theme = v;
     else delete document.documentElement.dataset.theme;
@@ -1451,7 +1456,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (ev.key === "Escape") {
       const m = $<HTMLDetailsElement>("ansicht");
       if (m.open) m.open = false;
-      else if (app.dataset.kontext === "offen") toggleContext(false);
+      else if (app.dataset.context === "open") toggleContext(false);
       return;
     }
     if (inField) return;
@@ -1508,7 +1513,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const lane = /^[1-9]$/.test(k) ? lanes[Number(k) - 1] : undefined;
     if (lane && lane.lane.audio > 0) {
       ev.preventDefault();
-      if (S.ton !== "frei") {
+      if (S.sound !== "free") {
         toast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
         return;
       }
@@ -1523,7 +1528,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
 
   // ───── Start ─────
-  // Eine Adresse mit „#t=Sekunden“ öffnet an dieser Stelle (der Knopf „Stelle kopieren“ setzt sie).
+  // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const ht = /^#t=(\d+)/.exec(location.hash);
   if (ht) S.t = clamp(Number(ht[1]));
   $("now-dur").textContent = ` von ${vt(DUR)}`;
@@ -1538,7 +1543,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     S.progUntil = performance.now() + 500;
     toCurrent(true);
   });
-  // Schon einmal freigegeben? Dann nur kurz nachfragen (Chrome, Edge).
+  // Already granted once? Then only ask briefly (Chrome, Edge).
   if (controllable.length >= 2 && "showOpenFilePicker" in window && canEngine())
     void idb<FileSystemFileHandle>("readonly", (s) => s.get(videoKey)).then(async (h) => {
       if (!h) return;
@@ -1546,9 +1551,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const q = (h as unknown as { queryPermission?: (o: unknown) => Promise<string> }).queryPermission;
       const p = q ? await q.call(h, { mode: "read" }).catch(() => "prompt") : "prompt";
       if (p === "granted" && (await grant(await h.getFile(), h, true))) return;
-      setTon("bekannt");
+      setSound("known");
     });
-  // Für Tests und zum Nachsehen in der Konsole.
+  // For tests and for looking things up in the console.
   (window as unknown as { feldspur: unknown }).feldspur = {
     S,
     D,
@@ -1556,8 +1561,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     restore,
     setView,
     mix,
-    setTon,
-    tonOpen,
+    setSound,
+    soundOpen,
     grant,
     get engine() {
       return engine;

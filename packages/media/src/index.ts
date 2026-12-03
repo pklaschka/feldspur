@@ -1,11 +1,11 @@
 /**
- * Öffentliche Schnittstelle von `@feldspur/media`: alles, was mit Dateien arbeitet (Einsammeln, Tonspur-Analyse,
- * Prüfen der Originale, Ausgeben, Montagevideo). Baut auf `@feldspur/core` (Datenmodell, Zeitbestimmung,
- * Projektdatei) auf; der Kern kennt dieses Paket nicht.
+ * Public interface of `@feldspur/media`: everything that works with files (collecting, audio analysis, checking
+ * originals, export, montage video). Builds on `@feldspur/core` (data model, time resolution, project file); the core
+ * does not know this package.
  *
- * Diesen Einstieg lädt nur der Main-Prozess der App (`apps/desktop/src/main/`), denn fast alles hier braucht Node
- * (Dateisystem, ffmpeg). Die Oberfläche (Renderer) holt sich von hier nur Typen; was sie zur Laufzeit braucht, bindet
- * sie über die Unterpfade aus `packages/media/package.json` ein (`/layout`, `/field-calendar`, `/methods-table`).
+ * Only the app's main process loads this entry point (`apps/desktop/src/main/`), because almost everything here needs
+ * Node (file system, ffmpeg). The UI (renderer) only takes types from here; what it needs at runtime it imports via the
+ * subpaths from `packages/media/package.json` (`/layout`, `/field-calendar`, `/methods-table`).
  */
 export * from "./classify.ts";
 export * from "./evidence.ts";

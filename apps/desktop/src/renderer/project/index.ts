@@ -1,2 +1,2 @@
-/** Tür des Moduls `project`: Start, Übersicht, Projekt und Datensatz. Siehe `README.md`. */
+/** Door of the `project` module: start, overview, project and dataset. See `README.md`. */
 export { Start } from "./Start.tsx";

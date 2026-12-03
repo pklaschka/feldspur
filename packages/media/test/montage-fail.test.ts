@@ -1,6 +1,6 @@
 /**
- * Montagevideo, wenn ein Abschnitt scheitert (`renderMontage` in `packages/media/src/montage-video.ts`): Der erste
- * Fehler wird gemeldet, und kein ffmpeg-Prozess läuft weiter. Nicht unter Windows.
+ * Montage video when a segment fails (`renderMontage` in `packages/media/src/montage-video.ts`): the first
+ * error is reported, and no ffmpeg process keeps running. Not on Windows.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -13,24 +13,24 @@ import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { buildSessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
 
-/** Läuft noch ein Prozess, dessen Aufruf den Ordner nennt? (pgrep gibt es auf Linux und macOS.) */
+/** Is a process still running whose command line names the folder? (pgrep exists on Linux and macOS.) */
 function running(dir: string): string[] {
   try {
     return execFileSync("pgrep", ["-f", dir]).toString().trim().split("\n").filter(Boolean);
   } catch {
-    return []; // pgrep endet mit 1, wenn nichts passt
+    return []; // pgrep exits with 1 if nothing matches
   }
 }
 
-// Issue #136: Scheitert ein Abschnitt, werden die übrigen und der Ton beendet, bevor renderMontage zurückkehrt.
-describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montagevideo bei einem Fehler", () => {
+// Issue #136: if a segment fails, the others and the audio are terminated before renderMontage returns.
+describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video on an error", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
   let png: Buffer;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-fehler-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-fail-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     // Drei Abschnitte à 60 s.
@@ -58,8 +58,8 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montagevideo bei 
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("bricht den laufenden Abschnitt ab und meldet den ersten Fehler", { timeout: 120_000 }, async () => {
-    // Angenommen: ein 150-s-Video, drei Abschnitte; der zweite scheitert an seinen Einblendungen
+  it("cancels the running segment and reports the first error", { timeout: 120_000 }, async () => {
+    // Given: a 150 s video, three segments; the second fails on its overlays
     const transcript = buildSessionTranscript(store, sessionId);
     const overlay: OverlayRenderer = async (_h, frames) => {
       if (frames[0]!.montageMs >= 60_000) {
@@ -69,7 +69,7 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montagevideo bei 
       return frames.map(() => png);
     };
     const cacheDir = join(dir, "zwischenspeicher");
-    // Wenn: die Montage mit zwei Abschnitten gleichzeitig läuft, dann kommt der erste Fehler zurück
+    // When: the montage runs with two segments at the same time, then the first error comes back
     await expect(
       renderMontage(transcript, join(dir, "montage.mp4"), {
         workDir: join(dir, "arbeit"),
@@ -78,7 +78,7 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montagevideo bei 
         parallel: 2,
       }),
     ).rejects.toThrow("Einblendung kaputt");
-    // Dann: kein ffmpeg mehr für dieses Video (Bild oder Ton), und der erste Abschnitt wurde nicht zu Ende gerechnet.
+    // Then: no ffmpeg left for this video (image or audio), and the first segment was not rendered to the end.
     expect(running(dir)).toEqual([]);
     expect(readdirSync(cacheDir).filter((f) => f.endsWith(".mp4"))).toEqual([]);
   });

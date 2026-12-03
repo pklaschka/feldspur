@@ -1,6 +1,6 @@
 /**
- * Schritt Einsammeln, reiner Teil: Zeitstempel lesen und Zeitbelege aus Metadaten bilden
- * (`packages/media/src/evidence.ts`), Quellenart und Dateinamen-Familie (`packages/media/src/classify.ts`).
+ * Collect step, pure part: reading timestamps and forming time evidence from metadata
+ * (`packages/media/src/evidence.ts`), source kind and file name family (`packages/media/src/classify.ts`).
  */
 import { formatLocal } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
@@ -16,30 +16,30 @@ const probe = (tags: Record<string, string>): MediaProbe => ({
   formatName: "mov",
 });
 
-describe("Zeitstempel lesen", () => {
-  it("nimmt „Z“ als Ortszeit wie geschrieben und merkt sich UTC", () => {
+describe("Reading timestamps", () => {
+  it("takes “Z” as local time as written and remembers UTC", () => {
     const s = parseStamp("2026-09-14T10:18:47.000000Z")!;
     expect(formatLocal(s.local)).toBe("2026-09-14T10:18:47");
     expect(s.utc).toBe(s.local);
   });
-  it("versteht Zonen und EXIF-Doppelpunkte", () => {
+  it("understands zones and EXIF colons", () => {
     const s = parseStamp("2026-09-14T10:15:00+0200")!;
     expect(formatLocal(s.local)).toBe("2026-09-14T10:15:00");
     expect(new Date(s.utc!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
     expect(formatLocal(parseStamp("2026:09:14 10:12:34")!.local)).toBe("2026-09-14T10:12:34");
   });
   it.each`
-    stempel                   | grund
-    ${"1970-01-01T00:00:00Z"} | ${"Unix-Nullpunkt"}
-    ${"1904-01-01T00:00:00Z"} | ${"QuickTime-Nullpunkt"}
-    ${"unbekannt"}            | ${"kein Datum"}
-  `("verwirft $stempel ($grund)", ({ stempel }) => {
-    expect(parseStamp(stempel)).toBeNull();
+    stamp                     | reason
+    ${"1970-01-01T00:00:00Z"} | ${"Unix epoch"}
+    ${"1904-01-01T00:00:00Z"} | ${"QuickTime epoch"}
+    ${"unbekannt"}            | ${"no date"}
+  `("rejects $stamp ($reason)", ({ stamp }) => {
+    expect(parseStamp(stamp)).toBeNull();
   });
 });
 
-describe("Belege aus Metadaten", () => {
-  it("das Apple-Aufnahmedatum hat Vorrang vor creation_time", () => {
+describe("Evidence from metadata", () => {
+  it("the Apple recording date takes precedence over creation_time", () => {
     const ev = evidenceFromMediaTags(
       probe({
         "com.apple.quicktime.creationdate": "2026-09-14T10:15:00+0200",
@@ -50,16 +50,16 @@ describe("Belege aus Metadaten", () => {
     expect(ev[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Apple)");
     expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:15:00");
   });
-  it("EXIF mit Sekundenbruchteilen ergibt eine Zeit auf 50 ms genau", () => {
+  it("EXIF with fractions of a second yields a time accurate to 50 ms", () => {
     const ev = evidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
     expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:12:34.250");
     expect(ev[0]!.uncertaintyMs).toBe(50);
   });
 });
 
-describe("Quellenart und Gerätefamilie", () => {
+describe("Source kind and device family", () => {
   it.each`
-    datei                     | art
+    file                      | kind
     ${"C0012.MP4"}            | ${"video"}
     ${"ZOOM0004.WAV"}         | ${"audio"}
     ${"IMG_0231.jpg"}         | ${"photo"}
@@ -68,15 +68,15 @@ describe("Quellenart und Gerätefamilie", () => {
     ${"track.gpx"}            | ${"gps"}
     ${"notizen.md"}           | ${"note"}
     ${"readme.xyz"}           | ${"other"}
-  `("$datei gilt als $art", ({ datei, art }) => {
-    expect(classify(datei)).toBe(art);
+  `("$file counts as $kind", ({ file, kind }) => {
+    expect(classify(file)).toBe(kind);
   });
 
-  it("ein Foto mit Kamera-EXIF ist nie eine Tagebuchseite", () => {
+  it("a photo with camera EXIF is never a diary page", () => {
     expect(classify("Scan_0001.jpg", { hasCameraExif: true })).toBe("photo");
   });
 
-  it("die Gerätefamilie ersetzt Ziffern im Namen, aber nicht in der Endung", () => {
+  it("the device family replaces digits in the name, but not in the extension", () => {
     expect(filenameFamily("/a/C0012.MP4")).toBe("C####.mp4");
     expect(filenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
   });

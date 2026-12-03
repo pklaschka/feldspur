@@ -1,7 +1,7 @@
 /**
- * Projektdatei lesen und schreiben (`packages/core/src/db/store.ts`): speichern und wieder öffnen, Quellen samt
- * Abhängigem entfernen, Kurzzeichen, Referenzuhr, Eingabeprüfung und der Umgang mit fremden oder neueren Dateien.
- * Teils mit echten Dateien in einem temporären Ordner, teils im Speicher (`:memory:`).
+ * Reading and writing the project file (`packages/core/src/db/store.ts`): save and reopen, remove sources with their
+ * dependents, short labels, reference clock, input validation and handling foreign or newer files. Partly with real
+ * files in a temporary folder, partly in memory (`:memory:`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,17 +90,17 @@ function seed(store: ProjectStore) {
   return { session, zoom, cam, audio, video, page };
 }
 
-describe("Projektdatei", () => {
-  it("speichert alles und liest es nach dem Wiederöffnen gleich zurück", () => {
-    // Angenommen: ein Projekt mit Einsatz, Geräten, Quellen, Belegen, Anker und Tagebuch
+describe("Project file", () => {
+  it("stores everything and reads it back the same after reopening", () => {
+    // Given: a project with session, devices, sources, evidence, anchor and diary
     const file = join(dir, "test.feldspur");
     const store = ProjectStore.create(file, { name: "Markt" });
     const { session, audio, video, page } = seed(store);
-    // Wenn: es geschlossen und wieder geöffnet wird
+    // When: it is closed and reopened
     store.close();
 
     const again = ProjectStore.open(file);
-    // Dann: sind Angaben und Quellen gleich, und die Zeitachse ergibt dieselben Lagen
+    // Then: details and sources are the same, and the timeline yields the same positions
     expect(again.getMeta("name")).toBe("Markt");
     expect(again.getMeta("format")).toBe("feldspur-project");
     const input = again.loadResolveInput(session.id);
@@ -114,13 +114,13 @@ describe("Projektdatei", () => {
     again.close();
   });
 
-  it("bildet Episoden nur auf Wunsch und merkt sich die Wahl", () => {
+  it("forms episodes only on request and remembers the choice", () => {
     const file = join(dir, "episoden.feldspur");
     const store = ProjectStore.create(file, { name: "x" });
     const s = store.addSession({ title: "Markt", date: "2026-09-14" });
-    // Dann: ein neuer Einsatz bildet keine Episoden
+    // Then: a new session forms no episodes
     expect(s.episodes).toBe(false);
-    // Wenn: Episoden eingeschaltet und das Projekt neu geöffnet wird, dann bleiben sie an
+    // When: episodes are switched on and the project is reopened, they stay on
     store.updateSession(s.id, { episodes: true });
     store.close();
     const again = ProjectStore.open(file);
@@ -128,52 +128,52 @@ describe("Projektdatei", () => {
     again.close();
   });
 
-  it("entfernt eine Quelle samt Belegen, Ankern, Rahmen und leerem Gerät", () => {
+  it("removes a source with evidence, anchors, frames and empty device", () => {
     const store = ProjectStore.create(join(dir, "del.feldspur"), { name: "x" });
     const { session, cam, video, page, audio } = seed(store);
-    // Wenn: das einzige Video der Kamera entfernt wird, dann verschwinden Belege, Anker und die leere Kamera
+    // When: the camera's only video is removed, evidence, anchors and the empty camera disappear
     store.deleteSource(video.id);
     const input = store.loadResolveInput(session.id);
     expect(input.sources.map((s) => s.label)).toEqual(["A-01", "T-01"]);
     expect(input.evidence.every((e) => e.sourceId !== video.id)).toBe(true);
     expect(input.anchors).toEqual([]);
     expect(store.listDevices(session.id).some((d) => d.id === cam.id)).toBe(false);
-    // Wenn: die Tagebuchseite entfernt wird, dann auch ihr Eintrag
+    // When: the diary page is removed, so is its entry
     store.deleteSource(page.id);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
-    // Das Referenzgerät mit seiner verbliebenen Quelle bleibt.
+    // The reference device with its remaining source stays.
     expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Diktiergerät"]);
     expect(store.getSource(audio.id).label).toBe("A-01");
     store.close();
   });
 
-  it("speichert Mitschrift-Zeilen je Quelle und entfernt sie mit der Quelle", () => {
+  it("stores transcript lines per source and removes them with the source", () => {
     const store = ProjectStore.open(":memory:");
     const { session, video, audio } = seed(store);
-    // Angenommen: zwei Zeilen zum Rekorder (in falscher Reihenfolge angelegt) und eine zum Video
+    // Given: two lines for the recorder (created in the wrong order) and one for the video
     const b = store.addTranscriptLine({ sourceId: audio.id, atMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
     store.addTranscriptLine({ sourceId: audio.id, atMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
     store.addTranscriptLine({ sourceId: video.id, atMs: 1_000, text: "Ruf im Hintergrund" });
-    // Dann: kommen sie nach Zeit sortiert zurück
+    // Then: they come back sorted by time
     expect(
       store
         .listTranscript(session.id)
         .filter((l) => l.sourceId === audio.id)
         .map((l) => l.speaker),
     ).toEqual(["B1", "H"]);
-    // Wenn: eine Zeile geändert wird, dann ist der neue Text gespeichert
+    // When: a line is changed, the new text is stored
     store.updateTranscriptLine(b.id, { text: "Zwölf Jahre, seit mein Vater…" });
     expect(store.getTranscriptLine(b.id).text).toBe("Zwölf Jahre, seit mein Vater…");
-    // Wenn: das Video entfernt wird, dann auch seine Zeile
+    // When: the video is removed, so is its line
     store.deleteSource(video.id);
     expect(store.listTranscript(session.id)).toHaveLength(2);
-    // Wenn: eine Zeile gelöscht wird, dann bleibt nur die andere
+    // When: a line is deleted, only the other one remains
     store.deleteTranscriptLine(b.id);
     expect(store.listTranscript(session.id).map((l) => l.text)).toEqual(["Wie lange schon?"]);
     store.close();
   });
 
-  it("vergibt Kurzzeichen fortlaufend pro Art", () => {
+  it("assigns short labels consecutively per kind", () => {
     const store = ProjectStore.open(":memory:");
     const { session } = seed(store);
     expect(store.nextLabel(session.id, "video")).toBe("V-02");
@@ -181,7 +181,7 @@ describe("Projektdatei", () => {
     store.close();
   });
 
-  it("lehnt dieselbe Datei zweimal im Einsatz ab", () => {
+  it("rejects the same file twice in a session", () => {
     const store = ProjectStore.open(":memory:");
     const { session } = seed(store);
     expect(() =>
@@ -199,36 +199,36 @@ describe("Projektdatei", () => {
     store.close();
   });
 
-  it("es gibt höchstens eine Referenzuhr pro Einsatz", () => {
+  it("there is at most one reference clock per session", () => {
     const store = ProjectStore.open(":memory:");
     const { session, zoom, cam } = seed(store);
-    // Wenn: die Kamera Referenz wird
+    // When: the camera becomes the reference
     store.setReferenceDevice(cam.id);
-    // Dann: ist der Rekorder es nicht mehr
+    // Then: the recorder no longer is
     const devs = store.listDevices(session.id);
     expect(devs.find((d) => d.id === cam.id)!.isReference).toBe(true);
     expect(devs.find((d) => d.id === zoom.id)!.isReference).toBe(false);
     store.close();
   });
 
-  it("lehnt einen Einsatz ohne Titel oder mit deutschem Datum ab", () => {
+  it("rejects a session without a title or with a German date", () => {
     const store = ProjectStore.open(":memory:");
     expect(() => store.addSession({ title: "", date: "2026-09-14" })).toThrow();
     expect(() => store.addSession({ title: "x", date: "14.09.2026" })).toThrow();
     store.close();
   });
 
-  it("öffnet keine Datei aus einer neueren Version", () => {
-    // Angenommen: eine Datei, deren Schema eine Version neuer ist
-    const file = join(dir, "neu.feldspur");
+  it("does not open a file from a newer version", () => {
+    // Given: a file whose schema is one version newer
+    const file = join(dir, "new.feldspur");
     const db = new Database(file);
     db.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
     db.close();
-    // Dann: lehnt Feldspur sie mit Hinweis ab
+    // Then: Feldspur rejects it with a note
     expect(() => ProjectStore.open(file)).toThrow("core/db.schemaTooNew");
   });
 
-  it("ein neues Projekt überschreibt kein bestehendes", () => {
+  it("a new project does not overwrite an existing one", () => {
     const file = join(dir, "a.feldspur");
     ProjectStore.create(file, { name: "A" }).close();
     expect(() => ProjectStore.create(file, { name: "B" })).toThrow("core/db.projectExists");

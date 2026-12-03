@@ -1,19 +1,19 @@
 /**
- * Ein Weg, ffmpeg und ffprobe zu starten (Issue #134). Alle Kindprozesse in Feldspur
- * laufen hierüber, damit Abbruch, Zeitlimit und Fehlertext überall gleich funktionieren:
+ * One way to start ffmpeg and ffprobe (issue #134). All child processes in Feldspur
+ * go through here, so cancellation, time limit and error text work the same everywhere:
  *
- * - Abbrechen beendet den Prozess. Das Promise wird erst abgelehnt, wenn der Prozess wirklich
- *   beendet ist, damit danach aufgeräumt werden kann, ohne dass noch jemand in den Ordner schreibt.
- * - Zeitlimits: `timeoutMs` für die ganze Laufzeit, `idleTimeoutMs`, wenn der Prozess so lange
- *   nichts mehr ausgibt (nur sinnvoll, wo er laufend schreibt, etwa Rohdaten oder Fortschritt).
- * - Fehler sind ein ToolError mit einheitlicher Meldung und dem Ende von stderr.
+ * - Cancelling terminates the process. The promise is only rejected once the process has really
+ *   ended, so cleanup can happen afterwards without anyone still writing into the folder.
+ * - Time limits: `timeoutMs` for the whole run time, `idleTimeoutMs` if the process outputs
+ *   nothing for that long (only sensible where it writes continuously, e.g. raw data or progress).
+ * - Errors are a ToolError with a uniform message and the end of stderr.
  *
- * Direkte Importe von node:child_process sind außerhalb dieser Datei per Lint-Regel gesperrt.
+ * Direct imports of node:child_process are blocked by a lint rule outside this file.
  *
- * Einordnung: unterste Schicht aller Schritte, die Medien lesen oder rechnen. Aufrufer von `runTool` sind
- * `probe.ts` (Einsammeln), `audio.ts` (Tonspur-Analyse), `waveform.ts` (Mitschreiben, Feinabgleich), `stills.ts` und
- * `montage-video.ts` (Ausgeben), alle in `packages/media/src/`. Wo die Programme liegen, sagt `tools.ts`; jeder
- * Aufruf steht mit Befehlszeile im Arbeitsprotokoll (`log.ts`).
+ * Context: bottom layer of all steps that read or render media. Callers of `runTool` are `probe.ts` (collect),
+ * `audio.ts` (audio analysis), `waveform.ts` (transcribe, fine alignment), `stills.ts` and `montage-video.ts` (export),
+ * all in `packages/media/src/`. Where the programs are is told by `tools.ts`; every call appears with its command line
+ * in the work log (`log.ts`).
  */
 import { spawn } from "node:child_process";
 import { log, logCommand, logSince } from "./log.ts";
@@ -23,15 +23,15 @@ import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/c
 export type Tool = "ffmpeg" | "ffprobe";
 
 export interface RunToolOptions {
-  /** Abbruch von außen; Aufrufer reichen ihr `signal` immer durch (siehe AGENTS.md). */
+  /** Cancellation from outside; callers always pass their `signal` through (see AGENTS.md). */
   signal?: AbortSignal | undefined;
-  /** Höchstdauer insgesamt. */
+  /** Maximum duration in total. */
   timeoutMs?: number | undefined;
-  /** Höchstdauer ohne jede Ausgabe auf stdout oder stderr. */
+  /** Maximum duration without any output on stdout or stderr. */
   idleTimeoutMs?: number | undefined;
-  /** Rohdaten laufend verarbeiten statt sammeln; runTool liefert dann "". */
+  /** Process raw data continuously instead of collecting; runTool then returns "". */
   onStdout?: ((chunk: Buffer) => void) | undefined;
-  /** Grenze fürs Sammeln von stdout (Standard 16 MB). */
+  /** Limit for collecting stdout (default 16 MB). */
   maxStdoutBytes?: number | undefined;
 }
 
@@ -39,23 +39,22 @@ const E = defineErrors("media/process", {
   toolFailed: outside<{ tool: string }>(),
   toolNotStarted: outside<{ tool: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProcessErrors = ErrorsOf<typeof E>;
 
 /**
- * ffmpeg oder ffprobe ist gescheitert, ließ sich nicht starten oder hat ein Zeitlimit überschritten. Ein
- * `FeldspurError` (`media/process.toolFailed` oder `.toolNotStarted`) mit dem, was die Entwicklung zum Nachsehen
- * braucht.
+ * ffmpeg or ffprobe failed, could not be started or exceeded a time limit. A `FeldspurError`
+ * (`media/process.toolFailed` or `.toolNotStarted`) with what development needs to look into it.
  */
 export class ToolError extends FeldspurError {
   override name = "ToolError";
   constructor(
-    /** Erste Zeilen der Fehlerausgabe oder der Grund, warum das Programm nicht startete. */
+    /** First lines of the error output or the reason why the program did not start. */
     detail: string,
     readonly tool: Tool,
-    /** Rückgabewert des Prozesses; null bei Zeitlimit oder Startfehler. */
+    /** Exit code of the process; null on time limit or start error. */
     readonly exitCode: number | null,
-    /** Ende der Fehlerausgabe (höchstens 4000 Zeichen). */
+    /** End of the error output (at most 4000 characters). */
     readonly stderr: string,
     options?: { cause?: unknown; notStarted?: boolean },
   ) {
@@ -70,39 +69,40 @@ export class ToolError extends FeldspurError {
   }
 }
 
-/** Zeitlimit für ffprobe: liest nur Kopfdaten, braucht auch auf langsamen Laufwerken selten Sekunden. */
+/** Time limit for ffprobe: reads only header data, rarely needs seconds even on slow drives. */
 export const PROBE_TIMEOUT_MS = 120_000;
-/** Zeitlimit für ein Standbild aus einem Foto oder Scan. */
+/** Time limit for a still from a photo or scan. */
 export const STILL_TIMEOUT_MS = 120_000;
-/** Stillstand bei Prozessen, die laufend Daten oder Fortschritt ausgeben. */
+/** Stall in processes that output data or progress continuously. */
 export const STALL_MS = 120_000;
 
 const STDERR_KEEP = 4000;
-/** So lange darf ein Prozess nach dem Beenden-Signal brauchen, bevor er hart beendet wird. */
+/** How long a process may take after the terminate signal before it is killed hard. */
 const KILL_GRACE_MS = 5000;
-/** Laufende Nummer der Prozesse, damit Start und Ende im Protokoll zusammenfinden. */
+/** Running number of the processes, so start and end find each other in the log. */
 let runCount = 0;
-/** So lange nach dem Prozessende auf das Schließen von stdout/stderr warten, wenn wir ihn selbst beendet haben. */
+/** How long to wait for stdout/stderr to close after the process ended, if we terminated it ourselves. */
 const PIPE_GRACE_MS = 1000;
 
-/** Startet ffmpeg/ffprobe und liefert stdout als Text, sobald der Prozess erfolgreich endet. */
+/** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
 export function runTool(tool: Tool, args: readonly string[], opts: RunToolOptions = {}): Promise<string> {
   const { signal } = opts;
   if (signal?.aborted) return Promise.reject(abortReason(signal));
   const maxStdout = opts.maxStdoutBytes ?? 16 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
-    // stdin wie bei execFile als Leitung, gleich geschlossen: ffmpeg liest dort Tastenbefehle und sieht so sofort das Ende.
+    // stdin as a pipe like with execFile, closed right away: ffmpeg reads key commands there and so sees the end
+    // immediately.
     const child = spawn(toolPaths()[tool], args, { stdio: ["pipe", "pipe", "pipe"] });
     const run = ++runCount;
     const started = performance.now();
-    log("ffmpeg", `#${run} startet ${logCommand(tool, args)}`);
+    log("ffmpeg", `#${run} starts ${logCommand(tool, args)}`);
     child.stdin.on("error", () => {});
     child.stdin.end();
     const out: Buffer[] = [];
     let outBytes = 0;
     let err = "";
-    // Grund, aus dem wir den Prozess selbst beenden; wird beim Schließen gemeldet.
+    // Reason why we terminate the process ourselves; reported on close.
     let stopReason: unknown = null;
     let settled = false;
     let hardKill: NodeJS.Timeout | undefined;
@@ -111,9 +111,10 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
     const stop = (reason: unknown) => {
       if (stopReason !== null || child.exitCode !== null) return;
       stopReason = reason;
-      // Unter Windows mit allen Unterprozessen beenden: Ein Starter (etwa Chocolateys ffmpeg.exe) ließe sonst das
-      // eigentliche ffmpeg weiterlaufen. Nicht zugleich child.kill: Wäre der Starter schon weg, fände taskkill
-      // seine Unterprozesse nicht mehr.
+      // On Windows terminate with all child processes: a launcher (such as Chocolatey's ffmpeg.exe) would otherwise
+      // leave the
+      // actual ffmpeg running. Not child.kill at the same time: if the launcher were already gone, taskkill
+      // would no longer find its child processes.
       if (process.platform === "win32" && child.pid !== undefined) {
         spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
           .on("error", () => child.kill())
@@ -131,8 +132,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
     const totalTimer =
       opts.timeoutMs !== undefined
         ? setTimeout(
-            () =>
-              stop(new ToolError(`${tool} hat nach ${seconds(opts.timeoutMs!)} nicht geantwortet`, tool, null, err)),
+            () => stop(new ToolError(`${tool} did not respond after ${seconds(opts.timeoutMs!)}`, tool, null, err)),
             opts.timeoutMs,
           )
         : undefined;
@@ -140,7 +140,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       if (opts.idleTimeoutMs === undefined) return;
       clearTimeout(idleTimer);
       idleTimer = setTimeout(
-        () => stop(new ToolError(`${tool} kommt seit ${seconds(opts.idleTimeoutMs!)} nicht weiter`, tool, null, err)),
+        () => stop(new ToolError(`${tool} has made no progress for ${seconds(opts.idleTimeoutMs!)}`, tool, null, err)),
         opts.idleTimeoutMs,
       );
     };
@@ -168,7 +168,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       }
       outBytes += chunk.length;
       if (outBytes > maxStdout) {
-        stop(new ToolError(`${tool}: Ausgabe größer als ${Math.round(maxStdout / 1024 / 1024)} MB`, tool, null, err));
+        stop(new ToolError(`${tool}: output larger than ${Math.round(maxStdout / 1024 / 1024)} MB`, tool, null, err));
         return;
       }
       out.push(chunk);
@@ -178,12 +178,12 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       err = (err + d.toString()).slice(-STDERR_KEEP);
     });
     child.on("error", (e) => {
-      // Startfehler (Programm fehlt) oder Fehler beim Beenden; ohne Prozess kommt kein close.
+      // Start error (program missing) or error while terminating; without a process no close comes.
       if (child.pid === undefined) {
-        log("ffmpeg", `#${run} lässt sich nicht starten: ${e.message}`);
+        log("ffmpeg", `#${run} cannot be started: ${e.message}`);
         finish(() =>
           reject(
-            new ToolError(`${tool} lässt sich nicht starten: ${e.message}`, tool, null, err, {
+            new ToolError(`${tool} cannot be started: ${e.message}`, tool, null, err, {
               cause: e,
               notStarted: true,
             }),
@@ -192,34 +192,37 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       }
     });
     child.on("exit", () => {
-      // Selbst beendet: Hält noch ein Enkelprozess die Ausgabe offen (unter Windows etwa ein Starter-Programm, das
-      // das eigentliche ffmpeg aufruft), käme close nie. Dann die Leitungen nach kurzer Frist selbst schließen.
+      // Terminated ourselves: if a grandchild process still holds the output open (on Windows e.g. a launcher program
+      // that
+      // calls the actual ffmpeg), close would never come. Then close the pipes ourselves after a short grace period.
       if (stopReason === null) return;
       setTimeout(() => {
         child.stdout.destroy();
         child.stderr.destroy();
       }, PIPE_GRACE_MS).unref();
     });
-    // Entschieden wird erst bei close, nicht schon bei exit: Erst dann sind stdout und stderr ganz gelesen.
+    // Decided only on close, not already on exit: only then are stdout and stderr read completely.
     child.on("close", (code) => {
       finish(() => {
         if (stopReason !== null) {
           const why = stopReason instanceof Error ? stopReason.message : String(stopReason);
-          log("ffmpeg", `#${run} beendet nach ${logSince(started)} (${why})`);
+          log("ffmpeg", `#${run} terminated after ${logSince(started)} (${why})`);
           return reject(stopReason);
         }
         if (code !== 0) {
-          log("ffmpeg", `#${run} gescheitert nach ${logSince(started)}: ${failMessage(tool, code, err)}`);
+          log("ffmpeg", `#${run} failed after ${logSince(started)}: ${failMessage(tool, code, err)}`);
           return reject(new ToolError(failMessage(tool, code, err), tool, code, err));
         }
-        log("ffmpeg", `#${run} fertig nach ${logSince(started)}`);
+        log("ffmpeg", `#${run} done after ${logSince(started)}`);
         resolve(opts.onStdout ? "" : Buffer.concat(out).toString());
       });
     });
   });
 }
 
-/** Die ersten Zeilen von stderr, ohne ffmpegs Kennungen wie „[in#0 @ 0x55…]“; reicht meist für Datei und Grund. */
+/**
+ * The first lines of stderr, without ffmpeg's identifiers like “[in#0 @ 0x55…]”; usually enough for file and reason.
+ */
 function failMessage(tool: Tool, code: number | null, stderr: string): string {
   const lines = stderr
     .split("\n")
@@ -227,7 +230,7 @@ function failMessage(tool: Tool, code: number | null, stderr: string): string {
     .filter((l) => l.length > 0)
     .slice(0, 3);
   const text = lines.join(" / ");
-  return `${tool} (${code ?? "beendet"}): ${text ? (text.length > 400 ? `${text.slice(0, 399)}…` : text) : "ohne Fehlermeldung"}`;
+  return `${tool} (${code ?? "beendet"}): ${text ? (text.length > 400 ? `${text.slice(0, 399)}…` : text) : "without error message"}`;
 }
 
 function abortReason(signal: AbortSignal): unknown {

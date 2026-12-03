@@ -1,6 +1,6 @@
 /**
- * Ortszeit (`packages/core/src/time.ts`): lesen und schreiben, Dauern als Text und die Umrechnung zwischen UTC und
- * der Ortszeit einer Zeitzone.
+ * Local time (`packages/core/src/time.ts`): reading and writing, durations as text and conversion between UTC and the
+ * local time of a time zone.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -17,8 +17,8 @@ import {
   utcToLocal,
 } from "../src/time.ts";
 
-describe("Ortszeit", () => {
-  it("liest und schreibt Ortszeiten verlustfrei", () => {
+describe("Local time", () => {
+  it("reads and writes local times without loss", () => {
     const t = parseLocal("2026-09-14T10:15:00");
     expect(t).toBe(localMs(2026, 9, 14, 10, 15));
     expect(formatLocal(t)).toBe("2026-09-14T10:15:00");
@@ -26,76 +26,76 @@ describe("Ortszeit", () => {
     expect(formatClock(t)).toBe("10:15:00");
   });
 
-  it("lehnt unmögliche Daten ab", () => {
-    expect(() => parseLocal("2026-02-30T10:00:00")).toThrow(/Ungültig/);
+  it("rejects impossible dates", () => {
+    expect(() => parseLocal("2026-02-30T10:00:00")).toThrow(/Invalid local time/);
     expect(() => parseLocal("gestern")).toThrow();
   });
 
   it.each`
-    ms                         | vorzeichen | text
-    ${-167_000}                | ${false}   | ${"−2:47"}
-    ${4_000}                   | ${true}    | ${"+0:04"}
-    ${3_723_000}               | ${false}   | ${"1:02:03"}
-    ${86_400_000 + 7_200_000}  | ${true}    | ${"+1 Tag 2:00:00"}
-    ${-3 * 86_400_000 - 5_000} | ${false}   | ${"−3 Tage 0:00:05"}
-  `("Abweichung $ms ms steht als $text", ({ ms, vorzeichen, text }) => {
-    expect(formatDuration(ms, { sign: vorzeichen })).toBe(text);
+    ms                         | sign     | text
+    ${-167_000}                | ${false} | ${"−2:47"}
+    ${4_000}                   | ${true}  | ${"+0:04"}
+    ${3_723_000}               | ${false} | ${"1:02:03"}
+    ${86_400_000 + 7_200_000}  | ${true}  | ${"+1 Tag 2:00:00"}
+    ${-3 * 86_400_000 - 5_000} | ${false} | ${"−3 Tage 0:00:05"}
+  `("offset $ms ms reads as $text", ({ ms, sign, text }) => {
+    expect(formatDuration(ms, { sign: sign })).toBe(text);
   });
 
   it.each`
-    utc                             | ortszeit                 | jahreszeit
+    utc                             | localTime                | season
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
-  `("rechnet UTC in Berliner Ortszeit um ($jahreszeit) und zurück", ({ utc, ortszeit }) => {
-    expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(ortszeit);
-    expect(localToUtc(parseLocal(ortszeit), "Europe/Berlin")).toBe(utc);
+  `("converts UTC into Berlin local time ($season) and back", ({ utc, localTime }) => {
+    expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(localTime);
+    expect(localToUtc(parseLocal(localTime), "Europe/Berlin")).toBe(utc);
   });
 
   it.each`
-    fall                                  | ortszeit                 | utc
-    ${"doppelte Stunde: die frühere"}     | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
-    ${"kurz vor der doppelten Stunde"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
-    ${"nach der doppelten Stunde"}        | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
-    ${"fehlende Stunde: eine später"}     | ${"2026-03-29T02:30:00"} | ${"2026-03-29T01:30:00.000Z"}
-    ${"kurz vor der fehlenden Stunde"}    | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
-    ${"nach der fehlenden Stunde"}        | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
+    scenario                              | localTime                | utc
+    ${"repeated hour: the earlier one"}   | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
+    ${"just before the repeated hour"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
+    ${"after the repeated hour"}          | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
+    ${"missing hour: one later"}          | ${"2026-03-29T02:30:00"} | ${"2026-03-29T01:30:00.000Z"}
+    ${"just before the missing hour"}     | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
+    ${"after the missing hour"}           | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
-  `("Zeitumstellung, $fall: $ortszeit ist $utc", ({ ortszeit, utc }) => {
+  `("clock change, $scenario: $localTime is $utc", ({ localTime, utc }) => {
     const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(localToUtc(parseLocal(ortszeit), zone)).toISOString()).toBe(utc);
+    expect(new Date(localToUtc(parseLocal(localTime), zone)).toISOString()).toBe(utc);
   });
 
-  it("behält Millisekunden und ihre Bruchteile beim Umrechnen", () => {
+  it("keeps milliseconds and their fractions when converting", () => {
     const utc = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
     expect(utcToLocal(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
     expect(localToUtc(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
   });
 
-  it("lässt Felder außerhalb ihres Bereichs überlaufen, statt zu werfen", () => {
+  it("lets fields outside their range overflow instead of throwing", () => {
     expect(formatLocal(localMs(2026, 9, 14, 24))).toBe("2026-09-15T00:00:00");
     expect(formatLocal(localMs(2026, 2, 31))).toBe("2026-03-03T00:00:00");
     expect(formatLocal(localMs(2026, 9, 14, 10, 15, 0, 1500))).toBe("2026-09-14T10:15:01.500");
   });
 
-  it("lässt Felder auch nach unten überlaufen und schneidet Bruchteile ab", () => {
+  it("lets fields overflow downwards too and truncates fractions", () => {
     expect(formatLocal(localMs(2026, 9, 14, -1))).toBe("2026-09-13T23:00:00");
     expect(formatLocal(localMs(2026, 3, 0))).toBe("2026-02-28T00:00:00");
     expect(formatLocal(localMs(2026, 0, 5))).toBe("2025-12-05T00:00:00");
     expect(formatLocal(localMs(2026, 9, 14, 10, 15, 30.5))).toBe("2026-09-14T10:15:30");
   });
 
-  it("wirft bei Unsinn nicht, sondern rechnet und schreibt NaN", () => {
+  it("does not throw on nonsense but computes and writes NaN", () => {
     expect(localMs(Number.NaN, 9, 14)).toBeNaN();
     expect(formatClock(Number.NaN)).toBe("NaN:NaN:NaN");
     expect(formatLocal(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
   });
 
-  it("schneidet Bruchteile einer Millisekunde beim Anzeigen ab, statt zu runden", () => {
+  it("truncates fractions of a millisecond when displaying instead of rounding", () => {
     expect(formatClock(999.6)).toBe("00:00:00");
     expect(formatLocal(0.5)).toBe("1970-01-01T00:00:00");
   });
 
-  it("erkennt Daten, die es nicht gibt", () => {
+  it("detects dates that do not exist", () => {
     expect(isValidLocal(2026, 2, 28)).toBe(true);
     expect(isValidLocal(2026, 2, 29)).toBe(false);
     expect(isValidLocal(2028, 2, 29)).toBe(true);
@@ -105,7 +105,7 @@ describe("Ortszeit", () => {
     expect(isCalendarDate("14.09.2026")).toBe(false);
   });
 
-  it("rechnet Mitternacht eines Kalenderdatums, auch für ein Datum, das es nicht gibt", () => {
+  it("computes midnight of a calendar date, also for a date that does not exist", () => {
     expect(formatLocal(dayStartMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
     expect(formatLocal(dayStartMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
     expect(dayStartMs("gestern")).toBeNaN();
@@ -114,7 +114,7 @@ describe("Ortszeit", () => {
     expect(dayStartMs("2026-02-00")).toBeNaN();
   });
 
-  it("stempelt jetzt als UTC mit Millisekunden", () => {
+  it("stamps now as UTC with milliseconds", () => {
     expect(nowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 });

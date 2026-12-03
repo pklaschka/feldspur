@@ -1,16 +1,16 @@
 /**
- * Meldung nach dem Einsammeln (Issue #197): Zahlen über die eben übernommenen Quellen, so wie der Einsatz sie jetzt
- * zeigt. Gerechnet aus der fertigen Ansicht statt aus dem Importplan, damit Nachschärfen der Clipzeiten, die
- * Einstellung „Zeitstempel sind UTC“ und ein schon bestehender Abgleich genau so gelten wie danach in der Zeitachse.
- * Aufgerufen von `apps/desktop/src/main/ipc/sessions.ts`, getestet in `apps/desktop/test/import-tally.test.ts`.
+ * Message after collecting (issue #197): numbers about the sources just taken in, as the session now shows them.
+ * Computed from the finished view instead of the import plan, so that refining clip times, the setting “Zeitstempel
+ * sind UTC” (timestamps are UTC) and an existing sync apply exactly as they will later on the timeline. Called from
+ * `apps/desktop/src/main/ipc/sessions.ts`, tested in `apps/desktop/test/import-tally.test.ts`.
  */
 import type { SourceKind } from "@feldspur/core/model";
 import type { ScanTally, SourceRow } from "../shared/api.ts";
 
-/** Arten mit eigenem Gerät; Tagebuch und Notizen hängen an Sammelgeräten und zählen nicht als Gerät. */
+/** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
-/** Zusammenfassung über die Quellen `ids` (nur die neu übernommenen) aus den Zeilen der Ansicht. */
+/** Summary of the sources `ids` (only the newly added ones) from the rows of the view. */
 export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();

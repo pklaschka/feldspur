@@ -1,4 +1,4 @@
-/** Tür des Moduls `platform`: die Naht der Oberfläche nach außen. Aufbau und Regeln in `README.md` daneben. */
+/** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
 export { bridge } from "./bridge.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";

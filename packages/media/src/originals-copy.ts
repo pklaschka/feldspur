@@ -1,17 +1,17 @@
 /**
- * Originale in den Ausgabeordner kopieren und einen Ausgabeordner später prüfen (Issue #208, Gesamtkonzept #202).
+ * Copy originals into the export folder and check an export folder later (issue #208, overall concept #202).
  *
- * Auf Wunsch legt die Ausgabe Kopien der Originaldateien in den Unterordner `Originale/`, je Gerät ein Ordner. Der
- * Dateiname beginnt mit dem Kurzzeichen der Quelle (wie im Begleitprotokoll), so stoßen zwei `C0001.MP4` von
- * verschiedenen Karten nicht zusammen. Jede Kopie wird nach dem Schreiben neu gelesen und gegen die Prüfsumme vom
- * Einsammeln geprüft. Bei „Erneut ausgeben“ bleiben Kopien liegen, die schon zur letzten Ausgabe gehörten und dieselbe
- * Größe haben; sie neu zu schreiben, kostete bei 40 GB eine halbe Stunde. Ob sie noch stimmen, zeigt „Ordner prüfen…“.
+ * On request the export puts copies of the original files into the subfolder `Originale/`, one folder per device. The
+ * file name begins with the source's short label (as in the companion log), so two `C0001.MP4` from different cards do
+ * not collide. Each copy is read again after writing and checked against the checksum from collecting. On “Erneut
+ * ausgeben” (export again) copies stay that already belonged to the last export and have the same size; rewriting them
+ * cost half an hour for 40 GB. Whether they are still correct is shown by “Ordner prüfen…” (check folder).
  *
- * `verifyFolder` prüft einen Ausgabeordner gegen seine `manifest-sha256.txt`: Was fehlt, was sich verändert hat, was
- * dazugekommen ist. Es braucht kein Projekt und funktioniert mit jedem Ordner, den Feldspur ausgegeben hat.
+ * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
+ * been added. It needs no project and works with any folder Feldspur exported.
  *
- * Einordnung: `exportSession` (`export.ts`) plant und kopiert, `apps/desktop/src/main/export.ts` reicht die Wahl
- * durch, die Prüfung startet `apps/desktop/src/main/ipc/export.ts`.
+ * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export.ts` passes the choice through,
+ * the check is started by `apps/desktop/src/main/ipc/export.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, statfs } from "node:fs/promises";
@@ -30,20 +30,20 @@ const E = defineErrors("media/originals-copy", {
   noManifest: state<{ name: string }>(),
   manifestEmpty: state<{ name: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 
-/** Unterordner der Kopien im Ausgabeordner. */
+/** Subfolder of the copies in the export folder. */
 export const ORIGINALS_DIR = "Originale";
 
 /**
- * Ordner- oder Dateiname ohne Zeichen, die Windows oder macOS stören; leer wird zu „_“. Sehr lange Namen werden in der
- * Mitte gekürzt, damit die Endung bleibt: Ohne sie wüsste später niemand, was für eine Datei es ist.
+ * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
+ * in the middle so the extension stays: without it nobody would later know what kind of file it is.
  */
 function pathPart(s: string): string {
   const clean = s
     .normalize("NFC")
-    // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen unzulässig
+    // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
     .replace(/\s+/g, "_")
     .replace(/^[._]+|[. ]+$/g, "");
@@ -52,15 +52,15 @@ function pathPart(s: string): string {
   return clean.slice(0, 120 - ext.length).replace(/[._]+$/, "") + ext;
 }
 
-/** Eine Kopie: welche Quelle wohin (Pfad im Ausgabeordner, mit „/“). */
+/** One copy: which source goes where (path in the export folder, with “/”). */
 export interface OriginalCopy {
   source: Source;
   path: string;
 }
 
 /**
- * Wohin jede Quelle kopiert wird: `Originale/<Gerät>/<Kurzzeichen>_<Dateiname>`; Quellen ohne Gerät liegen in
- * `Originale/Ohne_Gerät/`. Zwei Geräte mit gleich klingendem Namen bekommen getrennte Ordner („Kamera“, „Kamera_2“).
+ * Where each source is copied: `Originale/<device>/<short label>_<file name>`; sources without a device go to
+ * `Originale/Ohne_Gerät/`. Two devices with similar-sounding names get separate folders (“Kamera”, “Kamera_2”).
  */
 export function planOriginals(sources: readonly Source[], devices: readonly Device[]): OriginalCopy[] {
   const folder = new Map<string | null, string>();
@@ -82,7 +82,7 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
   }));
 }
 
-/** Gesamtgröße der Originale in Bytes, für die Angabe am Schalter und die Platzprüfung. */
+/** Total size of the originals in bytes, for the note at the switch and the space check. */
 export function originalsBytes(sources: readonly Source[]): number {
   return sources.reduce((n, s) => n + s.sizeBytes, 0);
 }
@@ -92,8 +92,9 @@ const sizeText = (b: number) =>
   b >= GB ? `${(b / GB).toFixed(1).replace(".", ",")} GB` : `${Math.ceil(b / 1024 ** 2)} MB`;
 
 /**
- * Reicht der Platz für `bytes` im Ordner `dir` (oder dem nächsten vorhandenen Ordner darüber)? Lässt 1 % und mindestens
- * 200 MB Luft für die übrigen Dateien der Ausgabe. Wirft sonst `media/originals-copy.notEnoughSpace`: Die Ausgabe bricht ab, bevor sie etwas schreibt.
+ * Is there enough space for `bytes` in folder `dir` (or the nearest existing folder above)? Leaves 1 % and at least 200
+ * MB of room for the export's other files. Otherwise throws `media/originals-copy.notEnoughSpace`: the export aborts
+ * before writing anything.
  */
 export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   let probe = dir;
@@ -101,30 +102,29 @@ export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   const fs = await statfs(probe);
   const free = fs.bavail * fs.bsize;
   const need = bytes + Math.max(200 * 1024 ** 2, bytes / 100);
-  log("ausgabe", `Platz für Originale: braucht ${logSize(need)}, frei ${logSize(free)}`);
+  log("export", `space for originals: needs ${logSize(need)}, free ${logSize(free)}`);
   if (need > free) throw E.notEnoughSpace({ needed: sizeText(bytes), free: sizeText(free) });
 }
 
-/** Was `copyOriginals` getan hat. */
+/** What `copyOriginals` did. */
 export interface CopyResult {
-  /** Pfade im Ausgabeordner, in der Reihenfolge der Quellen. */
+  /** Paths in the export folder, in the order of the sources. */
   files: string[];
-  /** Davon unverändert aus der letzten Ausgabe übernommen. */
+  /** Of those, taken over unchanged from the last export. */
   kept: string[];
-  /** Quellen, deren Original fehlte und die deshalb nicht im Ordner liegen. */
+  /** Sources whose original was missing and that are therefore not in the folder. */
   missing: Source[];
 }
 
 /**
- * Kopiert die geplanten Originale nach `outDir`. Fortschritt in Bytes: Schreiben und Nachprüfen zählen je einmal die
- * Größe, `total` ist also das Doppelte der Originale. Abbrechen über `signal`; eine halb geschriebene Kopie wird
- * entfernt.
+ * Copies the planned originals to `outDir`. Progress in bytes: writing and re-checking each count the size once, so
+ * `total` is twice the originals. Cancel via `signal`; a half-written copy is removed.
  */
 export async function copyOriginals(
   outDir: string,
   plan: readonly OriginalCopy[],
   opts: {
-    /** Kopien der letzten Ausgabe im selben Ordner: Bei gleicher Größe bleiben sie liegen. */
+    /** Copies of the last export in the same folder: with the same size they stay. */
     previousFiles?: readonly string[];
     signal?: AbortSignal;
     onProgress?: (done: number, total: number) => void;
@@ -140,18 +140,18 @@ export async function copyOriginals(
     opts.signal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
     if (!existsSync(source.originalPath)) {
-      log("ausgabe", `Original fehlt, keine Kopie: ${source.label} ${source.originalPath}`);
+      log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
       done += 2 * source.sizeBytes;
       report();
       continue;
     }
     const there = await stat(dest).catch(() => null);
-    // Das Original liegt selbst an dieser Stelle (Projekt aus dem Ausgabeordner geöffnet und die Kopien als Originale
-    // verknüpft): nie auf sich selbst kopieren, das Schreiben leerte die Datei, bevor sie gelesen ist.
+    // The original itself lies at this place (project opened from the export folder and the copies linked as
+    // originals): never copy onto itself, writing would empty the file before it is read.
     const itself = resolve(source.originalPath) === resolve(dest);
     if (itself || (there?.isFile() && there.size === source.sizeBytes && previous.has(path))) {
-      log("ausgabe", `Kopie bleibt: ${path}`);
+      log("export", `copy stays: ${path}`);
       result.files.push(path);
       result.kept.push(path);
       done += 2 * source.sizeBytes;
@@ -161,7 +161,7 @@ export async function copyOriginals(
     await mkdir(dirname(dest), { recursive: true });
     const before = done;
     try {
-      // Schreiben mit Fortschritt, dann die Kopie neu lesen und gegen die Prüfsumme vom Einsammeln halten.
+      // Write with progress, then read the copy again and check it against the checksum from collecting.
       await pipeline(
         createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
         new Transform({
@@ -189,13 +189,13 @@ export async function copyOriginals(
     }
     done = before + 2 * source.sizeBytes;
     report();
-    log("ausgabe", `kopiert und geprüft: ${path} (${logSize(source.sizeBytes)})`);
+    log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
     result.files.push(path);
   }
   return result;
 }
 
-/** Leere Ordner unter `Originale/` entfernen, etwa nachdem alte Kopien weggefallen sind. */
+/** Remove empty folders under `Originale/`, e.g. after old copies were dropped. */
 export async function pruneOriginalsDir(outDir: string): Promise<void> {
   const root = join(outDir, ORIGINALS_DIR);
   if (!existsSync(root)) return;
@@ -210,22 +210,22 @@ export async function pruneOriginalsDir(outDir: string): Promise<void> {
   if (await walk(root)) await rm(root, { recursive: true });
 }
 
-/** Ergebnis von „Ordner prüfen…“. */
+/** Result of “Ordner prüfen…” (check folder). */
 export interface FolderCheck {
   dir: string;
-  /** Zahl der Dateien in der Prüfsummenliste. */
+  /** Number of files in the checksum list. */
   listed: number;
-  /** Davon unverändert. */
+  /** Of those, unchanged. */
   ok: number;
-  /** In der Liste, aber nicht im Ordner. */
+  /** In the list, but not in the folder. */
   missing: string[];
-  /** Im Ordner, aber mit anderer Prüfsumme. */
+  /** In the folder, but with a different checksum. */
   changed: string[];
-  /** Im Ordner, aber nicht in der Liste (etwa später dazugelegt). Kein Fehler, nur ein Hinweis. */
+  /** In the folder, but not in the list (e.g. added later). Not an error, only a note. */
   extra: string[];
 }
 
-/** Zeilen der Prüfsummenliste: `<64 Hex>  <Pfad>` (Format von sha256sum, auch mit `*` vor dem Pfad). */
+/** Lines of the checksum list: `<64 hex>  <path>` (sha256sum format, also with `*` before the path). */
 export function parseManifest(text: string): { sha: string; path: string }[] {
   const out: { sha: string; path: string }[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -235,7 +235,7 @@ export function parseManifest(text: string): { sha: string; path: string }[] {
   return out;
 }
 
-/** Alle Dateien unter `dir` als Pfade mit „/“, relativ zu `dir`. */
+/** All files under `dir` as paths with “/”, relative to `dir`. */
 async function listFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const e of await readdir(dir, { withFileTypes: true, recursive: true })) {
@@ -246,8 +246,8 @@ async function listFiles(dir: string): Promise<string[]> {
 }
 
 /**
- * Einen Ausgabeordner gegen seine Prüfsummenliste testen. Liest jede gelistete Datei ganz; Fortschritt in Bytes.
- * Systemdateien wie `.DS_Store` oder `Thumbs.db` zählen nicht als „dazugekommen“.
+ * Test an export folder against its checksum list. Reads every listed file completely; progress in bytes.
+ * System files such as `.DS_Store` or `Thumbs.db` do not count as “added”.
  */
 export async function verifyFolder(
   dir: string,
@@ -290,8 +290,8 @@ export async function verifyFolder(
     (f) => !listed.has(f) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f),
   );
   log(
-    "ausgabe",
-    `Ordner geprüft ${dir}: ${result.ok} von ${result.listed} unverändert, ${result.missing.length} fehlen, ${result.changed.length} verändert, ${result.extra.length} dazugekommen`,
+    "export",
+    `folder checked ${dir}: ${result.ok} of ${result.listed} unchanged, ${result.missing.length} missing, ${result.changed.length} changed, ${result.extra.length} added`,
   );
   return result;
 }

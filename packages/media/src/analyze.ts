@@ -1,13 +1,13 @@
 /**
- * Tonspuren eines Einsatzes analysieren und Anker vorschlagen. Ergebnisse
- * werden in der Projektdatei zwischengespeichert; bereits analysierte Quellen
- * werden übersprungen, solange sich das Verfahren nicht geändert hat.
+ * Analyse a session's audio tracks and suggest anchors. Results
+ * are cached in the project file; already analysed sources
+ * are skipped as long as the method has not changed.
  *
- * Einordnung: Schritt Abgleichen. Der Main-Prozess startet `analyzeSession` über IPC `analyze`
- * (`apps/desktop/src/main/ipc/sync.ts`). Die Rechenarbeit liegt in `packages/media/src/audio.ts` (Hüllkurve,
- * Leerlauf) und `packages/media/src/sync.ts` (Anker-Vorschläge); hier wird sie mit der Projektdatei
- * (`ProjectStore`) verbunden. Die übrigen Funktionen lesen das Gespeicherte wieder aus: Episoden und Sprachpegel
- * für die Ansicht (`apps/desktop/src/main/view.ts`), das Einsatztranskript und die Ausgabe.
+ * Context: “Abgleichen” (sync) step. The main process starts `analyzeSession` via IPC `analyze`
+ * (`apps/desktop/src/main/ipc/sync.ts`). The computing lives in `packages/media/src/audio.ts` (envelope, idle gaps) and
+ * `packages/media/src/sync.ts` (anchor suggestions); here it is connected to the project file (`ProjectStore`). The
+ * other functions read the stored results back: episodes and speech level for the view
+ * (`apps/desktop/src/main/view.ts`), the session transcript and the export.
  */
 import {
   computeEpisodes,
@@ -38,21 +38,21 @@ import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@felds
 const E = defineErrors("media/analyze", {
   sourceUnreadable: outside<{ fileName: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type AnalyzeErrors = ErrorsOf<typeof E>;
 
-/** Erhöhen, wenn sich Hüllkurve oder Leerlauf-Erkennung ändern. */
+/** Increase when the envelope or idle detection changes. */
 export const ANALYSIS_VERSION = 1;
 
 export interface AnalyzeOptions extends IdleOptions {
   onProgress?: (done: number, total: number, fileName: string) => void;
-  /** Quellen, die nicht gelesen werden können (z. B. Originaldatei fehlt), mit Fehler: erscheinen unter failed. */
+  /** Sources that cannot be read (e.g. original file missing), with error: appear under failed. */
   skip?: Map<Id, FeldspurError>;
-  /** Abbrechen: analyzeSession wirft einen AbortError; schon analysierte Quellen bleiben gespeichert. */
+  /** Cancel: analyzeSession throws an AbortError; already analysed sources stay stored. */
   signal?: AbortSignal;
 }
 
-/** Hüllkurve, Leerlauf und Sprachpegel einer Quelle in der Projektdatei ablegen (Analyse und Lautstärke messen). */
+/** Store a source's envelope, idle gaps and speech level in the project file (analysis and loudness measurement). */
 function saveAnalysis(store: ProjectStore, sourceId: Id, env: Envelope, idle: ReturnType<typeof detectIdle>) {
   const analysis = {
     sourceId,
@@ -70,21 +70,21 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, env: Envelope, idle: Re
 }
 
 export interface AnalyzeResult {
-  /** Neu analysierte Quellen; aus dem Zwischenspeicher übernommene zählen nicht. */
+  /** Newly analysed sources; those taken from the cache do not count. */
   analyzed: number;
-  /** Ton- und Videoquellen des Einsatzes, ob neu analysiert, übernommen oder gescheitert. */
+  /** Audio and video sources of the session, whether newly analysed, taken over or failed. */
   total: number;
   /**
-   * Quellen ohne Analyse, je mit Fehler: der aus `skip` oder `media/analyze.sourceUnreadable` mit der Ursache. Wer
-   * sie zeigt, fasst sie zu einem Sammelfehler zusammen.
+   * Sources without analysis, each with an error: the one from `skip` or `media/analyze.sourceUnreadable` with the
+   * cause. Whoever shows them combines them into an aggregate error.
    */
   failed: { sourceId: Id; error: FeldspurError }[];
   proposals: AnchorProposal[];
 }
 
 /**
- * Alle Ton- und Videoquellen eines Einsatzes (`FieldSession`) analysieren und daraus Anker vorschlagen. Die
- * Vorschläge ersetzen alle bisherigen unbestätigten Vorschläge des Einsatzes; bestätigte Anker bleiben.
+ * Analyse all audio and video sources of a session (`FieldSession`) and suggest anchors from them. The suggestions
+ * replace all previous unconfirmed suggestions of the session; confirmed anchors stay.
  */
 export async function analyzeSession(
   store: ProjectStore,
@@ -104,7 +104,7 @@ export async function analyzeSession(
     if (cached && cached.version === ANALYSIS_VERSION) {
       const env = unpackEnvelope(cached.envelope, cached.envelopeRate);
       envelopes.set(s.id, env);
-      // Ältere Analysen ohne Sprachpegel: aus der gespeicherten Hüllkurve nachtragen (wie in `speechLevels`).
+      // Older analyses without speech level: fill in from the stored envelope (as in `speechLevels`).
       if (cached.speechLevelDb === null) store.saveAudioAnalysis({ ...cached, speechLevelDb: speechLevelDb(env.db) });
       continue;
     }
@@ -136,8 +136,8 @@ export async function analyzeSession(
       kind: p.method,
       a: { sourceId: p.refSourceId, atMediaMs: p.refAtMs },
       b: { sourceId: p.sourceId, atMediaMs: p.atMs },
-      // Klatscher sind schärfer als der Vergleich ganzer Tonspuren.
-      // Vertrauen: „high“ landet in 0,5 … 1, alles andere in 0 … 0,5.
+      // Claps are sharper than comparing whole audio tracks.
+      // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
       uncertaintyMs: p.method === "clap" ? 20 : 50,
       confidence: Math.round(Math.min(1, p.confidence === "high" ? 0.5 + p.score / 2 : p.score / 2) * 100) / 100,
       note:
@@ -150,8 +150,8 @@ export async function analyzeSession(
 }
 
 /**
- * Episoden eines Einsatzes aus gespeicherter Analyse, Anpassungen von Hand und aktueller Zeitbestimmung.
- * Wer Zeitbestimmung oder Analysen schon geladen hat, reicht sie mit, damit nichts doppelt gerechnet wird.
+ * A session's episodes from stored analysis, manual adjustments and current time resolution.
+ * Whoever has already loaded time resolution or analyses passes them along, so nothing is computed twice.
  */
 export function sessionEpisodes(
   store: ProjectStore,
@@ -166,8 +166,8 @@ export function sessionEpisodes(
 }
 
 /**
- * Sprachpegel je Quelle (für die Lautstärke-Angleichung). Ältere Analysen ohne Pegel werden aus
- * der gespeicherten Hüllkurve nachgerechnet und gespeichert. Nicht analysierte Quellen fehlen.
+ * Speech level per source (for loudness matching). Older analyses without level are recomputed from
+ * the stored envelope and stored. Sources that were not analysed are missing.
  */
 export function speechLevels(
   store: ProjectStore,
@@ -186,7 +186,7 @@ export function speechLevels(
   return out;
 }
 
-/** Nur den Pegel einer Quelle messen (ohne Anker-Vorschläge), etwa vor dem Ausgeben. */
+/** Only measure a source's level (without anchor suggestions), e.g. before exporting. */
 export async function measureSource(
   store: ProjectStore,
   sourceId: Id,
@@ -198,9 +198,9 @@ export async function measureSource(
 }
 
 /**
- * Lautstärke-Angleichung aller Ton- und Videoquellen eines Einsatzes, so wie sie im Montagevideo
- * gilt. Mit measureMissing werden Quellen auf „automatisch“, die noch keinen Pegel haben, zuerst
- * gemessen (dekodiert die ganze Datei).
+ * Loudness matching of all audio and video sources of a session, as it applies in the montage
+ * video. With measureMissing, sources on “automatic” that have no level yet are
+ * measured first (decodes the whole file).
  */
 export async function sessionLevels(
   store: ProjectStore,
@@ -214,7 +214,7 @@ export async function sessionLevels(
     for (const [i, s] of missing.entries()) {
       opts.signal?.throwIfAborted();
       opts.onProgress?.(i, missing.length);
-      // Nicht lesbare Dateien bleiben unverändert; das Montagevideo scheitert daran nicht. Ein Abbruch schon.
+      // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
       const level = await measureSource(store, s.id, { signal: opts.signal }).catch((e: unknown) => {
         if (opts.signal?.aborted) throw e;
         return null;
@@ -226,7 +226,7 @@ export async function sessionLevels(
   return new Map(sources.map((s) => [s.id, audioLevelOf(s, measured.get(s.id) ?? null)]));
 }
 
-/** „+12,0 dB, Kompressor“ für Begleitprotokoll und Oberfläche. */
+/** “+12,0 dB, Kompressor” for companion log and UI. */
 export function levelText(level: AudioLevel | null | undefined): string {
   if (!level) return "unverändert";
   const db = `${level.gainDb >= 0 ? "+" : "−"}${Math.abs(level.gainDb).toFixed(1).replace(".", ",")} dB`;

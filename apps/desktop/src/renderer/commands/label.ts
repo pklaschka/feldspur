@@ -1,16 +1,15 @@
 /**
- * Beschriftung einer Taste für Knopf, Tooltip und das Blatt „Alle Tasten“: in der Sprache der Oberfläche („Strg“
- * oder „Ctrl“), mit den Symbolen des Mac und mit dem Zeichen, das auf der Tastatur der Person an dieser Stelle
- * steht.
+ * Label of a key for button, tooltip and the “Alle Tasten” (all keys) sheet: in the UI language (“Strg” or “Ctrl”),
+ * with the Mac's symbols and with the character that is at this place on the person's keyboard.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { keyParts, type LayoutMap } from "./binding.ts";
 import type { KeyPlatform } from "./define.ts";
 
-/** Tastennamen, die je Sprache anders heißen; alles andere (Buchstaben, Symbole, F-Tasten) bleibt, wie es ist. */
+/** Key names that differ per language; everything else (letters, symbols, F keys) stays as it is. */
 const NAMES: Record<string, MessageDescriptor> = {
-  // lingui-set comment="Name einer Taste, wie er auf der Tastatur steht"
+  // lingui-set comment="Name of a key as printed on the keyboard"
   Ctrl: msg`Strg`,
   Shift: msg`Umschalt`,
   Esc: msg`Esc`,
@@ -24,7 +23,7 @@ const NAMES: Record<string, MessageDescriptor> = {
   // lingui-reset
 };
 
-/** `Strg+Umschalt+Z`, auf dem Mac `⇧⌘Z`. */
+/** `Strg+Umschalt+Z`, on the Mac `⇧⌘Z`. */
 export function keyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
   const parts = keyParts(key, platform, layout).map((part) => {
     const name = NAMES[part];

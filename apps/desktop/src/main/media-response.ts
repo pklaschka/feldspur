@@ -1,10 +1,9 @@
 /**
- * Originaldateien für Vorschau und Wiedergabe ausliefern, mit Range-Anfragen,
- * damit sich Audio und Video spulen lassen. Nur lesend.
+ * Serve original files for preview and playback, with range requests so that audio and video can be seeked. Read-only.
  *
- * Die Oberfläche darf nicht selbst auf die Festplatte greifen. Sie lädt Originale über die Adresse
- * `feldspur-media://source/<Quellen-Id>` (`mediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` schlägt den Pfad
- * im offenen Projekt nach und antwortet mit `fileResponse`. Ausgeliefert werden nur die Dateitypen aus `TYPES`.
+ * The UI must not access the disk itself. It loads originals via the address `feldspur-media://source/<source id>`
+ * (`mediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` looks up the path in the open project and answers with
+ * `fileResponse`. Only the file types in `TYPES` are served.
  */
 import { createReadStream, statSync } from "node:fs";
 import { Readable } from "node:stream";
@@ -29,15 +28,15 @@ const TYPES: Record<string, string> = {
   flac: "audio/flac",
 };
 
-/** MIME-Typ, falls die Datei ausgeliefert werden darf; sonst null. */
+/** MIME type if the file may be served; otherwise null. */
 export function mediaType(fileName: string): string | null {
   const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
   return (ext && TYPES[ext]) ?? null;
 }
 
 /**
- * "bytes=100-199", "bytes=100-", "bytes=-500" → [start, end] (inklusive). null = keine Range-Anfrage (ganze Datei),
- * "invalid" = nicht lesbar oder außerhalb der Datei.
+ * "bytes=100-199", "bytes=100-", "bytes=-500" → [start, end] (inclusive). null = no range request (whole file),
+ * "invalid" = unreadable or outside the file.
  */
 export function parseRange(header: string | null, size: number): [number, number] | null | "invalid" {
   if (!header) return null;
@@ -57,12 +56,12 @@ export function parseRange(header: string | null, size: number): [number, number
 }
 
 /**
- * Antwort mit dem Inhalt der Datei oder dem angefragten Ausschnitt (206). 415 bei einem Dateityp, der nicht
- * ausgeliefert wird, 416 bei einer ungültigen Range-Anfrage. `fileName` bestimmt nur den Typ.
+ * Response with the file's content or the requested range (206). 415 for a file type that is not served, 416 for an
+ * invalid range request. `fileName` only determines the type.
  */
 export function fileResponse(path: string, fileName: string, rangeHeader: string | null): Response {
   const type = mediaType(fileName);
-  if (!type) return new Response("Dateityp wird nicht ausgeliefert", { status: 415 });
+  if (!type) return new Response("File type is not served", { status: 415 });
   const size = statSync(path).size;
   const range = parseRange(rangeHeader, size);
   if (range === "invalid") {
@@ -74,7 +73,7 @@ export function fileResponse(path: string, fileName: string, rangeHeader: string
     "Content-Type": type,
     "Content-Length": String(end - start + 1),
     "Accept-Ranges": "bytes",
-    // Die Oberfläche läuft unter file:// (Origin "null"); pdf.js lädt per XHR und braucht dafür CORS.
+    // The UI runs under file:// (origin "null"); pdf.js loads via XHR and needs CORS for that.
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
   };

@@ -1,10 +1,10 @@
 /**
- * Standbilder für Einsatztranskript und Montage: Fotos verkleinert, Tagebuch-Rahmen ausgeschnitten.
- * Läuft über ffmpeg, die Originale bleiben unberührt.
+ * Stills for session transcript and montage: photos scaled down, diary frames cut out.
+ * Runs via ffmpeg, the originals stay untouched.
  *
- * Einordnung: Schritt „Ausgeben“. Aufgerufen von `stillOf` in `packages/media/src/export.ts` für die Bilder im
- * Einsatztranskript. Für Formate, die ffmpeg nicht kann (PDF), bittet `stillOf` stattdessen die Oberfläche um ein
- * Bild.
+ * Context: “Ausgeben” (export) step. Called by `stillOf` in `packages/media/src/export.ts` for the images in the
+ * session transcript. For formats ffmpeg cannot handle (PDF), `stillOf` asks the UI for an
+ * image instead.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,10 +16,10 @@ import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 const E = defineErrors("media/stills", {
   stillUnreadable: outside<{ fileName: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type StillsErrors = ErrorsOf<typeof E>;
 
-/** Fertiges Standbild: JPEG-Daten und Größe in Pixeln. */
+/** Finished still: JPEG data and size in pixels. */
 export interface Still {
   data: Buffer;
   width: number;
@@ -28,12 +28,12 @@ export interface Still {
 
 const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
 
-/** Lässt sich der Ausschnitt mit ffmpeg erzeugen? PDFs nicht (dafür bräuchte es einen PDF-Renderer). */
+/** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
 export function canRenderStill(src: Source): boolean {
   return RASTER.test(src.fileName);
 }
 
-/** Größe aus dem JPEG-Kopf (SOF-Marker). */
+/** Size from the JPEG header (SOF marker). */
 export function jpegSize(buf: Buffer): { width: number; height: number } | null {
   let i = 2;
   while (i + 9 < buf.length) {
@@ -49,26 +49,26 @@ export function jpegSize(buf: Buffer): { width: number; height: number } | null 
 }
 
 /**
- * Standbild als JPEG, höchstens maxWidth breit. Ein Rahmen (relative Koordinaten)
- * schneidet den Ausschnitt aus. Gibt null zurück, wenn die Datei kein Rasterbild ist.
+ * Still as JPEG, at most maxWidth wide. A frame (relative coordinates)
+ * cuts out the section. Returns null if the file is not a raster image.
  */
 export async function renderStill(
   src: Source,
   ref: ImageRef,
   outDir: string,
-  /** `name`: Dateiname ohne Endung in `outDir` (dem Arbeitsordner der Ausgabe). */
+  /** `name`: file name without extension in `outDir` (the export's working folder). */
   opts: { maxWidth?: number; name: string; signal?: AbortSignal },
 ): Promise<Still | null> {
   if (!canRenderStill(src)) return null;
   const maxW = opts.maxWidth ?? 1000;
   const r = ref.region;
   const filters: string[] = [];
-  // Ein Rahmen über (fast) das ganze Bild braucht keinen Zuschnitt.
+  // A frame over (almost) the whole image needs no cropping.
   if (r && (r.w < 0.999 || r.h < 0.999)) {
     const f = (v: number) => v.toFixed(5);
     filters.push(`crop=iw*${f(r.w)}:ih*${f(r.h)}:iw*${f(r.x)}:ih*${f(r.y)}`);
   }
-  // Nie vergrößern; gerade Maße für spätere Videonutzung.
+  // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
   const out = join(outDir, `${opts.name}.jpg`);
   await runTool(

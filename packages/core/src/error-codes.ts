@@ -1,9 +1,9 @@
 /**
- * Alle Fehler, die der Kern anmeldet (`defineErrors`, `packages/core/src/errors.ts`), als Typ: Kennung und Werte.
- * Die Oberfläche verlangt damit zu jeder Kennung einen Text (`apps/desktop/src/renderer/errors/texts.ts`). Meldet
- * ein Modul des Kerns neue Fehler an, kommt sein Typ hier dazu; ein Test in der App prüft, dass keiner fehlt.
+ * All errors the core registers (`defineErrors`, `packages/core/src/errors.ts`) as a type: code and values. With it the
+ * UI requires a text for every code (`apps/desktop/src/renderer/errors/texts.ts`). If a core module registers new
+ * errors, its type is added here; a test in the app checks that none is missing.
  *
- * Nur Typen, damit die Oberfläche die Datei einbinden kann, ohne SQLite mitzuziehen.
+ * Types only, so the UI can import the file without pulling in SQLite.
  */
 import type { DbErrors } from "./db/store.ts";
 import type { FilenameErrors } from "./filename.ts";

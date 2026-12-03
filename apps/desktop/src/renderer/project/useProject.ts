@@ -1,16 +1,16 @@
 /**
- * Das offene Projekt und die Aufrufe, die es wechseln (öffnen, neu anlegen). Die Antwort eines Aufrufs wird direkt
- * in den Zwischenspeicher eingesetzt (`setProject`), es wird nichts nachgeladen.
+ * The open project and the calls that switch it (open, create). A call's reply is inserted directly into the cache
+ * (`setProject`); nothing is refetched.
  */
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { projectQuery, setProject, usePlatform } from "../platform/index.ts";
 
-/** Liefert das offene Projekt (oder null), die Handlungen „öffnen“ und „neu anlegen“ und deren letzten Fehler. */
+/** Returns the open project (or null), the actions “open” and “create” and their last error. */
 export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: project } = useSuspenseQuery(projectQuery(platform));
-  // Ein abgebrochener Dateidialog liefert null; dann bleibt das Projekt, wie es ist.
+  // A cancelled file dialog returns null; then the project stays as it is.
   const adopt = (next: typeof project) => {
     if (next) setProject(client, next);
   };

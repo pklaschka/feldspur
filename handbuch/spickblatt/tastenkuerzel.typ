@@ -11,7 +11,7 @@
 // FineAlign.tsx, SearchDialog.tsx, Notes.tsx, Review.tsx, context/ContextStrip.tsx, keys.ts). Ändert sich dort
 // etwas, hier nachziehen.
 //
-// Bauen: läuft mit `quarto render handbuch` (post-render spickblatt.ts) und landet als
+// Bauen: läuft mit `quarto render handbuch` (post-render cheat-sheet.ts) und landet als
 // Feldspur-Tastenkuerzel.pdf neben dem Handbuch. Von Hand:
 //   quarto typst compile --font-path handbuch/schriften handbuch/spickblatt/tastenkuerzel.typ
 

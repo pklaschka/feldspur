@@ -1,7 +1,7 @@
 /**
- * Angaben zum Datensatz und Metadaten als RO-Crate (Issue #206): `packages/media/src/dataset.ts` (Angaben lesen,
- * zusammenführen, beschreiben) und `packages/media/src/ro-crate.ts` (die Datei), geschrieben von `export.ts`.
- * Alle Namen und Werte sind erfunden.
+ * Dataset details and metadata as RO-Crate (issue #206): `packages/media/src/dataset.ts` (reading,
+ * merging, describing details) and `packages/media/src/ro-crate.ts` (the file), written by `export.ts`.
+ * All names and values are invented.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,27 +35,27 @@ import { sessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
-describe("Angaben zum Datensatz", () => {
+describe("Dataset details", () => {
   it.each`
-    zeile                                                      | name                                           | orcid
+    line                                                       | name                                           | orcid
     ${"Mara Beispiel"}                                         | ${"Mara Beispiel"}                             | ${undefined}
     ${"Mara Beispiel, 0000-0002-1825-0097"}                    | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
     ${"Mara Beispiel (https://orcid.org/0000-0002-1825-009x)"} | ${"Mara Beispiel"}                             | ${"0000-0002-1825-009X"}
     ${"Mara Beispiel (ORCID iD: 0000-0002-1825-0097)"}         | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
     ${"Mara Beispiel (Universität Beispielstadt)"}             | ${"Mara Beispiel (Universität Beispielstadt)"} | ${undefined}
     ${"  "}                                                    | ${null}                                        | ${undefined}
-  `("„$zeile“ ergibt $name mit ORCID $orcid", ({ zeile, name, orcid }) => {
-    const people = parsePeople(zeile);
+  `("“$line” yields $name with ORCID $orcid", ({ line, name, orcid }) => {
+    const people = parsePeople(line);
     if (name === null) expect(people).toEqual([]);
     else expect(people).toEqual([orcid ? { name, orcid } : { name }]);
   });
 
-  it("liest je Zeile eine Person", () => {
+  it("reads one person per line", () => {
     expect(parsePeople("Mara Beispiel\r\nJo Muster\n\n").map((p) => p.name)).toEqual(["Mara Beispiel", "Jo Muster"]);
   });
 
-  it("schreibt Personen so, wie parsePeople sie wieder liest, und lässt Zeilen ohne Namen weg", () => {
-    // Angenommen: eine Liste aus der Oberfläche, mit leerer Zeile und einem Namen in der Form „Nachname, Vorname“
+  it("writes people the way parsePeople reads them again, and leaves out lines without names", () => {
+    // Given: a list from the UI, with an empty line and a name in the form “Surname, First name”
     const people = [
       { name: " Mara  Beispiel ", orcid: "0000-0002-1825-0097" },
       { name: "" },
@@ -63,9 +63,9 @@ describe("Angaben zum Datensatz", () => {
       { name: "Muster, Jo" },
       { name: "Beispiel, Kim", orcid: "0000-0002-1694-233X" },
     ];
-    // Wenn: sie als Text gespeichert wird
+    // When: it is stored as text
     const text = formatPeople(people);
-    // Dann: steht eine Person je Zeile, und das Lesen ergibt dieselben Personen
+    // Then: there is one person per line, and reading yields the same people
     expect(text).toBe("Mara Beispiel, 0000-0002-1825-0097\nMuster, Jo\nBeispiel, Kim, 0000-0002-1694-233X");
     expect(parsePeople(text)).toEqual([
       { name: "Mara Beispiel", orcid: "0000-0002-1825-0097" },
@@ -76,7 +76,7 @@ describe("Angaben zum Datensatz", () => {
   });
 
   it.each`
-    eingabe                                      | orcid
+    input                                        | orcid
     ${"0000-0002-1825-0097"}                     | ${"0000-0002-1825-0097"}
     ${" https://orcid.org/0000-0002-1694-233x "} | ${"0000-0002-1694-233X"}
     ${"0000000218250097"}                        | ${"0000-0002-1825-0097"}
@@ -84,55 +84,55 @@ describe("Angaben zum Datensatz", () => {
     ${"0000-0002-1825-009"}                      | ${null}
     ${"0000-0002-1825-00977"}                    | ${null}
     ${"Mara Beispiel"}                           | ${null}
-  `("liest „$eingabe“ als ORCID iD $orcid", ({ eingabe, orcid }) => {
-    expect(normalizeOrcid(eingabe)).toBe(orcid);
+  `("reads “$input” as ORCID iD $orcid", ({ input, orcid }) => {
+    expect(normalizeOrcid(input)).toBe(orcid);
   });
 
-  it("prüft die Prüfziffer einer ORCID iD", () => {
+  it("checks the check digit of an ORCID iD", () => {
     expect(orcidChecksumOk("0000-0002-1825-0097")).toBe(true);
     expect(orcidChecksumOk("0000-0002-1694-233X")).toBe(true);
-    // Zahlendreher und falsches letztes Zeichen
+    // Transposed digits and wrong last character
     expect(orcidChecksumOk("0000-0002-1852-0097")).toBe(false);
     expect(orcidChecksumOk("0000-0002-1825-0098")).toBe(false);
     expect(orcidChecksumOk("0000-0002-1825")).toBe(false);
   });
 
-  it("trennt Schlagworte an Komma und Semikolon und nimmt Doppelte heraus", () => {
+  it("splits keywords at comma and semicolon and removes duplicates", () => {
     expect(keywordList("Markt, Handel; Markt ,Stadt")).toEqual(["Markt", "Handel", "Stadt"]);
   });
 
   it.each`
-    lizenz                          | adresse
+    license                         | address
     ${"CC BY 4.0"}                  | ${"https://creativecommons.org/licenses/by/4.0/"}
     ${"cc-by-nc-sa-4.0"}            | ${"https://creativecommons.org/licenses/by-nc-sa/4.0/"}
     ${"CC0"}                        | ${"https://creativecommons.org/publicdomain/zero/1.0/"}
     ${"https://example.org/lizenz"} | ${"https://example.org/lizenz"}
     ${"Alle Rechte vorbehalten"}    | ${null}
-  `("Lizenz „$lizenz“ hat die Adresse $adresse", ({ lizenz, adresse }) => {
-    expect(licenseUrl(lizenz)).toBe(adresse);
+  `("license “$license” has the address $address", ({ license, address }) => {
+    expect(licenseUrl(license)).toBe(address);
   });
 
-  it("nimmt ein Feld des Einsatzes statt des Felds im Projekt, leere Felder zählen nicht", () => {
+  it("takes a session field instead of the project field, empty fields do not count", () => {
     const project = { title: "Marktstudie", license: "CC BY 4.0", access: " " };
     const session = { title: "  ", license: "Alle Rechte vorbehalten" };
     expect(mergeDataset(project, session)).toEqual({ title: "Marktstudie", license: "Alle Rechte vorbehalten" });
     expect(cleanDataset({ description: "  Text  " })).toEqual({ description: "Text" });
   });
 
-  it("merkt sich die Angaben des Projekts in der Projektdatei, rückgängig wie jede Änderung", () => {
+  it("remembers the project's details in the project file, undoable like every change", () => {
     const store = ProjectStore.open(":memory:");
     try {
       const id = store.addSession({ title: "Markt", date: "2026-09-14" }).id;
       expect(projectDataset(store)).toEqual({});
-      // Wenn: die Angaben fürs Projekt gespeichert werden, dann gelten sie auch im Einsatz
+      // When: the details are stored for the project, then they also apply in the session
       store.history.record("Angaben", () => setProjectDataset(store, { title: "Marktstudie", keywords: "" }));
       expect(projectDataset(store)).toEqual({ title: "Marktstudie" });
       expect(sessionDataset(store, id)).toEqual({ title: "Marktstudie" });
-      // Wenn: rückgängig, dann sind sie wieder leer; wiederholt, dann wieder da
+      // When: undone, then they are empty again; redone, then back again
       store.history.undo();
       expect(projectDataset(store)).toEqual({});
       store.history.redo();
-      // Wenn: der Einsatz den Titel überschreibt, dann gilt dort seiner
+      // When: the session overrides the title, then its own applies there
       store.updateSession(id, { dataset: { title: "Markt am Montag" } });
       expect(sessionDataset(store, id)).toEqual({ title: "Markt am Montag" });
     } finally {
@@ -141,15 +141,15 @@ describe("Angaben zum Datensatz", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
+describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
   const transcript = () => buildSessionTranscript(store, sessionId);
 
-  // Angenommen: ein Einsatz mit zwei Fotos von einer Kamera, die Mara Beispiel gehört
+  // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-datensatz-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-dataset-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -165,7 +165,7 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("belegt ohne Angaben nur Titel und Urheber*innen vor, aus Einsatz und Forschenden", () => {
+  it("without details prefills only title and authors, from session and researchers", () => {
     const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
     expect(d.title).toBe("Markt · 14.09.2026");
     expect(d.titleEntered).toBe(false);
@@ -175,7 +175,7 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(d.entered).toEqual([]);
   });
 
-  it("nennt Quellen mit Gerät, Person und Uhrzeit in UTC, ohne Pfad des Rechners", () => {
+  it("names sources with device, person and time in UTC, without the computer's path", () => {
     const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
     expect(d.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
@@ -184,7 +184,7 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(JSON.stringify(d)).not.toContain(dir);
   });
 
-  it("zeigt in der LIESMICH nur eingetragene Angaben, mit Zeilenumbrüchen", () => {
+  it("shows only entered details in the LIESMICH, with line breaks", () => {
     const html = (dataset = {}) =>
       exportReadmeHtml(transcript(), {
         files: ["Feldtag.docx"],
@@ -199,8 +199,8 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(text).not.toContain("<dt>Lizenz</dt>");
   });
 
-  it("schreibt die Metadaten auf Wunsch nach der LIESMICH und vor der Prüfsummenliste", async () => {
-    // Wenn: mit LIESMICH, Metadaten und Prüfsummenliste ausgegeben wird
+  it("on request writes the metadata after the LIESMICH and before the checksum list", async () => {
+    // When: exported with LIESMICH, metadata and checksum list
     const out = join(dir, "voll");
     const r = await exportSession(store, sessionId, out, {
       video: false,
@@ -211,14 +211,14 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
       exportedAt: "2026-11-27T20:00:00.000Z",
       softwareRef: { version: "0.5.0", url: "https://doi.org/10.5281/zenodo.24289969" },
     });
-    // Dann: stehen die drei Dateien in dieser Reihenfolge am Ende
+    // Then: the three files are at the end in this order
     expect(r.files.slice(-3)).toEqual([README_NAME, RO_CRATE_NAME, MANIFEST_NAME]);
-    // Und: die LIESMICH nennt die Metadaten, die Prüfsummenliste prüft sie mit
+    // And: the LIESMICH names the metadata, the checksum list checks it too
     expect(readFileSync(join(out, README_NAME), "utf8")).toContain(
       `<dt>${RO_CRATE_NAME}</dt><dd>Metadaten (RO-Crate):`,
     );
     expect(readFileSync(join(out, MANIFEST_NAME), "utf8")).toContain(`  ${RO_CRATE_NAME}\n`);
-    // Und: die Metadaten folgen RO-Crate 1.2 und dem Profil von Feldspur
+    // And: the metadata follows RO-Crate 1.2 and Feldspur's profile
     const crate = JSON.parse(readFileSync(join(out, RO_CRATE_NAME), "utf8")) as {
       "@context": unknown[];
       "@graph": Record<string, unknown>[];
@@ -238,24 +238,25 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
       temporalCoverage: "2026-09-14T08:16:30.500Z/2026-09-14T08:20:00.500Z",
     });
     expect(root).not.toHaveProperty("conditionsOfAccess");
-    // Und: jede Datei im Ordner außer den Metadaten selbst steht darin, mit Größe, solange sie schon geschrieben war
+    // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
+    // written
     const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
     for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(crateId(f));
     expect(node(README_NAME)).toHaveProperty("contentSize");
     expect(node(MANIFEST_NAME)).not.toHaveProperty("contentSize");
-    // Und: die Quellen tragen Prüfsumme und Gerät, aber keinen Pfad des Rechners
+    // And: the sources carry checksum and device, but no path of the computer
     const source = crate["@graph"].find((n) => n.name === "IMG_20260914_101630.jpg")!;
     expect(String(source["@id"])).toMatch(/^#quelle-/);
     expect(source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(readFileSync(join(out, RO_CRATE_NAME), "utf8")).not.toContain(dir);
     const recording = crate["@graph"].find((n) => n["@type"] === "CreateAction" && n["@id"] !== "#ausgabe")!;
     expect(recording.result).toContainEqual({ "@id": source["@id"] });
-    // Und: Mara Beispiel am Gerät ist dieselbe Person wie die Urheberin mit ORCID iD
+    // And: Mara Beispiel at the device is the same person as the author with ORCID iD
     expect(recording.agent).toEqual({ "@id": "https://orcid.org/0000-0002-1825-0097" });
     expect(crate["@graph"].filter((n) => n["@type"] === "Person")).toHaveLength(1);
   });
 
-  it("nennt ohne Angaben trotzdem Beschreibung und Lizenz, wie RO-Crate sie verlangt, und rät dabei nichts", () => {
+  it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
     const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
     const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
       "@graph": Record<string, unknown>[];
@@ -268,8 +269,8 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(root).not.toHaveProperty("keywords");
   });
 
-  it("gibt jedem Knoten der Metadaten eine eigene Kennung, auch bei ähnlichen Namen und Zeichen wie # im Dateinamen", () => {
-    // Angenommen: zwei Geräte und zwei Personen, deren Namen dieselbe Kennung ergäben, und eine Datei mit „#“
+  it("gives every node of the metadata its own identifier, even with similar names and characters like # in the file name", () => {
+    // Given: two devices and two people whose names would yield the same identifier, and a file with “#”
     const base = describeExport(transcript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
     const [a, b] = base.sources;
     const d = {
@@ -281,27 +282,27 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
         { id: "g2", label: "Kamera-1", person: "Jo Muller", sources: [b!.id] },
       ],
     };
-    // Wenn: die Metadaten entstehen
+    // When: the metadata is created
     const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
       "@graph": Record<string, unknown>[];
     };
-    // Dann: trägt keine Kennung zwei Knoten, und jedes Gerät hat seine Aufnahme mit seiner Person
+    // Then: no identifier carries two nodes, and each device has its recording with its person
     const ids = crate["@graph"].map((n) => n["@id"]);
     expect(new Set(ids).size).toBe(ids.length);
     const recordings = crate["@graph"].filter((n) => String(n["@id"]).startsWith("#aufnahme-"));
     expect(recordings.map((n) => n.name)).toEqual(["Aufnahme mit Kamera 1", "Aufnahme mit Kamera-1"]);
     expect(recordings.map((n) => n.agent)).toEqual([{ "@id": "#person-jo-muller" }, { "@id": "#person-jo-muller-2" }]);
-    // Und: „#“ im Dateinamen ist kodiert, Schlagworte stehen als ein Text
+    // And: “#” in the file name is encoded, keywords appear as one text
     expect(ids).toContain("Feldtag_Markt_%232.docx");
     expect(crate["@graph"].find((n) => n["@id"] === "./")!.keywords).toBe("Markt, Stadt");
   });
 
-  it("lässt die Metadaten ohne Wunsch weg", async () => {
+  it("leaves out the metadata when not requested", async () => {
     const r = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false, readme: true });
     expect(r.files).not.toContain(RO_CRATE_NAME);
   });
 
-  it("macht eine Ausgabe veraltet, sobald sich die Angaben ändern; ohne Angaben bleibt der Abdruck wie vorher", () => {
+  it("makes an export outdated as soon as the details change; without details the fingerprint stays as before", () => {
     const settings = {
       video: false,
       resolve: false,
@@ -318,27 +319,27 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
       videoFps: 25,
     };
     const before = exportFingerprint(store, sessionId, settings).content;
-    // Wenn: leere Angaben gespeichert werden, dann bleibt der Abdruck
+    // When: empty details are stored, then the fingerprint stays
     setProjectDataset(store, { title: "  " });
     expect(exportFingerprint(store, sessionId, settings).content).toBe(before);
-    // Wenn: ein Titel dazukommt, dann ändert er sich
+    // When: a title is added, then it changes
     setProjectDataset(store, { title: "Marktstudie" });
     expect(exportFingerprint(store, sessionId, settings).content).not.toBe(before);
     setProjectDataset(store, {});
   });
 
-  it("steht im Kopf von Einsatztranskript und Viewer und geht in den dritten Block der Montage-ID ein", async () => {
-    // Angenommen: ohne Angaben
+  it("appears in the head of session transcript and viewer and goes into the third block of the montage ID", async () => {
+    // Given: without details
     const id = transcript().header.montageId;
     expect(transcript().header.dataset).toBeUndefined();
-    // Wenn: Titel, zwei Urheber*innen (eine mit ORCID) und eine Beschreibung über zwei Zeilen eingetragen werden
+    // When: title, two authors (one with ORCID) and a description over two lines are entered
     setProjectDataset(store, {
       title: "Marktstudie",
       creators: "Mara Beispiel 0000-0002-1825-0097\nTom Muster",
       description: "Erste Zeile.\nZweite Zeile.",
     });
     const t = transcript();
-    // Dann: stehen sie je Feld in einer Zeile, und nur der Textblock der ID ändert sich
+    // Then: they appear one line per field, and only the text block of the ID changes
     expect(t.header.dataset).toEqual([
       ["Titel des Datensatzes", "Marktstudie"],
       ["Urheber*innen", "Mara Beispiel (ORCID 0000-0002-1825-0097); Tom Muster"],
@@ -354,7 +355,7 @@ describe.skipIf(!hasFfmpeg())("Angaben in LIESMICH und Metadaten", () => {
     expect(sessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
       "Titel des Datensatzes: Marktstudie",
     );
-    // Wenn: die Angaben wieder gelöscht werden, dann ist die ID wie vorher
+    // When: the details are deleted again, then the ID is as before
     setProjectDataset(store, {});
     expect(transcript().header.montageId).toBe(id);
   });

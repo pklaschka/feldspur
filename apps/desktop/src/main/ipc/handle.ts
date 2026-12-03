@@ -1,16 +1,16 @@
 /**
- * Anmelden von IPC-Aufrufen. Alle Dateien in diesem Ordner nutzen `handle` statt `ipcMain.handle`, damit Fehler
- * auf einem Weg in die Oberfläche kommen: als `FeldspurError` mit Kennung, Modul und Kanal
- * (`packages/core/src/errors.ts`), nicht als Satz in einer Zeichenkette.
+ * Registering IPC calls. All files in this folder use `handle` instead of `ipcMain.handle` so that errors reach the UI
+ * one way: as a `FeldspurError` with code, module and channel (`packages/core/src/errors.ts`), not as a sentence in a
+ * string.
  *
- * Electron reicht von einem geworfenen Fehler nur den Text weiter. Deshalb antwortet jeder Kanal mit einem Umschlag
- * (`IpcReply`); die Brücke (`apps/desktop/src/preload/preload.ts`) packt ihn aus.
+ * Electron passes on only the text of a thrown error. That is why every channel replies with an envelope (`IpcReply`);
+ * the bridge (`apps/desktop/src/preload/preload.ts`) unpacks it.
  */
 import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
 import type { IpcReply } from "../../shared/api.ts";
 
-/** Wie `ipcMain.handle`, mit einheitlicher Fehlerübertragung. Fremde Fehler gelten als unerwartet (`bug`). */
+/** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */
 export function handle<A extends unknown[], R>(
   channel: string,
   handler: (e: Electron.IpcMainInvokeEvent, ...args: A) => R | Promise<R>,
@@ -26,7 +26,7 @@ export function handle<A extends unknown[], R>(
   });
 }
 
-/** Zeile fürs Protokoll der Entwicklung. Eingaben und belegte Vorgänge sind Alltag und stehen dort nicht. */
+/** Line for the development log. Input errors and busy operations are everyday and are not logged there. */
 function report(error: ReturnType<typeof toFeldspurError>, channel: string): void {
   if (error.kind === "input" || error.kind === "busy") return;
   console.error(`[fehler] ${channel} ${error.origin} ${error.message}`);

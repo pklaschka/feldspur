@@ -1,6 +1,6 @@
 /**
- * Geschätzte Größe des Montagevideos im Schritt „Ausgeben“ (`apps/desktop/src/main/montage-size.ts`): Die Schätzung
- * lernt aus den letzten Ausgaben. Der zweite Teil braucht ffmpeg, sonst übersprungen.
+ * Estimated size of the montage video in the “Ausgeben” (export) step (`apps/desktop/src/main/montage-size.ts`): the
+ * estimate learns from the last exports. The second part needs ffmpeg, otherwise skipped.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
-const userData = mkdtempSync(join(tmpdir(), "feldspur-groesse-"));
+const userData = mkdtempSync(join(tmpdir(), "feldspur-size-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
@@ -20,27 +20,27 @@ vi.mock("electron", () => ({
 const { learnMontageSize, sizeFactor } = await import("../src/main/montage-size.ts");
 const { previewExport } = await import("../src/main/export.ts");
 
-describe("Größenschätzung lernt aus den letzten Ausgaben", () => {
-  it("bleibt ohne Ausgabe bei der Schätzung", () => {
+describe("size estimate learns from the last exports", () => {
+  it("stays with the estimate without exports", () => {
     expect(sizeFactor()).toBe(1);
   });
 
-  it("nimmt das geometrische Mittel, damit halb so groß und doppelt so groß sich aufheben", () => {
+  it("takes the geometric mean so that half as big and twice as big cancel out", () => {
     expect(sizeFactor([0.5, 2])).toBeCloseTo(1);
     expect(sizeFactor([1.7, 1.7])).toBeCloseTo(1.7);
   });
 
-  it("liest die gemerkten Faktoren aus dem Benutzerordner und übergeht Unsinn", () => {
-    // Angenommen: zwei Ausgaben, eine 1,7-mal, eine 1,8-mal so groß wie geschätzt, dazu ein kaputter Eintrag
+  it("reads the remembered factors from the user data folder and skips nonsense", () => {
+    // Given: two exports, one 1.7 times, one 1.8 times as big as estimated, plus a broken entry
     writeFileSync(join(userData, "groessenschaetzung.json"), JSON.stringify({ ratios: [1.7, "x", 1.8, -1] }));
     expect(sizeFactor()).toBeCloseTo(Math.sqrt(1.7 * 1.8));
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Größenschätzung nach einer Ausgabe", () => {
-  it("merkt sich, wie weit die Schätzung danebenlag, und trifft danach die echte Größe", async () => {
-    // Angenommen: ein Einsatz mit einem kurzen Video, noch keine gemerkten Faktoren
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-groesse-ausgabe-"));
+describe.skipIf(!hasFfmpeg())("size estimate after an export", () => {
+  it("remembers how far off the estimate was and then hits the real size", async () => {
+    // Given: a session with a short video, no remembered factors yet
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));
     rmSync(join(userData, "groessenschaetzung.json"), { force: true });
     const raw = join(dir, "roh");
     mkdirSync(raw);
@@ -49,11 +49,11 @@ describe.skipIf(!hasFfmpeg())("Größenschätzung nach einer Ausgabe", () => {
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
     const before = previewExport(store, sessionId).videoBytes.video;
-    // Wenn: das ausgegebene Video 1,7-mal so groß ist wie geschätzt
+    // When: the exported video is 1.7 times as big as estimated
     const mp4 = join(dir, "Montage.mp4");
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
     learnMontageSize(store, sessionId, { mode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
-    // Dann: ein Faktor ist gemerkt, und die nächste Schätzung trifft die echte Größe
+    // Then: one factor is remembered, and the next estimate hits the real size
     expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
     expect(previewExport(store, sessionId).videoBytes.video / statSync(mp4).size).toBeCloseTo(1, 3);
     store.close();

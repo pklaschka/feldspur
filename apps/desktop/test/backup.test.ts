@@ -1,6 +1,6 @@
 /**
- * Automatische Sicherung der Projektdatei (`apps/desktop/src/main/backup.ts`): wann beim Öffnen, während der Arbeit und
- * beim Schließen gesichert wird und wie viele Sicherungen bleiben. Die Uhr stellt der Test selbst.
+ * Automatic backup of the project file (`apps/desktop/src/main/backup.ts`): when backups are made on opening, while
+ * working and on closing, and how many backups are kept. The test sets the clock itself.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,58 +25,58 @@ afterEach(() => {
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-const automatic = () => listBackups(store.path).filter((b) => b.kind === "automatisch");
+const automatic = () => listBackups(store.path).filter((b) => b.kind === "automatic");
 
-describe("Automatische Sicherung", () => {
-  it("sichert ein neu angelegtes Projekt nicht gleich beim Öffnen", () => {
+describe("Automatic backup", () => {
+  it("does not back up a newly created project right on opening", () => {
     auto.attach(store, { fresh: true });
     expect(automatic()).toEqual([]);
   });
 
-  it("sichert beim Öffnen den Stand vor der Sitzung", () => {
-    // Angenommen: ein Projekt mit einem Einsatz
+  it("backs up the state before the session on opening", () => {
+    // Given: a project with one session
     addSession("Vorher");
-    // Wenn: es geöffnet wird, dann gibt es eine Sicherung
+    // When: it is opened, then there is one backup
     auto.attach(store, { fresh: false });
     expect(automatic()).toHaveLength(1);
   });
 
-  it("sichert beim Öffnen nicht erneut, wenn die letzte Sicherung jünger als 30 Minuten ist", () => {
-    // Angenommen: beim Öffnen wurde gesichert
+  it("does not back up again on opening if the last backup is less than 30 minutes old", () => {
+    // Given: a backup was made on opening
     auto.attach(store, { fresh: false });
-    // Wenn: zehn Minuten später wieder geöffnet wird, dann bleibt es bei einer Sicherung
+    // When: it is opened again ten minutes later, then there is still one backup
     now += 10 * 60_000;
     new AutoBackup(() => now).attach(store, { fresh: false });
     expect(automatic()).toHaveLength(1);
   });
 
-  it("sichert während der Arbeit nur bei Änderungen und höchstens alle 30 Minuten", () => {
+  it("while working, backs up only on changes and at most every 30 minutes", () => {
     auto.attach(store, { fresh: true });
-    // Wenn: 30 Minuten ohne Änderung vergehen, dann keine Sicherung
+    // When: 30 minutes pass without a change, then no backup
     now += AUTO_BACKUP_INTERVAL_MS;
     auto.tick();
     expect(automatic()).toHaveLength(0);
-    // Wenn: etwas geändert wird, dann gleich eine
+    // When: something is changed, then one right away
     addSession("A");
     auto.tick();
     expect(automatic()).toHaveLength(1);
-    // Wenn: fünf Minuten später wieder etwas geändert wird, dann noch keine weitere
+    // When: something is changed again five minutes later, then no further one yet
     addSession("B");
     now += 5 * 60_000;
     auto.tick();
     expect(automatic()).toHaveLength(1);
-    // Wenn: weitere 30 Minuten vergehen, dann die zweite
+    // When: another 30 minutes pass, then the second one
     now += AUTO_BACKUP_INTERVAL_MS;
     auto.tick();
     expect(automatic()).toHaveLength(2);
   });
 
-  it("sichert beim Schließen, was seit der letzten Sicherung dazukam", () => {
-    // Wenn: ohne Änderung geschlossen wird, dann keine Sicherung
+  it("backs up on closing what was added since the last backup", () => {
+    // When: it is closed without a change, then no backup
     auto.attach(store, { fresh: true });
     auto.detach();
     expect(automatic()).toHaveLength(0);
-    // Wenn: nach einer Änderung geschlossen wird, dann enthält die Sicherung die Änderung
+    // When: it is closed after a change, then the backup contains the change
     auto.attach(store, { fresh: true });
     addSession("Zum Schluss");
     auto.detach();
@@ -86,9 +86,9 @@ describe("Automatische Sicherung", () => {
     copy.close();
   });
 
-  it("behält nur die letzten zehn", () => {
+  it("keeps only the last ten", () => {
     auto.attach(store, { fresh: true });
-    // Wenn: zwölfmal gesichert wird, dann bleiben zehn
+    // When: backing up twelve times, then ten remain
     for (let i = 0; i < 12; i++) {
       addSession(`S${i}`);
       now += AUTO_BACKUP_INTERVAL_MS;
@@ -97,12 +97,12 @@ describe("Automatische Sicherung", () => {
     expect(automatic()).toHaveLength(10);
   });
 
-  it("meldet eine gescheiterte Sicherung, ohne die Arbeit zu stören", () => {
-    // Angenommen: der Sicherungsordner lässt sich nicht anlegen
-    writeFileSync(backupDir(store.path), "kein Ordner");
+  it("reports a failed backup without disturbing the work", () => {
+    // Given: the backup folder cannot be created
+    writeFileSync(backupDir(store.path), "not a folder");
     addSession("A");
     auto.attach(store, { fresh: false });
-    // Dann: meldet die App den Fehler, und die Arbeit geht weiter
+    // Then: the app reports the error, and work continues
     expect(auto.overview()?.lastError).toMatchObject({ code: "main/backup.autoBackupFailed", kind: "outside" });
     expect(() => addSession("B")).not.toThrow();
   });

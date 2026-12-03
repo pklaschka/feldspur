@@ -1,18 +1,18 @@
 /**
- * Raum „Transkription“: Mitschrift, Tagebuch, Kontext und Notizen an Quellen.
+ * Room “Transkription” (transcription): transcript, diary, context and notes on sources.
  *
- * Zeiten: Felder auf `…Ms` sind Millisekunden. Uhrzeiten auf der Zeitachse (`startMs`, `endMs`, `clockMs`, `fromMs`/
- * `toMs` von Episoden, Lücken und Bezugszeiträumen) sind Ortszeit des Einsatzes (`LocalMs`,
- * `packages/core/src/time.ts`); Stellen in einer Aufnahme (`atMs`, `atMediaMs`) zählen ab Dateibeginn.
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
+ * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type { SourceKind } from "@feldspur/core";
 
-/** Rahmen auf einer Scan-Seite, relativ 0 … 1. */
+/** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
-  /** Seite in einem mehrseitigen PDF (ab 0); bei Bildern 0 oder weggelassen. */
+  /** Page in a multi-page PDF (from 0); for images 0 or omitted. */
   page?: number;
   x: number;
   y: number;
@@ -20,29 +20,32 @@ export interface Region {
   h: number;
 }
 
-/** Form eines Tagebucheintrags im Einsatztranskript: „Nur Scan“, „Kurzform“ oder „Volltext“. */
+/**
+ * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
+ * text).
+ */
 export type DiaryMode = "scan" | "short" | "full";
 
-/** Seitenzählung eines Tagebuch-Scans (`setPageNumbering`). */
+/** Page numbering of a diary scan (`setPageNumbering`). */
 export interface PageNumberingInput {
   sourceId: string;
-  /** Seitenzahl im Notizbuch; null = nicht zählen. */
+  /** Notebook page number; null = do not count. */
   firstPage: number | null;
   spread: boolean;
 }
 
-/** Eine Zeile Mitschrift; clockMs = Uhrzeit, solange die Quelle verortet ist. */
+/** A transcript line; clockMs = time of day, as long as the source is placed. */
 export interface TranscriptRow {
   id: string;
   sourceId: string;
-  /** Stelle in der Aufnahme */
+  /** Point in the recording */
   atMs: number;
   clockMs: number | null;
   speaker: string;
   text: string;
 }
 
-/** Arbeitsnotiz zu einer Datei; fromMs/toMs = Stelle in der Aufnahme, null = ganze Datei. */
+/** Work note on a file; fromMs/toMs = point in the recording, null = whole file. */
 export interface SourceNoteRow {
   id: string;
   sourceId: string;
@@ -52,7 +55,7 @@ export interface SourceNoteRow {
   done: boolean;
 }
 
-/** Arbeitsnotiz anlegen oder ändern; nur gesetzte Felder werden übernommen. */
+/** Create or change a work note; only fields that are set are taken over. */
 export interface SourceNoteInput {
   fromMs?: number | null;
   toMs?: number | null;
@@ -60,91 +63,91 @@ export interface SourceNoteInput {
   done?: boolean;
 }
 
-/** Zeile der Mitschrift ändern; nur gesetzte Felder werden übernommen. */
+/** Change a transcript line; only fields that are set are taken over. */
 export interface TranscriptPatch {
   atMs?: number;
   speaker?: string;
   text?: string;
 }
 
-/** Ein Tagebucheintrag: ein oder mehrere Rahmen auf Scan-Seiten, mit Notierzeit und abgetipptem Text. */
+/** A diary entry: one or more frames on scanned pages, with noted-at time and typed-up text. */
 export interface DiaryEntryRow {
   id: string;
-  /** Laufende Nummer im Einsatz, nach Seite und Lage auf der Seite. */
+  /** Running number in the session, by page and position on the page. */
   number: number;
-  /** "10:12" oder null */
+  /** "10:12" or null */
   notedAt: string | null;
-  /** Bezugszeitraum, falls eine Notierzeit gesetzt ist. */
+  /** Lookback, if a noted-at time is set. */
   window: { fromMs: number; toMs: number } | null;
-  /** Eigener Bezugszeitraum in Minuten; null = Standard des Einsatzes. */
+  /** Own lookback in minutes; null = the session's default. */
   lookbackMin: number | null;
   mode: DiaryMode;
   shortText: string;
   fullText: string;
-  /** pageNo = Seitenzahl im Notizbuch (von Hand oder aus der Zählung des Scans), null = unbekannt. */
+  /** pageNo = notebook page number (by hand or from the scan's numbering), null = unknown. */
   regions: (Region & { sourceId: string; pageLabel: string; pageNo: number | null; pageNoOwn: boolean })[];
-  /** Chronologie oder Kontext (Issue #108). */
+  /** Chronology or context (issue #108). */
   role: "timeline" | "context";
-  /** Titel als Kontextstück; leer = Fundstelle. */
+  /** Title as a context item; empty = location. */
   title: string;
-  /** Freie Angabe „Entstanden“ als Kontextstück. */
+  /** Free-form “Entstanden” (created) as a context item. */
   contextMade: string;
-  /** Verweise auf Kontextstücke („entry:…“, „source:…“), auch ruhende. */
+  /** References to context items (“entry:…”, “source:…”), including resting ones. */
   refs: string[];
-  /** Stelle unter den Kontextstücken (1 … n); null = kein Kontext. */
+  /** Position among the context items (1 … n); null = not context. */
   contextPosition: number | null;
 }
 
-/** Ein Kontextstück: bewusst ohne Uhrzeit, steht im Einsatztranskript vor der ersten Zeitmarke. */
+/** A context item: deliberately without a time of day, stands in the session transcript before the first time mark. */
 export interface ContextRow {
-  /** „entry:<id>“ oder „source:<id>“. */
+  /** “entry:<id>” or “source:<id>”. */
   key: string;
-  /** 1 … n in der Reihenfolge des Einsatztranskripts. */
+  /** 1 … n in the order of the session transcript. */
   position: number;
   entryId: string | null;
   sourceId: string | null;
-  /** Art der Quelle (Foto, Notiz …) bzw. „diary“ bei Tagebucheinträgen und Texten ohne Scan. */
+  /** Kind of the source (photo, note …) or “diary” for diary entries and texts without a scan. */
   kind: SourceKind;
-  /** Eigener Titel; leer = keiner. */
+  /** Own title; empty = none. */
   title: string;
-  /** Titel oder, ohne Titel, die Fundstelle. */
+  /** Title or, without a title, the location. */
   name: string;
-  /** „Tagebuch T-01 · S. 3“, „Foto F-005, IMG_0007.jpg“, „Text ohne Scan“. */
+  /** “Tagebuch T-01 · S. 3”, “Foto F-005, IMG_0007.jpg”, “Text ohne Scan”. */
   find: string;
   personName: string;
-  /** Form des Texts: Nur Scan, Kurzform, Volltext; bei Fotos „scan“, bei Notizdateien „full“. */
+  /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
   mode: DiaryMode;
-  /** Text, wie er im Dokument steht (Kurzform, Volltext oder der Inhalt einer Textdatei). */
+  /** Text as it appears in the document (short form, full text or the content of a text file). */
   text: string;
-  /** Text lässt sich hier bearbeiten (Text ohne Scan). */
+  /** Text can be edited here (text without a scan). */
   textEditable: boolean;
   /** „Entstanden“, freie Angabe. */
   made: string;
-  /** Notierzeit eines Kontext-Eintrags „13:05“; null = keine. */
+  /** Noted-at time of a context entry, “13:05”; null = none. */
   notedAt: string | null;
-  /** Wohin das Stück zurück in der Chronologie käme; null = dann „ohne Uhrzeit“. */
+  /** Where the item would land back in the chronology; null = then “without a time of day”. */
   wouldStartMs: number | null;
-  /** Woraus diese Lage käme („Metadaten“, „Randnotiz“). */
+  /** What this position would come from (“Metadaten”, “Randnotiz”). */
   wouldStartBasis: string;
-  /** Lässt sich zurück in die Chronologie holen (nicht bei Text ohne Scan). */
+  /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
-  /** Datierte Einträge, die hierher verweisen. */
+  /** Dated entries that refer here. */
   mentionedBy: { entryId: string; number: number; notedAt: string; pageId: string | null }[];
-  /** Vorschau: ganzes Bild oder Rahmen auf einer Seite; null = nichts zu zeigen. */
+  /** Preview: whole image or frame on a page; null = nothing to show. */
   thumb: { sourceId: string; region: Region | null; previewable: boolean; isPdf: boolean } | null;
 }
 
-/** Titel und „Entstanden“ eines Kontextstücks; nur gesetzte Felder werden übernommen. */
+/** Title and “Entstanden” (created) of a context item; only fields that are set are taken over. */
 export interface ContextDetails {
   title?: string;
   made?: string;
 }
 
-/** Tagebucheintrag ändern; nur gesetzte Felder werden übernommen. */
+/** Change a diary entry; only fields that are set are taken over. */
 export interface DiaryPatch {
-  /** Notierzeit als Uhrzeit („10:12“); leer = entfernen. */
+  /** Noted-at time as a time of day (“10:12”); empty = remove. */
   notedAt?: string;
-  /** Titel als Kontextstück. */
+  /** Title as a context item. */
   title?: string;
   lookbackMin?: number | null;
   mode?: DiaryMode;

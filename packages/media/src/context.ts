@@ -1,11 +1,11 @@
 /**
- * Kontextstücke (Issue #108) für Anzeige und Ausgabe aufbereiten: Name, Fundstelle, Text, Bilder.
- * Die Reihenfolge und die Verweise rechnet die Zeitbestimmung (`ResolveResult.context`,
+ * Prepare context items (issue #108) for display and export: name, location, text, images.
+ * Order and references are computed by time resolution (`ResolveResult.context`,
  * `packages/core/src/resolve.ts`).
  *
- * Einordnung: rein, ohne Projektdatei. Genutzt von `packages/media/src/session-transcript.ts` (Abschnitt „Kontext“
- * im Einsatztranskript, also Ausgeben) und von `apps/desktop/src/main/view.ts` (Kontext-Zeilen in der Ansicht des
- * Einsatzes). So zeigen App und Ausgabe dieselben Namen und Fundstellen.
+ * Context: pure, without project file. Used by `packages/media/src/session-transcript.ts` (section “Kontext” in the
+ * session transcript, i.e. export) and by `apps/desktop/src/main/view.ts` (context rows in the session view). That way
+ * app and export show the same names and locations.
  */
 import {
   diaryPageLabel,
@@ -22,46 +22,46 @@ import {
 import { noteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
-/** Ein Kontextstück, fertig beschriftet. Es ist entweder ein Tagebucheintrag (`entry`) oder eine ganze Quelle. */
+/** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
 export interface ContextPiece {
-  /** Stelle und Verweise aus der Zeitbestimmung. */
+  /** Position and references from time resolution. */
   item: ContextItem;
-  /** Der Tagebucheintrag; null, wenn das Stück eine Quelle ist. */
+  /** The diary entry; null if the item is a source. */
   entry: DiaryEntry | null;
-  /** Die Quelle (Foto, Notiz, …); null, wenn das Stück ein Tagebucheintrag ist. */
+  /** The source (photo, note, …); null if the item is a diary entry. */
   source: Source | null;
-  /** Art der Quelle; bei Tagebucheinträgen immer „diary“. */
+  /** Kind of source; always “diary” for diary entries. */
   kind: SourceKind;
-  /** Eigener Titel; leer = keiner. */
+  /** Own title; empty = none. */
   title: string;
-  /** Titel, sonst Fundstelle. */
+  /** Title, otherwise location. */
   name: string;
-  /** „Tagebuch T-01 · S. 3“, „Foto F-005, IMG_0007.jpg“, „Notiz N-01, plan.txt“, „Text ohne Scan“. */
+  /** “Tagebuch T-01 · S. 3”, “Foto F-005, IMG_0007.jpg”, “Notiz N-01, plan.txt”, “Text ohne Scan”. */
   find: string;
-  /** Gerät und Person wie bei den übrigen Zeilen („Tagebuch, Testperson A“). */
+  /** Device and person as in the other rows (“Tagebuch, Testperson A”). */
   who: string;
-  /** Nur die Person; leer, wenn dem Gerät keine zugeordnet ist. */
+  /** Only the person; empty if no person is assigned to the device. */
   person: string;
-  /** Wie viel Text dabei ist: Volltext, Kurzform oder nur der Scan. Quellen ohne Text gelten als „scan“. */
+  /** How much text comes with it: full text, short form or only the scan. Sources without text count as “scan”. */
   mode: DiaryMode;
-  /** Text ohne Vorsatz. */
+  /** Text without prefix. */
   text: string;
-  /** Freie Angabe, wann das Stück entstand („am Vorabend“); leer = keine. */
+  /** Free text on when the item was made (“am Vorabend”); empty = none. */
   made: string;
-  /** Notierzeit „13:05“; null = keine. */
+  /** Noted-at time “13:05”; null = none. */
   notedAt: string | null;
-  /** Uhrzeiten der datierten Einträge, die hierher verweisen („10:24“). */
+  /** Times of day of the dated entries that refer here (“10:24”). */
   mentionedAt: string[];
-  /** Bilder zum Stück: bei Fotos die Datei samt zugehörigen Teilen, bei Tagebucheinträgen die Ausschnitte. */
+  /** Images for the item: for photos the file with its parts, for diary entries the cut-outs. */
   images: ImageRef[];
 }
 
-/** Uhrzeit ohne Sekunden („13:05“). */
+/** Time of day without seconds (“13:05”). */
 const hm = (ms: number) => formatClock(ms).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
-/** Alle Kontextstücke eines Einsatzes, aufbereitet, in Ausgabereihenfolge. */
+/** All context items of a session, prepared, in export order. */
 export function contextPieces(input: ResolveInput, resolved: ResolveResult, persons: Map<Id, string>): ContextPiece[] {
   const src = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
@@ -100,7 +100,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
         images: s.kind === "photo" ? [s, ...parts].map((x) => ({ sourceId: x.id })) : [],
       };
     }
-    // Sonst ein Tagebucheintrag. Gerät und Person kommen von der Seite, auf der sein erster Ausschnitt liegt.
+    // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
     const e = entries.get(item.entryId!)!;
     const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
     const page = first?.partOf ? src.get(first.partOf) : first;
@@ -127,8 +127,8 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
 }
 
 /**
- * Grauer Teil der Kopfzeile im Dokument, direkt hinter „Kontext · {Name}“: Fundstelle (nur wenn ein Titel davor
- * steht), Person, entstanden, notiert, erwähnt um. Beginnt mit „ · “ oder „ (“; leer, wenn es nichts gibt.
+ * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
+ * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
 export function contextHeadDetails(p: ContextPiece): string {
   const person = p.person ? ` (${p.person})` : "";
@@ -141,7 +141,7 @@ export function contextHeadDetails(p: ContextPiece): string {
   return first + rest.map((r) => ` · ${r}`).join("");
 }
 
-/** Text eines Kontextstücks im Dokument: „Kurzform: …“, „Volltext: …“, „nur Scan“ (bei Fotos ohne Text: leer). */
+/** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
 export function contextBody(p: ContextPiece): string {
   if (p.source) return p.text ? `Volltext: ${p.text}` : "";
   const modeLabel = p.mode === "full" ? "Volltext" : p.mode === "short" ? "Kurzform" : "nur Scan";

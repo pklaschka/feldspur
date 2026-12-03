@@ -1,22 +1,22 @@
 /**
- * Rauchtest der Desktop-App: startet Electron mit einem frischen Projekt und geht durch das Gerüst der neuen
- * Oberfläche (#251): Start, Einsatz, die fünf Räume, Zurück. Wächst mit jedem Raum, der entsteht.
+ * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
+ * start, session, the five rooms, back. Grows with every room that is built.
  *
- *   vp run e2e                                     (Linux ohne Bildschirm: xvfb-run -a …)
- *   FELDSPUR_SCREENSHOT=bild.png …                 speichert ein Bildschirmfoto
- *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   prüft das fertige Paket
+ *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
+ *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
+ *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   checks the finished package
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright-core";
-import { ablauf } from "./ablauf.ts";
+import { step } from "./step.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
-// FELDSPUR_E2E_APP=<Programmdatei> prüft statt des Entwicklungsstands das fertige Paket.
+// FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-// Die Oberfläche beginnt in der Sprache des Systems; der Test legt Deutsch fest.
+// The UI starts in the system language; the test sets German.
 const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const app = await electron.launch(
   packaged
@@ -32,13 +32,13 @@ page.on("pageerror", (e) => logs.push(String(e)));
 try {
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await ablauf("Das Gerüst startet mit dem Projekt aus der Befehlszeile", async () => {
+  await step("The shell starts with the project from the command line", async () => {
     await page.getByRole("heading", { name: "Test" }).waitFor();
     await page.getByRole("button", { name: "Projekt öffnen…" }).waitFor();
   });
 
-  await ablauf("Ein Einsatz führt in den ersten Raum", async () => {
-    // Das Formular für einen neuen Einsatz entsteht in Stufe 2; bis dahin legt der Test ihn über die Brücke an.
+  await step("A session leads into the first room", async () => {
+    // The form for a new session comes in stage 2; until then the test creates it via the bridge.
     const project = await page.evaluate(() =>
       window.feldspur.createSession({ title: "Testmarkt", date: "2026-09-14", place: "" }),
     );
@@ -48,30 +48,27 @@ try {
     await page.getByRole("heading", { name: "Material" }).waitFor();
   });
 
-  await ablauf("Die Leiste wechselt durch alle fünf Räume, Zurück führt zum vorigen", async () => {
+  await step("The bar switches through all five rooms, back leads to the previous one", async () => {
     for (const room of ["Zeitachse", "Transkription", "Vorschau", "Ausgabe"]) {
       await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: room }).click();
       await page.getByRole("heading", { name: room }).waitFor();
     }
     await page.goBack();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
-    // Dann: steht der Ort in der Adresse hinter dem #, und Neuladen bleibt im Raum
-    if (!page.url().endsWith("#/einsatz/" + sessionId + "/preview")) throw new Error(`Adresse: ${page.url()}`);
+    // Then: the location is in the address after the #, and reloading stays in the room
+    if (!page.url().endsWith("#/session/" + sessionId + "/preview")) throw new Error(`Address: ${page.url()}`);
     await page.reload();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
-  await ablauf(
-    "Strg (auf dem Mac die Befehlstaste) und eine Zifferntaste öffnen den Raum an dieser Stelle",
-    async () => {
-      await page.keyboard.press("ControlOrMeta+2");
-      await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
-      await page.keyboard.press("ControlOrMeta+4");
-      await page.getByRole("heading", { name: "Vorschau" }).waitFor();
-    },
-  );
+  await step("Ctrl (Cmd on the Mac) and a digit key open the room at that position", async () => {
+    await page.keyboard.press("ControlOrMeta+2");
+    await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
+    await page.keyboard.press("ControlOrMeta+4");
+    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+  });
 
-  await ablauf("Die Sprache wechselt ohne Neuladen und bleibt nach dem Neuladen gewählt", async () => {
+  await step("The language switches without reloading and stays chosen after reloading", async () => {
     await page.getByRole("button", { name: "English" }).click();
     await page.getByRole("heading", { name: "Preview" }).waitFor();
     await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
@@ -85,7 +82,7 @@ try {
   });
 
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
-  if (logs.length) throw new Error("Fehler in der Konsole der Oberfläche");
+  if (logs.length) throw new Error("Errors in the UI console");
   console.log("Rauchtest ok");
 } catch (e) {
   failed = true;

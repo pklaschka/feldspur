@@ -1,12 +1,12 @@
 /**
- * Brücke zwischen Oberfläche und Hauptprozess. Electron lädt dieses Skript vor der Oberfläche (siehe `createWindow`
- * in `apps/desktop/src/main/main.ts`); es stellt ihr `window.feldspur` bereit, sonst nichts von Node oder Electron.
+ * Bridge between UI and main process. Electron loads this script before the UI (see `createWindow` in
+ * `apps/desktop/src/main/main.ts`); it provides `window.feldspur`, nothing else from Node or Electron.
  *
- * Jede Methode der Schnittstelle (`FeldspurApi`, `apps/desktop/src/shared/api.ts`) reicht ihren Aufruf unverändert an
- * den gleichnamigen Kanal in `IPC` weiter; die Antwort kommt aus `apps/desktop/src/main/ipc/`. Außer dem Auspacken
- * der Antwort (`call`) steht hier keine Logik.
- * Die `on…`-Methoden gehen in die andere Richtung: Der Hauptprozess meldet Fortschritt oder bittet die Oberfläche,
- * etwas zu zeichnen; sie geben eine Funktion zum Abmelden zurück.
+ * Every method of the interface (`FeldspurApi`, `apps/desktop/src/shared/api.ts`) passes its call unchanged to the
+ * channel of the same name in `IPC`; the reply comes from `apps/desktop/src/main/ipc/`. Apart from unpacking the reply
+ * (`call`) there is no logic here.
+ * The `on…` methods go the other way: the main process reports progress or asks the UI to draw something; they return a
+ * function for unsubscribing.
  */
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { encodeWire } from "@feldspur/core/errors";
@@ -22,9 +22,9 @@ import {
 } from "../shared/api.ts";
 
 /**
- * Ein Aufruf an den Hauptprozess. Die Antwort kommt im Umschlag (`IpcReply`); ein Fehler darin wird hier geworfen.
- * Über `contextBridge` überlebt von einem Fehler nur der Text, deshalb reist er darin verpackt (`encodeWire`) und
- * wird in `apps/desktop/src/renderer/platform/bridge.ts` wieder zu einem `FeldspurError`.
+ * A call to the main process. The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only the text
+ * of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a `FeldspurError`
+ * again in `apps/desktop/src/renderer/platform/bridge.ts`.
  */
 async function call(channel: string, ...args: unknown[]): Promise<never> {
   const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<never>;
@@ -152,7 +152,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.projectExportProgress, listener);
   },
   openProjectReadme: () => call(IPC.openProjectReadme),
-  // Anfrage und Antwort gehören über `id` zusammen; der Hauptprozess wartet darauf (`askRenderer` in main/export.ts).
+  // Request and reply belong together via `id`; the main process waits for it (`askRenderer` in main/export.ts).
   onOverlayRequest: (render) => {
     const listener = (_e: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
       render(timeline, frames, format).then(

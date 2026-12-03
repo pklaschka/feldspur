@@ -1,7 +1,7 @@
 /**
- * Migrationen der Projektdatei (`packages/core/src/db/migrations.ts`): Veröffentlichte Stufen bleiben unverändert
- * (Fingerabdrücke in `FROZEN`), und eine Datei aus dem ersten Stand kommt mit ihren Daten auf den heutigen. Den
- * Vergleich mit dem Drizzle-Schema macht `packages/core/test/schema.test.ts`.
+ * Migrations of the project file (`packages/core/src/db/migrations.ts`): published stages stay unchanged (fingerprints
+ * in `FROZEN`), and a file from the first state reaches today's state with its data. The comparison with the Drizzle
+ * schema is done by `packages/core/test/schema.test.ts`.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -13,9 +13,9 @@ import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
 
 /**
- * Fingerabdrücke der Migrationen, die schon in veröffentlichten Versionen stecken. Projektdateien leben jahrelang in
- * Forschungsarchiven: Eine geänderte alte Stufe liefe dort nie mehr, und neue und alte Dateien wichen still
- * voneinander ab. Neue Stufen werden angehängt und hier mit ihrem Fingerabdruck nachgetragen.
+ * Fingerprints of the migrations that are already part of published versions. Project files live in research archives
+ * for years: a changed old stage would never run there again, and new and old files would silently diverge. New stages
+ * are appended and added here with their fingerprint.
  */
 const FROZEN = [
   "e84dc508c52e309e",
@@ -40,21 +40,21 @@ const fingerprint = (sql: string) => createHash("sha256").update(sql).digest("he
 let dir: string;
 let file: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-migrationen-"));
+  dir = mkdtempSync(join(tmpdir(), "feldspur-migrations-"));
   file = join(dir, "Alt.feldspur");
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-describe("Migrationen der Projektdatei", () => {
-  it("ändern keine Stufe, die schon veröffentlicht ist, und hängen neue nur an", () => {
+describe("migrations of the project file", () => {
+  it("do not change a stage that is already published, and only append new ones", () => {
     const now = MIGRATIONS.map(fingerprint);
     expect(now.slice(0, FROZEN.length)).toEqual(FROZEN);
     // Neue Stufe? Ihren Fingerabdruck oben nachtragen, sobald sie in einem Release steckt.
     expect(now.length).toBeGreaterThanOrEqual(FROZEN.length);
   });
 
-  it("heben eine Datei aus dem ersten Stand mit allen Daten auf den heutigen", () => {
-    // Angenommen: eine Projektdatei aus der ersten Version mit einem erfundenen Einsatz
+  it("lift a file from the first state with all data to today's", () => {
+    // Given: a project file from the first version with a made-up session
     const db = new Database(file);
     db.exec(MIGRATIONS[0]!);
     db.pragma("user_version = 1");
@@ -79,10 +79,10 @@ describe("Migrationen der Projektdatei", () => {
     `);
     db.close();
 
-    // Wenn: Feldspur sie öffnet und alle Stufen nachholt
+    // When: Feldspur opens it and catches up on all stages
     const store = ProjectStore.open(file);
     try {
-      // Dann: steht die Datei im heutigen Stand, und alles lässt sich lesen wie zuvor
+      // Then: the file is in today's state, and everything can be read as before
       const db2 = new Database(file, { readonly: true });
       expect(db2.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
       db2.close();
@@ -98,7 +98,7 @@ describe("Migrationen der Projektdatei", () => {
   });
 
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => i + 1))(
-    "heben eine leere Datei aus Stand %i ohne Fehler auf den heutigen",
+    "lift an empty file from state %i to today's without errors",
     (version) => {
       const db = new Database(file);
       for (let v = 0; v < version; v++) db.exec(MIGRATIONS[v]!);

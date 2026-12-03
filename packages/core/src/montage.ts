@@ -1,39 +1,39 @@
 /**
- * Montage: aus Episoden und Zwischenzeiten eine durchgehende Videozeit machen.
- * - realtime (Standard): alles in Echtzeit vom ersten bis zum letzten Ereignis, auch Zeit ohne Aufnahme.
- * - episodes: Episoden laufen in voller Länge, jede Zwischenzeit wird zu einer kurzen Tafel.
- *   Fotos und Tagebucheinträge darin zeigen auf den Beginn der Tafel (die Bilder stehen im
- *   Einsatztranskript, nicht im Video).
- * Überlappende Quellen verlängern nichts, alles folgt der Uhrzeit.
- * Nach dem letzten Ereignis (Foto, Scan, Tagebucheintrag) läuft das Video noch mindestens eine Minute weiter, damit
- * dessen Stelle sicher im Video liegt und nicht auf das letzte Bild fällt.
+ * Montage: turn episodes and intervals into one continuous video time.
+ * - realtime (default): everything in real time from the first to the last event, including time without a recording.
+ * - episodes: episodes run at full length, every interval becomes a short card.
+ *   Photos and diary entries in it point to the start of the card (the images are in the
+ *   session transcript, not in the video).
+ * Overlapping sources do not lengthen anything, everything follows the time of day.
+ * After the last event (photo, scan, diary entry) the video keeps running for at least one minute, so
+ * its position lies safely inside the video and does not fall on the last frame.
  *
- * Gehört zum Ausgeben: `packages/media/src/session-transcript.ts` plant damit und trägt die Stellen als Zeitmarken
- * ins Einsatztranskript ein; Montagevideo, Viewer und Schnittliste folgen demselben Plan. Hier wird nur gerechnet
- * (Uhrzeit ↔ Stelle im Video), geschnitten wird in `packages/media`. Die Episoden kommen aus
+ * Part of the export: `packages/media/src/session-transcript.ts` plans with it and enters the positions as timestamps
+ * into the session transcript; montage video, viewer and edit list follow the same plan. Only computing happens here
+ * (time of day ↔ position in the video); cutting happens in `packages/media`. The episodes come from
  * `packages/core/src/episodes.ts`.
  */
 import type { Episode, EpisodeResult, Gap } from "./episodes.ts";
 import type { Id } from "./model.ts";
 import type { LocalMs } from "./time.ts";
 
-/** Art der Montage: „realtime“ = in Echtzeit, „episodes“ = nach Episoden geschnitten (siehe Dateikopf). */
+/** Kind of montage: “realtime” = in real time, “episodes” = cut by episodes (see file header). */
 export type MontageMode = "episodes" | "realtime";
 
 export interface MontageOptions {
   mode?: MontageMode;
-  /** Länge einer Tafel für eine Zwischenzeit (nur bei episodes). */
+  /** Length of a card for an interval (only with episodes). */
   cardMs?: number;
   /**
-   * Uhrzeit des letzten Ereignisses (Foto, Scan, Tagebucheintrag). Das Video endet frühestens `tailMs` nach dessen
-   * Stelle im Video.
+   * Time of day of the last event (photo, scan, diary entry). The video ends no earlier than `tailMs` after its
+   * position in the video.
    */
   lastEventMs?: LocalMs;
-  /** Nachlauf nach dem letzten Ereignis, im Video gemessen. Standard: eine Minute. */
+  /** Tail after the last event, measured in the video. Default: one minute. */
   tailMs?: number;
 }
 
-/** Ein Ding, das in einer Tafel gezeigt wird, in Uhrzeit-Reihenfolge. */
+/** A thing shown in a card, in time-of-day order. */
 export interface CardItem {
   kind: "source" | "diary";
   id: Id;
@@ -41,9 +41,9 @@ export interface CardItem {
 }
 
 /**
- * Ein Abschnitt des Montagevideos: eine Episode oder eine Zwischenzeit („card“, bei „episodes“ eine kurze Tafel, bei
- * „realtime“ die Zwischenzeit in voller Länge). fromMs/toMs sind Uhrzeiten, montageStartMs/montageMs Beginn und Länge
- * im Video in ms ab Videoanfang.
+ * A segment of the montage video: an episode or an interval (“card”, a short card with “episodes”, the interval at full
+ * length with “realtime”). fromMs/toMs are times of day, montageStartMs/montageMs start and length in the video in ms
+ * from the video's start.
  */
 export type MontageSegment =
   | {
@@ -62,34 +62,36 @@ export type MontageSegment =
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;
-      /** Nachlauf: angehängt, damit das Video nach dem letzten Ereignis weiterläuft (siehe `tailMs`); gehört nicht zum Einsatz. */
+      /**
+       * Tail: appended so the video keeps running after the last event (see `tailMs`); does not belong to the session.
+       */
       tail?: true;
     };
 
-/** Abschnitte des Einsatzes, ohne den Nachlauf am Ende (für Beginn, Ende, Zahl der Tafeln). */
+/** Segments of the session, without the tail at the end (for start, end, number of cards). */
 export function sessionSegments(plan: MontagePlan): MontageSegment[] {
   return plan.segments.filter((s) => s.kind === "episode" || !s.tail);
 }
 
-/** Fertiger Plan: alle Abschnitte in Videoreihenfolge und die Umrechnung von Uhrzeit auf Videostelle. */
+/** Finished plan: all segments in video order and the conversion from time of day to video position. */
 export interface MontagePlan {
   mode: MontageMode;
   segments: MontageSegment[];
-  /** Länge des Montagevideos. */
+  /** Length of the montage video. */
   durationMs: number;
   /**
-   * Stelle im Montagevideo zu einer Uhrzeit. In einer Episode (und in Echtzeit überall) genau,
-   * in einer Tafel der Beginn der Tafel.
+   * Position in the montage video for a time of day. Exact within an episode (and everywhere in real time),
+   * the start of the card within a card.
    */
   toMontage(clockMs: LocalMs, itemId?: Id): number | null;
 }
 
-/** Plan aus Episoden und Zwischenzeiten bauen (rein gerechnet, in der Reihenfolge der Uhrzeit). */
+/** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
 export function planMontage(
   ep: EpisodeResult,
   /**
-   * Uhrzeit je Foto (Quelle) bzw. je Tagebucheintrag (der Aufrufer in `packages/media/src/session-transcript.ts`
-   * übergibt die Notierzeit); undefined = in Tafeln nicht eigens zeigen.
+   * Time of day per photo (source) or per diary entry (the caller in `packages/media/src/session-transcript.ts` passes
+   * the noted-at time); undefined = do not show separately in cards.
    */
   timeOf: (kind: "source" | "diary", id: Id) => LocalMs | undefined,
   opts: MontageOptions = {},
@@ -112,17 +114,17 @@ export function planMontage(
         ...g.sourceIds.map((id) => ({ kind: "source" as const, id, atMs: timeOf("source", id) })),
         ...g.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, atMs: timeOf("diary", id) })),
       ]
-        // Ohne Zeit (z. B. Tagebuchseiten, die über ihre Einträge erscheinen) kein eigenes Standbild.
+        // Without a time (e.g. diary pages that appear via their entries) no still of their own.
         .filter((x): x is CardItem => x.atMs !== undefined)
         .sort((x, y) => x.atMs - y.atMs || x.id.localeCompare(y.id));
       return {
         at: g.startMs,
-        // Echtzeit: die Zwischenzeit läuft in voller Länge; sonst eine kurze Tafel.
+        // Real time: the interval runs at full length; otherwise a short card.
         len: mode === "realtime" ? g.endMs - g.startMs : cardMs,
         seg: { kind: "card" as const, gap: g, fromMs: g.startMs, toMs: g.endMs, items },
       };
     }),
-    // Bei gleichem Beginn zuerst die Zwischenzeit: Sie endet dort, wo die Episode anfängt.
+    // With the same start, the interval first: it ends where the episode begins.
   ].sort((x, y) => x.at - y.at || (x.seg.kind === "card" ? -1 : 1));
 
   let t = 0;
@@ -133,7 +135,7 @@ export function planMontage(
   });
 
   const toMontage = (clockMs: LocalMs): number | null => {
-    // Episoden zuerst: An den Grenzen gehört die Uhrzeit zur laufenden Aufnahme, nicht zur Tafel.
+    // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
     for (const s of segments) {
       if (s.kind === "episode" && clockMs >= s.fromMs && clockMs <= s.toMs)
         return s.montageStartMs + (clockMs - s.fromMs);
@@ -145,13 +147,13 @@ export function planMontage(
     return null;
   };
 
-  // Nachlauf: Das Video endet frühestens `tailMs` nach der Stelle des letzten Ereignisses (Zuri, 29.11.2026).
+  // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
   const lastAt = opts.lastEventMs === undefined ? null : toMontage(opts.lastEventMs);
   const extra = lastAt === null ? 0 : lastAt + (opts.tailMs ?? 60_000) - t;
   const last = segments.at(-1);
   if (last && extra > 0) {
-    // Eigener Abschnitt am Ende, damit Ende des Einsatzes und Ende des Videos unterscheidbar bleiben. In Echtzeit läuft
-    // die Uhr darin weiter, bei Episoden steht die Uhr wie auf einer Tafel.
+    // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real
+    // time the clock keeps running in it, with episodes the clock stands still as on a card.
     const gap: Gap = {
       startMs: last.toMs,
       endMs: last.toMs + (mode === "realtime" ? extra : 0),

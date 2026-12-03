@@ -1,10 +1,10 @@
 /**
- * IPC-Aufrufe fürs Durchsehen und Mitschreiben: Episoden, Mitschrift, Notizen, Tagebuch und Kontext.
+ * IPC calls for reviewing and transcribing: episodes, transcript, notes, diary and context.
  *
- * Gegenstücke in der Oberfläche (`apps/desktop/src/renderer/`): Schritt „Durchsehen“ (`Review.tsx`, `review/`),
- * Mitschreiben (`Transcriber.tsx`, `Waveform.tsx`), Arbeitsnotizen (`Notes.tsx`), „Tagebuch abtippen“
- * (`DiaryEditor.tsx`, `PageNumbering.tsx`) und Kontext (`context/`). Die Regeln stehen in `../episodes.ts`,
- * `../transcript.ts`, `../notes.ts`, `../diary.ts` und `../context.ts`.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): “Durchsehen” (review) step (`Review.tsx`, `review/`),
+ * transcribing (`Transcriber.tsx`, `Waveform.tsx`), work notes (`Notes.tsx`), “Tagebuch abtippen” (type up diary,
+ * `DiaryEditor.tsx`, `PageNumbering.tsx`) and context (`context/`). The rules live in `../episodes.ts`,
+ * `../transcript.ts`, `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
@@ -46,12 +46,12 @@ const E = defineErrors("main/ipc/review", {
   notDiaryPage: state(),
   noSoundTrack: state<{ label: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ReviewIpcErrors = ErrorsOf<typeof E>;
 
 /**
- * Randnotiz einer Tagebuchseite: die Notierzeit ihres ersten Eintrags. Hat die Seite noch keinen, entsteht einer
- * über die ganze Seite (Rahmen ohne Maße). Leere Uhrzeit nimmt die Notierzeit zurück. Gibt die Einsatz-Id zurück.
+ * Margin note of a diary page: the noted-at time of its first entry. If the page has none yet, one is created covering
+ * the whole page (frame without dimensions). An empty time withdraws the noted-at time. Returns the session id.
  */
 function setDiaryNote(s: ProjectStore, sourceId: string, clock: string): string {
   const src = s.getSource(sourceId);
@@ -68,7 +68,7 @@ function setDiaryNote(s: ProjectStore, sourceId: string, clock: string): string 
 }
 
 export function registerReviewIpc(): void {
-  // Episoden von Hand anpassen und Hüllkurven für die Zeitachse.
+  // Adjust episodes by hand and envelopes for the timeline.
   undoableView(
     IPC.moveEpisodeEdge,
     "Episodengrenze verschoben",
@@ -87,7 +87,7 @@ export function registerReviewIpc(): void {
   });
   handle(IPC.envelopes, (_e, id: string) => timelineEnvelopes(requireStore(), id));
 
-  // Mitschrift und Arbeitsnotizen.
+  // Transcript and work notes.
   undoable(
     IPC.addTranscriptLine,
     "Zeile angelegt",
@@ -129,13 +129,13 @@ export function registerReviewIpc(): void {
     }
     const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
     stillOpen(s);
-    // Nur der schreibende Teil ist ein Schritt für Rückgängig; Dateidialog und Parsen liegen davor.
+    // Only the writing part is an undo step; file dialog and parsing come before it.
     const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
     const r = s.history.record(label, () => importLines(s, sourceId, lines, opts.mode));
     return { view: buildSessionView(s, r.sessionId), count: r.count, dropped: r.dropped };
   });
 
-  // Tagebuch: Randnotiz, Einträge mit Rahmen, Seitenzählung.
+  // Diary: margin note, entries with frames, page numbering.
   undoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, clock: string) =>
     setDiaryNote(s, sourceId, clock),
   );
@@ -168,7 +168,7 @@ export function registerReviewIpc(): void {
     setPageNumbering(s, items),
   );
 
-  // Kontext (Issue #108): Beschriftungen nennen das Stück, damit das Änderungsprotokoll die Entscheidung belegt.
+  // Context (issue #108): labels name the item so the change log documents the decision.
   undoableView(
     IPC.setContext,
     (s, key: string, on: boolean) =>

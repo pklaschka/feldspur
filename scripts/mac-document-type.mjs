@@ -1,24 +1,24 @@
-// Projektdateien unter macOS: Dokumenttyp und eigenes Dateisymbol.
+// Project files on macOS: document type and a file icon of their own.
 //
-// Seit macOS 11 reicht `CFBundleTypeExtensions` (das erzeugt electron-builder aus `fileAssociations`) nicht mehr
-// zuverlässig: Finder ordnet die Endung dann nur einem namenlosen Ersatztyp zu und zeigt ein leeres Blatt statt
-// unseres Symbols. Deshalb meldet Feldspur einen eigenen Typ an (UTI, `UTExportedTypeDeclarations`), der die
-// Endung `.feldspur` und das Symbol trägt, und der Dokumenttyp verweist über `LSItemContentTypes` darauf.
+// Since macOS 11 `CFBundleTypeExtensions` (which electron-builder generates from `fileAssociations`) is no longer
+// reliable: Finder then assigns the extension only to a nameless substitute type and shows an empty sheet instead of
+// our icon. That is why Feldspur registers a type of its own (UTI, `UTExportedTypeDeclarations`) that carries the
+// extension `.feldspur` and the icon, and the document type refers to it via `LSItemContentTypes`.
 //
-// Genutzt beim Paketieren (`scripts/package-desktop.mjs`, Issue #165); die App selbst braucht diese Datei nicht.
+// Used when packaging (`scripts/package-desktop.mjs`, issue #165); the app itself does not need this file.
 
 export const PROJECT_UTI = "app.feldspur.projekt";
 export const PROJECT_EXTENSION = "feldspur";
-export const PROJECT_ICON_FILE = "datei-icon.icns";
+export const PROJECT_ICON_FILE = "file-icon.icns";
 
-/** Einträge für die Info.plist der App, gedacht für `mac.extendInfo` von electron-builder. */
+/** Entries for the app's Info.plist, meant for electron-builder's `mac.extendInfo`. */
 export function macDocumentTypes() {
   return {
     UTExportedTypeDeclarations: [
       {
         UTTypeIdentifier: PROJECT_UTI,
         UTTypeDescription: "Feldspur-Projekt",
-        // Eine Projektdatei ist eine einzelne SQLite-Datei, kein Paketordner.
+        // A project file is a single SQLite file, not a package folder.
         UTTypeConformsTo: ["public.data", "public.database"],
         UTTypeIconFile: PROJECT_ICON_FILE,
         UTTypeTagSpecification: { "public.filename-extension": [PROJECT_EXTENSION] },
@@ -30,7 +30,7 @@ export function macDocumentTypes() {
         CFBundleTypeRole: "Editor",
         CFBundleTypeIconFile: PROJECT_ICON_FILE,
         LSItemContentTypes: [PROJECT_UTI],
-        // Feldspur hat den Typ erfunden, also ist es die erste Wahl beim Doppelklick.
+        // Feldspur invented the type, so it is the first choice on double-click.
         LSHandlerRank: "Owner",
       },
     ],

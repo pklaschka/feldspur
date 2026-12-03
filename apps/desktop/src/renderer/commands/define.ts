@@ -1,70 +1,72 @@
 /**
- * Anmeldung von Befehlen: Name, Taste und der Bereich, in dem sie gelten. Die Anmeldung ist eine feste Liste je
- * Modul und braucht kein React, damit das Blatt „Alle Tasten“, das Spickblatt und der Layout-Test
- * (`apps/desktop/test/commands-layouts.test.ts`) sie lesen können. Was ein Befehl tut, hängt die Komponente an,
- * die gerade offen ist (`useCommand.ts`).
+ * Registering commands: name, key and the scope in which they apply. The registration is a fixed list per module and
+ * needs no React, so that the “Alle Tasten” (all keys) sheet, the cheat sheet and the layout test
+ * (`apps/desktop/test/commands-layouts.test.ts`) can read it. What a command does is attached by the component
+ * currently open (`useCommand.ts`).
  *
- * Jede Taste sagt, wie sie gemeint ist: als Zeichen (`Mod+Z`, der Buchstabe, wo immer er liegt) oder als Lage
- * (`Mod+[Digit1]`, die Taste an dieser Stelle der Tastatur, benannt nach `KeyboardEvent.code`). `Mod` ist Strg,
- * auf dem Mac die Befehlstaste.
+ * Every key says how it is meant: as a character (`Mod+Z`, the letter wherever it is) or as a position (`Mod+[Digit1]`,
+ * the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac the Command key.
  */
 import { bug } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
-/** Betriebssystem, nach dem sich Tasten unterscheiden können. */
+/** Operating system by which keys can differ. */
 export type KeyPlatform = "mac" | "windows" | "linux";
 
-/** Wo ein Befehl gilt: `app` überall, sonst der Name des Moduls, das ihn anmeldet (etwa `rooms/timeline`). */
+/**
+ * Where a command applies: `app` everywhere, otherwise the name of the module registering it (such as
+ * `rooms/timeline`).
+ */
 export type CommandScope = "app" | (string & {});
 
-/** Was ein Modul zu einem Befehl angibt, wenn es ihn anmeldet. */
+/** What a module specifies for a command when registering it. */
 export interface CommandInput {
-  /** Name für Knopf, Tooltip und das Blatt „Alle Tasten“; übersetzt wird beim Anzeigen. */
+  /** Name for button, tooltip and the “Alle Tasten” (all keys) sheet; translated when displayed. */
   label: MessageDescriptor;
-  /** Tasten, die erste wird angezeigt. Leer: Befehl ohne Taste. */
+  /** Keys; the first one is displayed. Empty: command without a key. */
   keys: readonly string[];
-  /** Weitere Tasten, die nur auf einem System üblich sind (etwa Strg Y für „Wiederholen“ unter Windows). */
+  /** Further keys that are only customary on one system (such as Ctrl Y for “Redo” on Windows). */
   extraKeys?: Partial<Record<KeyPlatform, readonly string[]>>;
-  /** Gilt auch, während in einem Textfeld geschrieben wird. Ohne Angabe geht die Texteingabe vor. */
+  /** Also applies while typing in a text field. If not set, text input takes precedence. */
   inInputs?: boolean;
 }
 
-/** Ein angemeldeter Befehl mit Kennung und Geltungsbereich. */
+/** A registered command with id and scope. */
 export interface Command extends CommandInput {
-  /** Eindeutig in der ganzen App: `<Bereich>.<Name>`. */
+  /** Unique across the whole app: `<scope>.<name>`. */
   id: string;
   scope: CommandScope;
 }
 
 const MODIFIERS = new Set(["Mod", "Shift", "Alt"]);
-/** Benannte Tasten, die auf jedem Layout an derselben Stelle direkt erreichbar sind. */
+/** Named keys that are directly reachable at the same place on every layout. */
 const NAMED_KEYS =
   /^(Enter|Escape|Space|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2]))$/;
 const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash|Minus|Equal|Backquote)\]$/;
 
 /**
- * Prüft eine Taste gegen die Regeln für Tastaturlayouts und gibt den Grund zurück, wenn sie nicht geht. Als
- * Zeichen sind nur Buchstaben und benannte Tasten erlaubt: Ziffern und Satzzeichen liegen je nach Layout hinter
- * Umschalt oder AltGr (auf AZERTY etwa alle Ziffern) und müssen deshalb als Lage angegeben werden.
+ * Checks a key against the rules for keyboard layouts and returns the reason if it does not work. As characters only
+ * letters and named keys are allowed: digits and punctuation lie behind Shift or AltGr depending on the layout (on
+ * AZERTY, for instance, all digits) and therefore must be given as a position.
  */
 export function keyProblem(binding: string): string | null {
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((p) => !MODIFIERS.has(p));
-  if (unknown) return `„${unknown}“ ist keine erlaubte Zusatztaste (Mod, Shift, Alt)`;
-  if (new Set(parts).size !== parts.length) return "eine Zusatztaste steht doppelt";
+  if (unknown) return `“${unknown}” is not an allowed modifier key (Mod, Shift, Alt)`;
+  if (new Set(parts).size !== parts.length) return "a modifier key appears twice";
   if (/^[A-Z]$/.test(key) || NAMED_KEYS.test(key) || PHYSICAL_KEY.test(key)) {
     const bare = parts.every((p) => p === "Shift");
-    if (bare && /^[A-Z]$/.test(key)) return "ein Buchstabe ohne Mod oder Alt würde beim Schreiben auslösen";
+    if (bare && /^[A-Z]$/.test(key)) return "a letter without Mod or Alt would trigger while typing";
     return null;
   }
-  if (/^[0-9]$/.test(key)) return `die Ziffer als Lage angeben: [Digit${key}]`;
-  return `„${key}“ ist kein Buchstabe und keine benannte Taste; Satzzeichen als Lage angeben, etwa [Slash]`;
+  if (/^[0-9]$/.test(key)) return `give the digit as a position: [Digit${key}]`;
+  return `“${key}” is neither a letter nor a named key; give punctuation as a position, such as [Slash]`;
 }
 
 /**
- * Meldet die Befehle eines Bereichs an. Wirft beim Laden des Moduls, wenn eine Taste gegen die Regeln verstößt
- * oder im selben Bereich doppelt vergeben ist; Überschneidungen zwischen Bereichen prüft `findConflicts`.
+ * Registers the commands of a scope. Throws when the module loads if a key violates the rules or is assigned twice in
+ * the same scope; overlaps between scopes are checked by `findConflicts`.
  */
 export function defineCommands<const T extends Record<string, CommandInput>>(
   scope: CommandScope,
@@ -80,37 +82,37 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
     out[name] = { ...input, id, scope };
   }
   const clash = findConflicts(Object.values(out))[0];
-  if (clash) throw bug("renderer/commands", `Taste ${clash.key} ist doppelt vergeben: ${clash.ids.join(" und ")}`);
+  if (clash) throw bug("renderer/commands", `key ${clash.key} is assigned twice: ${clash.ids.join(" and ")}`);
   return out as { readonly [K in keyof T & string]: Command };
 }
 
-/** Alle Tasten eines Befehls über alle Systeme. */
+/** All keys of a command across all systems. */
 function allKeys(command: CommandInput): string[] {
   return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat()];
 }
 
-/** Die Tasten eines Befehls auf einem System, die angezeigte zuerst. */
+/** The keys of a command on one system, the displayed one first. */
 export function keysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
 }
 
-/** Zusatztasten in fester Reihenfolge, damit `Shift+Mod+Z` und `Mod+Shift+Z` als gleich erkannt werden. */
+/** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */
 function normalized(binding: string): string {
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   return [...parts.toSorted(), key].join("+");
 }
 
-/** Zwei Befehle (`ids`), die im selben Bereich dieselbe Taste (`key`) belegen. */
+/** Two commands (`ids`) that take the same key (`key`) in the same scope. */
 export interface KeyConflict {
   key: string;
   ids: [string, string];
 }
 
 /**
- * Tasten, die zwei Befehle zugleich belegen. Zwei Befehle stoßen zusammen, wenn sie im selben Bereich liegen oder
- * einer von beiden überall gilt; zwei Räume dürfen dieselbe Taste verschieden belegen, weil nie beide offen sind.
- * Ob ein Zeichen und eine Lage auf einem bestimmten Layout dieselbe Taste meinen, prüft der Layout-Test.
+ * Keys that two commands take at once. Two commands collide if they are in the same scope or one of them applies
+ * everywhere; two rooms may assign the same key differently because both are never open at once. Whether a character
+ * and a position mean the same key on a particular layout is checked by the layout test.
  */
 export function findConflicts(commands: readonly Command[]): KeyConflict[] {
   const seen = new Map<string, Command[]>();

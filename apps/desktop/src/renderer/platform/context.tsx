@@ -1,6 +1,6 @@
 /**
- * Stellt die Schnittstelle nach außen (`Platform`) und den Zwischenspeicher von TanStack Query einmal für die ganze
- * Oberfläche bereit. `shell/App.tsx` hängt den Provider um alles; Module holen die Schnittstelle mit `usePlatform`.
+ * Provides the outward interface (`Platform`) and the TanStack Query cache once for the whole UI. `shell/App.tsx` wraps
+ * the provider around everything; modules get the interface with `usePlatform`.
  */
 import { bug } from "@feldspur/core/errors";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import type { Platform } from "./platform.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
 
-/** Stellt allem darunter `Platform` und den Zwischenspeicher von TanStack Query bereit. */
+/** Provides `Platform` and the TanStack Query cache to everything below. */
 export function PlatformProvider(props: { platform: Platform; queryClient: QueryClient; children: ReactNode }) {
   return (
     <PlatformContext value={props.platform}>
@@ -18,9 +18,9 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   );
 }
 
-/** Die Schnittstelle zum Hauptprozess. Nur in Hooks und Raum-Komponenten aufrufen, nie in Bausteinen aus `ui`. */
+/** The interface to the main process. Only call it in hooks and room components, never in building blocks from `ui`. */
 export function usePlatform(): Platform {
   const platform = use(PlatformContext);
-  if (!platform) throw bug("renderer/platform", "usePlatform braucht einen PlatformProvider (siehe shell/App.tsx)");
+  if (!platform) throw bug("renderer/platform", "usePlatform needs a PlatformProvider (see shell/App.tsx)");
   return platform;
 }

@@ -27,8 +27,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Länge** (`feldspur/max-lines`, `feldspur/max-function-lines`): Richtwerte von 300 Zeilen je Datei und 60 je
   Funktion, gezählt ohne Leerzeilen und Kommentare. Maßstab ist die Lesbarkeit, nicht die Zahl. Ist etwas am Stück
   besser lesbar, sagt ein Kommentar das mit Begründung:
-  - für die Datei, irgendwo in ihr: `// lange-datei: <warum sie am Stück lesbarer ist>`
-  - für eine Funktion, direkt über ihr: `// lange-funktion: <warum>`
+  - für die Datei, irgendwo in ihr: `// long-file: <warum sie am Stück lesbarer ist>`
+  - für eine Funktion, direkt über ihr: `// long-function: <warum>`
 - **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und

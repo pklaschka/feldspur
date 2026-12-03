@@ -1,15 +1,15 @@
 /**
- * „Tabelle für den Methodenteil“ (Issue #149) in der App: die Tabellen selbst kommen aus `@feldspur/media`
- * (dieselben stehen in der LIESMICH der Ausgabe), hier kommt die Zeile zur Software dazu.
+ * “Tabelle für den Methodenteil” (table for the methods section, issue #149) in the app: the tables themselves come
+ * from `@feldspur/media` (the same ones are in the export's LIESMICH), here the software line is added.
  *
- * Genutzt von der Übersicht (`apps/desktop/src/renderer/overview/`) und beim Ausgeben vom Hauptprozess
- * (`apps/desktop/src/main/ipc/export.ts`), der die Zeile an die LIESMICH weiterreicht.
+ * Used by the overview (`apps/desktop/src/renderer/overview/`) and, when exporting, by the main process
+ * (`apps/desktop/src/main/ipc/export.ts`), which passes the line on to the LIESMICH.
  */
 import { citationText, type CitationInput } from "./citation.ts";
 
 export * from "@feldspur/media/methods-table";
 
-/** Zeile unter den Tabellen: womit sie entstanden sind. */
+/** Line below the tables: what they were made with. */
 export function softwareLine(c: CitationInput): string {
   return `Zusammengeführt und ausgegeben mit Feldspur, Version ${c.version}: ${citationText("apa", c)}`;
 }

@@ -1,10 +1,10 @@
 /**
- * Tagebuch abtippen: Einträge als Rahmen auf Scan-Seiten, mit Notierzeit,
- * Kurzform und Volltext. Ein Eintrag kann über mehrere Seiten laufen.
+ * Type up diary (= „Tagebuch abtippen“): entries as frames on scanned pages, with noted-at time, short form and full
+ * text. An entry can run across several pages.
  *
- * Aufgerufen aus `ipc/review.ts` (Kanäle `diary:…`), bedient in `src/renderer/DiaryEditor.tsx`. Rahmen (`Region`)
- * sind relativ zur Seite gespeichert (0 … 1), damit sie von der Bildgröße unabhängig sind. Die Notierzeit eines
- * Eintrags bestimmt über den Bezugszeitraum, wo er in der Chronologie steht (`packages/core/src/resolve.ts`).
+ * Called from `ipc/review.ts` (channels `diary:…`), operated in `src/renderer/DiaryEditor.tsx`. Frames (`Region`) are
+ * stored relative to the page (0 … 1) so they do not depend on the image size. An entry's noted-at time determines, via
+ * the lookback, where it stands in the chronology (`packages/core/src/resolve.ts`).
  */
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
@@ -20,12 +20,12 @@ const E = defineErrors("main/diary", {
   pageNumber: input(),
   lookback: input(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DiaryErrors = ErrorsOf<typeof E>;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-/** Rahmen auf die Seite begrenzen (0 … 1, nicht über den Rand hinaus); ohne gültige PDF-Seite gilt Seite 0. */
+/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, page 0 applies. */
 function cleanRegion(r: Region): Required<Region> {
   const x = clamp01(r.x);
   const y = clamp01(r.y);
@@ -40,14 +40,14 @@ function requirePage(s: ProjectStore, sourceId: Id) {
 }
 
 /**
- * Neuer Eintrag mit einem Rahmen auf einer Seite. Die Form (Kurzform oder Volltext) übernimmt er vom zuletzt
- * angelegten Eintrag des Einsatzes, der abgetippt wird; „Nur Scan“ wird nicht übernommen.
+ * New entry with a frame on a page. It takes its form (short form or full text) from the most recently created entry of
+ * the session being typed up; “Nur Scan” (scan only) is not taken over.
  */
 export function createEntry(s: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
   const src = requirePage(s, sourceId);
   const r = cleanRegion(region);
   if (r.w < 0.01 || r.h < 0.01) throw E.regionTooSmall();
-  // listDiaryEntries liefert in der Reihenfolge des Anlegens.
+  // listDiaryEntries returns entries in creation order.
   const typed = s.listDiaryEntries(src.sessionId).filter((e) => e.mode !== "scan");
   const entry = s.addDiaryEntry({
     sessionId: src.sessionId,
@@ -58,7 +58,7 @@ export function createEntry(s: ProjectStore, sourceId: Id, region: Region): { se
   return { sessionId: src.sessionId, entry };
 }
 
-/** Eintrag auf einer weiteren Seite fortsetzen (oder einen weiteren Rahmen anfügen). */
+/** Continue an entry on another page (or add another frame). */
 export function addRegion(s: ProjectStore, entryId: Id, sourceId: Id, region: Region): Id {
   const src = requirePage(s, sourceId);
   const e = s.getDiaryEntry(entryId);
@@ -67,7 +67,7 @@ export function addRegion(s: ProjectStore, entryId: Id, sourceId: Id, region: Re
   return e.sessionId;
 }
 
-/** Rahmen entfernen; ohne Rahmen verschwindet der Eintrag. */
+/** Remove a frame; without frames the entry disappears. */
 export function removeRegion(s: ProjectStore, entryId: Id, index: number): Id {
   const e = s.getDiaryEntry(entryId);
   const regions = e.regions.filter((_, i) => i !== index);
@@ -77,8 +77,8 @@ export function removeRegion(s: ProjectStore, entryId: Id, index: number): Id {
 }
 
 /**
- * Rahmen verschieben oder in der Größe ändern. Seite, Quelle und Seitenzahl bleiben, nur die Lage auf dem Scan
- * ändert sich; so muss für eine kleine Korrektur kein neuer Eintrag her.
+ * Move or resize a frame. Page, source and page number stay, only the position on the scan changes; so a small
+ * correction does not need a new entry.
  */
 export function moveRegion(s: ProjectStore, entryId: Id, index: number, region: Region): Id {
   const e = s.getDiaryEntry(entryId);
@@ -90,7 +90,7 @@ export function moveRegion(s: ProjectStore, entryId: Id, index: number, region: 
   return e.sessionId;
 }
 
-/** Seitenzahl im Notizbuch an einem Rahmen eintragen; null = wieder aus der Zählung des Scans. */
+/** Set the notebook page number on a frame; null = back to the scan's numbering. */
 export function setRegionPage(s: ProjectStore, entryId: Id, index: number, pageNo: number | null): Id {
   const e = s.getDiaryEntry(entryId);
   if (!e.regions[index]) throw E.regionNotFound();
@@ -104,7 +104,7 @@ export function setRegionPage(s: ProjectStore, entryId: Id, index: number, pageN
   return e.sessionId;
 }
 
-/** Eintrag löschen, samt der Verweise anderer Einträge auf ihn als Kontextstück. Gibt die Einsatz-Id zurück. */
+/** Delete an entry, including other entries' references to it as a context item. Returns the session id. */
 export function deleteEntry(s: ProjectStore, entryId: Id): Id {
   const e = s.getDiaryEntry(entryId);
   s.transaction(() => {
@@ -115,8 +115,8 @@ export function deleteEntry(s: ProjectStore, entryId: Id): Id {
 }
 
 /**
- * Notierzeit, Bezugszeitraum, Titel, Form und Text eines Eintrags ändern; nur gesetzte Felder. Die Notierzeit kommt
- * als Uhrzeit ohne Datum und wird dem passenden Tag zugeordnet (`parseClockNear`). Gibt die Einsatz-Id zurück.
+ * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
+ * a time of day without a date and is assigned to the matching day (`parseClockNear`). Returns the session id.
  */
 export function patchEntry(s: ProjectStore, entryId: Id, patch: DiaryPatch): Id {
   const e = s.getDiaryEntry(entryId);

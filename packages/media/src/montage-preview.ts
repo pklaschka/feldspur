@@ -1,11 +1,11 @@
 /**
- * Montage zum Ansehen in der App: derselbe Ablauf wie im Montagevideo, aber ohne zu rechnen.
- * Die Oberfläche spielt die Originale an den richtigen Stellen ab und zeichnet die Einblendungen selbst.
+ * Montage for watching in the app: the same sequence as in the montage video, but without rendering.
+ * The UI plays the originals at the right positions and draws the overlays itself.
  *
- * Einordnung: Schritt „Vorschau“ (Issue #131). Der Hauptprozess baut den Plan (`watchPreview` in
- * `apps/desktop/src/main/export.ts`) und schickt ihn per IPC an die Oberfläche (`Watch.tsx`, `watch/player.ts`). Die
- * Stücke stammen aus demselben `planPieces` wie das gerechnete Video (`packages/media/src/montage-video.ts`), hier
- * nur auf das gekürzt, was über IPC gehen kann (Kennungen und Zahlen statt ganzer Quellen, ms statt Bilder).
+ * Context: “Vorschau” (preview) step (issue #131). The main process builds the plan (`watchPreview` in
+ * `apps/desktop/src/main/export.ts`) and sends it via IPC to the UI (`Watch.tsx`, `watch/player.ts`). The pieces come
+ * from the same `planPieces` as the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what
+ * can go over IPC (ids and numbers instead of whole sources, ms instead of frames).
  */
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
@@ -18,24 +18,24 @@ import {
 } from "./montage-video.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Eine laufende Aufnahme in einem Stück der Vorschau. */
+/** A running recording in one piece of the preview. */
 export interface PreviewMedia {
   sourceId: string;
-  /** Stelle in der Originaldatei am Beginn des Stücks, in ms. */
+  /** Position in the original file at the start of the piece, in ms. */
   fromMs: number;
-  /** Kurzzeichen und Gerät, z. B. „V-01 Kamera Stativ“. */
+  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
   kind: "audio" | "video";
 }
 
-/** Ein Stück der Montage (`Piece`) für die Vorschau: Zeitraum, in dem dieselben Aufnahmen laufen, oder eine Tafel. */
+/** A piece of the montage (`Piece`) for the preview: period in which the same recordings run, or a card. */
 export interface PreviewPiece {
-  /** Grenzen in ms ab Montagebeginn. */
+  /** Boundaries in ms from the start of the montage. */
   fromMs: number;
   toMs: number;
   kind: OverlayFrame["kind"];
-  /** Uhrzeit am Beginn des Stücks (Ortszeit des Einsatzes in ms, `LocalMs`). */
+  /** Time of day at the start of the piece (session local time in ms, `LocalMs`). */
   clock0: number;
   title: string;
   body: string;
@@ -44,10 +44,10 @@ export interface PreviewPiece {
   audios: PreviewMedia[];
 }
 
-/** Die ganze Vorschau: Kopfzeile wie im Video und die Stücke in ihrer Reihenfolge. */
+/** The whole preview: header as in the video and the pieces in their order. */
 export interface MontagePreview {
   durationMs: number;
-  /** Auflösung und Bildrate des Montagevideos: Die Vorschau zeigt denselben Aufbau. */
+  /** Resolution and frame rate of the montage video: the preview shows the same layout. */
   format: MontageFormat;
   header: OverlayHeader;
   pieces: PreviewPiece[];
@@ -72,7 +72,7 @@ const toPreview = (p: Piece, fps: number): PreviewPiece => ({
   audios: p.audios.map(media),
 });
 
-/** Vorschau aus einem fertigen Einsatztranskript; liest keine Datei und startet kein ffmpeg. */
+/** Preview from a finished session transcript; reads no file and starts no ffmpeg. */
 export function montagePreview(transcript: SessionTranscript, format: MontageFormat = DEFAULT_FORMAT): MontagePreview {
   const pieces = planPieces(transcript, format.fps).map((p) => toPreview(p, format.fps));
   return { durationMs: pieces.at(-1)?.toMs ?? 0, format, header: overlayHeader(transcript), pieces };

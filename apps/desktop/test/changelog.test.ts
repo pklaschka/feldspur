@@ -1,6 +1,6 @@
 /**
- * Änderungsprotokoll (.csv) im Ausgabeordner eines Einsatzes (`apps/desktop/src/main/changelog.ts`) und die deutschen
- * Bezeichnungen der Tabellen und Schritte darin (`apps/desktop/src/shared/changelog.ts`).
+ * Change log (.csv) in a session's output folder (`apps/desktop/src/main/changelog.ts`) and the German labels of the
+ * tables and steps in it (`apps/desktop/src/shared/changelog.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +23,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** Erfundener Einsatz mit Rekorder und einer Tonaufnahme, als ein Schritt im Verlauf. */
+/** Made-up session with a recorder and one audio recording, as one step in the history. */
 function seed(title: string, sha: string) {
   return store.history.record(`${title} angelegt`, () => {
     const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
@@ -48,9 +48,9 @@ function seed(title: string, sha: string) {
   });
 }
 
-describe("Änderungsprotokoll im Ausgabeordner eines Einsatzes", () => {
-  it("enthält nur Änderungen an diesem Einsatz, auch an seinen gelöschten Quellen", () => {
-    // Angenommen: zwei Einsätze, in beiden wird mitgeschrieben
+describe("change log in a session's output folder", () => {
+  it("contains only changes to this session, including its deleted sources", () => {
+    // Given: two sessions, transcribing in both
     const a = seed("Wochenmarkt", "1");
     const b = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
@@ -59,13 +59,13 @@ describe("Änderungsprotokoll im Ausgabeordner eines Einsatzes", () => {
     store.history.record("Zeile angelegt", () =>
       addLine(store, b.audio.id, { atMs: 1_000, speaker: "", text: "Teller" }),
     );
-    // Und: die Quelle des ersten Einsatzes wird danach gelöscht
+    // And: the source of the first session is deleted afterwards
     store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));
 
-    // Wenn: das Änderungsprotokoll des ersten Einsatzes entsteht
+    // When: the change log of the first session is created
     const csv = sessionChangeLogCsv(store.history, a.session.id);
 
-    // Dann: steht darin der Einsatz, seine Zeile und das Löschen, aber nichts vom anderen Einsatz
+    // Then: it contains the session, its line and the deletion, but nothing from the other session
     expect(csv).toContain("Wochenmarkt");
     expect(csv).toContain("Äpfel");
     expect(csv).toContain("Quelle entfernt");
@@ -74,22 +74,22 @@ describe("Änderungsprotokoll im Ausgabeordner eines Einsatzes", () => {
   });
 });
 
-describe("Bezeichnungen im Änderungsprotokoll", () => {
-  it("jede Tabelle der Projektdatei hat einen deutschen Namen, außer Zwischenspeichern und dem Protokoll selbst", () => {
+describe("labels in the change log", () => {
+  it("every table of the project file has a German name, except caches and the log itself", () => {
     const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((m) => m[1]!);
-    const ohne = new Set(["audio_analysis", "export_records", "change_log"]);
-    expect(tables.filter((t) => !ohne.has(t) && !(t in TABLE_LABEL))).toEqual([]);
+    const without = new Set(["audio_analysis", "export_records", "change_log"]);
+    expect(tables.filter((t) => !without.has(t) && !(t in TABLE_LABEL))).toEqual([]);
     expect(Object.keys(TABLE_LABEL).filter((t) => !tables.includes(t))).toEqual([]);
   });
 
   const change = (table: string) => ({ table, op: "insert" as const, rowKey: "1", before: null, after: {} });
   it.each`
-    fall                          | label               | tabellen                                   | name
-    ${"mit eigener Beschriftung"} | ${"Zeile gelöscht"} | ${["transcript_lines"]}                    | ${"Zeile gelöscht"}
-    ${"vom Einsammeln"}           | ${null}             | ${["devices", "sources", "time_evidence"]} | ${"Dateien eingesammelt"}
-    ${"vom Tonspur-Abgleich"}     | ${null}             | ${["sync_anchors"]}                        | ${"Anker vorgeschlagen"}
-    ${"sonst ohne Beschriftung"}  | ${null}             | ${["sessions"]}                            | ${"Automatisch geändert"}
-  `("ein Schritt $fall heißt „$name“", ({ label, tabellen, name }) => {
-    expect(stepLabel({ label, changes: (tabellen as string[]).map(change) })).toBe(name);
+    scenario                       | label               | tables                                     | name
+    ${"with its own label"}        | ${"Zeile gelöscht"} | ${["transcript_lines"]}                    | ${"Zeile gelöscht"}
+    ${"from collecting"}           | ${null}             | ${["devices", "sources", "time_evidence"]} | ${"Dateien eingesammelt"}
+    ${"from the audio sync"}       | ${null}             | ${["sync_anchors"]}                        | ${"Anker vorgeschlagen"}
+    ${"otherwise without a label"} | ${null}             | ${["sessions"]}                            | ${"Automatisch geändert"}
+  `("a step $scenario is called “$name”", ({ label, tables, name }) => {
+    expect(stepLabel({ label, changes: (tables as string[]).map(change) })).toBe(name);
   });
 });

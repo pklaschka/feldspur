@@ -1,10 +1,11 @@
 /**
- * Sicherungen der Projektdatei (`packages/core/src/db/backup.ts`): Dateinamen und Ordner, anlegen und ausdünnen,
- * die Sicherung vor dem Aktualisieren einer älteren Datei, die Prüfung einer Datei vor dem Öffnen und „Als Kopie
- * öffnen“. Arbeitet mit echten Dateien in einem temporären Ordner.
+ * Project file backups (`packages/core/src/db/backup.ts`): file names and folders, creating and thinning out, the
+ * backup before upgrading an older file, checking a file before opening and “Als Kopie öffnen” (open as copy). Works
+ * with real files in a temporary folder.
  */
 import {
   closeSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -46,103 +47,127 @@ function seeded(): ProjectStore {
   return s;
 }
 
-describe("Dateinamen und Ordner", () => {
-  it("legt Sicherungen neben das Projekt, mit Ortszeit und Anlass im Namen", () => {
+describe("file names and folders", () => {
+  it("puts backups next to the project, with local time and reason in the name", () => {
     expect(backupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
-    expect(backupFileName(project, "automatisch", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
+    expect(backupFileName(project, "automatic", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
 
-  it("vergibt in derselben Sekunde einen freien Namen und listet die neueste zuerst", () => {
+  it("assigns a free name within the same second and lists the newest first", () => {
     const s = seeded();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
-    // Wenn: zwei Sicherungen in derselben Sekunde angelegt werden, dann bekommt die zweite einen anderen Namen
-    const a = nextBackupPath(project, "manuell", at);
+    // When: two backups are created in the same second, the second gets a different name
+    const a = nextBackupPath(project, "manual", at);
     s.backupTo(a);
-    const b = nextBackupPath(project, "manuell", at);
+    const b = nextBackupPath(project, "manual", at);
     expect(b).not.toBe(a);
     s.backupTo(b);
     s.close();
-    // Dann: die Liste nennt die neueste zuerst, mit Anlass und Ortszeit
+    // Then: the list names the newest first, with reason and local time
     const list = listBackups(project);
     expect(list.map((x) => x.path)).toEqual([b, a]);
-    expect(list[0]!.kind).toBe("manuell");
+    expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
   });
 
-  it("übergeht fremde Dateien und Sicherungen anderer Projekte im Ordner", () => {
-    // Angenommen: im Sicherungsordner liegen eine Sicherung, eine Notiz und eine Sicherung eines anderen Projekts
+  it("skips foreign files and backups of other projects in the folder", () => {
+    // Given: the backup folder holds a backup, a note and a backup of another project
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
     s.close();
     writeFileSync(join(backupDir(project), "notiz.txt"), "x");
     writeFileSync(join(backupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
-    // Dann: zählt nur die eigene Sicherung
+    // Then: only the own backup counts
     expect(listBackups(project)).toHaveLength(1);
   });
 
-  it.each`
-    name                                                        | grund
-    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30. Februar"}
-    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"Monat 13"}
-    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"Stunde 24"}
-    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"Minute 61"}
-  `("übergeht eine Datei mit unmöglichem Zeitpunkt im Namen ($grund), statt zu scheitern", ({ name }) => {
-    // Angenommen: neben einer echten Sicherung liegt eine von Hand umbenannte Datei
+  it("recognizes German and English names, also in an English folder", () => {
+    // Given: an English backup folder with English and German names, next to it the German one
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    const en = join(dir, "Feldforschung-Backups");
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-00-00_automatic.feldspur"));
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-01-00_before-update.feldspur"));
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-02-00_manuell.feldspur"));
+    s.backupTo(join(backupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
+    s.close();
+    // Then: all four are listed with their reason, newest first
+    expect(listBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+  });
+
+  it("keeps using an existing English folder", () => {
+    // Given: only the English folder exists
+    mkdirSync(join(dir, "Feldforschung-Backups"));
+    // Then: new backups go there, still with German names for now (#301)
+    expect(backupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
+    expect(nextBackupPath(project, "manual", at)).toBe(
+      join(dir, "Feldforschung-Backups", "Feldforschung_2026-11-18_16-47-05_manuell.feldspur"),
+    );
+  });
+
+  it.each`
+    name                                                        | reason
+    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30 February"}
+    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"month 13"}
+    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"hour 24"}
+    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"minute 61"}
+  `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
+    // Given: next to a real backup lies a file renamed by hand
+    const s = seeded();
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
     s.close();
     writeFileSync(join(backupDir(project), name), "x");
-    // Dann: bleibt die Liste lesbar und zählt nur die echte Sicherung
+    // Then: the list stays readable and counts only the real backup
     expect(listBackups(project)).toHaveLength(1);
   });
 });
 
-describe("Sicherung anlegen", () => {
-  it("schreibt eine vollständige, eigenständige Kopie, auch mit ungesicherten WAL-Inhalten", () => {
+describe("Creating a backup", () => {
+  it("writes a complete, self-contained copy, also with unsaved WAL content", () => {
     const s = seeded();
-    // Wenn: gesichert und danach noch ein Einsatz angelegt wird
-    const dest = nextBackupPath(project, "manuell");
+    // When: a backup is made and afterwards another session is created
+    const dest = nextBackupPath(project, "manual");
     s.backupTo(dest);
     s.addSession({ title: "Nach der Sicherung", date: "2026-09-15", place: "", extra: {} });
     s.close();
-    // Dann: enthält die Sicherung den Stand von vorher, eigenständig lesbar
+    // Then: the backup contains the state from before, readable on its own
     const copy = ProjectStore.open(dest);
     expect(copy.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
     expect(copy.getMeta("name")).toBe("Feldforschung");
     copy.close();
   });
 
-  it("überschreibt nie die Projektdatei selbst", () => {
+  it("never overwrites the project file itself", () => {
     const s = seeded();
     expect(() => s.backupTo(project)).toThrow("core/db.backupWouldReplaceProject");
     s.close();
   });
 
-  it("dünnt automatische Sicherungen aus, von Hand angelegte nie", () => {
-    // Angenommen: vier automatische Sicherungen und eine von Hand
+  it("thins out automatic backups, never manual ones", () => {
+    // Given: four automatic backups and one by hand
     const s = seeded();
     for (let i = 0; i < 4; i++)
-      s.backupTo(nextBackupPath(project, "automatisch", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
-    s.backupTo(nextBackupPath(project, "manuell", new Temporal.PlainDateTime(2026, 11, 17)));
+      s.backupTo(nextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    s.backupTo(nextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
     s.close();
-    // Wenn: auf zwei automatische ausgedünnt wird
-    const removed = rotateBackups(project, "automatisch", 2);
-    // Dann: bleiben die zwei neuesten automatischen und die von Hand; von Hand wird nie ausgedünnt
+    // When: thinned out to two automatic ones
+    const removed = rotateBackups(project, "automatic", 2);
+    // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
     const left = listBackups(project);
-    expect(left.filter((b) => b.kind === "automatisch").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
-    expect(left.filter((b) => b.kind === "manuell")).toHaveLength(1);
-    expect(rotateBackups(project, "manuell")).toEqual([]);
+    expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
+    expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
+    expect(rotateBackups(project, "manual")).toEqual([]);
   });
 });
 
-function nextBackupPathFor(kind: "automatisch") {
+function nextBackupPathFor(kind: "automatic") {
   return nextBackupPath(project, kind);
 }
 
-describe("Sicherung vor dem Aktualisieren", () => {
-  /** Projektdatei im Stand einer älteren Version: nur die ersten Migrationen. */
+describe("backup before upgrading", () => {
+  /** Project file in the state of an older version: only the first migrations. */
   function oldProject(version: number) {
     const db = new Database(project);
     for (let v = 0; v < version; v++) db.exec(MIGRATIONS[v]!);
@@ -151,35 +176,35 @@ describe("Sicherung vor dem Aktualisieren", () => {
     db.close();
   }
 
-  it("sichert eine ältere Projektdatei, bevor sie migriert wird", () => {
-    // Angenommen: eine Projektdatei, der die letzte Migration fehlt
+  it("backs up an older project file before it is migrated", () => {
+    // Given: a project file that lacks the last migration
     oldProject(SCHEMA_VERSION - 1);
-    // Wenn: Feldspur sie öffnet
+    // When: Feldspur opens it
     const s = ProjectStore.open(project, { backupBeforeMigration: true });
     s.close();
-    // Dann: liegt eine Sicherung „vor-Aktualisierung“ im alten Stand daneben
+    // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state lies next to it
     const list = listBackups(project);
     expect(list).toHaveLength(1);
-    expect(list[0]!.kind).toBe("vor-Aktualisierung");
+    expect(list[0]!.kind).toBe("before-update");
     const db = new Database(list[0]!.path, { readonly: true });
     expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 1);
     db.close();
   });
 
-  it("sichert nicht, wenn nichts zu migrieren ist", () => {
-    // Angenommen: ein aktuelles Projekt
+  it("does not back up if there is nothing to migrate", () => {
+    // Given: an up-to-date project
     seeded().close();
     ProjectStore.open(project, { backupBeforeMigration: true }).close();
-    // Dann: entsteht beim Öffnen keine Sicherung
+    // Then: no backup is created on opening
     expect(listBackups(project)).toEqual([]);
   });
 
-  it("migriert nicht, wenn die Sicherung scheitert", () => {
-    // Angenommen: eine ältere Projektdatei
+  it("does not migrate if the backup fails", () => {
+    // Given: an older project file
     oldProject(SCHEMA_VERSION - 1);
-    // Wo der Sicherungsordner hin soll, liegt eine Datei: Anlegen schlägt fehl.
-    writeFileSync(backupDir(project), "kein Ordner");
-    // Dann: lässt sich das Projekt nicht öffnen, und die Datei bleibt im alten Stand
+    // A file lies where the backup folder should go: creating it fails.
+    writeFileSync(backupDir(project), "not a folder");
+    // Then: the project cannot be opened, and the file stays in its old state
     expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");
     const db = new Database(project, { readonly: true });
     expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 1);
@@ -187,22 +212,22 @@ describe("Sicherung vor dem Aktualisieren", () => {
   });
 });
 
-describe("Projektdatei prüfen", () => {
-  it("nimmt ein gesundes Projekt an", () => {
+describe("checking a project file", () => {
+  it("accepts a healthy project", () => {
     seeded().close();
     expect(checkProjectFile(project)).toEqual({ ok: true, name: "Feldforschung", schemaVersion: SCHEMA_VERSION });
   });
 
-  it("meldet fehlende, leere und fremde Dateien verständlich", () => {
-    // Wenn: die Datei fehlt
+  it("reports missing, empty and foreign files understandably", () => {
+    // When: the file is missing
     expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/nicht gefunden/) });
-    // Wenn: die Datei leer ist
+    // When: the file is empty
     writeFileSync(project, "");
     expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/leer/) });
-    // Wenn: die Datei Text enthält
-    writeFileSync(project, "Das ist ein Text, kein Projekt. ".repeat(10));
+    // When: the file contains text
+    writeFileSync(project, "This is a text, not a project. ".repeat(10));
     expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/kein SQLite/) });
-    // Wenn: die Datei eine fremde SQLite-Datenbank ist
+    // When: the file is a foreign SQLite database
     rmSync(project);
     const other = new Database(project);
     other.exec("CREATE TABLE t (x)");
@@ -213,59 +238,59 @@ describe("Projektdatei prüfen", () => {
     });
   });
 
-  it("erkennt eine abgeschnittene Datei", () => {
-    // Angenommen: eine Sicherung, auf die halbe Länge gekürzt
+  it("detects a truncated file", () => {
+    // Given: a backup truncated to half its length
     const s = seeded();
-    const dest = nextBackupPathFor("automatisch");
+    const dest = nextBackupPathFor("automatic");
     s.backupTo(dest);
     s.close();
     truncateSync(dest, Math.floor(statSync(dest).size / 2));
-    // Dann: gilt sie als unvollständig
+    // Then: it counts as incomplete
     expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/unvollständig/) });
   });
 
-  it("erkennt beschädigte Seiten", () => {
-    // Angenommen: eine Sicherung
+  it("detects damaged pages", () => {
+    // Given: a backup
     const s = seeded();
-    const dest = nextBackupPathFor("automatisch");
+    const dest = nextBackupPathFor("automatic");
     s.backupTo(dest);
     s.close();
-    // Mitten in die Datei Unsinn schreiben, Kopf und Länge bleiben heil.
+    // Write nonsense into the middle of the file, header and length stay intact.
     const db = new Database(dest);
     const pageSize = db.pragma("page_size", { simple: true }) as number;
     db.close();
     const fd = openSync(dest, "r+");
     writeSync(fd, Buffer.alloc(pageSize, 0xab), 0, pageSize, pageSize * 2);
     closeSync(fd);
-    // Dann: gilt sie als beschädigt
+    // Then: it counts as damaged
     expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/beschädigt/) });
   });
 
-  it("verändert die geprüfte Datei nicht", () => {
-    // Angenommen: ein Projekt mit Änderungszeit 1.1.2026
+  it("does not change the checked file", () => {
+    // Given: a project with modification time 1.1.2026
     seeded().close();
     const past = new Date(2026, 0, 1);
     utimesSync(project, past, past);
-    // Wenn: es geprüft wird
+    // When: it is checked
     checkProjectFile(project);
-    // Dann: bleibt die Änderungszeit
+    // Then: the modification time stays
     expect(statSync(project).mtime.getTime()).toBe(past.getTime());
   });
 });
 
-describe("Als Kopie öffnen", () => {
-  it("kopiert eine Sicherung in eine neue Datei, das Original bleibt", () => {
-    // Angenommen: eine automatische Sicherung
+describe("open as copy", () => {
+  it("copies a backup into a new file, the original stays", () => {
+    // Given: an automatic backup
     const s = seeded();
-    const backup = nextBackupPathFor("automatisch");
+    const backup = nextBackupPathFor("automatic");
     s.backupTo(backup);
     s.close();
-    // Wenn: sie als Kopie geöffnet wird
+    // When: it is opened as a copy
     const copy = join(dir, "Wiederhergestellt.feldspur");
     copyProjectFile(backup, copy);
-    // Dann: ist die Kopie ein gesundes Projekt, nicht auf sich selbst kopierbar, und die Sicherung bleibt liegen
+    // Then: the copy is a healthy project, cannot be copied onto itself, and the backup stays
     expect(checkProjectFile(copy).ok).toBe(true);
-    expect(() => copyProjectFile(copy, copy)).toThrow(/dieselbe Datei/);
+    expect(() => copyProjectFile(copy, copy)).toThrow(/same file/);
     expect(readdirSync(dir).sort()).toEqual([
       "Feldforschung-Sicherungen",
       "Feldforschung.feldspur",
@@ -273,19 +298,19 @@ describe("Als Kopie öffnen", () => {
     ]);
   });
 
-  it("ersetzt eine beschädigte Datei samt ihrem alten Journal durch eine gesunde Kopie", () => {
-    // Angenommen: eine Sicherung und daneben eine beschädigte Projektdatei mit liegengebliebenem Journal
+  it("replaces a damaged file including its old journal with a healthy copy", () => {
+    // Given: a backup and next to it a damaged project file with a leftover journal
     const s = seeded();
-    const backup = nextBackupPathFor("automatisch");
+    const backup = nextBackupPathFor("automatic");
     s.backupTo(backup);
     s.close();
     const broken = join(dir, "Kaputt.feldspur");
     writeFileSync(broken, "kaputt");
     writeFileSync(`${broken}-wal`, "altes Journal");
     writeFileSync(`${broken}-shm`, "alter Index");
-    // Wenn: die Sicherung unter dem Namen der beschädigten Datei gespeichert wird
+    // When: the backup is saved under the name of the damaged file
     copyProjectFile(backup, broken);
-    // Dann: ist sie gesund, und weder Journal noch halbe Datei bleiben liegen
+    // Then: it is healthy, and neither journal nor half file remain
     expect(checkProjectFile(broken).ok).toBe(true);
     expect(readdirSync(dir).filter((f) => f.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
   });

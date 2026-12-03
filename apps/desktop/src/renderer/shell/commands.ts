@@ -1,27 +1,27 @@
 /**
- * Befehle, die überall gelten, und die Liste aller angemeldeten Befehle der App. Jedes Modul meldet seine Befehle
- * selbst an (`commands.ts` im Modul); hier kommen die Listen zusammen, damit ihre Tasten einmal ans Fenster
- * gebunden werden (`App.tsx`) und der Layout-Test (`apps/desktop/test/commands-layouts.test.ts`) alle sieht.
+ * Commands that apply everywhere, and the list of all registered commands of the app. Each module registers its
+ * commands itself (`commands.ts` in the module); here the lists come together so their keys are bound to the window
+ * once (`App.tsx`) and the layout test (`apps/desktop/test/commands-layouts.test.ts`) sees all of them.
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands, type Command } from "../commands/index.ts";
 import { ROOMS } from "./rooms.ts";
 
 /**
- * „Rückgängig“ liegt als Zeichen auf dem Z, „Wiederholen“ auf Umschalt Z (Zuri, 02.12.2026: Muskelgedächtnis auf
- * deutscher wie auf US-Tastatur). Die Handlung hängt an, wer etwas rückgängig machen kann; bis dahin bleibt die
- * Taste beim Textfeld.
+ * “Rückgängig” (undo) sits as a character on Z, “Wiederholen” (redo) on Shift Z (Zuri, 02.12.2026: muscle memory on
+ * German as well as US keyboards). Whoever can undo something attaches the handler; until then the key stays with the
+ * text field.
  */
 export const EDIT_COMMANDS = defineCommands("app", {
-  undo: { label: msg({ comment: "Befehl: nimmt die letzte Änderung zurück", message: "Rückgängig" }), keys: ["Mod+Z"] },
+  undo: { label: msg({ comment: "Command: reverts the last change", message: "Rückgängig" }), keys: ["Mod+Z"] },
   redo: {
-    label: msg({ comment: "Befehl: stellt die zurückgenommene Änderung wieder her (Redo)", message: "Wiederholen" }),
+    label: msg({ comment: "Command: restores the reverted change (redo)", message: "Wiederholen" }),
     keys: ["Mod+Shift+Z"],
     extraKeys: { windows: ["Mod+Y"], linux: ["Mod+Y"] },
   },
 });
 
-/** Je Raum ein Befehl, der ihn öffnet: Mod und die Zifferntaste an seiner Stelle in der Leiste (als Lage). */
+/** One command per room that opens it: Mod and the digit key at its place in the bar (as a position). */
 export const ROOM_COMMANDS: Readonly<Record<string, Command>> = defineCommands(
   "app",
   Object.fromEntries(
@@ -32,5 +32,5 @@ export const ROOM_COMMANDS: Readonly<Record<string, Command>> = defineCommands(
   ),
 );
 
-/** Alle angemeldeten Befehle der App. Meldet ein Modul Befehle an, kommt seine Liste hier dazu. */
+/** All registered commands of the app. When a module registers commands, its list is added here. */
 export const ALL_COMMANDS: readonly Command[] = [...Object.values(EDIT_COMMANDS), ...Object.values(ROOM_COMMANDS)];

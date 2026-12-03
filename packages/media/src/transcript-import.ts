@@ -1,11 +1,11 @@
 /**
- * Fertige automatische Transkripte einlesen (z. B. Whisper, WhisperX, MacWhisper, noScribe):
- * SubRip (.srt), WebVTT (.vtt), Whisper-JSON (.json) und Whisper-TSV (.tsv).
- * Jede Zeile behält ihre Stelle in der Aufnahme; die Uhrzeit folgt wie bei der Mitschrift aus dem Abgleich.
+ * Read finished automatic transcripts (e.g. Whisper, WhisperX, MacWhisper, noScribe):
+ * SubRip (.srt), WebVTT (.vtt), Whisper JSON (.json) and Whisper TSV (.tsv).
+ * Each line keeps its position in the recording; the time of day follows from the alignment as for a transcription.
  *
- * Einordnung: Schritt „Mitschreiben“. Der Hauptprozess lässt eine Datei wählen, liest sie und ruft
- * `parseTranscript` auf (`apps/desktop/src/main/ipc/review.ts`). Hier wird nur Text zerlegt: kein Dateizugriff, kein
- * Zugriff auf das Projekt.
+ * Context: “Mitschreiben” (transcribe) step. The main process lets the user choose a file, reads it and calls
+ * `parseTranscript` (`apps/desktop/src/main/ipc/review.ts`). Only text is split here: no file access, no
+ * access to the project.
  */
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 
@@ -14,19 +14,19 @@ const E = defineErrors("media/transcript-import", {
   unknownFormat: input(),
   noTimedLines: input(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type TranscriptImportErrors = ErrorsOf<typeof E>;
 
-/** Eine eingelesene Zeile, noch ohne Bezug zu einer Quelle. */
+/** A line read in, not yet related to a source. */
 export interface ImportedLine {
-  /** Beginn der Zeile in ms ab Anfang der Aufnahme. */
+  /** Start of the line in ms from the start of the recording. */
   atMs: number;
-  /** Sprecher*in, leer, wenn die Datei keine nennt. */
+  /** Speaker, empty if the file names none. */
   speaker: string;
   text: string;
 }
 
-// Stunden höchstens dreistellig: begrenzte Wiederholungen, damit lange Ziffernfolgen nicht quadratisch prüfen.
+// Hours at most three digits: bounded repetitions, so long digit sequences are not checked quadratically.
 const TIME = /(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
 
 function stamp(s: string): number | null {
@@ -36,14 +36,14 @@ function stamp(s: string): number | null {
   return ((h * 60 + mi) * 60 + se) * 1000 + Number(frac);
 }
 
-/** „SPEAKER_00“ (Diarisierung) → „S1“; „[Interviewer]:“, „<v Anna>“ und „Anna:“ bleiben als Name. */
+/** “SPEAKER_00” (diarization) → “S1”; “[Interviewer]:”, “<v Anna>” and “Anna:” stay as names. */
 function speakerName(raw: string): string {
   const t = raw.trim();
   const m = /^SPEAKER[_ ]?(\d+)$/i.exec(t);
   return m ? `S${Number(m[1]) + 1}` : t;
 }
 
-/** Sprecher am Zeilenanfang abtrennen: „[SPEAKER_01]: …“, „SPEAKER_01: …“, „<v Anna>…“, „(B1) …“. */
+/** Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “SPEAKER_01: …”, “<v Anna>…”, “(B1) …”. */
 function splitSpeaker(text: string): { speaker: string; text: string } {
   const t = text.trim();
   let m = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(t);
@@ -55,14 +55,14 @@ function splitSpeaker(text: string): { speaker: string; text: string } {
   return { speaker: "", text: t };
 }
 
-/** Auszeichnungen aus Untertiteln (`<i>`, `<b>`, `<c.farbe>` …) entfernen, Leerraum zu einem Leerzeichen. */
+/** Remove markup from subtitles (`<i>`, `<b>`, `<c.colour>` …), whitespace to a single space. */
 const clean = (s: string) =>
   s
     .replace(/<\/?(?:i|b|u|c|v)[^<>]*>/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
-/** SRT und VTT: Blöcke mit „Beginn --> Ende“ und Text. */
+/** SRT and VTT: blocks with “start --> end” and text. */
 function parseCues(text: string): ImportedLine[] {
   const out: ImportedLine[] = [];
   for (const block of text.replace(/\r/g, "").split(/\n{2,}/)) {
@@ -85,7 +85,7 @@ interface WhisperSegment {
   speaker?: string;
 }
 
-/** Whisper/WhisperX-JSON: { segments: [{ start (s), text, speaker? }] } oder direkt ein Array. */
+/** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
 function parseJson(text: string): ImportedLine[] {
   const data = JSON.parse(text) as { segments?: WhisperSegment[] } | WhisperSegment[];
   const segs = Array.isArray(data) ? data : (data.segments ?? []);
@@ -98,7 +98,7 @@ function parseJson(text: string): ImportedLine[] {
   });
 }
 
-/** Whisper-TSV: „start	end	text“ in Millisekunden, mit Kopfzeile. */
+/** Whisper TSV: “start	end	text” in milliseconds, with header line. */
 function parseTsv(text: string): ImportedLine[] {
   return text
     .replace(/\r/g, "")
@@ -113,9 +113,9 @@ function parseTsv(text: string): ImportedLine[] {
 }
 
 /**
- * Zerlegt den Inhalt einer Transkriptdatei in Zeilen, sortiert nach ihrer Stelle. Das Format folgt aus der Endung
- * von `fileName`; bei unbekannter Endung gilt alles mit „-->“ als SRT/VTT. Wirft mit einer Meldung für die
- * Oberfläche, wenn das Format unbekannt ist oder keine Zeile eine Zeitangabe hat.
+ * Splits the content of a transcript file into lines, sorted by their position. The format follows from the extension
+ * of `fileName`; with an unknown extension everything with “-->” counts as SRT/VTT. Throws with a message for the
+ * UI if the format is unknown or no line has a time.
  */
 export function parseTranscript(text: string, fileName: string): ImportedLine[] {
   const ext = fileName.toLowerCase().split(".").pop();
@@ -129,5 +129,5 @@ export function parseTranscript(text: string, fileName: string): ImportedLine[] 
   return lines.sort((a, b) => a.atMs - b.atMs);
 }
 
-/** Endungen für den Dateidialog. */
+/** Extensions for the file dialog. */
 export const TRANSCRIPT_EXTENSIONS = ["srt", "vtt", "json", "tsv"];

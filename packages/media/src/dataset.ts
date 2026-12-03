@@ -1,32 +1,32 @@
 /**
- * Angaben zum Datensatz und die gemeinsame Beschreibung einer Ausgabe (Issue #206, Gesamtkonzept #202).
+ * Dataset details and the shared description of an export (issue #206, overall concept #202).
  *
- * Forschende tragen die Angaben einmal fürs Projekt ein, ein Einsatz kann einzelne Felder überschreiben
- * (`DatasetInfo` in `packages/core/src/model.ts`). `mergeDataset` führt beide zusammen. `describeExport` macht daraus
- * mit den Kennwerten des Einsatzes und den Dateien der Ausgabe ein Datenobjekt, aus dem die LIESMICH (`readme.ts`) und
- * die Metadaten (`ro-crate.ts`) entstehen. Was die eine nennt, nennt so auch die andere.
+ * Researchers enter the details once for the project, a session can override individual fields (`DatasetInfo` in
+ * `packages/core/src/model.ts`). `mergeDataset` merges both. `describeExport` turns that, together with the session's
+ * key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the metadata
+ * (`ro-crate.ts`) are made. What one names, the other names the same way.
  *
- * Feldspur bewertet hier nichts und setzt nichts voraus: Leere Felder bleiben leer. Nur Urheber*innen und Titel sind
- * aus den Einsatzdaten vorbelegt (Forschende an den Geräten, Titel und Datum des Einsatzes), weil RO-Crate einen Namen
- * braucht und die Forschenden ohnehin im Einsatztranskript stehen.
+ * Feldspur judges nothing here and assumes nothing: empty fields stay empty. Only creators and title are prefilled from
+ * the session data (researchers on the devices, title and date of the session), because RO-Crate needs a name and the
+ * researchers appear in the session transcript anyway.
  */
-// Nur Teile von core ohne Datenbank: Die Oberfläche liest die Felder und Vorschläge über `@feldspur/media/dataset`.
+// Only parts of core without a database: the UI reads the fields and suggestions via `@feldspur/media/dataset`.
 import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
-// Unterpfad statt Paketwurzel: Die Oberfläche lädt diese Datei mit, und die Wurzel zieht die Projektdatei (SQLite) nach.
+// Subpath instead of package root: the UI loads this file too, and the root pulls in the project file (SQLite).
 import { sessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { localToUtc } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Dateiname der LIESMICH im Ausgabeordner. */
+/** File name of the LIESMICH in the export folder. */
 export const README_NAME = "LIESMICH.html";
-/** Prüfsummenliste im Ordner (Issue #204). */
+/** Checksum list in the folder (issue #204). */
 export const MANIFEST_NAME = "manifest-sha256.txt";
-/** Metadaten nach RO-Crate 1.2 (Issue #206); der Name ist vom Standard vorgegeben. */
+/** Metadata according to RO-Crate 1.2 (issue #206); the name is prescribed by the standard. */
 export const RO_CRATE_NAME = "ro-crate-metadata.json";
 
-/** Die Felder der Angaben in der Reihenfolge, in der Übersicht, Einsatzdaten und LIESMICH sie zeigen. */
+/** The fields of the details in the order in which overview, session data and LIESMICH show them. */
 export const DATASET_FIELDS: readonly { key: keyof DatasetInfo; label: string }[] = [
   { key: "title", label: "Titel" },
   { key: "creators", label: "Urheber*innen" },
@@ -38,7 +38,7 @@ export const DATASET_FIELDS: readonly { key: keyof DatasetInfo; label: string }[
   { key: "partOf", label: "Gehört zu" },
 ];
 
-/** Angaben ohne Leerraum am Rand und ohne leere Felder. */
+/** Details without surrounding whitespace and without empty fields. */
 export function cleanDataset(d: DatasetInfo | null | undefined): DatasetInfo {
   const out: DatasetInfo = {};
   for (const { key } of DATASET_FIELDS) {
@@ -49,8 +49,8 @@ export function cleanDataset(d: DatasetInfo | null | undefined): DatasetInfo {
 }
 
 /**
- * Angaben als Zeilen für den Kopf des Einsatztranskripts und des Viewers: „Titel des Datensatzes“ (neben dem Titel des
- * Einsatzes), Personen und Schlagworte in einer Zeile, Absätze der Beschreibung mit Leerzeichen verbunden.
+ * Details as lines for the header of the session transcript and the viewer: “Titel des Datensatzes” (dataset title,
+ * next to the session's title), people and keywords on one line, paragraphs of the description joined with spaces.
  */
 export function datasetLines(d: DatasetInfo): [string, string][] {
   const clean = cleanDataset(d);
@@ -67,10 +67,10 @@ export function datasetLines(d: DatasetInfo): [string, string][] {
   });
 }
 
-/** Schlüssel in `project_meta`, unter dem die Angaben des Projekts als JSON stehen. */
+/** Key in `project_meta` under which the project's details are stored as JSON. */
 const PROJECT_KEY = "dataset";
 
-/** Angaben zum Datensatz für das ganze Projekt; ohne (gültigen) Eintrag leer. */
+/** Dataset details for the whole project; empty without a (valid) entry. */
 export function projectDataset(store: ProjectStore): DatasetInfo {
   const raw = store.getMeta(PROJECT_KEY);
   try {
@@ -80,35 +80,35 @@ export function projectDataset(store: ProjectStore): DatasetInfo {
   }
 }
 
-/** Angaben fürs Projekt speichern (leere Felder fallen weg); gibt sie bereinigt zurück. */
+/** Store details for the project (empty fields are dropped); returns them cleaned up. */
 export function setProjectDataset(store: ProjectStore, d: DatasetInfo): DatasetInfo {
   const clean = cleanDataset(DatasetInfo.parse(d ?? {}));
   store.setMeta(PROJECT_KEY, JSON.stringify(clean));
   return clean;
 }
 
-/** Angaben, die für die Ausgabe des Einsatzes `sessionId` gelten: Projekt, darüber der Einsatz. */
+/** Details that apply to the export of session `sessionId`: project, with the session on top. */
 export function sessionDataset(store: ProjectStore, sessionId: Id): DatasetInfo {
   return mergeDataset(projectDataset(store), store.getSession(sessionId).dataset);
 }
 
-/** Angaben des Projekts, darüber die des Einsatzes: Ein Feld im Einsatz ersetzt das ganze Feld im Projekt. */
+/** The project's details with the session's on top: a field in the session replaces the whole field in the project. */
 export function mergeDataset(project: DatasetInfo | null | undefined, session: DatasetInfo | null | undefined) {
   return { ...cleanDataset(project), ...cleanDataset(session) };
 }
 
-/** Eine Person aus den Angaben: Name, auf Wunsch mit ORCID iD (nur die 16 Ziffern, ohne Adresse). */
+/** A person from the details: name, optionally with ORCID iD (only the 16 digits, without address). */
 export interface DatasetPerson {
   name: string;
   orcid?: string;
 }
 
-/** ORCID iD mit oder ohne Adresse; ein „ORCID“ oder „ORCID iD:“ davor gehört dazu und nicht zum Namen. */
+/** ORCID iD with or without address; an “ORCID” or “ORCID iD:” in front belongs to it and not to the name. */
 const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
 
 /**
- * Personen je Zeile; eine ORCID iD irgendwo in der Zeile wird erkannt und aus dem Namen genommen, samt der Klammer, in
- * der sie stand. Andere Klammern bleiben: „Jo Muster (Universität Beispielstadt)“ ist ein Name mit Zusatz.
+ * People one per line; an ORCID iD anywhere in the line is recognized and taken out of the name, together with the
+ * parentheses it stood in. Other parentheses stay: “Jo Muster (Universität Beispielstadt)” is a name with an addition.
  */
 export function parsePeople(text: string | undefined): DatasetPerson[] {
   return (text ?? "")
@@ -124,8 +124,8 @@ export function parsePeople(text: string | undefined): DatasetPerson[] {
 }
 
 /**
- * Personen wieder als Text, wie `parsePeople` ihn liest: eine Person je Zeile, die ORCID iD nach einem Komma. Zeilen
- * ohne Namen fallen weg. Die Oberfläche führt Personen als Liste und speichert sie so.
+ * People back as text, the way `parsePeople` reads it: one person per line, the ORCID iD after a comma. Lines without a
+ * name are dropped. The UI keeps people as a list and stores them this way.
  */
 export function formatPeople(people: readonly DatasetPerson[]): string {
   return people
@@ -136,8 +136,8 @@ export function formatPeople(people: readonly DatasetPerson[]): string {
 }
 
 /**
- * ORCID iD aus einer Eingabe in der üblichen Schreibweise (vier Blöcke, großes X): mit oder ohne Adresse, Leerzeichen
- * und Bindestriche. Null, wenn es nicht 16 Zeichen sind (15 Ziffern, dann Ziffer oder X).
+ * ORCID iD from an input in the usual notation (four blocks, capital X): with or without address, spaces and hyphens.
+ * Null if it is not 16 characters (15 digits, then a digit or X).
  */
 export function normalizeOrcid(text: string): string | null {
   const t = text
@@ -148,7 +148,7 @@ export function normalizeOrcid(text: string): string | null {
   return /^\d{15}[\dX]$/.test(t) ? t.match(/.{4}/g)!.join("-") : null;
 }
 
-/** Stimmt die Prüfziffer (das letzte Zeichen) einer ORCID iD? Rechnung nach ISO 7064, 11-2. */
+/** Is the check digit (the last character) of an ORCID iD correct? Computation according to ISO 7064, 11-2. */
 export function orcidChecksumOk(orcid: string): boolean {
   const t = orcid.replace(/-/g, "").toUpperCase();
   if (!/^\d{15}[\dX]$/.test(t)) return false;
@@ -158,7 +158,7 @@ export function orcidChecksumOk(orcid: string): boolean {
   return t[15] === (check === 10 ? "X" : String(check));
 }
 
-/** Schlagworte, durch Komma oder Semikolon getrennt, ohne Doppelte. */
+/** Keywords, separated by comma or semicolon, without duplicates. */
 export function keywordList(text: string | undefined): string[] {
   return [
     ...new Set(
@@ -170,7 +170,7 @@ export function keywordList(text: string | undefined): string[] {
   ];
 }
 
-/** Bekannte Lizenzen: Kurzname (wie man ihn tippt) und ihre Adresse. Groß- und Kleinschreibung zählen nicht. */
+/** Known licences: short name (as typed) and their address. Case does not matter. */
 const LICENSES: [RegExp, string][] = [
   [/^cc[\s-]*by[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by/4.0/"],
   [/^cc[\s-]*by[\s-]*sa[\s-]*4\.0$/i, "https://creativecommons.org/licenses/by-sa/4.0/"],
@@ -181,7 +181,7 @@ const LICENSES: [RegExp, string][] = [
   [/^cc0(?:[\s-]*1\.0)?$/i, "https://creativecommons.org/publicdomain/zero/1.0/"],
 ];
 
-/** Vorschläge für das Feld „Lizenz“ (ohne Vorauswahl). */
+/** Suggestions for the field “Lizenz” (licence) (without preselection). */
 export const LICENSE_SUGGESTIONS = [
   "CC BY 4.0",
   "CC BY-SA 4.0",
@@ -193,8 +193,8 @@ export const LICENSE_SUGGESTIONS = [
 ];
 
 /**
- * Vorschläge für das Feld „Zugang“, ohne Vorauswahl und mit dem Zurückhaltenden zuerst: Bei sensiblen Daten soll
- * nichts nach „offen“ klingen, solange niemand es so einträgt.
+ * Suggestions for the field “Zugang” (access), without preselection and with the most restrictive first: with sensitive
+ * data nothing should sound “open” unless someone enters it that way.
  */
 export const ACCESS_SUGGESTIONS = [
   "Nur für das Projektteam",
@@ -203,14 +203,14 @@ export const ACCESS_SUGGESTIONS = [
   "Offen zugänglich",
 ];
 
-/** Adresse der Lizenz: eine eingetragene Adresse selbst oder die einer bekannten Lizenz; sonst null. */
+/** Address of the licence: an entered address itself or that of a known licence; otherwise null. */
 export function licenseUrl(text: string | undefined): string | null {
   const t = (text ?? "").trim();
   if (/^https?:\/\/\S+$/.test(t)) return t;
   return LICENSES.find(([re]) => re.test(t))?.[1] ?? null;
 }
 
-/** Wozu eine Datei der Ausgabe dient, am Ende des Namens erkannt. Reihenfolge zählt: Besonderes vor Allgemeinem. */
+/** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
 const FILE_ROLE: [RegExp, string][] = [
   [/\.mp4$/, "Montagevideo: die Aufnahmen aller Geräte auf einer Zeitachse, mit Uhrzeit, Herkunft und Montage-ID"],
   [/^LIESMICH\.html$/, "LIESMICH: diese Datei"],
@@ -235,13 +235,13 @@ const FILE_ROLE: [RegExp, string][] = [
   [/\.docx$/, "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, mit Zeitmarken zum Video"],
 ];
 
-/** Wozu die Datei `name` dient; leer, wenn Feldspur sie nicht kennt. Am Video steht sein Format (Issue #250). */
+/** What the file `name` is for; empty if Feldspur does not know it. The video's entry names its format (issue #250). */
 export function fileRole(name: string, format: MontageFormat = DEFAULT_FORMAT): string {
   const text = FILE_ROLE.find(([re]) => re.test(name))?.[1] ?? "";
   return name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
 }
 
-/** Eine Quelle, wie LIESMICH und Metadaten sie nennen: ohne Pfad auf dem eigenen Rechner. */
+/** A source as LIESMICH and metadata name it: without a path on one's own computer. */
 export interface DescribedSource {
   id: Id;
   label: string;
@@ -250,15 +250,15 @@ export interface DescribedSource {
   sha256: string;
   device: string | null;
   person: string | null;
-  /** Beginn und Ende auf der Zeitachse als UTC (ISO 8601); null ohne Lage, Ende nur bei Strecken. */
+  /** Start and end on the timeline as UTC (ISO 8601); null without a position, end only for ranges. */
   start: string | null;
   end: string | null;
   sizeBytes: number;
-  /** Pfad der Kopie im Ausgabeordner (`Originale/…`, Issue #208); null, wenn das Original nicht mitkopiert ist. */
+  /** Path of the copy in the export folder (`Originale/…`, issue #208); null if the original was not copied along. */
   copy: string | null;
 }
 
-/** Ein Gerät mit den Quellen, die von ihm stammen. */
+/** A device with the sources that come from it. */
 export interface DescribedDevice {
   id: Id;
   label: string;
@@ -266,13 +266,13 @@ export interface DescribedDevice {
   sources: Id[];
 }
 
-/** Die gemeinsame Beschreibung einer Ausgabe: Angaben, Kennwerte des Einsatzes und Dateien im Ordner. */
+/** The shared description of an export: details, the session's key figures and files in the folder. */
 export interface ExportDescription {
-  /** Name des Datensatzes: der eingetragene Titel, sonst Einsatz und Datum. */
+  /** Name of the dataset: the entered title, otherwise session and date. */
   title: string;
-  /** Wurde der Titel eingetragen (im Projekt oder im Einsatz)? */
+  /** Was the title entered (in the project or in the session)? */
   titleEntered: boolean;
-  /** Urheber*innen; ohne Eintrag die Forschenden an den Geräten. */
+  /** Creators; without an entry the researchers on the devices. */
   creators: DatasetPerson[];
   creatorsEntered: boolean;
   contributors: DatasetPerson[];
@@ -282,33 +282,33 @@ export interface ExportDescription {
   access: string | null;
   partOf: string | null;
   session: { title: string; date: string; place: string; timeZone: string; montageId: string; modeLabel: string };
-  /** Beginn und Ende der Montage als UTC (ISO 8601); null, wenn nichts auf der Zeitachse liegt. */
+  /** Start and end of the montage as UTC (ISO 8601); null if nothing lies on the timeline. */
   start: string | null;
   end: string | null;
   devices: DescribedDevice[];
   sources: DescribedSource[];
-  /** Dateien im Ordner mit ihrem Zweck, in der Reihenfolge des Schreibens. */
+  /** Files in the folder with their purpose, in the order they were written. */
   files: { name: string; role: string }[];
-  /** Die eingetragenen Angaben als Paare „Feld: Wert“ für die LIESMICH; Vorbelegtes steht nicht dabei. */
+  /** The entered details as pairs “field: value” for the LIESMICH; prefilled values are not included. */
   entered: [label: string, value: string][];
 }
 
-/** Was `describeExport` außer dem Einsatztranskript braucht. */
+/** What `describeExport` needs besides the session transcript. */
 export interface DescribeOptions {
-  /** Angaben zum Datensatz, schon zusammengeführt (`mergeDataset`). */
+  /** Dataset details, already merged (`mergeDataset`). */
   dataset?: DatasetInfo;
-  /** Personen des Projekts, um Geräte ihren Forschenden zuzuordnen. */
+  /** People of the project, to assign devices to their researchers. */
   persons?: readonly Person[];
-  /** Dateien der Ausgabe im Ordner, in der Reihenfolge des Schreibens. */
+  /** Files of the export in the folder, in the order they were written. */
   files: string[];
   format?: MontageFormat;
-  /** Kopien der Originale im Ordner je Quelle (Issue #208). */
+  /** Copies of the originals in the folder per source (issue #208). */
   copies?: ReadonlyMap<Id, string>;
 }
 
 const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
-/** Die Beschreibung einer Ausgabe: das eine Datenobjekt für LIESMICH und Metadaten. */
+/** The description of an export: the one data object for LIESMICH and metadata. */
 export function describeExport(transcript: SessionTranscript, opts: DescribeOptions): ExportDescription {
   const h = transcript.header;
   const { input, resolved } = transcript;
@@ -324,10 +324,10 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
     const p = deviceId ? devices.get(deviceId)?.personId : null;
     return p ? (persons.get(p) ?? null) : null;
   };
-  // Quellen, die in diese Ausgabe eingehen: auf der Zeitachse oder als Kontext, ohne Teile einer Seite.
+  // Sources that go into this export: on the timeline or as context, without parts of a page.
   const inExport = new Set(h.sources);
   const sources: DescribedSource[] = input.sources
-    // Mitkopierte Originale gehören dazu, auch Seiten einer Tagebuchseite oder Quellen ohne Lage.
+    // Originals copied along belong to it, also pages of a diary page or sources without a position.
     .filter((s) => inExport.has(s.label) || opts.copies?.has(s.id))
     .map((s) => {
       const p = resolved.placements.get(s.id);
@@ -354,7 +354,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
       sources: input.sources.filter((s) => s.deviceId === x.id && used.has(s.id)).map((s) => s.id),
     }))
     .filter((x) => x.sources.length);
-  // Ohne Nachlauf: Der Zeitraum ist der des Einsatzes, nicht der des Videos.
+  // Without tail: the period is that of the session, not that of the video.
   const segments = sessionSegments(transcript.plan);
   const creators = parsePeople(d.creators);
   const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) => (d[key] ? [[label, d[key]]] : []));

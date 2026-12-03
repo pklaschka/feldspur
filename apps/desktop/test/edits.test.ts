@@ -1,8 +1,8 @@
 /**
- * Änderungen an einem Einsatz, wie sie die Schritte „Abgleichen“ und „Durchsehen“ auslösen
- * (`apps/desktop/src/main/edits.ts`): Lage bestätigen, Uhrzeiten von Hand, Feinabgleich, Lautstärke, Widersprüche
- * entscheiden, Vorschläge übernehmen. Geprüft am Hauptprozess ohne Oberfläche; die Erwartung ist meist die neue Ansicht
- * des Einsatzes (`SessionView`).
+ * Changes to a session as triggered by the “Abgleichen” (sync) and “Durchsehen” (review) steps
+ * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, loudness, resolve conflicts,
+ * accept suggestions. Checked against the main process without UI; the expectation is mostly the session's new view
+ * (`SessionView`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,7 +44,7 @@ afterEach(() => {
 
 const sha = (n: number) => n.toString(16).padStart(64, "0");
 
-/** Erfundener Einsatz: Rekorder (Referenz, 10:15), Kamera mit falscher Uhr, ein Foto ohne Zeit. */
+/** Made-up session: recorder (reference, 10:15), camera with a wrong clock, a photo without time. */
 function seed() {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   const rec = store.addDevice({
@@ -102,25 +102,25 @@ function seed() {
 
 const row = (sessionId: string, id: string) => buildSessionView(store, sessionId).rows.find((r) => r.id === id)!;
 
-describe("Lage prüfen", () => {
-  it("Bestätigungen eines Geräts gesammelt entfernen", () => {
+describe("checking positions", () => {
+  it("remove a device's confirmations all at once", () => {
     const { session, cam, video } = seed();
-    // Angenommen: eine Lage der Kamera ist bestätigt
+    // Given: a position of the camera is confirmed
     confirmPlacement(store, video.id, row(session.id, video.id).startMs!);
     const device = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
     expect(device().checkedCount).toBe(1);
-    // Wenn: die Bestätigungen der Kamera entfernt werden, dann ist die Lage wieder zu prüfen
+    // When: the camera's confirmations are removed, the position needs checking again
     expect(clearDeviceChecks(store, cam.id)).toBe(session.id);
     expect(device().checkedCount).toBe(0);
     expect(row(session.id, video.id).status).toBe("check");
   });
 
-  it("unsichere Lage bestätigen, zurücknehmen und durch Handeingabe ersetzen", () => {
+  it("confirm an uncertain position, withdraw it and replace it with a manual entry", () => {
     const { session, video } = seed();
-    // Angenommen: die Lage des Videos ist unsicher, denn die Kamera-Uhr ist unbekannt
+    // Given: the video's position is uncertain because the camera clock is unknown
     const before = row(session.id, video.id);
-    expect(before.status).toBe("check"); // Kamera-Uhr unbekannt
-    // Wenn: sie bestätigt wird, dann gilt sie als sicher, an derselben Stelle, mit eigenem Beleg „geprüft“
+    expect(before.status).toBe("check"); // camera clock unknown
+    // When: it is confirmed, it counts as certain, at the same place, with its own “geprüft” (checked) evidence
     confirmPlacement(store, video.id, before.startMs!);
     const after = row(session.id, video.id);
     expect(after.status).toBe("ok");
@@ -129,11 +129,11 @@ describe("Lage prüfen", () => {
     const check = after.evidence[0]!;
     expect(check).toMatchObject({ kind: "checked", chosen: true, own: true });
 
-    // Wenn: die Bestätigung entfernt wird, dann ist sie wieder zu prüfen
+    // When: the confirmation is removed, it needs checking again
     removeEvidence(store, check.id);
     expect(row(session.id, video.id).status).toBe("check");
 
-    // Wenn: nach erneuter Bestätigung eine Zeit von Hand kommt, dann ersetzt sie die Bestätigung
+    // When: a time by hand comes after a renewed confirmation, it replaces the confirmation
     confirmPlacement(store, video.id, before.startMs!);
     addTimeEvidence(store, {
       sourceId: video.id,
@@ -148,17 +148,17 @@ describe("Lage prüfen", () => {
     expect(formatClock(manual.startMs!)).toBe("10:30:00");
   });
 
-  it("bestätigt nichts, wenn sich die Lage inzwischen verschoben hat", () => {
+  it("confirms nothing if the position has moved in the meantime", () => {
     const { session, video } = seed();
     const r = row(session.id, video.id);
     expect(() => confirmPlacement(store, video.id, r.startMs! + 1000)).toThrow("main/edits.placementChanged");
   });
 });
 
-describe("Einsatzdatum ändern", () => {
-  it("geprüfte Lage aus Metadaten bleibt auf dem Tag der Datei, Prüfung einer Handeingabe wandert mit", () => {
+describe("changing the session date", () => {
+  it("a checked position from metadata stays on the file's day, a check of a manual entry moves along", () => {
     const { session, video, photo } = seed();
-    // Angenommen: das Video ist nach Metadaten bestätigt, das Foto nach einer Zeit von Hand
+    // Given: the video is confirmed by metadata, the photo by a time by hand
     const before = row(session.id, video.id);
     confirmPlacement(store, video.id, before.startMs!);
     addTimeEvidence(store, {
@@ -172,10 +172,10 @@ describe("Einsatzdatum ändern", () => {
     const photoBefore = row(session.id, photo.id);
     confirmPlacement(store, photo.id, photoBefore.startMs!);
 
-    // Wenn: das Einsatzdatum einen Tag später gesetzt wird
+    // When: the session date is set one day later
     updateSessionDetails(store, session.id, { date: "2026-09-15" });
 
-    // Dann: bleibt das Video auf dem Tag seiner Datei, das Foto wandert mit
+    // Then: the video stays on its file's day, the photo moves along
     const videoAfter = row(session.id, video.id);
     expect(videoAfter.startMs).toBe(before.startMs);
     expect(videoAfter.evidence.find((e) => e.chosen)?.kind).toBe("checked");
@@ -183,32 +183,32 @@ describe("Einsatzdatum ändern", () => {
   });
 });
 
-describe("Zeiten von Hand", () => {
+describe("Times by hand", () => {
   it.each`
-    eingabe      | ms           | fall
-    ${""}        | ${0}         | ${"leer ist der Anfang"}
-    ${"3:20"}    | ${200_000}   | ${"Minuten und Sekunden"}
+    input        | ms           | scenario
+    ${""}        | ${0}         | ${"empty is the start"}
+    ${"3:20"}    | ${200_000}   | ${"minutes and seconds"}
     ${"1:03:20"} | ${3_800_000} | ${"Stunden"}
-    ${"12,5"}    | ${12_500}    | ${"Sekunden mit Komma"}
-    ${"320"}     | ${200_000}   | ${"Ziffern ohne Doppelpunkt"}
-    ${"10320"}   | ${3_800_000} | ${"Ziffern mit Stunden"}
-    ${"45"}      | ${45_000}    | ${"nur Sekunden"}
-  `("Stelle „$eingabe“ in einer Aufnahme ist $ms ms: $fall", ({ eingabe, ms }) => {
-    expect(parseMediaPos(eingabe)).toBe(ms);
+    ${"12,5"}    | ${12_500}    | ${"seconds with a comma"}
+    ${"320"}     | ${200_000}   | ${"digits without a colon"}
+    ${"10320"}   | ${3_800_000} | ${"digits with hours"}
+    ${"45"}      | ${45_000}    | ${"seconds only"}
+  `("point “$input” in a recording is $ms ms: $scenario", ({ input, ms }) => {
+    expect(parseMediaPos(input)).toBe(ms);
   });
 
   it.each`
-    eingabe   | fehler                          | fall
-    ${"390"}  | ${"main/edits.positionSeconds"} | ${"90 Sekunden gibt es nicht"}
-    ${"drei"} | ${"main/edits.positionFormat"}  | ${"Wörter"}
-  `("Stelle „$eingabe“ wird abgelehnt: $fall", ({ eingabe, fehler }) => {
-    expect(() => parseMediaPos(eingabe)).toThrow(fehler);
+    input     | error                           | scenario
+    ${"390"}  | ${"main/edits.positionSeconds"} | ${"90 seconds do not exist"}
+    ${"drei"} | ${"main/edits.positionFormat"}  | ${"words"}
+  `("point “$input” is rejected: $scenario", ({ input, error }) => {
+    expect(() => parseMediaPos(input)).toThrow(error);
   });
 
-  it("Foto ohne Zeit bekommt eine Uhrzeit von Hand", () => {
+  it("photo without time gets a time of day by hand", () => {
     const { session, photo } = seed();
     expect(row(session.id, photo.id).status).toBe("unplaced");
-    // Wenn: das Foto ohne Zeit eine ungefähre Uhrzeit von Hand bekommt
+    // When: the photo without time gets an approximate time of day by hand
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
@@ -217,15 +217,15 @@ describe("Zeiten von Hand", () => {
       precision: "approx",
       note: "",
     });
-    // Dann: liegt es dort, auf die Minute genau
+    // Then: it lies there, exact to the minute
     const r = row(session.id, photo.id);
     expect(formatClock(r.startMs!)).toBe("10:40:00");
     expect(r.evidence[0]).toMatchObject({ kind: "manual", own: true, chosen: true, uncertaintyMs: 60_000 });
   });
 
-  it("angesagte Uhrzeit im Video gleicht die Kamera ab", () => {
+  it("an announced time of day in the video syncs the camera", () => {
     const { session, video, cam } = seed();
-    // Wenn: bei 0:20 jemand „zehn Uhr sechzehn und zwanzig Sekunden“ sagt (die Kamera zeigt dort 10:19:07)
+    // When: at 0:20 someone says “sixteen minutes and twenty seconds past ten” (the camera shows 10:19:07 there)
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",
@@ -234,7 +234,7 @@ describe("Zeiten von Hand", () => {
       precision: "exact",
       note: "",
     });
-    // Dann: weicht die Kamera um 2:47 ab, und das Video beginnt um 10:16
+    // Then: the camera is off by 2:47, and the video starts at 10:16
     const view = buildSessionView(store, session.id);
     const d = view.devices.find((x) => x.id === cam.id)!;
     expect(d.offsetBasis).toBe("spoken");
@@ -242,9 +242,9 @@ describe("Zeiten von Hand", () => {
     expect(formatClock(view.rows.find((r) => r.id === video.id)!.startMs!)).toBe("10:16:00");
   });
 
-  it("Zeit von Hand in einem Clip richtet die Uhr des Geräts, die übrigen Clips folgen", () => {
+  it("a time by hand in one clip sets the device's clock, the other clips follow", () => {
     const { session, video, cam } = seed();
-    // Angenommen: ein zweiter Clip derselben Kamera
+    // Given: a second clip from the same camera
     const second = store.addSource({
       sessionId: session.id,
       originalPath: "/x",
@@ -264,12 +264,12 @@ describe("Zeiten von Hand", () => {
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
-    // Wenn: eine Zeit von Hand ohne Geräteabgleich eingetragen wird, dann gilt sie nur für den einen Clip
+    // When: a time is entered by hand without device sync, it applies only to that one clip
     const t = { clock: "10:16:20", precision: "exact" as const, note: "", atMedia: "0:20", kind: "manual" as const };
     addTimeEvidence(store, { ...t, sourceId: video.id });
     expect(buildSessionView(store, session.id).devices.find((d) => d.id === cam.id)!.offsetMs).toBeNull();
-    // Wenn: sie mit Geräteabgleich eingetragen wird, dann wird daraus die Abweichung der Kamera
-    // (Uhr zeigte 10:19:07, echt 10:16:20), und der zweite Clip rückt mit
+    // When: it is entered with device sync, it becomes the camera's offset (clock showed 10:19:07, real 10:16:20), and
+    // the second clip moves along
     addTimeEvidence(store, { ...t, sourceId: video.id, syncDevice: true });
     const view = buildSessionView(store, session.id);
     const d = view.devices.find((x) => x.id === cam.id)!;
@@ -277,10 +277,10 @@ describe("Zeiten von Hand", () => {
     expect(formatClock(view.rows.find((r) => r.id === second.id)!.startMs!)).toBe("10:40:10");
   });
 
-  it("Geräteabgleich per Hand nur mit Geräteuhr und ohne Referenzgerät", () => {
+  it("device sync by hand only with a device clock and not on the reference device", () => {
     const { audio, photo } = seed();
     const t = { clock: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
-    // Wenn: der Abgleich am Referenzgerät oder an einer Quelle ohne Geräteuhr versucht wird, dann lehnt die App ab
+    // When: the sync is attempted on the reference device or on a source without a device clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: audio.id, syncDevice: true })).toThrow(
       "main/edits.referenceHasNoOffset",
     );
@@ -289,10 +289,10 @@ describe("Zeiten von Hand", () => {
     );
   });
 
-  it("angesagte Zeit nur in Audio und Video, Stelle nicht hinter dem Ende", () => {
+  it("announced time only in audio and video, point not beyond the end", () => {
     const { photo, video } = seed();
     const t = { clock: "10:00", precision: "exact" as const, note: "" };
-    // Wenn: ein Foto eine angesagte Zeit, eine Stelle hinter dem Ende oder 25 Uhr bekommen soll, dann lehnt die App ab
+    // When: a photo is to get an announced time, a point beyond the end or 25 o'clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, kind: "spoken", atMedia: "" })).toThrow(
       "main/edits.spokenTimeNeedsSound",
     );
@@ -304,22 +304,22 @@ describe("Zeiten von Hand", () => {
     ).toThrow();
   });
 
-  it("gelesene Belege lassen sich abschalten, aber nicht löschen", () => {
+  it("evidence read from files can be switched off but not deleted", () => {
     const { session, video } = seed();
     const ev = row(session.id, video.id).evidence[0]!;
-    // Wenn: der Beleg aus den Metadaten gelöscht werden soll, dann lehnt die App ab
+    // When: the evidence from the metadata is to be deleted, the app rejects it
     expect(() => removeEvidence(store, ev.id)).toThrow("main/edits.readEvidenceOnlyDisable");
-    // Wenn: er abgeschaltet wird, dann hat das Video keine Lage mehr
+    // When: it is switched off, the video no longer has a position
     toggleEvidence(store, ev.id, false);
     expect(row(session.id, video.id).status).toBe("unplaced");
-    // Wenn: er wieder eingeschaltet wird, dann liegt es wieder
+    // When: it is switched on again, it is placed again
     toggleEvidence(store, ev.id, true);
     expect(row(session.id, video.id).startMs).not.toBeNull();
   });
 
-  it("eigene Belege lassen sich löschen", () => {
+  it("own evidence can be deleted", () => {
     const { session, photo } = seed();
-    // Angenommen: das Foto hat eine grobe Zeit von Hand mit Notiz
+    // Given: the photo has a rough time by hand with a note
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
@@ -330,14 +330,14 @@ describe("Zeiten von Hand", () => {
     });
     const ev = row(session.id, photo.id).evidence[0]!;
     expect(ev.detail).toBe("Von Hand: geschätzt");
-    // Wenn: sie gelöscht wird, dann hat das Foto keine Lage mehr
+    // When: it is deleted, the photo no longer has a position
     removeEvidence(store, ev.id);
     expect(row(session.id, photo.id).status).toBe("unplaced");
   });
 
-  it("Anker von Hand verbindet Rekorder und Kamera", () => {
+  it("a manual anchor connects recorder and camera", () => {
     const { session, audio, video, cam } = seed();
-    // Wenn: 1:20 im Ton und 0:20 im Video als derselbe Moment gesetzt werden
+    // When: 1:20 in the audio and 0:20 in the video are set as the same moment
     addManualAnchor(store, {
       aSourceId: audio.id,
       aAt: "1:20",
@@ -346,7 +346,7 @@ describe("Zeiten von Hand", () => {
       precision: "exact",
       note: "Tür knallt",
     });
-    // Dann: weicht die Kamera um 2:47 ab, und der Anker ist beschrieben
+    // Then: the camera is off by 2:47, and the anchor is described
     const view = buildSessionView(store, session.id);
     expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
     expect(view.anchors).toEqual([
@@ -357,7 +357,7 @@ describe("Zeiten von Hand", () => {
         conflictMs: null,
       }),
     ]);
-    // Wenn: ein Anker zweimal dieselbe Quelle verbindet, dann lehnt die App ab
+    // When: an anchor connects the same source twice, the app rejects it
     expect(() =>
       addManualAnchor(store, {
         aSourceId: audio.id,
@@ -371,10 +371,10 @@ describe("Zeiten von Hand", () => {
   });
 });
 
-describe("Feinabgleich", () => {
-  it("ersetzt einen Anker durch einen fein justierten mit Millisekunden", () => {
+describe("Fine alignment", () => {
+  it("replaces an anchor with a finely adjusted one with milliseconds", () => {
     const { session, cam, audio, video } = seed();
-    // Angenommen: ein Anker von Hand auf ganze Sekunden
+    // Given: a manual anchor on whole seconds
     addManualAnchor(store, {
       aSourceId: audio.id,
       aAt: "1:20",
@@ -385,7 +385,7 @@ describe("Feinabgleich", () => {
     });
     const old = buildSessionView(store, session.id).anchors[0]!;
     expect(old.a).toEqual({ sourceId: audio.id, atMs: 80_000 });
-    // Wenn: er fein justiert auf Millisekunden ersetzt wird
+    // When: it is replaced by one finely adjusted to milliseconds
     replaceAnchor(store, old.id, {
       aSourceId: audio.id,
       aAt: "80.000",
@@ -395,7 +395,7 @@ describe("Feinabgleich", () => {
       uncertaintyMs: 20,
       note: "Feinabgleich",
     });
-    // Dann: bleibt es ein Anker, mit Millisekunden in Lage und Abweichung
+    // Then: it stays an anchor, with milliseconds in position and offset
     const view = buildSessionView(store, session.id);
     expect(view.anchors).toHaveLength(1);
     expect(view.anchors[0]!.b.atMs).toBe(20_347);
@@ -403,9 +403,9 @@ describe("Feinabgleich", () => {
     expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000 + 347);
   });
 
-  it("ein justierter Vorschlag erledigt die übrigen Vorschläge des Geräts", () => {
+  it("an adjusted suggestion settles the device's other suggestions", () => {
     const { session, audio, video } = seed();
-    // Angenommen: zwei Klatscher-Vorschläge zwischen Ton und Video
+    // Given: two clap suggestions between audio and video
     store.replaceProposedAnchors(session.id, [
       {
         sessionId: session.id,
@@ -425,7 +425,7 @@ describe("Feinabgleich", () => {
       },
     ]);
     const [p] = buildSessionView(store, session.id).proposals;
-    // Wenn: der erste fein justiert übernommen wird
+    // When: the first one is accepted finely adjusted
     replaceAnchor(store, p!.anchorId, {
       aSourceId: audio.id,
       aAt: "80",
@@ -435,20 +435,20 @@ describe("Feinabgleich", () => {
       uncertaintyMs: 20,
       note: "",
     });
-    // Dann: ist auch der zweite erledigt
+    // Then: the second one is settled too
     const view = buildSessionView(store, session.id);
     expect(view.proposals).toHaveLength(0);
     expect(view.anchors).toHaveLength(1);
   });
 });
 
-describe("Lautstärke", () => {
-  it("speichert die Einstellung und zeigt die geltende Verstärkung", () => {
+describe("loudness", () => {
+  it("stores the setting and shows the applicable gain", () => {
     const { session, audio, photo } = seed();
-    // Angenommen: der Ton steht auf automatisch, ein Foto hat keine Lautstärke
+    // Given: the audio is set to automatic, a photo has no loudness
     expect(row(session.id, audio.id).level).toMatchObject({ mode: "auto", gainDb: 0, measured: false, compress: true });
     expect(row(session.id, photo.id).level).toBeNull();
-    // Wenn: von Hand 55 dB eingestellt werden, dann gelten höchstens 40
+    // When: 55 dB is set by hand, at most 40 apply
     setLevel(store, audio.id, { mode: "manual", manualGainDb: 55, compress: false });
     expect(row(session.id, audio.id).level).toMatchObject({
       mode: "manual",
@@ -456,15 +456,15 @@ describe("Lautstärke", () => {
       gainDb: 40,
       compress: false,
     });
-    // Wenn: ein Foto eine Lautstärke bekommen soll, dann lehnt die App ab
+    // When: a photo is to get a loudness, the app rejects it
     expect(() => setLevel(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(
       "main/edits.noSound",
     );
   });
 
-  it("automatisch: nach dem gemessenen Sprachpegel, alte Analysen werden nachgerechnet", () => {
+  it("automatic: by the measured speech level, old analyses are recomputed", () => {
     const { session, audio } = seed();
-    // Angenommen: eine Analyse aus einer älteren Version, ohne Pegel, Hüllkurve −38 dBFS (1 Byte je Wert)
+    // Given: an analysis from an older version, without level, envelope −38 dBFS (1 byte per value)
     const byte = Math.round(((-38 + 100) / 100) * 250);
     store.saveAudioAnalysis({
       sourceId: audio.id,
@@ -476,7 +476,7 @@ describe("Lautstärke", () => {
       version: 1,
       analyzedAt: new Date().toISOString(),
     });
-    // Dann: gilt der Pegel als gemessen, und die Verstärkung bringt ihn auf −20 dB
+    // Then: the level counts as measured, and the gain brings it to −20 dB
     const level = row(session.id, audio.id).level!;
     expect(level.measured).toBe(true);
     expect(level.measuredDb).toBeCloseTo(-38, 0);
@@ -485,9 +485,9 @@ describe("Lautstärke", () => {
   });
 });
 
-describe("Widerspruch entscheiden", () => {
+describe("Deciding a contradiction", () => {
   const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
-  /** Foto auf dem Rekorder-Gerät (Referenz): EXIF 10:32:07, Dateiname 10:45 (minutengenau). */
+  /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
   function conflicted() {
     const seeded = seed();
     const rec = store.listDevices(seeded.session.id).find((d) => d.isReference)!;
@@ -524,21 +524,21 @@ describe("Widerspruch entscheiden", () => {
     return { ...seeded, mk };
   }
 
-  it("verwendeten Beleg bestätigen: sicher, nachvollziehbar, auch nach dem Wiederöffnen", () => {
+  it("confirm the evidence used: certain, traceable, also after reopening", () => {
     const { session, mk } = conflicted();
     const { src, exif } = mk(0);
-    // Angenommen: ein Foto, dessen EXIF-Zeit und Dateiname sich stark widersprechen
+    // Given: a photo whose EXIF time and file name strongly contradict each other
     const before = row(session.id, src.id);
     expect(before.status).toBe("check");
     expect(before.conflict).toMatchObject({ state: "open", severity: "strong" });
-    // Wenn: die EXIF-Zeit mit Begründung bestätigt wird
+    // When: the EXIF time is confirmed with a reason
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: exif.id,
       expectedStartMs: before.startMs!,
       reason: "umbenannt",
     });
-    // Dann: ist die Lage sicher und die Entscheidung samt Begründung nachzulesen
+    // Then: the position is certain and the decision including the reason can be read
     const after = row(session.id, src.id);
     expect(after.status).toBe("ok");
     expect(after.conflict.state).toBe("decided");
@@ -547,7 +547,7 @@ describe("Widerspruch entscheiden", () => {
       "Entschieden: Metadaten gelten (10:32:07). Dateiname weicht ab (+13:23). Begründung: umbenannt",
     );
 
-    // Wenn: das Projekt neu geöffnet wird, dann gilt die Entscheidung weiter
+    // When: the project is reopened, the decision still applies
     const path = store.path;
     store.close();
     store = ProjectStore.open(path);
@@ -556,13 +556,13 @@ describe("Widerspruch entscheiden", () => {
     expect(reopened.decision?.reason).toBe("umbenannt");
   });
 
-  it("anderen Beleg wählen: die Quelle rückt und übernimmt dessen Genauigkeit", () => {
+  it("choose other evidence: the source moves and takes over its precision", () => {
     const { session, mk } = conflicted();
     const { src, name } = mk(0);
     const before = row(session.id, src.id);
-    // Wenn: im Widerspruch der Dateiname gewählt wird
+    // When: the file name is chosen in the conflict
     decidePlacement(store, { sourceId: src.id, evidenceId: name.id, expectedStartMs: before.startMs!, reason: "" });
-    // Dann: rückt das Foto auf 10:45:30, nur minutengenau, und gilt als entschieden
+    // Then: the photo moves to 10:45:30, only exact to the minute, and counts as resolved
     const after = row(session.id, src.id);
     expect(formatClock(after.startMs!)).toBe("10:45:30");
     expect(after.uncertaintyMs).toBe(30_000);
@@ -570,17 +570,17 @@ describe("Widerspruch entscheiden", () => {
     expect(after.decision!.detail).toContain("Dateiname gilt");
   });
 
-  it("neuer widersprechender Beleg: Entscheidung neu prüfen", () => {
+  it("new contradicting evidence: check the decision again", () => {
     const { session, mk } = conflicted();
     const { src, exif } = mk(0);
-    // Angenommen: der Widerspruch ist zugunsten der EXIF-Zeit entschieden
+    // Given: the conflict is resolved in favour of the EXIF time
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: exif.id,
       expectedStartMs: row(session.id, src.id).startMs!,
       reason: "",
     });
-    // Wenn: eine angesagte Zeit dazukommt, die wieder widerspricht
+    // When: an announced time is added that contradicts again
     store.addEvidence({
       sourceId: src.id,
       kind: "spoken",
@@ -589,33 +589,33 @@ describe("Widerspruch entscheiden", () => {
       uncertaintyMs: 1000,
       detail: "angesagt",
     });
-    // Dann: ist die Entscheidung neu zu prüfen
+    // Then: the decision needs checking again
     const r = row(session.id, src.id);
     expect(r.status).toBe("check");
     expect(r.conflict.state).toBe("stale");
     expect(r.notes).toContain("Entscheidung neu prüfen");
   });
 
-  it("verschobene Lage wird nicht entschieden", () => {
+  it("a moved position is not resolved", () => {
     const { session, mk } = conflicted();
     const { src, exif } = mk(0);
     const start = row(session.id, src.id).startMs!;
-    // Wenn: die Lage sich inzwischen verschoben hat, dann lehnt die App die Entscheidung ab
+    // When: the position has moved in the meantime, the app rejects the decision
     expect(() =>
       decidePlacement(store, { sourceId: src.id, evidenceId: exif.id, expectedStartMs: start + 1, reason: "" }),
     ).toThrow("main/edits.placementChanged");
     expect(row(session.id, src.id).decision).toBeNull();
   });
 
-  it("gleichartige Widersprüche eines Geräts bilden eine Gruppe und lassen sich auf einmal entscheiden", () => {
+  it("similar conflicts of one device form a group and can be resolved at once", () => {
     const { session, mk } = conflicted();
-    // Angenommen: drei Fotos desselben Geräts mit demselben Widerspruch
+    // Given: three photos from the same device with the same conflict
     const ids = [0, 1, 2].map((n) => mk(n).src.id);
-    // Dann: bilden sie eine Gruppe
+    // Then: they form a group
     const view = buildSessionView(store, session.id);
     expect(view.conflictGroups).toHaveLength(1);
     expect(view.conflictGroups[0]).toMatchObject({ usedKind: "metadata", otherKind: "filename", sourceIds: ids });
-    // Wenn: die Gruppe auf einmal entschieden wird, dann sind alle drei entschieden
+    // When: the group is resolved at once, all three are resolved
     decideMany(store, { sourceIds: ids, kind: "metadata", reason: "Kamera benennt beim Kopieren um" });
     const after = buildSessionView(store, session.id);
     expect(after.conflictGroups).toHaveLength(0);
@@ -623,35 +623,35 @@ describe("Widerspruch entscheiden", () => {
   });
 });
 
-describe("Uhrzeiten prüfen", () => {
+describe("checking times of day", () => {
   it.each`
-    eingabe         | teile
+    input           | parts
     ${"9:05"}       | ${{ h: 9, mi: 5, se: 0 }}
     ${" 23.59.59 "} | ${{ h: 23, mi: 59, se: 59 }}
     ${"00:00"}      | ${{ h: 0, mi: 0, se: 0 }}
-  `("zerlegt „$eingabe“", ({ eingabe, teile }) => {
-    expect(parseClock(eingabe)).toEqual(teile);
+  `("splits “$input”", ({ input, parts }) => {
+    expect(parseClock(input)).toEqual(parts);
   });
 
   it.each`
-    eingabe
+    input
     ${"99:99"}
     ${"24:00"}
     ${"12:60"}
     ${"12:30:60"}
     ${"abc"}
-  `("weist „$eingabe“ ab und nennt Eingabe und erwartete Form", ({ eingabe }) => {
-    expect(() => parseClock(eingabe)).toThrow(
+  `("rejects “$input” and names the input and the expected form", ({ input }) => {
+    expect(() => parseClock(input)).toThrow(
       expect.objectContaining({
         code: "main/edits.clockInvalid",
-        params: { given: eingabe, format: "hh:mm[:ss]" },
+        params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });
 
-  it("erlaubt für Randnotizen keine Sekunden", () => {
+  it("allows no seconds for margin notes", () => {
     expect(parseClock("10:15", { seconds: false })).toEqual({ h: 10, mi: 15, se: 0 });
-    // Wenn: eine Randnotiz Sekunden hat, dann lehnt die App mit Hinweis auf hh:mm ab
+    // When: a margin note has seconds, the app rejects it, pointing to hh:mm
     expect(() => parseClock("10:15:30", { seconds: false })).toThrow(
       expect.objectContaining({ code: "main/edits.clockInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
     );
@@ -661,10 +661,10 @@ describe("Uhrzeiten prüfen", () => {
   });
 });
 
-describe("Alle eindeutigen Vorschläge übernehmen", () => {
-  it("je Gerät den sichersten, ohne Fehler und als ein Verlaufsschritt", () => {
+describe("accept all unambiguous suggestions", () => {
+  it("the most confident per device, without errors and as one history step", () => {
     const { session, cam, audio, video } = seed();
-    // Angenommen: zwei Vorschläge für zwei Clips derselben Kamera, einer schwach, einer stark
+    // Given: two suggestions for two clips of the same camera, one weak, one strong
     const video2 = store.addSource({
       sessionId: session.id,
       deviceId: cam.id,
@@ -689,24 +689,24 @@ describe("Alle eindeutigen Vorschläge übernehmen", () => {
     ]);
     const before = store.history.state().serial;
 
-    // Wenn: alle übernommen werden, dazu einer, den es nicht gibt
+    // When: all are accepted, plus one that does not exist
     const n = store.history.record("2 Vorschläge übernommen", () =>
-      confirmAnchors(store, session.id, [weak!.id, strong!.id, "gibt-es-nicht"]),
+      confirmAnchors(store, session.id, [weak!.id, strong!.id, "does-not-exist"]),
     );
 
-    // Dann: gilt nur der starke, in einem Verlaufsschritt
+    // Then: only the strong one applies, in one history step
     expect(n).toBe(1);
     const anchors = store.listAnchors(session.id);
     expect(anchors.map((a) => [a.id, a.proposed])).toEqual([[strong!.id, false]]);
     expect(store.history.state().serial).toBe(before + 1);
-    // Wenn: rückgängig, dann sind beide wieder Vorschläge
+    // When: undone, both are suggestions again
     expect(store.history.undo()).toBe("2 Vorschläge übernommen");
     expect(store.listAnchors(session.id).filter((a) => a.proposed)).toHaveLength(2);
   });
 
-  it("wählt je Gerät die höchste Sicherheit, Vorschläge ohne Gerät zählen einzeln", () => {
+  it("chooses the highest confidence per device, suggestions without a device count individually", () => {
     expect(
-      // Angenommen: zwei Vorschläge der Kamera, einer vom Handy ohne Sicherheit, zwei ohne Gerät
+      // Given: two suggestions from the camera, one from the phone without confidence, two without a device
       pickBestPerDevice([
         { id: "a", deviceId: "cam", confidence: 0.6 },
         { id: "b", deviceId: "cam", confidence: 0.8 },
@@ -718,27 +718,27 @@ describe("Alle eindeutigen Vorschläge übernehmen", () => {
   });
 });
 
-describe("Einsatz über Mitternacht (Issue #152)", () => {
+describe("session past midnight (issue #152)", () => {
   const d = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
 
-  it("ordnet Uhrzeiten ohne Datum dem Tag zu, der zu den Aufnahmen passt", () => {
-    // Wenn: die Aufnahmen über Mitternacht gehen, dann gilt der Tag, der zu ihnen passt
+  it("assigns times of day without a date to the day that fits the recordings", () => {
+    // When: the recordings run past midnight, the day that fits them applies
     const night = { fromMs: d(14, 23, 55), toMs: d(15, 0, 5) };
     expect(parseClockNear("2026-09-14", "00:02", night)).toBe(d(15, 0, 2));
     expect(parseClockNear("2026-09-14", "23:58", night)).toBe(d(14, 23, 58));
-    // Wenn: an einer Stelle kurz nach Mitternacht noch der alte Tag angesagt wird, dann gilt der alte Tag
+    // When: the old day is still announced at a point shortly after midnight, the old day applies
     const point = { fromMs: d(15, 0, 0, 5), toMs: d(15, 0, 0, 5) };
     expect(parseClockNear("2026-09-14", "23:59:50", point)).toBe(d(14, 23, 59, 50));
     expect(parseClockNear("2026-09-14", "00:03:10", point)).toBe(d(15, 0, 3, 10));
-    // Wenn: die Aufnahmen nicht über Mitternacht gehen, dann bleibt es beim Einsatztag, auch weit daneben
+    // When: the recordings do not run past midnight, the session day stays, even far off
     const day = { fromMs: d(14, 8, 0), toMs: d(14, 9, 0) };
     expect(parseClockNear("2026-09-14", "21:00", day)).toBe(d(14, 21, 0));
     expect(parseClockNear("2026-09-14", "00:30", day)).toBe(d(14, 0, 30));
     expect(parseClockNear("2026-09-14", "00:30", null)).toBe(d(14, 0, 30));
   });
 
-  it("Randnotiz und angesagte Uhrzeit nach Mitternacht landen am Folgetag", () => {
-    // Angenommen: ein Einsatz am 14.9., Ton ab 23:55, Video ab 0:03 des Folgetags, eine Tagebuchseite
+  it("margin note and announced time after midnight land on the next day", () => {
+    // Given: a session on 14 Sep, audio from 23:55, video from 0:03 the next day, one diary page
     const session = store.addSession({ title: "Nacht", date: "2026-09-14", place: "", extra: {} });
     const rec = store.addDevice({ sessionId: session.id, label: "Rekorder" });
     const cam = store.addDevice({ sessionId: session.id, label: "Kamera" });
@@ -771,12 +771,12 @@ describe("Einsatz über Mitternacht (Issue #152)", () => {
     store.addEvidence({ ...ev, sourceId: audio.id, localMs: d(14, 23, 55) });
     store.addEvidence({ ...ev, sourceId: video.id, localMs: d(15, 0, 3) });
 
-    // Wenn: eine Randnotiz um 00:02 notiert wird, dann am Folgetag
+    // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, w: 1, h: 1 }).entry.id;
     patchEntry(store, entry, { notedAt: "00:02" });
     expect(store.getDiaryEntry(entry).notedAtMs).toBe(d(15, 0, 2));
 
-    // Wenn: im Video 00:03:10 angesagt wird, dann ebenso, ohne Widerspruch
+    // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",

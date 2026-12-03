@@ -1,7 +1,7 @@
 /**
- * Alle Zustände der Zustandsgalerie. Ein Zustand zeigt einen Baustein oder die ganze App an einer Stelle, mit
- * einer Attrappe statt des Hauptprozesses (`fakePlatform`) und den Beispieldaten aus `fixtures.ts`. Die Seite
- * (`Index.tsx`) listet sie, der Prüflauf (`apps/desktop/test/gallery.a11y.ts`) öffnet jeden einzeln.
+ * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
+ * instead of the main process (`fakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
+ * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -13,22 +13,22 @@ import { App } from "../shell/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { PROJECT, SESSION_ID } from "./fixtures.ts";
 
-/** Ein Baustein allein steht in `main`, damit die Seite wie in der App einen Hauptbereich hat. */
+/** A building block on its own sits in `main`, so the page has a main area as in the app. */
 export interface GalleryState {
-  /** Teil der Adresse: `gallery.html?state=<id>`. */
+  /** Part of the address: `gallery.html?state=<id>`. */
   id: string;
-  /** Modul, zu dem der Zustand gehört; gliedert die Liste. */
+  /** Module the state belongs to; structures the list. */
   group: string;
   title: string;
   render: () => ReactNode;
 }
 
-/** Die ganze App an einer Adresse, mit den Antworten, die der Hauptprozess in diesem Zustand gäbe. */
+/** The whole app at one address, with the replies the main process would give in this state. */
 function app(at: string, calls: Partial<Platform> = { currentProject: async () => PROJECT }): () => ReactNode {
   return () => <App platform={fakePlatform(calls)} history={createMemoryHistory({ initialEntries: [at] })} />;
 }
 
-/** Ein Fehler, wie er aus dem Hauptprozess ankommt (`platform/bridge.ts`). */
+/** An error as it arrives from the main process (`platform/bridge.ts`). */
 function failure(code: string, kind: ErrorKind, params: WireError["params"] = FAILURE_PARAMS[code] ?? {}) {
   return fromWire({
     code,
@@ -42,7 +42,7 @@ function failure(code: string, kind: ErrorKind, params: WireError["params"] = FA
   });
 }
 
-/** Ursachenkette mit zwei Gliedern, wie sie etwa beim Öffnen einer fremden Datei entsteht. */
+/** Cause chain with two links, as it arises for instance when opening a foreign file. */
 const EXAMPLE_CAUSE = {
   name: "SqliteError",
   message: "file is not a database",
@@ -51,7 +51,7 @@ const EXAMPLE_CAUSE = {
   cause: { name: "Error", message: "EIO: i/o error, read", code: "EIO" },
 };
 
-/** Ein Sammelfehler nach dem Einsammeln: drei von 40 Dateien ließen sich nicht lesen, je mit eigener Ursache. */
+/** An aggregate error after collecting: three of 40 files could not be read, each with its own cause. */
 function collected() {
   const part = (fileName: string, code: string, message: string): WireError => ({
     code: "media/import.fileUnreadable",
@@ -81,7 +81,7 @@ const FAILURE_PARAMS: Record<string, WireError["params"]> = {
   "main/session.dateFormat": { given: "12.3." },
 };
 
-/** Die Meldung allein, je Art des Fehlers einmal. */
+/** The message on its own, once per kind of error. */
 function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
   return () => (
     <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
@@ -96,23 +96,23 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => failur
 }
 
 const ERROR_STATES: readonly GalleryState[] = [
-  ["eingabe", "Eingabe passt nicht (input)", "main/session.dateFormat", "input"] as const,
-  ["belegt", "Etwas anderes läuft (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
-  ["stand", "Passt nicht zum Stand (state)", "main/edits.placementChanged", "state"] as const,
-  ["fehlt", "Nicht mehr da (missing)", "core/db.notFound", "missing"] as const,
-  ["umgebung", "Umgebung spielt nicht mit (outside)", "main/state.cannotOpen", "outside"] as const,
-  ["unerwartet", "Unerwartet (bug)", "unexpected", "bug"] as const,
+  ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
+  ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
+  ["state", "Does not fit the current state (state)", "main/edits.placementChanged", "state"] as const,
+  ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
+  ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
+  ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,
 ].map(([id, title, code, kind]): GalleryState => ({
-  id: `fehler-${id}`,
+  id: `error-${id}`,
   group: "errors",
   title,
   render: note(code, kind),
 }));
 
 const COLLECTED_STATE: GalleryState = {
-  id: "fehler-sammel",
+  id: "error-aggregate",
   group: "errors",
-  title: "Sammelfehler mit Einzelfehlern",
+  title: "Aggregate error with single errors",
   render: note("main/ipc/sessions.filesSkipped", "outside", collected),
 };
 
@@ -124,12 +124,12 @@ const ROOM_TITLES = {
   output: "Ausgabe",
 };
 
-/** Alle Zustände der Galerie in der Reihenfolge der Übersicht. */
+/** All states of the gallery in the order of the overview. */
 export const STATES: readonly GalleryState[] = [
   {
-    id: "ui-platzhalter",
+    id: "ui-placeholder",
     group: "ui",
-    title: "Platzhalter",
+    title: "Placeholder",
     render: () => (
       <main>
         <Placeholder title="Zeitachse">Hier entsteht die Zeitachse.</Placeholder>
@@ -139,29 +139,29 @@ export const STATES: readonly GalleryState[] = [
   ...ERROR_STATES,
   COLLECTED_STATE,
   {
-    id: "start-ohne-projekt",
+    id: "start-without-project",
     group: "project",
-    title: "Start ohne Projekt",
+    title: "Start without project",
     render: app("/", { currentProject: async () => null }),
   },
-  { id: "start-mit-projekt", group: "project", title: "Start mit Projekt und drei Einsätzen", render: app("/") },
+  { id: "start-with-project", group: "project", title: "Start with project and three sessions", render: app("/") },
   {
-    id: "start-laedt",
+    id: "start-loading",
     group: "shell",
-    title: "Projekt lädt noch",
+    title: "Project still loading",
     render: app("/", { currentProject: () => new Promise(() => {}) }),
   },
   {
-    id: "start-fehler",
+    id: "start-error",
     group: "shell",
-    title: "Projekt lässt sich nicht lesen",
+    title: "Project cannot be read",
     render: app("/", { currentProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
   },
-  { id: "raum-unbekannt", group: "shell", title: "Adresse ohne Raum", render: app(`/einsatz/${SESSION_ID}/keller`) },
+  { id: "room-unknown", group: "shell", title: "Address without room", render: app(`/session/${SESSION_ID}/basement`) },
   ...Object.entries(ROOM_TITLES).map(([room, title]) => ({
-    id: `raum-${room}`,
+    id: `room-${room}`,
     group: `rooms/${room}`,
-    title: `Raum „${title}“ im Gerüst`,
-    render: app(`/einsatz/${SESSION_ID}/${room}`),
+    title: `Room “${title}” in the frame`,
+    render: app(`/session/${SESSION_ID}/${room}`),
   })),
 ];
