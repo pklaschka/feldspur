@@ -58,13 +58,13 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
   running = ctrl;
   const signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
   const url = zenodoVersionUrl(version);
-  log("zitieren", `asks Zenodo for version ${version}: ${url}`);
+  log("cite", `asks Zenodo for version ${version}: ${url}`);
   try {
     const res = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
     if (!res.ok) throw E.zenodoStatus({ status: res.status });
     const found = pickVersionDoi(await res.json(), version);
     if (!found) {
-      log("zitieren", `version ${version} is not on Zenodo yet`);
+      log("cite", `version ${version} is not on Zenodo yet`);
       return { state: "missing" };
     }
     const entry = { ...found, checkedAt: nowIso() };
@@ -74,11 +74,11 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     } catch {
       // Remembering is a convenience; without the file the app simply asks again next time.
     }
-    log("zitieren", `DOI von Version ${version}: ${found.doi}`);
+    log("cite", `DOI of version ${version}: ${found.doi}`);
     return { state: "found", versionDoi: entry };
   } catch (e) {
     if (ctrl.signal.aborted) return { state: "cancelled" };
-    log("zitieren", `Zenodo not reachable: ${e instanceof Error ? e.message : String(e)}`);
+    log("cite", `Zenodo not reachable: ${e instanceof Error ? e.message : String(e)}`);
     return { state: "offline" };
   } finally {
     if (running === ctrl) running = null;

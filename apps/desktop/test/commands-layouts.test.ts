@@ -25,14 +25,14 @@ const CODES = [
 ];
 
 const LAYOUTS: Record<string, string> = {
-  Deutsch: "1234567890" + "qwertzuiop" + "asdfghjklö" + "yxcvbnm,.-",
-  Schweiz: "1234567890" + "qwertzuiop" + "asdfghjklö" + "yxcvbnm,.-",
+  German: "1234567890" + "qwertzuiop" + "asdfghjklö" + "yxcvbnm,.-",
+  Swiss: "1234567890" + "qwertzuiop" + "asdfghjklö" + "yxcvbnm,.-",
   US: "1234567890" + "qwertyuiop" + "asdfghjkl;" + "zxcvbnm,./",
   UK: "1234567890" + "qwertyuiop" + "asdfghjkl;" + "zxcvbnm,./",
   "French (AZERTY)": "&é\"'(-è_çà" + "azertyuiop" + "qsdfghjklm" + "wxcvbn,;:!",
-  "Nordisch (Schwedisch)": "1234567890" + "qwertyuiop" + "asdfghjklö" + "zxcvbnm,.-",
+  "Nordic (Swedish)": "1234567890" + "qwertyuiop" + "asdfghjklö" + "zxcvbnm,.-",
   Dvorak: "1234567890" + "',.pyfgcrl" + "aoeuidhtns" + ";qjkxbmwvz",
-  Russisch: "1234567890" + "йцукенгшщз" + "фывапролдж" + "ячсмитьбю.",
+  Russian: "1234567890" + "йцукенгшщз" + "фывапролдж" + "ячсмитьбю.",
 };
 
 const PLATFORMS: KeyPlatform[] = ["windows", "mac", "linux"];
@@ -121,14 +121,14 @@ describe("undo and redo are on the letter Z", () => {
   afterAll(() => undo.forEach((stop) => stop()));
 
   it.each`
-    layout        | taste     | umschalt | befehl
-    ${"US"}       | ${"KeyZ"} | ${false} | ${EDIT_COMMANDS.undo.id}
-    ${"US"}       | ${"KeyZ"} | ${true}  | ${EDIT_COMMANDS.redo.id}
-    ${"Deutsch"}  | ${"KeyY"} | ${false} | ${EDIT_COMMANDS.undo.id}
-    ${"Deutsch"}  | ${"KeyY"} | ${true}  | ${EDIT_COMMANDS.redo.id}
-    ${"Russisch"} | ${"KeyZ"} | ${false} | ${EDIT_COMMANDS.undo.id}
-  `("$layout, Taste $taste (Umschalt: $umschalt): $befehl", ({ layout, taste, umschalt, befehl }) => {
-    expect(press(layout, "windows", { code: taste, mod: true, shift: umschalt, alt: false }, fired)).toEqual([befehl]);
+    layout       | key       | shift    | command
+    ${"US"}      | ${"KeyZ"} | ${false} | ${EDIT_COMMANDS.undo.id}
+    ${"US"}      | ${"KeyZ"} | ${true}  | ${EDIT_COMMANDS.redo.id}
+    ${"German"}  | ${"KeyY"} | ${false} | ${EDIT_COMMANDS.undo.id}
+    ${"German"}  | ${"KeyY"} | ${true}  | ${EDIT_COMMANDS.redo.id}
+    ${"Russian"} | ${"KeyZ"} | ${false} | ${EDIT_COMMANDS.undo.id}
+  `("$layout, key $key (shift: $shift): $command", ({ layout, key, shift, command }) => {
+    expect(press(layout, "windows", { code: key, mod: true, shift: shift, alt: false }, fired)).toEqual([command]);
   });
 
   it("opens the first room on AZERTY with the digit key, even though “&” is there without Shift", () => {

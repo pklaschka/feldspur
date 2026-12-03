@@ -9,7 +9,7 @@
 const names: string[] = [];
 const named = new WeakSet<Error>();
 
-export async function ablauf<T>(name: string, run: () => Promise<T>): Promise<T> {
+export async function step<T>(name: string, run: () => Promise<T>): Promise<T> {
   names.push(name);
   console.log(`${"  ".repeat(names.length - 1)}— ${name}`);
   try {

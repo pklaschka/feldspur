@@ -19,7 +19,7 @@ import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
 import { bug } from "@feldspur/core/errors";
 
-/** Abtastwerte je AAC-Block. */
+/** Samples per AAC block. */
 const BLOCK = 1024;
 /** Bytes per sampling point in the raw audio (16 bit, stereo). */
 const BYTES = 4;

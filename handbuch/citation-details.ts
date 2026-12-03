@@ -6,27 +6,27 @@
 // - BibTeX in the section “Zitat”: number = {Stand: …}.
 // - “Bitte zitieren Sie …”: in APA style as in Zotero. The bibliography keeps its style.
 // The date is the same as at the top of the page: the day of the build.
-const ausgabe = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
-const datei = `${ausgabe}/index.html`;
+const outDir = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
+const file = `${outDir}/index.html`;
 let html: string;
 try {
-  html = Deno.readTextFileSync(datei);
+  html = Deno.readTextFileSync(file);
 } catch {
   Deno.exit(0); // only the PDF built
 }
 
-const stand = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
+const asOf = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const meta = (name: string) => {
   const m = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
-  if (!m) throw new Error(`zitierangaben.ts: ${name} fehlt in ${datei}`);
+  if (!m) throw new Error(`citation-details.ts: ${name} missing in ${file}`);
   return m[1]!; // already escaped
 };
 
-function ersetzen(muster: RegExp, ersatz: string, was: string) {
-  if (!muster.test(html)) throw new Error(`zitierangaben.ts: ${was} not found`);
-  html = html.replace(muster, ersatz);
+function replace(pattern: RegExp, replacement: string, what: string) {
+  if (!pattern.test(html)) throw new Error(`citation-details.ts: ${what} not found`);
+  html = html.replace(pattern, replacement);
 }
 
 // If the script runs over the same file again (e.g. with `quarto preview`), first remove its own additions.
@@ -35,28 +35,28 @@ html = html
   .replace(/^  number = \{Stand: [^}]*\},\n/gm, "");
 
 // Zotero
-ersetzen(
+replace(
   /(<meta name="citation_language")/,
-  `<meta name="citation_issue" content="Stand: ${esc(stand)}">\n$1`,
+  `<meta name="citation_issue" content="Stand: ${esc(asOf)}">\n$1`,
   "citation_language",
 );
 
 // BibTeX: after the title (which can span several lines)
-ersetzen(
+replace(
   /(<code class="sourceCode bibtex">[\s\S]*?\btitle = \{[^}]*\},\n)/,
-  `$1  number = {Stand: ${esc(stand)}},\n`,
+  `$1  number = {Stand: ${esc(asOf)}},\n`,
   "BibTeX-Titel",
 );
 
 // Citation suggestion in APA style: surname, initials (year). Title (Stand: …). URL
 // citation_author is “first name(s) surname”.
-const namen = meta("citation_author").split(" ");
-const familie = namen.pop()!;
-const initialen = namen.map((n) => `${n[0]}.`).join(" ");
+const names = meta("citation_author").split(" ");
+const surname = names.pop()!;
+const initials = names.map((n) => `${n[0]}.`).join(" ");
 const url = meta("citation_fulltext_html_url");
-ersetzen(
+replace(
   /(<div id="ref-[^"]*" class="csl-entry quarto-appendix-citeas"[^>]*>)[\s\S]*?(<\/div>)/,
-  `$1\n${familie}, ${initialen} (${meta("citation_year")}). <em>${meta("citation_title")}</em> (Stand: ${esc(stand)}). ` +
+  `$1\n${surname}, ${initials} (${meta("citation_year")}). <em>${meta("citation_title")}</em> (Stand: ${esc(asOf)}). ` +
     `<a href="${url}">${url}</a>\n$2`,
   "Zitiervorschlag",
 );
@@ -69,4 +69,4 @@ html = html.replace(
   '$1<span class="wie-oben" role="img" aria-label="dieselben Autor*innen wie im Eintrag davor"></span>',
 );
 
-Deno.writeTextFileSync(datei, html);
+Deno.writeTextFileSync(file, html);

@@ -297,7 +297,7 @@ export function buildSessionTranscript(
     });
   }
 
-  // Quellen: Beginn von Audio/Video, Fotos.
+  // Sources: start of audio/video, photos.
   for (const s of input.sources) {
     const p = res.placements.get(s.id);
     if (!p || s.partOf) continue;
@@ -499,7 +499,7 @@ export function entryText(e: SessionTranscriptEntry): string {
   return `${timestamp(e.montageMs)} ${clock}${head}${e.body}`;
 }
 
-// Ohne leicht verwechselbare Zeichen (0/O, 1/I).
+// Without easily confused characters (0/O, 1/I).
 const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */

@@ -96,7 +96,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
     const child = spawn(toolPaths()[tool], args, { stdio: ["pipe", "pipe", "pipe"] });
     const run = ++runCount;
     const started = performance.now();
-    log("ffmpeg", `#${run} startet ${logCommand(tool, args)}`);
+    log("ffmpeg", `#${run} starts ${logCommand(tool, args)}`);
     child.stdin.on("error", () => {});
     child.stdin.end();
     const out: Buffer[] = [];

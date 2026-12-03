@@ -27,7 +27,7 @@ export function Start() {
         <ul className="mt-4 flex flex-col gap-1">
           {project.sessions.map((s) => (
             <li key={s.id}>
-              <Link className="underline" to="/einsatz/$sessionId/$room" params={{ sessionId: s.id, room: "material" }}>
+              <Link className="underline" to="/session/$sessionId/$room" params={{ sessionId: s.id, room: "material" }}>
                 {s.title}
               </Link>
             </li>

@@ -102,7 +102,7 @@ export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   const fs = await statfs(probe);
   const free = fs.bavail * fs.bsize;
   const need = bytes + Math.max(200 * 1024 ** 2, bytes / 100);
-  log("ausgabe", `space for originals: needs ${logSize(need)}, free ${logSize(free)}`);
+  log("export", `space for originals: needs ${logSize(need)}, free ${logSize(free)}`);
   if (need > free) throw E.notEnoughSpace({ needed: sizeText(bytes), free: sizeText(free) });
 }
 
@@ -140,7 +140,7 @@ export async function copyOriginals(
     opts.signal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
     if (!existsSync(source.originalPath)) {
-      log("ausgabe", `original missing, no copy: ${source.label} ${source.originalPath}`);
+      log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
       done += 2 * source.sizeBytes;
       report();
@@ -151,7 +151,7 @@ export async function copyOriginals(
     // originals): never copy onto itself, writing would empty the file before it is read.
     const itself = resolve(source.originalPath) === resolve(dest);
     if (itself || (there?.isFile() && there.size === source.sizeBytes && previous.has(path))) {
-      log("ausgabe", `copy stays: ${path}`);
+      log("export", `copy stays: ${path}`);
       result.files.push(path);
       result.kept.push(path);
       done += 2 * source.sizeBytes;
@@ -189,7 +189,7 @@ export async function copyOriginals(
     }
     done = before + 2 * source.sizeBytes;
     report();
-    log("ausgabe", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
+    log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
     result.files.push(path);
   }
   return result;
@@ -290,7 +290,7 @@ export async function verifyFolder(
     (f) => !listed.has(f) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f),
   );
   log(
-    "ausgabe",
+    "export",
     `folder checked ${dir}: ${result.ok} of ${result.listed} unchanged, ${result.missing.length} missing, ${result.changed.length} changed, ${result.extra.length} added`,
   );
   return result;

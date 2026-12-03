@@ -16,7 +16,7 @@ export const CONTEXT_DEFAULTS = {
 
 export const T = (h: number, m: number, s = 0) => localMs(2026, 9, 14, h, m, s);
 
-export function testmarkt() {
+export function testMarket() {
   const session: FieldSession = {
     id: "s1",
     title: "Testmarkt",

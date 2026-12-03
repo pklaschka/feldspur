@@ -48,7 +48,7 @@ jobs:
             echo "::error::README.md passt nicht zu README.qmd und handbuch/. Bitte \`vp run readme\` ausführen."
             exit 1
           }
-      # Quarto baut Webseite und PDF; extern-pruefen.ts bricht ab, wenn die Seite etwas von fremden Servern lädt.
+      # Quarto baut Webseite und PDF; check-external.ts bricht ab, wenn die Seite etwas von fremden Servern lädt.
       - run: quarto render handbuch
       - uses: actions/upload-pages-artifact@v5
         with:

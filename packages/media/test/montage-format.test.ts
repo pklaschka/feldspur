@@ -77,17 +77,17 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
   });
 
   it.each`
-    breite  | hoehe   | bilder
+    width   | height  | frames
     ${640}  | ${360}  | ${10}
     ${960}  | ${540}  | ${15}
     ${1920} | ${1080} | ${30}
   `(
-    "$breite × $hoehe at $bilder frames per second: file, overlays and frame timing fit",
+    "$width × $height at $frames frames per second: file, overlays and frame timing fit",
     { timeout: 120_000 },
-    async ({ breite, hoehe, bilder }: { breite: number; hoehe: number; bilder: number }) => {
+    async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
-      const format: MontageFormat = { height: hoehe, fps: bilder };
-      const pieces = planPieces(transcript, bilder);
+      const format: MontageFormat = { height: height, fps: frames };
+      const pieces = planPieces(transcript, frames);
       expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const overlay: OverlayRenderer = async (_head, frames, f) => {
@@ -96,32 +96,32 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
         return frames.map(() => transparentPng(dir, w, h));
       };
       // When: the montage video is created
-      const out = join(dir, `montage-${hoehe}p${bilder}.mp4`);
+      const out = join(dir, `montage-${height}p${frames}.mp4`);
       await renderMontage(transcript, out, {
-        workDir: join(dir, `arbeit-${hoehe}`),
-        cacheDir: join(dir, `zwischenspeicher-${hoehe}`),
+        workDir: join(dir, `arbeit-${height}`),
+        cacheDir: join(dir, `zwischenspeicher-${height}`),
         overlay,
         format,
       });
       const got = probe(out);
       // Then: the file has the chosen size, and the overlays were drawn in exactly this format
-      expect([got.width, got.height]).toEqual([breite, hoehe]);
+      expect([got.width, got.height]).toEqual([width, height]);
       expect(asked.length).toBeGreaterThan(0);
-      expect(asked.every((f) => f.height === hoehe && f.fps === bilder)).toBe(true);
+      expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
-      const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / bilder)));
+      const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / frames)));
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let n = 0;
       for (const [i, p] of pieces.entries()) {
         for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[n + k]!).toBeCloseTo(p.f0 / bilder + k * (p.videos.length ? 1 / bilder : 1), 2);
+          expect(got.frames[n + k]!).toBeCloseTo(p.f0 / frames + k * (p.videos.length ? 1 / frames : 1), 2);
         n += expected[i]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
       // before the PTS and the first segment has only one still)
       expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(pieces.at(-1)!.f1 / bilder, 2);
+      expect(got.video).toBeCloseTo(pieces.at(-1)!.f1 / frames, 2);
     },
   );
 

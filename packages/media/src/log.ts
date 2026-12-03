@@ -13,15 +13,7 @@
  */
 
 /** Area of a line (first column after the time of day): the work step it belongs to. */
-export type LogArea =
-  | "einsammeln"
-  | "prüfen"
-  | "ausgabe"
-  | "montage"
-  | "ffmpeg"
-  | "sicherung"
-  | "originale"
-  | "zitieren";
+export type LogArea = "collect" | "check" | "export" | "montage" | "ffmpeg" | "backup" | "originals" | "cite";
 
 /** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
 export type LogSink = (line: string) => void;

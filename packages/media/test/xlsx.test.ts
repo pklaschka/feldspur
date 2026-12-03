@@ -26,7 +26,7 @@ export function unzip(buf: Buffer): Record<string, string> {
 
 describe("Excel file", () => {
   it.each`
-    nummer | spalte
+    number | column
     ${0}   | ${"A"}
     ${1}   | ${"B"}
     ${25}  | ${"Z"}
@@ -34,8 +34,8 @@ describe("Excel file", () => {
     ${27}  | ${"AB"}
     ${701} | ${"ZZ"}
     ${702} | ${"AAA"}
-  `("column $nummer is called $spalte as in Excel", ({ nummer, spalte }) => {
-    expect(columnName(nummer)).toBe(spalte);
+  `("column $number is called $column as in Excel", ({ number, column }) => {
+    expect(columnName(number)).toBe(column);
   });
 
   it("writes text and numbers into a valid archive", () => {

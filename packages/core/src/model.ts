@@ -57,7 +57,7 @@ export const DatasetInfo = z.object({
   /** Contributors, like `creators`. */
   contributors: z.string().optional(),
   description: z.string().optional(),
-  /** Schlagworte, durch Komma getrennt. */
+  /** Keywords, separated by commas. */
   keywords: z.string().optional(),
   /** Licence as a name (“CC BY 4.0”) or address. */
   license: z.string().optional(),
@@ -144,7 +144,7 @@ export const Device = z.object({
    * null = like the session. The device's local-time evidence is converted from here into session time.
    */
   timeZone: z.string().nullable().default(null),
-  /** Eigenes Dateinamen-Muster, z. B. "REC_YYYYMMDD_hhmm". */
+  /** Own file name pattern, e.g. "REC_YYYYMMDD_hhmm". */
   filenamePattern: z.string().nullable().default(null),
 });
 export type Device = z.infer<typeof Device>;
@@ -189,7 +189,7 @@ export const Source = z.object({
    */
   levelMode: z.enum(["auto", "manual", "off"]).default("auto"),
   levelGainDb: z.number().default(0),
-  /** Leise Stellen anheben (Kompressor). */
+  /** Raise quiet passages (compressor). */
   levelCompress: z.boolean().default(true),
   /**
    * Diary scans: page number in the notebook for the (first) image; null = not counted.
@@ -224,7 +224,7 @@ export type EvidenceKind = z.infer<typeof EvidenceKind>;
  * its position is the decided one; this records what it is based on and what the researcher saw at the time.
  */
 export const Decision = z.object({
-  /** Wann entschieden wurde (ISO, UTC). */
+  /** When it was decided (ISO, UTC). */
   at: z.iso.datetime(),
   /** Evidence that is to apply; null = position confirmed without choosing evidence. */
   basisId: Id.nullable(),

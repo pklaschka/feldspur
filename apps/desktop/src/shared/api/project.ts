@@ -70,7 +70,7 @@ export interface CitationInfo {
   version: string;
   /** Release date of this version, `YYYY-MM-DD` (from CITATION.cff at build time). */
   released: string;
-  /** Schon nachgeschlagene DOI dieser Version. */
+  /** DOI of this version already looked up. */
   versionDoi: { doi: string; url: string; checkedAt: string } | null;
 }
 

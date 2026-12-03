@@ -155,7 +155,7 @@ const rules = {
           const sc = context.sourceCode;
           const n = countLines(sc, 1, sc.lines.length);
           if (n <= max) return;
-          if (sc.getAllComments().some((c) => reason(c, "lange-datei"))) return;
+          if (sc.getAllComments().some((c) => reason(c, "long-file"))) return;
           context.report({
             node,
             loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
@@ -185,7 +185,7 @@ const rules = {
           anchor = anchor.parent;
         }
         const before = [...sc.getCommentsBefore(anchor), ...sc.getCommentsBefore(node)];
-        if (before.some((c) => reason(c, "lange-funktion"))) return;
+        if (before.some((c) => reason(c, "long-function"))) return;
         const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "Die Funktion";
         context.report({
           node,
@@ -301,12 +301,38 @@ const rules = {
             .some((c) => c.type === "Block" && c.value.startsWith("*"));
           if (documented) return;
           const d = node.declaration;
-          const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? "Der Export";
+          const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? "The export";
           context.report({
             node,
             loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 6 } },
             message: `${name} has no doc comment. What a module exports is read where it is used (tooltip in the editor); that is why every export gets one sentence in \`/** … */\` directly above it: what it is or does, not how.`,
           });
+        },
+      };
+    },
+  },
+
+  "english-code": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const why =
+        "Code is in English (AGENTS.md, “Sprache”): names, comments, test names. The UI stays German, in Lingui macros; a German term may be explained in parentheses.";
+      return {
+        Program() {
+          for (const c of context.sourceCode.getAllComments())
+            if (GERMAN_MARKER.test(c.value))
+              context.report({
+                loc: c.loc,
+                message: `Test structure in German. Write \`// Given:\`, \`// When:\`, \`// Then:\`, \`// And:\`. ${why}`,
+              });
+        },
+        Identifier(node) {
+          // Keys of data that leaves the app (e.g. German column names in the .xlsx) are values, not names.
+          const p = node.parent;
+          const isKey =
+            (p?.type === "Property" && p.key === node) || (p?.type === "MemberExpression" && p.property === node);
+          if (UMLAUT.test(node.name) && !isKey)
+            context.report({ node, message: `“${node.name}” is not an English name. ${why}` });
         },
       };
     },
@@ -338,6 +364,12 @@ const rules = {
     },
   },
 };
+
+/** German test structure markers at the start of a comment (`// Wenn: …`). */
+const GERMAN_MARKER = /^\s*(Angenommen|Wenn|Dann|Und):/;
+
+/** Letters that only German names have. */
+const UMLAUT = /[äöüßÄÖÜ]/;
 
 /** Lingui macros in which text may appear. */
 const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);

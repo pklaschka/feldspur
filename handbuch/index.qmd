@@ -8,7 +8,7 @@ language:
   title-block-published: "Stand"
 bibliography: literatur.bib
 # Zitierangaben für die Webseite (citation_*-Angaben für Zotero und Google Scholar, Abschnitt „Zitat“ am Ende).
-# Den wechselnden Stand ergänzt zitierangaben.ts nach dem Rendern.
+# Den wechselnden Stand ergänzt citation-details.ts nach dem Rendern.
 citation:
   type: article
   title: "Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse zusammenführen. Begleittext und Handbuch"

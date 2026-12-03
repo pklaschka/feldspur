@@ -24,7 +24,7 @@ import {
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo } from "./fixtures.ts";
 
-describe("Viewer: Skript", () => {
+describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
     const js = viewerScript();
     // Throws on a syntax error, e.g. if Function#toString returns something unexpected.
@@ -197,22 +197,22 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
       expect(parts.body).toContain("Zitiert wird aus der Ausgabe");
       // Then: no script in the page (the app starts it itself), the device tracks are granted from the start
       expect(parts.body.match(/<script/g)).toHaveLength(1);
-      expect(parts.body).toContain('data-ton="frei"');
+      expect(parts.body).toContain('data-sound="free"');
     });
 
     it.each`
-      zeile                        | art         | knopf
+      line                         | kind        | button
       ${"Wie lange schon?"}        | ${"line"}   | ${"Mitschreiben"}
       ${"Ankunft, Stände bauen"}   | ${"diary"}  | ${"Tagebuch"}
       ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Durchsehen"}
       ${"Klatschen in"}            | ${"sync"}   | ${"Abgleichen"}
-    `("“Bearbeiten” (edit) on “$zeile” leads to $knopf", ({ zeile, art, knopf }) => {
+    `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
       const { t, parts } = app();
-      const i = t.entries.findIndex((e) => e.body.includes(zeile as string));
+      const i = t.entries.findIndex((e) => e.body.includes(line as string));
       const li = new RegExp(`<li class="ln k-\\w+" data-i="${i}" .*?</li>`, "s").exec(parts.body)![0];
       // Then: the line carries the button with the target, and the app knows its origin
-      expect(li).toMatch(new RegExp(`<button class="edit".*<span class="lbl">${knopf as string}</span></button>`));
-      expect(parts.origins[i]?.kind).toBe(art);
+      expect(li).toMatch(new RegExp(`<button class="edit".*<span class="lbl">${button as string}</span></button>`));
+      expect(parts.origins[i]?.kind).toBe(kind);
     });
 
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {

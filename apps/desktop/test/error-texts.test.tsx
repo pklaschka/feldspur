@@ -66,25 +66,25 @@ describe("texts for the codes", () => {
   });
 
   it.each`
-    kennung                                  | werte                        | titel                                               | hinweis
+    code                                     | values                       | title                                               | note
     ${"main/session.dateFormat"}             | ${{ given: "12.3." }}        | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
     ${"main/ipc/sessions.deleteWhileImport"} | ${{}}                        | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
-  `("$kennung with $werte reads as “$titel”", ({ kennung, werte, titel, hinweis }) => {
-    const shown = describeError(failure(kennung, "state", werte), i18n);
-    expect(shown.title).toMatch(titel);
-    expect(shown.hint).toBe(hinweis);
+  `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
+    const shown = describeError(failure(code, "state", values), i18n);
+    expect(shown.title).toMatch(title);
+    expect(shown.hint).toBe(note);
   });
 
   it.each`
-    fall                     | fehler
+    scenario                 | error
     ${"bug() from a module"} | ${bug("main/context", "Unknown context item")}
     ${"a foreign Error"}     | ${new TypeError("x is not a function")}
     ${"an unknown code"}     | ${failure("main/comes-later.new", "state")}
-  `("$fall gets the general text, never the text for development", ({ fehler }) => {
-    const shown = describeError(fehler, i18n);
+  `("$scenario gets the general text, never the text for development", ({ error }) => {
+    const shown = describeError(error, i18n);
     expect(shown.title).toBe("Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet.");
     expect(shown.title + shown.hint).not.toMatch(/Kontextstück|not a function|kommt-spaeter/);
   });
@@ -97,15 +97,15 @@ describe("texts for the codes", () => {
 
 describe("details for development", () => {
   it.each`
-    art          | einzelheiten
+    kind         | details
     ${"input"}   | ${false}
     ${"state"}   | ${false}
     ${"busy"}    | ${false}
     ${"missing"} | ${false}
     ${"outside"} | ${true}
     ${"bug"}     | ${true}
-  `("Art $art: Einzelheiten $einzelheiten", ({ art, einzelheiten }) => {
-    expect(describeError(failure("main/state.noProject", art), i18n).details !== null).toBe(einzelheiten);
+  `("kind $kind: details $details", ({ kind, details }) => {
+    expect(describeError(failure("main/state.noProject", kind), i18n).details !== null).toBe(details);
   });
 
   it("name code, module, channel, values and the raw text", () => {
@@ -134,11 +134,11 @@ describe("details for development", () => {
       ),
     );
     const details = describeError(error, i18n).details!;
-    expect(details).toMatch(/cause: Error: ffmpeg beendet mit 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
+    expect(details).toMatch(/cause: Error: ffmpeg exited with 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
   });
 });
 
-describe("Sammelfehler", () => {
+describe("Aggregate errors", () => {
   const collected = () =>
     fromWire({
       code: "main/ipc/sessions.filesSkipped",
@@ -190,7 +190,7 @@ describe("Sammelfehler", () => {
   });
 });
 
-describe("Meldung", () => {
+describe("Message", () => {
   it("shows only the sentence for an input error", async () => {
     const host = await show(failure("main/session.titleEmpty", "input"));
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Der Titel darf nicht leer sein.");

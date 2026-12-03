@@ -16,7 +16,7 @@ const tag = (date: string, title: string, von: string, bis: string): CalendarDay
   ],
 });
 
-describe("Feldkalender", () => {
+describe("Field calendar", () => {
   it("puts days with different dates on the same time-of-day axis, rounded to full hours", () => {
     const axis = calendarAxis([tag("2026-09-14", "A", "09:40", "11:10"), tag("2026-09-15", "B", "10:00", "12:20")]);
     expect(axis.fromMs).toBe(9 * 3_600_000);
@@ -44,16 +44,16 @@ describe("Feldkalender", () => {
     const svg = fieldCalendarSvg([tag("2026-09-19", lang, "10:00", "11:00")]);
     // Then: the title appears unshortened, and the first hour only begins to its right
     expect(svg).toContain(`>${lang}<`);
-    const ersteStunde = Number(/<line x1="([\d.]+)"/.exec(svg)![1]);
-    expect(ersteStunde).toBeGreaterThan(16 + lang.length * 7);
+    const firstHour = Number(/<line x1="([\d.]+)"/.exec(svg)![1]);
+    expect(firstHour).toBeGreaterThan(16 + lang.length * 7);
   });
 
   it("shortens only very long titles and leaves room on the right for the last time of day", () => {
     const svg = fieldCalendarSvg([tag("2026-09-19", "Lang ".repeat(30), "10:00", "11:00")]);
     expect(svg).toMatch(/Lang Lang[^<]*…</);
-    const breite = Number(/width="(\d+)"/.exec(svg)![1]);
-    const stunden = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((m) => Number(m[1]));
-    const letzteStunde = Math.max(...stunden);
-    expect(breite - letzteStunde).toBeGreaterThanOrEqual(20);
+    const width = Number(/width="(\d+)"/.exec(svg)![1]);
+    const hours = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((m) => Number(m[1]));
+    const lastHour = Math.max(...hours);
+    expect(width - lastHour).toBeGreaterThanOrEqual(20);
   });
 });

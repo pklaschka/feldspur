@@ -11,17 +11,17 @@ import { mergePeaks, peakLevel } from "@feldspur/core";
 import { peakSampleRate, readPeaks } from "../src/waveform.ts";
 import { hasFfmpeg } from "./fixtures.ts";
 
-describe("Waveform-Skala", () => {
+describe("Waveform scale", () => {
   it.each`
-    spitze              | skala       | hoehe   | was
+    peak                | scale       | height  | what
     ${0}                | ${"log"}    | ${0}    | ${"Stille"}
     ${0.0005}           | ${"log"}    | ${0}    | ${"quieter than −60 dB"}
     ${1}                | ${"log"}    | ${1}    | ${"Vollaussteuerung"}
     ${-1}               | ${"log"}    | ${1}    | ${"Vollaussteuerung negativ"}
     ${10 ** (-30 / 20)} | ${"log"}    | ${0.5}  | ${"−30 dB"}
     ${0.25}             | ${"linear"} | ${0.25} | ${"linear unchanged"}
-  `("$was ($skala) draws height $hoehe", ({ spitze, skala, hoehe }) => {
-    expect(peakLevel(spitze, skala)).toBeCloseTo(hoehe, 5);
+  `("$what ($scale) draws height $height", ({ peak, scale, height }) => {
+    expect(peakLevel(peak, scale)).toBeCloseTo(height, 5);
   });
 
   it("combines two buckets each: minimum, maximum and mean level", () => {
@@ -43,7 +43,7 @@ describe("Waveform-Skala", () => {
     expect(m.rms[0]).toBeCloseTo(0.1, 5);
   });
 
-  it("dekodiert kurze Fenster fein, lange grob", () => {
+  it("decodes short windows finely, long ones coarsely", () => {
     // Two minutes on 4000 buckets: at least 1000 Hz; 10 s: 4000 Hz; eight hours: 500 Hz
     expect(peakSampleRate(120_000, 4000)).toBeGreaterThanOrEqual(1000);
     expect(peakSampleRate(10_000, 800)).toBe(4000);

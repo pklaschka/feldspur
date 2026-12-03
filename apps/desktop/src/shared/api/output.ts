@@ -72,7 +72,7 @@ export interface ProjectExportSession {
  * Result of “Alle Einsätze ausgeben…” (export all sessions): the project folder and what became of each chosen session.
  */
 export interface ProjectExportResult {
-  /** Der Projektordner. */
+  /** The project folder. */
   dir: string;
   /** The chosen sessions, by date. */
   sessions: ProjectExportSession[];

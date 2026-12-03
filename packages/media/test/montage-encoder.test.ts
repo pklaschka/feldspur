@@ -7,31 +7,31 @@ import { describe, expect, it } from "vite-plus/test";
 import { pickEncoder } from "../src/montage-video.ts";
 
 /** Output of `ffmpeg -encoders` with these video encoders. */
-const liste = (...namen: string[]) =>
-  ["Encoders:", " ------", ...namen.map((n) => ` V....D ${n}              ${n} (codec h264)`)].join("\n");
+const list = (...names: string[]) =>
+  ["Encoders:", " ------", ...names.map((n) => ` V....D ${n}              ${n} (codec h264)`)].join("\n");
 /** A computer on which the encoders accept everything except argument lists with one of these words. */
-const ohne =
-  (...woerter: string[]) =>
+const without =
+  (...words: string[]) =>
   (enc: string[]) =>
-    Promise.resolve(!woerter.some((w) => enc.includes(w)));
+    Promise.resolve(!words.some((w) => enc.includes(w)));
 
 describe("Choosing the encoder for the montage video (issue #252)", () => {
   it("renders with VideoToolbox for quality instead of a fixed bit rate", async () => {
     // Given: a Mac with Apple Silicon, bundled ffmpeg (VideoToolbox, otherwise only MPEG-4)
-    const enc = await pickEncoder(liste("h264_videotoolbox", "mpeg4"), ohne());
+    const enc = await pickEncoder(list("h264_videotoolbox", "mpeg4"), without());
     // Then: constant quality, no bit rate
     expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-q:v", "55"]);
   });
 
   it("falls back to the bit rate where VideoToolbox knows no quality level", async () => {
     // Given: an Intel Mac, ffmpeg rejects -q:v for VideoToolbox
-    const enc = await pickEncoder(liste("h264_videotoolbox", "mpeg4"), ohne("-q:v"));
+    const enc = await pickEncoder(list("h264_videotoolbox", "mpeg4"), without("-q:v"));
     // Then: the same encoder with a bit rate that also carries busy images
     expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
   });
 
   it("on Windows takes the quality mode only if the computer's encoder supports it", async () => {
-    expect(await pickEncoder(liste("h264_mf", "mpeg4"), ohne())).toEqual([
+    expect(await pickEncoder(list("h264_mf", "mpeg4"), without())).toEqual([
       "-c:v",
       "h264_mf",
       "-rate_control",
@@ -39,7 +39,7 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
       "-quality",
       "40",
     ]);
-    expect(await pickEncoder(liste("h264_mf", "mpeg4"), ohne("-rate_control"))).toEqual([
+    expect(await pickEncoder(list("h264_mf", "mpeg4"), without("-rate_control"))).toEqual([
       "-c:v",
       "h264_mf",
       "-b:v",
@@ -49,12 +49,12 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
 
   it("caps OpenH264 at the bit rate and keeps it from exhausting it on calm images", async () => {
     // Given: the bundled ffmpeg on Linux
-    const enc = await pickEncoder(liste("libopenh264", "mpeg4"), ohne());
+    const enc = await pickEncoder(list("libopenh264", "mpeg4"), without());
     expect(enc).toEqual(["-c:v", "libopenh264", "-b:v", "8000k", "-qmin", "26"]);
   });
 
   it("prefers libx264 where available, and falls back to MPEG-4 without H.264", async () => {
-    expect(await pickEncoder(liste("libx264", "h264_videotoolbox", "mpeg4"), ohne())).toEqual([
+    expect(await pickEncoder(list("libx264", "h264_videotoolbox", "mpeg4"), without())).toEqual([
       "-c:v",
       "libx264",
       "-preset",
@@ -62,12 +62,12 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
       "-crf",
       "23",
     ]);
-    expect(await pickEncoder(liste("mpeg4"), ohne())).toEqual(["-c:v", "mpeg4", "-q:v", "4"]);
+    expect(await pickEncoder(list("mpeg4"), without())).toEqual(["-c:v", "mpeg4", "-q:v", "4"]);
   });
 
   it("stays with H.264 with bit rate if no test frame succeeds", async () => {
     // Given: an ffmpeg that renders nothing at all right now
-    const enc = await pickEncoder(liste("h264_videotoolbox", "mpeg4"), () => Promise.resolve(false));
+    const enc = await pickEncoder(list("h264_videotoolbox", "mpeg4"), () => Promise.resolve(false));
     // Then: no fallback to MPEG-4; if it keeps failing, the segment reports the actual error
     expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
   });

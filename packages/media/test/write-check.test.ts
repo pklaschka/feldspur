@@ -15,17 +15,17 @@ const W = "media/write-check";
 
 describe("friendlyWriteError", () => {
   it.each`
-    code        | pfad               | ordner       | kennung                         | werte
+    code        | path               | folder       | expected                        | values
     ${"EBUSY"}  | ${"/x/Tag.docx"}   | ${undefined} | ${`${W}.fileOpenElsewhere`}     | ${{ file: "Tag.docx" }}
     ${"EPERM"}  | ${"C:/x/Tag.docx"} | ${undefined} | ${`${W}.fileOpenElsewhere`}     | ${{ file: "Tag.docx" }}
     ${"EBUSY"}  | ${undefined}       | ${undefined} | ${`${W}.someFileOpenElsewhere`} | ${{}}
     ${"ENOSPC"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.diskFull`}              | ${{}}
     ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.noWriteAccess`}         | ${{ dir: "/x" }}
     ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${W}.noWriteAccess`}         | ${{ dir: "/ziel" }}
-  `("$code at $pfad becomes $kennung", ({ code, pfad, ordner, kennung, werte }) => {
-    const e = errno(code, pfad);
+  `("$code at $path becomes $expected", ({ code, path, folder, expected, values }) => {
+    const e = errno(code, path);
     // Then: the error carries the code, the values for the text and the cause
-    expect(friendlyWriteError(e, ordner)).toMatchObject({ code: kennung, kind: "outside", params: werte, cause: e });
+    expect(friendlyWriteError(e, folder)).toMatchObject({ code: expected, kind: "outside", params: values, cause: e });
   });
 
   it("leaves other errors unchanged", () => {
@@ -38,18 +38,18 @@ describe("friendlyWriteError", () => {
 
 describe("friendlyWriteErrorIn", () => {
   it.each`
-    code        | pfad                                    | kennung
+    code        | path                                    | expected
     ${"EBUSY"}  | ${"/ziel/Tag/a.docx"}                   | ${`${W}.fileOpenElsewhere`}
     ${"EACCES"} | ${undefined}                            | ${`${W}.noWriteAccess`}
     ${"ENOSPC"} | ${"/tmp/x.mp4"}                         | ${`${W}.diskFull`}
     ${"EBUSY"}  | ${"/tmp/feldspur-export-1/still-1.jpg"} | ${null}
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
-  `("$code at $pfad, export folder /ziel/Tag: $kennung", ({ code, pfad, kennung }) => {
-    const e = errno(code, pfad);
+  `("$code at $path, export folder /ziel/Tag: $expected", ({ code, path, expected }) => {
+    const e = errno(code, path);
     const r = friendlyWriteErrorIn(e, "/ziel/Tag");
-    // Errors outside the export folder (code null) stay unchanged; a full disk applies everywhere.
-    if (kennung === null) expect(r).toBe(e);
-    else expect(r).toMatchObject({ code: kennung });
+    // Errors outside the export folder (expected null) stay unchanged; a full disk applies everywhere.
+    if (expected === null) expect(r).toBe(e);
+    else expect(r).toMatchObject({ code: expected });
   });
 });
 

@@ -17,7 +17,7 @@ import {
   updateChangelog,
 } from "./release.ts";
 
-describe("Versionen", () => {
+describe("Versions", () => {
   it("orders pre-releases before the release", () => {
     const sorted = ["0.2.0", "0.2.0-rc.2", "0.1.0", "0.2.0-alpha.1", "0.2.0-rc.10", "0.2.0-beta.1"].sort(
       compareVersions,
@@ -28,12 +28,12 @@ describe("Versionen", () => {
   const tags = ["v0.1.0", "v0.2.0-rc.1", "irgendwas"];
 
   it.each`
-    version         | fehler                     | fall
-    ${"0.2"}        | ${/keine gültige Version/} | ${"invalid"}
-    ${"0.2.0-rc.1"} | ${/gibt es schon/}         | ${"doppelt"}
-    ${"0.1.5"}      | ${/kleiner/}               | ${"older than the latest"}
-  `("rejects $version: $fall", ({ version, fehler }) => {
-    expect(() => checkNewVersion(tags, version)).toThrow(fehler);
+    version         | error                       | scenario
+    ${"0.2"}        | ${/is not a valid version/} | ${"invalid"}
+    ${"0.2.0-rc.1"} | ${/already exists/}         | ${"duplicate"}
+    ${"0.1.5"}      | ${/is smaller than/}        | ${"older than the latest"}
+  `("rejects $version: $scenario", ({ version, error }) => {
+    expect(() => checkNewVersion(tags, version)).toThrow(error);
   });
 
   it.each(["0.2.0-rc.2", "0.2.0"])("accepts %s as next version", (version) => {
@@ -41,12 +41,12 @@ describe("Versionen", () => {
   });
 
   it.each`
-    tags                                        | version         | seit             | fall
+    tags                                        | version         | since            | scenario
     ${["v0.1.0", "v0.2.0-rc.1", "v0.2.0-rc.2"]} | ${"0.2.0"}      | ${"v0.1.0"}      | ${"release: since the last release"}
     ${["v0.1.0", "v0.2.0-rc.1", "v0.2.0-rc.2"]} | ${"0.2.0-rc.3"} | ${"v0.2.0-rc.2"} | ${"pre-release: since the last tag"}
-    ${[]}                                       | ${"0.1.0"}      | ${null}          | ${"erstes Release: von Anfang an"}
-  `("collects for $version since $seit ($fall)", ({ tags, version, seit }) => {
-    expect(previousTag(tags, version)).toBe(seit);
+    ${[]}                                       | ${"0.1.0"}      | ${null}          | ${"first release: from the beginning"}
+  `("collects for $version since $since ($scenario)", ({ tags, version, since }) => {
+    expect(previousTag(tags, version)).toBe(since);
   });
 });
 
@@ -62,7 +62,7 @@ const GENERATED = `## What's Changed
 **Full Changelog**: https://github.com/pklaschka/feldspur/compare/v0.1.0...v0.2.0`;
 
 describe("Changelog", () => {
-  it("bringt GitHubs Notizen ins deutsche Format", () => {
+  it("brings GitHub's notes into the German format", () => {
     // When: GitHub's English notes are prepared
     const notes = tidyGeneratedNotes(GENERATED);
     // Then: headings and entries are German, with link and person
@@ -97,15 +97,15 @@ describe("Changelog", () => {
   });
 
   it.each`
-    version         | enthaelt
+    version         | contains
     ${"0.2.0-rc.1"} | ${"Vorabversion zum Testen"}
     ${"0.2.0"}      | ${"Feldspur-0.2.0-win-x64.exe"}
-  `("the release text for $version names “$enthaelt”", ({ version, enthaelt }) => {
-    expect(releaseBody(version, "- A", "o/r")).toContain(enthaelt);
+  `("the release text for $version names “$contains”", ({ version, contains }) => {
+    expect(releaseBody(version, "- A", "o/r")).toContain(contains);
   });
 });
 
-describe("Versionsdateien", () => {
+describe("Version files", () => {
   it("sets version and date in app, metadata, citation examples and README", () => {
     // Given: a folder with all files that carry a version or date
     const root = mkdtempSync(join(tmpdir(), "feldspur-release-"));
@@ -115,13 +115,13 @@ describe("Versionsdateien", () => {
     writeFileSync(join(root, ".zenodo.json"), '{ "title": "x", "version": "0.1.0" }\n');
     writeFileSync(join(root, "CITATION.cff"), "cff-version: 1.2.0\nversion: 0.1.0\nlicense: EUPL-1.2\n");
     mkdirSync(join(root, "handbuch"));
-    const zitieren =
+    const cite =
       "> Klaschka (2026). _Feldspur_\n> (Version 0.1.0) [Software].\n> _Begleittext_ (Stand: 16. November 2026). <https://x>\n";
-    writeFileSync(join(root, "handbuch", "_zitieren.qmd"), zitieren);
+    writeFileSync(join(root, "handbuch", "_zitieren.qmd"), cite);
     writeFileSync(join(root, "README.qmd"), "---\n# Fester „Stand“\ndate: 2026-11-16\nlang: de\n---\n");
     writeFileSync(
       join(root, "README.md"),
-      "**Zuri**<br>\nStand: 16. November 2026\n\n" + zitieren.replace("[Software]", "\\[Software\\]"),
+      "**Zuri**<br>\nStand: 16. November 2026\n\n" + cite.replace("[Software]", "\\[Software\\]"),
     );
     // When: the version is set to 0.2.0-rc.1 of 5 November
     const touched = bumpFiles(root, "0.2.0-rc.1", "2026-11-05");

@@ -12,13 +12,13 @@ import {
   type Placement,
 } from "../src/resolve.ts";
 import { formatClock, localMs, localToUtc } from "../src/time.ts";
-import { T, testmarkt } from "./scenario.ts";
+import { T, testMarket } from "./scenario.ts";
 
 type Ev = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "localMs">;
 
 /** A photo “P.jpg” on a device of its own with the given evidence. */
 function photo(evs: Ev[], device: Partial<Device> = {}, date = "2026-09-14", timeZone = "Europe/Berlin") {
-  const input = testmarkt();
+  const input = testMarket();
   input.session = { ...input.session, date, timeZone };
   input.devices.push({ ...input.devices[1]!, id: "cam", label: "Kamera Stativ", ...device });
   input.sources.push({ ...input.sources[3]!, id: "P.jpg", label: "F-009", deviceId: "cam" });
@@ -49,7 +49,7 @@ const minuteName = (h: number, m: number): Ev => ({
 });
 
 describe("rounding and uncertainty", () => {
-  it("1: EXIF sekundengenau, Dateiname minutengenau, passt", () => {
+  it("1: EXIF to the second, file name to the minute, fits", () => {
     const { of, p } = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 7) }, minuteName(10, 32)], known);
     expect(verdict(of("exif"))).toBe("chosen");
     expect(verdict(of("name"))).toBe("agrees");
@@ -75,8 +75,8 @@ describe("rounding and uncertainty", () => {
     expect(p.conflict).toMatchObject({ state: "open", severity: "clear", count: 1 });
   });
 
-  it("4: zwei sekundengenaue Angaben: 4 s Rundung, 9 s Widerspruch", () => {
-    // Wenn: 4 s auseinander, dann Rundung
+  it("4: two values to the second: 4 s rounding, 9 s contradiction", () => {
+    // When: 4 s apart, then rounding
     const a = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -85,7 +85,7 @@ describe("rounding and uncertainty", () => {
       known,
     );
     expect(verdict(a.of("name"))).toBe("rounding");
-    // Wenn: 9 s auseinander, dann Widerspruch
+    // When: 9 s apart, then contradiction
     const b = photo(
       [
         { id: "exif", kind: "metadata", localMs: T(10, 32, 7) },
@@ -209,7 +209,7 @@ describe("time zones and UTC", () => {
     expect(at(11, 40).cause).toBe("clock");
   });
 
-  it("14: Viertelstunden-Raster (z. B. 5:30 Stunden)", () => {
+  it("14: quarter-hour grid (e.g. 5:30 hours)", () => {
     // 5:30 hours and 4 s is an hour shift, 5:37 hours is not
     expect(assessDeviation(5.5 * 3_600_000 + 4_000, 2_000)).toMatchObject({ verdict: "conflict", hours: true });
     expect(assessDeviation(5.5 * 3_600_000 + 7 * 60_000, 2_000).hours).toBeUndefined();
@@ -294,7 +294,7 @@ describe("device offset", () => {
   });
 });
 
-describe("Entscheidungen", () => {
+describe("Decisions", () => {
   const exif: Ev = { id: "exif", kind: "metadata", localMs: T(10, 32, 7) };
   const name: Ev = { id: "name", kind: "filename", localMs: T(10, 45, 30), uncertaintyMs: 30_000 };
   const decision = (seen: Decision["seen"]): Decision => ({
@@ -374,14 +374,14 @@ describe("Entscheidungen", () => {
 
 describe("precision as text", () => {
   it.each`
-    unsicherheitMs | text
-    ${500}         | ${"sekundengenau"}
-    ${30_000}      | ${"nur Minute"}
-    ${5_000}       | ${"auf 5 Sekunden genau"}
-    ${60_000}      | ${"auf 1 Minute genau"}
-    ${61_000}      | ${"auf 1 Minute genau"}
-    ${120_000}     | ${"auf 2 Minuten genau"}
-  `("± $unsicherheitMs ms reads “$text”", ({ unsicherheitMs, text }) => {
-    expect(precisionText(unsicherheitMs)).toBe(text);
+    uncertaintyMs | text
+    ${500}        | ${"sekundengenau"}
+    ${30_000}     | ${"nur Minute"}
+    ${5_000}      | ${"auf 5 Sekunden genau"}
+    ${60_000}     | ${"auf 1 Minute genau"}
+    ${61_000}     | ${"auf 1 Minute genau"}
+    ${120_000}    | ${"auf 2 Minuten genau"}
+  `("± $uncertaintyMs ms reads “$text”", ({ uncertaintyMs, text }) => {
+    expect(precisionText(uncertaintyMs)).toBe(text);
   });
 });

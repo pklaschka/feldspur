@@ -11,7 +11,7 @@ import { pruneMontageCache } from "../src/montage-video.ts";
 const DAY = 24 * 60 * 60 * 1000;
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "feldspur-zwischenspeicher-"));
+  root = mkdtempSync(join(tmpdir(), "feldspur-cache-"));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -30,7 +30,7 @@ describe("Montage cache", () => {
     cache("frisch", 2);
     cache("knapp", 29);
     cache("alt", 45);
-    // Wenn: Feldspur startet
+    // When: Feldspur starts
     const removed = await pruneMontageCache(root);
     // Then: only the old one is gone
     expect(removed).toEqual([join(root, "alt")]);

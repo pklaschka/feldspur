@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron } from "playwright-core";
-import { ablauf } from "./ablauf.ts";
+import { step } from "./step.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
@@ -32,12 +32,12 @@ page.on("pageerror", (e) => logs.push(String(e)));
 try {
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await ablauf("The shell starts with the project from the command line", async () => {
+  await step("The shell starts with the project from the command line", async () => {
     await page.getByRole("heading", { name: "Test" }).waitFor();
     await page.getByRole("button", { name: "Projekt öffnen…" }).waitFor();
   });
 
-  await ablauf("A session leads into the first room", async () => {
+  await step("A session leads into the first room", async () => {
     // The form for a new session comes in stage 2; until then the test creates it via the bridge.
     const project = await page.evaluate(() =>
       window.feldspur.createSession({ title: "Testmarkt", date: "2026-09-14", place: "" }),
@@ -48,7 +48,7 @@ try {
     await page.getByRole("heading", { name: "Material" }).waitFor();
   });
 
-  await ablauf("The bar switches through all five rooms, back leads to the previous one", async () => {
+  await step("The bar switches through all five rooms, back leads to the previous one", async () => {
     for (const room of ["Zeitachse", "Transkription", "Vorschau", "Ausgabe"]) {
       await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: room }).click();
       await page.getByRole("heading", { name: room }).waitFor();
@@ -56,19 +56,19 @@ try {
     await page.goBack();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
     // Then: the location is in the address after the #, and reloading stays in the room
-    if (!page.url().endsWith("#/einsatz/" + sessionId + "/preview")) throw new Error(`Adresse: ${page.url()}`);
+    if (!page.url().endsWith("#/session/" + sessionId + "/preview")) throw new Error(`Address: ${page.url()}`);
     await page.reload();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
-  await ablauf("Ctrl (Cmd on the Mac) and a digit key open the room at that position", async () => {
+  await step("Ctrl (Cmd on the Mac) and a digit key open the room at that position", async () => {
     await page.keyboard.press("ControlOrMeta+2");
     await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
     await page.keyboard.press("ControlOrMeta+4");
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
-  await ablauf("The language switches without reloading and stays chosen after reloading", async () => {
+  await step("The language switches without reloading and stays chosen after reloading", async () => {
     await page.getByRole("button", { name: "English" }).click();
     await page.getByRole("heading", { name: "Preview" }).waitFor();
     await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();

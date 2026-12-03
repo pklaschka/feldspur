@@ -13,7 +13,7 @@ const at = (name: string, pattern?: string) => {
 
 describe("time of day from file names", () => {
   it.each`
-    datei                                      | uhrzeit                      | unsicherheitMs
+    file                                       | clock                        | uncertaintyMs
     ${"IMG_20260914_104050.jpg"}               | ${"2026-09-14T10:40:50.500"} | ${500}
     ${"VID_20260914_103200.mp4"}               | ${"2026-09-14T10:32:00.500"} | ${500}
     ${"PXL_20260914_103215123.mp4"}            | ${"2026-09-14T10:32:15.123"} | ${250}
@@ -23,28 +23,28 @@ describe("time of day from file names", () => {
     ${"Screenshot 2026-09-14 at 10.32.15.png"} | ${"2026-09-14T10:32:15.500"} | ${500}
     ${"DJI_20260914103215_0001.MP4"}           | ${"2026-09-14T10:32:15.500"} | ${500}
     ${"REC_20260914_1032.m4a"}                 | ${"2026-09-14T10:32:30"}     | ${30_000}
-  `("$datei ergibt $uhrzeit ± $unsicherheitMs ms", ({ datei, uhrzeit, unsicherheitMs }) => {
-    expect(at(datei)).toEqual({ time: uhrzeit, unc: unsicherheitMs });
+  `("$file yields $clock ± $uncertaintyMs ms", ({ file, clock, uncertaintyMs }) => {
+    expect(at(file)).toEqual({ time: clock, unc: uncertaintyMs });
   });
 
   it.each`
-    datei                            | zeitart
+    file                             | timeKind
     ${"PXL_20260907_151441849.mp4"}  | ${"UTC"}
     ${"IMG_20260914_104050.jpg"}     | ${"Ortszeit"}
     ${"XPXL_20260914_103215123.mp4"} | ${"Ortszeit"}
-  `("$datei carries $zeitart (only real Pixel names carry UTC)", ({ datei, zeitart }) => {
-    expect(timeFromFilename(datei)?.utc ?? false).toBe(zeitart === "UTC");
+  `("$file carries $timeKind (only real Pixel names carry UTC)", ({ file, timeKind }) => {
+    expect(timeFromFilename(file)?.utc ?? false).toBe(timeKind === "UTC");
   });
 
   it.each`
-    datei                         | grund
-    ${"C0012.MP4"}                | ${"nur Zählnummer"}
-    ${"ZOOM0004.m4a"}             | ${"nur Zählnummer"}
-    ${"IMG_0231.jpg"}             | ${"nur Zählnummer"}
-    ${"PTT-20260914-WA0001.opus"} | ${"Datum ohne Uhrzeit"}
+    file                          | reason
+    ${"C0012.MP4"}                | ${"counter only"}
+    ${"ZOOM0004.m4a"}             | ${"counter only"}
+    ${"IMG_0231.jpg"}             | ${"counter only"}
+    ${"PTT-20260914-WA0001.opus"} | ${"date without time of day"}
     ${"IMG_20261340_256199.jpg"}  | ${"Monat 13, Stunde 25"}
-  `("$datei yields no time of day ($grund)", ({ datei }) => {
-    expect(at(datei)).toBeNull();
+  `("$file yields no time of day ($reason)", ({ file }) => {
+    expect(at(file)).toBeNull();
   });
 
   it("a custom pattern on the device takes precedence", () => {

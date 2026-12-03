@@ -12,7 +12,7 @@ const setting = (patch: Partial<Parameters<typeof effectiveGainDb>[0]> = {}) => 
   ...patch,
 });
 
-describe("Sprachpegel", () => {
+describe("Speech level", () => {
   it("measures what is spoken, long pauses barely change it", () => {
     // Given: 1000 measuring points of speech at −30 dB, plus 9000 measuring points of pause at −75 dB
     const talk = Array.from({ length: 1000 }, () => -30);
@@ -34,13 +34,13 @@ describe("Sprachpegel", () => {
 
 describe("gain", () => {
   it.each`
-    sprachpegelDb | verstaerkungDb          | fall
-    ${-38}        | ${LEVEL_TARGET_DB + 38} | ${"auf den Zielpegel"}
-    ${-8}         | ${-12}                  | ${"lautes Gespräch leiser"}
-    ${-80}        | ${30}                   | ${"höchstens 30 dB lauter"}
-    ${null}       | ${0}                    | ${"bei Stille gar nicht"}
-  `("gleicht automatisch an: $fall", ({ sprachpegelDb, verstaerkungDb }) => {
-    expect(effectiveGainDb(setting(), sprachpegelDb)).toBe(verstaerkungDb);
+    speechLevelDb | gainDb                  | scenario
+    ${-38}        | ${LEVEL_TARGET_DB + 38} | ${"to the target level"}
+    ${-8}         | ${-12}                  | ${"loud conversation quieter"}
+    ${-80}        | ${30}                   | ${"at most 30 dB louder"}
+    ${null}       | ${0}                    | ${"not at all in silence"}
+  `("adjusts automatically: $scenario", ({ speechLevelDb, gainDb }) => {
+    expect(effectiveGainDb(setting(), speechLevelDb)).toBe(gainDb);
   });
 
   it("by hand the set value applies up to 40 dB, switched off nothing", () => {

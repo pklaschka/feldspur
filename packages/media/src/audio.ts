@@ -195,7 +195,7 @@ export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis 
           j++;
         }
         loudInIdle.push({ atMs: Math.round(peak * frameMs), aboveFloorDb: Math.round(env.db[peak]! - floor) });
-        i = j + Math.round(1000 / frameMs); // Ereignisse mindestens 1 s auseinander
+        i = j + Math.round(1000 / frameMs); // events at least 1 s apart
       } else i++;
     }
   }

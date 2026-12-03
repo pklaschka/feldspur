@@ -54,7 +54,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
     expect(proposed).toHaveLength(2);
     // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
-    // Dann: liegen beide Clips richtig
+    // Then: both clips are placed correctly
     const after = resolveTimeline(store.loadResolveInput(sessionId));
     expect(formatClock(after.placements.get(src("C0001.MP4").id)!.startMs)).toBe("10:16:00");
     expect(formatClock(after.placements.get(src("C0002.MP4").id)!.startMs)).toBe("10:23:00");
@@ -72,7 +72,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
   it("splits the day into two episodes, the silence in between is an idle gap", () => {
     // When: episodes are formed
     const { episodes, gaps } = sessionEpisodes(store, sessionId);
-    // Dann: zwei Episoden, dazwischen Leerlauf
+    // Then: two episodes, idle gap in between
     expect(episodes.map((e) => [formatClock(e.startMs), formatClock(e.endMs)])).toEqual([
       ["10:15:00", "10:16:30"],
       ["10:22:50", "10:25:00"],
@@ -91,7 +91,7 @@ describe.skipIf(!hasFfmpeg())("Alignment with a badly wrong clock", () => {
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-sync-lang-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-sync-long-"));
     makeSyncDay(dir);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;

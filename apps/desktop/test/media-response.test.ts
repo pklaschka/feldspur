@@ -13,15 +13,15 @@ const file = join(dir, "x.m4a");
 writeFileSync(file, Buffer.from("0123456789"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-describe("Originale ausliefern", () => {
+describe("Serving originals", () => {
   it.each`
-    datei                 | typ
+    file                  | type
     ${"C0001.MP4"}        | ${"video/mp4"}
     ${"ZOOM0001.m4a"}     | ${"audio/mp4"}
     ${"Tagebuch.jpg"}     | ${"image/jpeg"}
     ${"projekt.feldspur"} | ${null}
-  `("$datei is served as $typ", ({ datei, typ }) => {
-    expect(mediaType(datei)).toBe(typ);
+  `("$file is served as $type", ({ file, type }) => {
+    expect(mediaType(file)).toBe(type);
   });
 
   it("does not serve unknown types (415)", () => {
@@ -29,16 +29,16 @@ describe("Originale ausliefern", () => {
   });
 
   it.each`
-    kopf            | bereich      | fall
-    ${null}         | ${null}      | ${"ohne Range: ganze Datei"}
-    ${"bytes=2-5"}  | ${[2, 5]}    | ${"von–bis"}
-    ${"bytes=7-"}   | ${[7, 9]}    | ${"ab Stelle bis Ende"}
-    ${"bytes=-3"}   | ${[7, 9]}    | ${"die letzten 3 Bytes"}
-    ${"bytes=5-99"} | ${[5, 9]}    | ${"über das Ende hinaus, gekürzt"}
+    header          | range        | scenario
+    ${null}         | ${null}      | ${"without range: whole file"}
+    ${"bytes=2-5"}  | ${[2, 5]}    | ${"from–to"}
+    ${"bytes=7-"}   | ${[7, 9]}    | ${"from position to end"}
+    ${"bytes=-3"}   | ${[7, 9]}    | ${"the last 3 bytes"}
+    ${"bytes=5-99"} | ${[5, 9]}    | ${"beyond the end, truncated"}
     ${"bytes=12-"}  | ${"invalid"} | ${"Beginn hinter dem Ende"}
     ${"items=1-2"}  | ${"invalid"} | ${"andere Einheit"}
-  `("range $kopf for 10 bytes: $fall", ({ kopf, bereich }) => {
-    expect(parseRange(kopf, 10)).toEqual(bereich);
+  `("range $header for 10 bytes: $scenario", ({ header, range }) => {
+    expect(parseRange(header, 10)).toEqual(range);
   });
 
   it("serves ranges with 206", async () => {

@@ -47,6 +47,11 @@ export default defineConfig({
       },
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
       {
+        // Code is in English, the UI stays German (AGENTS.md, “Sprache”).
+        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        rules: { "feldspur/english-code": "error" },
+      },
+      {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],

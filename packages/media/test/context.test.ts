@@ -32,18 +32,18 @@ describe("Context in the session transcript (issue #108)", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  let ids: { audio: string; foto: string; seite: string; notiz: string; d1: string };
+  let ids: { audio: string; photo: string; page: string; note: string; d1: string };
 
   // Given: recorder from 10:15, a photo from 9:41, a diary page with a map as context (on the evening before)
   // and a dated entry at 10:24, plus a text file
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-kontext-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-context-"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const person = store.addPerson({ name: "Testperson A" });
     const rec = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
     const handy = store.addDevice({ sessionId, label: "Handy", personId: person.id });
-    const buch = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
+    const diary = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
     const sha = (n: number) => String(n).repeat(64).slice(0, 64);
     const add = (
       kind: "audio" | "photo" | "diary" | "note",
@@ -63,10 +63,10 @@ describe("Context in the session transcript (issue #108)", () => {
         durationMs,
       }).id;
     const audio = add("audio", rec.id, "ZOOM0001.m4a", 1, 30 * 60_000);
-    const foto = add("photo", handy.id, "IMG_0007.jpg", 2);
-    const seite = add("diary", buch.id, "Tagebuch_S03.jpg", 3);
+    const photo = add("photo", handy.id, "IMG_0007.jpg", 2);
+    const page = add("diary", diary.id, "Tagebuch_S03.jpg", 3);
     writeFileSync(join(dir, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
-    const notiz = add("note", buch.id, "zusammenfassung.txt", 4);
+    const note = add("note", diary.id, "zusammenfassung.txt", 4);
     store.addEvidence({
       sourceId: audio,
       kind: "metadata",
@@ -76,7 +76,7 @@ describe("Context in the session transcript (issue #108)", () => {
       detail: "Metadaten",
     });
     store.addEvidence({
-      sourceId: foto,
+      sourceId: photo,
       kind: "metadata",
       clock: "device",
       localMs: T(9, 41, 12),
@@ -85,7 +85,7 @@ describe("Context in the session transcript (issue #108)", () => {
     });
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: seite, page: 0, x: 0, y: 0, w: 1, h: 0.4 }],
+      regions: [{ sourceId: page, page: 0, x: 0, y: 0, w: 1, h: 0.4 }],
       notedAtMs: null,
       mode: "short",
       shortText: "Standplan",
@@ -96,23 +96,23 @@ describe("Context in the session transcript (issue #108)", () => {
     });
     const d1 = store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: seite, page: 0, x: 0, y: 0.5, w: 1, h: 0.5 }],
+      regions: [{ sourceId: page, page: 0, x: 0, y: 0.5, w: 1, h: 0.5 }],
       notedAtMs: T(10, 24),
       mode: "short",
       shortText: "Streit am Käsestand",
     }).id;
-    ids = { audio, foto, seite, notiz, d1 };
+    ids = { audio, photo, page, note, d1 };
   });
   afterEach(() => {
     store.close();
     rmSync(dir, { recursive: true, force: true });
   });
 
-  const karteKey = () => `entry:${store.listDiaryEntries(sessionId).find((e) => e.role === "context")!.id}`;
+  const mapKey = () => `entry:${store.listDiaryEntries(sessionId).find((e) => e.role === "context")!.id}`;
 
   it("context is at the front, without position in the video; references hang on the dated entry", () => {
     // When: the dated entry refers to the map
-    store.updateDiaryEntry(ids.d1, { contextRefs: [karteKey()] });
+    store.updateDiaryEntry(ids.d1, { contextRefs: [mapKey()] });
     const t = buildSessionTranscript(store, sessionId);
     // Then: the map is at the front in the context, and the entry names it in its line
     expect(t.context).toHaveLength(1);
@@ -129,8 +129,8 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("photo and text file as context: photo with image, text file with content; sources in the head", () => {
     // When: photo and text file become context too
-    store.updateSource(ids.foto, { role: "context", contextOrder: 2 });
-    store.updateSource(ids.notiz, { role: "context", contextOrder: 3, title: "Zwischenstand" });
+    store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
+    store.updateSource(ids.note, { role: "context", contextOrder: 3, title: "Zwischenstand" });
     const t = buildSessionTranscript(store, sessionId);
     // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
     expect(t.context.map((c) => c.head)).toEqual([
@@ -138,7 +138,7 @@ describe("Context in the session transcript (issue #108)", () => {
       "Kontext · Foto F-001, IMG_0007.jpg",
       "Kontext · Zwischenstand",
     ]);
-    expect(t.context[1]!.images).toEqual([{ sourceId: ids.foto }]);
+    expect(t.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
     expect(t.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
     expect(t.entries.some((e) => e.kind === "photo")).toBe(false);
     expect(t.header.sources).toContain("F-001");
@@ -147,7 +147,7 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("companion log and variables: new columns only with context", () => {
     // When: the photo becomes context
-    store.updateSource(ids.foto, { role: "context" });
+    store.updateSource(ids.photo, { role: "context" });
     const t = buildSessionTranscript(store, sessionId);
     const rows = protocolCsv(store, t)
       .replace(/^﻿/, "")
@@ -157,13 +157,13 @@ describe("Context in the session transcript (issue #108)", () => {
     // Then: companion log and variables show role, context and origin
     const head = rows[0]!;
     const col = (row: string[], name: string) => row[head.indexOf(name)]?.replace(/^"|"$/g, "");
-    const foto = rows.find((r) => r[0] === "F-001")!;
-    const seite = rows.find((r) => r[0] === "T-01")!;
-    expect(col(foto, "Rolle")).toBe("Kontext");
-    expect(col(foto, "Zeit stammt aus")).toBe("Kontext, bewusst ohne Uhrzeit (Lage 09:41:12 ruht)");
-    expect(col(seite, "Rolle")).toBe("Chronologie und Kontext");
-    expect(col(seite, "Kontext")).toBe("1: Karte 2: Standplan");
-    expect(col(seite, "Kontext entstanden")).toBe("am Vorabend");
+    const photo = rows.find((r) => r[0] === "F-001")!;
+    const page = rows.find((r) => r[0] === "T-01")!;
+    expect(col(photo, "Rolle")).toBe("Kontext");
+    expect(col(photo, "Zeit stammt aus")).toBe("Kontext, bewusst ohne Uhrzeit (Lage 09:41:12 ruht)");
+    expect(col(page, "Rolle")).toBe("Chronologie und Kontext");
+    expect(col(page, "Kontext")).toBe("1: Karte 2: Standplan");
+    expect(col(page, "Kontext entstanden")).toBe("am Vorabend");
     const vars = documentVariables(t, "x");
     expect(vars[1]![vars[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
@@ -179,18 +179,18 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(documentVariables(t, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = exportFingerprint(store, sessionId, SETTINGS).content;
-    store.updateSource(ids.foto, { contextMade: "egal", contextOrder: 4 });
+    store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });
     expect(exportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
   });
 
   it("fingerprint: changing the title or order of the context makes the export outdated", () => {
     // Given: the photo is context
-    store.updateSource(ids.foto, { role: "context", contextOrder: 2 });
+    store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
     const a = exportFingerprint(store, sessionId, SETTINGS).content;
     // When: title, then order are changed
-    store.updateSource(ids.foto, { title: "Lageplan" });
+    store.updateSource(ids.photo, { title: "Lageplan" });
     const b = exportFingerprint(store, sessionId, SETTINGS).content;
-    store.updateSource(ids.foto, { contextOrder: 0 });
+    store.updateSource(ids.photo, { contextOrder: 0 });
     const c = exportFingerprint(store, sessionId, SETTINGS).content;
     // Then: every change changes the fingerprint
     expect(new Set([a, b, c]).size).toBe(3);
@@ -198,7 +198,7 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("montage stays the same when an entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
-    const e = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.seite }], notedAtMs: null });
+    const e = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
     const before = buildSessionTranscript(store, sessionId).header.montageVideoId;
     // When: it becomes context
     store.updateDiaryEntry(e.id, { role: "context" });

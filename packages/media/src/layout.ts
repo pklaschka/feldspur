@@ -113,7 +113,7 @@ export function videoTiles(n: number, layout: MontageLayout = montageLayout()): 
   if (n <= 1) return [{ ...m }];
   const w = Math.floor(m.w / 2 / 2) * 2;
   if (n === 2) {
-    // 16:9 nebeneinander, senkrecht mittig.
+    // 16:9 side by side, vertically centred.
     const h = Math.floor((w * 9) / 16 / 2) * 2;
     const y = m.y + even((m.h - h) / 2);
     return [

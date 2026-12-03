@@ -95,7 +95,7 @@ export class AutoBackup {
     try {
       const target = nextBackupPath(s.path, "automatisch", systemLocal(this.now()));
       s.backupTo(target);
-      log("sicherung", `automatische Sicherung ${target}`);
+      log("backup", `automatische Sicherung ${target}`);
       rotateBackups(s.path, "automatisch");
       this.lastAt = this.now();
       this.lastCount = s.changeCount();
@@ -103,7 +103,7 @@ export class AutoBackup {
     } catch (e) {
       const failed = E.autoBackupFailed({}, { cause: e });
       this.lastError = toWire(failed);
-      log("sicherung", `automatische Sicherung fehlgeschlagen: ${failed.causeText}`);
+      log("backup", `automatische Sicherung fehlgeschlagen: ${failed.causeText}`);
       // Do not retry on every check, only after the next interval.
       this.lastAt = this.now();
     }

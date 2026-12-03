@@ -12,7 +12,7 @@ import {
 import { projectRoCrateJson } from "../src/ro-crate.ts";
 
 /** Invented session in the project folder; `n` distinguishes day, title and montage ID. */
-const einsatz = (n: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
+const session = (n: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
   folder: `Feldtag_2026-09-1${3 + n}_Markt ${n}`,
   numbers: {
     title: `Markt ${n}`,
@@ -45,11 +45,11 @@ const einsatz = (n: number, patch: Partial<ProjectFolderSession> = {}): ProjectF
   ...patch,
 });
 
-const ordner = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
+const projectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
   name: "Marktstudie",
   dataset: {},
   researchers: ["Mara Beispiel"],
-  sessions: [einsatz(2), einsatz(1)],
+  sessions: [session(2), session(1)],
   roCrate: false,
   others: [],
   ...patch,
@@ -57,7 +57,7 @@ const ordner = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
 
 describe("Project folder LIESMICH", () => {
   it("names the sessions in chronological order with folder, montage ID and link to their LIESMICH", () => {
-    const html = projectReadmeHtml(ordner());
+    const html = projectReadmeHtml(projectFolder());
     expect(html).toContain("<h1>Marktstudie</h1>");
     expect(html).toContain("Ausgabe eines Projekts mit 2 Einsätzen, 14.09.2026 bis 15.09.2026");
     expect(html.indexOf("FS-AAA1-BBB1-CCC1")).toBeLessThan(html.indexOf("FS-AAA2-BBB2-CCC2"));
@@ -66,7 +66,7 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("combines the methods section tables across all sessions and shows the field calendar", () => {
-    const html = projectReadmeHtml(ordner({ software: "Feldspur, Version 0.5.0" }));
+    const html = projectReadmeHtml(projectFolder({ software: "Feldspur, Version 0.5.0" }));
     expect(html).toContain("Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)");
     expect(html).toContain("Ausgabe: Einsatztranskript und Montagevideo je Einsatz");
     expect(html).toContain("<svg ");
@@ -75,15 +75,15 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("gets by without script and without links to files outside", () => {
-    const html = projectReadmeHtml(ordner());
+    const html = projectReadmeHtml(projectFolder());
     expect(html).not.toContain("<script");
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/(?:src|href)="(?:\/|file:|[A-Za-z]:\\)/);
   });
 
   it("shows only entered dataset details and puts the dataset title at the top", () => {
-    expect(projectReadmeHtml(ordner())).not.toContain("Angaben zum Datensatz");
-    const html = projectReadmeHtml(ordner({ dataset: { title: "Marktgespräche", license: "CC BY 4.0" } }));
+    expect(projectReadmeHtml(projectFolder())).not.toContain("Angaben zum Datensatz");
+    const html = projectReadmeHtml(projectFolder({ dataset: { title: "Marktgespräche", license: "CC BY 4.0" } }));
     expect(html).toContain("<h1>Marktgespräche</h1>");
     expect(html).toContain("<dt>Lizenz</dt><dd>CC BY 4.0</dd>");
     expect(html).not.toContain("<dt>Zugang</dt>");
@@ -91,25 +91,25 @@ describe("Project folder LIESMICH", () => {
 
   it("defuses characters from titles and folder names", () => {
     const html = projectReadmeHtml(
-      ordner({ name: "<b>Studie</b>", sessions: [einsatz(1, { folder: 'Feldtag_"x"&<y>' })] }),
+      projectFolder({ name: "<b>Studie</b>", sessions: [session(1, { folder: 'Feldtag_"x"&<y>' })] }),
     );
     expect(html).toContain("&lt;b&gt;Studie&lt;/b&gt;");
     expect(html).not.toContain("<y>");
   });
 
   it("names the one copy of the project file next to the session folders", () => {
-    expect(projectReadmeHtml(ordner())).not.toContain(".feldspur");
-    const html = projectReadmeHtml(ordner({ projectFile: "Marktstudie.feldspur" }));
+    expect(projectReadmeHtml(projectFolder())).not.toContain(".feldspur");
+    const html = projectReadmeHtml(projectFolder({ projectFile: "Marktstudie.feldspur" }));
     expect(html).toContain("<code>Marktstudie.feldspur</code>, eine Kopie der Projektdatei");
   });
 
   it.each`
-    tage      | spanne
+    days      | span
     ${[]}     | ${""}
     ${[1]}    | ${"14.09.2026"}
     ${[3, 1]} | ${"14.09.2026 bis 16.09.2026"}
-  `("period for the days $tage: “$spanne”", ({ tage, spanne }) => {
-    expect(projectSpan((tage as number[]).map((n) => einsatz(n)))).toBe(spanne);
+  `("period for the days $days: “$span”", ({ days, span }) => {
+    expect(projectSpan((days as number[]).map((n) => session(n)))).toBe(span);
   });
 });
 
@@ -123,7 +123,7 @@ describe("Project folder metadata", () => {
   const node = (p: ProjectFolder, id: string) => graph(p).find((x) => x["@id"] === id)!;
 
   it("describes the folder as a dataset with period, place and the session folders as parts", () => {
-    const p = ordner({ dataset: { title: "Marktgespräche", creators: "Mara Beispiel, 0000-0002-1825-0097" } });
+    const p = projectFolder({ dataset: { title: "Marktgespräche", creators: "Mara Beispiel, 0000-0002-1825-0097" } });
     const root = node(p, "./");
     expect(root).toMatchObject({
       name: "Marktgespräche",
@@ -139,7 +139,7 @@ describe("Project folder metadata", () => {
   });
 
   it("lists montage ID, day of export and its files per session folder", () => {
-    const folder = node(ordner(), "Feldtag_2026-09-14_Markt%201/");
+    const folder = node(projectFolder(), "Feldtag_2026-09-14_Markt%201/");
     expect(folder).toMatchObject({
       "@type": "Dataset",
       identifier: "FS-AAA1-BBB1-CCC1",
@@ -151,7 +151,7 @@ describe("Project folder metadata", () => {
   });
 
   it("marks a session folder with its own metadata as an RO-Crate of its own", () => {
-    const p = ordner({ sessions: [einsatz(1, { files: ["Feldtag_1.docx", "ro-crate-metadata.json"] })] });
+    const p = projectFolder({ sessions: [session(1, { files: ["Feldtag_1.docx", "ro-crate-metadata.json"] })] });
     expect(node(p, "Feldtag_2026-09-14_Markt%201/")).toMatchObject({
       conformsTo: { "@id": "https://w3id.org/ro/crate" },
       subjectOf: { "@id": "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json" },
@@ -164,7 +164,7 @@ describe("Project folder metadata", () => {
   });
 
   it("without details still names description and license, as RO-Crate requires, and gives every node its own identifier", () => {
-    const g = graph(ordner());
+    const g = graph(projectFolder());
     const root = g.find((x) => x["@id"] === "./")!;
     expect(root.description).toBe(
       "Ausgabe des Projekts „Marktstudie“ mit Feldspur: 2 Feldeinsätze, je Einsatz ein Ordner.",
@@ -174,7 +174,7 @@ describe("Project folder metadata", () => {
   });
 
   it("lists the copy of the project file as a file of the project folder, not of the session folders", () => {
-    const p = ordner({ projectFile: "Markt studie.feldspur" });
+    const p = projectFolder({ projectFile: "Markt studie.feldspur" });
     expect(node(p, "./").hasPart).toEqual([
       { "@id": "LIESMICH.html" },
       { "@id": "Markt%20studie.feldspur" },
@@ -185,6 +185,6 @@ describe("Project folder metadata", () => {
   });
 
   it("takes the researchers at the devices as authors as long as none are entered", () => {
-    expect(node(ordner(), "./").author).toEqual([{ "@id": "#person-mara-beispiel" }]);
+    expect(node(projectFolder(), "./").author).toEqual([{ "@id": "#person-mara-beispiel" }]);
   });
 });

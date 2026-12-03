@@ -77,7 +77,7 @@ describe("relinking originals", () => {
     const step = store.history.changeLog({ limit: 1 })[0]!;
     expect(step.label).toBe("2 Originaldateien neu verknüpft");
     expect(step.changes[0]!.before?.original_path).toMatch(/alt/);
-    expect(step.changes[0]!.after?.original_path).toMatch(/neu/);
+    expect(step.changes[0]!.after?.original_path).toMatch(/new/);
     // When: undone, the audio points to the old folder again
     store.history.undo();
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
@@ -107,10 +107,10 @@ describe("relinking originals", () => {
     const { audio } = seed();
     // Given: the audio lies renamed on a USB stick
     mkdirSync(join(dir, "usb"));
-    renameSync(join(dir, "alt", "ZOOM0001.WAV"), join(dir, "usb", "umbenannt.wav"));
+    renameSync(join(dir, "alt", "ZOOM0001.WAV"), join(dir, "usb", "renamed.wav"));
     // When: exactly this file is chosen, it counts as the original
-    await relinkFile(store, audio.id, join(dir, "usb", "umbenannt.wav"));
-    expect(store.getSource(audio.id).originalPath).toBe(join(dir, "usb", "umbenannt.wav"));
+    await relinkFile(store, audio.id, join(dir, "usb", "renamed.wav"));
+    expect(store.getSource(audio.id).originalPath).toBe(join(dir, "usb", "renamed.wav"));
     // Then: the file name in the source citation stays the one from collecting
     expect(store.getSource(audio.id).fileName).toBe("ZOOM0001.WAV");
     expect(store.history.state().undo).toBe("Originaldatei neu verknüpft");

@@ -30,4 +30,4 @@ Fehlermeldungen brauchen deshalb je einen eigenen Zustand, der sie schon offen z
 ## Regeln
 
 Die Galerie darf alle Module über ihre Türen einbinden, kein Modul bindet die Galerie ein. Ihre eigenen Texte
-(Titel der Zustände) sind Entwicklertexte auf Deutsch und stehen nicht im Katalog.
+(Titel der Zustände) sind Entwicklertexte auf Englisch und stehen nicht im Katalog.

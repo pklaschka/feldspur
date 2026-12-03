@@ -75,7 +75,7 @@ export type ImportResult = ImportOutcome | ImportCancelled;
 
 /** Result of collecting. */
 interface ImportOutcome {
-  /** Neu angelegte Quellen. */
+  /** Newly created sources. */
   added: number;
   /** Files already present (same checksum), not added again. */
   duplicates: number;

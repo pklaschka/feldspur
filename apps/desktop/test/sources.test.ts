@@ -89,7 +89,7 @@ function seed() {
   return { session, rec, diaryA, diaryB, gopro, a1, a2, a3, p1, p1b, g1, g2 };
 }
 
-describe("Quellen pflegen", () => {
+describe("Maintaining sources", () => {
   it("removes a source and the device that is then empty", () => {
     const { session, p1b, diaryB } = seed();
     // When: the only page of a diary is removed, the diary is gone too
@@ -145,10 +145,10 @@ describe("Quellen pflegen", () => {
   it("an attached photo becomes a diary page with a T short label", () => {
     const { p1, session } = seed();
     // Given: a photo F-001 alone on the device Fotos
-    const fotos = store.addDevice({ sessionId: session.id, label: "Fotos" });
+    const photos = store.addDevice({ sessionId: session.id, label: "Fotos" });
     const f = store.addSource({
       sessionId: session.id,
-      deviceId: fotos.id,
+      deviceId: photos.id,
       kind: "photo",
       originalPath: "/x",
       fileName: "IMG_0001.jpg",
@@ -161,7 +161,7 @@ describe("Quellen pflegen", () => {
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
     setPartOf(store, f.id, p1.id);
     expect(store.getSource(f.id)).toMatchObject({ kind: "diary", label: "T-03" });
-    expect(store.listDevices(session.id).some((d) => d.id === fotos.id)).toBe(false);
+    expect(store.listDevices(session.id).some((d) => d.id === photos.id)).toBe(false);
   });
 
   it("detects follow-up recordings by time and by GoPro name, but not across a gap", () => {
@@ -177,7 +177,7 @@ describe("Quellen pflegen", () => {
 
   it("follow-up recordings can be set by hand, without cycles and duplicates", () => {
     const { a1, a2, a3, p1 } = seed();
-    // Angenommen: a2 setzt a1 fort, a3 setzt a2 fort
+    // Given: a2 continues a1, a3 continues a2
     setFollows(store, a2.id, a1.id);
     setFollows(store, a3.id, a2.id);
     // When: this would create a cycle, a second continuation or a photo, the app rejects it
@@ -240,7 +240,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getDevice(phone.id).isReference).toBe(true);
   });
 
-  it("nutzt ein vorhandenes Tagebuch-Gerät", () => {
+  it("uses an existing diary device", () => {
     const { session, photo } = seedPhoto();
     // Given: there already is a diary device
     const diary = store.addDevice({ sessionId: session.id, label: "Tagebuch", matchKey: "diary" });

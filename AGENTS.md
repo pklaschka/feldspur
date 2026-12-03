@@ -32,9 +32,19 @@ release. Add a tool name to select part of the graph. For example, run
 
 # Feldspur
 
-- Sprache: Oberfläche, Kommentare und Commit-Texte auf Deutsch; Bezeichner im Code auf Englisch. Namen aus Sprache,
-  Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben auch im deutschen Kommentar,
-  wie sie sind, und werden nie übersetzt.
+- Sprache (03.12.2026): Die Hauptsprache von Feldspur bleibt Deutsch: Oberfläche (Quelle der Lingui-Kataloge),
+  Handbuch, Ausgaben (LIESMICH, .docx, Viewer, Metadaten), Changelog, PR-Titel und Commit-Texte sowie diese
+  Entwickler*innendoku (`AGENTS.md`, `README.md` der Module). **Der Code ist auf Englisch**, wie es Industriestandard ist:
+  alle Bezeichner (Variablen, Funktionen, Typen, Dateien, Spalten in `it.each`, Kennungen in der Galerie, Routen),
+  Kommentare und Doku-Kommentare, Testnamen und die Gliederung im Test (`// Given:`, `// When:`, `// Then:`,
+  `// And:`), Texte für Entwickler*innen (Log, `bug(…)`, Meldungen von Skripten und Lint-Regeln) und Kommentare für
+  die Übersetzung. Wo ein Fachbegriff der Oberfläche gemeint ist, darf er zur Klarstellung in Klammern auf Deutsch
+  stehen: „session transcript (= „Einsatztranskript“)“. Gespeicherte Werte bleiben, wie sie sind, auch wenn sie
+  deutsch sind (Spalten und Werte der Datenbank, Schlüssel in `localStorage` wie `feldspur.sprache`, Dateinamen der
+  Sicherungen „automatisch“/„manuell“, Namen in der Ausgabe); eine Umbenennung braucht eine Migration.
+  Namen aus Sprache, Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben, wie sie sind.
+  Die Lint-Regel `feldspur/english-code` meldet Namen mit Umlauten und deutsche Testgliederung (`// Wenn:` …);
+  alles Weitere sieht das Review.
 - Lage auf der Zeitachse nie speichern, immer aus Belegen berechnen (`packages/core/src/resolve.ts`).
 - Migrationen in `packages/core/src/db/migrations.ts` nur anhängen, nie ändern.
 - IPC-Aufrufe, die Daten ändern, mit `undoable(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
@@ -103,7 +113,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 - Jeder Export der Oberfläche trägt direkt darüber einen Doku-Kommentar (`/** … */`, Regel `feldspur/export-docs`):
   ein Satz, was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
-  vorgesehen (`// lange-datei: <warum>`, `// lange-funktion: <warum>`).
+  vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
   Grund. Eine neue Regel bekommt dort auch einen Test (`scripts/lint/feldspur.test.ts`).
 - Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Wer einen Raum baut,
@@ -143,25 +153,24 @@ Ergebnis ändert, den Fingerabdruck nachziehen.
 Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und keine weitere Testbibliothek
 (entschieden am 21.11.2026): dieselbe Lesbarkeit entsteht in einer Datei mit Vitest und Playwright.
 
-- **Testname = Satz über das Verhalten**, auf Deutsch, aus Sicht der App oder der Forschenden: „Namen ohne Uhrzeit
-  liefern nichts“, nicht „timeFromFilename null“.
+- **Testname = Satz über das Verhalten**, auf Englisch, aus Sicht der App oder der Forschenden: „file names without
+  a time of day yield nothing“, nicht „timeFromFilename null“. Erwartete Texte der Oberfläche bleiben im Test deutsch.
 - **Mehrere Fälle derselben Prüfung = Tabelle mit Spaltennamen** (`it.each` mit Tagged Template), der Testname
   setzt die Spalten ein:
   ```ts
   it.each`
-    datei                        | uhrzeit
+    file                         | clock
     ${"IMG_20260914_104050.jpg"} | ${"2026-09-14T10:40:50.500"}
-  `("$datei ergibt $uhrzeit", ({ datei, uhrzeit }) => { … });
+  `("$file yields $clock", ({ file, clock }) => { … });
   ```
-- **Gliederung mit Kommentaren**, sobald ein Test mehr als eine Handlung hat: `// Angenommen:` (Ausgangslage),
-  `// Wenn:` (Handlung), `// Dann:` (Erwartung), jeweils mit einem kurzen Satz. Mehrere Runden im selben Test
-  dürfen sich wiederholen (`// Wenn: … // Dann: … // Wenn: …`), kurze Runden auch in einer Zeile
-  (`// Wenn: rückgängig, dann ist alles wie vorher`). Ein Test aus einer einzigen Prüfung braucht keine Kommentare.
+- **Gliederung mit Kommentaren**, sobald ein Test mehr als eine Handlung hat: `// Given:` (Ausgangslage),
+  `// When:` (Handlung), `// Then:` (Erwartung), ergänzend `// And:`, jeweils mit einem kurzen englischen Satz.
+  Mehrere Runden im selben Test dürfen sich wiederholen (`// When: … // Then: … // When: …`), kurze Runden auch in
+  einer Zeile (`// When: undone, then everything is as before`). Ein Test aus einer einzigen Prüfung braucht keine Kommentare.
 - **Oberflächentests** (`apps/desktop/test/*.e2e.ts`): in kleine Abläufe mit Namen teilen,
-  `await ablauf("Einen Einsatz anlegen", async () => { … })` aus `test/ablauf.ts`, darin dieselben Kommentare.
-  `ablauf` druckt den Namen und nennt ihn im Fehler; was spätere Abläufe brauchen, gibt er zurück
-  (`const id = await ablauf(…, async () => { …; return id; })`). Im Handbuch-Rundgang ist jedes `kapitel` selbst ein
-  Ablauf.
+  `await step("Create a session", async () => { … })` aus `test/step.ts`, darin dieselben Kommentare.
+  `step` druckt den Namen und nennt ihn im Fehler; was spätere Abläufe brauchen, gibt er zurück
+  (`const id = await step(…, async () => { …; return id; })`).
 - Kommentare beschreiben, was passiert, nicht wie der Code es macht. Ändert sich der Test, ändern sich die
   Kommentare mit.
 - Pull Requests: Titel auf Deutsch und für Nutzer*innen verständlich, denn daraus entsteht das Changelog. Genau ein

@@ -34,18 +34,18 @@ describe("Layout of the montage frame", () => {
   });
 
   it.each`
-    hoehe   | breite  | kopf  | fuss
-    ${360}  | ${640}  | ${42} | ${28}
-    ${540}  | ${960}  | ${42} | ${28}
-    ${720}  | ${1280} | ${52} | ${36}
-    ${1080} | ${1920} | ${78} | ${54}
+    height  | width   | header | footer
+    ${360}  | ${640}  | ${42}  | ${28}
+    ${540}  | ${960}  | ${42}  | ${28}
+    ${720}  | ${1280} | ${52}  | ${36}
+    ${1080} | ${1920} | ${78}  | ${54}
   `(
-    "$breite × $hoehe: header $kopf, footer $fuss pixels, everything gapless and with even dimensions",
-    ({ hoehe, breite, kopf, fuss }: { hoehe: number; breite: number; kopf: number; fuss: number }) => {
-      const l = montageLayout({ height: hoehe, fps: 25 });
-      expect(l.w).toBe(breite);
-      expect([l.top.h, l.bottom.h]).toEqual([kopf, fuss]);
-      expect(l.top.h + l.main.h + l.bottom.h).toBe(hoehe);
+    "$width × $height: header $header, footer $footer pixels, everything gapless and with even dimensions",
+    ({ height, width, header, footer }: { height: number; width: number; header: number; footer: number }) => {
+      const l = montageLayout({ height: height, fps: 25 });
+      expect(l.w).toBe(width);
+      expect([l.top.h, l.bottom.h]).toEqual([header, footer]);
+      expect(l.top.h + l.main.h + l.bottom.h).toBe(height);
       expect(l.main.y).toBe(l.top.h);
       expect(l.bottom.y).toBe(l.main.y + l.main.h);
       for (let n = 1; n <= 6; n++)
@@ -83,13 +83,13 @@ describe("Reading the format from the project file", () => {
   });
 
   it.each`
-    gespeichert                        | ergibt
+    stored                             | yields
     ${null}                            | ${{ height: 720, fps: 25 }}
     ${{ height: 480, fps: 25 }}        | ${{ height: 720, fps: 25 }}
     ${{ height: 360, fps: 24 }}        | ${{ height: 360, fps: 25 }}
     ${{ height: "1080", fps: 30 }}     | ${{ height: 720, fps: 30 }}
     ${{ height: 1080, fps: 30, x: 1 }} | ${{ height: 1080, fps: 30 }}
-  `("$gespeichert ergibt $ergibt", ({ gespeichert, ergibt }: { gespeichert: unknown; ergibt: MontageFormat }) => {
-    expect(montageFormat(gespeichert)).toEqual(ergibt);
+  `("$stored yields $yields", ({ stored, yields }: { stored: unknown; yields: MontageFormat }) => {
+    expect(montageFormat(stored)).toEqual(yields);
   });
 });

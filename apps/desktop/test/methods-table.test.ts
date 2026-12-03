@@ -27,7 +27,7 @@ const row = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
 });
 
 /** Made-up session; `n` distinguishes day, title and montage ID. */
-const einsatz = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
+const session = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
   sessionId: `s${n}`,
   title: `Testmarkt ${n}`,
   date: `2026-09-1${3 + n}`,
@@ -56,7 +56,7 @@ const einsatz = (n: number, patch: Partial<MethodsSessionSummary> = {}): Methods
   ...patch,
 });
 
-describe("Dauer", () => {
+describe("Duration", () => {
   it.each`
     ms            | text
     ${0}          | ${"0:00:00"}
@@ -68,24 +68,24 @@ describe("Dauer", () => {
   });
 });
 
-describe("Zelle „Zeitbeleg“", () => {
+describe("Cell “Zeitbeleg” (time evidence)", () => {
   it.each`
-    fall                            | zeile                                                            | text
-    ${"ein Beleg"}                  | ${{ basis: { metadata: 98 } }}                                   | ${"Metadaten"}
-    ${"mehrere Belege"}             | ${{ basis: { filename: 14, metadata: 98 } }}                     | ${"Metadaten (98), Dateiname (14)"}
-    ${"eine Uhrkorrektur"}          | ${{ basis: { metadata: 3 }, correctionsMs: [42_000] }}           | ${"Metadaten; Uhr um +0:42 korrigiert"}
-    ${"mehrere Uhrkorrekturen"}     | ${{ basis: { metadata: 3 }, correctionsMs: [70_000, -167_000] }} | ${"Metadaten; Uhr korrigiert (−2:47 bis +1:10)"}
-    ${"Quellen ohne Uhrzeit"}       | ${{ basis: { metadata: 4, none: 1 } }}                           | ${"Metadaten (4), ohne Uhrzeit (1)"}
-    ${"Kontext"}                    | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
-    ${"Tagebuch nur mit Einträgen"} | ${{ kind: "diary", files: 0, entries: 3 }}                       | ${"notierte Uhrzeit"}
-  `("$fall: $text", ({ zeile, text }) => {
-    expect(basisText(row(zeile))).toBe(text);
+    scenario                         | line                                                             | text
+    ${"one piece of evidence"}       | ${{ basis: { metadata: 98 } }}                                   | ${"Metadaten"}
+    ${"several pieces of evidence"}  | ${{ basis: { filename: 14, metadata: 98 } }}                     | ${"Metadaten (98), Dateiname (14)"}
+    ${"one clock correction"}        | ${{ basis: { metadata: 3 }, correctionsMs: [42_000] }}           | ${"Metadaten; Uhr um +0:42 korrigiert"}
+    ${"several clock corrections"}   | ${{ basis: { metadata: 3 }, correctionsMs: [70_000, -167_000] }} | ${"Metadaten; Uhr korrigiert (−2:47 bis +1:10)"}
+    ${"sources without time of day"} | ${{ basis: { metadata: 4, none: 1 } }}                           | ${"Metadaten (4), ohne Uhrzeit (1)"}
+    ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
+    ${"diary with entries only"}     | ${{ kind: "diary", files: 0, entries: 3 }}                       | ${"notierte Uhrzeit"}
+  `("$scenario: $text", ({ line, text }) => {
+    expect(basisText(row(line))).toBe(text);
   });
 });
 
 describe("input across several sessions", () => {
   it("combines the same kind and the same device into one row", () => {
-    const sum = combineMaterial([einsatz(1), einsatz(2)]);
+    const sum = combineMaterial([session(1), session(2)]);
     expect(sum.map((r) => [r.kind, r.device, r.files])).toEqual([
       ["video", "Kamera", 20],
       ["audio", "Rekorder", 4],
@@ -97,8 +97,8 @@ describe("input across several sessions", () => {
   });
 
   it("keeps different devices of the same kind apart", () => {
-    const zweite = einsatz(2, { material: [row({ device: "Handy", files: 3, basis: { filename: 3 } })] });
-    expect(combineMaterial([einsatz(1), zweite]).map((r) => `${r.kind} ${r.device}`)).toEqual([
+    const second = session(2, { material: [row({ device: "Handy", files: 3, basis: { filename: 3 } })] });
+    expect(combineMaterial([session(1), second]).map((r) => `${r.kind} ${r.device}`)).toEqual([
       "video Handy",
       "video Kamera",
       "audio Rekorder",
@@ -108,7 +108,7 @@ describe("input across several sessions", () => {
   });
 
   it("gives one row per kind across several sessions, without a device column", () => {
-    expect(materialTable([einsatz(1), einsatz(2)])).toEqual({
+    expect(materialTable([session(1), session(2)])).toEqual({
       caption: "Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)",
       head: ["Eingang", "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
       rows: [
@@ -121,7 +121,7 @@ describe("input across several sessions", () => {
   });
 
   it("names only its day and the devices by name for a single session", () => {
-    const t = materialTable([einsatz(1)]);
+    const t = materialTable([session(1)]);
     expect(t.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
     expect(t.head[1]).toBe("Gerät");
     expect(t.rows.map((r) => r[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
@@ -129,18 +129,18 @@ describe("input across several sessions", () => {
 
   it("combines differently named devices of the same kind across several days", () => {
     // Given: the same phone has a different name on the second day
-    const zweite = einsatz(2, {
+    const second = session(2, {
       material: [row({ device: "Google Pixel 9A Video", files: 3, basis: { filename: 3 } })],
     });
-    const erste = einsatz(1, { material: [row({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })] });
+    const first = session(1, { material: [row({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })] });
     // Then: one video row with 5 files
-    expect(materialTable([erste, zweite]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
+    expect(materialTable([first, second]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
   });
 });
 
 describe("output per session", () => {
   it("lists session transcript and montage video; the full montage ID is given with the session transcript", () => {
-    expect(outputTable([einsatz(2), einsatz(1)]).rows).toEqual([
+    expect(outputTable([session(2), session(1)]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "100 Zeilen", "FS-AAA1-BBB1-CCC1"],
       ["", "Montagevideo", ".mp4", "1:30:00, Echtzeit", ""],
       ["15.09.2026 Testmarkt 2", "Einsatztranskript", ".docx", "200 Zeilen", "FS-AAA2-BBB2-CCC2"],
@@ -149,33 +149,33 @@ describe("output per session", () => {
   });
 
   it.each`
-    montage       | umfang
+    montage       | scope
     ${"Echtzeit"} | ${"Länge unklar, 2 Quellen weit weg vom Datum, Echtzeit"}
     ${"Episoden"} | ${"1:30:00, Episoden"}
-  `("names for sources far from the date in $montage: $umfang (#226)", ({ montage, umfang }) => {
+  `("names for sources far from the date in $montage: $scope (#226)", ({ montage, scope }) => {
     // Given: two sources lie far from the session's date
-    const e = einsatz(1);
-    const weit = { ...e, output: { ...e.output, farFromDate: 2, mode: montage } };
+    const e = session(1);
+    const far = { ...e, output: { ...e.output, farFromDate: 2, mode: montage } };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
-    expect(outputTable([weit]).rows[1]).toEqual(["", "Montagevideo", ".mp4", umfang, ""]);
+    expect(outputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
   });
 
   it("omits the montage video when exporting without video, and names context items", () => {
-    const e = einsatz(1);
-    const ohne = { ...e, output: { ...e.output, video: false, context: 3, lines: 1 } };
-    expect(outputTable([ohne]).rows).toEqual([
+    const e = session(1);
+    const without = { ...e, output: { ...e.output, video: false, context: 3, lines: 1 } };
+    expect(outputTable([without]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "1 Zeile, 3 Kontextstücke", "FS-AAA1-BBB1-CCC1"],
     ]);
   });
 
   it("skips sessions from which nothing can be exported", () => {
-    const e = einsatz(1);
+    const e = session(1);
     expect(outputTable([{ ...e, output: { ...e.output, durationMs: 0 } }]).rows).toEqual([]);
   });
 });
 
-describe("Zum Kopieren", () => {
-  const tabellen = [
+describe("For copying", () => {
+  const tables = [
     { caption: "Eingang", head: ["Eingang", "Gerät"], rows: [["Video", "Kamera A|B"]] },
     { caption: "Ausgabe", head: ["Einsatz"], rows: [["Markt <Ost> & West"]] },
   ];
@@ -187,7 +187,7 @@ describe("Zum Kopieren", () => {
   });
 
   it("Markdown: heading, table with header row, vertical bars escaped", () => {
-    expect(methodsMarkdown(tabellen, software)).toBe(
+    expect(methodsMarkdown(tables, software)).toBe(
       [
         "**Eingang**",
         "",
@@ -208,15 +208,15 @@ describe("Zum Kopieren", () => {
   });
 
   it("HTML for Word: real tables, special characters escaped", () => {
-    const html = methodsHtml(tabellen, software);
+    const html = methodsHtml(tables, software);
     expect(html.match(/<table/g)).toHaveLength(2);
     expect(html).toContain("<p><b>Eingang</b></p>");
     expect(html).toContain(">Markt &lt;Ost&gt; &amp; West</td>");
     expect(html).not.toContain("<Ost>");
   });
 
-  it("Text: Spalten durch Tabulatoren getrennt", () => {
-    expect(methodsPlain(tabellen, software)).toBe(
+  it("Text: columns separated by tabs", () => {
+    expect(methodsPlain(tables, software)).toBe(
       `Eingang\nEingang\tGerät\nVideo\tKamera A|B\n\nAusgabe\nEinsatz\nMarkt <Ost> & West\n\n${software}\n`,
     );
   });

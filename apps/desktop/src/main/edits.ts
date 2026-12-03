@@ -52,7 +52,7 @@ const E = defineErrors("main/edits", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EditsErrors = ErrorsOf<typeof E>;
 
-/** ± je Genauigkeitsstufe. */
+/** ± per precision level. */
 const PRECISION_MS = { exact: 1_000, approx: 60_000, rough: 15 * 60_000 } as const;
 
 /**

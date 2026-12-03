@@ -21,15 +21,15 @@ describe("excelCsv", () => {
   });
 
   it.each`
-    text                   | zelle
+    text                   | cell
     ${"- lacht"}           | ${"'- lacht"}
     ${'=HYPERLINK("x")'}   | ${'"\'=HYPERLINK(""x"")"'}
     ${"+0:03"}             | ${"'+0:03"}
     ${"@Ali"}              | ${"'@Ali"}
     ${"\tTab"}             | ${"'\tTab"}
     ${"Marktstand - Ecke"} | ${"Marktstand - Ecke"}
-  `("text “$text” stays text in Excel: $zelle", ({ text, zelle }) => {
-    expect(excelCsv([[text]])).toBe(`\uFEFF${zelle}\r\n`);
+  `("text “$text” stays text in Excel: $cell", ({ text, cell }) => {
+    expect(excelCsv([[text]])).toBe(`\uFEFF${cell}\r\n`);
   });
 
   it("leaves negative numbers as numbers", () => {
@@ -42,7 +42,7 @@ describe("excelCsv", () => {
 });
 
 describe("xmlEscape", () => {
-  it("maskiert Sonderzeichen", () => {
+  it("escapes special characters", () => {
     expect(xmlEscape(`<a href="x">Tom & Jerry's</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&apos;s&lt;/a&gt;",
     );

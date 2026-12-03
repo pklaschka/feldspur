@@ -40,7 +40,7 @@ const fingerprint = (sql: string) => createHash("sha256").update(sql).digest("he
 let dir: string;
 let file: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-migrationen-"));
+  dir = mkdtempSync(join(tmpdir(), "feldspur-migrations-"));
   file = join(dir, "Alt.feldspur");
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));

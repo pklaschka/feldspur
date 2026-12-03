@@ -1,9 +1,9 @@
 /**
  * Alignment with the invented test package (market day 14.09.2026), which lies outside
- * the repository. Runs only if FELDSPUR_TESTPAKET points to the folder
+ * the repository. Runs only if FELDSPUR_TEST_PACKAGE points to the folder
  * `1_Rohquellen`:
  *
- *   FELDSPUR_TESTPAKET=/path/1_Rohquellen pnpm test
+ *   FELDSPUR_TEST_PACKAGE=/path/1_Rohquellen pnpm test
  *
  * Expected values come from the package's companion log.
  */
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 
-const dir = process.env.FELDSPUR_TESTPAKET;
+const dir = process.env.FELDSPUR_TEST_PACKAGE;
 
 describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
   it("places all sources as in the companion log", async () => {

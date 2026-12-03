@@ -48,7 +48,7 @@ function seed() {
   return { session, p1, p2 };
 }
 
-describe("Tagebuch abtippen", () => {
+describe("Typing up the diary", () => {
   it("two entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page

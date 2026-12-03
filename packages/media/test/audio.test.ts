@@ -43,7 +43,7 @@ function talk(seconds: number, seed: number): Envelope {
   return { rate: 100, db: Float32Array.from(db) };
 }
 
-describe("Leerlauf", () => {
+describe("Idle gaps", () => {
   it("finds long silence and reports loud spots in it", () => {
     // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
     const e = withClap(
@@ -79,7 +79,7 @@ describe("Leerlauf", () => {
   });
 });
 
-describe("Sync-Signale", () => {
+describe("Sync signals", () => {
   it("recognizes clapping, but not even speech", () => {
     // Given: 30 s silence with a clap at 0:10, then 30 s of even speech
     const e = withClap(
@@ -94,7 +94,7 @@ describe("Sync-Signale", () => {
   });
 });
 
-describe("Tonspur-Vergleich", () => {
+describe("Audio track comparison", () => {
   it("finds the offset of two recordings of the same conversation", () => {
     // Given: a 5 min conversation on device A
     const a = talk(300, 42);

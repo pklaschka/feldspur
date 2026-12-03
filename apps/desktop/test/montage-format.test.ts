@@ -30,7 +30,7 @@ describe("montage video format per project", () => {
 
   it("stays in the project file and applies again after opening", () => {
     // Given: a project on disk in which 640 × 360 at 10 frames/s is chosen
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-projekt-"));
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-project-"));
     const path = join(dir, "Projekt.feldspur");
     const store = ProjectStore.create(path, { name: "Projekt" });
     setProjectFormat(store, { height: 360, fps: 10 });
@@ -83,7 +83,7 @@ describe("montage video format per project", () => {
 describe.skipIf(!hasFfmpeg())("size estimate in the chosen format", () => {
   it("estimates the video in 640 × 360 smaller than in 1280 × 720", async () => {
     // Given: a session with a short video
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-groesse-"));
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-format-size-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 8, creationTime: "2026-09-14T08:18:47.000000Z" });

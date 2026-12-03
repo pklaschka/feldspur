@@ -38,7 +38,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
   const OPTS: ExportChoices = { video: false, readme: true, changeLog: true, manifest: true };
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-projektordner-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-project-folder-"));
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -46,7 +46,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
   });
 
   /** A made-up project “Marktstudie” with two sessions, each with its own short video. */
-  const projekt = async () => {
+  const project = async () => {
     const store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
     const raw: string[] = [];
@@ -66,7 +66,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
     // Given: two sessions and a title for the dataset
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     setProjectDataset(store, { title: "Marktgespräche in der Südstadt" });
     const seen: ProjectExportProgress[] = [];
     const watch = fakeWebContents((channel: string, p: ProjectExportProgress) => {
@@ -112,7 +112,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("puts the project file once at the top of the project folder with the originals, not in every session folder", async () => {
     // Given: two sessions
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     // When: both are exported with originals and project file
     const r = await runProjectExport(store, wc, ids, out, { ...OPTS, originals: true, roCrate: true });
     // Then: the copy of the project file lies exactly once at the top, and the LIESMICH names it
@@ -135,7 +135,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("does not export unchanged sessions again", async () => {
     // Given: a project folder with two sessions
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     await runProjectExport(store, wc, ids, out, OPTS);
     const docx = (id: string) => {
       const record = store.getExportRecord(id)!;
@@ -162,7 +162,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("writes the shared LIESMICH only once every selected session is in the folder", async () => {
     // Given: a complete project folder; afterwards a session and its original change
-    const { store, ids, raw, out } = await projekt();
+    const { store, ids, raw, out } = await project();
     await runProjectExport(store, wc, ids, out, OPTS);
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     appendFileSync(raw[1]!, "changed");
@@ -184,7 +184,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("skips sessions without a source with a time of day and names folders of earlier runs", async () => {
     // Given: a project folder with two sessions, plus an empty third session
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     await runProjectExport(store, wc, ids, out, OPTS);
     const empty = store.addSession({ title: "Leer", date: "2026-09-16", extra: {} }).id;
     // When: only the first and the empty session are selected
@@ -201,7 +201,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("finds the project folder again, even if it is chosen itself", async () => {
     // Given: a written project folder
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     const parent = join(out, "..");
     expect(projectDirIn(store, parent)).toBe(out);
     await runProjectExport(store, wc, ids, out, OPTS);
@@ -214,7 +214,7 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
 
   it("does not overwrite a foreign LIESMICH", async () => {
     // Given: the target folder already holds the LIESMICH of a single session
-    const { store, ids, out } = await projekt();
+    const { store, ids, out } = await project();
     await runProjectExport(store, wc, [ids[0]!], out, OPTS);
     const single = store.getExportRecord(ids[0]!)!.dir;
     // When: this folder is to serve as the project folder, Feldspur refuses and leaves the file as it is

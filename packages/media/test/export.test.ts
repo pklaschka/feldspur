@@ -18,15 +18,15 @@ import { buildSessionTranscript, entryText, timestamp } from "../src/session-tra
 import { unzip } from "./xlsx.test.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo } from "./fixtures.ts";
 
-describe("Zeitmarken", () => {
+describe("Time marks", () => {
   it.each`
-    videozeitMs  | marke
+    videoTimeMs  | mark
     ${0}         | ${"#00:00:00-0#"}
     ${86_000}    | ${"#00:01:26-0#"}
     ${192_940}   | ${"#00:03:12-9#"}
     ${3_723_450} | ${"#01:02:03-5#"}
-  `("$videozeitMs ms becomes $marke (MAXQDA, with tenth of a second)", ({ videozeitMs, marke }) => {
-    expect(timestamp(videozeitMs)).toBe(marke);
+  `("$videoTimeMs ms becomes $mark (MAXQDA, with tenth of a second)", ({ videoTimeMs, mark }) => {
+    expect(timestamp(videoTimeMs)).toBe(mark);
   });
 });
 
@@ -305,18 +305,18 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   });
 
   it.each`
-    hoehe   | bilder | format
+    height  | frames | format
     ${720}  | ${25}  | ${'<format id="r1" name="FFVideoFormat720p25" frameDuration="1/25s" width="1280" height="720"/>'}
     ${1080} | ${30}  | ${'<format id="r1" name="FFVideoFormat1080p30" frameDuration="1/30s" width="1920" height="1080"/>'}
     ${360}  | ${10}  | ${'<format id="r1" frameDuration="1/10s" width="640" height="360"/>'}
   `(
-    "edit list at $hoehe p with $bilder frames/s: sequence in the same format, times in these frames",
-    async ({ hoehe, bilder, format }: { hoehe: number; bilder: number; format: string }) => {
-      const out = join(dir, `resolve-${hoehe}`);
+    "edit list at $height p with $frames frames/s: sequence in the same format, times in these frames",
+    async ({ height, frames, format }: { height: number; frames: number; format: string }) => {
+      const out = join(dir, `resolve-${height}`);
       const r = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,
-        format: { height: hoehe, fps: bilder },
+        format: { height: height, fps: frames },
       });
       const xml = readFileSync(
         join(
@@ -327,8 +327,8 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       );
       expect(xml).toContain(format);
       const spine = [...xml.matchAll(/^ {8}<(?:asset-clip|gap) [^>]*duration="([^"]+)"/gm)];
-      const total = spine.reduce((n, [, len]) => n + (len === "0s" ? 0 : Number(len!.replace(`/${bilder}s`, ""))), 0);
-      expect(total).toBe(Math.round((r.durationMs * bilder) / 1000));
+      const total = spine.reduce((n, [, len]) => n + (len === "0s" ? 0 : Number(len!.replace(`/${frames}s`, ""))), 0);
+      expect(total).toBe(Math.round((r.durationMs * frames) / 1000));
     },
   );
   // This is how the handbook puts it (section “Montage-ID”): blocks 1 and 2 depend on the time structure, block 3 on

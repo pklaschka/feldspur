@@ -60,11 +60,11 @@ describe("DOI of the version on Zenodo", () => {
     expect(url.searchParams.get("all_versions")).toBe("true");
   });
   it.each`
-    version    | doi                          | seite
+    version    | doi                          | page
     ${"0.5.0"} | ${"10.5281/zenodo.24310418"} | ${"https://zenodo.org/records/24310418"}
     ${"0.4.0"} | ${"10.5281/zenodo.24300001"} | ${"https://zenodo.org/records/24300001"}
-  `("finds the DOI $doi for $version, even if Zenodo prefixes “v”", ({ version, doi, seite }) => {
-    expect(pickVersionDoi(zenodo, version)).toEqual({ doi, url: seite });
+  `("finds the DOI $doi for $version, even if Zenodo prefixes “v”", ({ version, doi, page }) => {
+    expect(pickVersionDoi(zenodo, version)).toEqual({ doi, url: page });
   });
 
   it("reports nothing while the version is not on Zenodo yet", () => {
@@ -76,7 +76,7 @@ describe("DOI of the version on Zenodo", () => {
   });
 
   it.each`
-    adresse                                                 | erlaubt
+    address                                                 | allowed
     ${"https://doi.org/10.5281/zenodo.24289969"}            | ${true}
     ${"https://zenodo.org/records/24310418"}                | ${true}
     ${"https://purl.archive.org/feldspur#sec-methodenteil"} | ${true}
@@ -86,7 +86,7 @@ describe("DOI of the version on Zenodo", () => {
     ${"https://example.org/zenodo.org/"}                    | ${false}
     ${"http://zenodo.org/records/1"}                        | ${false}
     ${"file:///etc/passwd"}                                 | ${false}
-  `("the dialog opens $adresse in the browser: $erlaubt", ({ adresse, erlaubt }) => {
-    expect(isCitationLink(adresse)).toBe(erlaubt);
+  `("the dialog opens $address in the browser: $allowed", ({ address, allowed }) => {
+    expect(isCitationLink(address)).toBe(allowed);
   });
 });

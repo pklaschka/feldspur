@@ -345,17 +345,17 @@ async function stillOf(
   opts: ExportOptions,
 ): Promise<Still | null> {
   if (canRenderStill(src)) {
-    log("ausgabe", `still ${name} from ${src.originalPath}`);
+    log("export", `still ${name} from ${src.originalPath}`);
     return renderStill(src, ref, work, { name, signal: opts.signal });
   }
   if (!opts.renderImage) {
-    log("ausgabe", `no still for ${src.originalPath} (format without preview)`);
+    log("export", `no still for ${src.originalPath} (format without preview)`);
     return null;
   }
-  log("ausgabe", `still ${name} from ${src.originalPath} via the UI`);
+  log("export", `still ${name} from ${src.originalPath} via the UI`);
   const data = await opts.renderImage(src, ref).catch(() => null);
   const size = data && jpegSize(data);
-  if (!data || !size) log("ausgabe", `  Standbild ${name} fehlgeschlagen`);
+  if (!data || !size) log("export", `  still ${name} failed`);
   return data && size ? { data, ...size } : null;
 }
 
@@ -363,7 +363,7 @@ async function stillOf(
 async function writeOut(path: string, data: string | Uint8Array, what: string): Promise<void> {
   await writeFile(path, data, typeof data === "string" ? "utf8" : undefined);
   log(
-    "ausgabe",
+    "export",
     `writes ${what} ${path} (${logSize(typeof data === "string" ? Buffer.byteLength(data) : data.byteLength)})`,
   );
 }
@@ -435,7 +435,7 @@ export async function exportSession(
   const leftover = [...new Set([...(opts.previousFiles ?? []), ...possible])].filter((f) => !plannedSet.has(f));
   const started = performance.now();
   log(
-    "ausgabe",
+    "export",
     `starts ${base} to ${outDir} (montage video ${opts.video !== false ? "yes" : "no"}, viewer ${opts.viewer ? "yes" : "no"}, originals ${opts.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${opts.readme ? "yes" : "no"}, metadata ${opts.roCrate ? "yes" : "no"}, change log ${opts.changeLog !== undefined ? "yes" : "no"}, checksums ${opts.manifest ? "yes" : "no"}, edit list ${opts.resolve ? "yes" : "no"}, ${transcript.entries.length} entries, ${formatDuration(transcript.plan.durationMs)})`,
   );
   try {
@@ -456,7 +456,7 @@ export async function exportSession(
   } catch (e) {
     // Nothing written yet; an earlier export in the same folder is intact.
     const friendly = friendlyWriteError(e, outDir);
-    log("ausgabe", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
+    log("export", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
     throw friendly;
   }
   opts.onWriting?.();
@@ -488,14 +488,14 @@ export async function exportSession(
   // stills, levels, montage video) the steps themselves set what is being created.
   let inSequence = false;
   const wrote = (name: string) => {
-    if (!fileState.has(name)) log("ausgabe", `file missing from the progress list: ${name}`);
+    if (!fileState.has(name)) log("export", `file missing from the progress list: ${name}`);
     files.push(name);
     mark(name, "done");
     const next = inSequence ? order.find((f) => fileState.get(f) === "pending") : undefined;
     if (next) mark(next, "active");
   };
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
-  log("ausgabe", `Zielordner beschreibbar; Arbeitsordner ${work}`);
+  log("export", `target folder writable; working folder ${work}`);
   try {
     // What lies in the folder can itself be an original (project opened from the export folder, copies linked as
     // originals): the export never removes such files, even if they do not belong to it this time.
@@ -504,15 +504,15 @@ export async function exportSession(
       const path = outPath(outDir, f);
       if (!existsSync(path)) continue;
       if (originals.has(resolve(path))) {
-        log("ausgabe", `stays because it is the original of a source: ${f}`);
+        log("export", `stays because it is the original of a source: ${f}`);
         continue;
       }
       if (resolve(path) === resolve(store.path)) {
-        log("ausgabe", `stays because it is the open project file: ${f}`);
+        log("export", `stays because it is the open project file: ${f}`);
         continue;
       }
       await rm(path, { force: true });
-      log("ausgabe", `removes ${f} from an earlier export (not included this time)`);
+      log("export", `removes ${f} from an earlier export (not included this time)`);
     }
     if (opts.previousFiles?.some((f) => f.startsWith(`${ORIGINALS_DIR}/`))) await pruneOriginalsDir(outDir);
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
@@ -591,7 +591,7 @@ export async function exportSession(
         audioMix: opts.audioMix,
         format,
       });
-      await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "Schnittliste");
+      await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
       wrote(`${base}_Resolve.fcpxml`);
     }
 
@@ -600,7 +600,7 @@ export async function exportSession(
     mark(`${base}.docx`, "active");
     inSequence = true;
     const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
-    await writeOut(outPath(outDir, `${base}.docx`), docx, "Einsatztranskript");
+    await writeOut(outPath(outDir, `${base}.docx`), docx, "session transcript");
     wrote(`${base}.docx`);
     if (montage && opts.viewer) {
       opts.onProgress?.("Viewer", 0, 1);
@@ -615,29 +615,29 @@ export async function exportSession(
           store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, unpackEnvelope(a.envelope, a.envelopeRate)]),
         ),
       });
-      await writeOut(outPath(outDir, `${base}.html`), html, "Viewer");
+      await writeOut(outPath(outDir, `${base}.html`), html, "viewer");
       wrote(`${base}.html`);
     }
     await writeOut(
       outPath(outDir, `${base}_Variablen.xlsx`),
       xlsx(documentVariables(transcript, base), "Dokumentvariablen"),
-      "Dokumentvariablen",
+      "document variables",
     );
     wrote(`${base}_Variablen.xlsx`);
     await writeOut(
       outPath(outDir, `${base}_Begleitprotokoll.csv`),
       protocolCsv(store, transcript, levels),
-      "Begleitprotokoll",
+      "companion log",
     );
     wrote(`${base}_Begleitprotokoll.csv`);
     if (opts.changeLog !== undefined) {
-      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "Änderungsprotokoll");
+      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "change log");
       wrote(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
       // A self-consistent copy, also while the project is open (VACUUM INTO), with the state at export.
       store.backupTo(outPath(outDir, project));
-      log("ausgabe", `Projektdatei kopiert: ${project}`);
+      log("export", `project file copied: ${project}`);
       wrote(project);
     }
     // LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
@@ -666,7 +666,7 @@ export async function exportSession(
         description,
         missingOriginals: copied.missing.map((x) => x.label),
       });
-      await writeOut(outPath(outDir, README_NAME), html, "LIESMICH");
+      await writeOut(outPath(outDir, README_NAME), html, "LIESMICH (readme)");
       wrote(README_NAME);
     }
     if (opts.roCrate) {
@@ -678,7 +678,7 @@ export async function exportSession(
         sizes,
         software: opts.softwareRef,
       });
-      await writeOut(outPath(outDir, RO_CRATE_NAME), json, "Metadaten");
+      await writeOut(outPath(outDir, RO_CRATE_NAME), json, "metadata");
       wrote(RO_CRATE_NAME);
     }
     if (opts.manifest) {
@@ -691,22 +691,22 @@ export async function exportSession(
         opts.onProgress?.("Prüfsummen", i, files.length);
         lines.push(`${known.get(f) ?? (await sha256File(outPath(outDir, f), { signal }))}  ${f}`);
       }
-      await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "Prüfsummenliste");
+      await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
       wrote(MANIFEST_NAME);
     }
     opts.onProgress?.("Fertig", 1, 1);
-    log("ausgabe", `done after ${logSince(started)}: ${files.join(", ")}`);
+    log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return { dir: outDir, files, durationMs: transcript.plan.durationMs };
   } catch (e) {
-    log("ausgabe", `cancelled after ${logSince(started)}: ${e instanceof Error ? e.message : String(e)}`);
+    log("export", `cancelled after ${logSince(started)}: ${e instanceof Error ? e.message : String(e)}`);
     throw friendlyWriteErrorIn(e, outDir);
   } finally {
     // After a cancellation ffmpeg on Windows briefly keeps files in the working folder open (EBUSY). Try several times;
     // if cleanup still fails, the folder stays in the temp directory rather than masking the actual error or
     // cancellation.
     await rm(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).then(
-      () => log("ausgabe", `Arbeitsordner entfernt`),
-      (e: unknown) => log("ausgabe", `working folder stays (${e instanceof Error ? e.message : String(e)})`),
+      () => log("export", `working folder removed`),
+      (e: unknown) => log("export", `working folder stays (${e instanceof Error ? e.message : String(e)})`),
     );
   }
 }

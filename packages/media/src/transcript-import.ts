@@ -43,7 +43,7 @@ function speakerName(raw: string): string {
   return m ? `S${Number(m[1]) + 1}` : t;
 }
 
-/** Sprecher am Zeilenanfang abtrennen: „[SPEAKER_01]: …“, „SPEAKER_01: …“, „<v Anna>…“, „(B1) …“. */
+/** Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “SPEAKER_01: …”, “<v Anna>…”, “(B1) …”. */
 function splitSpeaker(text: string): { speaker: string; text: string } {
   const t = text.trim();
   let m = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(t);

@@ -69,14 +69,14 @@ const STATUS = { ok: "● sicher", check: "● check", unplaced: "● zuordnen" 
 const rows = input.sources.map((s) => {
   const p = res.placements.get(s.id);
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
-  const lage = p
+  const position = p
     ? p.endMs > p.startMs
       ? `${formatClock(p.startMs)} – ${formatClock(p.endMs)}`
       : formatClock(p.startMs)
     : "?";
   const status = p ? [STATUS[p.status], ...p.notes].join(" · ") : STATUS.unplaced;
-  const korr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";
-  return [s.label, s.fileName, dev?.label ?? "", p?.basis.detail ?? "–", korr, lage, status];
+  const corr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";
+  return [s.label, s.fileName, dev?.label ?? "", p?.basis.detail ?? "–", corr, position, status];
 });
 const head = ["Source", "File", "Device", "Time detected from", "Korrektur", "Lage", "Status"];
 const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));

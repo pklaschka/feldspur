@@ -1,5 +1,5 @@
 /**
- * The place in the app as an address (TanStack Router): `/` is the start, `/einsatz/<session>/<room>` a room of a
+ * The place in the app as an address (TanStack Router): `/` is the start, `/session/<session>/<room>` a room of a
  * session. Back, forward and jumping to an exact spot go through it; there is no separate place store.
  *
  * Electron loads the UI as a file (`loadFile`), which is why the address sits after the `#` (hash history). Tests pass
@@ -81,7 +81,7 @@ const startRoute = createRoute({
 
 const sessionRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/einsatz/$sessionId",
+  path: "/session/$sessionId",
   component: function Session() {
     const { sessionId } = sessionRoute.useParams();
     // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
@@ -99,7 +99,7 @@ const sessionIndexRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "/",
   beforeLoad: ({ params }) => {
-    throw redirect({ to: "/einsatz/$sessionId/$room", params: { ...params, room: "material" } });
+    throw redirect({ to: "/session/$sessionId/$room", params: { ...params, room: "material" } });
   },
 });
 

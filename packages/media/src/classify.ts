@@ -38,7 +38,7 @@ const EXT: Record<string, SourceKind> = {
   tiff: "photo",
   dng: "photo",
   webp: "photo",
-  // Notizen
+  // notes
   txt: "note",
   md: "note",
   rtf: "note",

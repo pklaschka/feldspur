@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
-const userData = mkdtempSync(join(tmpdir(), "feldspur-groesse-"));
+const userData = mkdtempSync(join(tmpdir(), "feldspur-size-"));
 vi.mock("electron", () => ({
   app: { getPath: () => userData },
   ipcMain: { on: () => {}, handle: () => {} },
@@ -40,7 +40,7 @@ describe("size estimate learns from the last exports", () => {
 describe.skipIf(!hasFfmpeg())("size estimate after an export", () => {
   it("remembers how far off the estimate was and then hits the real size", async () => {
     // Given: a session with a short video, no remembered factors yet
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-groesse-ausgabe-"));
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));
     rmSync(join(userData, "groessenschaetzung.json"), { force: true });
     const raw = join(dir, "roh");
     mkdirSync(raw);

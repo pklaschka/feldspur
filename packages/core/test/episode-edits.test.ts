@@ -17,7 +17,7 @@ const resolved = {
 const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
 const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
 
-describe("Episoden von Hand", () => {
+describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
     const r = computeEpisodes([audio], resolved, idle, { padMs: 0 });
     expect(spans(r)).toEqual([

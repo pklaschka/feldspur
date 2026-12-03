@@ -319,7 +319,7 @@ export class ProjectStore {
       .run();
   }
 
-  // ── Quellen ──────────────────────────────────────────────────────────────
+  // ── Sources ──────────────────────────────────────────────────────────────
 
   /** Next free short label in the session: V-03, F-012 … */
   nextLabel(sessionId: Id, kind: SourceKind): string {
@@ -668,7 +668,7 @@ export class ProjectStore {
     this.db.delete(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).run();
   }
 
-  // ── Notizen zu Dateien ──────────────────────────────────────────────────
+  // ── Notes on files ──────────────────────────────────────────────────────
 
   addSourceNote(input: WithOptionalId<Omit<In<typeof SourceNote>, "createdAt">> & { createdAt?: string }): SourceNote {
     const n = SourceNote.parse({
@@ -680,7 +680,7 @@ export class ProjectStore {
     return n;
   }
 
-  // ── Episoden von Hand ────────────────────────────────────────────────────
+  // ── Episodes by hand ─────────────────────────────────────────────────────
 
   addEpisodeEdit(input: Omit<In<typeof EpisodeEdit>, "id" | "createdAt">): EpisodeEdit {
     const e = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
@@ -706,7 +706,7 @@ export class ProjectStore {
       this.db.delete(schema.episodeEdits).where(eq(schema.episodeEdits.id, e.id)).run();
   }
 
-  // ── Notizen zu Dateien (Fortsetzung) ────────────────────────────────────
+  // ── Notes on files (continued) ──────────────────────────────────────────
   /** Notes of all sources of a session: per source first those without a range, then by position. */
   listSourceNotes(sessionId: Id): SourceNote[] {
     return this.db

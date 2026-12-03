@@ -43,7 +43,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
   const ALL: ExportChoices = { video: false, readme: true, changeLog: true, manifest: true };
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-erneut-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-again-"));
     raw = join(dir, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 4, creationTime: "2026-09-14T08:18:47.000000Z" });
@@ -67,26 +67,31 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
   };
 
   it.each`
-    abgewaehlt                             | weg
+    deselected                             | gone
     ${{ manifest: false }}                 | ${["manifest-sha256.txt"]}
     ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "Feldtag_2026-09-14_Weniger_Aenderungsprotokoll.csv"]}
-  `("cleans up files of the last export that are not produced this time: $weg (#227)", async ({ abgewaehlt, weg }) => {
-    // Given: a session, exported with all records, and a foreign file in the same folder
-    const id = await session("Weniger");
-    const out = join(dir, `weniger-${weg.length}`);
-    const first = await exportTo(id, out, ALL);
-    for (const f of weg) expect(first.files.map((p) => basename(p))).toContain(f);
-    writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
-    // When: exported again into the same folder without these parts
-    const again = await exportTo(id, out, { ...ALL, ...abgewaehlt });
-    // Then: exactly the new files are in the folder, plus the foreign file
-    expect(again.dir).toBe(first.dir);
-    expect(readdirSync(again.dir).sort()).toEqual([...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort());
-    for (const f of weg) expect(readdirSync(again.dir)).not.toContain(f);
-    // And: the checksum list (where there is one) is correct for every file
-    if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
-      expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
-  });
+  `(
+    "cleans up files of the last export that are not produced this time: $gone (#227)",
+    async ({ deselected, gone }) => {
+      // Given: a session, exported with all records, and a foreign file in the same folder
+      const id = await session("Weniger");
+      const out = join(dir, `weniger-${gone.length}`);
+      const first = await exportTo(id, out, ALL);
+      for (const f of gone) expect(first.files.map((p) => basename(p))).toContain(f);
+      writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
+      // When: exported again into the same folder without these parts
+      const again = await exportTo(id, out, { ...ALL, ...deselected });
+      // Then: exactly the new files are in the folder, plus the foreign file
+      expect(again.dir).toBe(first.dir);
+      expect(readdirSync(again.dir).sort()).toEqual(
+        [...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort(),
+      );
+      for (const f of gone) expect(readdirSync(again.dir)).not.toContain(f);
+      // And: the checksum list (where there is one) is correct for every file
+      if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
+        expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
+    },
+  );
 
   it("also cleans up after a cancelled export (#227)", async () => {
     // Given: an export with all records; the next one into the same folder is cancelled during the video

@@ -43,7 +43,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
   // and a typed entry without scan
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-methoden-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-methods-"));
     const raw = join(dir, "roh");
     makeSyncDay(raw);
     makeDiaryPage(join(raw, "Tagebuch_S01.jpg"), 1);
@@ -77,8 +77,8 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
 
   it("counts as clock without alignment only devices with their own clock, not the diary", () => {
     // Given: recorder (reference) and camera (anchor) are aligned, the photos and the diary are open
-    const ohneUhr = store.listSources(sessionId).filter((s) => s.kind === "diary");
-    expect(ohneUhr.length).toBeGreaterThan(0);
+    const withoutClock = store.listSources(sessionId).filter((s) => s.kind === "diary");
+    expect(withoutClock.length).toBeGreaterThan(0);
     // Then: only the photo device counts, as on the “Abgleichen” (align) tab
     expect(summary().unsynced).toBe(1);
   });
@@ -177,7 +177,7 @@ describe.skipIf(!hasFfmpeg())("Sources far from the session's date (#226)", () =
 
   // Given: a recording from 14.09.2026 and a photo whose camera clock was reset to 2019
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-weitweg-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-far-"));
     makeSyncAudio(join(dir, "ZOOM0001.m4a"), { seconds: 4, creationTime: "2026-09-14T08:15:00.000000Z" });
     makePhoto(join(dir, "Foto.jpg"), "0x8a4fbf", {
       make: "Testwerk",
@@ -192,20 +192,20 @@ describe.skipIf(!hasFfmpeg())("Sources far from the session's date (#226)", () =
   });
 
   it.each`
-    fall                         | datum           | weit | marken
-    ${"Kamerauhr zurückgesetzt"} | ${"2026-09-14"} | ${1} | ${1}
-    ${"Datum vertippt"}          | ${"2026-10-01"} | ${2} | ${0}
-  `("$fall: $weit far away, marks in the field calendar: $marken", async ({ datum, weit, marken }) => {
-    const sessionId = store.addSession({ title: `Weit weg ${datum}`, date: datum }).id;
+    scenario                | date            | far  | marks
+    ${"camera clock reset"} | ${"2026-09-14"} | ${1} | ${1}
+    ${"date mistyped"}      | ${"2026-10-01"} | ${2} | ${0}
+  `("$scenario: $far far away, marks in the field calendar: $marks", async ({ date, far, marks }) => {
+    const sessionId = store.addSession({ title: `Weit weg ${date}`, date: date }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
     const s = methodsSummary(store, sessionId, SETTINGS);
     // Then: the row counts what lies far away
-    expect(s.output.farFromDate).toBe(weit);
+    expect(s.output.farFromDate).toBe(far);
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
-    expect(s.marks).toHaveLength(marken);
-    expect(s.marks.every((m) => nearDay(datum, m.fromMs) && nearDay(datum, m.toMs))).toBe(true);
+    expect(s.marks).toHaveLength(marks);
+    expect(s.marks.every((m) => nearDay(date, m.fromMs) && nearDay(date, m.toMs))).toBe(true);
     // And: the key figures name no length with five-digit hours
-    const umfang = outputTable([s]).rows.find((r) => r[1] === "Montagevideo")![3];
-    expect(umfang).toBe(`Länge unklar, ${weit === 1 ? "1 Quelle" : `${weit} Quellen`} weit weg vom Datum, Echtzeit`);
+    const scope = outputTable([s]).rows.find((r) => r[1] === "Montagevideo")![3];
+    expect(scope).toBe(`Länge unklar, ${far === 1 ? "1 Quelle" : `${far} Quellen`} weit weg vom Datum, Echtzeit`);
   });
 });

@@ -27,7 +27,7 @@ import { detectTransients, estimateOffset, type Envelope, type Transient } from 
 
 /** Proposal for an anchor: position `refAtMs` in one recording is the same moment as `atMs` in the other. */
 export interface AnchorProposal {
-  /** Sicher eingeordnete Aufnahme (Referenzseite). */
+  /** Recording placed reliably (reference side). */
   refSourceId: Id;
   /** Position in the reference recording, in ms from the start of the file. */
   refAtMs: number;
@@ -177,7 +177,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
       const cluster = pairs.filter((q) => Math.abs(q.value - p.value) <= tol);
       const distinct = new Set(cluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
       const bestDistinct = new Set(bestCluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
-      // Vorrang: mehr Stimmen, dann kleinere Abweichung (Uhren gehen selten weit falsch).
+      // Precedence: more votes, then smaller deviation (clocks are rarely far off).
       const prior = byDevice
         ? Math.abs(p.value)
         : Math.abs(p.value - (resolved.placements.get(p.s.id)?.startMs ?? p.value));

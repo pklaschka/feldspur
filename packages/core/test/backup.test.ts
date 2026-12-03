@@ -82,12 +82,12 @@ describe("file names and folders", () => {
   });
 
   it.each`
-    name                                                        | grund
+    name                                                        | reason
     ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30. Februar"}
     ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"Monat 13"}
     ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"Stunde 24"}
     ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"Minute 61"}
-  `("skips a file with an impossible point in time in its name ($grund) instead of failing", ({ name }) => {
+  `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
     // Given: next to a real backup lies a file renamed by hand
     const s = seeded();
     s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
@@ -98,7 +98,7 @@ describe("file names and folders", () => {
   });
 });
 
-describe("Sicherung anlegen", () => {
+describe("Creating a backup", () => {
   it("writes a complete, self-contained copy, also with unsaved WAL content", () => {
     const s = seeded();
     // When: a backup is made and afterwards another session is created
@@ -265,7 +265,7 @@ describe("open as copy", () => {
     copyProjectFile(backup, copy);
     // Then: the copy is a healthy project, cannot be copied onto itself, and the backup stays
     expect(checkProjectFile(copy).ok).toBe(true);
-    expect(() => copyProjectFile(copy, copy)).toThrow(/dieselbe Datei/);
+    expect(() => copyProjectFile(copy, copy)).toThrow(/same file/);
     expect(readdirSync(dir).sort()).toEqual([
       "Feldforschung-Sicherungen",
       "Feldforschung.feldspur",

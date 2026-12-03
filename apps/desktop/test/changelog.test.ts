@@ -77,19 +77,19 @@ describe("change log in a session's output folder", () => {
 describe("labels in the change log", () => {
   it("every table of the project file has a German name, except caches and the log itself", () => {
     const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((m) => m[1]!);
-    const ohne = new Set(["audio_analysis", "export_records", "change_log"]);
-    expect(tables.filter((t) => !ohne.has(t) && !(t in TABLE_LABEL))).toEqual([]);
+    const without = new Set(["audio_analysis", "export_records", "change_log"]);
+    expect(tables.filter((t) => !without.has(t) && !(t in TABLE_LABEL))).toEqual([]);
     expect(Object.keys(TABLE_LABEL).filter((t) => !tables.includes(t))).toEqual([]);
   });
 
   const change = (table: string) => ({ table, op: "insert" as const, rowKey: "1", before: null, after: {} });
   it.each`
-    fall                           | label               | tabellen                                   | name
+    scenario                       | label               | tables                                     | name
     ${"with its own label"}        | ${"Zeile gelöscht"} | ${["transcript_lines"]}                    | ${"Zeile gelöscht"}
     ${"from collecting"}           | ${null}             | ${["devices", "sources", "time_evidence"]} | ${"Dateien eingesammelt"}
     ${"from the audio sync"}       | ${null}             | ${["sync_anchors"]}                        | ${"Anker vorgeschlagen"}
     ${"otherwise without a label"} | ${null}             | ${["sessions"]}                            | ${"Automatisch geändert"}
-  `("a step $fall is called “$name”", ({ label, tabellen, name }) => {
-    expect(stepLabel({ label, changes: (tabellen as string[]).map(change) })).toBe(name);
+  `("a step $scenario is called “$name”", ({ label, tables, name }) => {
+    expect(stepLabel({ label, changes: (tables as string[]).map(change) })).toBe(name);
   });
 });

@@ -119,7 +119,7 @@ describe("checking positions", () => {
     const { session, video } = seed();
     // Given: the video's position is uncertain because the camera clock is unknown
     const before = row(session.id, video.id);
-    expect(before.status).toBe("check"); // Kamera-Uhr unbekannt
+    expect(before.status).toBe("check"); // camera clock unknown
     // When: it is confirmed, it counts as certain, at the same place, with its own “geprüft” (checked) evidence
     confirmPlacement(store, video.id, before.startMs!);
     const after = row(session.id, video.id);
@@ -183,9 +183,9 @@ describe("changing the session date", () => {
   });
 });
 
-describe("Zeiten von Hand", () => {
+describe("Times by hand", () => {
   it.each`
-    eingabe      | ms           | fall
+    input        | ms           | scenario
     ${""}        | ${0}         | ${"empty is the start"}
     ${"3:20"}    | ${200_000}   | ${"minutes and seconds"}
     ${"1:03:20"} | ${3_800_000} | ${"Stunden"}
@@ -193,16 +193,16 @@ describe("Zeiten von Hand", () => {
     ${"320"}     | ${200_000}   | ${"digits without a colon"}
     ${"10320"}   | ${3_800_000} | ${"digits with hours"}
     ${"45"}      | ${45_000}    | ${"seconds only"}
-  `("point “$eingabe” in a recording is $ms ms: $fall", ({ eingabe, ms }) => {
-    expect(parseMediaPos(eingabe)).toBe(ms);
+  `("point “$input” in a recording is $ms ms: $scenario", ({ input, ms }) => {
+    expect(parseMediaPos(input)).toBe(ms);
   });
 
   it.each`
-    eingabe   | fehler                          | fall
+    input     | error                           | scenario
     ${"390"}  | ${"main/edits.positionSeconds"} | ${"90 seconds do not exist"}
     ${"drei"} | ${"main/edits.positionFormat"}  | ${"words"}
-  `("point “$eingabe” is rejected: $fall", ({ eingabe, fehler }) => {
-    expect(() => parseMediaPos(eingabe)).toThrow(fehler);
+  `("point “$input” is rejected: $scenario", ({ input, error }) => {
+    expect(() => parseMediaPos(input)).toThrow(error);
   });
 
   it("photo without time gets a time of day by hand", () => {
@@ -371,7 +371,7 @@ describe("Zeiten von Hand", () => {
   });
 });
 
-describe("Feinabgleich", () => {
+describe("Fine alignment", () => {
   it("replaces an anchor with a finely adjusted one with milliseconds", () => {
     const { session, cam, audio, video } = seed();
     // Given: a manual anchor on whole seconds
@@ -485,7 +485,7 @@ describe("loudness", () => {
   });
 });
 
-describe("Widerspruch entscheiden", () => {
+describe("Deciding a contradiction", () => {
   const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
   function conflicted() {
@@ -625,26 +625,26 @@ describe("Widerspruch entscheiden", () => {
 
 describe("checking times of day", () => {
   it.each`
-    eingabe         | teile
+    input           | parts
     ${"9:05"}       | ${{ h: 9, mi: 5, se: 0 }}
     ${" 23.59.59 "} | ${{ h: 23, mi: 59, se: 59 }}
     ${"00:00"}      | ${{ h: 0, mi: 0, se: 0 }}
-  `("zerlegt „$eingabe“", ({ eingabe, teile }) => {
-    expect(parseClock(eingabe)).toEqual(teile);
+  `("splits “$input”", ({ input, parts }) => {
+    expect(parseClock(input)).toEqual(parts);
   });
 
   it.each`
-    eingabe
+    input
     ${"99:99"}
     ${"24:00"}
     ${"12:60"}
     ${"12:30:60"}
     ${"abc"}
-  `("rejects “$eingabe” and names the input and the expected form", ({ eingabe }) => {
-    expect(() => parseClock(eingabe)).toThrow(
+  `("rejects “$input” and names the input and the expected form", ({ input }) => {
+    expect(() => parseClock(input)).toThrow(
       expect.objectContaining({
         code: "main/edits.clockInvalid",
-        params: { given: eingabe, format: "hh:mm[:ss]" },
+        params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });

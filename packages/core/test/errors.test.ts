@@ -57,7 +57,7 @@ describe("registering and throwing errors", () => {
   });
 });
 
-describe("Unerwartetes", () => {
+describe("Unexpected errors", () => {
   it("bug() names the module and the state that should not exist", () => {
     expect(bug("main/context", "Unknown context item: k-17")).toMatchObject({
       code: UNEXPECTED,
@@ -68,14 +68,14 @@ describe("Unerwartetes", () => {
   });
 
   it.each`
-    fall                    | geworfen
-    ${"fremder Fehler"}     | ${new TypeError("x is not a function")}
-    ${"eine Zeichenkette"}  | ${"kaputt"}
-    ${"nichts (undefined)"} | ${undefined}
-  `("$fall becomes an unexpected error from the module that caught it", ({ geworfen }) => {
-    const e = toFeldspurError(geworfen, "main/ipc");
+    scenario                 | thrown
+    ${"foreign error"}       | ${new TypeError("x is not a function")}
+    ${"a string"}            | ${"kaputt"}
+    ${"nothing (undefined)"} | ${undefined}
+  `("$scenario becomes an unexpected error from the module that caught it", ({ thrown }) => {
+    const e = toFeldspurError(thrown, "main/ipc");
     expect(e).toMatchObject({ code: UNEXPECTED, origin: "main/ipc", kind: "bug" });
-    expect(e.message).toContain(geworfen instanceof Error ? geworfen.message : String(geworfen));
+    expect(e.message).toContain(thrown instanceof Error ? thrown.message : String(thrown));
   });
 
   it("keeps the stack of a foreign error and leaves one of our own as it is", () => {
@@ -167,7 +167,7 @@ describe("transfer", () => {
   });
 });
 
-describe("Sammelfehler", () => {
+describe("Aggregate errors", () => {
   const S = defineErrors("media/import", {
     filesSkipped: outside<{ count: number; total: number }>(),
     fileUnreadable: outside<{ fileName: string }>(),

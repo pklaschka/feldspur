@@ -58,7 +58,7 @@ export interface ImportCandidate {
 export interface ScanProgress {
   /** First search files (count grows), then read and check each one. */
   phase: "listing" | "reading";
-  /** Fertig gelesene Dateien. */
+  /** Files read completely. */
   done: number;
   /** While searching: found so far. While reading: all. */
   total: number;
@@ -208,7 +208,7 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
     st = await stat(path);
   } catch (e) {
     if (!opts.onSkipped) throw e;
-    log("einsammeln", `skipped ${path}: ${errText(e)}`);
+    log("collect", `skipped ${path}: ${errText(e)}`);
     opts.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
     return;
   }
@@ -218,13 +218,13 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
       entries = (await readdir(path)).sort((a, b) => a.localeCompare(b));
     } catch (e) {
       if (!opts.onSkipped) throw e;
-      log("einsammeln", `folder skipped ${path}: ${errText(e)}`);
+      log("collect", `folder skipped ${path}: ${errText(e)}`);
       opts.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: e }));
       return;
     }
-    log("einsammeln", `searches folder ${path} (${entries.length} entries)`);
+    log("collect", `searches folder ${path} (${entries.length} entries)`);
     for (const e of entries) {
-      if (isIgnored(e)) log("einsammeln", `ignores ${join(path, e)} (system or sidecar file)`);
+      if (isIgnored(e)) log("collect", `ignores ${join(path, e)} (system or sidecar file)`);
       else await walk(join(path, e), out, opts, found);
     }
   } else if (st.isFile() && !isIgnored(basename(path))) {
@@ -363,7 +363,7 @@ export async function inspectFile(
 /** One line for the log: what came out of reading a file. */
 function describeCandidate(c: ImportCandidate): string {
   const times = c.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "no time";
-  const warn = c.warnings.length ? `, Hinweise: ${c.warnings.join("; ")}` : "";
+  const warn = c.warnings.length ? `, notes: ${c.warnings.join("; ")}` : "";
   return `${c.kind}, device “${c.deviceLabel}”, SHA-256 ${c.sha256.slice(0, 12)}…, time: ${times}${warn}`;
 }
 
@@ -375,7 +375,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
   const started = performance.now();
   const files = await listWithStats(paths, opts);
   const bytesTotal = files.reduce((n, f) => n + f.size, 0);
-  log("einsammeln", `${files.length} Dateien gefunden (${logSize(bytesTotal)}) in ${paths.join(", ")}`);
+  log("collect", `${files.length} files found (${logSize(bytesTotal)}) in ${paths.join(", ")}`);
   const out: ImportCandidate[] = [];
   let bytesDone = 0;
   let reused = 0;
@@ -408,7 +408,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     opts.signal?.throwIfAborted();
     const known = opts.cache?.get(f);
     if (known) {
-      log("einsammeln", `unchanged since the last read, taken over: ${f.path}`);
+      log("collect", `unchanged since the last read, taken over: ${f.path}`);
       out.push(known);
       reused++;
       bytesReused += f.size;
@@ -418,22 +418,22 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     }
     report(i, f.path, 0, true);
     const fileStarted = performance.now();
-    log("einsammeln", `reads ${f.path} (${logSize(f.size)})`);
+    log("collect", `reads ${f.path} (${logSize(f.size)})`);
     try {
       const c = await inspectFile(f.path, { signal: opts.signal, onBytes: (b) => report(i, f.path, b) });
       opts.cache?.set(f, c);
       out.push(c);
-      log("einsammeln", `  ${describeCandidate(c)}, ${logSince(fileStarted)}`);
+      log("collect", `  ${describeCandidate(c)}, ${logSince(fileStarted)}`);
     } catch (e) {
       opts.signal?.throwIfAborted();
       if (!opts.onSkipped) throw e;
-      log("einsammeln", `skipped ${f.path}: ${errText(e)}`);
+      log("collect", `skipped ${f.path}: ${errText(e)}`);
       opts.onSkipped(f.path, E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }
   report(files.length, "", 0, true);
-  log("einsammeln", `${out.length} files read (${reused} taken over unchanged) in ${logSince(started)}`);
+  log("collect", `${out.length} files read (${reused} taken over unchanged) in ${logSince(started)}`);
   return out;
 }
 
@@ -527,7 +527,7 @@ export function applyImport(
     for (const p of refreshPlan)
       if (p.gone.length || p.added.length)
         log(
-          "einsammeln",
+          "collect",
           `sharpens time evidence of ${p.source.label} (${p.gone.length} replaced, ${p.added.length} new)`,
         );
     // Chronologically by best evidence, so the short labels follow the order in the field.
@@ -541,7 +541,7 @@ export function applyImport(
     for (const c of ordered) {
       const existing = store.findSourceBySha(sessionId, c.sha256) ?? seen.get(c.sha256);
       if (existing) {
-        log("einsammeln", `already in the session (same checksum as ${existing.fileName}): ${c.path}`);
+        log("collect", `already in the session (same checksum as ${existing.fileName}): ${c.path}`);
         result.duplicates.push({ candidate: c, existing });
         continue;
       }
@@ -555,7 +555,7 @@ export function applyImport(
         });
         devices.set(c.deviceKey, device);
         result.devicesCreated.push(device);
-        log("einsammeln", `creates device “${device.label}”`);
+        log("collect", `creates device “${device.label}”`);
       }
       const src = store.addSource({
         sessionId,
@@ -571,7 +571,7 @@ export function applyImport(
       });
       for (const e of c.evidence) store.addEvidence({ ...e, sourceId: src.id });
       log(
-        "einsammeln",
+        "collect",
         `takes over ${src.label} ${c.path} (${c.evidence.length} ${c.evidence.length === 1 ? "time evidence" : "pieces of time evidence"})`,
       );
       seen.set(c.sha256, src);

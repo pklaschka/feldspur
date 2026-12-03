@@ -46,37 +46,37 @@ describe("UI shell", () => {
   it("lists the sessions of the open project as links to the first room", async () => {
     const { host } = await open("/");
     expect(host.querySelector("h1")?.textContent).toBe("Feldforschung");
-    expect(host.querySelector("li a")?.getAttribute("href")).toBe("/einsatz/s1/material");
+    expect(host.querySelector("li a")?.getAttribute("href")).toBe("/session/s1/material");
   });
 
   it.each`
-    raum               | titel
+    room               | title
     ${"material"}      | ${"Material"}
     ${"timeline"}      | ${"Zeitachse"}
     ${"transcription"} | ${"Transkription"}
     ${"preview"}       | ${"Vorschau"}
     ${"output"}        | ${"Ausgabe"}
-  `("opens the room “$titel” behind /einsatz/s1/$raum and marks it in the bar", async ({ raum, titel }) => {
-    const { host } = await open(`/einsatz/s1/${raum}`);
-    expect(host.querySelector("main h1")?.textContent).toBe(titel);
-    expect(host.querySelector('nav [aria-current="page"]')?.firstChild?.textContent).toBe(titel);
+  `("opens the room “$title” behind /session/s1/$room and marks it in the bar", async ({ room, title }) => {
+    const { host } = await open(`/session/s1/${room}`);
+    expect(host.querySelector("main h1")?.textContent).toBe(title);
+    expect(host.querySelector('nav [aria-current="page"]')?.firstChild?.textContent).toBe(title);
     expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
   it("opens the first room for a session without a room in the address", async () => {
-    const { host, history } = await open("/einsatz/s1");
-    expect(history.location.pathname).toBe("/einsatz/s1/material");
+    const { host, history } = await open("/session/s1");
+    expect(history.location.pathname).toBe("/session/s1/material");
     expect(host.querySelector("main h1")?.textContent).toBe("Material");
   });
 
   it("says for an unknown room that the place does not exist, and keeps the bar", async () => {
-    const { host } = await open("/einsatz/s1/keller");
+    const { host } = await open("/session/s1/basement");
     expect(host.querySelector("main")?.textContent).toContain("Diese Stelle gibt es nicht.");
     expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
   it("switches the language without reloading and names it on the document", async () => {
-    const { host } = await open("/einsatz/s1/timeline");
+    const { host } = await open("/session/s1/timeline");
     const english = [...host.querySelectorAll("button")].find((b) => b.textContent === "English")!;
     // When: someone switches to “English”
     await act(async () => english.click());
@@ -89,12 +89,12 @@ describe("UI shell", () => {
   });
 
   it("switches with Ctrl and the digit key at the room's position to that room", async () => {
-    const { host, history } = await open("/einsatz/s1/material");
+    const { host, history } = await open("/session/s1/material");
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "2", code: "Digit2", ctrlKey: true, bubbles: true }));
       await new Promise((r) => setTimeout(r, 50));
     });
-    expect(history.location.pathname).toBe("/einsatz/s1/timeline");
+    expect(history.location.pathname).toBe("/session/s1/timeline");
     expect(host.querySelector("main h1")?.textContent).toBe("Zeitachse");
     expect(host.querySelector('nav [aria-current="page"]')?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });

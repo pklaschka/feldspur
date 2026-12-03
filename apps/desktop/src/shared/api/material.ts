@@ -33,14 +33,14 @@ type RowStatus = PlacementStatus | "context";
  */
 export interface SourceRow {
   id: string;
-  /** Kurzzeichen, z. B. „V-01“. */
+  /** Short label, e.g. “V-01”. */
   label: string;
   kind: SourceKind;
   /** Further image of a page: id of the main source. */
   partOf: string | null;
   /** Ids of the further images of this page. */
   parts: string[];
-  /** Folgeaufnahme von … / fortgesetzt durch … */
+  /** Follow-up recording of … / continued by … */
   follows: string | null;
   followedBy: string | null;
   fileName: string;
@@ -56,7 +56,7 @@ export interface SourceRow {
   correctionMs: number;
   /** Diary pages only: noted-at time "hh:mm" of the first entry. */
   diaryNote: string | null;
-  /** Nur Tagebuchseiten: Bezugszeitraum (Beginn, Notierzeit). */
+  /** Diary pages only: reference period (start, time noted). */
   diaryWindow: { fromMs: number; toMs: number } | null;
   durationMs: number | null;
   sizeBytes: number;
@@ -334,7 +334,7 @@ export interface FolderCheckProgress {
 /** Progress while checking or searching for the originals (`onOriginalsProgress`). */
 export interface OriginalsProgress {
   sessionId: string;
-  phase: "prüfen" | "suchen";
+  phase: "check" | "search";
   done: number;
   /** 0 = unknown (when searching a folder). */
   total: number;

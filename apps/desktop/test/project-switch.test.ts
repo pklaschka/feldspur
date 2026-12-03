@@ -11,7 +11,7 @@ import { fakeWebContents } from "./fake-webcontents.ts";
  * with), the call afterwards does not continue with the closed project but says what happened. The same applies to
  * calls that compute for a long time and then save.
  */
-const dir = mkdtempSync(join(tmpdir(), "feldspur-wechsel-"));
+const dir = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
 const e = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   dialog: null as null | ((r: { canceled: boolean; filePath?: string; filePaths: string[] }) => void),
@@ -70,12 +70,12 @@ const SWITCHED = "main/state.projectSwitched";
 
 describe("project switch during a file dialog", () => {
   it.each`
-    aufruf                            | channel                | args                        | gewählt
-    ${"Sicherung erstellen"}          | ${IPC.createBackup}    | ${[]}                       | ${"Sicherung.feldspur"}
-    ${"Änderungsprotokoll speichern"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
-    ${"Ausgeben"}                     | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
-  `("$aufruf ends with an understandable message and writes nothing", async ({ channel, args, gewählt }) => {
-    const chosen = join(dir, `${n}-${gewählt}`);
+    call                 | channel                | args                        | picked
+    ${"create backup"}   | ${IPC.createBackup}    | ${[]}                       | ${"Sicherung.feldspur"}
+    ${"save change log"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
+    ${"export"}          | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
+  `("$call ends with an understandable message and writes nothing", async ({ channel, args, picked }) => {
+    const chosen = join(dir, `${n}-${picked}`);
     // Given: the dialog is open
     const pending = call(channel, ...args);
     await vi.waitFor(() => expect(e.dialog).not.toBeNull());

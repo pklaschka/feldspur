@@ -137,7 +137,7 @@ export function timecodeFrames(tc: string, nominalFps: number): number | null {
 interface TimedClip {
   /** Position in the list of the device's clips. */
   index: number;
-  /** Uhrbeleg am Dateianfang (Kamerauhr, sekundengenau). */
+  /** Clock evidence at the start of the file (camera clock, to the second). */
   base: EvidenceDraft;
   /** Timecode as written in the file. */
   tc: string;

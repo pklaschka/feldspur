@@ -78,14 +78,14 @@ export async function readMp4Audio(
       len = u64(h, 8);
       head = 16;
     } else if (len === 0) len = size - pos;
-    if (len < head) throw new Error("Keine gültige MP4-Datei");
+    if (len < head) throw new Error("Not a valid MP4 file");
     if (type(h, 4) === "moov") {
       moov = await read(pos + head, len - head);
       break;
     }
     pos += len;
   }
-  if (!moov) throw new Error("Keine MP4-Datei (moov fehlt)");
+  if (!moov) throw new Error("Not an MP4 file (moov missing)");
 
   /** Children of a box: [type, start of content, end]. */
   const kids = (b: Uint8Array, from: number, to: number): [string, number, number][] => {

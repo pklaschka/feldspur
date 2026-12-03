@@ -45,7 +45,7 @@ function documentXml(buf: Buffer): string {
     }
     at += 46 + nameLen + extraLen + commentLen;
   }
-  throw new Error("document.xml fehlt");
+  throw new Error("document.xml missing");
 }
 
 describe("Session transcript .docx: line breaks", () => {
@@ -71,7 +71,7 @@ describe("Session transcript .docx: line breaks", () => {
   });
 });
 
-describe("Einsatztranskript-.docx: Kontext (Issue #108)", () => {
+describe("Session transcript .docx: context (issue #108)", () => {
   const line: SessionTranscriptEntry = {
     montageMs: 9 * 60_000,
     kind: "diary",
@@ -80,7 +80,7 @@ describe("Einsatztranskript-.docx: Kontext (Issue #108)", () => {
     body: "Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan",
     images: [],
   };
-  const karte: SessionTranscriptContext = {
+  const map: SessionTranscriptContext = {
     key: "entry:karte",
     position: 1,
     head: "Kontext · Karte 2: Standplan",
@@ -93,7 +93,7 @@ describe("Einsatztranskript-.docx: Kontext (Issue #108)", () => {
   it("is before the first time mark, without time mark, with headings", async () => {
     // When: a transcript with a map as context is written
     const xml = documentXml(
-      await sessionTranscriptDocx(fake([line], [karte]), { mediaFileName: "m.mp4", stills: new Map() }),
+      await sessionTranscriptDocx(fake([line], [map]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
     // Then: context and headings are before the first time mark, themselves without time mark
     const t = text(xml);

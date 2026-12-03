@@ -90,7 +90,7 @@ function seed(store: ProjectStore) {
   return { session, zoom, cam, audio, video, page };
 }
 
-describe("Projektdatei", () => {
+describe("Project file", () => {
   it("stores everything and reads it back the same after reopening", () => {
     // Given: a project with session, devices, sources, evidence, anchor and diary
     const file = join(dir, "test.feldspur");
@@ -173,7 +173,7 @@ describe("Projektdatei", () => {
     store.close();
   });
 
-  it("vergibt Kurzzeichen fortlaufend pro Art", () => {
+  it("assigns short labels consecutively per kind", () => {
     const store = ProjectStore.open(":memory:");
     const { session } = seed(store);
     expect(store.nextLabel(session.id, "video")).toBe("V-02");

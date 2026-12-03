@@ -96,23 +96,23 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => failur
 }
 
 const ERROR_STATES: readonly GalleryState[] = [
-  ["eingabe", "Eingabe passt nicht (input)", "main/session.dateFormat", "input"] as const,
-  ["belegt", "Etwas anderes läuft (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
-  ["stand", "Passt nicht zum Stand (state)", "main/edits.placementChanged", "state"] as const,
-  ["fehlt", "Nicht mehr da (missing)", "core/db.notFound", "missing"] as const,
-  ["umgebung", "Umgebung spielt nicht mit (outside)", "main/state.cannotOpen", "outside"] as const,
-  ["unerwartet", "Unerwartet (bug)", "unexpected", "bug"] as const,
+  ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
+  ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
+  ["state", "Does not fit the current state (state)", "main/edits.placementChanged", "state"] as const,
+  ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
+  ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
+  ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,
 ].map(([id, title, code, kind]): GalleryState => ({
-  id: `fehler-${id}`,
+  id: `error-${id}`,
   group: "errors",
   title,
   render: note(code, kind),
 }));
 
 const COLLECTED_STATE: GalleryState = {
-  id: "fehler-sammel",
+  id: "error-aggregate",
   group: "errors",
-  title: "Sammelfehler mit Einzelfehlern",
+  title: "Aggregate error with single errors",
   render: note("main/ipc/sessions.filesSkipped", "outside", collected),
 };
 
@@ -127,9 +127,9 @@ const ROOM_TITLES = {
 /** All states of the gallery in the order of the overview. */
 export const STATES: readonly GalleryState[] = [
   {
-    id: "ui-platzhalter",
+    id: "ui-placeholder",
     group: "ui",
-    title: "Platzhalter",
+    title: "Placeholder",
     render: () => (
       <main>
         <Placeholder title="Zeitachse">Hier entsteht die Zeitachse.</Placeholder>
@@ -139,29 +139,29 @@ export const STATES: readonly GalleryState[] = [
   ...ERROR_STATES,
   COLLECTED_STATE,
   {
-    id: "start-ohne-projekt",
+    id: "start-without-project",
     group: "project",
-    title: "Start ohne Projekt",
+    title: "Start without project",
     render: app("/", { currentProject: async () => null }),
   },
-  { id: "start-mit-projekt", group: "project", title: "Start mit Projekt und drei Einsätzen", render: app("/") },
+  { id: "start-with-project", group: "project", title: "Start with project and three sessions", render: app("/") },
   {
-    id: "start-laedt",
+    id: "start-loading",
     group: "shell",
-    title: "Projekt lädt noch",
+    title: "Project still loading",
     render: app("/", { currentProject: () => new Promise(() => {}) }),
   },
   {
-    id: "start-fehler",
+    id: "start-error",
     group: "shell",
-    title: "Projekt lässt sich nicht lesen",
+    title: "Project cannot be read",
     render: app("/", { currentProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
   },
-  { id: "raum-unbekannt", group: "shell", title: "Adresse ohne Raum", render: app(`/einsatz/${SESSION_ID}/keller`) },
+  { id: "room-unknown", group: "shell", title: "Address without room", render: app(`/session/${SESSION_ID}/basement`) },
   ...Object.entries(ROOM_TITLES).map(([room, title]) => ({
-    id: `raum-${room}`,
+    id: `room-${room}`,
     group: `rooms/${room}`,
-    title: `Raum „${title}“ im Gerüst`,
-    render: app(`/einsatz/${SESSION_ID}/${room}`),
+    title: `Room “${title}” in the frame`,
+    render: app(`/session/${SESSION_ID}/${room}`),
   })),
 ];

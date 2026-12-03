@@ -20,13 +20,13 @@ describe("page numbering in the diary", () => {
   });
 
   it.each`
-    x       | w       | seite      | lage
-    ${0.05} | ${0.4}  | ${"left"}  | ${"links"}
-    ${0.1}  | ${0.43} | ${"left"}  | ${"leicht über den Falz"}
-    ${0.52} | ${0.4}  | ${"right"} | ${"rechts"}
-    ${0.2}  | ${0.6}  | ${"both"}  | ${"über beide Hälften"}
-  `("a frame $lage belongs to $seite on the double page", ({ x, w, seite }) => {
-    expect(pageSide({ x, w })).toBe(seite);
+    x       | w       | page       | position
+    ${0.05} | ${0.4}  | ${"left"}  | ${"on the left"}
+    ${0.1}  | ${0.43} | ${"left"}  | ${"slightly across the fold"}
+    ${0.52} | ${0.4}  | ${"right"} | ${"on the right"}
+    ${0.2}  | ${0.6}  | ${"both"}  | ${"across both halves"}
+  `("a frame $position belongs to $page on the double page", ({ x, w, page }) => {
+    expect(pageSide({ x, w })).toBe(page);
   });
 
   it("names the side of a double page in the short label", () => {
@@ -81,14 +81,12 @@ describe("page numbering in the diary", () => {
   });
 
   it.each`
-    fall                                   | naechster                  | doppelseite | vorschlag
-    ${"gleicher Scan, gleiche Seite"}      | ${{ ...a, x: 0.1 }}        | ${false}    | ${4}
-    ${"Doppelseite von links nach rechts"} | ${{ ...a, x: 0.6 }}        | ${true}     | ${5}
-    ${"nächste PDF-Seite"}                 | ${{ ...a, page: 1 }}       | ${false}    | ${5}
-    ${"nächster Scan"}                     | ${{ ...a, sourceId: "b" }} | ${false}    | ${5}
-  `("suggests after page 4: $fall → p. $vorschlag", ({ naechster, doppelseite, vorschlag }) => {
-    expect(
-      suggestPageNo({ region: a, pageNo: 4, spread: doppelseite }, { region: naechster, spread: doppelseite }),
-    ).toBe(vorschlag);
+    scenario                          | next                       | spread   | proposal
+    ${"gleicher Scan, gleiche Seite"} | ${{ ...a, x: 0.1 }}        | ${false} | ${4}
+    ${"spread from left to right"}    | ${{ ...a, x: 0.6 }}        | ${true}  | ${5}
+    ${"next PDF page"}                | ${{ ...a, page: 1 }}       | ${false} | ${5}
+    ${"next scan"}                    | ${{ ...a, sourceId: "b" }} | ${false} | ${5}
+  `("suggests after page 4: $scenario → p. $proposal", ({ next, spread, proposal }) => {
+    expect(suggestPageNo({ region: a, pageNo: 4, spread: spread }, { region: next, spread: spread })).toBe(proposal);
   });
 });

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { parseTranscript } from "../src/transcript-import.ts";
 
 // Invented examples in the formats that Whisper and related tools write.
-describe("automatische Transkripte einlesen", () => {
+describe("reading automatic transcripts", () => {
   it("reads SRT, speakers from diarization become S1, S2 …", () => {
     const srt = `1
 00:00:01,500 --> 00:00:04,000

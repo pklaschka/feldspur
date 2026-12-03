@@ -63,7 +63,7 @@ export function learnMontageSize(
     mkdirSync(dirname(file()), { recursive: true });
     writeFileSync(file(), JSON.stringify({ ratios }, null, 2));
     log(
-      "ausgabe",
+      "export",
       `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${sizeFactor(ratios).toFixed(2)}`,
     );
   } catch {

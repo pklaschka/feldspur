@@ -171,7 +171,7 @@ export async function checkSources(
       } catch (e) {
         if (opts.signal?.aborted) throw e;
         const bad = fromError(e) as { state: "unreadable"; detail: string };
-        log("prüfen", `${src.label} ${src.originalPath}: not readable (${bad.detail})`);
+        log("check", `${src.label} ${src.originalPath}: not readable (${bad.detail})`);
         out.push({ sourceId: src.id, ...bad });
         before += src.sizeBytes;
         continue;
@@ -179,7 +179,7 @@ export async function checkSources(
     }
     const verdict = judge(src, st, hash);
     log(
-      "prüfen",
+      "check",
       `${src.label} ${src.originalPath}: ${verdict.state}${"detail" in verdict && verdict.detail ? ` (${verdict.detail})` : ""}`,
     );
     out.push(verdict);
@@ -213,13 +213,13 @@ export async function verifyOriginal(src: Source, path: string, cache?: HashCach
   return { ok: true, stamp: st.stamp };
 }
 
-/** Ergebnis von `findOriginals`. */
+/** Result of `findOriginals`. */
 export interface FindResult {
   /** Found and confirmed by checksum. */
   found: { sourceId: Id; path: string }[];
   /** Files with the same name that do not match (different size or checksum): not taken over. */
   rejected: { sourceId: Id; path: string; reason: string }[];
-  /** Durchsuchte Dateien. */
+  /** Files searched. */
   scanned: number;
   /** The search stopped at maxFiles. */
   truncated: boolean;
@@ -231,7 +231,7 @@ export interface FindOptions {
   maxFiles?: number;
   /** So viele Ebenen von Unterordnern (Standard 8). */
   maxDepth?: number;
-  onProgress?: (scanned: number, phase: "suchen" | "prüfen", fileName: string) => void;
+  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void;
 }
 
 /**
@@ -271,7 +271,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
         truncated = true;
         return;
       }
-      if (scanned % 500 === 0) opts.onProgress?.(scanned, "suchen", e.name);
+      if (scanned % 500 === 0) opts.onProgress?.(scanned, "search", e.name);
       const isName = names.has(e.name.toLowerCase());
       const st = await statLater(p);
       if (!st.ok) continue;
@@ -298,7 +298,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
       );
     let hit: string | null = null;
     for (const c of candidates) {
-      opts.onProgress?.(++checked, "prüfen", basename(c.path));
+      opts.onProgress?.(++checked, "check", basename(c.path));
       let h: string;
       try {
         h = await cache.hash(c);
@@ -312,7 +312,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
     }
     if (hit) {
       taken.add(hit);
-      log("originale", `${src.label} gefunden: ${hit}`);
+      log("originals", `${src.label} found: ${hit}`);
       found.push({ sourceId: src.id, path: hit });
       continue;
     }
@@ -320,7 +320,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
     for (const c of sameName.filter((x) => basename(x.path).toLowerCase() === lower)) {
       let reason = `Größe passt nicht (${size(c.size)} statt ${size(src.sizeBytes)})`;
       if (c.size === src.sizeBytes) reason = "Prüfsumme passt nicht";
-      log("originale", `${src.label} not taken over: ${c.path} (${reason})`);
+      log("originals", `${src.label} not taken over: ${c.path} (${reason})`);
       rejected.push({ sourceId: src.id, path: c.path, reason });
     }
   }

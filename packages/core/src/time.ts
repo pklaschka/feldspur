@@ -111,7 +111,7 @@ export function formatDuration(ms: number, opts: { sign?: boolean } = {}): strin
   s -= h * 3600;
   const m = Math.floor(s / 60);
   s -= m * 60;
-  // Ab einem Tag (falsch gestellte Uhren): „+3 Tage 2:00:00“.
+  // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
   if (d) return `${sign}${d} ${d === 1 ? "Tag" : "Tage"} ${h}:${pad(m)}:${pad(s)}`;
   return h ? `${sign}${h}:${pad(m)}:${pad(s)}` : `${sign}${m}:${pad(s)}`;
 }

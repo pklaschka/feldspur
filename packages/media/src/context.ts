@@ -32,7 +32,7 @@ export interface ContextPiece {
   source: Source | null;
   /** Kind of source; always “diary” for diary entries. */
   kind: SourceKind;
-  /** Eigener Titel; leer = keiner. */
+  /** Own title; empty = none. */
   title: string;
   /** Title, otherwise location. */
   name: string;

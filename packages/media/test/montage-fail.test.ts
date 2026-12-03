@@ -30,7 +30,7 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video on 
   let png: Buffer;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-fehler-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-fail-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     // Drei Abschnitte à 60 s.

@@ -127,7 +127,7 @@ export async function runProjectExport(
     const projectIsOpen = same(projectPath, s.path);
     if (opts.originals === true && projectIsOpen) throw E.projectFileInFolder();
     mkdirSync(dir, { recursive: true });
-    log("ausgabe", `project folder ${dir}: ${chosen.length} sessions`);
+    log("export", `project folder ${dir}: ${chosen.length} sessions`);
     // From now on the folder changes: the old description no longer holds until the new one is written. The same goes
     // for the copy of the project file that records the state at export time.
     await rm(readmePath, { force: true });
@@ -247,7 +247,7 @@ export async function runProjectExport(
         );
         files.push(RO_CRATE_NAME);
       }
-      log("ausgabe", `project folder done: ${inside.length} sessions, ${files.join(", ")}`);
+      log("export", `project folder done: ${inside.length} sessions, ${files.join(", ")}`);
     }
     return { dir, sessions: rows, complete, files, cancelled: batch.aborted() };
   } finally {

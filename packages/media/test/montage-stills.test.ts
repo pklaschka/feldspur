@@ -79,7 +79,7 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-standbild-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-montage-stills-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     // 8.5 s of audio; 3 s of video in the middle. Before and after it only the audio runs.

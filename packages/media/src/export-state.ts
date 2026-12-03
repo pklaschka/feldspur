@@ -127,16 +127,16 @@ const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
 };
 
 /** The settings that differ, as “damals …, jetzt …” (then …, now …). */
-export function settingsDifference(was: ExportSettings, now: ExportSettings): string[] {
+export function settingsDifference(then: ExportSettings, now: ExportSettings): string[] {
   const out = (Object.keys(SETTING_TEXT) as Switch[])
     // If a setting is missing in an older export, it counted as off.
-    .filter((k) => !!was[k] !== !!now[k])
-    .map((k) => `damals ${SETTING_TEXT[k][was[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
+    .filter((k) => !!then[k] !== !!now[k])
+    .map((k) => `damals ${SETTING_TEXT[k][then[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
   const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
-  const [a, b] = [formatOf(was), formatOf(now)];
-  if (was.video && now.video && (a.height !== b.height || a.fps !== b.fps))
+  const [a, b] = [formatOf(then), formatOf(now)];
+  if (then.video && now.video && (a.height !== b.height || a.fps !== b.fps))
     out.push(`damals ${formatText(a)}, jetzt ${formatText(b)}`);
   return out;
 }
@@ -152,13 +152,13 @@ export function compareExport(
   now: ExportFingerprint = exportFingerprint(store, record.sessionId, settings),
 ): ExportStatus {
   const differences: ExportDifference[] = [];
-  const was = record.fingerprint;
-  if (was.version !== now.version) {
+  const then = record.fingerprint;
+  if (then.version !== now.version) {
     differences.push({
       kind: "version",
       text: "Die Ausgabe stammt aus einer älteren Fassung von Feldspur, die anders ausgegeben hat.",
     });
-  } else if (was.content !== now.content) {
+  } else if (then.content !== now.content) {
     differences.push({
       kind: "content",
       text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
@@ -175,7 +175,7 @@ export function compareExport(
   const changed: Id[] = [];
   const missing: Id[] = [];
   for (const [id, stamp] of Object.entries(now.originals)) {
-    const before = was.originals[id];
+    const before = then.originals[id];
     if (before === undefined) continue; // new source: already part of the content
     if (stamp === "missing" && before !== "missing") missing.push(id);
     else if (stamp !== "missing" && stamp !== before) changed.push(id);
@@ -200,9 +200,9 @@ export function compareExport(
       labels: missing.map(label),
     });
   }
-  const added = Object.keys(now.originals).filter((id) => !(id in was.originals)).length;
-  const removed = Object.keys(was.originals).filter((id) => !(id in now.originals)).length;
-  if (was.version === now.version && (added || removed)) {
+  const added = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
+  const removed = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
+  if (then.version === now.version && (added || removed)) {
     const parts = [];
     if (added) parts.push(`${added} ${added === 1 ? "Quelle" : "Quellen"} dazugekommen`);
     if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);

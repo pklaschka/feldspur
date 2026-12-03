@@ -20,7 +20,7 @@ const session = (id: string, title: string, date: string): Session => ({
 });
 
 /** Id of the session on which the rooms' states are shown. */
-export const SESSION_ID = "einsatz-1";
+export const SESSION_ID = "session-1";
 
 /** A project with three sessions, including a long title that shows wrapping and truncation. */
 export const PROJECT: ProjectInfo = {
@@ -28,7 +28,7 @@ export const PROJECT: ProjectInfo = {
   name: "Zoobesuche",
   sessions: [
     session(SESSION_ID, "Zoo, erster Tag", "2026-09-14"),
-    session("einsatz-2", "Zoo, zweiter Tag", "2026-09-15"),
-    session("einsatz-3", "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang", "2026-09-21"),
+    session("session-2", "Zoo, zweiter Tag", "2026-09-15"),
+    session("session-3", "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang", "2026-09-21"),
   ],
 };

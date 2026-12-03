@@ -14,7 +14,7 @@ import { readPeaks } from "./waveform.ts";
 /** Bin width for snapping. */
 export const ALIGN_FRAME_MS = 2;
 
-/** Ergebnis von `bestLag`. */
+/** Result of `bestLag`. */
 export interface LagEstimate {
   /** Shift of B in bins: B[i + lag] matches A[i]. */
   lag: number;
@@ -87,7 +87,7 @@ export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): L
   }
   let best = 0;
   for (let k = 1; k < scores.length; k++) if (scores[k]! > scores[best]!) best = k;
-  // Zweitbeste Lage mindestens 50 ms entfernt.
+  // Second-best lag at least 50 ms away.
   const guard = Math.round(50 / ALIGN_FRAME_MS);
   let second = 0;
   for (let k = 0; k < scores.length; k++) if (Math.abs(k - best) > guard && scores[k]! > second) second = scores[k]!;

@@ -28,19 +28,19 @@ async function protocol(fn: () => Promise<unknown>): Promise<string[]> {
 
 afterEach(() => setLogEnabled(false));
 
-describe("Arbeitsprotokoll", () => {
+describe("Work log", () => {
   it("stays silent as long as it is not switched on", () => {
     const lines: string[] = [];
     const before = setLogSink((l) => lines.push(l));
-    log("ausgabe", "writes something");
+    log("export", "writes something");
     setLogSink(before);
     expect(lines).toEqual([]);
   });
 
   it("writes one line per step with time of day, area and text", async () => {
-    const lines = await protocol(async () => log("ausgabe", "writes session transcript"));
+    const lines = await protocol(async () => log("export", "writes session transcript"));
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^\d\d:\d\d:\d\d\.\d{3} ausgabe +schreibt Einsatztranskript$/);
+    expect(lines[0]).toMatch(/^\d\d:\d\d:\d\d\.\d{3} export +writes session transcript$/);
   });
 
   it.each`
@@ -64,15 +64,15 @@ describe.skipIf(!hasFfmpeg())("Work log when collecting and exporting", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  let einsammeln: string[];
+  let collect: string[];
 
   // Given: a small field day is collected, the log is running
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-protokoll-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-log-"));
     makeFieldDay(join(dir, "roh"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
-    einsammeln = await protocol(async () => applyImport(store, sessionId, await scanPaths([join(dir, "roh")])));
+    collect = await protocol(async () => applyImport(store, sessionId, await scanPaths([join(dir, "roh")])));
   });
   afterAll(() => {
     store?.close();
@@ -80,19 +80,19 @@ describe.skipIf(!hasFfmpeg())("Work log when collecting and exporting", () => {
   });
 
   it("names every file with path, kind, device and time evidence when collecting", () => {
-    const text = einsammeln.join("\n");
-    expect(text).toMatch(/liest .*ZOOM0004\.m4a/);
-    expect(text).toMatch(/audio, Gerät „[^“]+“, SHA-256 [0-9a-f]{12}…, Zeit: metadata/);
-    expect(text).toMatch(/ignoriert .*\.DS_Store \(System- oder Begleitdatei\)/);
-    expect(text).toMatch(/legt Gerät „[^“]+“ an/);
-    expect(text).toMatch(/übernimmt \S+ .*C0012\.MP4/);
+    const text = collect.join("\n");
+    expect(text).toMatch(/reads .*ZOOM0004\.m4a/);
+    expect(text).toMatch(/audio, device “[^”]+”, SHA-256 [0-9a-f]{12}…, time: metadata/);
+    expect(text).toMatch(/ignores .*\.DS_Store \(system or sidecar file\)/);
+    expect(text).toMatch(/creates device “[^”]+”/);
+    expect(text).toMatch(/takes over \S+ .*C0012\.MP4/);
   });
 
   it("names every ffprobe call with command line and end", () => {
-    const start = einsammeln.find((l) => / ffmpeg +#\d+ startet ffprobe .*ZOOM0004\.m4a/.test(l));
+    const start = collect.find((l) => / ffmpeg +#\d+ starts ffprobe .*ZOOM0004\.m4a/.test(l));
     expect(start).toBeDefined();
     const run = start!.match(/#(\d+)/)![1];
-    expect(einsammeln.some((l) => l.includes(`#${run} done after`))).toBe(true);
+    expect(collect.some((l) => l.includes(`#${run} done after`))).toBe(true);
   });
 
   it("names every written file with path and size when exporting", { timeout: 120_000 }, async () => {
@@ -102,10 +102,10 @@ describe.skipIf(!hasFfmpeg())("Work log when collecting and exporting", () => {
 
     // Then: start, every file and the end are in the log
     const text = lines.join("\n");
-    expect(text).toMatch(/ausgabe +beginnt \S+ nach .*aus \(Montagevideo nein/);
-    for (const what of ["Einsatztranskript", "Dokumentvariablen", "Begleitprotokoll"])
+    expect(text).toMatch(/export +starts \S+ to .*out \(montage video no/);
+    for (const what of ["session transcript", "document variables", "companion log"])
       expect(text).toMatch(new RegExp(`writes ${what} .*out.* \\(\\d+(\\.\\d)? (B|kB|MB)\\)`));
-    expect(text).toMatch(/fertig nach .*\.docx/);
-    expect(text).toContain("Arbeitsordner entfernt");
+    expect(text).toMatch(/done after .*\.docx/);
+    expect(text).toContain("working folder removed");
   });
 });

@@ -42,13 +42,13 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
   });
 
   it.each`
-    datei                 | art
+    file                  | kind
     ${"C0012.MP4"}        | ${"video"}
     ${"ZOOM0004.m4a"}     | ${"audio"}
     ${"Tagebuch_S01.jpg"} | ${"diary"}
     ${"IMG_0231.jpg"}     | ${"photo"}
-  `("$datei is collected as $art", ({ datei, art }) => {
-    expect(byName(datei).kind).toBe(art);
+  `("$file is collected as $kind", ({ file, kind }) => {
+    expect(byName(file).kind).toBe(kind);
   });
 
   it("reads length and checksum", () => {
@@ -158,7 +158,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
   const FILES = 6;
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-ordner-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-folder-"));
     // Notes need no ffmpeg; 256 KB each, so there is something to read.
     for (let i = 1; i <= FILES; i++) writeFileSync(join(dir, `Notiz_${i}.txt`), Buffer.alloc(256 * 1024, i));
   });

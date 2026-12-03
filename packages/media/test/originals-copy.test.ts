@@ -27,7 +27,7 @@ const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex")
 
 let dir: string;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "feldspur-originale-"));
+  dir = mkdtempSync(join(tmpdir(), "feldspur-originals-"));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
@@ -48,7 +48,7 @@ function source(label: string, fileName: string, deviceId: string | null, conten
 }
 const device = (id: string, label: string) => ({ id, label }) as Device;
 
-describe("Kopierplan", () => {
+describe("Copy plan", () => {
   it("creates one folder per device and puts the short label before the file name", () => {
     // Given: two cards with the same file name, a device with special characters and a source without device
     const plan = planOriginals(
@@ -79,7 +79,7 @@ describe("Copy plan with very long names", () => {
   });
 });
 
-describe("Kopieren", () => {
+describe("Copying", () => {
   it("does not touch an original that itself already lies in the place of the copy", async () => {
     // Given: the project from the export folder is open, the copy in “Originale” is now the original
     const out = join(dir, "self");

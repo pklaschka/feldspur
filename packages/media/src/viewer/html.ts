@@ -352,7 +352,7 @@ function entryHtml(
   const jump = e.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
-  // in the viewer under “Ansicht” (view) (CSS via `data-zeit`).
+  // in the viewer under “Ansicht” (view) (CSS via `data-time`).
   const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(e.montageMs)}</span><span class="m">${timestamp(e.montageMs)}</span></button>`;
   const glyph =
     e.kind === "start"
@@ -368,13 +368,13 @@ function entryHtml(
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
     const n = Number(/\d+/.exec(e.head)?.[0] ?? 0);
     const eps = t.plan.segments.filter((s) => s.kind === "episode").length;
-    const lage = t.plan.segments
+    const position = t.plan.segments
       .map((s) => {
         const cls = s.kind === "episode" ? (s.episode.index === n ? "on" : "") : "g";
         return `<i class="${cls}" style="flex:${Math.max(1, Math.round((s.toMs - s.fromMs) / 1000))} 1 0"></i>`;
       })
       .join("");
-    tx = `<h2>${esc(e.head)}</h2><span class="body num">${esc(e.body)}</span><span class="lage" title="Episode ${n} von ${eps}">${lage}</span>`;
+    tx = `<h2>${esc(e.head)}</h2><span class="body num">${esc(e.body)}</span><span class="where" title="Episode ${n} von ${eps}">${position}</span>`;
   } else {
     let body = e.body;
     if (e.kind === "line") {
@@ -566,9 +566,9 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
   const title = `${h.title} · ${date} – Einsatztranskript mit Video`;
   const ctxCount = transcript.context.length;
 
-  const body = `<div class="app" id="app" data-kontext="zu" data-video="ok" data-ton="${opts.app ? "frei" : "mix"}">
+  const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-sound="${opts.app ? "free" : "mix"}">
 
-  <section class="stage" id="stage" data-spuren="zu" aria-label="Montagevideo">
+  <section class="stage" id="stage" data-tracks="closed" aria-label="Montagevideo">
     <div class="proj" id="proj">
     <header class="title">
       ${SYMBOL}
@@ -594,7 +594,7 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
       <button class="btn icon" id="fwd5" type="button" aria-label="5 Sekunden vor" title="5 Sekunden vor (→)">${svg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
       <div class="now"><span class="clock num" id="now-clock"></span><small>Uhrzeit</small><span class="vt num" id="now-vt"><span class="w">Video </span><span id="now-vt-t"></span><span class="w" id="now-dur"></span></span></div>
       <button class="btn icon" id="copy" type="button"${opts.app ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${svg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
-      <button class="btn only-narrow" id="spuren-btn" type="button" aria-expanded="false">${svg(ICON.audio!)}Tonspuren</button>
+      <button class="btn only-narrow" id="tracks-btn" type="button" aria-expanded="false">${svg(ICON.audio!)}Tonspuren</button>
       <button class="btn num" id="rate" type="button" aria-label="Tempo" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">1×</button>
       <span class="vol">
         <button class="btn icon" id="mute" type="button" aria-label="Ton aus" aria-pressed="false" title="Ton aus (M)">${svg("M2.5 6.2h2.3L8.2 3.5v9L4.8 9.8H2.5ZM10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8")}</button>
@@ -611,9 +611,9 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
       <div class="tl-row ruler"><div class="tl-lab"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="btn small line" id="zoom-out" type="button" aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${svg("M3.5 8h9")}</button><button class="btn small line" id="zoom-in" type="button" aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${svg("M3.5 8h9M8 3.5v9")}</button><button class="btn small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="lvl num" id="zoom-lvl"></span></button></div></div><div class="tl-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
       <div class="tl-row marks"><div class="tl-lab"></div><div class="tl-track"><div class="zin" id="marks"></div></div></div>
       <div class="tl-row eps"><div class="tl-lab"><span class="cap">${transcript.episodes ? "Episoden" : "Montage"}</span></div><div class="tl-track"><div class="zclip"><div class="zin" id="eps"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
-      <div class="tl-row tl-head" id="tl-head"><div class="tl-lab"><span class="cap">Tonspuren</span></div><div class="tl-lab"><span id="mix-state"></span><span class="grow"></span><button class="btn small" id="mix-reset" type="button" hidden>Alle hören</button><button class="btn small line ton-btn" id="ton-btn" type="button" aria-haspopup="dialog" hidden><svg class="ic mx" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="ic ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="ton-lbl">Erweiterte Tonspurkontrolle</span></button></div></div>
+      <div class="tl-row tl-head" id="tl-head"><div class="tl-lab"><span class="cap">Tonspuren</span></div><div class="tl-lab"><span id="mix-state"></span><span class="grow"></span><button class="btn small" id="mix-reset" type="button" hidden>Alle hören</button><button class="btn small line sound-btn" id="sound-btn" type="button" aria-haspopup="dialog" hidden><svg class="ic mx" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="ic ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="sound-lbl">Erweiterte Tonspurkontrolle</span></button></div></div>
       <div id="lanes" style="display:contents"></div>
-      <div class="ton-known" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="btn small line" id="ton-again" type="button">Erneut freigeben</button></div>
+      <div class="sound-known" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="btn small line" id="sound-again" type="button">Erneut freigeben</button></div>
       <div class="playhead" id="ph"><i></i><svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1 0.6 13 4.4 1 8.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
       <div class="tip num" id="tip"></div>
     </div>
@@ -622,7 +622,7 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
     </div>
   </section>
 
-  <main class="sheet" id="sheet" data-folgt="true" aria-label="Einsatztranskript">
+  <main class="sheet" id="sheet" data-follows="true" aria-label="Einsatztranskript">
     <div class="bar">
       <label class="search">${svg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z")}
         <input type="search" id="q" placeholder="Im Text suchen" aria-label="Im Einsatztranskript suchen" autocomplete="off" spellcheck="false">
@@ -637,7 +637,7 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
         <div class="pop">
           <fieldset><legend>Zeilen zeigen</legend><div class="kinds" id="chips"></div></fieldset>
           <fieldset><legend>Schriftgröße</legend><div class="seg3" id="fsz"><button type="button" data-v="0.9">klein</button><button type="button" data-v="1" aria-pressed="true">normal</button><button type="button" data-v="1.15">groß</button></div></fieldset>
-          <fieldset><legend>Zeit am Rand</legend><div class="seg3" id="zeit"><button type="button" data-v="uhr" aria-pressed="true">Uhrzeit</button><button type="button" data-v="video">Videozeit</button><button type="button" data-v="marke">#Marke#</button></div></fieldset>
+          <fieldset><legend>Zeit am Rand</legend><div class="seg3" id="margin-time"><button type="button" data-v="clock" aria-pressed="true">Uhrzeit</button><button type="button" data-v="video">Videozeit</button><button type="button" data-v="mark">#Marke#</button></div></fieldset>
           <fieldset><legend>Hell oder dunkel</legend><div class="seg3" id="theme"><button type="button" data-v="" aria-pressed="true">System</button><button type="button" data-v="light">hell</button><button type="button" data-v="dark">dunkel</button></div></fieldset>
         </div>
       </details>
@@ -647,7 +647,7 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-t"></span> <button class="ref" type="button" id="show-all">alle zeigen</button></p>
       <div class="meta" id="meta">${meta.map((m) => `<div>${esc(m)}</div>`).join("")}</div>
-      <ol class="tr" id="tr" data-zeit="uhr">
+      <ol class="tr" id="tr" data-time="clock">
 ${lines}
       </ol>
       <p class="empty" id="empty">Keine Zeile passt zu dieser Auswahl.</p>
@@ -670,10 +670,10 @@ ${ctxItems}
   <figure class="d-body" style="margin:0"><div class="big" id="lb-img"></div><figcaption id="lb-cap"></figcaption></figure>
 </dialog>
 
-<dialog id="ton" class="wiz" data-at="1" aria-labelledby="ton-h">
+<dialog id="sound" class="wiz" data-at="1" aria-labelledby="sound-h">
   <div class="wiz-head">
-    <div class="row"><h2 id="ton-h">Erweiterte Tonspurkontrolle</h2><button class="btn icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
-    <ol class="steps" id="ton-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
+    <div class="row"><h2 id="sound-h">Erweiterte Tonspurkontrolle</h2><button class="btn icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
+    <ol class="steps" id="sound-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
   </div>
 
   <div class="wiz-body" data-step="1">
@@ -687,32 +687,32 @@ ${ctxItems}
       <p><b>Warum ein Extra-Schritt?</b> Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</p>
       <p class="privacy"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"/></svg><span><b>Nichts verlässt diesen Rechner.</b> Diese Seite hat keinen Netzzugang. Das Video wird nur hier im Browser gelesen, nicht kopiert und nicht hochgeladen.</span></p>
     </div>
-    <p class="wiz-err" id="ton-unsupported" hidden>${svg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
+    <p class="wiz-err" id="sound-unsupported" hidden>${svg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
   </div>
-  <div class="wiz-foot" data-step="1"><button class="btn" type="button" data-close>Nicht jetzt</button><span class="grow"></span><button class="btn fill" type="button" id="ton-next">Weiter</button></div>
+  <div class="wiz-foot" data-step="1"><button class="btn" type="button" data-close>Nicht jetzt</button><span class="grow"></span><button class="btn fill" type="button" id="sound-next">Weiter</button></div>
 
   <div class="wiz-body" data-step="2">
     <p class="lead">Das Montagevideo liegt im selben Ordner wie diese Datei.</p>
-    <div class="drop" id="ton-drop">
+    <div class="drop" id="sound-drop">
       <svg class="file" viewBox="150 50 710 930" aria-hidden="true"><path d="M232 64H640L840 264V900a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60V124a60 60 0 0 1 60-60Z" fill="#fdf6e9" stroke="#c9a77d" stroke-width="14"/><path d="M172 808h668v92a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60Z" fill="#3a281d"/><path d="M172 808h200v152H232a60 60 0 0 1-60-60Z" fill="#a4441f"/><path d="M640 64V214a50 50 0 0 0 50 50H840Z" fill="#e3c9a8" stroke="#c9a77d" stroke-width="14" stroke-linejoin="round"/><path d="M420 400v250l210-125Z" fill="#3a281d" stroke="#3a281d" stroke-width="30" stroke-linejoin="round"/></svg>
       <code>${esc(opts.mediaFileName)}</code>
       <span>hierher ziehen</span>
       <span class="or">oder</span>
-      <button class="btn fill" type="button" id="ton-pick">Video freigeben…</button>
+      <button class="btn fill" type="button" id="sound-pick">Video freigeben…</button>
     </div>
-    <div class="wiz-err" id="ton-err" role="alert" hidden>
+    <div class="wiz-err" id="sound-err" role="alert" hidden>
       ${svg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}
-      <div><b id="ton-err-h">Das ist ein anderes Video.</b> Es bleibt bei der Mischung.
-        <dl><dt>Gewählt</dt><dd class="num" id="ton-got"></dd><dt>Erwartet</dt><dd class="num" id="ton-exp"></dd></dl>
+      <div><b id="sound-err-h">Das ist ein anderes Video.</b> Es bleibt bei der Mischung.
+        <dl><dt>Gewählt</dt><dd class="num" id="sound-got"></dd><dt>Erwartet</dt><dd class="num" id="sound-exp"></dd></dl>
       </div>
     </div>
-    <p class="hint" id="ton-wait" hidden>Das Video wird gelesen…</p>
+    <p class="hint" id="sound-wait" hidden>Das Video wird gelesen…</p>
     <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. In Safari ist dieser Schritt nicht nötig.</p>
   </div>
-  <div class="wiz-foot" data-step="2"><button class="btn" type="button" id="ton-prev">Zurück</button><span class="grow"></span></div>
+  <div class="wiz-foot" data-step="2"><button class="btn" type="button" id="sound-prev">Zurück</button><span class="grow"></span></div>
 
   <div class="wiz-body" data-step="3">
-    <div class="done-top"><span class="ok"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="ton-found"></p></div></div>
+    <div class="done-top"><span class="ok"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="sound-found"></p></div></div>
     <dl class="howto">
       <dt><span class="ms solo" aria-hidden="true">S</span></dt><dd>Nur diese Spur hören. Mehrere S ergeben eine eigene Auswahl.</dd>
       <dt><span class="ms mute" aria-hidden="true">M</span></dt><dd>Diese Spur stumm schalten.</dd>

@@ -17,7 +17,7 @@ import {
   utcToLocal,
 } from "../src/time.ts";
 
-describe("Ortszeit", () => {
+describe("Local time", () => {
   it("reads and writes local times without loss", () => {
     const t = parseLocal("2026-09-14T10:15:00");
     expect(t).toBe(localMs(2026, 9, 14, 10, 15));
@@ -27,42 +27,42 @@ describe("Ortszeit", () => {
   });
 
   it("rejects impossible dates", () => {
-    expect(() => parseLocal("2026-02-30T10:00:00")).toThrow(/Ungültig/);
+    expect(() => parseLocal("2026-02-30T10:00:00")).toThrow(/Invalid local time/);
     expect(() => parseLocal("gestern")).toThrow();
   });
 
   it.each`
-    ms                         | vorzeichen | text
-    ${-167_000}                | ${false}   | ${"−2:47"}
-    ${4_000}                   | ${true}    | ${"+0:04"}
-    ${3_723_000}               | ${false}   | ${"1:02:03"}
-    ${86_400_000 + 7_200_000}  | ${true}    | ${"+1 Tag 2:00:00"}
-    ${-3 * 86_400_000 - 5_000} | ${false}   | ${"−3 Tage 0:00:05"}
-  `("offset $ms ms reads as $text", ({ ms, vorzeichen, text }) => {
-    expect(formatDuration(ms, { sign: vorzeichen })).toBe(text);
+    ms                         | sign     | text
+    ${-167_000}                | ${false} | ${"−2:47"}
+    ${4_000}                   | ${true}  | ${"+0:04"}
+    ${3_723_000}               | ${false} | ${"1:02:03"}
+    ${86_400_000 + 7_200_000}  | ${true}  | ${"+1 Tag 2:00:00"}
+    ${-3 * 86_400_000 - 5_000} | ${false} | ${"−3 Tage 0:00:05"}
+  `("offset $ms ms reads as $text", ({ ms, sign, text }) => {
+    expect(formatDuration(ms, { sign: sign })).toBe(text);
   });
 
   it.each`
-    utc                             | ortszeit                 | jahreszeit
+    utc                             | localTime                | season
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
-  `("converts UTC into Berlin local time ($jahreszeit) and back", ({ utc, ortszeit }) => {
-    expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(ortszeit);
-    expect(localToUtc(parseLocal(ortszeit), "Europe/Berlin")).toBe(utc);
+  `("converts UTC into Berlin local time ($season) and back", ({ utc, localTime }) => {
+    expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(localTime);
+    expect(localToUtc(parseLocal(localTime), "Europe/Berlin")).toBe(utc);
   });
 
   it.each`
-    fall                                  | ortszeit                 | utc
-    ${"doppelte Stunde: die frühere"}     | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
-    ${"kurz vor der doppelten Stunde"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
-    ${"nach der doppelten Stunde"}        | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
-    ${"fehlende Stunde: eine später"}     | ${"2026-03-29T02:30:00"} | ${"2026-03-29T01:30:00.000Z"}
-    ${"kurz vor der fehlenden Stunde"}    | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
-    ${"nach der fehlenden Stunde"}        | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
+    scenario                              | localTime                | utc
+    ${"repeated hour: the earlier one"}   | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
+    ${"just before the repeated hour"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
+    ${"after the repeated hour"}          | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
+    ${"missing hour: one later"}          | ${"2026-03-29T02:30:00"} | ${"2026-03-29T01:30:00.000Z"}
+    ${"just before the missing hour"}     | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
+    ${"after the missing hour"}           | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
-  `("clock change, $fall: $ortszeit is $utc", ({ ortszeit, utc }) => {
+  `("clock change, $scenario: $localTime is $utc", ({ localTime, utc }) => {
     const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(localToUtc(parseLocal(ortszeit), zone)).toISOString()).toBe(utc);
+    expect(new Date(localToUtc(parseLocal(localTime), zone)).toISOString()).toBe(utc);
   });
 
   it("keeps milliseconds and their fractions when converting", () => {

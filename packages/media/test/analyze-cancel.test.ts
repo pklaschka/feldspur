@@ -20,7 +20,7 @@ describe.skipIf(!hasFfmpeg())("Cancelling analysis and level measurement", () =>
 
   // Given: a session with the invented market day, not yet analysed
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-abbruch-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-cancel-"));
     makeSyncDay(dir);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Abbruch", date: "2026-09-14" }).id;

@@ -93,7 +93,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
   };
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-exportstand-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-export-state-"));
     raw = join(dir, "roh");
     out = join(dir, "out");
     mkdirSync(raw);

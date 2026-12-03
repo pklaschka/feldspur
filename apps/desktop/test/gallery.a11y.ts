@@ -54,7 +54,7 @@ try {
         await page.locator("#root > *").first().waitFor();
         // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the
         // placeholder.
-        if (id === "start-fehler") await page.getByRole("alert").waitFor();
+        if (id === "start-error") await page.getByRole("alert").waitFor();
         await page.waitForTimeout(150);
         await page.evaluate(axeSource);
         const violations = await page.evaluate(async () => {

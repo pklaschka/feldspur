@@ -94,7 +94,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     solo: new Set<number>(),
     mute: new Set<number>(),
     // Audio tracks: only the mix · video known from earlier, access still to be confirmed · individual tracks granted.
-    ton: (host ? "frei" : "mix") as "mix" | "bekannt" | "frei",
+    sound: (host ? "free" : "mix") as "mix" | "known" | "free",
     // Until then (performance.now) scrolling counts as triggered by the script and does not end following.
     progUntil: 0,
     userMuted: false,
@@ -220,8 +220,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   function toggleContext(open?: boolean) {
     if (!ctxBtn) return;
-    const now = open ?? app.dataset.kontext !== "offen";
-    app.dataset.kontext = now ? "offen" : "zu";
+    const now = open ?? app.dataset.context !== "open";
+    app.dataset.context = now ? "open" : "closed";
     ctxBtn.setAttribute("aria-expanded", String(now));
     if (now) $("ctx-close").focus({ preventScroll: true });
     else ctxBtn.focus({ preventScroll: true });
@@ -380,7 +380,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const audible = (n: number) => !S.mute.has(n) && (!S.solo.size || S.solo.has(n));
   const controllable = lanes.filter((l) => l.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
-  $("ton-btn").hidden = controllable.length < 2;
+  $("sound-btn").hidden = controllable.length < 2;
 
   const seekEl = $<HTMLInputElement>("seek");
   seekEl.max = String(Math.floor(DUR));
@@ -575,7 +575,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // ───── Video ─────
   function setMissing(on: boolean) {
     S.missing = on;
-    app.dataset.video = on ? "fehlt" : "ok";
+    app.dataset.video = on ? "missing" : "ok";
     if (on) setPlayingUi(false);
   }
   vid.addEventListener("error", () => setMissing(true));
@@ -651,7 +651,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     S.follow = false;
     update();
     S.follow = r.follow;
-    $("sheet").dataset.folgt = String(r.follow);
+    $("sheet").dataset.follows = String(r.follow);
     $("follow").setAttribute("aria-checked", String(r.follow));
     const anchor = r.top ? entries.find((e) => e.t >= r.top!.t - 0.0005 && visible(e))?.li : undefined;
     const cur = S.cur >= 0 ? entries[S.cur]!.li : undefined;
@@ -766,7 +766,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   function setFollow(on: boolean, quiet?: boolean) {
     S.follow = on;
-    $("sheet").dataset.folgt = String(on);
+    $("sheet").dataset.follows = String(on);
     $("follow").setAttribute("aria-checked", String(on));
     if (on) toCurrent(!quiet);
     backState();
@@ -885,10 +885,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     S.volume = Number((ev.target as HTMLInputElement).value) / 100;
     applyVolume();
   });
-  $("spuren-btn").addEventListener("click", () => {
-    const open = $("stage").dataset.spuren !== "auf";
-    $("stage").dataset.spuren = open ? "auf" : "zu";
-    $("spuren-btn").setAttribute("aria-expanded", String(open));
+  $("tracks-btn").addEventListener("click", () => {
+    const open = $("stage").dataset.tracks !== "open";
+    $("stage").dataset.tracks = open ? "open" : "closed";
+    $("tracks-btn").setAttribute("aria-expanded", String(open));
     layoutTimeline();
   });
 
@@ -982,7 +982,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // The own playback only steps in when something really is solo or muted, and only at normal speed:
   // it cannot go faster or slower, then the video's mix stays.
   function engineWanted() {
-    return S.ton === "frei" && !nativeOk && !!engine && (S.solo.size > 0 || S.mute.size > 0) && S.rate === 1;
+    return S.sound === "free" && !nativeOk && !!engine && (S.solo.size > 0 || S.mute.size > 0) && S.rate === 1;
   }
   function makeEngine(file: File, info: Mp4AudioInfo): Engine {
     const ctx = new AudioContext({ latencyHint: "playback" });
@@ -1155,11 +1155,11 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   function mix() {
     const solos = lanes.filter((_, n) => S.solo.has(n));
     const mutes = lanes.filter((_, n) => S.mute.has(n));
-    const custom = S.ton === "frei" && (solos.length > 0 || mutes.length > 0);
+    const custom = S.sound === "free" && (solos.length > 0 || mutes.length > 0);
     lanes.forEach((l, n) => {
       l.s?.setAttribute("aria-pressed", String(S.solo.has(n)));
       l.m?.setAttribute("aria-pressed", String(S.mute.has(n)));
-      l.row.dataset.hoerbar = String(!custom || (l.lane.audio > 0 && audible(n)));
+      l.row.dataset.audible = String(!custom || (l.lane.audio > 0 && audible(n)));
     });
     $("mix-reset").hidden = !solos.length && !mutes.length;
     const names = (ls: typeof lanes) => ls.map((l) => l.lane.title).join(", ");
@@ -1170,10 +1170,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
           ? `Nur ${names(solos)}`
           : mutes.length
             ? `Stumm: ${names(mutes)}`
-            : S.ton === "frei"
+            : S.sound === "free"
               ? "Zu hören: alle Geräte"
               : "Zu hören: Mischung";
-    if (nativeOk && S.ton === "frei") {
+    if (nativeOk && S.sound === "free") {
       const list = nativeTracks();
       if (list) {
         const want = new Set(custom ? wantedTracks() : [0]);
@@ -1192,49 +1192,49 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
 
   // Assistent „Erweiterte Tonspurkontrolle“
-  const ton = $<HTMLDialogElement>("ton");
-  function setTon(z: "mix" | "bekannt" | "frei") {
-    S.ton = z;
-    app.dataset.ton = z;
-    if (z !== "frei") {
+  const soundDialog = $<HTMLDialogElement>("sound");
+  function setSound(z: "mix" | "known" | "free") {
+    S.sound = z;
+    app.dataset.sound = z;
+    if (z !== "free") {
       S.solo.clear();
       S.mute.clear();
     }
-    $("ton-lbl").textContent = z === "frei" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
-    $("ton-btn").title =
-      z === "frei"
+    $("sound-lbl").textContent = z === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
+    $("sound-btn").title =
+      z === "free"
         ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
     mix();
     layoutTimeline();
   }
-  function tonStep(n: number) {
-    ton.dataset.at = String(n);
-    [...$("ton-steps").children].forEach((li, i) => {
+  function soundStep(n: number) {
+    soundDialog.dataset.at = String(n);
+    [...$("sound-steps").children].forEach((li, i) => {
       li.classList.toggle("done", i + 1 < n);
       if (i + 1 === n) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    if (n !== 2) $("ton-err").hidden = true;
+    if (n !== 2) $("sound-err").hidden = true;
   }
-  function tonOpen(n: number) {
-    tonStep(n);
+  function soundOpen(n: number) {
+    soundStep(n);
     const supported = nativeOk || canEngine();
-    $("ton-unsupported").hidden = supported;
-    $("ton-next").hidden = !supported;
-    if (!ton.open) ton.showModal();
+    $("sound-unsupported").hidden = supported;
+    $("sound-next").hidden = !supported;
+    if (!soundDialog.open) soundDialog.showModal();
     // Not every browser knows focusVisible yet; without it, it shows the focus ring after a key press, which is fine.
-    (ton.querySelector<HTMLElement>(`.wiz-foot[data-step="${n}"] .fill`) ?? $("ton-pick")).focus({
+    (soundDialog.querySelector<HTMLElement>(`.wiz-foot[data-step="${n}"] .fill`) ?? $("sound-pick")).focus({
       focusVisible: false,
     } as FocusOptions);
   }
-  function tonError(head: string, got: string) {
-    $("ton-err-h").textContent = head;
-    $("ton-got").textContent = got;
-    $("ton-err").hidden = false;
+  function soundError(head: string, got: string) {
+    $("sound-err-h").textContent = head;
+    $("sound-got").textContent = got;
+    $("sound-err").hidden = false;
   }
-  $("ton-exp").textContent = `${D.mediaFile} · ${vt(DUR)} · ${D.audio.length} Tonspuren`;
-  $("ton-found").textContent = `${D.audio.length} Tonspuren gefunden: ${D.audio.join(", ")}.`;
+  $("sound-exp").textContent = `${D.mediaFile} · ${vt(DUR)} · ${D.audio.length} Tonspuren`;
+  $("sound-found").textContent = `${D.audio.length} Tonspuren gefunden: ${D.audio.join(", ")}.`;
 
   // Remember access (only Chrome and Edge can store a file handle), in IndexedDB (nothing else is stored).
   function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T | undefined> {
@@ -1265,18 +1265,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
    * recognizing it again after loading). `handle` is remembered for next time, if present.
    */
   async function grant(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
-    $("ton-wait").hidden = quiet;
-    $("ton-err").hidden = true;
+    $("sound-wait").hidden = quiet;
+    $("sound-err").hidden = true;
     let info: Mp4AudioInfo | null = null;
     try {
       info = await readMp4(async (o, l) => new Uint8Array(await file.slice(o, o + l).arrayBuffer()), file.size);
     } catch {
       info = null;
     }
-    $("ton-wait").hidden = true;
+    $("sound-wait").hidden = true;
     if (!info || info.audio.length !== D.audio.length || Math.abs(info.durationS - DUR) > 2) {
       if (!quiet)
-        tonError(
+        soundError(
           "Das ist ein anderes Video.",
           `${file.name} · ${info ? `${vt(info.durationS)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
         );
@@ -1290,7 +1290,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       ...(tk.config ? { description: tk.config } : {}),
     }).catch(() => ({ supported: false }));
     if (!support.supported) {
-      if (!quiet) tonError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${tk.codec}`);
+      if (!quiet) soundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${tk.codec}`);
       return false;
     }
     if (engine) {
@@ -1299,28 +1299,28 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     }
     engine = makeEngine(file, info);
     if (handle) await idb("readwrite", (s) => s.put(handle, videoKey));
-    setTon("frei");
+    setSound("free");
     return true;
   }
   async function grantAndShow(file: File, handle: FileSystemFileHandle | null) {
-    if (await grant(file, handle)) tonOpen(3);
+    if (await grant(file, handle)) soundOpen(3);
   }
-  $("ton-btn").addEventListener("click", () => tonOpen(S.ton === "frei" ? 3 : 1));
-  $("ton-next").addEventListener("click", () => {
+  $("sound-btn").addEventListener("click", () => soundOpen(S.sound === "free" ? 3 : 1));
+  $("sound-next").addEventListener("click", () => {
     if (nativeOk) {
-      setTon("frei");
-      tonOpen(3);
+      setSound("free");
+      soundOpen(3);
     } else if (S.picked) {
-      tonStep(2);
+      soundStep(2);
       void grantAndShow(S.picked, S.pickedHandle);
-    } else tonOpen(2);
+    } else soundOpen(2);
   });
-  $("ton-prev").addEventListener("click", () => tonStep(1));
-  $("ton-pick").addEventListener("click", async () => {
+  $("sound-prev").addEventListener("click", () => soundStep(1));
+  $("sound-pick").addEventListener("click", async () => {
     const got = await pickVideo();
     if (got) await grantAndShow(got.file, got.handle);
   });
-  $("ton-again").addEventListener("click", async () => {
+  $("sound-again").addEventListener("click", async () => {
     const h = S.knownHandle as unknown as {
       requestPermission?: (o: unknown) => Promise<string>;
       getFile: () => Promise<File>;
@@ -1330,10 +1330,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (p !== "granted") return;
     if (await grant(await h.getFile(), S.knownHandle, true))
       toast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
-    else tonOpen(2);
+    else soundOpen(2);
   });
   {
-    const dz = $("ton-drop");
+    const dz = $("sound-drop");
     for (const n of ["dragenter", "dragover"])
       dz.addEventListener(n, (ev) => {
         ev.preventDefault();
@@ -1430,7 +1430,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     });
   }
   seg3("fsz", (v) => document.documentElement.style.setProperty("--fs", v));
-  seg3("zeit", (v) => (tr.dataset.zeit = v));
+  seg3("margin-time", (v) => (tr.dataset.time = v));
   seg3("theme", (v) => {
     if (v) document.documentElement.dataset.theme = v;
     else delete document.documentElement.dataset.theme;
@@ -1456,7 +1456,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (ev.key === "Escape") {
       const m = $<HTMLDetailsElement>("ansicht");
       if (m.open) m.open = false;
-      else if (app.dataset.kontext === "offen") toggleContext(false);
+      else if (app.dataset.context === "open") toggleContext(false);
       return;
     }
     if (inField) return;
@@ -1513,7 +1513,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const lane = /^[1-9]$/.test(k) ? lanes[Number(k) - 1] : undefined;
     if (lane && lane.lane.audio > 0) {
       ev.preventDefault();
-      if (S.ton !== "frei") {
+      if (S.sound !== "free") {
         toast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
         return;
       }
@@ -1551,7 +1551,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const q = (h as unknown as { queryPermission?: (o: unknown) => Promise<string> }).queryPermission;
       const p = q ? await q.call(h, { mode: "read" }).catch(() => "prompt") : "prompt";
       if (p === "granted" && (await grant(await h.getFile(), h, true))) return;
-      setTon("bekannt");
+      setSound("known");
     });
   // For tests and for looking things up in the console.
   (window as unknown as { feldspur: unknown }).feldspur = {
@@ -1561,8 +1561,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     restore,
     setView,
     mix,
-    setTon,
-    tonOpen,
+    setSound,
+    soundOpen,
     grant,
     get engine() {
       return engine;

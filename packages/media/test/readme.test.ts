@@ -25,7 +25,7 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
 
   // Given: a session “Markt <Ost> & West” with two photos whose time of day is in the file name
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-liesmich-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-readme-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
@@ -64,13 +64,13 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   });
 
   it.each`
-    video    | zeile            | satz
-    ${true}  | ${"vorhanden"}   | ${"Die Zeitmarke zeigt auf die Stelle im Montagevideo"}
-    ${false} | ${"weggelassen"} | ${"Diese Ausgabe enthält kein Montagevideo"}
-  `("with montage video $video its line in the table is $zeile", ({ video, satz }) => {
+    video    | line          | sentence
+    ${true}  | ${"present"}  | ${"Die Zeitmarke zeigt auf die Stelle im Montagevideo"}
+    ${false} | ${"left out"} | ${"Diese Ausgabe enthält kein Montagevideo"}
+  `("with montage video $video its line in the table is $line", ({ video, sentence }) => {
     const text = html(video);
     expect(text.includes('<td class="nw">Montagevideo</td>')).toBe(video);
-    expect(text).toContain(satz);
+    expect(text).toContain(sentence);
   });
 
   it("names resolution and frame rate after the montage video", () => {

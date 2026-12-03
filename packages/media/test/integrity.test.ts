@@ -90,7 +90,7 @@ describe("Checking originals", () => {
   });
 });
 
-describe("Verschobene Originale wiederfinden", () => {
+describe("Finding moved originals again", () => {
   it("finds moved and renamed files, rejects other files of the same name", async () => {
     // Given: one original moved, one renamed in a subfolder, one replaced by a different file of the same name
     const moved = source("ZOOM0004.WAV", "ton-vom-markt");

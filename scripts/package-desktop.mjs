@@ -115,7 +115,7 @@ const files = await build({
     npmRebuild: false,
     nodeGypRebuild: false,
     extraResources: [{ from: res, to: ".", filter: ["**/*"] }],
-    // Double-clicking a project file opens Feldspur, with its own file icon (packaging/datei-icon.svg).
+    // Double-clicking a project file opens Feldspur, with its own file icon (packaging/file-icon.svg).
     // The icon needs its own format per system, so the associations are under mac, win and linux.
     artifactName: "Feldspur-${version}-${os}-${arch}.${ext}",
     // From the 1024 PNG electron-builder creates .icns (macOS) and .ico (Windows).
@@ -128,7 +128,7 @@ const files = await build({
       // (issue #165, see scripts/mac-document-type.mjs). The icon comes along via extraResources.
       extendInfo: macDocumentTypes(),
     },
-    win: { fileAssociations: [{ ...association, icon: join(root, "packaging", "datei-icon.ico") }] },
+    win: { fileAssociations: [{ ...association, icon: join(root, "packaging", "file-icon.ico") }] },
     nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },
     linux: {
       category: "Science",

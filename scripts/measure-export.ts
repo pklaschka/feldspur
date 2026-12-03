@@ -4,15 +4,15 @@
  * the duration per export step. Rendering uses the ffmpeg in the path, so for real values the bundled one
  * (`node scripts/fetch-ffmpeg.mjs`, then `apps/desktop/vendor/ffmpeg/<platform>` at the front of the path).
  *
- *   vpx scripts/messung-ausgeben.ts                 20 minutes of montage
- *   MESSUNG_MINUTEN=60 vpx scripts/messung-ausgeben.ts
- *   MESSUNG_VIDEOANTEIL=15 …                        video runs only 15 % of the time (default 40)
- *   MESSUNG_ORDNER=/tmp/messung …                   create material there and keep it (second run is faster)
+ *   vpx scripts/measure-export.ts                 20 minutes of montage
+ *   MEASURE_MINUTES=60 vpx scripts/measure-export.ts
+ *   MEASURE_VIDEO_SHARE=15 …                      video runs only 15 % of the time (default 40)
+ *   MEASURE_DIR=/tmp/measure …                      create material there and keep it (second run is faster)
  *
  * Three runs are measured: without cache (first export), unchanged once more (everything from the
  * cache) and after a small shift of one source (new montage ID). The overlays are drawn here by
  * a simple PNG painter instead of the UI; every second yields a different image, as in the app.
- * Result: a table on stdout, raw data as JSON in `messung.json` in the working folder.
+ * Result: a table on stdout, raw data as JSON in `measure.json` in the working folder.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -34,11 +34,11 @@ import {
 } from "@feldspur/media";
 
 const { w: W, h: H } = montageLayout();
-const minutes = Number(process.env.MESSUNG_MINUTEN ?? 20);
+const minutes = Number(process.env.MEASURE_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
-const videoShare = Number(process.env.MESSUNG_VIDEOANTEIL ?? 40);
-const keep = process.env.MESSUNG_ORDNER;
-const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-messung-"));
+const videoShare = Number(process.env.MEASURE_VIDEO_SHARE ?? 40);
+const keep = process.env.MEASURE_DIR;
+const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-measure-"));
 mkdirSync(root, { recursive: true });
 const raw = join(root, "roh");
 
@@ -220,7 +220,7 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
     if (/setzt \d+ Abschnitte/.test(line)) joinAt = performance.now();
     if (/Abschnitte fertig nach/.test(line)) pictureAt = performance.now();
     if (/Ton fertig nach/.test(line)) soundAt = performance.now();
-    if (process.env.MESSUNG_PROTOKOLL) process.stderr.write(`${line}\n`);
+    if (process.env.MEASURE_LOG) process.stderr.write(`${line}\n`);
   });
   const started = performance.now();
   const r = await exportSession(store, sessionId, out, {
@@ -292,13 +292,13 @@ async function main() {
   runs.push(await run("unchanged", store, sessionId, cacheDir));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
-  const was = buildSessionTranscript(store, sessionId).resolved.placements.get(b.id)!;
+  const what = buildSessionTranscript(store, sessionId).resolved.placements.get(b.id)!;
   store.addEvidence({
     sourceId: b.id,
     kind: "manual",
     clock: "true",
     atMediaMs: 0,
-    localMs: was.startMs + 40,
+    localMs: what.startMs + 40,
     uncertaintyMs: 0,
     detail: "measurement: 40 ms later",
   });
@@ -314,9 +314,9 @@ async function main() {
     videoShare,
     runs,
   };
-  writeFileSync(join(root, "messung.json"), JSON.stringify(info, null, 2));
+  writeFileSync(join(root, "measure.json"), JSON.stringify(info, null, 2));
   const s = (x: number) => `${x.toFixed(1).replace(".", ",")} s`;
-  console.log(`\n## Messung Ausgeben, ${info.platform}, ${info.cores} Kerne (${info.cpu})`);
+  console.log(`\n## Export measurement, ${info.platform}, ${info.cores} cores (${info.cpu})`);
   console.log(
     `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, montage ${minutes} min, of which ${videoShare} % with video\n`,
   );
@@ -327,7 +327,7 @@ async function main() {
   console.log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of runs)
     console.log(
-      `| ${r.name} | ${s(r.totalS)} | ${s(r.sectionsS)} | ${opt(r.pictureS)} | ${opt(r.soundS)} | ${s(r.joinS)} | ${r.computed}/${r.cached} | ${s(r.steps["Lautstärke messen"] ?? 0)} | ${s(r.steps["Prüfsummen"] ?? 0)} | ${(r.bytes / 1e6).toFixed(1)} MB | ${r.videoS.toFixed(2).replace(".", ",")} s, ${r.frames} Bilder |`,
+      `| ${r.name} | ${s(r.totalS)} | ${s(r.sectionsS)} | ${opt(r.pictureS)} | ${opt(r.soundS)} | ${s(r.joinS)} | ${r.computed}/${r.cached} | ${s(r.steps["Lautstärke messen"] ?? 0)} | ${s(r.steps["Prüfsummen"] ?? 0)} | ${(r.bytes / 1e6).toFixed(1)} MB | ${r.videoS.toFixed(2).replace(".", ",")} s, ${r.frames} frames |`,
     );
   store.close();
   if (!keep) rmSync(root, { recursive: true, force: true });

@@ -59,7 +59,7 @@ export interface CauseInfo {
   /** Code: for a `FeldspurError` its own, for Node errors the system's (`ENOENT`). */
   code?: string | undefined;
   stack?: string | undefined;
-  /** Die Ursache dieses Glieds. */
+  /** The cause of this link. */
   cause?: CauseInfo | undefined;
   /** For `AggregateError` and aggregate errors: the errors inside. */
   errors?: CauseInfo[] | undefined;

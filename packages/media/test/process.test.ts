@@ -64,7 +64,7 @@ describe.skipIf(!hasFfmpeg())("runTool", () => {
     }).catch((x) => x);
     // Then: it is terminated and the error names the stall
     expect(e).toBeInstanceOf(ToolError);
-    expect(e.message).toMatch(/kommt seit 0\.3 s nicht weiter/);
+    expect(e.message).toMatch(/has made no progress for 0\.3 s/);
   });
 
   it("terminates a process after the total time limit", async () => {
@@ -74,7 +74,7 @@ describe.skipIf(!hasFfmpeg())("runTool", () => {
     }).catch((x) => x);
     // Then: it is terminated and the error names the time limit
     expect(e).toBeInstanceOf(ToolError);
-    expect(e.message).toMatch(/nach 0\.3 s nicht geantwortet/);
+    expect(e.message).toMatch(/did not respond after 0\.3 s/);
   });
 });
 
@@ -82,7 +82,7 @@ describe.skipIf(!hasFfmpeg())("runTool", () => {
 describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
   it("rejects only once the process has really ended", async () => {
     // Given: a stand-in ffmpeg that takes 0.3 s when terminating and then writes a marker
-    const dir = mkdtempSync(join(tmpdir(), "feldspur-prozess-"));
+    const dir = mkdtempSync(join(tmpdir(), "feldspur-process-"));
     const marker = join(dir, "beendet");
     const fake = join(dir, "langsam.sh");
     writeFileSync(

@@ -20,7 +20,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 
 describe("rules for keys", () => {
   it.each`
-    taste              | geht
+    key                | works
     ${"Mod+Z"}         | ${true}
     ${"Mod+Shift+Z"}   | ${true}
     ${"Mod+[Digit1]"}  | ${true}
@@ -40,8 +40,8 @@ describe("rules for keys", () => {
     ${"Mod+Mod+Z"}     | ${false}
     ${"Mod+z"}         | ${false}
     ${"Mod+Bogus"}     | ${false}
-  `("$taste: allowed $geht", ({ taste, geht }) => {
-    expect(keyProblem(taste) === null, keyProblem(taste) ?? "").toBe(geht);
+  `("$key: allowed $works", ({ key, works }) => {
+    expect(keyProblem(key) === null, keyProblem(key) ?? "").toBe(works);
   });
 
   it("rejects a digit as a character at registration and names the position as the way out", () => {
@@ -49,51 +49,51 @@ describe("rules for keys", () => {
   });
 
   it("rejects the same key twice in the same scope, even with modifiers in a different order", () => {
-    const zweimal = () =>
+    const twice = () =>
       defineCommands("app", {
         a: { label: msg`A`, keys: ["Mod+Shift+K"] },
         b: { label: msg`B`, keys: ["Shift+Mod+K"] },
       });
-    expect(zweimal).toThrow("app.a and app.b");
+    expect(twice).toThrow("app.a and app.b");
   });
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {
-    const app = defineCommands("app", { suchen: { label: msg`Suchen`, keys: ["Mod+K"] } });
-    const a = defineCommands("rooms/a", { kleben: { label: msg`Kleben`, keys: ["Mod+K"] } });
-    const b = defineCommands("rooms/b", { kappen: { label: msg`Kappen`, keys: ["Mod+K"] } });
+    const app = defineCommands("app", { search: { label: msg`Suchen`, keys: ["Mod+K"] } });
+    const a = defineCommands("rooms/a", { paste: { label: msg`Kleben`, keys: ["Mod+K"] } });
+    const b = defineCommands("rooms/b", { cut: { label: msg`Kappen`, keys: ["Mod+K"] } });
     expect(findConflicts([...Object.values(a), ...Object.values(b)])).toEqual([]);
     expect(findConflicts([...Object.values(app), ...Object.values(a)])).toEqual([
-      { key: "Mod+K", ids: ["app.suchen", "rooms/a.kleben"] },
+      { key: "Mod+K", ids: ["app.search", "rooms/a.paste"] },
     ]);
   });
 });
 
-describe("Handlungen", () => {
-  const { sichern } = defineCommands("test", { sichern: { label: msg`Sichern`, keys: ["Mod+S"] } });
+describe("Actions", () => {
+  const { save } = defineCommands("test", { save: { label: msg`Sichern`, keys: ["Mod+S"] } });
 
   it("applies only while a handler is attached", () => {
     let n = 0;
-    expect(runCommand(sichern)).toBe(false);
-    const detach = attachHandler(sichern, () => n++);
-    expect(runCommand(sichern)).toBe(true);
+    expect(runCommand(save)).toBe(false);
+    const detach = attachHandler(save, () => n++);
+    expect(runCommand(save)).toBe(true);
     detach();
-    expect(runCommand(sichern)).toBe(false);
+    expect(runCommand(save)).toBe(false);
     expect(n).toBe(1);
   });
 
   it("takes the most recently attached handler and falls back to the earlier one after it detaches", () => {
     const calls: string[] = [];
-    const raum = attachHandler(sichern, () => calls.push("Raum"));
-    const blatt = attachHandler(sichern, () => calls.push("Blatt"));
-    runCommand(sichern);
-    blatt();
-    runCommand(sichern);
-    raum();
+    const room = attachHandler(save, () => calls.push("Raum"));
+    const sheet = attachHandler(save, () => calls.push("Blatt"));
+    runCommand(save);
+    sheet();
+    runCommand(save);
+    room();
     expect(calls).toEqual(["Blatt", "Raum"]);
   });
 
   it("triggers via the key and leaves it to the browser while nothing is attached", () => {
-    const unbind = bindKeys([sichern], "linux");
+    const unbind = bindKeys([save], "linux");
     const press = () => {
       const event = new KeyboardEvent("keydown", {
         key: "s",
@@ -107,7 +107,7 @@ describe("Handlungen", () => {
     };
     let n = 0;
     expect(press()).toBe(false);
-    const detach = attachHandler(sichern, () => n++);
+    const detach = attachHandler(save, () => n++);
     expect(press()).toBe(true);
     detach();
     unbind();
@@ -115,22 +115,22 @@ describe("Handlungen", () => {
   });
 });
 
-describe("Beschriftung", () => {
+describe("Labels", () => {
   beforeEach(() => setLocale("de"));
   const azerty = new Map([["Digit1", "&"]]);
 
   it.each`
-    taste             | system       | sprache | layout    | text
-    ${"Mod+Z"}        | ${"windows"} | ${"de"} | ${null}   | ${"Strg+Z"}
-    ${"Mod+Shift+Z"}  | ${"linux"}   | ${"de"} | ${null}   | ${"Strg+Umschalt+Z"}
-    ${"Mod+Shift+Z"}  | ${"windows"} | ${"en"} | ${null}   | ${"Ctrl+Shift+Z"}
-    ${"Mod+Shift+Z"}  | ${"mac"}     | ${"de"} | ${null}   | ${"⇧⌘Z"}
-    ${"Mod+[Digit1]"} | ${"windows"} | ${"de"} | ${null}   | ${"Strg+1"}
-    ${"Mod+[Digit1]"} | ${"windows"} | ${"de"} | ${azerty} | ${"Strg+&"}
-    ${"Space"}        | ${"linux"}   | ${"de"} | ${null}   | ${"Leertaste"}
-    ${"Mod+Enter"}    | ${"linux"}   | ${"de"} | ${null}   | ${"Strg+↵"}
-  `("$taste on $system in $sprache: $text", ({ taste, system, sprache, layout, text }) => {
-    setLocale(sprache);
-    expect(keyLabel(taste, system, layout, i18n)).toBe(text);
+    key               | system       | language | layout    | text
+    ${"Mod+Z"}        | ${"windows"} | ${"de"}  | ${null}   | ${"Strg+Z"}
+    ${"Mod+Shift+Z"}  | ${"linux"}   | ${"de"}  | ${null}   | ${"Strg+Umschalt+Z"}
+    ${"Mod+Shift+Z"}  | ${"windows"} | ${"en"}  | ${null}   | ${"Ctrl+Shift+Z"}
+    ${"Mod+Shift+Z"}  | ${"mac"}     | ${"de"}  | ${null}   | ${"⇧⌘Z"}
+    ${"Mod+[Digit1]"} | ${"windows"} | ${"de"}  | ${null}   | ${"Strg+1"}
+    ${"Mod+[Digit1]"} | ${"windows"} | ${"de"}  | ${azerty} | ${"Strg+&"}
+    ${"Space"}        | ${"linux"}   | ${"de"}  | ${null}   | ${"Leertaste"}
+    ${"Mod+Enter"}    | ${"linux"}   | ${"de"}  | ${null}   | ${"Strg+↵"}
+  `("$key on $system in $language: $text", ({ key, system, language, layout, text }) => {
+    setLocale(language);
+    expect(keyLabel(key, system, layout, i18n)).toBe(text);
   });
 });

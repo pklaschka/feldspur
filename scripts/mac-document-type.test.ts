@@ -35,15 +35,15 @@ describe("Project files on macOS", () => {
   });
 
   it.each`
-    groesse | kennung
+    size    | code
     ${16}   | ${"icp4"}
     ${32}   | ${"icp5"}
     ${128}  | ${"ic07"}
     ${256}  | ${"ic08"}
     ${512}  | ${"ic09"}
     ${1024} | ${"ic10"}
-  `("the icon brings $groesse px ($kennung), also for lists and columns in Finder", ({ kennung }) => {
-    expect(icnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(kennung);
+  `("the icon brings $size px ($code), also for lists and columns in Finder", ({ code }) => {
+    expect(icnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(code);
   });
 });
 

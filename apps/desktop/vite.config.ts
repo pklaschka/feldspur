@@ -18,7 +18,7 @@ type PackConfig = Extract<NonNullable<UserConfig["pack"]>, unknown[]>[number];
 const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?/m.exec(
   readFileSync(new URL("../../CITATION.cff", import.meta.url), "utf8"),
 )?.[1];
-if (!released) throw new Error("CITATION.cff: date-released fehlt");
+if (!released) throw new Error("CITATION.cff: date-released missing");
 
 const shared: PackConfig = {
   outDir: "out/main",

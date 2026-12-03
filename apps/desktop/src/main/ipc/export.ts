@@ -158,7 +158,7 @@ export function registerExportIpc(): void {
       video,
       onProgress: (done, total, fileName) => {
         if (!e.sender.isDestroyed())
-          e.sender.send(IPC.originalsProgress, { sessionId, phase: "prüfen", done, total, fileName });
+          e.sender.send(IPC.originalsProgress, { sessionId, phase: "check", done, total, fileName });
       },
     }),
   );

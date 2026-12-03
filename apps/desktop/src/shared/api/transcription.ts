@@ -108,7 +108,7 @@ export interface ContextRow {
   sourceId: string | null;
   /** Kind of the source (photo, note …) or “diary” for diary entries and texts without a scan. */
   kind: SourceKind;
-  /** Eigener Titel; leer = keiner. */
+  /** Own title; empty = none. */
   title: string;
   /** Title or, without a title, the location. */
   name: string;

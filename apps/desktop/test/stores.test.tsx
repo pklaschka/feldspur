@@ -9,7 +9,7 @@ import { createRoomStore, onPosition, playback, resetRoomStores, usePlayback } f
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-describe("Wiedergabe", () => {
+describe("Playback", () => {
   beforeEach(() => playback.reset());
 
   it("starts without a position and stopped", () => {
@@ -34,12 +34,12 @@ describe("Wiedergabe", () => {
 describe("playback in a component", () => {
   it("re-renders only when the selected value changes, not on every new position", async () => {
     let drawn = 0;
-    function Knopf() {
+    function TestButton() {
       drawn++;
       return <button>{usePlayback((state) => state.playing) ? "playing" : "stopped"}</button>;
     }
     const host = document.createElement("div");
-    await act(async () => createRoot(host).render(<Knopf />));
+    await act(async () => createRoot(host).render(<TestButton />));
     await act(async () => {
       for (let ms = 0; ms < 600; ms += 16) playback.tick(ms);
     });

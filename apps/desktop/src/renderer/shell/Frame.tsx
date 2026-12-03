@@ -41,7 +41,7 @@ export function Frame(props: { sessionId: string; children: ReactNode }) {
 /** A room in the bar. Click and key go through the same command; the key is shown to the right of the name. */
 function RoomLink(props: { sessionId: string; room: string; command: Command }) {
   const navigate = useNavigate();
-  const target = { to: "/einsatz/$sessionId/$room", params: { sessionId: props.sessionId, room: props.room } } as const;
+  const target = { to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.room } } as const;
   useCommand(props.command, () => void navigate(target));
   const info = useCommandInfo(props.command);
   return (

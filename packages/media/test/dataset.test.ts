@@ -37,15 +37,15 @@ import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
 describe("Dataset details", () => {
   it.each`
-    zeile                                                      | name                                           | orcid
+    line                                                       | name                                           | orcid
     ${"Mara Beispiel"}                                         | ${"Mara Beispiel"}                             | ${undefined}
     ${"Mara Beispiel, 0000-0002-1825-0097"}                    | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
     ${"Mara Beispiel (https://orcid.org/0000-0002-1825-009x)"} | ${"Mara Beispiel"}                             | ${"0000-0002-1825-009X"}
     ${"Mara Beispiel (ORCID iD: 0000-0002-1825-0097)"}         | ${"Mara Beispiel"}                             | ${"0000-0002-1825-0097"}
     ${"Mara Beispiel (Universität Beispielstadt)"}             | ${"Mara Beispiel (Universität Beispielstadt)"} | ${undefined}
     ${"  "}                                                    | ${null}                                        | ${undefined}
-  `("“$zeile” yields $name with ORCID $orcid", ({ zeile, name, orcid }) => {
-    const people = parsePeople(zeile);
+  `("“$line” yields $name with ORCID $orcid", ({ line, name, orcid }) => {
+    const people = parsePeople(line);
     if (name === null) expect(people).toEqual([]);
     else expect(people).toEqual([orcid ? { name, orcid } : { name }]);
   });
@@ -76,7 +76,7 @@ describe("Dataset details", () => {
   });
 
   it.each`
-    eingabe                                      | orcid
+    input                                        | orcid
     ${"0000-0002-1825-0097"}                     | ${"0000-0002-1825-0097"}
     ${" https://orcid.org/0000-0002-1694-233x "} | ${"0000-0002-1694-233X"}
     ${"0000000218250097"}                        | ${"0000-0002-1825-0097"}
@@ -84,8 +84,8 @@ describe("Dataset details", () => {
     ${"0000-0002-1825-009"}                      | ${null}
     ${"0000-0002-1825-00977"}                    | ${null}
     ${"Mara Beispiel"}                           | ${null}
-  `("reads “$eingabe” as ORCID iD $orcid", ({ eingabe, orcid }) => {
-    expect(normalizeOrcid(eingabe)).toBe(orcid);
+  `("reads “$input” as ORCID iD $orcid", ({ input, orcid }) => {
+    expect(normalizeOrcid(input)).toBe(orcid);
   });
 
   it("checks the check digit of an ORCID iD", () => {
@@ -102,14 +102,14 @@ describe("Dataset details", () => {
   });
 
   it.each`
-    lizenz                          | adresse
+    license                         | address
     ${"CC BY 4.0"}                  | ${"https://creativecommons.org/licenses/by/4.0/"}
     ${"cc-by-nc-sa-4.0"}            | ${"https://creativecommons.org/licenses/by-nc-sa/4.0/"}
     ${"CC0"}                        | ${"https://creativecommons.org/publicdomain/zero/1.0/"}
     ${"https://example.org/lizenz"} | ${"https://example.org/lizenz"}
     ${"Alle Rechte vorbehalten"}    | ${null}
-  `("license “$lizenz” has the address $adresse", ({ lizenz, adresse }) => {
-    expect(licenseUrl(lizenz)).toBe(adresse);
+  `("license “$license” has the address $address", ({ license, address }) => {
+    expect(licenseUrl(license)).toBe(address);
   });
 
   it("takes a session field instead of the project field, empty fields do not count", () => {
@@ -149,7 +149,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-datensatz-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-dataset-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");

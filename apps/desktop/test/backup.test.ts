@@ -27,7 +27,7 @@ afterEach(() => {
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
 const automatic = () => listBackups(store.path).filter((b) => b.kind === "automatisch");
 
-describe("Automatische Sicherung", () => {
+describe("Automatic backup", () => {
   it("does not back up a newly created project right on opening", () => {
     auto.attach(store, { fresh: true });
     expect(automatic()).toEqual([]);

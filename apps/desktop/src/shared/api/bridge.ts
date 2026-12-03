@@ -170,7 +170,7 @@ export interface MaterialApi {
   setSourceKind(sourceId: string, kind: "diary" | "photo"): Promise<SessionView>;
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
-  /** null = Abweichung unbekannt */
+  /** null = offset unknown */
   setDeviceOffset(deviceId: string, offsetMs: number | null): Promise<SessionView>;
   /** Analyse audio tracks (envelope, idle gaps) and suggest anchors. `cancelled`: cancelled, without suggestions. */
   /**
@@ -241,7 +241,7 @@ export interface MaterialApi {
   onFolderCheckProgress(cb: (p: FolderCheckProgress) => void): () => void;
 }
 
-/** Raum „Transkription“: Mitschreiben, Tagebuch, Kontext, Notizen, Import fertiger Transkripte. */
+/** Room “Transkription” (transcription): taking notes, diary, context, notes, import of finished transcripts. */
 export interface TranscriptionApi {
   /** Set the margin note of a diary page ("10:12"); empty = remove. Creates an entry covering the whole page. */
   setDiaryNote(sourceId: string, clock: string): Promise<SessionView>;

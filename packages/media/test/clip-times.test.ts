@@ -131,7 +131,7 @@ describe("creation_time: start or end?", () => {
   });
 });
 
-describe("Kamera-XML", () => {
+describe("Camera XML", () => {
   it("reads the start of recording with the camera's time zone", () => {
     // Given: camera XML with start 10:18:27+01:00
     const xml =
@@ -149,14 +149,14 @@ describe("Kamera-XML", () => {
   });
 });
 
-describe("Kamera-Timecode", () => {
+describe("Camera timecode", () => {
   it.each`
-    timecode         | bilderJeSekunde | bilder                                 | fall
-    ${"10:34:39:08"} | ${50}           | ${(10 * 3600 + 34 * 60 + 39) * 50 + 8} | ${"gültig"}
-    ${"10:34:39:50"} | ${50}           | ${null}                                | ${"Bildnummer zu groß"}
-    ${"10:34:39;08"} | ${30}           | ${null}                                | ${"Drop-Frame, nicht unterstützt"}
-  `("timecode $timecode at $bilderJeSekunde frames/s: $fall", ({ timecode, bilderJeSekunde, bilder }) => {
-    expect(timecodeFrames(timecode, bilderJeSekunde)).toBe(bilder);
+    timecode         | framesPerSecond | frames                                 | scenario
+    ${"10:34:39:08"} | ${50}           | ${(10 * 3600 + 34 * 60 + 39) * 50 + 8} | ${"valid"}
+    ${"10:34:39:50"} | ${50}           | ${null}                                | ${"frame number too large"}
+    ${"10:34:39;08"} | ${30}           | ${null}                                | ${"drop frame, not supported"}
+  `("timecode $timecode at $framesPerSecond frames/s: $scenario", ({ timecode, framesPerSecond, frames }) => {
+    expect(timecodeFrames(timecode, framesPerSecond)).toBe(frames);
   });
 
   it("estimates the distance to the clock from several clips more narrowly than one second", () => {
@@ -347,7 +347,7 @@ describe("Re-read time evidence", () => {
   });
 });
 
-describe("RC-Funde v0.3.0", () => {
+describe("RC findings v0.3.0", () => {
   const conflictsOf = (store: ProjectStore, sessionId: string) =>
     [...resolveTimeline(store.loadResolveInput(sessionId)).placements.values()].flatMap((p) => p.conflicts);
 
@@ -379,7 +379,7 @@ describe("RC-Funde v0.3.0", () => {
     // When: part 1 comes alone, then it stays at the start
     const first = applyImport(store, session.id, [parts[0]!]);
     expect(first.refreshed).toBe(0);
-    // Wenn: Teil 2 dazukommt
+    // When: part 2 is added
     const second = applyImport(store, session.id, [parts[1]!]);
     // Then: part 1 is updated: together with part 2 the clips only overlap if the stamp were the start
     expect(second.refreshed).toBe(1);
@@ -433,12 +433,15 @@ describe("RC-Funde v0.3.0", () => {
   });
 
   it.each`
-    abstandMs                            | text            | fall
-    ${-972_160}                          | ${"−0:16:12.2"} | ${"negativ"}
-    ${Date.UTC(2026, 8, 14) - 972_160}   | ${"−0:16:12.2"} | ${"ms seit 1970, negativ"}
-    ${Date.UTC(2026, 8, 14) + 3_600_000} | ${"+1:00:00.0"} | ${"ms seit 1970, positiv"}
-    ${86_400_000 - 59_960}               | ${"−0:01:00.0"} | ${"knapp ein Tag"}
-  `("formats the distance clock − timecode relative to the day: $fall → $text (issue #154)", ({ abstandMs, text }) => {
-    expect(formatOffset(abstandMs)).toBe(text);
-  });
+    distanceMs                           | text            | scenario
+    ${-972_160}                          | ${"−0:16:12.2"} | ${"negative"}
+    ${Date.UTC(2026, 8, 14) - 972_160}   | ${"−0:16:12.2"} | ${"ms since 1970, negative"}
+    ${Date.UTC(2026, 8, 14) + 3_600_000} | ${"+1:00:00.0"} | ${"ms since 1970, positive"}
+    ${86_400_000 - 59_960}               | ${"−0:01:00.0"} | ${"just under a day"}
+  `(
+    "formats the distance clock − timecode relative to the day: $scenario → $text (issue #154)",
+    ({ distanceMs, text }) => {
+      expect(formatOffset(distanceMs)).toBe(text);
+    },
+  );
 });

@@ -9,7 +9,7 @@
 
 export const PROJECT_UTI = "app.feldspur.projekt";
 export const PROJECT_EXTENSION = "feldspur";
-export const PROJECT_ICON_FILE = "datei-icon.icns";
+export const PROJECT_ICON_FILE = "file-icon.icns";
 
 /** Entries for the app's Info.plist, meant for electron-builder's `mac.extendInfo`. */
 export function macDocumentTypes() {

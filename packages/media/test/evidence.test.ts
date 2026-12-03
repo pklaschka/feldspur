@@ -16,7 +16,7 @@ const probe = (tags: Record<string, string>): MediaProbe => ({
   formatName: "mov",
 });
 
-describe("Zeitstempel lesen", () => {
+describe("Reading timestamps", () => {
   it("takes “Z” as local time as written and remembers UTC", () => {
     const s = parseStamp("2026-09-14T10:18:47.000000Z")!;
     expect(formatLocal(s.local)).toBe("2026-09-14T10:18:47");
@@ -29,12 +29,12 @@ describe("Zeitstempel lesen", () => {
     expect(formatLocal(parseStamp("2026:09:14 10:12:34")!.local)).toBe("2026-09-14T10:12:34");
   });
   it.each`
-    stempel                   | grund
-    ${"1970-01-01T00:00:00Z"} | ${"Unix-Nullpunkt"}
-    ${"1904-01-01T00:00:00Z"} | ${"QuickTime-Nullpunkt"}
-    ${"unbekannt"}            | ${"kein Datum"}
-  `("verwirft $stempel ($grund)", ({ stempel }) => {
-    expect(parseStamp(stempel)).toBeNull();
+    stamp                     | reason
+    ${"1970-01-01T00:00:00Z"} | ${"Unix epoch"}
+    ${"1904-01-01T00:00:00Z"} | ${"QuickTime epoch"}
+    ${"unbekannt"}            | ${"no date"}
+  `("rejects $stamp ($reason)", ({ stamp }) => {
+    expect(parseStamp(stamp)).toBeNull();
   });
 });
 
@@ -59,7 +59,7 @@ describe("Evidence from metadata", () => {
 
 describe("Source kind and device family", () => {
   it.each`
-    datei                     | art
+    file                      | kind
     ${"C0012.MP4"}            | ${"video"}
     ${"ZOOM0004.WAV"}         | ${"audio"}
     ${"IMG_0231.jpg"}         | ${"photo"}
@@ -68,8 +68,8 @@ describe("Source kind and device family", () => {
     ${"track.gpx"}            | ${"gps"}
     ${"notizen.md"}           | ${"note"}
     ${"readme.xyz"}           | ${"other"}
-  `("$datei counts as $art", ({ datei, art }) => {
-    expect(classify(datei)).toBe(art);
+  `("$file counts as $kind", ({ file, kind }) => {
+    expect(classify(file)).toBe(kind);
   });
 
   it("a photo with camera EXIF is never a diary page", () => {

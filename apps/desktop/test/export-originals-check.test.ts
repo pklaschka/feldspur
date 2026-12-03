@@ -29,7 +29,7 @@ describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", ()
   let sessionId: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "feldspur-pruefen-"));
+    dir = mkdtempSync(join(tmpdir(), "feldspur-check-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
     video = join(raw, "C0001.MP4");
