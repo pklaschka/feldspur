@@ -710,7 +710,7 @@ export async function renderMontage(
         ) + bitrate,
       )
       .digest("hex");
-    const cached = join(cacheDir, `ton-${audioKey}.m4a`);
+    const cached = join(cacheDir, `audio-${audioKey}.m4a`);
     used.add(basename(cached));
     if (await exists(cached)) {
       log("montage", `audio from the cache: ${cached}`);

@@ -39,9 +39,11 @@ release. Add a tool name to select part of the graph. For example, run
   Kommentare und Doku-Kommentare, Testnamen und die Gliederung im Test (`// Given:`, `// When:`, `// Then:`,
   `// And:`), Texte für Entwickler*innen (Log, `bug(…)`, Meldungen von Skripten und Lint-Regeln) und Kommentare für
   die Übersetzung. Wo ein Fachbegriff der Oberfläche gemeint ist, darf er zur Klarstellung in Klammern auf Deutsch
-  stehen: „session transcript (= „Einsatztranskript“)“. Gespeicherte Werte bleiben, wie sie sind, auch wenn sie
-  deutsch sind (Spalten und Werte der Datenbank, Schlüssel in `localStorage` wie `feldspur.sprache`, Dateinamen der
-  Sicherungen „automatisch“/„manuell“, Namen in der Ausgabe); eine Umbenennung braucht eine Migration.
+  stehen: „session transcript (= „Einsatztranskript“)“. Was in Projektdateien oder bei den
+  Forschenden auf der Platte liegt, bleibt, wie es ist, auch wenn es deutsch ist (Spalten und Werte der Datenbank,
+  Sicherungsarten „automatisch“/„vor-Aktualisierung“/„manuell“ im Dateinamen der Sicherungen, Namen in der Ausgabe);
+  eine Umbenennung braucht eine Migration. Was sich von selbst neu aufbaut (Zwischenspeicher, Einstellungen im
+  `localStorage`), darf umbenannt werden.
   Namen aus Sprache, Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben, wie sie sind.
   Die Lint-Regel `feldspur/english-code` meldet Namen mit Umlauten und deutsche Testgliederung (`// Wenn:` …);
   alles Weitere sieht das Review.

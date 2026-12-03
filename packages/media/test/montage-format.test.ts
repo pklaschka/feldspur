@@ -132,13 +132,13 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       // Given: the same session was already exported in 1280 × 720
       const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
       await renderMontage(transcript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
-      const before = readdirSync(cacheDir).filter((f) => !f.startsWith("ton-"));
+      const before = readdirSync(cacheDir).filter((f) => !f.startsWith("audio-"));
       // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
       const out = join(dir, "klein.mp4");
       await renderMontage(transcript, out, { workDir: join(dir, "a2"), cacheDir, format: { height: 360, fps: 25 } });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
-      const after = readdirSync(cacheDir).filter((f) => !f.startsWith("ton-"));
+      const after = readdirSync(cacheDir).filter((f) => !f.startsWith("audio-"));
       expect(after.some((f) => before.includes(f))).toBe(false);
     },
   );

@@ -13,7 +13,7 @@ export const LOCALES = ["de", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /** Key under which the chosen language is stored in `localStorage`. */
-const STORAGE_KEY = "feldspur.sprache";
+const STORAGE_KEY = "feldspur.language";
 
 const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 
