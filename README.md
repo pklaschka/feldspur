@@ -45,6 +45,9 @@ Stand: 30. November 2026
 > Feldspur entsteht als Werkzeug für meine eigene ethnografische Forschung. Es richtet sich nach meinen Arbeitsabläufen
 > und hat weder stabile Formate noch Support oder Garantien. Projektdateien und Ausgaben können sich zwischen Versionen
 > ändern. Wer es ausprobieren möchte, ist herzlich eingeladen. Mit Ecken und Kanten ist aber zu rechnen.
+> Fragen, Fehler und Ideen gern in den [Discussions](https://github.com/pklaschka/feldspur/discussions). Wie ich mit
+> Beiträgen und Forks umgehe, steht in
+> [CONTRIBUTING.md](https://github.com/pklaschka/feldspur/blob/main/CONTRIBUTING.md).
 
 ![Zeitachse mit dem erfundenen Testmarkt](docs/zeitachse.png)
 
