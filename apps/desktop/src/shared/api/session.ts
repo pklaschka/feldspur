@@ -1,14 +1,14 @@
 /**
- * `SessionView`: der ganze Einsatz, wie ihn die Oberfläche zeigt. Der Hauptprozess baut die Ansicht nach jeder
- * Änderung neu (`apps/desktop/src/main/view.ts`) und schickt sie als Antwort zurück. Dazu Antworten, die eine neue
- * Ansicht mitbringen: das Ergebnis des Einsammelns und der Verlauf (Rückgängig).
+ * `SessionView`: the whole session as the UI shows it. The main process rebuilds the view after every change
+ * (`apps/desktop/src/main/view.ts`) and sends it back as the reply. Plus replies that bring a new view along: the
+ * result of collecting and the history (undo).
  *
- * Zeiten: Felder auf `…Ms` sind Millisekunden. Uhrzeiten auf der Zeitachse (`startMs`, `endMs`, `clockMs`, `fromMs`/
- * `toMs` von Episoden, Lücken und Bezugszeiträumen) sind Ortszeit des Einsatzes (`LocalMs`,
- * `packages/core/src/time.ts`); Stellen in einer Aufnahme (`atMs`, `atMediaMs`) zählen ab Dateibeginn.
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
+ * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { DatasetInfo, FieldSession } from "@feldspur/core";
@@ -19,92 +19,92 @@ import type { EpisodeRow, GapRow } from "./timeline.ts";
 import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./transcription.ts";
 
 /**
- * Der ganze Einsatz, wie ihn die Oberfläche zeigt. Fast jeder Aufruf, der etwas ändert, antwortet mit einer frischen
- * `SessionView` (`buildSessionView`, `apps/desktop/src/main/view.ts`); die Oberfläche ersetzt damit ihren Stand.
+ * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
+ * (`buildSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
  */
 export interface SessionView {
   session: FieldSession;
-  /** Alle Quellen, nach Lage auf der Zeitachse sortiert (ohne Zeit zuletzt). */
+  /** All sources, sorted by position on the timeline (without time last). */
   rows: SourceRow[];
-  /** Alle Geräte, auch ohne eigene Uhr (Tagebuch). */
+  /** All devices, including those without a clock of their own (diary). */
   allDevices: DeviceRow[];
-  /** Geräte mit Uhr, die abgeglichen werden müssen. */
+  /** Devices with a clock that need to be synced. */
   devices: DeviceRow[];
-  /** Noch offene Vorschläge für Anker (Schritt „Abgleichen“). */
+  /** Anchor suggestions still open (“Abgleichen” step, sync). */
   proposals: ProposalRow[];
-  /** Gleichartige Widersprüche mehrerer Dateien eines Geräts. */
+  /** Similar conflicts of several files of one device. */
   conflictGroups: ConflictGroupRow[];
-  /** Übernommene und von Hand gesetzte Anker. */
+  /** Accepted and manually set anchors. */
   anchors: AnchorRow[];
   diary: DiaryEntryRow[];
-  /** Kontextstücke in der Reihenfolge des Einsatztranskripts (Issue #108). */
+  /** Context items in the order of the session transcript (issue #108). */
   context: ContextRow[];
-  /** Mitschrift aller Ton- und Videoquellen, je Quelle nach Stelle sortiert. */
+  /** Transcript of all audio and video sources, sorted by point per source. */
   transcript: TranscriptRow[];
-  /** Arbeitsnotizen zu den Dateien des Einsatzes. */
+  /** Work notes on the session's files. */
   notes: SourceNoteRow[];
-  /** Standard-Bezugszeitraum des Einsatzes in Minuten. */
+  /** Default lookback of the session in minutes. */
   diaryLookbackMin: number;
-  /** null = Episoden aus (session.episodes) oder Tonspuren noch nicht analysiert */
+  /** null = episodes off (session.episodes) or audio tracks not analysed yet */
   episodes: EpisodeRow[] | null;
   gaps: GapRow[];
-  /** Anzahl der Anpassungen von Hand (Grenzen verschoben, Mini-Episoden). */
+  /** Number of manual adjustments (boundaries moved, mini episodes). */
   episodeEdits: number;
-  /** So viele der `avCount` Ton- und Videoquellen sind schon analysiert. */
+  /** This many of the `avCount` audio and video sources are already analysed. */
   analyzedCount: number;
   avCount: number;
   /**
-   * Auflösung und Bildrate des Montagevideos (Issue #250). Gilt für das ganze Projekt, steht hier, damit Ändern und
-   * Rückgängig über dieselbe neue Ansicht in den Schritt „Ausgeben“ kommen.
+   * Resolution and frame rate of the montage video (issue #250). Applies to the whole project; it is here so that
+   * changing and undoing reach the “Ausgeben” (export) step via the same new view.
    */
   montageFormat: MontageFormat;
   /**
-   * Angaben zum Datensatz für das ganze Projekt (Issue #206). Die Einsatzdaten zeigen sie als Vorgabe unter den Feldern,
-   * die der Einsatz überschreiben kann.
+   * Dataset details for the whole project (issue #206). The session details show them as defaults below the fields the
+   * session can override.
    */
   projectDataset: DatasetInfo;
 }
 
-/** Einsammeln abgebrochen: Nichts wurde übernommen. */
+/** Collecting cancelled: nothing was taken over. */
 interface ImportCancelled {
   cancelled: { read: number; total: number };
 }
 
-/** Was `importPaths` antwortet: übernommen oder abgebrochen. */
+/** What `importPaths` replies: taken over or cancelled. */
 export type ImportResult = ImportOutcome | ImportCancelled;
 
-/** Ergebnis des Einsammelns. */
+/** Result of collecting. */
 interface ImportOutcome {
   /** Neu angelegte Quellen. */
   added: number;
-  /** Schon vorhandene Dateien (gleiche Prüfsumme), nicht noch einmal aufgenommen. */
+  /** Files already present (same checksum), not added again. */
   duplicates: number;
-  /** Davon: schon vorhanden, Original fehlte, jetzt mit der neuen Datei verknüpft. */
+  /** Of those: already present, original was missing, now linked to the new file. */
   relinked: number;
-  /** Neu übernommene Quellen je Art, mit Geräten und Zeitspanne laut Gerätezeit (Issue #197). */
+  /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
   found: ScanTally;
-  /** Hinweise zu gelesenen Dateien (Länge nicht lesbar, keine Zeitangabe). */
+  /** Notes on files read (length unreadable, no time information). */
   warnings: { fileName: string; message: string }[];
   /**
-   * Nicht lesbare Dateien und Ordner, übersprungen: ein Sammelfehler (`main/ipc/sessions.filesSkipped`) mit einem
-   * Einzelfehler je Eintrag; null, wenn alles lesbar war. Reist als Teil der Antwort, nicht als geworfener Fehler:
-   * Die Oberfläche macht ihn mit `fromWire` zum `FeldspurError`, bevor sie ihn zeigt.
+   * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
+   * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns
+   * it into a `FeldspurError` with `fromWire` before showing it.
    */
   skipped: WireError | null;
   view: SessionView;
 }
 
-/** Wo ein rückgängig gemachter Schritt etwas geändert hat, damit „Zeigen“ dorthin springen kann. */
+/** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
 export interface HistoryTarget {
   kind: "line" | "note" | "diary" | "source";
   sourceId: string;
-  /** Stelle in der Datei (Mitschrift, Notiz). */
+  /** Point in the file (transcript, note). */
   atMs?: number;
 }
 
-/** Antwort auf Rückgängig/Wiederholen. */
+/** Reply to undo/redo. */
 export interface HistoryResult {
-  /** Beschriftung des Schritts; null, wenn es keinen gab. */
+  /** Label of the step; null if there was none. */
   label: string | null;
   project: ProjectInfo;
   view: SessionView | null;

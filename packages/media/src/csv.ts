@@ -1,13 +1,13 @@
 /**
- * CSV für Excel und LibreOffice: Semikolon, Zeilenende CRLF, UTF-8 mit BOM, damit Umlaute richtig ankommen.
- * Gemeinsam für Begleitprotokoll (`packages/media/src/export.ts`) und Änderungsprotokoll
- * (`apps/desktop/src/main/changelog.ts`, eingebunden als `@feldspur/media/csv`).
+ * CSV for Excel and LibreOffice: semicolon, line ending CRLF, UTF-8 with BOM, so umlauts arrive correctly.
+ * Shared by the companion log (`packages/media/src/export.ts`) and the change log
+ * (`apps/desktop/src/main/changelog.ts`, imported as `@feldspur/media/csv`).
  */
 
 /**
- * Text, der mit = + - @ Tab oder Wagenrücklauf beginnt, hielten Excel und LibreOffice für eine Formel: aus „- lacht“
- * würde #NAME?, aus „=HYPERLINK(…)“ ein Link. Ein vorangestelltes Apostroph lässt ihn Text bleiben (Empfehlung von
- * OWASP zur CSV-Einschleusung). Gilt für jede Textzelle, auch für „+0:03“; Zahlen bleiben Zahlen.
+ * Text that begins with = + - @ tab or carriage return would be taken for a formula by Excel and LibreOffice: “- lacht”
+ * would become #NAME?, “=HYPERLINK(…)” a link. A leading apostrophe keeps it text (OWASP recommendation on CSV
+ * injection). Applies to every text cell, also to “+0:03”; numbers stay numbers.
  */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
@@ -17,7 +17,7 @@ const cell = (v: unknown): string => {
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** Zeilen als CSV-Text; die erste Zeile sind üblicherweise die Spaltenköpfe. */
+/** Rows as CSV text; the first row is usually the column headers. */
 export function excelCsv(rows: readonly (readonly unknown[])[]): string {
   return `﻿${rows.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;
 }

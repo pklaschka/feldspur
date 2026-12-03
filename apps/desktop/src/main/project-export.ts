@@ -1,17 +1,17 @@
 /**
- * „Alle Einsätze ausgeben…“ in der Übersicht (Issue #209, Stufe 7 des Gesamtkonzepts #202): die gewählten Einsätze
- * nacheinander in einen gemeinsamen Projektordner ausgeben, je Einsatz ein Unterordner wie im Schritt „Ausgeben“
- * (`runExport` in `export.ts`). Darüber entsteht eine LIESMICH mit den Tabellen über alle Einsätze, dem Feldkalender
- * und der Liste der Ordner, auf Wunsch auch die Metadaten (RO-Crate) für das ganze Projekt.
+ * “Alle Einsätze ausgeben…” (export all sessions) in the overview (issue #209, stage 7 of the overall concept #202):
+ * export the chosen sessions one after another into a shared project folder, one subfolder per session as in the
+ * “Ausgeben” (export) step (`runExport` in `export.ts`). On top, a LIESMICH (readme) is written with the tables across
+ * all sessions, the field calendar and the list of folders, and on request also the metadata (RO-Crate) for the whole
+ * project.
  *
- * Zwei Regeln halten den Ordner ehrlich:
- * - Ein Einsatz, dessen Ausgabe im Projektordner schon zum jetzigen Stand und zu den Einstellungen passt, wird nicht
- *   neu ausgegeben.
- * - Die gemeinsame LIESMICH gibt es nur, wenn jeder gewählte Einsatz in seinem jetzigen Stand im Ordner liegt. Beim
- *   Start verschwindet eine ältere; bleibt ein Einsatz offen (Prüfung der Originale, Fehler, Abbruch), fehlt sie, bis
- *   ein weiterer Lauf alles ausgegeben hat. So beschreibt sie nie einen Stand, der nicht im Ordner liegt.
+ * Two rules keep the folder honest:
+ * - A session whose export in the project folder already matches the current state and settings is not exported again.
+ * - The shared LIESMICH exists only if every chosen session lies in the folder in its current state. An older one
+ *   disappears at the start; if a session remains open (originals check, error, cancel), it is missing until a further
+ *   run has exported everything. So it never describes a state that is not in the folder.
  *
- * Aufgerufen aus `ipc/export.ts`; die Texte der LIESMICH und der Metadaten baut `packages/media`
+ * Called from `ipc/export.ts`; the texts of the LIESMICH and the metadata are built by `packages/media`
  * (`project-folder.ts`, `ro-crate.ts`).
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -47,12 +47,12 @@ const E = defineErrors("main/project-export", {
   foreignReadme: state<{ dir: string; name: string }>(),
   projectFileInFolder: state(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectExportErrors = ErrorsOf<typeof E>;
 
 const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
 
-/** Liegt in `dir` die LIESMICH eines Projektordners von Feldspur? */
+/** Does `dir` contain the LIESMICH (readme) of a Feldspur project folder? */
 function hasProjectReadme(dir: string): boolean {
   try {
     return readFileSync(join(dir, README_NAME), "utf8").slice(0, 2000).includes(PROJECT_README_MARK);
@@ -61,23 +61,23 @@ function hasProjectReadme(dir: string): boolean {
   }
 }
 
-/** Name des Projektordners: der Name des Projekts ohne Zeichen, die in Dateinamen stören. */
+/** Name of the project folder: the project's name without characters that cause trouble in file names. */
 function projectFolderName(s: ProjectStore): string {
   return safeName(s.getMeta("name") || "") || "Projekt";
 }
 
 /**
- * Der Projektordner zu einem gewählten Ordner: Wer den Projektordner selbst wählt (er trägt schon eine LIESMICH von
- * Feldspur), bleibt darin; sonst entsteht er darin unter dem Namen des Projekts, so wie der Schritt „Ausgeben“ den
- * Ordner eines Einsatzes anlegt.
+ * The project folder for a chosen folder: whoever chooses the project folder itself (it already has a Feldspur
+ * LIESMICH) stays in it; otherwise it is created inside under the project's name, the same way the “Ausgeben” (export)
+ * step creates a session's folder.
  */
 export function projectDirIn(s: ProjectStore, chosen: string): string {
   return hasProjectReadme(chosen) ? chosen : join(chosen, projectFolderName(s));
 }
 
 /**
- * Vorgabe für den Ordnerdialog: der Ordner, in dem der letzte Projektordner liegt. Erkannt an den Ausgaben der
- * Einsätze: Ihr gemeinsamer Ordner trägt eine LIESMICH des Projektordners.
+ * Default for the folder dialog: the folder containing the last project folder. Recognised by the sessions' exports:
+ * their shared folder has a project folder LIESMICH.
  */
 export function lastProjectParent(s: ProjectStore): string | undefined {
   for (const x of s.listSessions()) {
@@ -88,7 +88,7 @@ export function lastProjectParent(s: ProjectStore): string | undefined {
   return undefined;
 }
 
-/** Was die Prüfung der Originale gefunden hat, in einem Satz für die Liste. */
+/** What the originals check found, in one sentence for the list. */
 function heldText(blocking: number, warnings: number): string {
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   if (blocking)
@@ -97,9 +97,9 @@ function heldText(blocking: number, warnings: number): string {
 }
 
 /**
- * Die Einsätze `sessionIds` in den Projektordner `dir` ausgeben und, wenn danach alle im jetzigen Stand dort liegen,
- * die gemeinsame LIESMICH schreiben. `accept` nennt Einsätze, bei denen Auffälligkeiten der Originale bewusst
- * übergangen werden („Trotzdem ausgeben“).
+ * Export the sessions `sessionIds` into the project folder `dir` and, if afterwards all of them lie there in their
+ * current state, write the shared LIESMICH. `accept` names sessions for which findings about the originals are
+ * deliberately skipped (“Trotzdem ausgeben”, export anyway).
  */
 export async function runProjectExport(
   s: ProjectStore,
@@ -120,16 +120,16 @@ export async function runProjectExport(
       .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
     const readmePath = join(dir, README_NAME);
     if (existsSync(readmePath) && !hasProjectReadme(dir)) throw E.foreignReadme({ dir, name: README_NAME });
-    // Mit den Originalen kommt die Projektdatei einmal für alle Einsätze oben in den Projektordner, nicht in jeden
-    // Einsatzordner: Sie ist für alle dieselbe und wäre sonst bei zehn Einsätzen zehnmal da.
+    // With the originals, the project file goes once for all sessions into the top of the project folder, not into
+    // every session folder: it is the same for all and would otherwise be there ten times for ten sessions.
     const projectFile = projectFileName(s);
     const projectPath = join(dir, projectFile);
     const projectIsOpen = same(projectPath, s.path);
     if (opts.originals === true && projectIsOpen) throw E.projectFileInFolder();
     mkdirSync(dir, { recursive: true });
-    log("ausgabe", `Projektordner ${dir}: ${chosen.length} Einsätze`);
-    // Ab jetzt ändert sich der Ordner: Die alte Beschreibung gilt nicht mehr, bis die neue geschrieben ist. Dasselbe
-    // gilt für die Kopie der Projektdatei, die den Stand beim Ausgeben festhält.
+    log("ausgabe", `project folder ${dir}: ${chosen.length} sessions`);
+    // From now on the folder changes: the old description no longer holds until the new one is written. The same goes
+    // for the copy of the project file that records the state at export time.
     await rm(readmePath, { force: true });
     await rm(join(dir, RO_CRATE_NAME), { force: true });
     if (!projectIsOpen) await rm(projectPath, { force: true });
@@ -137,7 +137,7 @@ export async function runProjectExport(
     const send = (p: ProjectExportProgress) => {
       if (!wc.isDestroyed()) wc.send(IPC.projectExportProgress, p);
     };
-    /** Liegt die Ausgabe des Einsatzes im Projektordner, und passt sie zum jetzigen Stand? */
+    /** Does the session's export lie in the project folder, and does it match the current state? */
     const inFolder = (id: string) => {
       const record = s.getExportRecord(id);
       const summary = methodsSummary(s, id, exportSettings(s, id, opts));
@@ -183,8 +183,8 @@ export async function runProjectExport(
     }
     send({ index: chosen.length, total: chosen.length, sessionId: null });
 
-    // Zum Schluss noch einmal nachsehen: Wer während des Laufs weitergearbeitet hat, hat einen Einsatz vielleicht
-    // schon wieder verändert. In die LIESMICH kommt nur, was genau so im Ordner liegt.
+    // Check once more at the end: whoever kept working during the run may already have changed a session again. Only
+    // what lies in the folder exactly like that goes into the LIESMICH.
     const inside: ProjectFolder["sessions"] = [];
     let open = 0;
     for (const row of rows) {
@@ -211,7 +211,7 @@ export async function runProjectExport(
     const files: string[] = [];
     if (complete) {
       const folders = new Set(inside.map((x) => x.folder.toLowerCase()));
-      // Ordner anderer Einsätze aus früheren Läufen bleiben liegen; die LIESMICH nennt sie, ohne sie zu beschreiben.
+      // Folders of other sessions from earlier runs stay; the LIESMICH names them without describing them.
       const others = s
         .listSessions()
         .flatMap((x) => {
@@ -222,7 +222,7 @@ export async function runProjectExport(
         })
         .sort();
       if (opts.originals === true) {
-        // Eine in sich stimmige Kopie (VACUUM INTO) mit dem Stand, den die Einsatzordner zeigen.
+        // A self-consistent copy (VACUUM INTO) with the state the session folders show.
         s.backupTo(projectPath);
         files.push(projectFile);
       }
@@ -247,7 +247,7 @@ export async function runProjectExport(
         );
         files.push(RO_CRATE_NAME);
       }
-      log("ausgabe", `Projektordner fertig: ${inside.length} Einsätze, ${files.join(", ")}`);
+      log("ausgabe", `project folder done: ${inside.length} sessions, ${files.join(", ")}`);
     }
     return { dir, sessions: rows, complete, files, cancelled: batch.aborted() };
   } finally {

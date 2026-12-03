@@ -1,6 +1,6 @@
 /**
- * Waveform für die Oberfläche: Skala der Spitzen (`packages/core/src/waveform.ts`) und Spitzen aus einer
- * Datei lesen (`packages/media/src/waveform.ts`).
+ * Waveform for the UI: scale of the peaks (`packages/core/src/waveform.ts`) and reading peaks from a
+ * file (`packages/media/src/waveform.ts`).
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -15,17 +15,17 @@ describe("Waveform-Skala", () => {
   it.each`
     spitze              | skala       | hoehe   | was
     ${0}                | ${"log"}    | ${0}    | ${"Stille"}
-    ${0.0005}           | ${"log"}    | ${0}    | ${"leiser als −60 dB"}
+    ${0.0005}           | ${"log"}    | ${0}    | ${"quieter than −60 dB"}
     ${1}                | ${"log"}    | ${1}    | ${"Vollaussteuerung"}
     ${-1}               | ${"log"}    | ${1}    | ${"Vollaussteuerung negativ"}
     ${10 ** (-30 / 20)} | ${"log"}    | ${0.5}  | ${"−30 dB"}
-    ${0.25}             | ${"linear"} | ${0.25} | ${"linear unverändert"}
-  `("$was ($skala) zeichnet Höhe $hoehe", ({ spitze, skala, hoehe }) => {
+    ${0.25}             | ${"linear"} | ${0.25} | ${"linear unchanged"}
+  `("$was ($skala) draws height $hoehe", ({ spitze, skala, hoehe }) => {
     expect(peakLevel(spitze, skala)).toBeCloseTo(hoehe, 5);
   });
 
-  it("fasst je zwei Fächer zusammen: Minimum, Maximum und mittlerer Pegel", () => {
-    // Angenommen: vier Fächer zu je 100 ms
+  it("combines two buckets each: minimum, maximum and mean level", () => {
+    // Given: four buckets of 100 ms each
     const p = {
       fromMs: 0,
       toMs: 400,
@@ -34,9 +34,9 @@ describe("Waveform-Skala", () => {
       max: Float32Array.from([0.1, 0.2, 0.9, 0.3]),
       rms: Float32Array.from([0.1, 0.1, 0.1, 0.1]),
     };
-    // Wenn: je zwei zusammengefasst werden
+    // When: two each are combined
     const m = mergePeaks(p, 2);
-    // Dann: zwei Fächer zu 200 ms mit den Extremen beider
+    // Then: two buckets of 200 ms with the extremes of both
     expect([...m.min]).toEqual([-0.5, -0.2].map((v) => Math.fround(v)));
     expect([...m.max]).toEqual([0.2, 0.9].map((v) => Math.fround(v)));
     expect(m.bucketMs).toBe(200);
@@ -44,14 +44,14 @@ describe("Waveform-Skala", () => {
   });
 
   it("dekodiert kurze Fenster fein, lange grob", () => {
-    // Zwei Minuten auf 4000 Fächern: mindestens 1000 Hz; 10 s: 4000 Hz; acht Stunden: 500 Hz
+    // Two minutes on 4000 buckets: at least 1000 Hz; 10 s: 4000 Hz; eight hours: 500 Hz
     expect(peakSampleRate(120_000, 4000)).toBeGreaterThanOrEqual(1000);
     expect(peakSampleRate(10_000, 800)).toBe(4000);
     expect(peakSampleRate(8 * 3600_000, 1000)).toBe(500);
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Waveform-Spitzen aus einer Datei", () => {
+describe.skipIf(!hasFfmpeg())("Waveform peaks from a file", () => {
   let dir = "";
   let wav = "";
   beforeAll(() => {
@@ -71,10 +71,10 @@ describe.skipIf(!hasFfmpeg())("Waveform-Spitzen aus einer Datei", () => {
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("findet den Ton im richtigen Fach", async () => {
-    // Wenn: 5 s in 50 Fächern gelesen werden (Ton von 2 bis 3 s)
+  it("finds the tone in the right bucket", async () => {
+    // When: 5 s are read in 50 buckets (tone from 2 to 3 s)
     const p = await readPeaks(wav, 0, 5000, 50);
-    // Dann: still vor und nach dem Ton, laut im Fach bei 2,5 s
+    // Then: silent before and after the tone, loud in the bucket at 2.5 s
     expect(p.max).toHaveLength(50);
     expect(p.bucketMs).toBe(100);
     expect(p.max[5]!).toBeLessThan(0.01);
@@ -84,19 +84,19 @@ describe.skipIf(!hasFfmpeg())("Waveform-Spitzen aus einer Datei", () => {
     expect(p.max[45]!).toBeLessThan(0.01);
   });
 
-  it("liest nur den angefragten Ausschnitt", async () => {
-    // Wenn: nur 2,5 bis 3,5 s gelesen werden
+  it("reads only the requested section", async () => {
+    // When: only 2.5 to 3.5 s are read
     const p = await readPeaks(wav, 2500, 3500, 10);
-    // Dann: Ton in der ersten Hälfte, Stille danach
+    // Then: tone in the first half, silence after it
     expect(p.fromMs).toBe(2500);
     expect(Math.max(...p.max.subarray(0, 5))).toBeGreaterThan(0.45);
     expect(Math.max(...p.max.subarray(6))).toBeLessThan(0.01);
   });
 
-  it("lässt Fächer hinter dem Dateiende leer", async () => {
-    // Wenn: über das Dateiende (5 s) hinaus gelesen wird
+  it("leaves buckets after the end of the file empty", async () => {
+    // When: reading past the end of the file (5 s)
     const p = await readPeaks(wav, 4000, 6000, 20);
-    // Dann: bleiben die Fächer danach leer
+    // Then: the buckets after it stay empty
     expect(Math.max(...p.max.subarray(11))).toBe(0);
   });
 });

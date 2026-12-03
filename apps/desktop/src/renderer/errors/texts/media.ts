@@ -1,13 +1,15 @@
-/** Texte zu den Fehlern aus dem Medienpaket (`packages/media`). Aufbau und Regeln: `../texts.ts`, `../README.md`. */
+/**
+ * Texts for the errors from the media package (`packages/media`). Structure and rules: `../texts.ts`, `../README.md`.
+ */
 import { msg } from "@lingui/core/macro";
 import type { MediaErrors } from "@feldspur/media/error-codes";
 import type { ErrorTexts } from "../types.ts";
 
-/** Text je Kennung aus `packages/media`. */
+/** Text per code from `packages/media`. */
 export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   "media/analyze.sourceUnreadable": ({ fileName }) => ({
     title: msg({
-      comment: "{fileName}: Dateiname einer Aufnahme",
+      comment: "{fileName}: file name of a recording",
       message: `${fileName}: Die Tonspur ließ sich nicht lesen.`,
     }),
   }),
@@ -16,7 +18,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   }),
   "media/import.folderUnreadable": ({ folderName }) => ({
     title: msg({
-      comment: "{folderName}: Name eines Ordners",
+      comment: "{folderName}: name of a folder",
       message: `${folderName}: Der Ordner ließ sich nicht öffnen.`,
     }),
   }),
@@ -31,14 +33,14 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   },
   "media/originals-copy.notEnoughSpace": ({ needed, free }) => ({
     title: msg({
-      comment: "{needed}, {free}: Größen mit Einheit, z. B. „12,4 GB“",
+      comment: "{needed}, {free}: sizes with unit, e.g. “12,4 GB”",
       message: `Für die Originale fehlt Platz: Sie brauchen ${needed}, frei sind ${free}.`,
     }),
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale aus.`,
   }),
   "media/originals-copy.copyMismatch": ({ label, fileName }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `Die Kopie von ${label} (${fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein.`,
     }),
     hint: msg`Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben.`,
@@ -51,14 +53,14 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg({ comment: "{name}: Dateiname", message: `Die ${name} in diesem Ordner enthält keine Prüfsummen.` }),
   }),
   "media/process.toolFailed": ({ tool }) => ({
-    title: msg({ comment: "{tool}: ffmpeg oder ffprobe", message: `${tool} konnte eine Datei nicht verarbeiten.` }),
+    title: msg({ comment: "{tool}: ffmpeg or ffprobe", message: `${tool} konnte eine Datei nicht verarbeiten.` }),
     hint: msg({
-      comment: "{tool}: ffmpeg oder ffprobe",
+      comment: "{tool}: ffmpeg or ffprobe",
       message: `Die Einzelheiten nennen, was ${tool} gemeldet hat.`,
     }),
   }),
   "media/process.toolNotStarted": ({ tool }) => ({
-    title: msg({ comment: "{tool}: ffmpeg oder ffprobe", message: `${tool} lässt sich nicht starten.` }),
+    title: msg({ comment: "{tool}: ffmpeg or ffprobe", message: `${tool} lässt sich nicht starten.` }),
     hint: msg`Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund.`,
   }),
   "media/stills.stillUnreadable": ({ fileName }) => ({
@@ -82,7 +84,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   },
   "media/write-check.diskFull": { title: msg`Der Datenträger ist voll.` },
   "media/write-check.noWriteAccess": ({ dir }) => ({
-    title: msg({ comment: "{dir}: Pfad des Ordners", message: `Keine Schreibrechte im Ordner „${dir}“.` }),
+    title: msg({ comment: "{dir}: path of the folder", message: `Keine Schreibrechte im Ordner „${dir}“.` }),
   }),
   "media/write-check.isFolder": ({ file }) => ({
     title: msg`„${file}“ ist ein Ordner, keine Datei.`,

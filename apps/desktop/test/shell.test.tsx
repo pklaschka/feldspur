@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Das Gerüst der Oberfläche (`apps/desktop/src/renderer/shell`): Start, die fünf Räume hinter ihrer Adresse und was
- * bei einer unbekannten Adresse geschieht. Der Hauptprozess ist eine Attrappe (`fakePlatform`), der Verlauf liegt im
- * Speicher.
+ * The UI's shell (`apps/desktop/src/renderer/shell`): start, the five rooms behind their address and what happens at an
+ * unknown address. The main process is a stand-in (`fakePlatform`), the history lives in memory.
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
@@ -21,7 +20,7 @@ const project = {
   sessions: [{ id: "s1", title: "Zoo, erster Tag" }],
 } as ProjectInfo;
 
-/** Hängt die App an der Adresse ein und wartet, bis Router und Abfragen zur Ruhe gekommen sind. */
+/** Mounts the app at the address and waits until router and queries have settled. */
 async function open(at: string, current: ProjectInfo | null = project) {
   const host = document.createElement("div");
   const history = createMemoryHistory({ initialEntries: [at] });
@@ -33,10 +32,10 @@ async function open(at: string, current: ProjectInfo | null = project) {
   return { host, history };
 }
 
-describe("Gerüst der Oberfläche", () => {
+describe("UI shell", () => {
   beforeEach(() => setLocale("de"));
 
-  it("zeigt ohne Projekt die beiden Wege hinein", async () => {
+  it("shows the two ways in without a project", async () => {
     const { host } = await open("/", null);
     expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
       "Projekt öffnen…",
@@ -44,7 +43,7 @@ describe("Gerüst der Oberfläche", () => {
     ]);
   });
 
-  it("listet die Einsätze des offenen Projekts als Verweise auf den ersten Raum", async () => {
+  it("lists the sessions of the open project as links to the first room", async () => {
     const { host } = await open("/");
     expect(host.querySelector("h1")?.textContent).toBe("Feldforschung");
     expect(host.querySelector("li a")?.getAttribute("href")).toBe("/einsatz/s1/material");
@@ -57,31 +56,31 @@ describe("Gerüst der Oberfläche", () => {
     ${"transcription"} | ${"Transkription"}
     ${"preview"}       | ${"Vorschau"}
     ${"output"}        | ${"Ausgabe"}
-  `("öffnet hinter /einsatz/s1/$raum den Raum „$titel“ und markiert ihn in der Leiste", async ({ raum, titel }) => {
+  `("opens the room “$titel” behind /einsatz/s1/$raum and marks it in the bar", async ({ raum, titel }) => {
     const { host } = await open(`/einsatz/s1/${raum}`);
     expect(host.querySelector("main h1")?.textContent).toBe(titel);
     expect(host.querySelector('nav [aria-current="page"]')?.firstChild?.textContent).toBe(titel);
     expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
-  it("öffnet für einen Einsatz ohne Raum in der Adresse den ersten Raum", async () => {
+  it("opens the first room for a session without a room in the address", async () => {
     const { host, history } = await open("/einsatz/s1");
     expect(history.location.pathname).toBe("/einsatz/s1/material");
     expect(host.querySelector("main h1")?.textContent).toBe("Material");
   });
 
-  it("sagt bei einem unbekannten Raum, dass es die Stelle nicht gibt, und lässt die Leiste stehen", async () => {
+  it("says for an unknown room that the place does not exist, and keeps the bar", async () => {
     const { host } = await open("/einsatz/s1/keller");
     expect(host.querySelector("main")?.textContent).toContain("Diese Stelle gibt es nicht.");
     expect(host.querySelectorAll("nav a")).toHaveLength(6);
   });
 
-  it("wechselt die Sprache ohne Neuladen und nennt sie am Dokument", async () => {
+  it("switches the language without reloading and names it on the document", async () => {
     const { host } = await open("/einsatz/s1/timeline");
     const english = [...host.querySelectorAll("button")].find((b) => b.textContent === "English")!;
-    // Wenn: jemand auf „English“ umschaltet
+    // When: someone switches to “English”
     await act(async () => english.click());
-    // Dann: stehen Raum, Leiste und Beschriftungen auf Englisch
+    // Then: room, bar and labels are in English
     expect(host.querySelector("main h1")?.textContent).toBe("Timeline");
     expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe("TimelineCtrl+2");
     expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Rooms");
@@ -89,7 +88,7 @@ describe("Gerüst der Oberfläche", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
-  it("wechselt mit Strg und der Zifferntaste an der Stelle des Raums dorthin", async () => {
+  it("switches with Ctrl and the digit key at the room's position to that room", async () => {
     const { host, history } = await open("/einsatz/s1/material");
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "2", code: "Digit2", ctrlKey: true, bubbles: true }));
@@ -100,7 +99,7 @@ describe("Gerüst der Oberfläche", () => {
     expect(host.querySelector('nav [aria-current="page"]')?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
-  it("zeigt eine Ladeanzeige, solange das Projekt noch nicht da ist", async () => {
+  it("shows a loading indicator while the project is not there yet", async () => {
     const host = document.createElement("div");
     const platform = fakePlatform({ currentProject: () => new Promise(() => {}) });
     await act(async () => {
@@ -110,7 +109,7 @@ describe("Gerüst der Oberfläche", () => {
     expect(host.querySelector("main")?.textContent).toContain("Lädt …");
   });
 
-  it("meldet einen Aufruf, den die Attrappe nicht vorsieht, mit seinem Namen", () => {
+  it("reports a call the stand-in does not provide, with its name", () => {
     expect(() => fakePlatform().openProject()).toThrow(/openProject/);
   });
 });

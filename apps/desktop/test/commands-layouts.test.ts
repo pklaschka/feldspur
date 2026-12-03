@@ -1,18 +1,18 @@
 // @vitest-environment happy-dom
 /**
- * Layout-Tabelle für Tastenkürzel: Jeder angemeldete Befehl der App wird auf acht Tastaturlayouts und drei
- * Systemen wirklich gedrückt (als Tastaturereignis durch die Bindung in `commands/binding.ts`). Der Test schlägt
- * fehl, wenn ein Befehl auf einem Layout nicht erreichbar ist oder eine Taste zwei Befehle zugleich auslöst.
+ * Layout table for keyboard shortcuts: every registered command of the app is actually pressed on eight keyboard
+ * layouts and three systems (as a keyboard event through the binding in `commands/binding.ts`). The test fails if a
+ * command is unreachable on a layout or a key triggers two commands at once.
  *
- * Die Layouts stehen als die vier Reihen der Tastatur ohne Umschalt; mehr braucht es nicht, weil die Anmeldung
- * (`commands/define.ts`) als Zeichen nur Buchstaben zulässt und alles andere als Lage verlangt. Die Zeilen
- * entsprechen den Messungen aus Stufe 0 (Projektdateien, `feldspur-design/redesign/stufe-0-proben/tasten`).
+ * The layouts are given as the keyboard's four rows without Shift; nothing more is needed because the registration
+ * (`commands/define.ts`) allows only letters as characters and requires everything else as a position. The rows match
+ * the measurements from stage 0 (project files, `feldspur-design/redesign/stufe-0-proben/tasten`).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { attachHandler, bindKeys, keysOn, type Command, type KeyPlatform } from "../src/renderer/commands/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, ROOM_COMMANDS } from "../src/renderer/shell/commands.ts";
 
-/** Physische Tasten der vier Reihen, in der Reihenfolge der Zeichen in `LAYOUTS`. */
+/** Physical keys of the four rows, in the order of the characters in `LAYOUTS`. */
 const CODES = [
   ..."1234567890".split("").map((d) => `Digit${d}`),
   ..."QWERTYUIOP".split("").map((k) => `Key${k}`),
@@ -29,7 +29,7 @@ const LAYOUTS: Record<string, string> = {
   Schweiz: "1234567890" + "qwertzuiop" + "asdfghjklö" + "yxcvbnm,.-",
   US: "1234567890" + "qwertyuiop" + "asdfghjkl;" + "zxcvbnm,./",
   UK: "1234567890" + "qwertyuiop" + "asdfghjkl;" + "zxcvbnm,./",
-  "Französisch (AZERTY)": "&é\"'(-è_çà" + "azertyuiop" + "qsdfghjklm" + "wxcvbn,;:!",
+  "French (AZERTY)": "&é\"'(-è_çà" + "azertyuiop" + "qsdfghjklm" + "wxcvbn,;:!",
   "Nordisch (Schwedisch)": "1234567890" + "qwertyuiop" + "asdfghjklö" + "zxcvbnm,.-",
   Dvorak: "1234567890" + "',.pyfgcrl" + "aoeuidhtns" + ";qjkxbmwvz",
   Russisch: "1234567890" + "йцукенгшщз" + "фывапролдж" + "ячсмитьбю.",
@@ -44,7 +44,7 @@ interface Press {
   alt: boolean;
 }
 
-/** Drückt eine Taste so, wie das Layout sie meldet, und gibt die Kennungen der ausgelösten Befehle zurück. */
+/** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
 function press(layout: string, platform: KeyPlatform, p: Press, fired: string[]): string[] {
   const char = LAYOUTS[layout]![CODES.indexOf(p.code)] ?? "";
   fired.length = 0;
@@ -63,20 +63,20 @@ function press(layout: string, platform: KeyPlatform, p: Press, fired: string[])
   return [...fired];
 }
 
-/** Die Taste, auf der ein Kürzel auf diesem Layout liegt: nach Lage, nach Zeichen, sonst an der US-Stelle. */
+/** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
 function where(binding: string, layout: string): Press | null {
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
   const physical = /^\[(.+)\]$/.exec(key)?.[1];
   if (physical) return { code: physical, ...mods };
-  if (!/^[A-Z]$/.test(key)) return null; // benannte Tasten (Enter, Escape …) liegen überall gleich
+  if (!/^[A-Z]$/.test(key)) return null; // named keys (Enter, Escape …) are in the same place everywhere
   const at = LAYOUTS[layout]!.indexOf(key.toLowerCase());
   const latin = /[a-z]/.test(LAYOUTS[layout]!);
   return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
 }
 
-describe.each(PLATFORMS)("Tastenkürzel unter %s", (platform) => {
+describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   const fired: string[] = [];
   const undo: (() => void)[] = [];
 
@@ -90,14 +90,14 @@ describe.each(PLATFORMS)("Tastenkürzel unter %s", (platform) => {
     ALL_COMMANDS.flatMap((command: Command) => keysOn(command, platform).map((key) => ({ layout, command, key }))),
   );
 
-  it.each(cases)("$layout: $key löst $command.id aus", ({ layout, command, key }) => {
+  it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {
     const target = where(key, layout);
     if (!target) return;
-    expect(target.code, `${key} ist auf ${layout} nicht erreichbar`).not.toBe("");
+    expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
     expect(press(layout, platform, target, fired)).toEqual([command.id]);
   });
 
-  it.each(Object.keys(LAYOUTS))("%s: keine Taste löst zwei Befehle aus", (layout) => {
+  it.each(Object.keys(LAYOUTS))("%s: no key triggers two commands", (layout) => {
     const combos = [
       { mod: true, shift: false, alt: false },
       { mod: true, shift: true, alt: false },
@@ -111,7 +111,7 @@ describe.each(PLATFORMS)("Tastenkürzel unter %s", (platform) => {
   });
 });
 
-describe("Rückgängig und Wiederholen liegen auf dem Buchstaben Z", () => {
+describe("undo and redo are on the letter Z", () => {
   const fired: string[] = [];
   const undo: (() => void)[] = [];
   beforeAll(() => {
@@ -131,10 +131,10 @@ describe("Rückgängig und Wiederholen liegen auf dem Buchstaben Z", () => {
     expect(press(layout, "windows", { code: taste, mod: true, shift: umschalt, alt: false }, fired)).toEqual([befehl]);
   });
 
-  it("öffnet auf AZERTY den ersten Raum mit der Zifferntaste, obwohl dort ohne Umschalt „&“ steht", () => {
+  it("opens the first room on AZERTY with the digit key, even though “&” is there without Shift", () => {
     const first = Object.values(ROOM_COMMANDS)[0]!;
-    expect(
-      press("Französisch (AZERTY)", "windows", { code: "Digit1", mod: true, shift: false, alt: false }, fired),
-    ).toEqual([first.id]);
+    expect(press("French (AZERTY)", "windows", { code: "Digit1", mod: true, shift: false, alt: false }, fired)).toEqual(
+      [first.id],
+    );
   });
 });

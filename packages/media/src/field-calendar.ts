@@ -1,20 +1,20 @@
 /**
- * Feldkalender (Issue #205): je Feldtag eine Zeile auf einer gemeinsamen Uhrzeit-Achse, mit Ton, Video, Fotos und
- * Tagebuch als Marken. Feldspur legt die Tage nur untereinander; Muster zu erkennen bleibt bei den Forschenden. Farbe
- * steht für die Art der Quelle, nie für eine Menge.
+ * Field calendar (issue #205): one row per field day on a common time-of-day axis, with audio, video, photos and diary
+ * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Colour stands for the kind
+ * of source, never for a quantity.
  *
- * Die Zeiten sind Wanduhrzeiten am Einsatzort (LocalMs). Die Achse rechnet sie auf die Uhrzeit des Tages um, damit
- * Tage mit verschiedenem Datum übereinander liegen.
+ * The times are wall-clock times at the session's place (LocalMs). The axis converts them to the time of day, so days
+ * with different dates lie on top of each other.
  *
- * Einordnung: Übersicht aller Einsätze. Die Marken je Einsatz rechnet `packages/media/src/methods-summary.ts`
- * (`calendarMarks`) im Main-Prozess. Die Oberfläche zeichnet daraus den Feldkalender
- * (`apps/desktop/src/renderer/overview/`) und lädt dafür Achse und Beschriftung aus dieser Datei, eingebunden als
- * `@feldspur/media/field-calendar`: Deshalb darf hier nichts stehen, was Node braucht. Dieselbe Darstellung als
- * SVG-Datei schreibt `apps/desktop/src/main/ipc/project.ts` (`fieldCalendarSvg`).
+ * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
+ * (`calendarMarks`) in the main process. The UI draws the field calendar from them
+ * (`apps/desktop/src/renderer/overview/`) and loads axis and labels from this file, imported as
+ * `@feldspur/media/field-calendar`: therefore nothing that needs Node may appear here. The same representation as an
+ * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`fieldCalendarSvg`).
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Wanduhrzeit am Einsatzort in ms, gelesen als UTC (wie LocalMs im Kern). */
+/** Wall-clock time at the session's place in ms, read as UTC (like LocalMs in the core). */
 type LocalMs = number;
 import { germanDate } from "./methods-table.ts";
 import { htmlEscape } from "./xml.ts";
@@ -22,24 +22,24 @@ import { dayStartMs } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
-/** Eine Marke: Aufnahme (Bereich), Foto oder Tagebucheintrag (Zeitpunkt). */
+/** A mark: recording (range), photo or diary entry (point in time). */
 export interface CalendarMark {
   kind: CalendarKind;
-  /** Bei einem Zeitpunkt sind `fromMs` und `toMs` gleich. */
+  /** For a point in time `fromMs` and `toMs` are equal. */
   fromMs: LocalMs;
   toMs: LocalMs;
 }
 
-/** Eine Zeile des Feldkalenders: ein Einsatz (`FieldSession`) mit seinen Marken. */
+/** One row of the field calendar: a session (`FieldSession`) with its marks. */
 export interface CalendarDay {
-  /** Datum des Einsatzes als „JJJJ-MM-TT“. */
+  /** Date of the session as “YYYY-MM-DD”. */
   date: string;
   title: string;
   place: string;
   marks: CalendarMark[];
 }
 
-/** Arten in der Reihenfolge ihrer Spuren innerhalb einer Zeile (von oben nach unten) und der Legende. */
+/** Kinds in the order of their tracks within a row (top to bottom) and of the legend. */
 export const CALENDAR_KINDS: CalendarKind[] = ["audio", "video", "photo", "diary"];
 export const CALENDAR_LABEL: Record<CalendarKind, string> = {
   audio: "Ton",
@@ -52,35 +52,35 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 /**
- * Was zum Tag eines Einsatzes gehört: von 12 Uhr am Vortag bis 12 Uhr am Folgetag (Nachtschichten über Mitternacht
- * eingeschlossen). Eine Lage weit außerhalb (Kamerauhr auf 2019 zurückgesetzt, Datum des Einsatzes vertippt) ist
- * fast immer ein Fehler; sie bliebe sonst auf einer Achse über Jahre stehen und machte alle Tage unlesbar (#226).
+ * What belongs to a session's day: from 12:00 on the previous day to 12:00 on the next day (night shifts across
+ * midnight included). A position far outside (camera clock reset to 2019, session date mistyped) is almost always an
+ * error; otherwise it would stay on an axis spanning years and make all days unreadable (#226).
  */
 const NEAR_FROM = -12 * HOUR;
 const NEAR_TO = 36 * HOUR;
 
-/** Liegt die Zeit (LocalMs) am Tag des Einsatzes oder in der Nacht davor bzw. danach? */
+/** Does the time (LocalMs) lie on the session's day or in the night before or after? */
 export const nearDay = (date: string, t: number): boolean => {
   const d = ofDay(date, t);
   return d >= NEAR_FROM && d <= NEAR_TO;
 };
 
-/** Quellen auf der Zeitachse, die weit weg vom Datum des Einsatzes liegen (Tagebucheinträge zählen mit ihrer Seite). */
+/** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
 export function farFromDate(transcript: SessionTranscript): number {
   const { input, resolved } = transcript;
   const date = input.session.date;
   let n = 0;
   for (const s of input.sources) {
     const p = s.partOf ? undefined : resolved.placements.get(s.id);
-    // Nur, was ganz draußen liegt: Eine Aufnahme über den Rand steht gekappt im Feldkalender.
+    // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (p && (ofDay(date, p.endMs) < NEAR_FROM || ofDay(date, p.startMs) > NEAR_TO)) n++;
   }
   return n;
 }
 
 /**
- * Marken eines Einsatzes. Tagebucheinträge stehen zur Notierzeit, so wie im Einsatztranskript angezeigt. Was weit weg
- * vom Datum liegt (siehe `farFromDate`), bleibt draußen; Bereiche, die über den Rand reichen, werden dort gekappt.
+ * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
+ * the date (see `farFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
 export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const { input, resolved } = transcript;
@@ -96,21 +96,21 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
     if (p) marks.push({ kind: s.kind, fromMs: p.startMs, toMs: s.kind === "photo" ? p.startMs : p.endMs });
   }
   for (const d of resolved.diary.values()) marks.push({ kind: "diary", fromMs: d.notedAtMs, toMs: d.notedAtMs });
-  // Bereiche zuerst, damit Punkte darüber liegen; sonst nach Zeit.
+  // Ranges first so points lie on top; otherwise by time.
   return marks
     .flatMap(clip)
     .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
 }
 
-/** Mitternacht des Datums als LocalMs. */
+/** Midnight of the date as LocalMs. */
 export const dayStart = (date: string): number => dayStartMs(date);
 
-/** Uhrzeit des Tages in ms (über Mitternacht hinaus größer als 24 h). */
+/** Time of day in ms (larger than 24 h past midnight). */
 export const ofDay = (date: string, t: number): number => t - dayStart(date);
 
 /**
- * Achse für alle Tage: volle Stunden um die früheste und späteste Marke, mindestens zwei Stunden breit. Ohne Marken
- * 8 bis 18 Uhr, damit die Zeilen nicht leer im Nichts stehen.
+ * Axis for all days: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
+ * the rows do not stand empty in nowhere.
  */
 export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
   let lo = Infinity;
@@ -134,14 +134,14 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
   return { fromMs, toMs, ticks };
 }
 
-/** „10“ für 10 Uhr; über Mitternacht „+1 02“. */
+/** “10” for 10:00; past midnight “+1 02”. */
 export function hourLabel(ms: number): string {
   const days = Math.floor(ms / DAY);
   const h = Math.floor((ms - days * DAY) / HOUR);
   return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(h).padStart(2, "0")}`;
 }
 
-/** Farben der Arten wie in der App (helles Thema), für eine Grafik auf weißem Grund. */
+/** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
 const KIND_FILL: Record<CalendarKind, string> = {
   video: "#3b5d85",
   audio: "#44692f",
@@ -149,24 +149,24 @@ const KIND_FILL: Record<CalendarKind, string> = {
   diary: "#8e5524",
 };
 
-/** Text auf eine Zeichenzahl kürzen; SVG bricht nicht um und kennt keine Breite der Schrift. */
+/** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
 const fit = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
 const esc = htmlEscape;
 
 /**
- * Der Feldkalender als SVG-Grafik, etwa für den Methodenteil: Uhrzeit-Achse oben, je Tag eine Zeile mit Datum, Titel
- * und Ort, darin eine Spur je Art. Eigenständig (keine Schriften, keine Verweise nach außen).
+ * The field calendar as an SVG graphic, e.g. for the methods section: time-of-day axis at the top, one row per day with
+ * date, title and place, inside it one track per kind. Self-contained (no fonts, no external references).
  */
 export function fieldCalendarSvg(days: CalendarDay[]): string {
   const axis = calendarAxis(days);
-  // Die linke Spalte wächst mit dem längsten Titel (grob 7 px je Zeichen), damit nichts in die Spuren ragt;
-  // erst sehr lange Titel werden gekürzt. Die Achse bleibt immer gleich breit.
+  // The left column grows with the longest title (roughly 7 px per character), so nothing reaches into the tracks;
+  // only very long titles are shortened. The axis always keeps the same width.
   const MAX_CHARS = 56;
   const longest = Math.max(0, ...days.map((d) => Math.max(d.title.length, d.place.length + 13)));
   const LEFT = Math.round(Math.min(Math.max(240, 32 + longest * 7), 32 + MAX_CHARS * 7));
   const W = LEFT + 720;
-  // Rechts Platz für die halbe Beschriftung der letzten Stunde.
+  // Space on the right for half the label of the last hour.
   const RIGHT = 28;
   const TOP = 44;
   const LANE = 7;
@@ -174,7 +174,7 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
   const LEGEND = 30;
   const H = TOP + days.length * ROW + LEGEND;
   const x = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (W - LEFT - RIGHT);
-  /** Raute für ein Foto, um (cx, cy). */
+  /** Diamond for a photo, around (cx, cy). */
   const diamond = (cx: number, cy: number) =>
     `<rect x="${(cx - 3).toFixed(1)}" y="${(cy - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
   const font = `font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`;
@@ -192,7 +192,7 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
   days.forEach((d, i) => {
     const y = TOP + i * ROW;
     if (i > 0) out.push(`<line x1="16" y1="${y}" x2="${W - RIGHT}" y2="${y}" stroke="#e6e8df" stroke-width="1"/>`);
-    // Titel oben, Datum und Ort darunter (wie in der App); beides gekürzt, damit nichts in die Spuren ragt.
+    // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
       `<text x="16" y="${y + 15}" fill="#26241f" font-weight="600">${esc(fit(d.title, MAX_CHARS))}</text>`,
       `<text x="16" y="${y + 30}" fill="#5b5d53">${esc(fit(d.place ? `${germanDate(d.date)} · ${d.place}` : germanDate(d.date), MAX_CHARS))}</text>`,

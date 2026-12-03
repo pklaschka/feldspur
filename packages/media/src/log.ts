@@ -1,18 +1,18 @@
 /**
- * Arbeitsprotokoll auf der Konsole (Issue #168): was Feldspur bei Prozessen mit Dateien im Einzelnen tut, etwa beim
- * Einsammeln, Prüfen und Ausgeben. Gedacht für die Entwicklung und für Fehlersuche, nicht für Forschende; die
- * Oberfläche zeigt weiter nur den Fortschritt.
+ * Work log on the console (issue #168): what Feldspur does in detail in processes with files, such as collecting,
+ * checking and exporting. Meant for development and debugging, not for researchers; the UI still only shows the
+ * progress.
  *
- * Eingeschaltet mit der Umgebungsvariable `FELDSPUR_LOG=1`; die App schaltet es beim Entwickeln (`vp dev`, nicht
- * gepackt) selbst ein, `FELDSPUR_LOG=0` schaltet es dort ab. Ausgabe auf stderr, eine Zeile je Schritt:
+ * Switched on with the environment variable `FELDSPUR_LOG=1`; the app switches it on itself during development (`vp
+ * dev`, not packaged), `FELDSPUR_LOG=0` switches it off there. Output on stderr, one line per step:
  *
- *   12:04:31.207 ausgabe   schreibt Einsatztranskript …/2026-09-14_Testmarkt.docx (48 kB)
+ *   12:04:31.207 export    writes session transcript …/2026-09-14_Testmarkt.docx (48 kB)
  *
- * Einordnung: Hilfsmodul ohne eigenen Schritt in der Oberfläche. `log` rufen die Module in `packages/media/src/`
- * und der Hauptprozess auf (über `@feldspur/media`); eingeschaltet wird es in `apps/desktop/src/main/main.ts`.
+ * Context: helper module without a step of its own in the UI. The modules in `packages/media/src/` and the main process
+ * call `log` (via `@feldspur/media`); it is switched on in `apps/desktop/src/main/main.ts`.
  */
 
-/** Bereich einer Zeile (erste Spalte nach der Uhrzeit): der Arbeitsschritt, zu dem sie gehört. */
+/** Area of a line (first column after the time of day): the work step it belongs to. */
 export type LogArea =
   | "einsammeln"
   | "prüfen"
@@ -23,7 +23,7 @@ export type LogArea =
   | "originale"
   | "zitieren";
 
-/** Wohin die fertigen Zeilen gehen: sonst stderr, in Tests eine eigene Senke (`setLogSink`). */
+/** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
 export type LogSink = (line: string) => void;
 
 const fromEnv = (v: string | undefined) =>
@@ -32,7 +32,7 @@ const fromEnv = (v: string | undefined) =>
 let enabled = fromEnv(process.env.FELDSPUR_LOG) ?? false;
 let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
-/** Schaltet das Protokoll ein oder aus; eine gesetzte Umgebungsvariable `FELDSPUR_LOG` geht immer vor. */
+/** Switches the log on or off; a set environment variable `FELDSPUR_LOG` always takes precedence. */
 export function setLogEnabled(on: boolean): void {
   enabled = fromEnv(process.env.FELDSPUR_LOG) ?? on;
 }
@@ -41,24 +41,24 @@ export function logEnabled(): boolean {
   return enabled;
 }
 
-/** Leitet die Zeilen um (für Tests); gibt die vorige Senke zurück. */
+/** Redirects the lines (for tests); returns the previous sink. */
 export function setLogSink(next: LogSink): LogSink {
   const prev = sink;
   sink = next;
   return prev;
 }
 
-/** Breite der Bereichsspalte: längster Bereich („einsammeln“) und ein Leerzeichen. */
+/** Width of the area column: longest area and one space. */
 const AREA_WIDTH = 11;
 
-/** Eine Zeile ins Protokoll: Uhrzeit, Bereich, Text. */
+/** One line into the log: time of day, area, text. */
 export function log(area: LogArea, message: string): void {
   if (!enabled) return;
   const t = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
   sink(`${t} ${area.padEnd(AREA_WIDTH)}${message}`);
 }
 
-/** Dateigröße kurz und lesbar, wie sie im Protokoll steht. */
+/** File size short and readable, as it appears in the log. */
 export function logSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} kB`;
@@ -66,13 +66,13 @@ export function logSize(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
-/** Dauer seit `startMs` (aus `performance.now()`), z. B. „1,4 s“ oder „320 ms“. */
+/** Duration since `startMs` (from `performance.now()`), e.g. “1.4 s” or “320 ms”. */
 export function logSince(startMs: number): string {
   const ms = performance.now() - startMs;
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
 }
 
-/** Befehlszeile zum Nachstellen: Argumente mit Leerzeichen oder Sonderzeichen in Anführungszeichen. */
+/** Command line for reproducing: arguments with spaces or special characters in quotes. */
 export function logCommand(tool: string, args: readonly string[]): string {
   const quote = (a: string) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
   const MAX = 400;

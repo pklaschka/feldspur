@@ -1,6 +1,6 @@
 /**
- * Schritt Abgleichen an einem mit FFmpeg erzeugten Feldtag: Anker-Vorschläge aus Klatschern, auch bei
- * sehr falsch gehender Uhr, und die Episoden des Tags (`packages/media/src/analyze.ts`, `packages/media/src/sync.ts`).
+ * Align step on a field day generated with FFmpeg: anchor proposals from claps, even with a
+ * badly wrong clock, and the day's episodes (`packages/media/src/analyze.ts`, `packages/media/src/sync.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +11,7 @@ import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFfmpeg, makeSyncDay } from "./fixtures.ts";
 
-describe.skipIf(!hasFfmpeg())("Abgleich und Episoden an einem erzeugten Feldtag", () => {
+describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -30,10 +30,10 @@ describe.skipIf(!hasFfmpeg())("Abgleich und Episoden an einem erzeugten Feldtag"
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("schlägt für beide Clips das Klatschen vor, mit Kamera +2:47", async () => {
-    // Wenn: der Tag analysiert wird (Rekorder als Referenz)
+  it("proposes the clap for both clips, with camera +2:47", async () => {
+    // When: the day is analysed (recorder as reference)
     const r = await analyzeSession(store, sessionId);
-    // Dann: zwei sichere Klatsch-Vorschläge, Kamera +2:47, auf 30 ms genau
+    // Then: two reliable clap proposals, camera +2:47, to within 30 ms
     expect(r.failed).toEqual([]);
     expect(r.analyzed).toBe(3);
     const byClip = new Map(r.proposals.map((p) => [p.sourceId, p]));
@@ -46,13 +46,13 @@ describe.skipIf(!hasFfmpeg())("Abgleich und Episoden an einem erzeugten Feldtag"
     expect(Math.abs(p2.refAtMs - 502_500)).toBeLessThanOrEqual(30);
   });
 
-  it("Vorschläge zählen erst nach Bestätigung", () => {
-    // Angenommen: zwei Vorschläge, noch nicht bestätigt; die Kamera ist nicht abgeglichen
+  it("proposals count only after confirmation", () => {
+    // Given: two proposals, not yet confirmed; the camera is not aligned
     const before = resolveTimeline(store.loadResolveInput(sessionId));
     expect(before.deviceClocks.get(src("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
     const proposed = store.listAnchors(sessionId).filter((a) => a.proposed);
     expect(proposed).toHaveLength(2);
-    // Wenn: einer bestätigt wird
+    // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
     // Dann: liegen beide Clips richtig
     const after = resolveTimeline(store.loadResolveInput(sessionId));
@@ -60,17 +60,17 @@ describe.skipIf(!hasFfmpeg())("Abgleich und Episoden an einem erzeugten Feldtag"
     expect(formatClock(after.placements.get(src("C0002.MP4").id)!.startMs)).toBe("10:23:00");
   });
 
-  it("zweite Analyse nutzt den Zwischenspeicher", async () => {
-    // Wenn: noch einmal analysiert wird
+  it("second analysis uses the cache", async () => {
+    // When: analysed once more
     const r = await analyzeSession(store, sessionId);
-    // Dann: wird keine Datei neu gerechnet
+    // Then: no file is rendered anew
     expect(r.analyzed).toBe(0);
-    // Nach der Bestätigung ist nichts mehr offen.
+    // After the confirmation nothing is open any more.
     expect(store.listAnchors(sessionId).filter((a) => a.proposed)).toHaveLength(0);
   });
 
-  it("teilt den Tag in zwei Episoden, die Stille dazwischen ist Leerlauf", () => {
-    // Wenn: Episoden gebildet werden
+  it("splits the day into two episodes, the silence in between is an idle gap", () => {
+    // When: episodes are formed
     const { episodes, gaps } = sessionEpisodes(store, sessionId);
     // Dann: zwei Episoden, dazwischen Leerlauf
     expect(episodes.map((e) => [formatClock(e.startMs), formatClock(e.endMs)])).toEqual([
@@ -80,12 +80,12 @@ describe.skipIf(!hasFfmpeg())("Abgleich und Episoden an einem erzeugten Feldtag"
     expect(episodes[1]!.sourceIds).toContain(src("C0002.MP4").id);
     expect(gaps.map((g) => [formatClock(g.startMs), formatClock(g.endMs)])).toEqual([["10:16:30", "10:22:50"]]);
     const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === src("ZOOM0001.m4a").id)!;
-    // Wachhund: das Klatschen bei 5:00 mitten in der Stille wird gemeldet.
+    // Watchdog: the clap at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((l) => Math.abs(l.atMs - 300_000) < 200)).toBe(true);
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Abgleich bei sehr falsch gehender Uhr", () => {
+describe.skipIf(!hasFfmpeg())("Alignment with a badly wrong clock", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -98,7 +98,7 @@ describe.skipIf(!hasFfmpeg())("Abgleich bei sehr falsch gehender Uhr", () => {
     const res = applyImport(store, sessionId, await scanPaths([dir]));
     const byName = (n: string) => res.sources.find((s) => s.fileName === n)!;
     store.setReferenceDevice(byName("ZOOM0001.m4a").deviceId!);
-    // Die Kamera zeigt einen Tag und fünf Stunden zu viel (Datum und Zeitzone nie gestellt).
+    // The camera shows a day and five hours too much (date and time zone never set).
     const cam = store.getDevice(byName("C0001.MP4").deviceId!);
     store.updateDevice(cam.id, { timestampsAreUtc: false });
     for (const e of store.listEvidence(sessionId))
@@ -109,13 +109,13 @@ describe.skipIf(!hasFfmpeg())("Abgleich bei sehr falsch gehender Uhr", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("findet Klatscher und Abweichung trotzdem, auch über Tage", async () => {
-    // Wenn: analysiert wird, obwohl die Kamera 29 Stunden vorgeht
+  it("still finds claps and offset, even across days", async () => {
+    // When: analysed although the camera is 29 hours fast
     const r = await analyzeSession(store, sessionId);
-    // Dann: findet der Abgleich das Klatschen und die große Abweichung sicher
+    // Then: the alignment reliably finds the clap and the large offset
     expect(r.proposals.length).toBeGreaterThanOrEqual(2);
     const p = r.proposals.find((x) => x.method === "clap")!;
-    // Kamera ging vorher 8:18:47 UTC = 10:18:47 Ortszeit; jetzt +29 h, Uhr zeigt Zeitstempel ohne UTC-Umrechnung.
+    // Camera was at 8:18:47 UTC = 10:18:47 local time before; now +29 h, clock shows timestamp without UTC conversion.
     expect(p.impliedDeviceOffsetMs).toBeGreaterThan(24 * 3600_000);
     expect(p.confidence).toBe("high");
   });

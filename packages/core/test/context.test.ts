@@ -1,7 +1,7 @@
 /**
- * Kontext in der Zeitbestimmung (`packages/core/src/resolve.ts`): Quellen und Tagebucheinträge, die bewusst ohne
- * Uhrzeit vor der Chronologie stehen (Issue #108). Sie verlassen die Zeitachse, behalten ihre Reihenfolge und stören
- * die übrigen Lagen nicht. Am erfundenen Testmarkt aus `packages/core/test/scenario.ts`.
+ * Context in time resolution (`packages/core/src/resolve.ts`): sources and diary entries that deliberately stand before
+ * the chronology without a time of day (issue #108). They leave the timeline, keep their order and do not disturb the
+ * other positions. At the made-up test market from `packages/core/test/scenario.ts`.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
@@ -10,7 +10,7 @@ import { CONTEXT_DEFAULTS, T, testmarkt } from "./scenario.ts";
 
 const clock = (ms: number | null | undefined) => (ms == null ? ms : formatClock(ms));
 
-/** Testmarkt mit einer Karte (Kontext-Eintrag) auf Seite T-01 neben dem datierten Eintrag d1. */
+/** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
 function withMap() {
   const input = testmarkt();
   input.diaryEntries.push({
@@ -29,39 +29,39 @@ function withMap() {
   return input;
 }
 
-describe("Kontext: bewusst ohne Uhrzeit", () => {
-  it("Foto mit EXIF als Kontext verlässt die Zeitachse, die Uhrzeit bleibt als Rückweg gemerkt", () => {
-    // Angenommen: ein Foto mit EXIF-Zeit wird als Kontext geführt
+describe("context: deliberately without time of day", () => {
+  it("a photo with EXIF as context leaves the timeline, the time of day is remembered as the way back", () => {
+    // Given: a photo with EXIF time is kept as context
     const input = testmarkt();
     const foto = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
     foto.role = "context";
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: steht es als Kontext, mit der Uhrzeit, die es sonst hätte
+    // Then: it stands as context, with the time of day it would otherwise have
     expect(res.placements.has("IMG_0231.jpg")).toBe(false);
     expect(res.context).toHaveLength(1);
     expect(res.context[0]).toMatchObject({ key: "source:IMG_0231.jpg", sourceId: "IMG_0231.jpg", position: 1 });
     expect(clock(res.context[0]!.wouldStartMs)).toBe(
       clock(resolveTimeline(testmarkt()).placements.get("IMG_0231.jpg")!.startMs),
     );
-    // Zurück: liegt genau wie vorher.
-    // Wenn: es zurück in die Chronologie kommt, dann liegt es genau wie vorher
+    // Back: lies exactly as before.
+    // When: it comes back into the chronology, it lies exactly as before
     foto.role = "timeline";
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.startMs).toBe(res.context[0]!.wouldStartMs);
   });
 
-  it("Foto ohne Beleg als Kontext: kein Rückweg mit Uhrzeit", () => {
-    // Angenommen: ein Foto ohne Zeitbeleg als Kontext
+  it("a photo without evidence as context: no way back with a time of day", () => {
+    // Given: a photo without time evidence as context
     const input = testmarkt();
     input.evidence = input.evidence.filter((e) => e.sourceId !== "IMG_0232.jpg");
     input.sources.find((s) => s.id === "IMG_0232.jpg")!.role = "context";
     const res = resolveTimeline(input);
-    // Dann: gibt es keine Uhrzeit für den Rückweg
+    // Then: there is no time of day for the way back
     expect(res.context[0]!.wouldStartMs).toBeNull();
   });
 
-  it("Kontext-Foto mit widersprüchlichen Belegen meldet keinen Widerspruch", () => {
-    // Angenommen: ein Foto, dessen Dateiname den Metadaten widerspricht, als Kontext
+  it("a context photo with contradicting evidence reports no contradiction", () => {
+    // Given: a photo whose file name contradicts the metadata, as context
     const input = testmarkt();
     input.evidence.push({
       ...input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!,
@@ -71,17 +71,17 @@ describe("Kontext: bewusst ohne Uhrzeit", () => {
     });
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
     const res = resolveTimeline(input);
-    // Dann: kein Widerspruch, solange es Kontext ist
+    // Then: no contradiction as long as it is context
     expect(res.placements.has("IMG_0231.jpg")).toBe(false);
-    // Wenn: es zurück in die Chronologie kommt, dann ist der Widerspruch offen
+    // When: it comes back into the chronology, the contradiction is open
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "timeline";
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.conflict.state).toBe("open");
   });
 
-  it("Kontext-Eintrag ohne Notierzeit fehlt in der Chronologie und macht die Seite nicht unsicher", () => {
-    // Angenommen: eine Karte ohne Notierzeit neben einem datierten Eintrag auf derselben Seite
+  it("a context entry without noted-at time is missing from the chronology and does not make the page uncertain", () => {
+    // Given: a map without noted-at time next to a dated entry on the same page
     const res = resolveTimeline(withMap());
-    // Dann: steht sie als Kontext, und die Seite gilt weiter als sicher
+    // Then: it stands as context, and the page still counts as certain
     expect(res.diary.has("karte")).toBe(false);
     expect(res.context.map((c) => c.key)).toEqual(["entry:karte"]);
     const page = res.placements.get("Tagebuch_S01.jpg")!;
@@ -89,38 +89,38 @@ describe("Kontext: bewusst ohne Uhrzeit", () => {
     expect(page.notes).toEqual([]);
   });
 
-  it("Kontext-Eintrag mit Notierzeit: Angabe, aber keine Lage", () => {
-    // Angenommen: die Karte hat eine Notierzeit 13:05
+  it("a context entry with noted-at time: information, but no position", () => {
+    // Given: the map has a noted-at time 13:05
     const input = withMap();
     input.diaryEntries.find((e) => e.id === "karte")!.notedAtMs = T(13, 5);
     const res = resolveTimeline(input);
-    // Dann: wird die Zeit genannt, die Seite liegt aber weiter nur über den datierten Eintrag
+    // Then: the time is named, but the page is still placed only via the dated entry
     expect(res.diary.has("karte")).toBe(false);
     expect(clock(res.context[0]!.notedAtMs)).toBe("13:05:00");
-    // Die Seite liegt weiter nur über den datierten Eintrag.
+    // The page is still placed only via the dated entry.
     expect(clock(res.placements.get("Tagebuch_S01.jpg")!.endMs)).toBe("10:12:00");
   });
 
-  it("Seite nur mit Kontext liegt nicht auf der Zeitachse", () => {
-    // Angenommen: auf der Seite steht nur noch die Karte
+  it("a page with only context does not lie on the timeline", () => {
+    // Given: only the map is left on the page
     const input = withMap();
     input.diaryEntries = input.diaryEntries.filter((e) => e.id !== "d1");
-    // Dann: liegt die Seite nicht auf der Zeitachse
+    // Then: the page does not lie on the timeline
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
 
-  it("Seite mit Kontext und einem undatierten Chronologie-Eintrag bleibt „prüfen“ wie bisher", () => {
-    // Angenommen: Karte, datierter und undatierter Eintrag auf derselben Seite
+  it("a page with context and an undated chronology entry stays “prüfen” as before", () => {
+    // Given: map, dated and undated entry on the same page
     const input = withMap();
     input.diaryEntries.push({ ...input.diaryEntries.find((e) => e.id === "d1")!, id: "offen", notedAtMs: null });
     const page = resolveTimeline(input).placements.get("Tagebuch_S01.jpg")!;
-    // Dann: bleibt die Seite „prüfen“ wegen des undatierten Eintrags
+    // Then: the page stays “prüfen” (check) because of the undated entry
     expect(page.status).toBe("check");
     expect(page.notes).toEqual(["1 Eintrag ohne Uhrzeit"]);
   });
 
-  it("Reihenfolge: gewünschte Stelle, dann Tagebuch vor Fotos; Text ohne Scan zuletzt", () => {
-    // Angenommen: zwei Fotos (eins mit Wunschplatz 1), die Karte und ein Text ohne Scan als Kontext
+  it("order: desired position, then diary before photos; text without scan last", () => {
+    // Given: two photos (one with desired position 1), the map and a text without scan as context
     const input = withMap();
     const fotoA = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
     const fotoB = input.sources.find((s) => s.id === "IMG_0232.jpg")!;
@@ -139,9 +139,9 @@ describe("Kontext: bewusst ohne Uhrzeit", () => {
       ...CONTEXT_DEFAULTS,
       role: "context",
     });
-    // Wenn: Feldspur die Zeitachse berechnet
+    // When: Feldspur computes the timeline
     const res = resolveTimeline(input);
-    // Dann: erst der Wunschplatz, dann Tagebuch, dann Fotos, Text zuletzt
+    // Then: first the desired position, then diary, then photos, text last
     expect(res.context.map((c) => [c.position, c.key])).toEqual([
       [1, "source:IMG_0232.jpg"],
       [2, "entry:karte"],
@@ -150,38 +150,38 @@ describe("Kontext: bewusst ohne Uhrzeit", () => {
     ]);
   });
 
-  it("Verweise: nur von datierten Einträgen, nach Notierzeit", () => {
-    // Angenommen: zwei datierte Einträge verweisen auf die Karte, einer doppelt
+  it("references: only from dated entries, by noted-at time", () => {
+    // Given: two dated entries refer to the map, one twice
     const input = withMap();
     input.diaryEntries.find((e) => e.id === "d2")!.contextRefs = ["entry:karte"];
     input.diaryEntries.find((e) => e.id === "d1")!.contextRefs = ["entry:karte", "entry:karte"];
     const res = resolveTimeline(input);
-    // Dann: nennt die Karte beide einmal, nach Notierzeit
+    // Then: the map names both once, by noted-at time
     expect(res.context[0]!.mentionedBy.map((m) => m.entryId)).toEqual(["d1", "d2"]);
   });
 
-  it("weiteres Bild einer Kontext-Quelle erscheint nicht eigenständig", () => {
-    // Angenommen: ein Kontext-Foto mit einer Rückseite als weiterem Bild
+  it("an additional image of a context source does not appear on its own", () => {
+    // Given: a context photo with a back side as an additional image
     const input = testmarkt();
     const foto = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
     foto.role = "context";
     input.sources.push({ ...foto, id: "rueckseite", label: "F-009", role: "timeline", partOf: "IMG_0231.jpg" });
     const res = resolveTimeline(input);
-    // Dann: steht nur das Foto im Kontext, die Rückseite nirgends eigenständig
+    // Then: only the photo stands in the context, the back side nowhere on its own
     expect(res.placements.has("rueckseite")).toBe(false);
     expect(res.context.map((c) => c.key)).toEqual(["source:IMG_0231.jpg"]);
   });
 
-  it("andere Fotos desselben Geräts liegen unverändert", () => {
+  it("other photos of the same device lie unchanged", () => {
     const before = resolveTimeline(testmarkt()).placements.get("IMG_0232.jpg")!.startMs;
-    // Wenn: ein Foto des Handys Kontext wird
+    // When: a photo from the phone becomes context
     const input = testmarkt();
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
-    // Dann: liegt das andere Foto wie vorher
+    // Then: the other photo lies as before
     expect(resolveTimeline(input).placements.get("IMG_0232.jpg")!.startMs).toBe(before);
   });
 
-  it("ohne Kontext bleibt alles wie bisher", () => {
+  it("without context everything stays as before", () => {
     expect(resolveTimeline(testmarkt()).context).toEqual([]);
   });
 });

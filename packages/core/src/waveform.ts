@@ -1,34 +1,34 @@
 /**
- * Waveform-Darstellung ohne Node-Abhängigkeiten, damit Oberfläche und Hauptprozess dieselbe
- * Skala benutzen. Die Spitzen selbst liest `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
- * der Hauptprozess reicht sie über IPC weiter (`apps/desktop/src/main/ipc/review.ts`).
+ * Waveform representation without Node dependencies, so UI and main process use the same
+ * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
+ * the main process passes them on via IPC (`apps/desktop/src/main/ipc/review.ts`).
  *
- * Gezeichnet wird in der Oberfläche unter „Mitschreiben“ und im Feinabgleich
+ * Drawn in the UI under “Mitschreiben” (transcribe) and in fine alignment
  * (`apps/desktop/src/renderer/Waveform.tsx`, `FineAlign.tsx`).
  */
 
-/** Spitzen eines Ausschnitts: je Fach kleinster, größter Abtastwert und RMS (Abtastwerte −1 … 1). */
+/** Peaks of a section: per bin smallest and largest sample and RMS (samples −1 … 1). */
 export interface Peaks {
-  /** Beginn des Ausschnitts in ms ab Dateianfang. */
+  /** Start of the section in ms from the start of the file. */
   fromMs: number;
-  /** Ende des Ausschnitts (wie angefragt; hinter dem Dateiende sind die Fächer leer). */
+  /** End of the section (as requested; beyond the end of the file the bins are empty). */
   toMs: number;
-  /** Breite eines Fachs in ms. */
+  /** Width of a bin in ms. */
   bucketMs: number;
   min: Float32Array;
   max: Float32Array;
   rms: Float32Array;
 }
 
-/** Höhe der Ausschläge: „linear“ = wie gemessen, „log“ = in dB, damit Leises sichtbar bleibt. */
+/** Height of the peaks: “linear” = as measured, “log” = in dB, so quiet parts stay visible. */
 export type WaveformScale = "linear" | "log";
 
-/** Untergrenze der logarithmischen Skala: leiser als das zählt als Stille. */
+/** Lower bound of the logarithmic scale: quieter than this counts as silence. */
 export const WAVEFORM_FLOOR_DB = -60;
 
 /**
- * Betrag eines Abtastwerts (0 … 1) auf die Anzeigehöhe 0 … 1 abbilden. Logarithmisch zeigt leise
- * Sprache deutlich, statt neben einem lauten Klatscher zu verschwinden.
+ * Map the magnitude of a sample (0 … 1) to the display height 0 … 1. Logarithmic shows quiet
+ * speech clearly instead of letting it vanish next to a loud clap.
  */
 export function peakLevel(v: number, scale: WaveformScale, floorDb = WAVEFORM_FLOOR_DB): number {
   const a = Math.min(1, Math.abs(v));
@@ -38,7 +38,7 @@ export function peakLevel(v: number, scale: WaveformScale, floorDb = WAVEFORM_FL
   return db <= floorDb ? 0 : 1 - db / floorDb;
 }
 
-/** Spitzen auf weniger Fächer zusammenfassen, z. B. für eine gröbere Ansicht. */
+/** Combine peaks into fewer bins, e.g. for a coarser view. */
 export function mergePeaks(p: Peaks, buckets: number): Peaks {
   const n = p.max.length;
   const out = {
@@ -52,7 +52,7 @@ export function mergePeaks(p: Peaks, buckets: number): Peaks {
   for (let b = 0; b < buckets; b++) {
     const a = Math.floor((b * n) / buckets);
     const e = Math.max(a + 1, Math.floor(((b + 1) * n) / buckets));
-    // Spitzen bleiben Spitzen (kleinster und größter Wert), der RMS wird über die Leistung gemittelt.
+    // Peaks stay peaks (smallest and largest value), the RMS is averaged over the power.
     let lo = 0;
     let hi = 0;
     let sq = 0;

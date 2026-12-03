@@ -1,15 +1,17 @@
 /**
- * Projektordner (Issue #209, Stufe 7 des Gesamtkonzepts #202): „Alle Einsätze ausgeben…“ in der Übersicht schreibt die
- * gewählten Einsätze in einen gemeinsamen Ordner, je Einsatz ein Unterordner, wie ihn der Schritt „Ausgeben“ schreibt.
- * Darüber liegt eine LIESMICH mit den Tabellen über alle Einsätze, dem Feldkalender und der Liste der Ordner mit ihren
- * Montage-IDs. So zählen die Tabelle im Aufsatz und der Ordner im Archiv dasselbe.
+ * Project folder (issue #209, stage 7 of the overall concept #202): “Alle Einsätze ausgeben…” (export all sessions) in
+ * the overview writes the
+ * chosen sessions into a shared folder, one subfolder per session, as the “Ausgeben” (export) step writes it.
+ * Above them lies a LIESMICH (readme) with the tables across all sessions, the field calendar and the list of folders
+ * with their
+ * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
  *
- * Hier entsteht nur der Text der LIESMICH, ohne Dateizugriff. Die Einsätze schreibt und prüft der Hauptprozess
- * (`apps/desktop/src/main/project-export.ts`); die Metadaten des Projektordners baut `projectRoCrateJson`
- * (`ro-crate.ts`) aus demselben Datenobjekt (`ProjectFolder`).
+ * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
+ * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by `projectRoCrateJson`
+ * (`ro-crate.ts`) from the same data object (`ProjectFolder`).
  *
- * Die LIESMICH beschreibt genau die Ordner, die sie nennt, im Stand ihrer Ausgabe. Zitiert wird weiter aus dem Ordner
- * eines Einsatzes mit seiner Montage-ID; der Projektordner trägt keine eigene.
+ * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
+ * of a session with its montage ID; the project folder carries none of its own.
  */
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset, DATASET_FIELDS, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
@@ -18,50 +20,50 @@ import { germanDate, materialTable, METHODS_HANDBOOK_URL, outputTable, type Meth
 import { README_CSS, tableHtml } from "./readme.ts";
 import { htmlEscape } from "./xml.ts";
 
-/** Kennzeichen im Kopf der LIESMICH eines Projektordners: Daran erkennt Feldspur seinen Ordner wieder. */
+/** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
 export const PROJECT_README_MARK = '<meta name="feldspur-projektordner"';
 
-/** Ein Einsatz im Projektordner, im Stand seiner Ausgabe. */
+/** A session in the project folder, as of its export. */
 export interface ProjectFolderSession {
-  /** Name des Unterordners. */
+  /** Name of the subfolder. */
   folder: string;
-  /** Kennwerte des Einsatzes (dieselben wie in Übersicht und LIESMICH des Einsatzes). */
+  /** Key figures of the session (the same as in the overview and the session's LIESMICH). */
   numbers: MethodsNumbers;
   place: string;
-  /** Marken für den Feldkalender. */
+  /** Marks for the field calendar. */
   marks: CalendarMark[];
-  /** Zeitpunkt der Ausgabe dieses Einsatzes (ISO 8601). */
+  /** Time of this session's export (ISO 8601). */
   exportedAt: string;
-  /** Dateien im Unterordner, relativ zu ihm. */
+  /** Files in the subfolder, relative to it. */
   files: string[];
 }
 
-/** Die gemeinsame Beschreibung eines Projektordners: das eine Datenobjekt für LIESMICH und Metadaten. */
+/** The shared description of a project folder: the one data object for LIESMICH and metadata. */
 export interface ProjectFolder {
-  /** Name des Projekts; Titel, solange kein Titel des Datensatzes eingetragen ist. */
+  /** Name of the project; the title as long as no dataset title is entered. */
   name: string;
-  /** Angaben zum Datensatz für das ganze Projekt (ohne die Abweichungen einzelner Einsätze). */
+  /** Dataset details for the whole project (without the deviations of individual sessions). */
   dataset: DatasetInfo;
-  /** Forschende an den Geräten: Urheber*innen, solange keine eingetragen sind. */
+  /** Researchers at the devices: authors as long as none are entered. */
   researchers: string[];
-  /** Die Einsätze im Ordner, nach Datum. */
+  /** The sessions in the folder, by date. */
   sessions: ProjectFolderSession[];
-  /** Liegen die Metadaten (`ro-crate-metadata.json`) daneben? */
+  /** Is the metadata (`ro-crate-metadata.json`) next to it? */
   roCrate: boolean;
-  /** Zeile zur Software mit Version und DOI; die App liefert sie. */
+  /** Line about the software with version and DOI; the app provides it. */
   software?: string;
-  /** Weitere Unterordner aus früheren Ausgaben, die diese Beschreibung nicht umfasst. */
+  /** Further subfolders from earlier exports that this description does not cover. */
   others: string[];
   /**
-   * Name der Kopie der Projektdatei im Projektordner, wenn sie mit den Originalen ausgegeben wurde. Sie liegt einmal
-   * für alle Einsätze oben im Ordner, nicht in jedem Einsatzordner.
+   * Name of the copy of the project file in the project folder, if it was exported with the originals. It lies once
+   * for all sessions at the top of the folder, not in every session folder.
    */
   projectFile?: string;
 }
 
 const esc = htmlEscape;
 
-/** „14.09.2026“ oder „14.09.2026 bis 17.09.2026“; leer ohne Einsatz. */
+/** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
 export function projectSpan(sessions: readonly ProjectFolderSession[]): string {
   const dates = sessions.map((s) => s.numbers.date).sort();
   const first = dates[0];
@@ -70,7 +72,7 @@ export function projectSpan(sessions: readonly ProjectFolderSession[]): string {
   return first === last ? germanDate(first) : `${germanDate(first)} bis ${germanDate(last)}`;
 }
 
-/** Tag und Uhrzeit einer Ausgabe für die Liste, in der Zeitzone des Rechners: „20.09.2026, 10:15“. */
+/** Day and time of an export for the list, in the computer's time zone: “20.09.2026, 10:15”. */
 function exportedText(iso: string): string {
   let d: Temporal.ZonedDateTime;
   try {
@@ -82,10 +84,10 @@ function exportedText(iso: string): string {
   return `${pad(d.day)}.${pad(d.month)}.${d.year}, ${pad(d.hour)}:${pad(d.minute)}`;
 }
 
-/** Adresse einer Datei im Unterordner, für einen Verweis innerhalb des Projektordners. */
+/** Address of a file in the subfolder, for a link within the project folder. */
 const href = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
 
-/** Die Liste der Einsatzordner als Tabelle: Einsatz, Ordner, Montage-ID, Zeitpunkt der Ausgabe. */
+/** The list of session folders as a table: session, folder, montage ID, time of export. */
 function folderTable(sessions: readonly ProjectFolderSession[]): string {
   const rows = sessions.map((s) => {
     const n = s.numbers;
@@ -107,13 +109,16 @@ function folderTable(sessions: readonly ProjectFolderSession[]): string {
   );
 }
 
-/** Hinweis auf die eine Kopie der Projektdatei neben den Einsatzordnern; leer ohne Kopie. */
+/** Note on the one copy of the project file next to the session folders; empty without a copy. */
 function projectFileHtml(p: ProjectFolder): string {
   if (!p.projectFile) return "";
   return `<p>Neben den Ordnern liegt <code>${esc(p.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
 }
 
-/** Abschnitt „Angaben zum Datensatz“ fürs Projekt: nur Eingetragenes; ohne Angaben und ohne Metadaten entfällt er. */
+/**
+ * Section “Angaben zum Datensatz” (dataset details) for the project: only what is entered; without details and without
+ * metadata it is left out.
+ */
 function datasetHtml(p: ProjectFolder): string {
   const d = cleanDataset(p.dataset);
   const entered = DATASET_FIELDS.flatMap(({ key, label }) => (d[key] ? [[label, d[key]] as const] : []));
@@ -128,7 +133,7 @@ function datasetHtml(p: ProjectFolder): string {
   return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
 }
 
-/** Die LIESMICH des Projektordners als vollständige HTML-Datei, ohne Skript und ohne Verweise nach außen. */
+/** The project folder's LIESMICH as a complete HTML file, without script and without links to the outside. */
 export function projectReadmeHtml(p: ProjectFolder): string {
   const sessions = [...p.sessions].sort(
     (a, b) => a.numbers.date.localeCompare(b.numbers.date) || a.numbers.title.localeCompare(b.numbers.title),

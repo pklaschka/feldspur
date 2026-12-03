@@ -1,39 +1,39 @@
 /**
- * Tonspur-Analyse: Lautstärke-Hüllkurve, Stille/Leerlauf, laute Stellen und
- * Versatz zwischen zwei Aufnahmen per Kreuzkorrelation.
+ * Audio analysis: loudness envelope, silence/idle gaps, loud passages and
+ * offset between two recordings via cross-correlation.
  *
- * Alles arbeitet auf einer Hüllkurve mit 100 Werten pro Sekunde (10 ms). Ein
- * 8-Stunden-Feldtag sind so knapp 3 Mio. Werte, das passt bequem in den Speicher
- * und in die Projektdatei. FFmpeg dekodiert gestreamt, die Rohdaten werden nie
- * vollständig geladen.
+ * Everything works on an envelope with 100 values per second (10 ms). An
+ * 8-hour field day is thus just under 3 million values, which fits comfortably in memory
+ * and in the project file. FFmpeg decodes as a stream, the raw data is never
+ * loaded completely.
  *
- * Einordnung: Rechenkern für den Schritt Abgleichen und für die Lautstärke im Montagevideo. Bis auf
- * `computeEnvelope` (startet ffmpeg) ist alles rein. Aufgerufen von `packages/media/src/analyze.ts` (Hüllkurve und
- * Leerlauf je Quelle, gespeichert in der Projektdatei), `packages/media/src/sync.ts` (Versatz und Klatscher für
- * Anker-Vorschläge) und `packages/media/src/montage-video.ts` (Filterkette der Lautstärke-Angleichung). Aus dem
- * Leerlauf rechnet der Kern die Episoden (`packages/core/src/episodes.ts`).
+ * Context: computing core for the “Abgleichen” (sync) step and for the loudness in the montage video. Except for
+ * `computeEnvelope` (starts ffmpeg) everything is pure. Called by `packages/media/src/analyze.ts` (envelope and idle
+ * gaps per source, stored in the project file), `packages/media/src/sync.ts` (offset and claps for anchor suggestions)
+ * and `packages/media/src/montage-video.ts` (filter chain of the loudness matching). The core computes the episodes
+ * from the idle gaps (`packages/core/src/episodes.ts`).
  */
 import { COMPRESSOR, dbToGain, effectiveGainDb, levelActive, LIMIT_DB, type Source } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 import { bug } from "@feldspur/core/errors";
 
-/** Werte pro Sekunde in der Hüllkurve. */
+/** Values per second in the envelope. */
 export const ENVELOPE_RATE = 100;
-/** Abtastrate in Hz, mit der ffmpeg für die Hüllkurve dekodiert. */
+/** Sample rate in Hz at which ffmpeg decodes for the envelope. */
 const DECODE_RATE = 8000;
 const SAMPLES_PER_FRAME = DECODE_RATE / ENVELOPE_RATE;
-/** Untergrenze in dB, damit digitale Stille nicht −∞ ergibt. */
+/** Lower bound in dB, so digital silence does not yield −∞. */
 export const DB_FLOOR = -100;
 
-/** Lautstärke-Hüllkurve einer Aufnahme ab Dateianfang. */
+/** Loudness envelope of a recording from the start of the file. */
 export interface Envelope {
-  /** Werte pro Sekunde (üblich: ENVELOPE_RATE). */
+  /** Values per second (usually: ENVELOPE_RATE). */
   rate: number;
   /** RMS-Pegel je 10 ms in dBFS (DB_FLOOR … 0). */
   db: Float32Array;
 }
 
-/** Hüllkurve einer Audio- oder Videodatei berechnen (erste Tonspur, auf Mono gemischt). */
+/** Compute the envelope of an audio or video file (first audio track, mixed to mono). */
 export async function computeEnvelope(path: string, opts: { signal?: AbortSignal } = {}): Promise<Envelope> {
   const out: number[] = [];
   let carry: Buffer = Buffer.alloc(0);
@@ -60,7 +60,7 @@ export async function computeEnvelope(path: string, opts: { signal?: AbortSignal
     ],
     {
       signal: opts.signal,
-      // Dekodiert laufend; steht die Ausgabe so lange, hängt ffmpeg (etwa an einem schlafenden Netzlaufwerk).
+      // Decodes continuously; if the output stalls for this long, ffmpeg is hanging (e.g. on a sleeping network drive).
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {
         const buf: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
@@ -86,14 +86,14 @@ function toDb(rms: number): number {
   return rms > 0 ? Math.max(DB_FLOOR, 20 * Math.log10(rms)) : DB_FLOOR;
 }
 
-/** Hüllkurve platzsparend speichern: 1 Byte je Wert, 0,4 dB Auflösung. */
+/** Store the envelope compactly: 1 byte per value, 0.4 dB resolution. */
 export function packEnvelope(env: Envelope): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(env.db.length);
   for (let i = 0; i < env.db.length; i++) out[i] = Math.round(((env.db[i]! - DB_FLOOR) / -DB_FLOOR) * 250);
   return out;
 }
 
-/** Gegenstück zu `packEnvelope`: gespeicherte Bytes (aus `AudioAnalysis.envelope`) wieder in dBFS. */
+/** Counterpart of `packEnvelope`: stored bytes (from `AudioAnalysis.envelope`) back into dBFS. */
 export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelope {
   const db = new Float32Array(bytes.length);
   for (let i = 0; i < bytes.length; i++) db[i] = (bytes[i]! / 250) * -DB_FLOOR + DB_FLOOR;
@@ -106,49 +106,49 @@ function percentile(values: Float32Array, p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]!;
 }
 
-// ── Leerlauf und laute Stellen ────────────────────────────────────────────
+// ── Idle gaps and loud passages ──────────────────────────────────────────
 
-/** Strecke innerhalb einer Datei, in ms ab Dateianfang (nicht Uhrzeit). */
+/** Range within a file, in ms from the start of the file (not time of day). */
 export interface Interval {
   startMs: number;
   endMs: number;
 }
 
 export interface LoudEvent {
-  /** Lauteste Stelle des Ereignisses, in ms ab Dateianfang. */
+  /** Loudest point of the event, in ms from the start of the file. */
   atMs: number;
-  /** Wie weit über dem Grundrauschen, in dB. */
+  /** How far above the noise floor, in dB. */
   aboveFloorDb: number;
 }
 
 export interface IdleAnalysis {
   /** Grundrauschen (10. Perzentil), in dBFS. */
   noiseFloorDb: number;
-  /** Stille-Strecken ab der Mindestlänge, in ms ab Dateianfang. */
+  /** Silent ranges from the minimum length, in ms from the start of the file. */
   idle: Interval[];
-  /** Kurze laute Stellen innerhalb der Stille (Wachhund): Stimmen, Klatschen, Türen. */
+  /** Short loud passages within the silence (watchdog): voices, claps, doors. */
   loudInIdle: LoudEvent[];
 }
 
 export interface IdleOptions {
-  /** Stille zählt erst ab dieser Länge als Leerlauf. Konzept: 5 Minuten. */
+  /** Silence only counts as an idle gap from this length on. Concept: 5 minutes. */
   minIdleMs?: number;
-  /** Schwelle über dem Grundrauschen, unter der es als still gilt. */
+  /** Threshold above the noise floor below which it counts as silent. */
   silenceMarginDb?: number;
-  /** Ab so viel über dem Grundrauschen gilt eine Stelle im Leerlauf als laut. */
+  /** From this much above the noise floor a point in an idle gap counts as loud. */
   loudMarginDb?: number;
-  /** Fenstergröße für die Entscheidung „hier passiert etwas“. */
+  /** Window size for deciding “something happens here”. */
   windowMs?: number;
-  /** So viel Nicht-Stille muss in einem Fenster sein, damit es als aktiv zählt. */
+  /** This much non-silence must be in a window for it to count as active. */
   minActiveMs?: number;
 }
 
 /**
- * Leerlauf finden. Die Aufnahme wird in Fenster (5 s) geteilt; ein Fenster ist
- * aktiv, wenn darin mindestens 1 s lang etwas über dem Grundrauschen liegt.
- * Leerlauf sind lange Folgen inaktiver Fenster. Kurze Geräusche darin
- * (Klatschen, Türen, ein Wort) unterbrechen den Leerlauf nicht, werden aber als
- * laute Stellen gemeldet, damit nichts unbemerkt herausgeschnitten wird.
+ * Find idle gaps. The recording is split into windows (5 s); a window is
+ * active if something lies above the noise floor for at least 1 s in it.
+ * Idle gaps are long runs of inactive windows. Short sounds in them
+ * (claps, doors, a word) do not interrupt the idle gap, but are reported as
+ * loud passages, so nothing is cut out unnoticed.
  */
 export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis {
   const minIdle = opts.minIdleMs ?? 5 * 60_000;
@@ -205,15 +205,15 @@ export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis 
 // ── Versatz per Kreuzkorrelation ─────────────────────────────────────────
 
 /**
- * Einsatz-Stärke: wie stark der Pegel gegenüber dem kurz davor ansteigt.
- * Klatschen, Silbenanfänge und Türen geben scharfe Spitzen, gleichmäßiges
- * Rauschen und unterschiedliche Mikrofonpegel fallen dabei heraus.
+ * Onset strength: how strongly the level rises compared with shortly before.
+ * Claps, syllable onsets and doors give sharp peaks; steady
+ * noise and different microphone levels drop out.
  */
 export function onsetStrength(env: Envelope): Float32Array {
   const out = new Float32Array(env.db.length);
-  // Anstiege unter ONSET_GATE_DB sind Rauschen und würden bei langen, stillen Aufnahmen die Spitzen überdecken.
+  // Rises below ONSET_GATE_DB are noise and would bury the peaks in long, quiet recordings.
   for (let i = 1; i < env.db.length; i++) out[i] = Math.max(0, env.db[i]! - env.db[i - 1]! - ONSET_GATE_DB);
-  // Mittelwertfrei und normiert, damit die Korrelation zwischen −1 und 1 liegt.
+  // Zero mean and normalized, so the correlation lies between −1 and 1.
   let mean = 0;
   for (const v of out) mean += v;
   mean /= out.length || 1;
@@ -227,7 +227,7 @@ export function onsetStrength(env: Envelope): Float32Array {
   return out;
 }
 
-/** Mindestanstieg von einem Hüllkurvenwert zum nächsten (dB), ab dem `onsetStrength` ihn zählt. */
+/** Minimum rise from one envelope value to the next (dB) from which `onsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
 
 function nextPow2(n: number): number {
@@ -278,7 +278,7 @@ function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
   }
 }
 
-/** corr[k] = Σ a[i + k] · b[i] für k = −(b.length−1) … a.length−1. */
+/** corr[k] = Σ a[i + k] · b[i] for k = −(b.length−1) … a.length−1. */
 function crossCorrelate(a: Float32Array, b: Float32Array): { values: Float64Array; zeroIndex: number } {
   const n = nextPow2(a.length + b.length);
   const ar = new Float64Array(n);
@@ -303,32 +303,32 @@ function crossCorrelate(a: Float32Array, b: Float32Array): { values: Float64Arra
 }
 
 export interface OffsetEstimate {
-  /** B beginnt so viele ms nach A (negativ = vor A). Es gilt: B bei t ≙ A bei t + lagMs. */
+  /** B begins this many ms after A (negative = before A). It holds: B at t ≙ A at t + lagMs. */
   lagMs: number;
-  /** Höhe der Spitze, normiert (0 … 1). */
+  /** Height of the peak, normalized (0 … 1). */
   score: number;
-  /** Abstand der Spitze zur zweithöchsten Stelle (≥ 1; ab ca. 1,5 eindeutig). */
+  /** Distance of the peak to the second highest point (≥ 1; unambiguous from about 1.5). */
   distinctness: number;
 }
 
 export interface OffsetOptions {
-  /** Erwarteter Versatz, falls bekannt (z. B. aus Metadaten). */
+  /** Expected offset, if known (e.g. from metadata). */
   expectedLagMs?: number;
-  /** Nur ± so weit um den erwarteten Versatz suchen. */
+  /** Search only ± this far around the expected offset. */
   searchMs?: number;
 }
 
 /**
- * Versatz zwischen zwei Aufnahmen desselben Geschehens schätzen, über die
- * Einsatz-Stärken ihrer Hüllkurven. Genauigkeit ca. 10 ms (eine Hüllkurven-Stufe),
- * mit Parabel-Interpolation etwas besser.
+ * Estimate the offset between two recordings of the same event via the
+ * onset strengths of their envelopes. Precision about 10 ms (one envelope step),
+ * somewhat better with parabolic interpolation.
  */
 export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {}): OffsetEstimate | null {
-  if (a.rate !== b.rate) throw bug("media/audio", "Hüllkurven mit unterschiedlicher Rate");
+  if (a.rate !== b.rate) throw bug("media/audio", "envelopes with different rates");
   const frameMs = 1000 / a.rate;
   let offsetFrames = 0;
   let aEnv = a.db;
-  // Bei bekanntem Versatz nur den passenden Ausschnitt von A ansehen: spart Zeit bei langen Aufnahmen.
+  // With a known offset only look at the matching section of A: saves time for long recordings.
   if (opts.expectedLagMs !== undefined && opts.searchMs !== undefined) {
     const from = Math.max(0, Math.floor((opts.expectedLagMs - opts.searchMs) / frameMs));
     const to = Math.min(a.db.length, Math.ceil((opts.expectedLagMs + opts.searchMs) / frameMs) + b.db.length);
@@ -351,12 +351,12 @@ export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {
   }
   let best = lo;
   for (let i = lo; i <= hi; i++) if (values[i]! > values[best]!) best = i;
-  // Zweithöchste Spitze außerhalb von ±1 s um die beste.
+  // Second highest peak outside ±1 s around the best one.
   const guard = Math.round(1000 / frameMs);
   let second = 0;
   for (let i = lo; i <= hi; i++) if (Math.abs(i - best) > guard && values[i]! > second) second = values[i]!;
 
-  // Parabel durch die Nachbarn für Bruchteile einer Stufe.
+  // Parabola through the neighbours for fractions of a step.
   let frac = 0;
   if (best > 0 && best < values.length - 1) {
     const y0 = values[best - 1]!;
@@ -377,18 +377,18 @@ export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {
 // ── Sync-Signale (Klatschen, Klappe) ─────────────────────────────────────
 
 export interface Transient {
-  /** Spitze, in ms ab Dateianfang. */
+  /** Peak, in ms from the start of the file. */
   atMs: number;
   /** Anstieg in dB innerhalb von 20 ms. */
   riseDb: number;
-  /** Pegel der Spitze in dBFS. */
+  /** Level of the peak in dBFS. */
   peakDb: number;
 }
 
 /**
- * Scharfe, kurze Geräusche finden: schneller Anstieg, hohe Spitze, schnelles
- * Abklingen. Klatschen und Filmklappen sehen so aus, Sprache meist nicht,
- * weil sie langsamer ansteigt und anhält.
+ * Find sharp, short sounds: fast rise, high peak, fast
+ * decay. Claps and clapperboards look like that, speech usually does not,
+ * because it rises more slowly and lasts.
  */
 export function detectTransients(
   env: Envelope,
@@ -410,7 +410,7 @@ export function detectTransients(
     for (let j = i + 1; j <= Math.min(env.db.length - 1, i + decayFrames); j++)
       minAfter = Math.min(minAfter, env.db[j]!);
     if (peak - minAfter < minDecay) continue;
-    // Höchstens ein Treffer je 300 ms.
+    // At most one hit per 300 ms.
     const last = out.at(-1);
     if (last && i * frameMs - last.atMs < 300) continue;
     out.push({ atMs: Math.round(i * frameMs), riseDb: Math.round(rise), peakDb: Math.round(peak) });
@@ -418,17 +418,17 @@ export function detectTransients(
   return out;
 }
 
-// ── Lautstärke angleichen ────────────────────────────────────────────────
+// ── Loudness matching ────────────────────────────────────────────────────
 
-/** Was mit dem Ton einer Quelle geschieht (Regeln dazu in `packages/core/src/level.ts`). */
+/** What happens to a source's audio (rules in `packages/core/src/level.ts`). */
 export interface AudioLevel {
   gainDb: number;
   compress: boolean;
 }
 
 /**
- * Verstärkung und Kompressor einer Quelle für die Montage, null = unverändert. `measuredDb` ist der gemessene
- * Sprachpegel aus der Tonspur-Analyse (null = nicht gemessen); gebraucht wird er nur im Modus „automatisch“.
+ * Gain and compressor of a source for the montage, null = unchanged. `measuredDb` is the measured speech level from the
+ * audio analysis (null = not measured); it is only needed in “automatic” mode.
  */
 export function audioLevelOf(
   s: Pick<Source, "levelMode" | "levelGainDb" | "levelCompress">,
@@ -439,8 +439,8 @@ export function audioLevelOf(
 }
 
 /**
- * FFmpeg-Filterkette dazu, mit denselben Werten wie beim Abhören in der App (Web Audio):
- * Verstärkung, Kompressor mit Aufholverstärkung, Begrenzer. Leer, wenn nichts zu tun ist.
+ * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):
+ * gain, compressor with makeup gain, limiter. Empty if there is nothing to do.
  */
 export function levelFilter(level: AudioLevel | null): string {
   if (!level) return "";
@@ -452,7 +452,7 @@ export function levelFilter(level: AudioLevel | null): string {
         `:attack=${c.attackMs}:release=${c.releaseMs}:makeup=${dbToGain(c.makeupDb).toFixed(3)}`,
     );
   }
-  // level=disabled: sonst zieht alimiter den Pegel selbst nach oben.
+  // level=disabled: otherwise alimiter raises the level itself.
   parts.push(`alimiter=limit=${dbToGain(LIMIT_DB).toFixed(3)}:level=disabled`);
   return parts.join(",");
 }

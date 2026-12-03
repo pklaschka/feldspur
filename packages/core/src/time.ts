@@ -1,27 +1,27 @@
 /**
- * Zeitdarstellung in Feldspur.
+ * Representation of time in Feldspur.
  *
- * Alle Uhrzeiten auf der Zeitachse sind „Ortszeit des Einsatzes“: die Wanduhrzeit
- * am Ort, ohne Zeitzone. Intern als Millisekunden gespeichert, so gelesen, als wäre
- * die Ortszeit UTC (`LocalMs`). Damit bleibt die Rechnung innerhalb eines Feldtags
- * einfache Addition, auch über eine Sommerzeit-Umstellung hinweg wird nichts
- * verschoben, was das Gerät angezeigt hat.
+ * All times of day on the timeline are “session local time”: the wall-clock time
+ * at the place, without a time zone. Stored internally as milliseconds, read as if
+ * the local time were UTC (`LocalMs`). That keeps computation within a field day
+ * simple addition; even across a daylight saving change nothing
+ * that the device displayed is shifted.
  *
- * Grundlage für alles andere: Zeitbelege, Lagen, Episoden und Montage rechnen in `LocalMs`. Nur beim Lesen von
- * UTC-Zeitstempeln und bei Geräten mit eigener Zeitzone wird umgerechnet (`utcToLocal`, `localToUtc`). Ohne Node,
- * auch die Oberfläche nutzt die Datei (`@feldspur/core/time`).
+ * Basis for everything else: time evidence, positions, episodes and montage compute in `LocalMs`. Conversion happens
+ * only when reading UTC timestamps and for devices with their own time zone (`utcToLocal`, `localToUtc`). Without Node;
+ * the UI uses the file too (`@feldspur/core/time`).
  */
 import { bug } from "./errors.ts";
 
-/** Wanduhrzeit am Einsatzort in ms, gelesen als UTC. */
+/** Wall-clock time at the session's place in ms, read as UTC. */
 export type LocalMs = number;
 
 const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
 /**
- * LocalMs als Kalenderdatum mit Uhrzeit, ohne Zone. Der Umweg über UTC ist nur das Lesen der Zahl: `LocalMs` zählt
- * die Wanduhrzeit so, als wäre sie UTC. Bruchteile einer Millisekunde fallen weg (abgeschnitten wie bei `Date`,
- * damit eine Anzeige nicht kurz vor der vollen Sekunde schon die nächste zeigt).
+ * LocalMs as a calendar date with time of day, without zone. The detour via UTC is only reading the number: `LocalMs`
+ * counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as with `Date`, so a
+ * display does not show the next second shortly before the full second).
  */
 function toPlain(t: LocalMs): Temporal.PlainDateTime {
   return Temporal.Instant.fromEpochMilliseconds(Math.floor(t)).toZonedDateTimeISO("UTC").toPlainDateTime();
@@ -30,21 +30,21 @@ function toPlain(t: LocalMs): Temporal.PlainDateTime {
 const MS = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
 /**
- * Datum und Uhrzeit (Monat 1–12) → LocalMs. Prüft nichts; dafür gibt es `isValidLocal`. Felder außerhalb ihres
- * Bereichs laufen über, auch nach unten (Stunde 24 ist 0 Uhr am Folgetag, Stunde −1 ist 23 Uhr am Vortag, der
- * 31. Februar der 3. März, Tag 0 der letzte Tag des Vormonats), damit Rechnungen wie „Stunde plus 1“ ohne Sonderfall
- * auskommen. Bruchteile werden abgeschnitten. Wirft nicht: Ist ein Feld keine endliche Zahl, kommt NaN heraus.
+ * Date and time of day (month 1–12) → LocalMs. Validates nothing; `isValidLocal` is for that. Fields outside their
+ * range overflow, downwards too (hour 24 is midnight of the next day, hour −1 is 23:00 of the previous day, 31 February
+ * is 3 March, day 0 is the last day of the previous month), so computations like “hour plus 1” need no special case.
+ * Fractions are truncated. Does not throw: if a field is not a finite number, the result is NaN.
  */
 export function localMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): LocalMs {
   const fields = [year, month, day, hour, minute, second, ms];
   if (!fields.every(Number.isFinite)) return Number.NaN;
   const [y, mo, d, h, mi, s, f] = fields.map(Math.trunc) as [number, number, number, number, number, number, number];
-  // Monate über den Kalender (verschieden lang), alles Kleinere als feste Spanne in Millisekunden.
+  // Months via the calendar (different lengths), everything smaller as a fixed span in milliseconds.
   const monthStart = new Temporal.PlainDate(y, 1, 1).add({ months: mo - 1 }).toZonedDateTime("UTC").epochMilliseconds;
   return monthStart + (d - 1) * MS.day + h * MS.hour + mi * MS.minute + s * MS.second + f;
 }
 
-/** Prüft, ob die Felder ein echtes Datum ergeben (kein 31. Februar). */
+/** Checks whether the fields form a real date (no 31 February). */
 export function isValidLocal(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): boolean {
   try {
     Temporal.PlainDateTime.from({ year, month, day, hour, minute, second }, { overflow: "reject" });
@@ -54,16 +54,16 @@ export function isValidLocal(year: number, month: number, day: number, hour = 0,
   }
 }
 
-/** Prüft ein Kalenderdatum in der Form "2026-09-14" (kein 31. Februar). */
+/** Checks a calendar date in the form "2026-09-14" (no 31 February). */
 export function isCalendarDate(text: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   return !!m && isValidLocal(Number(m[1]), Number(m[2]), Number(m[3]));
 }
 
 /**
- * Mitternacht eines Kalenderdatums ("2026-09-14") als LocalMs. Wirft nicht: Ein Tag, den der Monat nicht hat
- * (31. Februar), läuft über wie in `localMs`; alles andere (Monat 0 oder 13, Tag 0, kein Datum) ergibt NaN. Ältere
- * Projektdateien können solche Daten enthalten.
+ * Midnight of a calendar date ("2026-09-14") as LocalMs. Does not throw: a day the month does not have (31 February)
+ * overflows as in `localMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project files can contain
+ * such dates.
  */
 export function dayStartMs(date: string): LocalMs {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -72,23 +72,23 @@ export function dayStartMs(date: string): LocalMs {
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? localMs(year, month, day) : Number.NaN;
 }
 
-/** "2026-09-14T10:15:00" oder "2026-09-14 10:15:00.250" → LocalMs. */
+/** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → LocalMs. */
 export function parseLocal(text: string): LocalMs {
   const m = LOCAL_RE.exec(text.trim());
   if (!m) throw bug("core/time", `Keine Ortszeit: "${text}"`);
   const [y, mo, d, h, mi, s = "0", frac = "0"] = m.slice(1) as string[];
   const parts = [y, mo, d, h, mi, s].map(Number) as [number, number, number, number, number, number];
-  if (!isValidLocal(...parts)) throw bug("core/time", `Ungültige Ortszeit: "${text}"`);
+  if (!isValidLocal(...parts)) throw bug("core/time", `Invalid local time: "${text}"`);
   return localMs(...parts, Number(frac.padEnd(3, "0")));
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
-// Keine Zeit (NaN, unendlich): Die Anzeige schreibt das hin, statt zu werfen, wie zuvor mit `Date`.
+// No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
 const NO_CLOCK = "NaN:NaN:NaN";
 const NO_TIME = "NaN-NaN-NaN";
 
-/** LocalMs → "2026-09-14T10:15:00" (mit `.sss`, wenn nötig oder gewünscht). */
+/** LocalMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
 export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
   if (!Number.isFinite(t)) return `${NO_TIME}T${NO_CLOCK}`;
   const p = toPlain(t);
@@ -117,8 +117,8 @@ export function formatDuration(ms: number, opts: { sign?: boolean } = {}): strin
 }
 
 /**
- * Echte UTC-Zeit → Wanduhrzeit in der Zeitzone (IANA, z. B. "Europe/Berlin"). Bruchteile einer Millisekunde bleiben
- * erhalten: Gerechnet wird nur die Abweichung der Zone zu diesem Zeitpunkt.
+ * True UTC time → wall-clock time in the time zone (IANA, e.g. "Europe/Berlin"). Fractions of a millisecond are kept:
+ * only the zone's offset at this moment is computed.
  */
 export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
   const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
@@ -126,14 +126,14 @@ export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
 }
 
 /**
- * Wanduhrzeit in der Zeitzone → UTC. Die Zeitumstellung ist ausdrücklich geregelt:
+ * Wall-clock time in the time zone → UTC. The clock change is handled explicitly:
  *
- * - **Doppelte Stunde** (Ende der Sommerzeit, 02:30 gibt es zweimal): Die frühere gewinnt.
- * - **Fehlende Stunde** (Beginn der Sommerzeit, 02:30 gibt es nicht): Die Uhrzeit wird mit der Abweichung vor der
- *   Umstellung gelesen und landet damit eine Stunde später auf der Wanduhr (02:30 wird 03:30 Sommerzeit). Das ist
- *   die Zeit, die eine nicht umgestellte Uhr in diesem Moment zeigt.
+ * - **Repeated hour** (end of daylight saving time, 02:30 exists twice): the earlier one wins.
+ * - **Missing hour** (start of daylight saving time, 02:30 does not exist): the time is read with the offset before the
+ *   change and thus lands one hour later on the wall clock (02:30 becomes 03:30 summer time). That is the time a clock
+ *   that was not changed shows at that moment.
  *
- * Beides entspricht `disambiguation: "compatible"` von Temporal.
+ * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
 export function localToUtc(t: LocalMs, timeZone: string): number {
   const whole = Math.floor(t);
@@ -141,7 +141,7 @@ export function localToUtc(t: LocalMs, timeZone: string): number {
   return utc + (t - whole);
 }
 
-/** Jetzt als UTC-Zeitstempel für die Projektdatei und die Ausgabe: "2026-09-14T08:15:00.123Z". */
+/** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */
 export function nowIso(): string {
   return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }

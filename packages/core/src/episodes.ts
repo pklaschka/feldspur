@@ -1,48 +1,48 @@
 /**
- * Episoden: Zeiträume, in denen mindestens eine Aufnahme läuft und tatsächlich
- * etwas zu hören oder zu sehen ist. Leerlauf (lange Stille, siehe Tonspur-Analyse)
- * zählt nicht. Dazwischen liegen Zwischenzeiten, die im Export als Tafeln mit
- * Uhrzeit und Tagebuchnotiz erscheinen.
+ * Episodes: periods in which at least one recording is running and something
+ * can actually be heard or seen. Idle gaps (long silence, see audio analysis)
+ * do not count. Between them lie intervals, which appear in the export as cards with
+ * time of day and diary note.
  *
- * Ob Oberfläche und Ausgabe Episoden zeigen, entscheidet der Einsatz (`FieldSession.episodes`, eingeschaltet unter
- * „Durchsehen“); diese Datei rechnet nur, und zwar aus Lagen (`packages/core/src/resolve.ts`), Leerlauf aus der
- * Tonspur-Analyse (`AudioAnalysis.idle`) und Anpassungen von Hand (`EpisodeEdit`). Gespeichert wird nichts. Aufgerufen
- * von `sessionEpisodes` in `packages/media/src/analyze.ts`, das die Daten aus der Projektdatei holt. Weiter geht es
- * in `packages/core/src/montage.ts`.
+ * Whether UI and export show episodes is decided by the session (`FieldSession.episodes`, switched on under
+ * “Durchsehen” (review)); this file only computes, namely from positions (`packages/core/src/resolve.ts`), idle gaps
+ * from the audio analysis (`AudioAnalysis.idle`) and manual adjustments (`EpisodeEdit`). Nothing is stored. Called by
+ * `sessionEpisodes` in `packages/media/src/analyze.ts`, which fetches the data from the project file. It continues in
+ * `packages/core/src/montage.ts`.
  */
 import type { EpisodeEdit, Id, Interval, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";
 import type { LocalMs } from "./time.ts";
 
-/** Eine Episode auf der Zeitachse (Uhrzeiten des Einsatzes). */
+/** An episode on the timeline (times of day of the session). */
 export interface Episode {
-  /** Laufende Nummer ab 1, in zeitlicher Reihenfolge. */
+  /** Running number from 1, in chronological order. */
   index: number;
   startMs: LocalMs;
   endMs: LocalMs;
-  /** Aufnahmen, die in der Episode etwas beitragen. */
+  /** Recordings that contribute something to the episode. */
   sourceIds: Id[];
 }
 
 /**
- * Eine Zwischenzeit: die Zeit vor, zwischen oder nach Episoden. Vor der ersten und nach der letzten Episode gibt es
- * sie nur, wenn dort etwas liegt; sie beginnt bzw. endet dann beim äußersten Stück.
+ * An interval: the time before, between or after episodes. Before the first and after the last episode it exists only
+ * if something lies there; it then begins or ends at the outermost item.
  */
 export interface Gap {
   startMs: LocalMs;
   endMs: LocalMs;
-  /** Fotos und Tagebucheinträge, die in die Zwischenzeit fallen (Einträge nach ihrer Notierzeit). */
+  /** Photos and diary entries that fall into the interval (entries by their noted-at time). */
   sourceIds: Id[];
   diaryEntryIds: Id[];
 }
 
-/** Stellschrauben der Episodenbildung; die Standardwerte stehen in `computeEpisodes`. */
+/** Tuning knobs of episode building; the defaults are in `computeEpisodes`. */
 export interface EpisodeOptions {
-  /** Aktivität mit kürzerem Abstand gehört zur selben Episode. Konzept: 5 Minuten. */
+  /** Activity with a shorter gap belongs to the same episode. Concept: 5 minutes. */
   mergeGapMs?: number;
-  /** Puffer vor und nach jeder Aktivität. */
+  /** Padding before and after each activity. */
   padMs?: number;
-  /** Anpassungen von Hand, in der Reihenfolge, in der sie gemacht wurden. Sie gelten nach dem Puffer. */
+  /** Manual adjustments, in the order they were made. They apply after the padding. */
   edits?: Pick<EpisodeEdit, "sourceId" | "fromMs" | "toMs" | "mode">[];
 }
 
@@ -55,7 +55,7 @@ interface Span extends Interval {
   sourceId: Id;
 }
 
-/** Intervall minus Leerlauf-Strecken (alle in derselben Zeitachse). */
+/** Interval minus idle ranges (all on the same timeline). */
 function subtract(iv: Interval, holes: Interval[]): Interval[] {
   let parts: Interval[] = [iv];
   for (const h of holes) {
@@ -70,7 +70,7 @@ function subtract(iv: Interval, holes: Interval[]): Interval[] {
   return parts;
 }
 
-/** Intervalle sortieren und Überlappungen zusammenfassen. */
+/** Sort intervals and merge overlaps. */
 function normalize(list: Interval[]): Interval[] {
   const out: Interval[] = [];
   for (const iv of [...list].filter((i) => i.endMs > i.startMs).sort((a, b) => a.startMs - b.startMs)) {
@@ -82,14 +82,14 @@ function normalize(list: Interval[]): Interval[] {
 }
 
 /**
- * Episoden und Zwischenzeiten eines Einsatzes berechnen: je Aufnahme den Leerlauf abziehen, Puffer anlegen,
- * Anpassungen von Hand anwenden, dann alles, was näher als `mergeGapMs` beieinanderliegt, zu einer Episode
- * verbinden. Aufnahmen ohne Lage zählen nicht.
+ * Compute a session's episodes and intervals: subtract the idle gaps per recording, add padding, apply manual
+ * adjustments, then join everything closer than `mergeGapMs` into one episode. Recordings without a position do not
+ * count.
  */
 export function computeEpisodes(
   sources: Source[],
   resolved: ResolveResult,
-  /** Leerlauf je Quelle, in ms ab Dateianfang. */
+  /** Idle gaps per source, in ms from the start of the file. */
   idleBySource: Map<Id, Interval[]>,
   opts: EpisodeOptions = {},
 ): EpisodeResult {
@@ -105,15 +105,15 @@ export function computeEpisodes(
       startMs: p.startMs + h.startMs,
       endMs: p.startMs + h.endMs,
     }));
-    // Puffer nur nach innen in die Aufnahme hinein, nie über ihre Grenzen.
+    // Padding only inwards into the recording, never beyond its bounds.
     let parts = subtract({ startMs: p.startMs, endMs: p.endMs }, holes).map((part) => ({
       startMs: Math.max(p.startMs, part.startMs - pad),
       endMs: Math.min(p.endMs, part.endMs + pad),
     }));
     for (const e of opts.edits ?? []) {
       if (e.sourceId !== s.id) continue;
-      // Die Anpassung nennt Stellen in der Aufnahme; hier wird sie auf die Uhrzeit umgerechnet und auf die Aufnahme
-      // begrenzt.
+      // The adjustment names positions in the recording; here it is converted to the time of day and clamped to the
+      // recording.
       const iv = { startMs: Math.max(p.startMs, p.startMs + e.fromMs), endMs: Math.min(p.endMs, p.startMs + e.toMs) };
       if (iv.endMs <= iv.startMs) continue;
       parts = e.mode === "include" ? normalize([...parts, iv]) : normalize(parts).flatMap((x) => subtract(x, [iv]));
@@ -133,7 +133,7 @@ export function computeEpisodes(
     }
   }
 
-  // Zwischenzeiten: vor der ersten, zwischen und nach der letzten Episode, soweit dort etwas liegt.
+  // Intervals: before the first, between and after the last episode, where something lies there.
   const points = [
     ...sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
@@ -143,7 +143,7 @@ export function computeEpisodes(
   const inEpisode = (t: number) => episodes.some((e) => t >= e.startMs && t <= e.endMs);
   const outside = points.filter((p) => !inEpisode(p.t)).sort((a, b) => a.t - b.t);
 
-  // Paarweise gelesen: (−∞, Beginn 1), (Ende 1, Beginn 2), …, (Ende n, +∞) sind die Lücken zwischen den Episoden.
+  // Read in pairs: (−∞, start 1), (end 1, start 2), …, (end n, +∞) are the gaps between the episodes.
   const bounds = [-Infinity, ...episodes.flatMap((e) => [e.startMs, e.endMs]), Infinity];
   const gaps: Gap[] = [];
   for (let i = 0; i < bounds.length; i += 2) {

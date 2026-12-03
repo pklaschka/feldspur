@@ -1,19 +1,19 @@
 /**
- * Anker vorschlagen: Für Aufnahmen, deren Uhr noch nicht abgeglichen ist, den
- * Moment finden, der in einer sicher eingeordneten Aufnahme genauso klingt.
+ * Propose anchors: for recordings whose clock is not yet aligned, find the
+ * moment that sounds the same in a reliably placed recording.
  *
- * Zwei Wege, die sich ergänzen:
- * 1. Tonspur-Vergleich: überlappende Aufnahmen desselben Geschehens (deine
- *    Stimme in Audio und Video) per Kreuzkorrelation der Hüllkurven.
- * 2. Sync-Signale: scharfe Geräusche (Klatschen) in beiden Aufnahmen. Ein
- *    einzelnes Klatschen ist mehrdeutig; deshalb stimmen alle Clips eines Geräts
- *    gemeinsam ab, welche Uhrabweichung am besten zu allen passt.
+ * Two ways that complement each other:
+ * 1. Audio comparison: overlapping recordings of the same event (your
+ *    voice in audio and video) via cross-correlation of the envelopes.
+ * 2. Sync signals: sharp sounds (clapping) in both recordings. A
+ *    single clap is ambiguous; therefore all clips of a device
+ *    vote together on which clock offset fits all of them best.
  *
- * Ergebnis sind nur Vorschläge. Übernommen wird erst nach Bestätigung.
+ * The result is only proposals. They are taken over only after confirmation.
  *
- * Einordnung: Schritt „Abgleichen“. `analyzeSession` (`packages/media/src/analyze.ts`) ruft `proposeAnchors` nach
- * der Tonspur-Analyse auf und legt die Vorschläge als vorgeschlagene Anker (`SyncAnchor` mit `proposed`) im Projekt
- * ab. Gerechnet wird nur auf den Hüllkurven (`Envelope` aus `packages/media/src/audio.ts`), keine Datei wird gelesen.
+ * Context: “Abgleichen” (align) step. `analyzeSession` (`packages/media/src/analyze.ts`) calls `proposeAnchors` after
+ * the audio analysis and stores the proposals as proposed anchors (`SyncAnchor` with `proposed`) in the project.
+ * Computation happens only on the envelopes (`Envelope` from `packages/media/src/audio.ts`), no file is read.
  */
 import {
   effectiveLocal,
@@ -25,61 +25,61 @@ import {
 } from "@feldspur/core";
 import { detectTransients, estimateOffset, type Envelope, type Transient } from "./audio.ts";
 
-/** Vorschlag für einen Anker: Stelle `refAtMs` in der einen Aufnahme ist derselbe Moment wie `atMs` in der anderen. */
+/** Proposal for an anchor: position `refAtMs` in one recording is the same moment as `atMs` in the other. */
 export interface AnchorProposal {
   /** Sicher eingeordnete Aufnahme (Referenzseite). */
   refSourceId: Id;
-  /** Stelle in der Referenzaufnahme, in ms ab Dateianfang. */
+  /** Position in the reference recording, in ms from the start of the file. */
   refAtMs: number;
-  /** Aufnahme, die abgeglichen wird. */
+  /** Recording being aligned. */
   sourceId: Id;
-  /** Stelle in dieser Aufnahme, in ms ab Dateianfang. */
+  /** Position in this recording, in ms from the start of the file. */
   atMs: number;
   method: "clap" | "audio-correlation";
-  /** Wie viele Klatscher bzw. wie eindeutig die Korrelation ist. */
+  /** How many claps or how unambiguous the correlation is. */
   votes: number;
-  /** Stärke des Vorschlags, 0 bis 1 (Güte der Korrelation bzw. Schärfe der beiden Klatscher). */
+  /** Strength of the proposal, 0 to 1 (quality of the correlation or sharpness of the two claps). */
   score: number;
   confidence: "high" | "low";
-  /** Daraus folgende Uhrabweichung des Geräts (falls es eine Geräteuhr hat); positiv heißt: die Uhr geht vor. */
+  /** Resulting clock offset of the device (if it has a device clock); positive means: the clock is fast. */
   impliedDeviceOffsetMs: number | null;
 }
 
-/** Stand des Einsatzes (wie `ResolveInput` aus `packages/core/src/resolve.ts`), seine Zeitachse und die Hüllkurven. */
+/** State of the session (like `ResolveInput` from `packages/core/src/resolve.ts`), its timeline and the envelopes. */
 export interface ProposeInput {
   sources: Source[];
   devices: Device[];
   evidence: TimeEvidence[];
   session: { timeZone: string };
-  /** Die jetzige Lage aller Quellen; daraus ergibt sich, welche Aufnahmen als sicher eingeordnet gelten. */
+  /** The current position of all sources; from it follows which recordings count as reliably placed. */
   resolved: ResolveResult;
-  /** Hüllkurve je Quelle aus der Tonspur-Analyse; Aufnahmen ohne Hüllkurve bleiben außen vor. */
+  /** Envelope per source from the audio analysis; recordings without an envelope are left out. */
   envelopes: Map<Id, Envelope>;
 }
 
 export interface ProposeOptions {
-  /** Toleranz, innerhalb der zwei Klatscher als „gleiche Abweichung“ gelten. */
+  /** Tolerance within which two claps count as the “same offset”. */
   toleranceMs?: number;
-  /** So weit darf eine Geräteuhr höchstens danebenliegen. */
+  /** A device clock may be off by at most this much. */
   maxOffsetMs?: number;
-  /** Suchfenster der Korrelation um die erwartete Lage. */
+  /** Search window of the correlation around the expected position. */
   searchMs?: number;
 }
 
 const isAv = (s: Source) => s.kind === "audio" || s.kind === "video";
 
 /**
- * Vorschläge für alle noch nicht sicher eingeordneten Ton- und Videoaufnahmen. Leer, wenn es keine sicher
- * eingeordnete Aufnahme gibt, an der sich die übrigen ausrichten ließen.
+ * Proposals for all audio and video recordings not yet reliably placed. Empty if there is no reliably
+ * placed recording the others could be aligned to.
  */
 export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): AnchorProposal[] {
   const tol = opts.toleranceMs ?? 150;
-  // Uhren können weit danebenliegen (Zeitzone vergessen, Datum nie gestellt); kleine Abweichungen gewinnen trotzdem.
+  // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
   const maxOffset = opts.maxOffsetMs ?? 400 * 86_400_000;
   const searchMs = opts.searchMs ?? 10 * 60_000;
   const { resolved } = input;
 
-  // Sicher eingeordnet: Lage von Hand oder über einen Anker, oder ein Gerät mit bekannter Uhrabweichung.
+  // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
   const trustedIds = new Set<Id>();
   for (const s of input.sources) {
     const p = resolved.placements.get(s.id);
@@ -91,7 +91,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
   const pending = input.sources.filter((s) => isAv(s) && !trustedIds.has(s.id) && input.envelopes.has(s.id));
   if (!trusted.length || !pending.length) return [];
 
-  // Sync-Signale der Referenzseite in echter Zeit.
+  // Sync signals of the reference side in real time.
   const refEvents: { sourceId: Id; t: Transient; trueMs: number }[] = [];
   for (const s of trusted) {
     const start = resolved.placements.get(s.id)!.startMs;
@@ -99,7 +99,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
       refEvents.push({ sourceId: s.id, t, trueMs: start + t.atMs });
   }
 
-  // Gerätezeit, die der Clip-Anfang laut eigener Uhr hatte.
+  // Device time the clip start had according to its own clock.
   const deviceStart = (s: Source): number | null => {
     const ev = input.evidence.find((e) => e.sourceId === s.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === s.deviceId);
@@ -109,7 +109,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
   const out: AnchorProposal[] = [];
   const done = new Set<Id>();
 
-  // 1. Tonspur-Vergleich je Clip gegen jede überlappende Referenzaufnahme.
+  // 1. Audio comparison per clip against every overlapping reference recording.
   for (const s of pending) {
     const env = input.envelopes.get(s.id)!;
     const guess = resolved.placements.get(s.id)?.startMs;
@@ -122,12 +122,12 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
         env,
         guess !== undefined ? { expectedLagMs: guess - rp.startMs, searchMs } : {},
       );
-      // Liegt die Geräteuhr um Stunden oder Tage daneben, ist die erwartete Lage falsch: ganze Aufnahme absuchen.
+      // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
       if (!good(est) && guess !== undefined) est = estimateOffset(input.envelopes.get(r.id)!, env);
       if (!est || !good(est)) continue;
       const clipStartTrue = rp.startMs + est.lagMs;
       const devStart = deviceStart(s);
-      // Als Stelle des Ankers dient der Anfang der später beginnenden Aufnahme: Dort laufen sicher beide.
+      // The anchor's position is the start of the recording that begins later: both surely run there.
       const cand: AnchorProposal = {
         refSourceId: r.id,
         refAtMs: Math.max(0, est.lagMs),
@@ -147,7 +147,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
     }
   }
 
-  // 2. Klatscher: je Gerät (bzw. je Clip ohne Geräteuhr) über alle Paare abstimmen.
+  // 2. Claps: vote per device (or per clip without device clock) over all pairs.
   type Pair = { s: Source; t: Transient; ref: (typeof refEvents)[number]; value: number };
   const groups = new Map<string, Pair[]>();
   for (const s of pending) {
@@ -158,7 +158,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
     for (const t of detectTransients(input.envelopes.get(s.id)!)) {
       for (const ref of refEvents) {
         const clipStartTrue = ref.trueMs - t.atMs;
-        // Mit Geräteuhr: abgestimmt wird über die Abweichung, sonst über die Lage des Clips.
+        // With a device clock the vote is over the offset, otherwise over the clip's position.
         const value = devStart !== null ? devStart - clipStartTrue : clipStartTrue;
         if (devStart !== null && Math.abs(value) > maxOffset) continue;
         list.push({ s, t, ref, value });
@@ -170,7 +170,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
   for (const [key, pairs] of groups) {
     if (!pairs.length) continue;
     const byDevice = key.startsWith("dev:");
-    // Häufungen finden: für jedes Paar zählen, wie viele verschiedene Clip-Klatscher dazu passen.
+    // Find clusters: for each pair count how many different clip claps fit it.
     let bestCluster: Pair[] = [];
     let bestPrior = Infinity;
     for (const p of pairs) {
@@ -188,7 +188,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
     }
     const votes = new Set(bestCluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
     const median = bestCluster.map((q) => q.value).sort((a, b) => a - b)[Math.floor(bestCluster.length / 2)]!;
-    // Pro Clip den stärksten passenden Klatscher als Anker vorschlagen.
+    // Per clip propose the strongest fitting clap as anchor.
     const perClip = new Map<Id, Pair>();
     for (const q of bestCluster) {
       const prev = perClip.get(q.s.id);

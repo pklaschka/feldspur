@@ -1,6 +1,6 @@
 /**
- * Einstieg der Oberfläche (Renderer-Prozess von Electron): `index.html` lädt diese Datei, sie hängt `App` aus
- * `shell` in `#root`. Der Aufbau in Modulen steht in `apps/desktop/src/renderer/README.md`.
+ * Entry point of the UI (Electron renderer process): `index.html` loads this file, it mounts `App` from `shell` into
+ * `#root`. The module structure is described in `apps/desktop/src/renderer/README.md`.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

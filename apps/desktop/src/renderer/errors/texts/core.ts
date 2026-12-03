@@ -1,9 +1,9 @@
-/** Texte zu den Fehlern aus dem Kern (`packages/core`). Aufbau und Regeln: `../texts.ts`, `../README.md`. */
+/** Texts for the errors from the core (`packages/core`). Structure and rules: `../texts.ts`, `../README.md`. */
 import { msg } from "@lingui/core/macro";
 import type { CoreErrors } from "@feldspur/core/error-codes";
 import type { ErrorTexts } from "../types.ts";
 
-/** Text je Kennung aus `packages/core`. */
+/** Text per code from `packages/core`. */
 export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
   "core/db.projectExists": {
     title: msg`Dort liegt schon ein Feldspur-Projekt.`,
@@ -16,7 +16,7 @@ export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
   "core/db.migrationBackupFailed": ({ reason }) => ({
     title: msg`Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, vorher ließ sich aber keine Sicherung anlegen.`,
     hint: msg({
-      comment: "{reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen",
+      comment: "{reason}: finished sentence or system message, not translated; keep unchanged",
       message: `Die Datei bleibt deshalb unverändert (${reason}).`,
     }),
   }),
@@ -29,7 +29,7 @@ export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
   },
   "core/filename.patternNeeds": ({ pattern, need }) => ({
     title: msg({
-      comment: "{need}: der fehlende Platzhalter des Musters, z. B. „YYYY“",
+      comment: "{need}: the missing placeholder of the pattern, e.g. “YYYY”",
       message: `Dem Muster „${pattern}“ fehlt ${need}.`,
     }),
   }),

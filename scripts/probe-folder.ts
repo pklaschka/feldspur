@@ -1,10 +1,10 @@
 /**
- * Entwicklerwerkzeug: Ordner einsammeln, in ein Projekt im Speicher importieren
- * und die Tabelle aus Skizze A ausgeben. Nutzt dieselben Bausteine wie die App: `scanPaths` und `applyImport`
- * (Einsammeln, `packages/media/src/import.ts`) und `resolveTimeline` (Lage aus Zeitbelegen,
- * `packages/core/src/resolve.ts`). Das Projekt lebt nur im Speicher, auf der Platte ändert sich nichts.
+ * Developer tool: collect a folder, import it into an in-memory project
+ * and print the table from sketch A. Uses the same building blocks as the app: `scanPaths` and `applyImport`
+ * (collecting, `packages/media/src/import.ts`) and `resolveTimeline` (position from time evidence,
+ * `packages/core/src/resolve.ts`). The project lives only in memory, nothing changes on disk.
  *
- *   pnpm probe <ordner> [--reference <dateiname>] [--anchor <a.ext>@<sek>=<b.ext>@<sek>] [--diary <datei>@<hh:mm>]
+ *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
 import { formatClock, formatDuration, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
@@ -28,7 +28,7 @@ if (!folders.length) {
 
 const candidates = await scanPaths(folders);
 const store = ProjectStore.open(":memory:");
-// Datum des Einsatzes: der Tag des ersten gefundenen Zeitbelegs, ohne Belege heute.
+// Date of the session: the day of the first time evidence found, today without evidence.
 const firstDate = candidates.flatMap((c) => c.evidence)[0]?.localMs ?? Date.now();
 const day = new Date(firstDate).toISOString().slice(0, 10);
 const session = store.addSession({ title: "Probe", date: day });
@@ -37,13 +37,13 @@ applyImport(store, session.id, candidates);
 const byName = new Map(store.listSources(session.id).map((s) => [s.fileName, s]));
 const need = (name: string) => {
   const s = byName.get(name);
-  if (!s) throw new Error(`Datei nicht im Import: ${name}`);
+  if (!s) throw new Error(`File not in import: ${name}`);
   return s;
 };
 for (const r of refs) store.setReferenceDevice(need(r).deviceId!);
 for (const a of anchors) {
   const m = /^(.+)@([\d.]+)=(.+)@([\d.]+)$/.exec(a);
-  if (!m) throw new Error(`Anker-Format: a.ext@sek=b.ext@sek, nicht ${a}`);
+  if (!m) throw new Error(`Anchor format: a.ext@sec=b.ext@sec, not ${a}`);
   store.addAnchor({
     sessionId: session.id,
     kind: "clap",
@@ -54,7 +54,7 @@ for (const a of anchors) {
 const [Y, M, D] = day.split("-").map(Number) as [number, number, number];
 for (const d of diary) {
   const m = /^(.+)@(\d{1,2}):(\d{2})$/.exec(d);
-  if (!m) throw new Error(`Tagebuch-Format: datei@hh:mm, nicht ${d}`);
+  if (!m) throw new Error(`Diary format: file@hh:mm, not ${d}`);
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: need(m[1]!).id }],
@@ -65,7 +65,7 @@ for (const d of diary) {
 const input = store.loadResolveInput(session.id);
 const res = resolveTimeline(input);
 const devices = new Map(input.devices.map((d) => [d.id, d]));
-const STATUS = { ok: "● sicher", check: "● prüfen", unplaced: "● zuordnen" } as const;
+const STATUS = { ok: "● sicher", check: "● check", unplaced: "● zuordnen" } as const;
 const rows = input.sources.map((s) => {
   const p = res.placements.get(s.id);
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
@@ -78,7 +78,7 @@ const rows = input.sources.map((s) => {
   const korr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";
   return [s.label, s.fileName, dev?.label ?? "", p?.basis.detail ?? "–", korr, lage, status];
 });
-const head = ["Quelle", "Datei", "Gerät", "Zeit erkannt aus", "Korrektur", "Lage", "Status"];
+const head = ["Source", "File", "Device", "Time detected from", "Korrektur", "Lage", "Status"];
 const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));
 const line = (r: string[]) => r.map((c, i) => c.padEnd(w[i]!)).join("  ");
 console.log(line(head));
@@ -87,7 +87,7 @@ for (const r of rows) console.log(line(r));
 for (const c of res.deviceClocks.values()) {
   if (c.basis === "anchor") {
     console.log(
-      `\n${devices.get(c.deviceId)?.label}: Uhr ${formatDuration(c.offsetMs ?? 0, { sign: true })} gegenüber Referenz (aus Anker)`,
+      `\n${devices.get(c.deviceId)?.label}: clock ${formatDuration(c.offsetMs ?? 0, { sign: true })} relative to reference (from anchor)`,
     );
   }
 }

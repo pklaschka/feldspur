@@ -1,15 +1,15 @@
 /**
- * Adressen, unter denen die Oberfläche Originale anzeigen und abspielen darf.
+ * Addresses under which the UI may display and play originals.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 
 /**
- * Eigenes Protokoll, über das die Oberfläche Originale anzeigen und abspielen darf: nur lesend, nur Quellen des offenen
- * Projekts, nur Bild-, PDF-, Ton- und Videodateien (`apps/desktop/src/main/media-response.ts`).
+ * Custom protocol through which the UI may display and play originals: read-only, only sources of the open project,
+ * only image, PDF, audio and video files (`apps/desktop/src/main/media-response.ts`).
  */
 export const MEDIA_SCHEME = "feldspur-media";
 
-/** Adresse einer Quelle für `<img>`, `<audio>`, `<video>` und pdf.js. */
+/** Address of a source for `<img>`, `<audio>`, `<video>` and pdf.js. */
 export const mediaUrl = (sourceId: string) => `${MEDIA_SCHEME}://source/${encodeURIComponent(sourceId)}`;

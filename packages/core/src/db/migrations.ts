@@ -1,13 +1,13 @@
 /**
- * Migrationen der Projektdatei. Jede Stufe läuft genau einmal, gesteuert über
- * `PRAGMA user_version`. Bestehende Stufen nie ändern, nur neue anhängen:
- * Projektdateien leben jahrelang in Forschungsarchiven.
+ * Migrations of the project file. Each stage runs exactly once, controlled via
+ * `PRAGMA user_version`. Never change existing stages, only append new ones:
+ * project files live in research archives for years.
  *
- * Angewandt beim Öffnen in `ProjectStore.open` (`packages/core/src/db/store.ts`); die Zahl der Stufen ist
- * `SCHEMA_VERSION` (`packages/core/src/db/backup.ts`). Dieselben Tabellen stehen für Abfragen und Typen noch einmal
- * in `packages/core/src/db/schema.ts`. `packages/core/test/schema.test.ts` vergleicht beide Fassungen,
- * `packages/core/test/migrations.test.ts` hält veröffentlichte Stufen per Fingerabdruck fest. Was bei einer neuen
- * Tabelle sonst noch zu tun ist, steht in AGENTS.md („Neue Tabelle in der Projektdatei“).
+ * Applied on opening in `ProjectStore.open` (`packages/core/src/db/store.ts`); the number of stages is `SCHEMA_VERSION`
+ * (`packages/core/src/db/backup.ts`). The same tables appear once more for queries and types in
+ * `packages/core/src/db/schema.ts`. `packages/core/test/schema.test.ts` compares both versions,
+ * `packages/core/test/migrations.test.ts` pins published stages by fingerprint. What else to do for a new table is in
+ * AGENTS.md („Neue Tabelle in der Projektdatei“).
  */
 export const MIGRATIONS: readonly string[] = [
   // 1: Grundmodell
@@ -94,7 +94,7 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX diary_session ON diary_entries(session_id);
   `,
-  // 2: Anker-Vorschläge, Tonspur-Analyse
+  // 2: anchor suggestions, audio analysis
   `
   ALTER TABLE sync_anchors ADD COLUMN proposed INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE sync_anchors ADD COLUMN confidence REAL;
@@ -109,7 +109,7 @@ export const MIGRATIONS: readonly string[] = [
     analyzed_at TEXT NOT NULL
   );
   `,
-  // 3: Seiten aus mehreren Bildern, Folgeaufnahmen
+  // 3: pages from several images, follow-up recordings
   `
   ALTER TABLE sources ADD COLUMN part_of TEXT REFERENCES sources(id) ON DELETE SET NULL;
   ALTER TABLE sources ADD COLUMN follows TEXT REFERENCES sources(id) ON DELETE SET NULL;
@@ -125,20 +125,20 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX transcript_source ON transcript_lines(source_id, at_ms);
   `,
-  // 5: Als UTC markierte Zeitstempel standardmäßig als UTC lesen. Die Einstellung war bisher
-  // nicht in der Oberfläche erreichbar, also hat niemand sie bewusst gesetzt.
+  // 5: read timestamps marked as UTC as UTC by default. The setting was not
+  // reachable in the UI so far, so nobody set it deliberately.
   `
   UPDATE devices SET timestamps_are_utc = 1;
   `,
-  // 6: Zeitzone der Geräteuhr
+  // 6: time zone of the device clock
   `
   ALTER TABLE devices ADD COLUMN time_zone TEXT;
   `,
-  // 7: Episoden nur auf Wunsch (vorher immer gebildet). Auch bestehende Einsätze starten ohne.
+  // 7: episodes only on request (previously always formed). Existing sessions start without too.
   `
   ALTER TABLE sessions ADD COLUMN episodes INTEGER NOT NULL DEFAULT 0;
   `,
-  // 8: Notizen zu Dateien (mit oder ohne Strecke in der Aufnahme)
+  // 8: notes on files (with or without a range in the recording)
   `
   CREATE TABLE source_notes (
     id TEXT PRIMARY KEY,
@@ -151,19 +151,19 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX source_notes_source ON source_notes(source_id);
   `,
-  // 9: Lautstärke angleichen
+  // 9: loudness matching
   `
   ALTER TABLE sources ADD COLUMN level_mode TEXT NOT NULL DEFAULT 'auto';
   ALTER TABLE sources ADD COLUMN level_gain_db REAL NOT NULL DEFAULT 0;
   ALTER TABLE sources ADD COLUMN level_compress INTEGER NOT NULL DEFAULT 1;
   ALTER TABLE audio_analysis ADD COLUMN speech_level_db REAL;
   `,
-  // 10: Seitenzählung von Tagebuch-Scans (erste Seitenzahl, Doppelseiten)
+  // 10: page numbering of diary scans (first page number, double pages)
   `
   ALTER TABLE sources ADD COLUMN first_page INTEGER;
   ALTER TABLE sources ADD COLUMN page_spread INTEGER NOT NULL DEFAULT 0;
   `,
-  // 11: Episoden von Hand anpassen (Strecken je Aufnahme hinzunehmen oder herausnehmen)
+  // 11: adjust episodes by hand (add or remove ranges per recording)
   `
   CREATE TABLE episode_edits (
     id TEXT PRIMARY KEY,
@@ -175,7 +175,7 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX episode_edits_source ON episode_edits(source_id);
   `,
-  // 12: Dauerhaftes Änderungsprotokoll (jede Änderung mit Werten vorher und nachher)
+  // 12: permanent change log (every change with values before and after)
   `
   CREATE TABLE change_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -190,11 +190,11 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX change_log_step ON change_log(step);
   `,
-  // 13: Entscheidung bei widersprüchlichen Zeitbelegen (am Beleg „geprüft“): gewählter Beleg, Begründung, Stand
+  // 13: decision on contradicting time evidence (on the “geprüft” (checked) evidence): chosen evidence, reason, state
   `
   ALTER TABLE time_evidence ADD COLUMN decision TEXT;
   `,
-  // 14: Stand der letzten Ausgabe je Einsatz (Fingerabdruck), damit „Veraltet“ einen Neustart übersteht
+  // 14: state of the last export per session (fingerprint), so “Veraltet” (outdated) survives a restart
   `
   CREATE TABLE export_records (
     session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
@@ -206,7 +206,8 @@ export const MIGRATIONS: readonly string[] = [
     fingerprint TEXT NOT NULL DEFAULT '{}'
   );
   `,
-  // 15: Kontext: Quellen und Tagebucheinträge, die bewusst ohne Uhrzeit vor der Chronologie stehen (Issue #108)
+  // 15: context: sources and diary entries that deliberately stand before the chronology without a time of day (issue
+  // #108)
   `
   ALTER TABLE sources ADD COLUMN role TEXT NOT NULL DEFAULT 'timeline';
   ALTER TABLE sources ADD COLUMN context_order INTEGER;
@@ -217,7 +218,7 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE diary_entries ADD COLUMN context_made TEXT NOT NULL DEFAULT '';
   ALTER TABLE diary_entries ADD COLUMN context_refs TEXT NOT NULL DEFAULT '[]';
   `,
-  // 16: Angaben zum Datensatz je Einsatz, überschreiben die des Projekts (Issue #206)
+  // 16: dataset details per session, overriding those of the project (issue #206)
   `
   ALTER TABLE sessions ADD COLUMN dataset TEXT NOT NULL DEFAULT '{}';
   `,

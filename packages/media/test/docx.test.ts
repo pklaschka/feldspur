@@ -1,13 +1,13 @@
 /**
- * Einsatztranskript als .docx (`packages/media/src/docx.ts`): Zeilenumbrüche und der Abschnitt „Kontext“. Die Datei
- * wird entpackt und ihr XML geprüft; als Eingabe dient ein von Hand gebautes Einsatztranskript.
+ * Session transcript as .docx (`packages/media/src/docx.ts`): line breaks and the “Kontext” (context) section. The file
+ * is unpacked and its XML checked; a hand-built session transcript serves as input.
  */
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { sessionTranscriptDocx } from "../src/docx.ts";
 import type { SessionTranscript, SessionTranscriptContext, SessionTranscriptEntry } from "../src/session-transcript.ts";
 
-/** Nur der Teil von SessionTranscript, den sessionTranscriptDocx liest. */
+/** Only the part of SessionTranscript that sessionTranscriptDocx reads. */
 function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptContext[] = []): SessionTranscript {
   return {
     header: {
@@ -28,7 +28,7 @@ function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptConte
   } as unknown as SessionTranscript;
 }
 
-/** word/document.xml aus dem ZIP lesen (Größen stehen ggf. erst im Datenbeschreiber, daher Zentralverzeichnis). */
+/** Read word/document.xml from the ZIP (sizes may only be in the data descriptor, hence the central directory). */
 function documentXml(buf: Buffer): string {
   const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   let at = buf.readUInt32LE(end + 16);
@@ -48,9 +48,9 @@ function documentXml(buf: Buffer): string {
   throw new Error("document.xml fehlt");
 }
 
-describe("Einsatztranskript-.docx: Zeilenumbrüche", () => {
-  it("setzt einen Umbruch im selben Absatz, nicht rohe Zeilenumbrüche", async () => {
-    // Angenommen: ein Tagebucheintrag mit drei Zeilen (LF und CRLF)
+describe("Session transcript .docx: line breaks", () => {
+  it("puts a break in the same paragraph, not raw line breaks", async () => {
+    // Given: a diary entry with three lines (LF and CRLF)
     const e: SessionTranscriptEntry = {
       montageMs: 1000,
       kind: "diary",
@@ -59,13 +59,13 @@ describe("Einsatztranskript-.docx: Zeilenumbrüche", () => {
       body: "Volltext: a\nb\r\nc",
       images: [],
     };
-    // Wenn: das Einsatztranskript als .docx geschrieben wird
+    // When: the session transcript is written as .docx
     const xml = documentXml(await sessionTranscriptDocx(fake([e]), { mediaFileName: "m.mp4", stills: new Map() }));
-    // Dann: zwei Umbrüche im selben Absatz, keine rohen Zeilenenden, eine Zeitmarke
+    // Then: two breaks in the same paragraph, no raw line endings, one time mark
     expect(xml).toContain("<w:br/>");
     expect(xml.match(/<w:br\/>/g)).toHaveLength(2);
     expect(xml).not.toMatch(/<w:t[^>]*>[^<]*\n/);
-    // Eine Zeitmarke je Eintrag: Absatz bleibt einer.
+    // One time mark per entry: the paragraph stays one.
     expect(xml.match(/#00:00:01-0#/g)).toHaveLength(1);
     expect(xml).toContain("Volltext: a");
   });
@@ -90,29 +90,29 @@ describe("Einsatztranskript-.docx: Kontext (Issue #108)", () => {
   };
   const text = (xml: string) => xml.replace(/<[^>]+>/g, "");
 
-  it("steht vor der ersten Zeitmarke, ohne Zeitmarke, mit Überschriften", async () => {
-    // Wenn: ein Transkript mit einer Karte als Kontext geschrieben wird
+  it("is before the first time mark, without time mark, with headings", async () => {
+    // When: a transcript with a map as context is written
     const xml = documentXml(
       await sessionTranscriptDocx(fake([line], [karte]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
-    // Dann: Kontext und Überschriften stehen vor der ersten Zeitmarke, selbst ohne Zeitmarke
+    // Then: context and headings are before the first time mark, themselves without time mark
     const t = text(xml);
     const firstStamp = t.indexOf("#00:");
     expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeGreaterThan(-1);
     expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeLessThan(firstStamp);
     expect(t.indexOf("Chronologie")).toBeLessThan(firstStamp);
     expect(t).toContain("Kontext: 1 Stück ohne Zeitmarke, vor der Chronologie.");
-    // Im Kopf steht die ganze Montage-ID mit allen drei Blöcken.
+    // The head contains the whole montage ID with all three blocks.
     expect(t).toContain("(Montage-ID FS-ABCD-EFGH-JKLM, ");
-    // Der Kontextabschnitt trägt kein „#“.
+    // The context section carries no “#”.
     expect(t.slice(t.indexOf("Diese Stücke"), firstStamp)).not.toContain("#");
     expect(t.match(/#\d\d:\d\d:\d\d-\d#/g)).toHaveLength(1);
-    // Verweis im selben Absatz wie die Zeitmarke.
+    // Reference in the same paragraph as the time mark.
     expect(t).toContain("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(xml.match(/<w:br\/>/g)).toHaveLength(1);
   });
 
-  it("ohne Kontext: keine Überschrift „Kontext“ oder „Chronologie“", async () => {
+  it("without context: no heading “Kontext” or “Chronologie”", async () => {
     const t = text(
       documentXml(await sessionTranscriptDocx(fake([line]), { mediaFileName: "m.mp4", stills: new Map() })),
     );

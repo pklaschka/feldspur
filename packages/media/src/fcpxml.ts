@@ -1,13 +1,13 @@
 /**
- * Schnittliste für DaVinci Resolve (und Final Cut Pro): dieselbe Montage als FCPXML 1.9.
- * Resolve rechnet dann selbst (mit Grafikkarte). Enthalten sind Videos (gleichzeitige nebeneinander),
- * Ton je Gerät auf eigener Spur und Marker für Episoden, Tafeln, Fotos, Tagebuch und Mitschrift.
- * Die Einblendungen (Uhrzeit, Herkunft) fehlen; die Uhrzeit steht in den Markern.
+ * Edit list for DaVinci Resolve (and Final Cut Pro): the same montage as FCPXML 1.9.
+ * Resolve then renders itself (with the graphics card). Included are videos (simultaneous ones side by side),
+ * audio per device on its own track and markers for episodes, cards, photos, diary and transcript.
+ * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
- * Einordnung: Schritt Ausgeben, nur mit der Option „Schnittliste für Resolve“. `exportSession`
- * (`packages/media/src/export.ts`) ruft `montageFcpxml` mit denselben Stücken auf, aus denen auch das Montagevideo
- * entsteht (`planPieces`, `packages/media/src/montage-video.ts`). Die Datei verweist auf die Originaldateien an
- * ihrem jetzigen Ort; sie enthält selbst kein Material.
+ * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
+ * `exportSession` (`packages/media/src/export.ts`) calls `montageFcpxml` with the same pieces the montage video is made
+ * from (`planPieces`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
+ * location; it contains no material itself.
  */
 import { pathToFileURL } from "node:url";
 import { DEFAULT_FORMAT, montageLayout, videoTiles, type Box, type MontageFormat } from "./layout.ts";
@@ -16,8 +16,8 @@ import { entryText, type SessionTranscript } from "./session-transcript.ts";
 import { xmlEscape } from "./xml.ts";
 
 /**
- * Name des Formats, wie Final Cut Pro und Resolve ihn kennen. Nur für die Formate, die es dort unter einem Namen gibt;
- * die übrigen (640 × 360, 960 × 540, 10 und 15 Bilder/s) beschreiben Maße und Bilddauer allein.
+ * Name of the format as Final Cut Pro and Resolve know it. Only for the formats that exist there under a name; the
+ * others (640 × 360, 960 × 540, 10 and 15 frames/s) describe dimensions and frame duration alone.
  */
 const formatName = (f: MontageFormat) =>
   (f.height === 720 || f.height === 1080) && (f.fps === 25 || f.fps === 30)
@@ -26,27 +26,30 @@ const formatName = (f: MontageFormat) =>
 
 export interface FcpxmlOptions {
   projectName: string;
-  /** Ton wie im Montagevideo: alle laufenden Geräte (Standard) oder nur die Hauptquelle. */
+  /** Audio as in the montage video: all running devices (default) or only the main source. */
   audioMix?: "all" | "main";
-  /** Auflösung und Bildrate der Sequenz, wie beim Montagevideo; `pieces` müssen mit derselben Bildrate geplant sein. */
+  /**
+   * Resolution and frame rate of the sequence, as for the montage video; `pieces` must be planned with the same frame
+   * rate.
+   */
   format?: MontageFormat;
 }
 
 /**
- * FCPXML-Text der Montage. Je Stück (`Piece`) ein Clip auf der Hauptspur: das erste Video oder, ohne Video, eine
- * Lücke (`gap`). Weitere Videos liegen auf Spuren darüber (lane 1, 2, …), der Ton auf Spuren darunter (lane −1, …).
+ * FCPXML text of the montage. Per piece (`Piece`) one clip on the main track: the first video or, without video, a gap
+ * (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
 export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], opts: FcpxmlOptions): string {
   const format = opts.format ?? DEFAULT_FORMAT;
   const layout = montageLayout(format);
   const { w: W, h: H, fps } = layout;
-  /** Rationale Zeit in Bildern der Sequenz. */
+  /** Rational time in frames of the sequence. */
   const t = (frames: number) => (frames === 0 ? "0s" : `${frames}/${fps}s`);
-  /** Millisekunden → Bilder der Sequenz (gerundet). */
+  /** Milliseconds → frames of the sequence (rounded). */
   const msFrames = (ms: number) => Math.round((ms * fps) / 1000);
   /**
-   * Ein Bild in ein Feld setzen: Mitte in FCPXML-Einheiten (Bildhöhe = 100, Ursprung in der Mitte,
-   * y nach oben), Maßstab bezogen auf das ganze Bild.
+   * Place an image into a cell: centre in FCPXML units (frame height = 100, origin in the middle,
+   * y upwards), scale relative to the whole frame.
    */
   const transform = (b: Box, scale = Math.min(b.w / W, b.h / H)) => {
     const x = (((b.x + b.w / 2 - W / 2) / H) * 100).toFixed(2);
@@ -54,7 +57,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     return `<adjust-transform position="${x} ${y}" scale="${scale.toFixed(3)} ${scale.toFixed(3)}"/>`;
   };
   const assets = new Map<string, { id: string; xml: string }>();
-  // Jede Originaldatei einmal unter <resources>; mehrfach gebrauchte bekommen dieselbe Kennung (r1 ist das Format).
+  // Each original file once under <resources>; ones used several times get the same id (r1 is the format).
   const asset = (path: string, name: string, kind: "av" | "audio", durationMs: number | null) => {
     const got = assets.get(path);
     if (got) return got.id;
@@ -71,7 +74,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     return id;
   };
 
-  // Marker je Zeile des Einsatztranskripts, an die passende Stelle im passenden Stück.
+  // Marker per line of the session transcript, at the matching position in the matching piece.
   const markersIn = (p: Piece, localStart: number) =>
     transcript.entries
       .filter((e) => e.kind !== "end" && msFrames(e.montageMs) >= p.f0 && msFrames(e.montageMs) < p.f1)
@@ -86,7 +89,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     const len = p.f1 - p.f0;
     const children: string[] = [];
     const [main, ...more] = p.videos;
-    // Verbundene Clips liegen in der Zeit der Hauptspur-Clips: beim Video ab dessen Startstelle.
+    // Connected clips live in the time of the main track clips: for the video from its start position.
     const base = main ? msFrames(main.fromMs) : 0;
     const tiles = videoTiles(p.videos.length, layout);
     more.forEach((v, k) => {
@@ -95,7 +98,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
         `          <asset-clip ref="${id}" lane="${k + 1}" offset="${t(base)}" start="${t(msFrames(v.fromMs))}" duration="${t(len)}" srcEnable="video" name="${xmlEscape(v.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
       );
     });
-    // Ton jeder laufenden Quelle auf eigener Spur, damit er sich in Resolve einzeln regeln lässt.
+    // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
     const sounds = opts.audioMix === "main" ? p.audios.slice(0, 1) : p.audios;
     sounds.forEach((a, k) => {
       const s = a.source;

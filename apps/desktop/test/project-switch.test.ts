@@ -7,9 +7,9 @@ import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
 /**
- * Issue #244: Wird das Projekt gewechselt, während ein Dateidialog offen ist (Doppelklick auf eine andere Datei,
- * „Öffnen mit“), arbeitet der Aufruf danach nicht mit dem geschlossenen Projekt weiter, sondern sagt, was los ist.
- * Dasselbe gilt für Aufrufe, die erst lange rechnen und dann speichern.
+ * Issue #244: if the project is switched while a file dialog is open (double-click on another file, “Öffnen mit” / open
+ * with), the call afterwards does not continue with the closed project but says what happened. The same applies to
+ * calls that compute for a long time and then save.
  */
 const dir = mkdtempSync(join(tmpdir(), "feldspur-wechsel-"));
 const e = vi.hoisted(() => ({
@@ -39,17 +39,17 @@ vi.mock("electron", () => ({
 const { registerIpc } = await import("../src/main/ipc/index.ts");
 const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
 registerIpc();
-// Setzt sonst der Build ein (vite.config.ts); die Ausgabe nennt das Erscheinungsdatum in der LIESMICH.
+// Otherwise set by the build (vite.config.ts); the export names the release date in the LIESMICH.
 vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 
-/** Wie die Brücke: die Antwort aus dem Umschlag nehmen, einen Fehler darin als `FeldspurError` werfen. */
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 const call = async (channel: string, ...args: unknown[]) => {
   const reply = (await e.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
   throw fromWire(reply.error);
 };
 
-/** Den offenen Dialog mit dieser Wahl schließen, sobald er sich geöffnet hat. */
+/** Close the open dialog with this choice as soon as it has opened. */
 async function answerDialog(path: string): Promise<void> {
   await vi.waitFor(() => expect(e.dialog).not.toBeNull());
   e.dialog!({ canceled: false, filePath: path, filePaths: [path] });
@@ -68,55 +68,55 @@ afterAll(() => {
 
 const SWITCHED = "main/state.projectSwitched";
 
-describe("Projektwechsel während eines Dateidialogs", () => {
+describe("project switch during a file dialog", () => {
   it.each`
     aufruf                            | channel                | args                        | gewählt
     ${"Sicherung erstellen"}          | ${IPC.createBackup}    | ${[]}                       | ${"Sicherung.feldspur"}
     ${"Änderungsprotokoll speichern"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
     ${"Ausgeben"}                     | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
-  `("$aufruf endet mit einer verständlichen Meldung und schreibt nichts", async ({ channel, args, gewählt }) => {
+  `("$aufruf ends with an understandable message and writes nothing", async ({ channel, args, gewählt }) => {
     const chosen = join(dir, `${n}-${gewählt}`);
-    // Angenommen: der Dialog ist offen
+    // Given: the dialog is open
     const pending = call(channel, ...args);
     await vi.waitFor(() => expect(e.dialog).not.toBeNull());
-    // Wenn: inzwischen ein anderes Projekt geöffnet und dann im Dialog etwas gewählt wird
+    // When: meanwhile another project is opened and then something is chosen in the dialog
     openStore(join(dir, `Zweites-${n}.feldspur`), true);
     await answerDialog(chosen);
-    // Dann: arbeitet der Aufruf nicht im alten, geschlossenen Projekt weiter
+    // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(existsSync(chosen)).toBe(false);
   });
 
-  it("ohne Wechsel entsteht die Sicherung am gewählten Ort", async () => {
-    const chosen = join(dir, "Sicherung-ohne-Wechsel.feldspur");
-    // Wenn: im Dialog ein Ort gewählt wird und das Projekt offen bleibt
+  it("without a switch the backup is created at the chosen location", async () => {
+    const chosen = join(dir, "backup-without-switch.feldspur");
+    // When: a location is chosen in the dialog and the project stays open
     const pending = call(IPC.createBackup);
     await answerDialog(chosen);
-    // Dann: liegt die Sicherung dort
+    // Then: the backup lies there
     expect(await pending).toBe(chosen);
     expect(existsSync(chosen)).toBe(true);
   });
 });
 
-describe("Projektwechsel, während ein Aufruf rechnet", () => {
-  it("Lautstärke messen nennt den Wechsel statt eines Fehlers aus dem geschlossenen Projekt", async () => {
-    // Angenommen: eine Tonaufnahme, deren Pegel gerade gemessen wird (die Datei ist erfunden, das Messen scheitert)
+describe("project switch while a call is computing", () => {
+  it("measuring loudness names the switch instead of an error from the closed project", async () => {
+    // Given: an audio recording whose level is being measured (the file is made up, measuring fails)
     const s = requireStore();
     const source = s.addSource({
       sessionId: s.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,
       deviceId: null,
       kind: "audio",
       fileName: "ZOOM0001.WAV",
-      originalPath: join(dir, "gibt-es-nicht", "ZOOM0001.WAV"),
+      originalPath: join(dir, "does-not-exist", "ZOOM0001.WAV"),
       sizeBytes: 3,
       sha256: "0".repeat(64),
       durationMs: 1000,
       metadata: {},
     });
     const pending = call(IPC.measureLevel, source.id);
-    // Wenn: inzwischen ein anderes Projekt geöffnet wird
+    // When: meanwhile another project is opened
     openStore(join(dir, `Zweites-${n}.feldspur`), true);
-    // Dann: zählt der Wechsel, nicht was im alten Projekt danach schiefgeht
+    // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
   });
 });

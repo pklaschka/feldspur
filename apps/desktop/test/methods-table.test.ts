@@ -1,6 +1,6 @@
 /**
- * Kennwerte der Übersicht und Tabelle für den Methodenteil (`apps/desktop/src/shared/methods-table.ts`): Zeilen für
- * Eingang und Ausgabe über mehrere Einsätze und die Fassungen zum Kopieren.
+ * Overview key figures and table for the methods section (`apps/desktop/src/shared/methods-table.ts`): rows for input
+ * and output across several sessions and the versions for copying.
  */
 import type { MethodsMaterialRow, MethodsSessionSummary } from "@feldspur/media";
 import { describe, expect, it } from "vite-plus/test";
@@ -26,7 +26,7 @@ const row = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
   ...r,
 });
 
-/** Erfundener Einsatz; `n` unterscheidet Tag, Titel und Montage-ID. */
+/** Made-up session; `n` distinguishes day, title and montage ID. */
 const einsatz = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
   sessionId: `s${n}`,
   title: `Testmarkt ${n}`,
@@ -63,7 +63,7 @@ describe("Dauer", () => {
     ${250_000}    | ${"0:04:10"}
     ${6_480_000}  | ${"1:48:00"}
     ${90_061_000} | ${"25:01:01"}
-  `("$ms ms steht als $text (immer h:mm:ss)", ({ ms, text }) => {
+  `("$ms ms reads as $text (always h:mm:ss)", ({ ms, text }) => {
     expect(hms(ms)).toBe(text);
   });
 });
@@ -83,8 +83,8 @@ describe("Zelle „Zeitbeleg“", () => {
   });
 });
 
-describe("Eingang über mehrere Einsätze", () => {
-  it("fasst gleiche Art und gleiches Gerät zu einer Zeile zusammen", () => {
+describe("input across several sessions", () => {
+  it("combines the same kind and the same device into one row", () => {
     const sum = combineMaterial([einsatz(1), einsatz(2)]);
     expect(sum.map((r) => [r.kind, r.device, r.files])).toEqual([
       ["video", "Kamera", 20],
@@ -96,7 +96,7 @@ describe("Eingang über mehrere Einsätze", () => {
     expect(sum[3]!.entries).toBe(14);
   });
 
-  it("hält verschiedene Geräte derselben Art auseinander", () => {
+  it("keeps different devices of the same kind apart", () => {
     const zweite = einsatz(2, { material: [row({ device: "Handy", files: 3, basis: { filename: 3 } })] });
     expect(combineMaterial([einsatz(1), zweite]).map((r) => `${r.kind} ${r.device}`)).toEqual([
       "video Handy",
@@ -107,7 +107,7 @@ describe("Eingang über mehrere Einsätze", () => {
     ]);
   });
 
-  it("ergibt über mehrere Einsätze je Art eine Zeile, ohne Spalte Gerät", () => {
+  it("gives one row per kind across several sessions, without a device column", () => {
     expect(materialTable([einsatz(1), einsatz(2)])).toEqual({
       caption: "Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)",
       head: ["Eingang", "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
@@ -120,26 +120,26 @@ describe("Eingang über mehrere Einsätze", () => {
     });
   });
 
-  it("nennt bei einem einzelnen Einsatz nur dessen Tag und die Geräte mit Namen", () => {
+  it("names only its day and the devices by name for a single session", () => {
     const t = materialTable([einsatz(1)]);
     expect(t.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
     expect(t.head[1]).toBe("Gerät");
     expect(t.rows.map((r) => r[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
   });
 
-  it("fasst unterschiedlich benannte Geräte derselben Art über mehrere Tage zusammen", () => {
-    // Angenommen: dasselbe Handy heißt am zweiten Tag anders
+  it("combines differently named devices of the same kind across several days", () => {
+    // Given: the same phone has a different name on the second day
     const zweite = einsatz(2, {
       material: [row({ device: "Google Pixel 9A Video", files: 3, basis: { filename: 3 } })],
     });
     const erste = einsatz(1, { material: [row({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })] });
-    // Dann: eine Zeile Video mit 5 Dateien
+    // Then: one video row with 5 files
     expect(materialTable([erste, zweite]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
   });
 });
 
-describe("Ausgabe je Einsatz", () => {
-  it("führt Einsatztranskript und Montagevideo, die ganze Montage-ID steht beim Einsatztranskript", () => {
+describe("output per session", () => {
+  it("lists session transcript and montage video; the full montage ID is given with the session transcript", () => {
     expect(outputTable([einsatz(2), einsatz(1)]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "100 Zeilen", "FS-AAA1-BBB1-CCC1"],
       ["", "Montagevideo", ".mp4", "1:30:00, Echtzeit", ""],
@@ -152,15 +152,15 @@ describe("Ausgabe je Einsatz", () => {
     montage       | umfang
     ${"Echtzeit"} | ${"Länge unklar, 2 Quellen weit weg vom Datum, Echtzeit"}
     ${"Episoden"} | ${"1:30:00, Episoden"}
-  `("nennt bei Quellen weit weg vom Datum in $montage: $umfang (#226)", ({ montage, umfang }) => {
-    // Angenommen: zwei Quellen liegen weit weg vom Datum des Einsatzes
+  `("names for sources far from the date in $montage: $umfang (#226)", ({ montage, umfang }) => {
+    // Given: two sources lie far from the session's date
     const e = einsatz(1);
     const weit = { ...e, output: { ...e.output, farFromDate: 2, mode: montage } };
-    // Dann: steht in Echtzeit keine Länge (die Montage überbrückt die Lücke), nach Episoden schon
+    // Then: in real time no length is given (the montage bridges the gap), by episodes it is
     expect(outputTable([weit]).rows[1]).toEqual(["", "Montagevideo", ".mp4", umfang, ""]);
   });
 
-  it("lässt das Montagevideo weg, wenn ohne Video ausgegeben wird, und nennt Kontextstücke", () => {
+  it("omits the montage video when exporting without video, and names context items", () => {
     const e = einsatz(1);
     const ohne = { ...e, output: { ...e.output, video: false, context: 3, lines: 1 } };
     expect(outputTable([ohne]).rows).toEqual([
@@ -168,7 +168,7 @@ describe("Ausgabe je Einsatz", () => {
     ]);
   });
 
-  it("überspringt Einsätze, aus denen sich nichts ausgeben lässt", () => {
+  it("skips sessions from which nothing can be exported", () => {
     const e = einsatz(1);
     expect(outputTable([{ ...e, output: { ...e.output, durationMs: 0 } }]).rows).toEqual([]);
   });
@@ -181,12 +181,12 @@ describe("Zum Kopieren", () => {
   ];
   const software = softwareLine({ version: "0.4.0", released: "2026-12-01", doi: "10.5281/zenodo.24289969" });
 
-  it("nennt unter den Tabellen Feldspur mit Version und DOI", () => {
+  it("names Feldspur with version and DOI below the tables", () => {
     expect(software).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.4.0: Klaschka, Z. N. (2026).");
     expect(software).toContain("https://doi.org/10.5281/zenodo.24289969");
   });
 
-  it("Markdown: Überschrift, Tabelle mit Kopfzeile, senkrechte Striche maskiert", () => {
+  it("Markdown: heading, table with header row, vertical bars escaped", () => {
     expect(methodsMarkdown(tabellen, software)).toBe(
       [
         "**Eingang**",
@@ -207,7 +207,7 @@ describe("Zum Kopieren", () => {
     );
   });
 
-  it("HTML für Word: echte Tabellen, Sonderzeichen maskiert", () => {
+  it("HTML for Word: real tables, special characters escaped", () => {
     const html = methodsHtml(tabellen, software);
     expect(html.match(/<table/g)).toHaveLength(2);
     expect(html).toContain("<p><b>Eingang</b></p>");

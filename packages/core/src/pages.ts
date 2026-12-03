@@ -1,59 +1,59 @@
 /**
- * Seitenzählung von Tagebuch-Scans. Ein Bild (oder eine PDF-Seite) kann eine einzelne Seite oder
- * eine Doppelseite zeigen; die Seitenzahl im Notizbuch beginnt, wo man sie einträgt. Rahmen auf
- * einer Doppelseite gehören je nach Lage zur linken, rechten oder zu beiden Seiten.
+ * Page numbering of diary scans. An image (or a PDF page) can show a single page or
+ * a double page; the page number in the notebook starts where it is entered. Frames on
+ * a double page belong to the left, the right or both pages depending on their position.
  *
- * Gehört zum Tagebuch: Die Oberfläche zählt und beschriftet damit (`apps/desktop/src/renderer/PageNumbering.tsx`,
- * `DiaryEditor.tsx`), der Hauptprozess und die Ausgabe schreiben dieselben Bezeichnungen in Ansicht, Quellennachweis
- * und Einsatztranskript (`apps/desktop/src/main/view.ts`, `packages/media/src/session-transcript.ts`). Gespeichert
- * sind nur `Source.firstPage`, `Source.pageSpread` und die Seitenzahl am Rahmen (`DiaryEntry.regions[].pageNo`);
- * alles andere wird hier berechnet. Ohne Node.
+ * Part of the diary: the UI counts and labels with it (`apps/desktop/src/renderer/PageNumbering.tsx`,
+ * `DiaryEditor.tsx`), the main process and the export write the same labels into view, source citation and session
+ * transcript (`apps/desktop/src/main/view.ts`, `packages/media/src/session-transcript.ts`). Only `Source.firstPage`,
+ * `Source.pageSpread` and the page number on the frame (`DiaryEntry.regions[].pageNo`) are stored; everything else is
+ * computed here. Without Node.
  */
 
-/** Was die Seitenzählung von einem Tagebuch-Scan (`Source`) wissen muss. */
+/** What page numbering needs to know about a diary scan (`Source`). */
 export interface PagedSource {
   label: string;
   fileName: string;
-  /** Seitenzahl im Notizbuch für das (erste) Bild; null = nicht gezählt. */
+  /** Page number in the notebook for the (first) image; null = not counted. */
   firstPage: number | null;
-  /** Ein Bild zeigt eine Doppelseite. */
+  /** An image shows a double page. */
   pageSpread: boolean;
 }
 
-/** Rahmen eines Tagebucheintrags auf einem Scan, soweit er für die Seite zählt (x und w relativ, 0 … 1). */
+/** Frame of a diary entry on a scan, as far as it counts for the page (x and w relative, 0 … 1). */
 export interface PageRegion {
-  /** PDF-Seite ab 0; bei Bildern 0 oder weggelassen. */
+  /** PDF page from 0; 0 or omitted for images. */
   page?: number;
   x: number;
   w: number;
-  /** Am Eintrag von Hand eingetragene Seitenzahl; geht der Zählung des Scans vor. */
+  /** Page number entered by hand on the entry; takes precedence over the scan's numbering. */
   pageNo?: number | null;
 }
 
-/** Hälfte einer Doppelseite, auf der ein Rahmen liegt; „both“ = er reicht deutlich über den Falz. */
+/** Half of a double page a frame lies on; “both” = it reaches clearly across the fold. */
 export type PageSide = "left" | "right" | "both";
 
-/** Etwas Spielraum über die Mitte hinaus: ein Rahmen darf den Falz leicht überragen. */
+/** Some leeway beyond the middle: a frame may slightly overlap the fold. */
 const FOLD_SLACK = 0.05;
 
-/** PDF-Scans erkennt Feldspur am Dateinamen: Nur bei ihnen kann ein Scan mehrere Seiten haben. */
+/** Feldspur recognizes PDF scans by the file name: only they can have several pages per scan. */
 export function isPdfName(fileName: string): boolean {
   return /\.pdf$/i.test(fileName);
 }
 
-/** Auf welcher Hälfte einer Doppelseite liegt der Rahmen? */
+/** On which half of a double page does the frame lie? */
 export function pageSide(region: { x: number; w: number }): PageSide {
   if (region.x + region.w <= 0.5 + FOLD_SLACK) return "left";
   if (region.x >= 0.5 - FOLD_SLACK) return "right";
   return "both";
 }
 
-/** Seiten im Notizbuch je Bild bzw. PDF-Seite. */
+/** Pages in the notebook per image or PDF page. */
 export function pagesPerScan(src: Pick<PagedSource, "pageSpread">): number {
   return src.pageSpread ? 2 : 1;
 }
 
-/** Erste und letzte Seitenzahl eines Bilds bzw. einer PDF-Seite (ab 0); null = nicht gezählt. */
+/** First and last page number of an image or PDF page (from 0); null = not counted. */
 export function scanPages(src: PagedSource, pdfPage = 0): { from: number; to: number } | null {
   if (src.firstPage === null) return null;
   const from = src.firstPage + pdfPage * pagesPerScan(src);
@@ -66,8 +66,8 @@ export function pageRangeText(from: number, to: number): string {
 }
 
 /**
- * Bezeichnung einer Stelle im Tagebuch für Quellennachweis und Anzeige:
- * „T-01“, „T-03 S. 2“ (PDF-Seite), „T-01 links“, „T-01 · S. 7“, „T-01 · S. 7–8“.
+ * Label of a place in the diary for source citation and display:
+ * “T-01”, “T-03 S. 2” (PDF page), “T-01 links”, “T-01 · S. 7”, “T-01 · S. 7–8”.
  */
 export function diaryPageLabel(src: PagedSource, region?: PageRegion): string {
   if (region?.pageNo != null) return `${src.label} · S. ${region.pageNo}`;
@@ -83,14 +83,14 @@ export function diaryPageLabel(src: PagedSource, region?: PageRegion): string {
   return `${src.label}${pdf}${half}`;
 }
 
-/** Reihenfolge auf einem Bild: auf Doppelseiten erst die linke Seite, dann die rechte. */
+/** Order on one image: on double pages first the left page, then the right. */
 export function sideOrder(src: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
   return src.pageSpread && pageSide(region) === "right" ? 1 : 0;
 }
 
 /**
- * Zählung über mehrere Scans fortsetzen: Jeder folgende Scan beginnt nach dem letzten des vorigen.
- * pdfPages = Seitenzahl des PDFs (1 bei Bildern).
+ * Continue numbering across several scans: each following scan begins after the last one of the previous.
+ * pdfPages = page count of the PDF (1 for images).
  */
 export function continuePages(
   start: { firstPage: number; pageSpread: boolean; pdfPages: number },
@@ -105,7 +105,7 @@ export function continuePages(
   });
 }
 
-/** Seitenzahl eines Rahmens: von Hand eingetragen oder aus der Zählung des Scans; null = unbekannt. */
+/** Page number of a frame: entered by hand or from the scan's numbering; null = unknown. */
 export function regionPageNo(src: PagedSource, region: PageRegion): number | null {
   if (region.pageNo != null) return region.pageNo;
   const pages = scanPages(src, region.page ?? 0);
@@ -115,7 +115,7 @@ export function regionPageNo(src: PagedSource, region: PageRegion): number | nul
   return side === "right" ? pages.to : side === "left" ? pages.from : null;
 }
 
-/** Rahmen mit seinem Scan, um zwei Rahmen in Lesereihenfolge zu vergleichen (`suggestPageNo`). */
+/** Frame with its scan, to compare two frames in reading order (`suggestPageNo`). */
 export interface PlacedRegion {
   sourceId: string;
   page?: number;
@@ -124,8 +124,8 @@ export interface PlacedRegion {
 }
 
 /**
- * Vorschlag für die Seitenzahl eines Rahmens aus dem vorigen Eintrag (Lesereihenfolge):
- * gleiche Seite → gleiche Zahl, sonst die nächste. Auf Doppelseiten zählt die Hälfte mit.
+ * Suggestion for a frame's page number from the previous entry (reading order):
+ * same page → same number, otherwise the next. On double pages the half counts too.
  */
 export function suggestPageNo(
   prev: { region: PlacedRegion; pageNo: number; spread: boolean } | null,

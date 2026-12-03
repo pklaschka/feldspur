@@ -1,16 +1,16 @@
 /**
- * Texte rund um Widersprüche zwischen Zeitbelegen, für Hauptprozess (Protokoll) und Oberfläche gleich.
- * Ein Zustand, ein Wort: „Widerspruch“, „deutlich“, „stark“, „Rundung“, „entschieden“.
+ * Texts about conflicts between time evidence, the same for main process (log) and UI. One state, one word:
+ * “Widerspruch” (conflict), “deutlich” (clear), “stark” (strong), “Rundung” (rounding), “entschieden” (resolved).
  *
- * Der Hauptprozess schreibt damit den Satz einer Entscheidung und die Beschriftungen im Verlauf
- * (`apps/desktop/src/main/edits.ts`, `main/ipc/sync.ts`), die Oberfläche die Abzeichen und Erklärungen an den
- * Zeitbelegen (`apps/desktop/src/renderer/inspector/`, `renderer/review/`). Die Urteile selbst (`verdict`) fällt
+ * The main process uses them to write the sentence of a decision and the labels in the history
+ * (`apps/desktop/src/main/edits.ts`, `main/ipc/sync.ts`), the UI for the badges and explanations on the time evidence
+ * (`apps/desktop/src/renderer/inspector/`, `renderer/review/`). The verdicts themselves (`verdict`) are made by
  * `packages/core/src/resolve.ts`.
  */
 import { formatDuration } from "@feldspur/core/time";
 import type { ConflictSeverity, EvidenceComparison } from "@feldspur/core/resolve";
 
-/** Art eines Belegs als Subjekt im Satz, mit passendem Verb („Metadaten gelten“, „Dateiname gilt“). */
+/** Kind of evidence as the subject of a sentence, with the matching verb (“Metadaten gelten”, “Dateiname gilt”). */
 const KIND_SUBJECT: Record<string, [string, string]> = {
   metadata: ["Metadaten", "gelten"],
   filename: ["Dateiname", "gilt"],
@@ -19,23 +19,23 @@ const KIND_SUBJECT: Record<string, [string, string]> = {
   manual: ["Handeingabe", "gilt"],
   checked: ["Bisherige Entscheidung", "gilt"],
 };
-/** Art eines Belegs als Wort („Metadaten“); unbekannte Arten bleiben, wie sie sind. */
+/** Kind of evidence as a word (“Metadaten”); unknown kinds stay as they are. */
 export const kindName = (kind: string) => KIND_SUBJECT[kind]?.[0] ?? kind;
-/** Verb passend zur Art: „Metadaten widersprechen“, „Dateiname widerspricht“. */
+/** Verb matching the kind: “Metadaten widersprechen”, “Dateiname widerspricht”. */
 export const kindVerb = (kind: string, singular: string, plural: string) =>
   KIND_SUBJECT[kind]?.[1] === "gelten" ? plural : singular;
-/** „Metadaten gelten“, „Dateiname gilt“: der Kern des Satzes einer Entscheidung. */
+/** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
 export const kindHolds = (kind: string) => (KIND_SUBJECT[kind] ? KIND_SUBJECT[kind].join(" ") : `${kind} gilt`);
 
-/** Stärke eines Widerspruchs in Worten (stark ab 5 Minuten, siehe Handbuch „Widerspruch“). */
+/** Strength of a conflict in words (strong from 5 minutes, see the handbook, “Widerspruch”). */
 export const SEVERITY_TEXT: Record<ConflictSeverity, string> = { clear: "deutlich", strong: "stark" };
 
-/** Abstand mit Vorzeichen für Abzeichen („+13:23“, „−1 Tag 2:00:00“). */
+/** Distance with sign for badges (“+13:23”, “−1 Tag 2:00:00”). */
 export const signed = (ms: number) => formatDuration(ms, { sign: true });
-/** Abstand ohne Vorzeichen für Sätze („liegen 13:23 auseinander“). */
+/** Distance without sign for sentences (“liegen 13:23 auseinander”). */
 export const plain = (ms: number) => formatDuration(Math.abs(ms));
 
-/** Kurzes Urteil für das Abzeichen eines Belegs. */
+/** Short verdict for an evidence badge. */
 export function verdictBadge(c: EvidenceComparison, decided = false): string {
   if (!c.enabled) return "abgeschaltet";
   switch (c.verdict) {
@@ -52,7 +52,7 @@ export function verdictBadge(c: EvidenceComparison, decided = false): string {
   }
 }
 
-/** Erklärung zum Abzeichen (Tooltip): warum etwas kein Widerspruch ist. */
+/** Explanation for the badge (tooltip): why something is not a conflict. */
 export function verdictHelp(c: EvidenceComparison): string {
   switch (c.verdict) {
     case "agrees":
@@ -68,7 +68,7 @@ export function verdictHelp(c: EvidenceComparison): string {
   }
 }
 
-/** „1 Stunde“, „2 Stunden“, „5:30 Stunden“ für glatte Versätze. */
+/** “1 Stunde”, “2 Stunden”, “5:30 Stunden” for round offsets. */
 export function hoursText(ms: number): string {
   const min = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
   const h = Math.floor(min / 60);

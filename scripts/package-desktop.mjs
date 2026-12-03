@@ -1,19 +1,19 @@
 /**
- * Baut das Installationspaket der Desktop-App mit electron-builder.
+ * Builds the desktop app's installer with electron-builder.
  *
- * Voraussetzungen (für die Zielplattform):
- *   vp run @feldspur/desktop#build            App gebaut nach apps/desktop/out
- *   vp run @feldspur/desktop#native           better-sqlite3 bereitstellen
+ * Prerequisites (for the target platform):
+ *   vp run @feldspur/desktop#build            app built into apps/desktop/out
+ *   vp run @feldspur/desktop#native           provide better-sqlite3
  *   node scripts/fetch-ffmpeg.mjs             ffmpeg/ffprobe (LGPL)
  *
- *   node scripts/package-desktop.mjs [--dir]  --dir: nur entpackt, ohne Installer
+ *   node scripts/package-desktop.mjs [--dir]  --dir: unpacked only, without installer
  *
- * FELDSPUR_VERSION überschreibt die Version aus package.json (Probelauf des Release-Workflows).
+ * FELDSPUR_VERSION overrides the version from package.json (trial run of the release workflow).
  *
- * Das Paket enthält keine node_modules: Haupt- und Preload-Prozess sind fertig gebündelt
- * (inkl. better-sqlite3), die native Bibliothek und FFmpeg liegen unter resources/.
+ * The package contains no node_modules: main and preload process are fully bundled
+ * (incl. better-sqlite3), the native library and FFmpeg lie under resources/.
  *
- * Läuft im Paket-Workflow (.github/workflows/package.yml), den auch der Release-Workflow aufruft. Ergebnis:
+ * Runs in the package workflow (.github/workflows/package.yml), which the release workflow also calls. Result:
  * apps/desktop/release/dist.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -37,7 +37,7 @@ const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const version = process.env.FELDSPUR_VERSION || rootPkg.version;
 const electronVersion = require("electron/package.json").version;
 
-// Fehlt eine Voraussetzung, bricht das Skript mit dem Befehl ab, der sie herstellt.
+// If a prerequisite is missing, the script aborts with the command that provides it.
 const need = (p, hint) => {
   if (!existsSync(p)) throw new Error(`Fehlt: ${p}\n→ ${hint}`);
   return p;
@@ -52,7 +52,7 @@ const stage = join(release, "stage");
 const res = join(release, "resources");
 rmSync(release, { recursive: true, force: true });
 
-// App: nur der gebaute Code und eine schlanke package.json.
+// App: only the built code and a slim package.json.
 cpSync(join(desktop, "out"), join(stage, "out"), { recursive: true });
 writeFileSync(
   join(stage, "package.json"),
@@ -71,7 +71,7 @@ writeFileSync(
   ),
 );
 
-// Ressourcen neben der App: native Bibliothek, FFmpeg, Lizenzen, App-Symbol.
+// Resources next to the app: native library, FFmpeg, licenses, app icon.
 mkdirSync(join(res, "native"), { recursive: true });
 cpSync(binding, join(res, "native", "better_sqlite3.node"));
 mkdirSync(join(res, "bin"), { recursive: true });
@@ -84,7 +84,7 @@ for (const [from, to] of [
   if (existsSync(join(ffmpegDir, from))) cpSync(join(ffmpegDir, from), join(res, "licenses", to));
 }
 cpSync(join(root, "packaging", "THIRD-PARTY.md"), join(res, "licenses", "THIRD-PARTY.md"));
-// Feldspur selbst: EUPL-1.2, englische und deutsche Sprachfassung (beide gleichermaßen verbindlich).
+// Feldspur itself: EUPL-1.2, English and German language versions (both equally binding).
 cpSync(join(root, "LICENSE"), join(res, "licenses", "Feldspur-LICENSE.txt"));
 cpSync(join(root, "LIZENZ"), join(res, "licenses", "Feldspur-LIZENZ.txt"));
 const icon = join(root, "packaging", "icon.png");
@@ -115,17 +115,17 @@ const files = await build({
     npmRebuild: false,
     nodeGypRebuild: false,
     extraResources: [{ from: res, to: ".", filter: ["**/*"] }],
-    // Doppelklick auf eine Projektdatei öffnet Feldspur, mit eigenem Dateisymbol (packaging/datei-icon.svg).
-    // Das Symbol braucht je System ein eigenes Format, deshalb stehen die Zuordnungen bei mac, win und linux.
+    // Double-clicking a project file opens Feldspur, with its own file icon (packaging/datei-icon.svg).
+    // The icon needs its own format per system, so the associations are under mac, win and linux.
     artifactName: "Feldspur-${version}-${os}-${arch}.${ext}",
-    // Aus dem 1024er PNG erzeugt electron-builder .icns (macOS) und .ico (Windows).
+    // From the 1024 PNG electron-builder creates .icns (macOS) and .ico (Windows).
     icon,
     mac: {
       category: "public.app-category.education",
-      // Noch keine Signatur: macOS fragt beim ersten Start nach („Trotzdem öffnen“).
+      // No signature yet: macOS asks on first launch (“Open Anyway”).
       identity: null,
-      // Dokumenttyp mit eigenem Typ (UTI) statt fileAssociations, sonst zeigt Finder kein Symbol
-      // (Issue #165, siehe scripts/mac-document-type.mjs). Das Symbol kommt über extraResources mit.
+      // Document type with its own type (UTI) instead of fileAssociations, otherwise Finder shows no icon
+      // (issue #165, see scripts/mac-document-type.mjs). The icon comes along via extraResources.
       extendInfo: macDocumentTypes(),
     },
     win: { fileAssociations: [{ ...association, icon: join(root, "packaging", "datei-icon.ico") }] },

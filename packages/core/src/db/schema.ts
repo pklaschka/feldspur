@@ -1,13 +1,13 @@
 /**
- * SQLite-Schema einer .feldspur-Projektdatei (Drizzle).
- * Änderungen hier brauchen immer eine neue Migration in migrations.ts. Die Migrationen gelten in der Datei;
- * test/schema.test.ts vergleicht beide Fassungen (Spalten, Standardwerte, Fremdschlüssel, Indizes).
+ * SQLite schema of a .feldspur project file (Drizzle).
+ * Changes here always need a new migration in migrations.ts. The migrations are what holds in the file;
+ * test/schema.test.ts compares both versions (columns, defaults, foreign keys, indexes).
  *
- * Benutzt nur von `packages/core/src/db/store.ts` (Abfragen) und dem Schematest. Was die Spalten bedeuten, steht
- * an den gleichnamigen Feldern in `packages/core/src/model.ts`; hier heißen sie camelCase, in der Datei
- * snake_case. Tabellen: `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` =
- * Zeitbelege, `sync_anchors` = Anker, `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift,
- * `source_notes` = Arbeitsnotizen, `episode_edits` = Episoden von Hand.
+ * Used only by `packages/core/src/db/store.ts` (queries) and the schema test. What the columns mean is documented on
+ * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
+ * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
+ * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
+ * `episode_edits` = episodes by hand.
  */
 import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
@@ -22,11 +22,11 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
-// Spalten-Kürzel: JSON als Text gespeichert bzw. Wahrheitswert als 0/1.
+// Column shorthands: JSON stored as text, or boolean as 0/1.
 const json = <T>(name: string) => text(name, { mode: "json" }).$type<T>();
 const bool = (name: string) => integer(name, { mode: "boolean" });
 
-/** Angaben zur Projektdatei selbst als Schlüssel und Wert, z. B. `name`, `format`, `created_at`. */
+/** Details about the project file itself as key and value, e.g. `name`, `format`, `created_at`. */
 export const projectMeta = sqliteTable("project_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -70,10 +70,10 @@ export const devices = sqliteTable(
     offsetBasis: text("offset_basis", { enum: ["reference", "manual", "anchor", "unknown"] })
       .notNull()
       .default("unknown"),
-    // Bewusst anders als die Datei (dort 0 aus Migration 1; Migration 5 hat alle bestehenden Geräte auf 1 gesetzt).
-    // Drizzle schreibt diesen Wert bei jedem Insert ohne das Feld selbst; der SQL-Standard 0 greift nur bei rohem SQL.
-    // „true“ ist der sichere Wert wie in Zod: „false“ ließe UTC-Zeitstempel still als Ortszeit lesen. Der Schematest
-    // führt die Stelle als benannte Ausnahme (Issue #191).
+    // Deliberately different from the file (there 0 from migration 1; migration 5 set all existing devices to 1).
+    // Drizzle writes this value itself on every insert without the field; the SQL default 0 only applies to raw SQL.
+    // “true” is the safe value as in Zod: “false” would silently read UTC timestamps as local time. The schema test
+    // lists this spot as a named exception (issue #191).
     timestampsAreUtc: bool("timestamps_are_utc").notNull().default(true),
     timeZone: text("time_zone"),
     filenamePattern: text("filename_pattern"),
@@ -169,7 +169,7 @@ export const anchors = sqliteTable(
   (t) => [index("anchors_session").on(t.sessionId)],
 );
 
-/** Ein Rahmen eines Tagebucheintrags, wie er als JSON in `diary_entries.regions` steht (`DiaryEntry.regions`). */
+/** A frame of a diary entry, as stored as JSON in `diary_entries.regions` (`DiaryEntry.regions`). */
 export interface DiaryRegionRow {
   sourceId: string;
   x: number;
@@ -255,9 +255,9 @@ export const episodeEdits = sqliteTable(
 );
 
 /**
- * Dauerhaftes Änderungsprotokoll. Schreiben nur Trigger (siehe history.ts); eine Zeile je geänderter Zeile, mit den
- * Spalten vorher und nachher als JSON. `step` fasst die Zeilen einer Aktion zusammen, `label` ist ihre Beschriftung
- * (leer bei Änderungen ohne Beschriftung, etwa beim Einsammeln).
+ * Permanent change log. Written only by triggers (see history.ts); one row per changed row, with the columns before and
+ * after as JSON. `step` groups the rows of one action, `label` is its label (empty for changes without a label, such as
+ * collecting).
  */
 export const changeLog = sqliteTable(
   "change_log",
@@ -275,7 +275,7 @@ export const changeLog = sqliteTable(
   (t) => [index("change_log_step").on(t.step)],
 );
 
-/** Zwischengespeicherte Tonspur-Analyse je Quelle (`AudioAnalysis`); lässt sich jederzeit neu berechnen. */
+/** Cached audio analysis per source (`AudioAnalysis`); can be recomputed at any time. */
 export const audioAnalysis = sqliteTable("audio_analysis", {
   sourceId: text("source_id")
     .primaryKey()
@@ -294,7 +294,7 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   analyzedAt: text("analyzed_at").notNull(),
 });
 
-/** Letzte Ausgabe je Einsatz: wohin, welche Dateien, mit welchen Einstellungen und mit welchem Fingerabdruck. */
+/** Last export per session: where, which files, with which settings and with which fingerprint. */
 export const exportRecords = sqliteTable("export_records", {
   sessionId: text("session_id")
     .primaryKey()

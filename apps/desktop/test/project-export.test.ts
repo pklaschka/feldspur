@@ -1,6 +1,6 @@
 /**
- * „Alle Einsätze ausgeben…“ (`apps/desktop/src/main/project-export.ts`, Issue #209): ein Projektordner mit einem
- * Unterordner je Einsatz und einer gemeinsamen LIESMICH. Braucht ffmpeg für die Testaufnahmen, sonst übersprungen.
+ * “Alle Einsätze ausgeben…” (export all sessions, `apps/desktop/src/main/project-export.ts`, issue #209): a project
+ * folder with one subfolder per session and a shared LIESMICH. Needs ffmpeg for the test recordings, otherwise skipped.
  */
 import {
   appendFileSync,
@@ -31,7 +31,7 @@ vi.mock("electron", () => ({
 const { exportRunning } = await import("../src/main/export.ts");
 const { lastProjectParent, projectDirIn, runProjectExport } = await import("../src/main/project-export.ts");
 
-describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
+describe.skipIf(!hasFfmpeg())("export all sessions", () => {
   let dir: string;
   let n = 0;
   const wc = fakeWebContents();
@@ -45,7 +45,7 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  /** Ein erfundenes Projekt „Marktstudie“ mit zwei Einsätzen, jeder mit einem eigenen kurzen Video. */
+  /** A made-up project “Marktstudie” with two sessions, each with its own short video. */
   const projekt = async () => {
     const store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
@@ -60,21 +60,21 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
       applyImport(store, id, await scanPaths([folder]));
       ids.push(id);
     }
-    return { store, ids, raw, out: join(dir, `aus-${n}`, "Marktstudie") };
+    return { store, ids, raw, out: join(dir, `out-${n}`, "Marktstudie") };
   };
   const outcomes = (r: { sessions: { outcome: string }[] }) => r.sessions.map((x) => x.outcome);
 
-  it("schreibt je Einsatz einen Ordner und darüber eine LIESMICH mit allen Montage-IDs", async () => {
-    // Angenommen: zwei Einsätze und ein Titel für den Datensatz
+  it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
+    // Given: two sessions and a title for the dataset
     const { store, ids, out } = await projekt();
     setProjectDataset(store, { title: "Marktgespräche in der Südstadt" });
     const seen: ProjectExportProgress[] = [];
     const watch = fakeWebContents((channel: string, p: ProjectExportProgress) => {
       if (channel === IPC.projectExportProgress) seen.push(p);
     });
-    // Wenn: beide in den Projektordner ausgegeben werden, mit Metadaten
+    // When: both are exported into the project folder, with metadata
     const r = await runProjectExport(store, watch, ids, out, { ...OPTS, roCrate: true, software: "Feldspur 0.5.0" });
-    // Dann: ist der Ordner vollständig, mit einem Unterordner je Einsatz
+    // Then: the folder is complete, with one subfolder per session
     expect(outcomes(r)).toEqual(["written", "written"]);
     expect(r.complete).toBe(true);
     expect(readdirSync(out).sort()).toEqual([
@@ -83,9 +83,9 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
       "LIESMICH.html",
       "ro-crate-metadata.json",
     ]);
-    // Und: Jeder Unterordner ist eine vollständige Ausgabe mit eigener LIESMICH
+    // And: each subfolder is a complete export with its own LIESMICH
     expect(readdirSync(join(out, "Feldtag_2026-09-14_Wochenmarkt"))).toContain("LIESMICH.html");
-    // Und: Die gemeinsame LIESMICH nennt Titel, beide Ordner und ihre Montage-IDs
+    // And: the shared LIESMICH names title, both folders and their montage IDs
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("<h1>Marktgespräche in der Südstadt</h1>");
     expect(html).toContain("Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)");
@@ -95,7 +95,7 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
       expect(html).toContain(`${basename(record.dir)}/LIESMICH.html`);
       expect(html).toContain(readFileSync(join(record.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
     }
-    // Und: Die Metadaten führen beide Ordner als Teile des Datensatzes
+    // And: the metadata list both folders as parts of the dataset
     const crate = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")) as {
       "@graph": { "@id": string; hasPart?: { "@id": string }[] }[];
     };
@@ -104,37 +104,37 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
       "Feldtag_2026-09-14_Wochenmarkt/",
       "Feldtag_2026-09-15_Flohmarkt/",
     ]);
-    // Und: Die Oberfläche erfuhr, welcher Einsatz an der Reihe war, und die App ist danach wieder frei
+    // And: the UI learned which session was being exported, and the app is free again afterwards
     expect(seen.map((p) => p.sessionId)).toEqual([...ids, null]);
     expect(exportRunning()).toBe(false);
     store.close();
   });
 
-  it("legt mit den Originalen die Projektdatei einmal oben in den Projektordner, nicht in jeden Einsatzordner", async () => {
-    // Angenommen: zwei Einsätze
+  it("puts the project file once at the top of the project folder with the originals, not in every session folder", async () => {
+    // Given: two sessions
     const { store, ids, out } = await projekt();
-    // Wenn: beide mit Originalen und Projektdatei ausgegeben werden
+    // When: both are exported with originals and project file
     const r = await runProjectExport(store, wc, ids, out, { ...OPTS, originals: true, roCrate: true });
-    // Dann: liegt die Kopie der Projektdatei genau einmal oben, und die LIESMICH nennt sie
+    // Then: the copy of the project file lies exactly once at the top, and the LIESMICH names it
     expect(r.complete).toBe(true);
     expect(r.files).toContain("Marktstudie.feldspur");
     expect(readdirSync(out)).toContain("Marktstudie.feldspur");
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("<code>Marktstudie.feldspur</code>");
-    // Und: die Einsatzordner haben ihre Originale, aber keine eigene Projektdatei
+    // And: the session folders have their originals, but no project file of their own
     for (const id of ids) {
       const record = store.getExportRecord(id)!;
       expect(record.files.some((f) => f.startsWith("Originale/"))).toBe(true);
       expect(readdirSync(record.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
     }
-    // Und: die Kopie lässt sich öffnen und enthält beide Einsätze
+    // And: the copy can be opened and contains both sessions
     const copy = ProjectStore.open(join(out, "Marktstudie.feldspur"));
     expect(copy.listSessions()).toHaveLength(2);
     copy.close();
     store.close();
   });
 
-  it("gibt unveränderte Einsätze nicht neu aus", async () => {
-    // Angenommen: ein Projektordner mit zwei Einsätzen
+  it("does not export unchanged sessions again", async () => {
+    // Given: a project folder with two sessions
     const { store, ids, out } = await projekt();
     await runProjectExport(store, wc, ids, out, OPTS);
     const docx = (id: string) => {
@@ -147,11 +147,11 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
       ).mtimeMs;
     };
     const before = ids.map(docx);
-    // Wenn: nach einer Änderung am zweiten Einsatz erneut ausgegeben wird
+    // When: exported again after a change to the second session
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     await new Promise((done) => setTimeout(done, 20));
     const r = await runProjectExport(store, wc, ids, out, OPTS);
-    // Dann: wird nur der geänderte Einsatz neu geschrieben, und die LIESMICH ist wieder da
+    // Then: only the changed session is written again, and the LIESMICH is back
     expect(outcomes(r)).toEqual(["unchanged", "written"]);
     expect(docx(ids[0]!)).toBe(before[0]);
     expect(docx(ids[1]!)).toBeGreaterThan(before[1]!);
@@ -160,36 +160,36 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
     store.close();
   });
 
-  it("schreibt die gemeinsame LIESMICH erst, wenn jeder gewählte Einsatz im Ordner liegt", async () => {
-    // Angenommen: ein vollständiger Projektordner; danach ändert sich ein Einsatz und sein Original
+  it("writes the shared LIESMICH only once every selected session is in the folder", async () => {
+    // Given: a complete project folder; afterwards a session and its original change
     const { store, ids, raw, out } = await projekt();
     await runProjectExport(store, wc, ids, out, OPTS);
     store.updateSession(ids[1]!, { place: "Nordstadt" });
-    appendFileSync(raw[1]!, "verändert");
-    // Wenn: erneut ausgegeben wird
+    appendFileSync(raw[1]!, "changed");
+    // When: exported again
     const held = await runProjectExport(store, wc, ids, out, OPTS);
-    // Dann: hält die Prüfung der Originale diesen Einsatz an, und die alte LIESMICH ist weg
+    // Then: the check of the originals stops at this session, and the old LIESMICH is gone
     expect(outcomes(held)).toEqual(["unchanged", "held"]);
     expect(held.sessions[1]).toMatchObject({ blocking: false, detail: "1 Original ist verändert oder fehlt." });
     expect(held.complete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
-    // Wenn: die Auffälligkeit für diesen Einsatz bewusst übergangen wird
+    // When: the finding for this session is deliberately overridden
     const done = await runProjectExport(store, wc, ids, out, { ...OPTS, accept: [ids[1]!] });
-    // Dann: ist der Ordner vollständig
+    // Then: the folder is complete
     expect(outcomes(done)).toEqual(["unchanged", "written"]);
     expect(done.complete).toBe(true);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(true);
     store.close();
   });
 
-  it("lässt Einsätze ohne Quelle mit Uhrzeit aus und nennt Ordner früherer Läufe", async () => {
-    // Angenommen: ein Projektordner mit zwei Einsätzen, dazu ein leerer dritter Einsatz
+  it("skips sessions without a source with a time of day and names folders of earlier runs", async () => {
+    // Given: a project folder with two sessions, plus an empty third session
     const { store, ids, out } = await projekt();
     await runProjectExport(store, wc, ids, out, OPTS);
     const empty = store.addSession({ title: "Leer", date: "2026-09-16", extra: {} }).id;
-    // Wenn: nur der erste und der leere Einsatz gewählt sind
+    // When: only the first and the empty session are selected
     const r = await runProjectExport(store, wc, [ids[0]!, empty], out, OPTS);
-    // Dann: zählt der leere nicht, und die LIESMICH nennt den Ordner des abgewählten, ohne ihn zu beschreiben
+    // Then: the empty one does not count, and the LIESMICH names the folder of the deselected one without describing it
     expect(outcomes(r)).toEqual(["unchanged", "empty"]);
     expect(r.complete).toBe(true);
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
@@ -199,24 +199,25 @@ describe.skipIf(!hasFfmpeg())("Alle Einsätze ausgeben", () => {
     store.close();
   });
 
-  it("findet den Projektordner wieder, auch wenn er selbst gewählt wird", async () => {
-    // Angenommen: ein geschriebener Projektordner
+  it("finds the project folder again, even if it is chosen itself", async () => {
+    // Given: a written project folder
     const { store, ids, out } = await projekt();
     const parent = join(out, "..");
     expect(projectDirIn(store, parent)).toBe(out);
     await runProjectExport(store, wc, ids, out, OPTS);
-    // Dann: Wer den Projektordner selbst wählt, bekommt keinen zweiten darin, und der Dialog beginnt eine Ebene höher
+    // Then: choosing the project folder itself does not create a second one inside it, and the dialog starts one level
+    // up
     expect(projectDirIn(store, out)).toBe(out);
     expect(lastProjectParent(store)).toBe(join(parent));
     store.close();
   });
 
-  it("überschreibt keine fremde LIESMICH", async () => {
-    // Angenommen: Im Zielordner liegt schon die LIESMICH eines einzelnen Einsatzes
+  it("does not overwrite a foreign LIESMICH", async () => {
+    // Given: the target folder already holds the LIESMICH of a single session
     const { store, ids, out } = await projekt();
     await runProjectExport(store, wc, [ids[0]!], out, OPTS);
     const single = store.getExportRecord(ids[0]!)!.dir;
-    // Wenn: dieser Ordner als Projektordner dienen soll, dann lehnt Feldspur ab und lässt die Datei, wie sie ist
+    // When: this folder is to serve as the project folder, Feldspur refuses and leaves the file as it is
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
     await expect(runProjectExport(store, wc, ids, single, OPTS)).rejects.toThrow("main/project-export.foreignReadme");
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);

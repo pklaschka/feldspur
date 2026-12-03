@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Das Befehlsregister (`apps/desktop/src/renderer/commands`): Regeln für Tasten bei der Anmeldung, Handlungen
- * anhängen und ausführen, Beschriftung je System und Sprache. Wie sich die Tasten auf verschiedenen
- * Tastaturlayouts verhalten, prüft `commands-layouts.test.ts`.
+ * The command registry (`apps/desktop/src/renderer/commands`): rules for keys at registration, attaching and running
+ * handlers, labels per system and language. How the keys behave on different keyboard layouts is checked by
+ * `commands-layouts.test.ts`.
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -18,7 +18,7 @@ import {
 } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 
-describe("Regeln für Tasten", () => {
+describe("rules for keys", () => {
   it.each`
     taste              | geht
     ${"Mod+Z"}         | ${true}
@@ -40,24 +40,24 @@ describe("Regeln für Tasten", () => {
     ${"Mod+Mod+Z"}     | ${false}
     ${"Mod+z"}         | ${false}
     ${"Mod+Bogus"}     | ${false}
-  `("$taste: erlaubt $geht", ({ taste, geht }) => {
+  `("$taste: allowed $geht", ({ taste, geht }) => {
     expect(keyProblem(taste) === null, keyProblem(taste) ?? "").toBe(geht);
   });
 
-  it("lehnt bei der Anmeldung eine Ziffer als Zeichen ab und nennt die Lage als Ausweg", () => {
+  it("rejects a digit as a character at registration and names the position as the way out", () => {
     expect(() => defineCommands("app", { a: { label: msg`A`, keys: ["Mod+1"] } })).toThrow("[Digit1]");
   });
 
-  it("lehnt dieselbe Taste zweimal im selben Bereich ab, auch in anderer Reihenfolge der Zusatztasten", () => {
+  it("rejects the same key twice in the same scope, even with modifiers in a different order", () => {
     const zweimal = () =>
       defineCommands("app", {
         a: { label: msg`A`, keys: ["Mod+Shift+K"] },
         b: { label: msg`B`, keys: ["Shift+Mod+K"] },
       });
-    expect(zweimal).toThrow("app.a und app.b");
+    expect(zweimal).toThrow("app.a and app.b");
   });
 
-  it("findet Überschneidungen zwischen einem Raum und der ganzen App, nicht zwischen zwei Räumen", () => {
+  it("finds overlaps between a room and the whole app, not between two rooms", () => {
     const app = defineCommands("app", { suchen: { label: msg`Suchen`, keys: ["Mod+K"] } });
     const a = defineCommands("rooms/a", { kleben: { label: msg`Kleben`, keys: ["Mod+K"] } });
     const b = defineCommands("rooms/b", { kappen: { label: msg`Kappen`, keys: ["Mod+K"] } });
@@ -71,7 +71,7 @@ describe("Regeln für Tasten", () => {
 describe("Handlungen", () => {
   const { sichern } = defineCommands("test", { sichern: { label: msg`Sichern`, keys: ["Mod+S"] } });
 
-  it("gilt nur, solange eine Handlung angehängt ist", () => {
+  it("applies only while a handler is attached", () => {
     let n = 0;
     expect(runCommand(sichern)).toBe(false);
     const detach = attachHandler(sichern, () => n++);
@@ -81,7 +81,7 @@ describe("Handlungen", () => {
     expect(n).toBe(1);
   });
 
-  it("nimmt die zuletzt angehängte Handlung und fällt nach deren Abhängen auf die frühere zurück", () => {
+  it("takes the most recently attached handler and falls back to the earlier one after it detaches", () => {
     const calls: string[] = [];
     const raum = attachHandler(sichern, () => calls.push("Raum"));
     const blatt = attachHandler(sichern, () => calls.push("Blatt"));
@@ -92,7 +92,7 @@ describe("Handlungen", () => {
     expect(calls).toEqual(["Blatt", "Raum"]);
   });
 
-  it("löst über die Taste aus und lässt sie dem Browser, solange nichts angehängt ist", () => {
+  it("triggers via the key and leaves it to the browser while nothing is attached", () => {
     const unbind = bindKeys([sichern], "linux");
     const press = () => {
       const event = new KeyboardEvent("keydown", {
@@ -129,7 +129,7 @@ describe("Beschriftung", () => {
     ${"Mod+[Digit1]"} | ${"windows"} | ${"de"} | ${azerty} | ${"Strg+&"}
     ${"Space"}        | ${"linux"}   | ${"de"} | ${null}   | ${"Leertaste"}
     ${"Mod+Enter"}    | ${"linux"}   | ${"de"} | ${null}   | ${"Strg+↵"}
-  `("$taste auf $system in $sprache: $text", ({ taste, system, sprache, layout, text }) => {
+  `("$taste on $system in $sprache: $text", ({ taste, system, sprache, layout, text }) => {
     setLocale(sprache);
     expect(keyLabel(taste, system, layout, i18n)).toBe(text);
   });

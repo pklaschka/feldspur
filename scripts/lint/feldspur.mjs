@@ -1,18 +1,20 @@
 /**
- * Lint-Regeln für die Oberfläche von Feldspur (`apps/desktop/src/renderer`), als JS-Plugin für Oxlint eingebunden in
- * `vite.config.ts`. Sie prüfen, was der Umsetzungsplan für das Redesign (#251) festlegt: Modulgrenzen, die eine
- * Brücke zum Hauptprozess, Temporal statt Date, Richtwerte für die Länge, Farben nur über Variablen und Bibliotheken an ihrem Ort.
- * Zwei Regeln gelten für den ganzen Code der App: Fehler mit Kennung statt `new Error` und IPC nur über `handle`.
+ * Lint rules for Feldspur's UI (`apps/desktop/src/renderer`), included as a JS plugin for Oxlint in
+ * `vite.config.ts`. They check what the implementation plan for the redesign (#251) lays down: module boundaries, the
+ * one
+ * bridge to the main process, Temporal instead of Date, guideline lengths, colours only via variables and libraries in
+ * their place.
+ * Two rules apply to the app's whole code: errors with a code instead of `new Error`, and IPC only via `handle`.
  *
- * Jede Meldung nennt ihren Grund und, wo es eine begründete Ausnahme gibt, den Weg dorthin. Erklärt sind die
- * Regeln in `apps/desktop/src/renderer/README.md`, getestet in `scripts/lint/feldspur.test.ts`.
+ * Every message names its reason and, where there is a justified exception, the way to it. The
+ * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
  */
 
 const RENDERER = "/apps/desktop/src/renderer/";
 
 /**
- * Was ein Modul einbinden darf (außer sich selbst). `shell` setzt alles zusammen; die Zustandsgalerie (`gallery`)
- * zeigt alles und wird von niemandem eingebunden.
+ * What a module may import (besides itself). `shell` assembles everything; the state gallery (`gallery`)
+ * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
   gallery: ["shell", "project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
@@ -27,8 +29,8 @@ const MAY_IMPORT = {
 };
 
 /**
- * Modul einer Datei der Oberfläche: `{ kind: "rooms", name: "rooms/material" }`. Dateien direkt im Ordner (etwa
- * `main.tsx`) gehören zu keinem Modul und dürfen alles über die Türen einbinden.
+ * Module of a UI file: `{ kind: "rooms", name: "rooms/material" }`. Files directly in the folder (e.g.
+ * `main.tsx`) belong to no module and may import everything via the doors.
  */
 export function moduleOf(path) {
   const at = path.replaceAll("\\", "/").indexOf(RENDERER);
@@ -43,7 +45,7 @@ export function moduleOf(path) {
   return { kind: parts[0], name: parts[0] };
 }
 
-/** Löst einen relativen Import gegen die Datei auf, ohne Dateisystem. */
+/** Resolves a relative import against the file, without file system. */
 function resolve(file, source) {
   const out = file.replaceAll("\\", "/").split("/").slice(0, -1);
   for (const part of source.split("/")) {
@@ -53,7 +55,7 @@ function resolve(file, source) {
   return out.join("/");
 }
 
-/** Prüft einen Import; gibt den Text der Meldung zurück oder null, wenn er in Ordnung ist. */
+/** Checks an import; returns the message text, or null if it is fine. */
 export function boundaryProblem(file, source) {
   const from = moduleOf(file);
   if (!from || !source.startsWith(".")) return null;
@@ -63,17 +65,17 @@ export function boundaryProblem(file, source) {
   if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
     const why =
       from.kind === "rooms" && to.kind === "rooms"
-        ? "Räume kennen einander nicht, damit sie sich einzeln bauen, testen und verstehen lassen. Was zwei Räume teilen, gehört nach `ui` oder `platform`; zusammengesetzt wird in `shell`."
-        : `Die Abhängigkeiten laufen nur in eine Richtung (Tabelle in apps/desktop/src/renderer/README.md). \`${from.kind}\` darf einbinden: ${MAY_IMPORT[from.kind]?.join(", ") || "nichts"}.`;
-    return `\`${from.name}\` bindet \`${to.name}\` ein. ${why}`;
+        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui` or `platform`; assembly happens in `shell`."
+        : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
+    return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
   }
   if (!target.endsWith("/index.ts")) {
-    return `\`${to.name}\` wird an seiner Tür vorbei eingebunden. Ein Modul zeigt nach außen nur seine index.ts, damit sein Inneres frei umgebaut werden kann. Stattdessen \`${to.name}/index.ts\` einbinden und dort exportieren, was gebraucht wird.`;
+    return `\`${to.name}\` is imported past its door. A module shows only its index.ts to the outside, so its inside can be rebuilt freely. Instead import \`${to.name}/index.ts\` and export what is needed there.`;
   }
   return null;
 }
 
-/** Zeilen mit Inhalt zwischen zwei Zeilennummern (1-basiert, einschließlich): ohne Leerzeilen und Kommentare. */
+/** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
 function countLines(sourceCode, from, to) {
   const comment = new Set();
   for (const c of sourceCode.getAllComments()) {
@@ -89,7 +91,7 @@ function countLines(sourceCode, from, to) {
   return n;
 }
 
-/** Begründung hinter einem Merkwort (`lange-datei: …`); leer zählt nicht. */
+/** Justification after a marker (`long-file: …`); empty does not count. */
 function reason(comment, word) {
   const m = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
   return m ? m[1].trim() : null;
@@ -120,7 +122,7 @@ const rules = {
           context.report({
             node,
             message:
-              "`window.feldspur` steht nur in platform/bridge.ts. So gibt es eine einzige Naht zum Hauptprozess, und Tests und Galerie können eine Attrappe einsetzen. Stattdessen `usePlatform()` aus platform/index.ts nutzen.",
+              "`window.feldspur` appears only in platform/bridge.ts. That way there is a single seam to the main process, and tests and gallery can put in a stand-in. Instead use `usePlatform()` from platform/index.ts.",
           });
         },
       };
@@ -132,7 +134,7 @@ const rules = {
     create(context) {
       if (!inRenderer(context)) return {};
       const message =
-        "Zeiten mit `Temporal` rechnen, nicht mit `Date`: Temporal trennt Zeitpunkt, Wanduhrzeit und Zone und regelt die Zeitumstellung ausdrücklich (Muster in packages/core/src/time.ts). `Date.now()` für Laufzeiten ist erlaubt.";
+        "Compute times with `Temporal`, not with `Date`: Temporal separates instant, wall-clock time and zone and handles the clock change explicitly (pattern in packages/core/src/time.ts). `Date.now()` for durations is allowed.";
       return {
         "NewExpression[callee.name='Date']"(node) {
           context.report({ node, message });
@@ -157,7 +159,7 @@ const rules = {
           context.report({
             node,
             loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
-            message: `Die Datei hat ${n} Zeilen (Richtwert ${max}, ohne Leerzeilen und Kommentare). Lange Dateien enthalten meist mehr als eine Aufgabe und sind schwer zu überblicken und zu prüfen. Aufteilen, wo eine Aufgabe für sich stehen kann. Ist die Datei am Stück besser lesbar, das mit Begründung sagen: \`// lange-datei: <warum>\`.`,
+            message: `The file has ${n} lines (guideline ${max}, without empty lines and comments). Long files usually contain more than one task and are hard to survey and review. Split where a task can stand on its own. If the file reads better in one piece, say so with a justification: \`// long-file: <why>\`.`,
           });
         },
       };
@@ -172,7 +174,8 @@ const rules = {
         const sc = context.sourceCode;
         const n = countLines(sc, node.loc.start.line, node.loc.end.line);
         if (n <= max) return;
-        // Die Begründung steht direkt über der Funktion: vor ihr selbst oder vor der Anweisung, in der sie steht.
+        // The justification stands directly above the function: before the function itself or before the statement it
+        // is in.
         let anchor = node;
         while (
           anchor.parent &&
@@ -187,7 +190,7 @@ const rules = {
         context.report({
           node,
           loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 8 } },
-          message: `${name} hat ${n} Zeilen (Richtwert ${max}, ohne Leerzeilen und Kommentare). Eine lange Funktion oder Komponente tut meist mehreres; benannte Teile lesen sich leichter und lassen sich einzeln testen. Ist sie am Stück besser lesbar, das direkt darüber mit Begründung sagen: \`// lange-funktion: <warum>\`.`,
+          message: `${name} has ${n} lines (guideline ${max}, without empty lines and comments). A long function or component usually does several things; named parts read more easily and can be tested individually. If it reads better in one piece, say so directly above it with a justification: \`// long-function: <why>\`.`,
         });
       };
       return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check };
@@ -198,7 +201,7 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      // Hex mit 6 oder 8 Stellen, kurze Form nur mit Buchstaben („#251“ ist eine Issue-Nummer, „#fa0“ eine Farbe).
+      // Hex with 6 or 8 digits, short form only with letters (“#251” is an issue number, “#fa0” a colour).
       const COLOR =
         /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|#(?=[0-9a-fA-F]{3,4}\b)[0-9]*[a-fA-F][0-9a-fA-F]*\b|\b(?:rgba?|hsla?|oklch|oklab)\(/;
       const check = (node, text) => {
@@ -206,7 +209,7 @@ const rules = {
         context.report({
           node,
           message:
-            "Farbwert im Code. Farben kommen nur aus den Variablen in styles.css (DESIGN.md), damit Hell und Dunkel, Kontraste und das Branding an einer Stelle stimmen. Passt keine Variable, gehört eine neue nach styles.css.",
+            "Colour value in code. Colours come only from the variables in styles.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs in styles.css.",
         });
       };
       return {
@@ -227,13 +230,13 @@ const rules = {
           test: (source) => source.startsWith("@tanstack/hotkeys"),
           allowed: file.endsWith("/commands/binding.ts"),
           message:
-            "TanStack Hotkeys steht nur in commands/binding.ts. Die Bibliothek ist eine Vorabversion und soll sich an einer Stelle austauschen lassen. Stattdessen Befehle über commands/index.ts anmelden (`defineCommands`) und anhängen (`useCommand`).",
+            "TanStack Hotkeys appears only in commands/binding.ts. The library is a pre-release and should be replaceable in one place. Instead register commands via commands/index.ts (`defineCommands`) and attach them (`useCommand`).",
         },
         {
           test: (source) => source === "immer" || source === "zustand" || source.startsWith("zustand/"),
           allowed: storeFile,
           message:
-            "Zustand und Immer stehen nur in `platform` und in der store.ts eines Raums. So hat der Zustand eines Raums genau einen Ort. Stattdessen den Store des Raums mit `createRoomStore` aus platform/index.ts in einer store.ts anlegen und dort einbinden.",
+            "Zustand and Immer appear only in `platform` and in a room's store.ts. That way a room's state has exactly one place. Instead create the room's store with `createRoomStore` from platform/index.ts in a store.ts and import it there.",
         },
       ];
       return {
@@ -246,7 +249,7 @@ const rules = {
           context.report({
             node,
             message:
-              "`setState` von außen an einem Store. Ein Store zeigt nur benannte Aktionen (`playback.seek`) oder `send` mit einem Ereignis, damit nachvollziehbar bleibt, wer den Zustand wie ändert. Stattdessen eine Aktion oder ein Ereignis im Store ergänzen.",
+              "`setState` from outside on a store. A store shows only named actions (`playback.seek`) or `send` with an event, so it stays traceable who changes the state and how. Instead add an action or an event to the store.",
           });
         },
       };
@@ -257,7 +260,7 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       const message =
-        'Fehler in Feldspur tragen eine Kennung und ihr Modul (packages/core/src/errors.ts), keinen fertigen Satz: Den Text für Menschen schlägt die Oberfläche unter der Kennung im Katalog nach, in ihrer Sprache. Stattdessen den Fehler im Modul anmelden (`defineErrors("<modul>", { name: input() })`) und `throw E.name(…)` schreiben; für Zustände, die es nicht geben dürfte, `throw bug("<modul>", "<was los ist>")`.';
+        'Errors in Feldspur carry a code and their module (packages/core/src/errors.ts), not a finished sentence: the UI looks up the text for people under the code in the catalog, in its language. Instead register the error in the module (`defineErrors("<module>", { name: input() })`) and write `throw E.name(…)`; for states that should not exist, `throw bug("<module>", "<what is going on>")`.';
       return {
         "NewExpression[callee.name='Error']"(node) {
           context.report({ node, message });
@@ -278,7 +281,7 @@ const rules = {
           context.report({
             node,
             message:
-              "`ipcMain.handle` steht nur in main/ipc/handle.ts. Der Helfer `handle` dort überträgt Fehler mit Kennung, Modul und Kanal in die Oberfläche; an ihm vorbei käme nur ein Satz in einer Zeichenkette an. Stattdessen `handle(IPC.name, …)` oder `undoable(…)` nutzen.",
+              "`ipcMain.handle` appears only in main/ipc/handle.ts. The helper `handle` there carries errors with code, module and channel into the UI; past it only a sentence in a string would arrive. Instead use `handle(IPC.name, …)` or `undoable(…)`.",
           });
         },
       };
@@ -291,7 +294,7 @@ const rules = {
       if (!inRenderer(context)) return {};
       return {
         ExportNamedDeclaration(node) {
-          // Weitergereichtes (`export { a } from`, `export type { A }`) ist an seiner Quelle beschrieben.
+          // Re-exports (`export { a } from`, `export type { A }`) are documented at their source.
           if (!node.declaration) return;
           const documented = context.sourceCode
             .getCommentsBefore(node)
@@ -302,7 +305,7 @@ const rules = {
           context.report({
             node,
             loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 6 } },
-            message: `${name} hat keinen Doku-Kommentar. Was ein Modul zeigt, liest man an der Stelle, an der man es benutzt (Tooltip im Editor); deshalb bekommt jeder Export direkt darüber einen Satz in \`/** … */\`: was er ist oder tut, nicht wie.`,
+            message: `${name} has no doc comment. What a module exports is read where it is used (tooltip in the editor); that is why every export gets one sentence in \`/** … */\` directly above it: what it is or does, not how.`,
           });
         },
       };
@@ -312,10 +315,10 @@ const rules = {
   "no-fixed-text": {
     meta: { type: "problem", schema: [] },
     create(context) {
-      // Die Zustandsgalerie ist eine Entwicklerseite; ihre Texte werden nicht übersetzt.
+      // The state gallery is a developer page; its texts are not translated.
       if (!inRenderer(context) || context.filename.replaceAll("\\", "/").includes(`${RENDERER}gallery/`)) return {};
       const message =
-        "Fester Text in der Oberfläche. Jeder Text steht in einem Lingui-Makro (`<Trans>…</Trans>`, `t`…``, `msg`…``), damit er im Katalog landet und übersetzt werden kann. Namen, die nie übersetzt werden, kommen als Konstante herein (etwa `APP_NAME` aus i18n/index.ts).";
+        "Fixed text in the UI. Every text stands in a Lingui macro (`<Trans>…</Trans>`, `t`…``, `msg`…``), so it lands in the catalog and can be translated. Names that are never translated come in as a constant (e.g. `APP_NAME` from i18n/index.ts).";
       const hasWords = (text) => typeof text === "string" && /\p{L}{2}/u.test(text);
       const inMacro = (node) => {
         for (let n = node.parent; n; n = n.parent) {
@@ -336,10 +339,10 @@ const rules = {
   },
 };
 
-/** Lingui-Makros, in denen Text stehen darf. */
+/** Lingui macros in which text may appear. */
 const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);
 
-/** Attribute, deren Wert Menschen lesen oder hören. */
+/** Attributes whose value people read or hear. */
 const TEXT_ATTRIBUTES = new Set([
   "title",
   "label",

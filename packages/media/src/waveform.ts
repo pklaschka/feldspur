@@ -1,25 +1,25 @@
 /**
- * Waveform-Spitzen für einen Ausschnitt einer Ton- oder Videodatei. FFmpeg dekodiert nur das
- * angefragte Fenster (Sprung per -ss vor der Eingabe), auf Mono gemischt. Gedacht für Ansichten,
- * die Ausschnitte zeigen (Mitschreiben, Feinabgleich); die Hüllkurve der ganzen Datei liefert die
- * Tonspur-Analyse (audio.ts).
+ * Waveform peaks for a section of an audio or video file. FFmpeg decodes only the
+ * requested window (seek via -ss before the input), mixed to mono. Meant for views
+ * that show sections (transcribe, fine alignment); the envelope of the whole file comes from the
+ * audio analysis (audio.ts).
  *
- * Einordnung: Der Hauptprozess beantwortet damit die Anfragen der Oberfläche nach einem Ausschnitt
- * (`apps/desktop/src/main/ipc/review.ts`, gezeichnet in `apps/desktop/src/renderer/Waveform.tsx`), und
- * `packages/media/src/align.ts` vergleicht damit zwei Ausschnitte für den Feinabgleich. Der Typ `Peaks` und die
- * Skala zum Zeichnen liegen in `packages/core/src/waveform.ts`, damit die Oberfläche sie ohne Node nutzen kann.
+ * Context: the main process uses it to answer the UI's requests for a section
+ * (`apps/desktop/src/main/ipc/review.ts`, drawn in `apps/desktop/src/renderer/Waveform.tsx`), and
+ * `packages/media/src/align.ts` compares two sections with it for the fine alignment. The type `Peaks` and the
+ * scale for drawing are in `packages/core/src/waveform.ts`, so the UI can use them without Node.
  */
 import type { Peaks } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 
 export type { Peaks } from "@feldspur/core";
 
-/** Höchstens so viele Fächer je Anfrage. */
+/** At most this many buckets per request. */
 export const MAX_PEAK_BUCKETS = 8192;
 
 /**
- * Abtastrate fürs Dekodieren: genug Werte je Fach, damit Spitzen stimmen, aber bei langen
- * Fenstern grob genug, dass es zügig geht.
+ * Sample rate for decoding: enough values per bucket for the peaks to be right, but coarse enough for long
+ * windows to be quick.
  */
 export function peakSampleRate(windowMs: number, buckets: number): number {
   const sec = Math.max(0.001, windowMs / 1000);
@@ -29,8 +29,8 @@ export function peakSampleRate(windowMs: number, buckets: number): number {
 }
 
 /**
- * Spitzen des Ausschnitts `fromMs` bis `toMs` (ms ab Dateianfang) in `buckets` Fächern. Reicht der Ausschnitt über
- * das Dateiende hinaus, bleiben die Fächer dahinter leer (0).
+ * Peaks of the section `fromMs` to `toMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
+ * past the end of the file, the buckets after it stay empty (0).
  */
 export async function readPeaks(
   path: string,
@@ -77,7 +77,7 @@ export async function readPeaks(
       signal: opts.signal,
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {
-        // Ein Abtastwert ist 4 Bytes; die Stücke von ffmpeg enden nicht an dieser Grenze. Den Rest aufheben.
+        // A sample is 4 bytes; ffmpeg's chunks do not end at this boundary. Keep the rest.
         const buf: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
         const whole = buf.length - (buf.length % 4);
         for (let o = 0; o < whole; o += 4, i++) {

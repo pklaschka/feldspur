@@ -1,11 +1,12 @@
 /**
- * Raum „Zeitachse“: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Noch leer; der Raum entsteht in Stufe 4 und 5 des Umsetzungsplans (#251). Was die alte
- * Oberfläche hier im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`.
+ * Room “Zeitachse” (timeline): sync clocks, place the diary and resolve conflicts. Still empty; the room is built in
+ * stages 4 and 5 of the implementation plan (#251). What the old UI did well here in the small is listed in
+ * `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
-/** Raum „Zeitachse“ eines Einsatzes; noch Platzhalter. */
+/** Room “Zeitachse” (timeline) of a session; still a placeholder. */
 export function TimelineRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (

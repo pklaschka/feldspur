@@ -1,6 +1,6 @@
 /**
- * Issue #116: Die Prüfung der Originale ist der erste Schritt der Ausgabe, nach der Ordnerwahl. Findet sie etwas,
- * hält die Ausgabe an, bevor etwas geschrieben ist, und gibt den gewählten Ordner mit zurück.
+ * Issue #116: checking the originals is the first step of the export, after choosing the folder. If it finds something,
+ * the export stops before anything is written and returns the chosen folder.
  */
 import { existsSync, mkdirSync, mkdtempSync, openSync, renameSync, rmSync, writeSync, closeSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
 }));
 const { cancelExport, exportRunning, exportStatus, runExport } = await import("../src/main/export.ts");
 
-describe.skipIf(!hasFfmpeg())("Ausgabe: Originale prüfen als erster Schritt", () => {
+describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", () => {
   let dir: string;
   let video: string;
   let store: ProjectStore;
@@ -50,46 +50,46 @@ describe.skipIf(!hasFfmpeg())("Ausgabe: Originale prüfen als erster Schritt", (
     return { steps, wc };
   };
 
-  it("prüft zuerst die Originale (Fortschritt in Bytes) und gibt dann aus", async () => {
+  it("checks the originals first (progress in bytes) and then exports", async () => {
     const { steps, wc } = recorder();
-    // Wenn: ausgegeben wird
+    // When: exporting
     const r = await runExport(store, wc, sessionId, join(dir, "ok"), { video: false });
     expect("files" in r).toBe(true);
-    // Dann: ist die Prüfung der erste Schritt und zählt die Bytes der Datei
+    // Then: the check is the first step and counts the file's bytes
     expect(steps[0]?.step).toBe(EXPORT_CHECK_STEP);
     const checks = steps.filter((p) => p.step === EXPORT_CHECK_STEP);
     expect(checks.at(-1)).toMatchObject({ done: checks.at(-1)!.total });
     expect(checks.at(-1)!.total).toBe(store.listSources(sessionId)[0]!.sizeBytes);
-    // Dann: kommen alle Prüfschritte vor dem ersten Schritt, der schreibt
+    // Then: all check steps come before the first step that writes
     const firstOther = steps.findIndex((p) => p.step !== EXPORT_CHECK_STEP);
     expect(steps.slice(firstOther).some((p) => p.step === EXPORT_CHECK_STEP)).toBe(false);
   });
 
-  it("hält bei einem veränderten Original an, ohne zu schreiben, und nennt den gewählten Ordner", async () => {
-    // Angenommen: das Video hat dieselbe Größe, aber anderen Inhalt (das findet nur die Prüfsumme)
+  it("stops on a changed original without writing, and names the chosen folder", async () => {
+    // Given: the video has the same size but different content (only the checksum finds that)
     const fd = openSync(video, "r+");
     writeSync(fd, Buffer.from("FELDSPUR"), 0, 8, 2000);
     closeSync(fd);
-    // Wenn: ausgegeben wird, dann hält die Ausgabe an, ohne den Ordner anzulegen, und nennt ihn
+    // When: exporting, the export stops without creating the folder, and names it
     const parent = join(dir, "veraendert");
     const r = await runExport(store, recorder().wc, sessionId, parent, { video: false });
     expect(r).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
     expect(existsSync(parent)).toBe(false);
     expect(exportRunning()).toBe(false);
 
-    // Wenn: „Trotzdem ausgeben“ gewählt wird, dann folgt nach derselben Prüfung die Ausgabe
+    // When: “Trotzdem ausgeben” (export anyway) is chosen, the export follows after the same check
     const again = await runExport(store, recorder().wc, sessionId, parent, { video: false, acceptOriginals: true });
     expect("files" in again).toBe(true);
-    // Dann: gilt die Ausgabe als aktuell (die Prüfung ändert am Stand nichts)
+    // Then: the export counts as current (the check changes nothing in the state)
     expect(exportStatus(store, sessionId, { video: false })?.differences).toEqual([]);
   });
 
-  it("hält bei fehlender Pflichtdatei auch mit acceptOriginals an", async () => {
-    // Angenommen: das Video ist verschwunden
+  it("stops on a missing required file even with acceptOriginals", async () => {
+    // Given: the video has disappeared
     const away = `${video}.weg`;
     renameSync(video, away);
     try {
-      // Wenn: trotzdem ausgegeben werden soll, dann hält die Ausgabe an, ohne zu schreiben
+      // When: exporting anyway, the export stops without writing
       const r = await runExport(store, recorder().wc, sessionId, join(dir, "fehlt"), {
         video: true,
         acceptOriginals: true,
@@ -101,17 +101,17 @@ describe.skipIf(!hasFfmpeg())("Ausgabe: Originale prüfen als erster Schritt", (
     }
   });
 
-  it("lässt sich schon während der Prüfung abbrechen", async () => {
-    // Angenommen: die Datei ist neu gestempelt, damit die Prüfsumme nicht aus dem Zwischenspeicher kommt
+  it("can be cancelled already during the check", async () => {
+    // Given: the file has a new timestamp, so the checksum does not come from the cache
     const fd = openSync(video, "r+");
     writeSync(fd, Buffer.from("feldspur"), 0, 8, 2000);
     closeSync(fd);
-    // Wenn: während der Prüfung abgebrochen wird
+    // When: cancelled during the check
     const wc = fakeWebContents((channel: string, p: ExportProgress) => {
       if (channel === IPC.exportProgress && p.step === EXPORT_CHECK_STEP) cancelExport(sessionId);
     });
     const r = await runExport(store, wc, sessionId, join(dir, "abbruch"), { video: false });
-    // Dann: meldet die App den Abbruch und hat nichts geschrieben
+    // Then: the app reports the cancellation and has written nothing
     expect(r).toEqual({ cancelled: true });
     expect(existsSync(join(dir, "abbruch"))).toBe(false);
     expect(exportRunning()).toBe(false);

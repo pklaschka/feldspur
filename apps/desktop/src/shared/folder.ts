@@ -1,13 +1,13 @@
 /**
- * Ordnerangabe für „Zuletzt geöffnet“: der Ordner, in dem eine Projektdatei liegt, mit dem Benutzerordner als „~“.
+ * Folder display for “Zuletzt geöffnet” (recent): the folder containing a project file, with the home folder as “~”.
  *
- * Der Hauptprozess (`apps/desktop/src/main/recent.ts`) rechnet sie aus, weil nur er den Benutzerordner kennt;
- * angezeigt wird sie in `apps/desktop/src/renderer/Recent.tsx`.
+ * The main process (`apps/desktop/src/main/recent.ts`) computes it because only it knows the home folder; it is
+ * displayed in `apps/desktop/src/renderer/Recent.tsx`.
  */
 
 /**
- * Pfad ohne Dateinamen (Windows- und Unix-Pfade). Mit `home` wird der Benutzerordner zu „~“, damit vom Pfad das
- * Unterscheidende übrig bleibt („~/Forschung/Otter/Tag 2“ statt „/Users/name/Forschung/Otter/Tag 2“).
+ * Path without the file name (Windows and Unix paths). With `home`, the home folder becomes “~”, so what distinguishes
+ * the path remains (“~/Forschung/Otter/Tag 2” instead of “/Users/name/Forschung/Otter/Tag 2”).
  */
 export function folderOf(path: string, home?: string) {
   const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));

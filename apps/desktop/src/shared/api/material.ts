@@ -1,13 +1,13 @@
 /**
- * Raum „Material“: Quellen und Geräte, Zeitbelege, Anker und Abgleich, Pegel, Einsammeln und das Prüfen der
- * Originale. Die `…Row`-Typen sind Zeilen der Ansicht, die `…Input`-Typen das, was die Oberfläche zurückschickt.
+ * Room “Material”: sources and devices, time evidence, anchors and sync, levels, collecting and checking the originals.
+ * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
  *
- * Zeiten: Felder auf `…Ms` sind Millisekunden. Uhrzeiten auf der Zeitachse (`startMs`, `endMs`, `clockMs`, `fromMs`/
- * `toMs` von Episoden, Lücken und Bezugszeiträumen) sind Ortszeit des Einsatzes (`LocalMs`,
- * `packages/core/src/time.ts`); Stellen in einer Aufnahme (`atMs`, `atMediaMs`) zählen ab Dateibeginn.
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
+ * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type {
   ConflictCause,
@@ -22,23 +22,23 @@ import type {
 import type { FileCheck, FileState, ScanProgress } from "@feldspur/media";
 
 /**
- * Zustand einer Quelle in der Oberfläche: wie die Zeitbestimmung (sicher, prüfen, ohne Zeit), dazu „context“ =
- * bewusst ohne Uhrzeit, steht vor der Chronologie (Issue #108). Kontext ist kein offener Punkt.
+ * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
+ * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
  */
 type RowStatus = PlacementStatus | "context";
 
 /**
- * Eine Quelle (`Source`) in der Ansicht: die Datei mit ihrer berechneten Lage auf der Zeitachse, allen Zeitbelegen
- * (`TimeEvidence`) und allem, was Liste, Zeitachse und Seitenleiste dazu zeigen.
+ * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
+ * (`TimeEvidence`) and everything the list, timeline and sidebar show about it.
  */
 export interface SourceRow {
   id: string;
   /** Kurzzeichen, z. B. „V-01“. */
   label: string;
   kind: SourceKind;
-  /** Weiteres Bild einer Seite: Id der Hauptquelle. */
+  /** Further image of a page: id of the main source. */
   partOf: string | null;
-  /** Ids der weiteren Bilder dieser Seite. */
+  /** Ids of the further images of this page. */
   parts: string[];
   /** Folgeaufnahme von … / fortgesetzt durch … */
   follows: string | null;
@@ -47,14 +47,14 @@ export interface SourceRow {
   deviceId: string | null;
   deviceLabel: string;
   personName: string;
-  /** „Zeit erkannt aus“ */
+  /** “Zeit erkannt aus” (time detected from) */
   basis: string;
-  /** Lage auf der Zeitachse; null = noch ohne Zeit. Berechnet, nie gespeichert. */
+  /** Position on the timeline; null = no time yet. Computed, never stored. */
   startMs: number | null;
   endMs: number | null;
-  /** Angewandte Korrektur der Geräteuhr: das Negative der Abweichung des Geräts; 0 ohne Korrektur. */
+  /** Applied correction of the device clock: the negative of the device's offset; 0 without correction. */
   correctionMs: number;
-  /** Nur Tagebuchseiten: Notierzeit "hh:mm" des ersten Eintrags. */
+  /** Diary pages only: noted-at time "hh:mm" of the first entry. */
   diaryNote: string | null;
   /** Nur Tagebuchseiten: Bezugszeitraum (Beginn, Notierzeit). */
   diaryWindow: { fromMs: number; toMs: number } | null;
@@ -62,126 +62,129 @@ export interface SourceRow {
   sizeBytes: number;
   sha256: string;
   originalPath: string;
-  /** Zustand der Originaldatei (schnell geprüft: da, Größe, schon gerechnete Prüfsumme). */
+  /** State of the original file (quick check: present, size, checksum already computed). */
   file: FileState;
-  /** Zustand in Worten, z. B. „Datei nicht gefunden“. */
+  /** State in words, e.g. “Datei nicht gefunden” (file not found). */
   fileDetail: string;
-  /** ± Unsicherheit der Lage in ms. */
+  /** ± uncertainty of the position in ms. */
   uncertaintyMs: number | null;
-  /** Alle Zeitbelege, der gewählte zuerst. */
+  /** All time evidence, the chosen one first. */
   evidence: EvidenceRow[];
-  /** Hat die Quelle einen Beleg der Geräteuhr? Nur dann lässt sich die Uhr des Geräts an ihr abgleichen. */
+  /** Does the source have evidence from the device clock? Only then can the device's clock be synced with it. */
   hasDeviceClock: boolean;
-  /** Leerlauf in echter Zeit (nur Audio/Video nach Analyse). */
+  /** Idle gaps in real time (audio/video only, after analysis). */
   idle: { startMs: number; endMs: number }[];
-  /** Laute Stellen im Leerlauf, echte Zeit. */
+  /** Loud spots within idle gaps, real time. */
   loudAtMs: number[];
-  /** Bild, das sich als Vorschau zeigen lässt (Foto, Scan). */
+  /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
-  /** PDF-Datei (Scan), wird mit pdf.js angezeigt. */
+  /** PDF file (scan), displayed with pdf.js. */
   isPdf: boolean;
-  /** Tagebuch: Seitenzahl im Notizbuch für das (erste) Bild; null = nicht gezählt. */
+  /** Diary: notebook page number for the (first) image; null = not numbered. */
   firstPage: number | null;
-  /** Tagebuch: Jedes Bild zeigt eine Doppelseite. */
+  /** Diary: every image shows a double page. */
   pageSpread: boolean;
   status: RowStatus;
-  /** Rolle der Quelle selbst (Tagebuchseiten: immer „timeline“, sie werden über ihre Einträge Kontext). */
+  /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: "timeline" | "context";
-  /** Tagebuchseiten: so viele Einträge der Seite sind Kontext („2 Einträge, davon 1 Kontext“). */
+  /** Diary pages: this many of the page's entries are context (“2 Einträge, davon 1 Kontext”). */
   contextEntries: number;
-  /** Tagebuchseiten: so viele Einträge hat die Seite insgesamt. */
+  /** Diary pages: this many entries the page has in total. */
   entryCount: number;
   notes: string[];
-  /** Widersprüche zwischen den Zeitbelegen und ob sie entschieden sind. */
+  /** Conflicts between the time evidence and whether they are resolved. */
   conflict: ConflictSummary;
-  /** Warum der verwendete Beleg gilt („genaueste Angabe …“); leer ohne Zeitbelege. */
+  /** Why the evidence used applies (“genaueste Angabe …”, most precise value); empty without time evidence. */
   basisReason: string;
-  /** Entscheidung (Beleg „geprüft“), falls die Lage darauf beruht. */
+  /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
   decision: DecisionRow | null;
-  /** Lautstärke-Angleichung (nur Audio/Video). */
+  /** Loudness normalisation (audio/video only). */
   level: LevelRow | null;
 }
 
-/** Eine bewusste Entscheidung oder Bestätigung der Lage, wie sie die Seitenleiste zeigt. */
+/** A deliberate decision or confirmation of the position, as shown in the sidebar. */
 interface DecisionRow {
-  /** Id des Belegs „geprüft“ (zum Zurücknehmen). */
+  /** Id of the “geprüft” (checked) evidence (for withdrawing). */
   evidenceId: string;
-  /** null bei älteren Bestätigungen ohne gespeicherten Stand. */
+  /** null for older confirmations without a stored state. */
   at: string | null;
   reason: string;
   basisKind: string;
   basisId: string | null;
-  /** Der lesbare Satz, wie er im Protokoll steht. */
+  /** The readable sentence as it appears in the log. */
   detail: string;
 }
 
-/** Gleichartige Widersprüche mehrerer Dateien eines Geräts (z. B. ganze Kamera falsch gestellt). */
+/** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
 export interface ConflictGroupRow {
   key: string;
   deviceId: string;
   deviceLabel: string;
-  /** Art des verwendeten und des widersprechenden Belegs. */
+  /** Kind of the evidence used and of the contradicting evidence. */
   usedKind: string;
   otherKind: string;
   sourceIds: string[];
-  /** Typische Abweichung (die der ersten Datei). */
+  /** Typical deviation (that of the first file). */
   differenceMs: number;
   severity: ConflictSeverity;
   cause: ConflictCause | null;
 }
 
-/** Lautstärke-Angleichung einer Ton- oder Videoquelle: Einstellung und Messung. */
+/** Loudness normalisation of an audio or video source: setting and measurement. */
 export interface LevelRow {
   mode: LevelMode;
   /** Einstellung „von Hand“. */
   manualGainDb: number;
   compress: boolean;
-  /** Gemessener Sprachpegel in dBFS; null = still; undefined = noch nicht gemessen. */
+  /** Measured speech level in dBFS; null = silent; undefined = not measured yet. */
   measuredDb: number | null;
   measured: boolean;
-  /** Verstärkung, die gerade gilt (beim Abhören und im Montagevideo). */
+  /** Gain currently applied (when listening and in the montage video). */
   gainDb: number;
 }
 
-/** Einstellung der Lautstärke-Angleichung, wie sie die Oberfläche schickt (`setLevel`). */
+/** Loudness normalisation setting as the UI sends it (`setLevel`). */
 export interface LevelInput {
   mode: LevelMode;
   manualGainDb: number;
   compress: boolean;
 }
 
-/** Entscheidung bei widersprüchlichen Zeitbelegen (`decidePlacement`). */
+/** Decision on conflicting time evidence (`decidePlacement`). */
 export interface DecideInput {
   sourceId: string;
-  /** Beleg, der gelten soll; null = die Lage so bestätigen, wie sie steht. */
+  /** Evidence that should apply; null = confirm the position as it stands. */
   evidenceId: string | null;
-  /** Lage, die gesehen wurde; hat sie sich verschoben, wird nichts gespeichert. */
+  /** Position that was seen; if it has moved, nothing is stored. */
   expectedStartMs: number;
   reason: string;
 }
 
-/** Ein Zeitbeleg (`TimeEvidence`) einer Quelle in der Ansicht. */
+/** A time evidence (`TimeEvidence`) of a source in the view. */
 export interface EvidenceRow {
   id: string;
-  /** Art: „metadata“, „filename“, „spoken“, „anchor“, „manual“ oder „checked“ (geprüft). */
+  /** Kind: “metadata”, “filename”, “spoken”, “anchor”, “manual” or “checked” (= „geprüft“). */
   kind: string;
-  /** Lesbare Angabe, woher die Zeit stammt. */
+  /** Readable statement of where the time comes from. */
   detail: string;
-  /** Rohwert, wie er gelesen oder eingetragen wurde. */
+  /** Raw value as read or entered. */
   raw: string;
-  /** Auf diesem Beleg beruht die Lage. */
+  /** The position rests on this evidence. */
   chosen: boolean;
   enabled: boolean;
-  /** Von Hand eingetragen (löschbar). */
+  /** Entered by hand (deletable). */
   own: boolean;
-  /** Aus einem Anker abgeleitet, nicht gespeichert. */
+  /** Derived from an anchor, not stored. */
   derived: boolean;
   uncertaintyMs: number;
-  /** Vergleich mit der verwendeten Lage; null bei Quellen ohne eigenen Vergleich (Folgeaufnahme, Teil einer Seite). */
+  /**
+   * Comparison with the position used; null for sources without a comparison of their own (follow-up recording, part of
+   * a page).
+   */
   compare: EvidenceComparison | null;
 }
 
-/** Bestätigter oder von Hand gesetzter Anker. */
+/** Confirmed or manually set anchor. */
 export interface AnchorRow {
   id: string;
   kind: "clap" | "audio-correlation" | "manual";
@@ -190,49 +193,52 @@ export interface AnchorRow {
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
   conflictMs: number | null;
-  /** Die beiden Stellen, für den Feinabgleich. */
+  /** The two points, for fine alignment. */
   a: AnchorEnd;
   b: AnchorEnd;
 }
 
-/** Eine Seite eines Ankers: Stelle `atMs` (ab Dateibeginn) in einer Quelle. */
+/** One side of an anchor: point `atMs` (from the start of the file) in a source. */
 interface AnchorEnd {
   sourceId: string;
   atMs: number;
 }
 
-/** Ergebnis von „Einrasten“: die beste Stelle in B zur Stelle in A, im Suchfenster um die bisherige. */
+/**
+ * Result of “Einrasten” (snap): the best point in B for the point in A, within the search window around the previous
+ * one.
+ */
 export interface AlignResult {
   bAtMs: number;
   /** Korrelation 0 … 1 */
   score: number;
-  /** Abstand zur nächstbesten Lage (ab ca. 1,5 eindeutig). */
+  /** Distance to the next-best position (from about 1.5 unambiguous). */
   distinctness: number;
 }
 
-/** Genauigkeit einer Handeingabe: ± 1 Sekunde, ± 1 Minute, ± 15 Minuten (`PRECISION_MS`, `main/edits.ts`). */
+/** Precision of a manual entry: ± 1 second, ± 1 minute, ± 15 minutes (`PRECISION_MS`, `main/edits.ts`). */
 export type Precision = "exact" | "approx" | "rough";
 
-/** Uhrzeit von Hand („manual“) oder angesagte Uhrzeit („spoken“) als neuer Zeitbeleg (`addTime`). */
+/** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTime`). */
 export interface TimeInput {
   sourceId: string;
   kind: "manual" | "spoken";
-  /** "10:15" oder "10:15:30" */
+  /** "10:15" or "10:15:30" */
   clock: string;
-  /** Stelle in der Aufnahme, "3:20"; leer = Anfang. */
+  /** Point in the recording, "3:20"; empty = start. */
   atMedia: string;
   precision: Precision;
   note: string;
   /**
-   * Nur bei "manual": Die Uhr des Geräts danach richten, sodass alle anderen Dateien des Geräts
-   * mitwandern (Abweichung = Geräteuhr dieser Datei minus eingetragene Zeit).
+   * Only for "manual": set the device's clock accordingly, so all other files of the device move along (offset = device
+   * clock of this file minus entered time).
    */
   syncDevice?: boolean;
 }
 
-/** Anker von Hand: Stelle `aAt` in A ist derselbe Moment wie `bAt` in B (Stellen als Text, z. B. „3:20“). */
+/** Manual anchor: point `aAt` in A is the same moment as `bAt` in B (points as text, e.g. “3:20”). */
 export interface AnchorInput {
-  /** Genauigkeit in ms statt der Stufe (Feinabgleich: wenige ms). */
+  /** Precision in ms instead of the level (fine alignment: a few ms). */
   uncertaintyMs?: number;
   aSourceId: string;
   aAt: string;
@@ -242,33 +248,33 @@ export interface AnchorInput {
   note: string;
 }
 
-/** Ein Gerät in der Ansicht: alles mit eigener Uhr, samt dem Stand ihres Abgleichs. */
+/** A device in the view: everything with a clock of its own, including the state of its sync. */
 export interface DeviceRow {
   id: string;
   label: string;
-  /** Vorherrschende Quellenart, für Symbol und Farbe. */
+  /** Predominant source kind, for icon and colour. */
   kind: SourceKind;
   personName: string;
-  /** Referenzuhr des Einsatzes. */
+  /** Reference clock of the session. */
   isReference: boolean;
-  /** Abweichung von der Referenzuhr; positiv = geht vor, null = unbekannt. */
+  /** Offset from the reference clock; positive = runs ahead, null = unknown. */
   offsetMs: number | null;
-  /** Woraus die Abweichung folgt (Anker, Handeingabe …). */
+  /** What the offset follows from (anchor, manual entry …). */
   offsetBasis: OffsetBasis | "spoken";
   sourceCount: number;
-  /** Trägt eine Datei des Geräts einen als UTC markierten Zeitstempel? Dann gibt es die Einstellung. */
+  /** Does a file of the device carry a timestamp marked as UTC? Then the setting exists. */
   hasUtcStamps: boolean;
-  /** Wie viele Quellen des Geräts eine Bestätigung („geprüft“) tragen. */
+  /** How many of the device's sources carry a confirmation (“geprüft”, checked). */
   checkedCount: number;
-  /** Als UTC markierte Zeitstempel umrechnen (true) oder als Ortszeit lesen (false). */
+  /** Convert timestamps marked as UTC (true) or read them as local time (false). */
   timestampsAreUtc: boolean;
-  /** Zeitzone, auf die die Geräteuhr gestellt ist; null = wie der Einsatz. */
+  /** Time zone the device clock is set to; null = as the session. */
   timeZone: string | null;
 }
 
 /**
- * Vorschlag für einen Anker aus der Tonspur-Analyse (Klatschen, gleicher Ton), noch nicht übernommen. `a` ist die
- * Stelle in der Bezugsaufnahme (`refLabel`), `b` die in der Aufnahme, deren Gerät abgeglichen würde.
+ * Anchor suggestion from the audio analysis (clap, same sound), not accepted yet. `a` is the point in the reference
+ * recording (`refLabel`), `b` the one in the recording whose device would be synced.
  */
 export interface ProposalRow {
   anchorId: string;
@@ -278,11 +284,11 @@ export interface ProposalRow {
   /** "Klatschen bei 0:20 ↔ A-01 bei 1:20" */
   description: string;
   note: string;
-  /** Sicherheit der Analyse; höher ist sicherer, null = keine Angabe. */
+  /** Confidence of the analysis; higher is more certain, null = not given. */
   confidence: number | null;
-  /** Daraus folgende Abweichung des Geräts, z. B. "+2:47". */
+  /** Resulting offset of the device, e.g. "+2:47". */
   impliedOffset: string | null;
-  /** Dieselbe Abweichung in ms, für die Skala. */
+  /** The same offset in ms, for the scale. */
   impliedOffsetMs: number | null;
   deviceId: string | null;
   deviceLabel: string;
@@ -292,26 +298,26 @@ export interface ProposalRow {
 
 export type { ScanTally } from "@feldspur/media";
 
-/** Fortschritt beim Einsammeln (siehe ScanProgress in @feldspur/media). */
+/** Progress while collecting (see ScanProgress in @feldspur/media). */
 export interface ImportProgress extends ScanProgress {
   sessionId: string;
 }
 
-/** Ergebnis einer vollständigen Prüfung der Originale (Existenz, Größe, SHA-256). */
+/** Result of a full check of the originals (existence, size, SHA-256). */
 export interface OriginalsCheck {
   checks: FileCheck[];
-  /** Quellen-Ids, ohne die die Ausgabe nicht geht (fehlt, nicht lesbar). */
+  /** Source ids without which the export does not work (missing, unreadable). */
   blocking: string[];
-  /** Quellen-Ids mit Auffälligkeiten, die die Ausgabe nicht verhindern (verändert, fehlt, wird aber nicht gebraucht). */
+  /** Source ids with findings that do not prevent the export (changed, missing but not needed). */
   warnings: string[];
 }
 
-/** Ergebnis der Suche nach fehlenden Originalen in einem Ordner. */
+/** Result of searching a folder for missing originals. */
 export interface OriginalsSearch {
   relinked: { label: string; path: string }[];
-  /** Gleichnamige Dateien, die nicht passen. */
+  /** Files with the same name that do not match. */
   rejected: { label: string; path: string; reason: string }[];
-  /** Kurzzeichen der Quellen, die weiter fehlen. */
+  /** Short labels of the sources that are still missing. */
   stillOpen: string[];
   scanned: number;
   truncated: boolean;
@@ -319,18 +325,18 @@ export interface OriginalsSearch {
 
 export type { FolderCheck } from "@feldspur/media";
 
-/** Fortschritt von „Ordner prüfen…“ in Bytes (`onFolderCheckProgress`, Issue #208). */
+/** Progress of “Ordner prüfen…” (check folder) in bytes (`onFolderCheckProgress`, issue #208). */
 export interface FolderCheckProgress {
   done: number;
   total: number;
 }
 
-/** Fortschritt beim Prüfen oder Suchen der Originale (`onOriginalsProgress`). */
+/** Progress while checking or searching for the originals (`onOriginalsProgress`). */
 export interface OriginalsProgress {
   sessionId: string;
   phase: "prüfen" | "suchen";
   done: number;
-  /** 0 = unbekannt (beim Durchsuchen eines Ordners). */
+  /** 0 = unknown (when searching a folder). */
   total: number;
   fileName: string;
 }

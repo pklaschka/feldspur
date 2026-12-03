@@ -1,19 +1,18 @@
 /**
- * Bauform für den Store eines Raums. Der Zustand eines Raums (Auswahl, laufende Abläufe wie Ziehen oder ein
- * offener Schritt) hat genau einen Ort, und der Ablauf steht als reine Funktion daneben: aus Zustand und Ereignis
- * wird der nächste Zustand. Der Store selbst ist nur die Hülle, die den Zustand hält, das Ereignis durchreicht und
- * beim Wechsel des Einsatzes geleert wird.
+ * Blueprint for a room's store. A room's state (selection, running interactions such as dragging or an open step) has
+ * exactly one place, and the transition sits next to it as a pure function: state and event give the next state. The
+ * store itself is only the shell that holds the state, passes the event on and is cleared when the session switches.
  *
  * ```ts
  * // rooms/material/store.ts
  * export const material = createRoomStore("material", START, step);
- * // Komponente
+ * // component
  * const ids = material.use(selectIds);
  * material.send({ type: "select", id });
  * ```
  *
- * `step` darf den Zustand wie einen Entwurf ändern (Immer) oder einen neuen zurückgeben. Lesen läuft über
- * Selektoren, reine Funktionen mit eigenem Test in einer Datei je Raum.
+ * `step` may change the state like a draft (Immer) or return a new one. Reading goes through selectors, pure functions
+ * with their own test in one file per room.
  */
 import { createDraft, finishDraft, type Draft } from "immer";
 import { useStore } from "zustand";
@@ -21,21 +20,21 @@ import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
 import { playback } from "./playback.ts";
 
-/** Store eines Raums: Zustand lesen und Ereignisse melden. */
+/** A room's store: read state and send events. */
 export interface RoomStore<State, Event> {
-  /** Meldet dem Raum ein Ereignis; der einzige Weg, seinen Zustand zu ändern. */
+  /** Sends an event to the room; the only way to change its state. */
   send: (event: Event) => void;
-  /** Liest in einer Komponente über einen Selektor. */
+  /** Reads in a component via a selector. */
   use: <T>(select: (state: State) => T) => T;
-  /** Liest außerhalb von React, etwa in einer Handlung eines Befehls. */
+  /** Reads outside React, for instance in a command's handler. */
   get: () => State;
 }
 
 const resets: (() => void)[] = [];
 
 /**
- * Legt den Store eines Raums an. Ereignisse brauchen ein Feld `type`; unter diesem Namen erscheinen sie im
- * Entwicklermodus in den Redux-Devtools, als Protokoll dessen, was im Raum geschah.
+ * Creates a room's store. Events need a `type` field; under that name they appear in the Redux DevTools in development
+ * mode, as a log of what happened in the room.
  */
 export function createRoomStore<State extends object, Event extends { type: string }>(
   name: string,
@@ -44,7 +43,7 @@ export function createRoomStore<State extends object, Event extends { type: stri
 ): RoomStore<State, Event> {
   const store = createStore<State>()(devtools(() => start, { name: `feldspur/${name}`, enabled: import.meta.env.DEV }));
   resets.push(() => store.setState(start, true, { type: "reset" }));
-  // Der Ablauf ändert entweder den Entwurf oder gibt einen ganz neuen Zustand zurück; dann zählt der neue.
+  // The transition either changes the draft or returns an entirely new state; then the new one counts.
   const next = (state: State, event: Event): State => {
     const draft = createDraft(state);
     return step(draft, event) ?? (finishDraft(draft) as State);
@@ -56,7 +55,7 @@ export function createRoomStore<State extends object, Event extends { type: stri
   };
 }
 
-/** Leert alle Raum-Stores und die Wiedergabe; die Shell ruft das beim Wechsel des Einsatzes, an einer Stelle. */
+/** Clears all room stores and the playback; the shell calls this when the session switches, in one place. */
 export function resetRoomStores(): void {
   for (const reset of resets) reset();
   playback.reset();

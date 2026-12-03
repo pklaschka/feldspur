@@ -1,6 +1,6 @@
 /**
- * Originaldateien (`apps/desktop/src/main/originals.ts`): verschobene Originale wiederfinden und nur mit passender
- * Prüfsumme neu verknüpfen, dazu die Prüfung vor der Ausgabe.
+ * Original files (`apps/desktop/src/main/originals.ts`): find moved originals again and relink only with a matching
+ * checksum, plus the check before the export.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-/** Erfundener Einsatz: eine Tonaufnahme und ein Foto, beide als echte (kleine) Dateien. */
+/** Made-up session: one audio recording and one photo, both as real (small) files. */
 function seed() {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   mkdirSync(join(dir, "alt"));
@@ -51,46 +51,46 @@ function seed() {
   return { session, audio: add("ZOOM0001.WAV", "ton", "audio"), photo: add("IMG_1.jpg", "bild", "photo") };
 }
 
-describe("Originale neu verknüpfen", () => {
-  it("erkennt einen verschobenen Ordner und verknüpft ihn ohne neues Einsammeln", async () => {
+describe("relinking originals", () => {
+  it("detects a moved folder and relinks it without collecting again", async () => {
     const { session, audio, photo } = seed();
-    // Angenommen: der Ordner mit Ton und Foto wurde umbenannt
-    renameSync(join(dir, "alt"), join(dir, "neu"));
+    // Given: the folder with audio and photo was renamed
+    renameSync(join(dir, "alt"), join(dir, "new"));
 
-    // Dann: fehlen beide, die Ausgabe ist gesperrt und die Analyse kommt nicht an den Ton
+    // Then: both are missing, the export is blocked and the analysis cannot get at the audio
     const view = buildSessionView(store, session.id);
     expect(view.rows.map((r) => r.file)).toEqual(["missing", "missing"]);
     expect(exportBlocker(store, session.id, false)).toMatch(/Feldspur findet eine Originaldatei nicht \(F-/);
     expect(exportBlocker(store, session.id, true)).toMatch(/Feldspur findet 2 Originaldateien nicht/);
     expect(unreachableForAnalysis(store, session.id).has(audio.id)).toBe(true);
 
-    // Wenn: im neuen Ordner gesucht wird, dann sind beide neu verknüpft
-    const r = await searchOriginals(store, session.id, join(dir, "neu"));
+    // When: searching the new folder, both are relinked
+    const r = await searchOriginals(store, session.id, join(dir, "new"));
     expect(r.relinked).toHaveLength(2);
-    expect(store.getSource(audio.id).originalPath).toBe(join(dir, "neu", "ZOOM0001.WAV"));
-    expect(store.getSource(photo.id).originalPath).toBe(join(dir, "neu", "IMG_1.jpg"));
-    // Dann: hat die Suche die Prüfsummen schon gerechnet, die Ansicht zeigt „unverändert“
+    expect(store.getSource(audio.id).originalPath).toBe(join(dir, "new", "ZOOM0001.WAV"));
+    expect(store.getSource(photo.id).originalPath).toBe(join(dir, "new", "IMG_1.jpg"));
+    // Then: the search has already computed the checksums, the view shows “unverändert” (unchanged)
     expect(buildSessionView(store, session.id).rows.map((r) => r.file)).toEqual(["ok", "ok"]);
     expect(exportBlocker(store, session.id, true)).toBeNull();
 
-    // Dann: ist es ein Schritt im Änderungsprotokoll, mit altem und neuem Pfad
+    // Then: it is one step in the change log, with old and new path
     const step = store.history.changeLog({ limit: 1 })[0]!;
     expect(step.label).toBe("2 Originaldateien neu verknüpft");
     expect(step.changes[0]!.before?.original_path).toMatch(/alt/);
     expect(step.changes[0]!.after?.original_path).toMatch(/neu/);
-    // Wenn: rückgängig, dann zeigt der Ton wieder in den alten Ordner
+    // When: undone, the audio points to the old folder again
     store.history.undo();
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
   });
 
-  it("nimmt eine gleichnamige Datei mit anderer Prüfsumme nicht an", async () => {
+  it("does not accept a file with the same name but a different checksum", async () => {
     const { session, audio } = seed();
-    // Angenommen: der Ton fehlt, und anderswo liegt eine gleichnamige Datei mit anderem Inhalt
+    // Given: the audio is missing, and elsewhere there is a file with the same name but different content
     rmSync(join(dir, "alt", "ZOOM0001.WAV"));
     mkdirSync(join(dir, "fremd"));
-    writeFileSync(join(dir, "fremd", "ZOOM0001.WAV"), "TON"); // gleiche Größe, anderer Inhalt
+    writeFileSync(join(dir, "fremd", "ZOOM0001.WAV"), "TON"); // same size, different content
 
-    // Wenn: sie einzeln oder per Suche gewählt wird, dann lehnt die App sie ab und der Ton bleibt offen
+    // When: it is chosen individually or via search, the app rejects it and the audio stays open
     await expect(relinkFile(store, audio.id, join(dir, "fremd", "ZOOM0001.WAV"))).rejects.toThrow(
       "main/originals.notTheOriginal",
     );
@@ -103,24 +103,24 @@ describe("Originale neu verknüpfen", () => {
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
   });
 
-  it("verknüpft eine einzeln gewählte Datei mit passender Prüfsumme", async () => {
+  it("links an individually chosen file with a matching checksum", async () => {
     const { audio } = seed();
-    // Angenommen: der Ton liegt umbenannt auf einem USB-Stick
+    // Given: the audio lies renamed on a USB stick
     mkdirSync(join(dir, "usb"));
     renameSync(join(dir, "alt", "ZOOM0001.WAV"), join(dir, "usb", "umbenannt.wav"));
-    // Wenn: genau diese Datei gewählt wird, dann gilt sie als Original
+    // When: exactly this file is chosen, it counts as the original
     await relinkFile(store, audio.id, join(dir, "usb", "umbenannt.wav"));
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "usb", "umbenannt.wav"));
-    // Dann: bleibt der Dateiname im Quellennachweis der vom Einsammeln
+    // Then: the file name in the source citation stays the one from collecting
     expect(store.getSource(audio.id).fileName).toBe("ZOOM0001.WAV");
     expect(store.history.state().undo).toBe("Originaldatei neu verknüpft");
   });
 
-  it("erneutes Einsammeln verknüpft fehlende Originale, lässt vorhandene in Ruhe", () => {
+  it("collecting again relinks missing originals and leaves existing ones alone", () => {
     const { audio, photo } = seed();
-    // Angenommen: der Ton fehlt, das Foto ist da
+    // Given: the audio is missing, the photo is there
     rmSync(join(dir, "alt", "ZOOM0001.WAV"));
-    // Wenn: Kopien beider eingesammelt werden, dann wird nur der Ton neu verknüpft
+    // When: copies of both are collected, only the audio is relinked
     const n = relinkDuplicates(store, [
       { path: join(dir, "kopie", "ZOOM0001.WAV"), existing: store.getSource(audio.id) },
       { path: join(dir, "kopie", "IMG_1.jpg"), existing: store.getSource(photo.id) },
@@ -131,13 +131,13 @@ describe("Originale neu verknüpfen", () => {
   });
 });
 
-describe("Prüfung vor der Ausgabe", () => {
-  it("erkennt eine veränderte Datei an der Prüfsumme und sperrt die Ausgabe nicht", async () => {
+describe("check before the export", () => {
+  it("detects a changed file by its checksum and does not block the export", async () => {
     const { session, audio, photo } = seed();
-    // Angenommen: das Foto hat dieselbe Größe, aber anderen Inhalt
-    writeFileSync(join(dir, "alt", "IMG_1.jpg"), "BILD"); // gleiche Größe: nur die Prüfsumme verrät es
+    // Given: the photo has the same size but different content
+    writeFileSync(join(dir, "alt", "IMG_1.jpg"), "BILD"); // same size: only the checksum gives it away
     expect(buildSessionView(store, session.id).rows.find((r) => r.id === photo.id)?.file).toBe("unchecked");
-    // Wenn: vor der Ausgabe geprüft wird, dann gilt das Foto als verändert, das sperrt aber nicht
+    // When: checked before the export, the photo counts as changed, but that does not block
     const r = await checkOriginals(store, session.id, { video: true });
     expect(r.checks.find((c) => c.sourceId === photo.id)?.state).toBe("changed");
     expect(r.checks.find((c) => c.sourceId === audio.id)?.state).toBe("ok");

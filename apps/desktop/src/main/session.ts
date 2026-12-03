@@ -1,6 +1,6 @@
 /**
- * Einsatzdaten (Titel, Datum, Ort, Zeitzone …) nachträglich bearbeiten. Aufgerufen aus `ipc/sessions.ts`
- * (`session:update`), bedient in `src/renderer/SessionDetails.tsx`. Ohne Electron, damit es sich direkt testen lässt.
+ * Edit session details (title, date, place, time zone …) afterwards. Called from `ipc/sessions.ts` (`session:update`),
+ * operated in `src/renderer/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
 import { dayStartMs, isCalendarDate } from "@feldspur/core/time";
@@ -14,14 +14,14 @@ const E = defineErrors("main/session", {
   timeZoneUnknown: input<{ given: string }>(),
   lookback: input(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionErrors = ErrorsOf<typeof E>;
 
 const DAY = 86_400_000;
 
 /**
- * Hängt die Zeit dieses Belegs am Einsatzdatum? Von Hand gesetzte und angesagte Uhrzeiten ja; eine Prüfung nur,
- * wenn sie einer solchen folgte. Eine geprüfte Lage aus Metadaten oder Dateiname bleibt auf dem Tag der Datei.
+ * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
+ * followed one of those. A checked position from metadata or file name stays on the file's day.
  */
 function followsSessionDate(e: TimeEvidence): boolean {
   if (e.kind === "manual" || e.kind === "spoken") return true;
@@ -30,10 +30,10 @@ function followsSessionDate(e: TimeEvidence): boolean {
 }
 
 /**
- * Titel, Datum, Ort, Zeitzone, Standard-Bezugszeitraum, Episoden und Zusatzfelder ändern.
- * Wird das Datum verschoben, wandern alle von Hand eingetragenen Uhrzeiten (Zeitbelege von Hand,
- * angesagte Zeiten, Notierzeiten im Tagebuch) mit, weil sie als Uhrzeit an diesem Tag gemeint waren.
- * Zeiten aus Metadaten und Dateinamen bleiben, wie sie sind, auch wenn ihre Lage geprüft wurde.
+ * Change title, date, place, time zone, default lookback, episodes and extra fields. If the date moves, all times
+ * entered by hand (manual time evidence, announced times, noted-at times in the diary) move with it, because they were
+ * meant as times of day on that day. Times from metadata and file names stay as they are, even if their position was
+ * checked.
  */
 export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: SessionPatch): void {
   const before = s.getSession(sessionId);

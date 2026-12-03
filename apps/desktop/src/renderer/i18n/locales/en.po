@@ -24,17 +24,17 @@ msgstr ""
 msgid "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
 msgstr ""
 
-#. {given}: was eingetippt wurde; {format}: erwartete Schreibweise, „hh:mm“ oder „hh:mm[:ss]“
+#. {given}: what was typed; {format}: expected notation, “hh:mm” or “hh:mm[:ss]”
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgstr ""
 
-#. Sammelfehler nach dem Einsammeln; darunter steht je Datei oder Ordner ein eigener Satz
+#. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
 msgstr "{count, plural, one {One} other {#}} of {total} files could not be collected."
 
-#. Sammelfehler nach der Analyse der Tonspuren; darunter steht je Aufnahme ein eigener Satz
+#. Aggregate error after the audio track analysis; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {One} other {#}} of {total} audio tracks could not be analyzed."
@@ -44,63 +44,63 @@ msgstr "{count, plural, one {One} other {#}} of {total} audio tracks could not b
 msgid "{fileName}: Die Datei ließ sich nicht lesen."
 msgstr "{fileName}: The file could not be read."
 
-#. {fileName}: Dateiname einer Aufnahme
+#. {fileName}: file name of a recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName}: Die Originaldatei ist nicht zu finden."
 msgstr "{fileName}: The original file cannot be found."
 
-#. {fileName}: Dateiname einer Aufnahme
+#. {fileName}: file name of a recording
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: The audio track could not be read."
 
-#. {folderName}: Name eines Ordners
+#. {folderName}: name of a folder
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{folderName}: Der Ordner ließ sich nicht öffnen."
 msgstr "{folderName}: The folder could not be opened."
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat keine bekannte Länge."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat keine Tonspur."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat keinen Ton."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Tagebuchseite."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Ton- oder Videoaufnahme."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label}: Diese Datei ist nicht das Original."
 msgstr ""
 
-#. {problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen
-#. {problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen
+#. {problem}: finished sentence from the main process, so far German only; keep unchanged
+#. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{problem}"
 msgstr ""
 
-#. {reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen
+#. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{reason}."
 msgstr ""
@@ -110,12 +110,12 @@ msgstr ""
 msgid "{taken} setzt {prev} schon fort."
 msgstr ""
 
-#. {tool}: ffmpeg oder ffprobe
+#. {tool}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{tool} konnte eine Datei nicht verarbeiten."
 msgstr ""
 
-#. {tool}: ffmpeg oder ffprobe
+#. {tool}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{tool} lässt sich nicht starten."
 msgstr ""
@@ -140,7 +140,7 @@ msgstr ""
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr ""
 
-#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
+#. Name of one of the five rooms (work steps) of a session, in the bar on the left
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
@@ -154,12 +154,12 @@ msgstr ""
 msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
 msgstr ""
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild ab"
 msgstr "Page Down"
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild auf"
 msgstr "Page Up"
@@ -192,7 +192,7 @@ msgstr ""
 msgid "Bitte erst die Einträge löschen, dann als Foto behandeln."
 msgstr ""
 
-#. Hinweis nach einer Meldung, dass sich der Einsatz inzwischen geändert hat
+#. Hint after a message that the session has changed in the meantime
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bitte noch einmal ansehen."
 msgstr ""
@@ -201,7 +201,7 @@ msgstr ""
 msgid "Bitte warten oder abbrechen, dann löschen."
 msgstr ""
 
-#. „sie“: die laufende Ausgabe aus dem Satz davor
+#. “sie”: the running export from the preceding sentence
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bitte warten, bis sie fertig ist."
 msgstr ""
@@ -263,7 +263,7 @@ msgstr ""
 msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
 msgstr ""
 
-#. {need}: der fehlende Platzhalter des Musters, z. B. „YYYY“
+#. {need}: the missing placeholder of the pattern, e.g. “YYYY”
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dem Muster „{pattern}“ fehlt {need}."
 msgstr ""
@@ -301,7 +301,7 @@ msgstr ""
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr ""
 
-#. {reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen
+#. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Die Datei bleibt deshalb unverändert ({reason})."
 msgstr ""
@@ -310,7 +310,7 @@ msgstr ""
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr ""
 
-#. {tool}: ffmpeg oder ffprobe
+#. {tool}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die Einzelheiten nennen, was {tool} gemeldet hat."
 msgstr ""
@@ -327,7 +327,7 @@ msgstr ""
 msgid "Die Kopie darf nicht das offene Projekt ersetzen."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die Kopie von {label} ({fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein."
 msgstr ""
@@ -373,7 +373,7 @@ msgstr ""
 msgid "Die Stelle liegt hinter dem Ende der Aufnahme."
 msgstr ""
 
-#. {label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt
+#. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Stelle liegt hinter dem Ende von {label}."
 msgstr ""
@@ -426,7 +426,7 @@ msgstr ""
 msgid "Dort liegt schon ein Feldspur-Projekt."
 msgstr ""
 
-#. „ihn“: der Text ohne Scan aus dem Satz davor
+#. “ihn”: the text without a scan from the preceding sentence
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Du kannst ihn löschen."
 msgstr ""
@@ -459,23 +459,23 @@ msgstr ""
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr ""
 
-#. Aufklappbare Zeile unter einer Fehlermeldung: technische Angaben zum Fehler
+#. Expandable row below an error message: technical details of the error
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Einzelheiten"
 msgstr "Details"
 
-#. Knopf: kopiert die technischen Angaben zum Fehler in die Zwischenablage
+#. Button: copies the technical details of the error to the clipboard
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Einzelheiten kopieren"
 msgstr "Copy details"
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Ende"
 msgstr "End"
 
-#. Name einer Taste, wie er auf der Tastatur steht
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Entf"
 msgstr "Del"
@@ -488,12 +488,12 @@ msgstr ""
 msgid "Es wurde nichts übernommen."
 msgstr ""
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Esc"
 msgstr "Esc"
 
-#. Überschrift der Seite, die statt der App erscheint, wenn sie nicht laden konnte
+#. Heading of the page that appears instead of the app when it could not load
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Fehler"
 msgstr "Error"
@@ -506,7 +506,7 @@ msgstr ""
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
 msgstr ""
 
-#. {needed}, {free}: Größen mit Einheit, z. B. „12,4 GB“
+#. {needed}, {free}: sizes with unit, e.g. “12,4 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Für die Originale fehlt Platz: Sie brauchen {needed}, frei sind {free}."
 msgstr ""
@@ -552,7 +552,7 @@ msgstr "Coming here: folder, video settings, history and citing. Field session {
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. Field session {0}."
 
-#. Liste unter einer Fehlermeldung: was im Einzelnen nicht geklappt hat
+#. List below an error message: what exactly did not work
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Im Einzelnen"
 msgstr "In detail"
@@ -565,7 +565,7 @@ msgstr ""
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr ""
 
-#. {dir}: Pfad des Ordners; {name}: Dateiname
+#. {dir}: path of the folder; {name}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
 msgstr ""
@@ -591,7 +591,7 @@ msgstr ""
 msgid "Keine Quellen gewählt."
 msgstr ""
 
-#. {dir}: Pfad des Ordners
+#. {dir}: path of the folder
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Keine Schreibrechte im Ordner „{dir}“."
 msgstr ""
@@ -608,22 +608,22 @@ msgstr ""
 msgid "Kopieren hat nicht geklappt"
 msgstr "Copying failed"
 
-#. Bestätigung neben dem Knopf „Einzelheiten kopieren“
+#. Confirmation next to the “Einzelheiten kopieren” (copy details) button
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Kopiert"
 msgstr "Copied"
 
-#. Platzhalter, solange ein Raum oder das Projekt geladen wird
+#. Placeholder while a room or the project is loading
 #: apps/desktop/src/renderer/shell/Pending.tsx
 msgid "Lädt …"
 msgstr "Loading …"
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
 msgstr "Space"
 
-#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
+#. Name of one of the five rooms (work steps) of a session, in the bar on the left
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
@@ -637,7 +637,7 @@ msgstr ""
 msgid "Neues Projekt…"
 msgstr "New project…"
 
-#. Überschrift, wenn es die Adresse (Einsatz oder Raum) nicht gibt
+#. Heading when the address (session or room) does not exist
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Nicht gefunden"
 msgstr "Not found"
@@ -666,12 +666,12 @@ msgstr ""
 msgid "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 msgstr ""
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Pos1"
 msgstr "Home"
 
-#. Verweis in der Leiste links, führt zur Übersicht des Projekts
+#. Link in the bar on the left, leads to the project overview
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Projekt"
 msgstr "Project"
@@ -692,12 +692,12 @@ msgstr ""
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr ""
 
-#. Name der Leiste links mit den fünf Räumen eines Einsatzes
+#. Name of the bar on the left with the five rooms of a session
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Räume"
 msgstr "Rooms"
 
-#. Befehl: nimmt die letzte Änderung zurück
+#. Command: reverts the last change
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Rückgängig"
 msgstr "Undo"
@@ -710,7 +710,7 @@ msgstr ""
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr ""
 
-#. Name der Gruppe von Knöpfen, die die Sprache der Oberfläche umschalten
+#. Name of the group of buttons that switch the UI language
 #: apps/desktop/src/renderer/shell/LanguageSwitch.tsx
 msgid "Sprache"
 msgstr "Language"
@@ -720,7 +720,7 @@ msgstr "Language"
 msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 msgstr ""
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Strg"
 msgstr "Ctrl"
@@ -733,13 +733,13 @@ msgstr ""
 msgid "Ton und Video können kein Kontext sein."
 msgstr ""
 
-#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
+#. Name of one of the five rooms (work steps) of a session, in the bar on the left
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transcription"
 
-#. Name einer Taste, wie er auf der Tastatur steht
+#. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Umschalt"
 msgstr "Shift"
@@ -753,7 +753,7 @@ msgstr ""
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Try again. If it happens again, a note with the details below helps us."
 
-#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
+#. Name of one of the five rooms (work steps) of a session, in the bar on the left
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
@@ -776,12 +776,12 @@ msgstr ""
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr ""
 
-#. Befehl: stellt die zurückgenommene Änderung wieder her (Redo)
+#. Command: restores the reverted change (redo)
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Wiederholen"
 msgstr "Redo"
 
-#. Name eines der fünf Räume (Arbeitsschritte) eines Einsatzes, in der Leiste links
+#. Name of one of the five rooms (work steps) of a session, in the bar on the left
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse"

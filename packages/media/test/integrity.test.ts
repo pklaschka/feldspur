@@ -1,6 +1,6 @@
 /**
- * Originale prüfen, verschobene wiederfinden und die Prüfung vor der Ausgabe (`packages/media/src/integrity.ts`),
- * mit kleinen Textdateien anstelle von Aufnahmen.
+ * Checking originals, finding moved ones again and the check before the export (`packages/media/src/integrity.ts`),
+ * with small text files instead of recordings.
  */
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Erfundene Datei anlegen und als Quelle beschreiben, wie es das Einsammeln täte. */
+/** Create an invented file and describe it as a source, as collecting would. */
 function source(name: string, content: string, kind: Source["kind"] = "audio", sub = "aufnahmen"): Source {
   mkdirSync(join(dir, sub), { recursive: true });
   const path = join(dir, sub, name);
@@ -48,12 +48,12 @@ function source(name: string, content: string, kind: Source["kind"] = "audio", s
   };
 }
 
-describe("Originale prüfen", () => {
-  it("unterscheidet unverändert, verändert, fehlt und nicht prüfbar", async () => {
-    // Angenommen: fünf Originale: unverändert, gleich groß mit anderem Inhalt, länger, gelöscht, durch einen Ordner ersetzt
+describe("Checking originals", () => {
+  it("distinguishes unchanged, changed, missing and not checkable", async () => {
+    // Given: five originals: unchanged, same size with different content, longer, deleted, replaced by a folder
     const ok = source("ok.wav", "aaaa");
     const sameSize = source("gleich.wav", "bbbb");
-    writeFileSync(sameSize.originalPath, "cccc"); // gleiche Größe, anderer Inhalt
+    writeFileSync(sameSize.originalPath, "cccc"); // same size, different content
     const grown = source("laenger.wav", "dddd");
     writeFileSync(grown.originalPath, "dddddd");
     const gone = source("weg.wav", "eeee");
@@ -62,28 +62,28 @@ describe("Originale prüfen", () => {
     rmSync(folder.originalPath);
     mkdirSync(folder.originalPath);
 
-    // Wenn: schnell (nur Größe) geprüft wird, dann fällt nur die Größenänderung und das Fehlen auf
+    // When: checked quickly (size only), then only the size change and the missing one stand out
     expect(quickCheck(ok).state).toBe("unchecked");
-    expect(quickCheck(sameSize).state).toBe("unchecked"); // ohne Prüfsumme nicht zu erkennen
+    expect(quickCheck(sameSize).state).toBe("unchecked"); // not detectable without checksum
     expect(quickCheck(grown).state).toBe("changed");
     expect(quickCheck(gone).state).toBe("missing");
 
-    // Wenn: mit Prüfsumme geprüft wird, dann wird jeder Fall erkannt
+    // When: checked with checksum, then every case is detected
     const cache = new HashCache();
     const r = await checkSources([ok, sameSize, grown, gone, folder], { cache });
     expect(r.map((c) => c.state)).toEqual(["ok", "changed", "changed", "missing", "unreadable"]);
     expect(r[1]!.detail).toMatch(/Prüfsumme/);
-    // Dann: kennt die schnelle Prüfung danach das Ergebnis, ohne neu zu lesen
+    // Then: the quick check knows the result afterwards without reading again
     expect(quickCheck(ok, cache).state).toBe("ok");
     expect(quickCheck(sameSize, cache).state).toBe("changed");
   });
 
-  it("nimmt eine Datei nur mit passender Prüfsumme an", async () => {
-    // Angenommen: ein Original, eine fremde Datei und eine echte Kopie
+  it("accepts a file only with a matching checksum", async () => {
+    // Given: an original, a foreign file and a real copy
     const src = source("A.wav", "original");
     writeFileSync(join(dir, "fremd.wav"), "anderer");
     writeFileSync(join(dir, "kopie.wav"), "original");
-    // Dann: nur die Kopie wird angenommen, eine fehlende Datei nicht
+    // Then: only the copy is accepted, a missing file is not
     expect(await verifyOriginal(src, join(dir, "fremd.wav"))).toMatchObject({ ok: false });
     expect(await verifyOriginal(src, join(dir, "kopie.wav"))).toMatchObject({ ok: true });
     expect(await verifyOriginal(src, join(dir, "gibtsnicht.wav"))).toMatchObject({ ok: false });
@@ -91,52 +91,52 @@ describe("Originale prüfen", () => {
 });
 
 describe("Verschobene Originale wiederfinden", () => {
-  it("findet verschobene und umbenannte Dateien, lehnt gleichnamige andere ab", async () => {
-    // Angenommen: ein Original verschoben, eines umbenannt in einem Unterordner, eines durch eine gleichnamige andere Datei ersetzt
+  it("finds moved and renamed files, rejects other files of the same name", async () => {
+    // Given: one original moved, one renamed in a subfolder, one replaced by a different file of the same name
     const moved = source("ZOOM0004.WAV", "ton-vom-markt");
     const renamed = source("C0012.MP4", "video-vom-markt");
     const wrong = source("IMG_0231.jpg", "foto-original", "photo");
-    mkdirSync(join(dir, "neu", "tief"), { recursive: true });
-    renameSync(moved.originalPath, join(dir, "neu", "zoom0004.wav"));
-    renameSync(renamed.originalPath, join(dir, "neu", "tief", "Markt_Video.mp4"));
+    mkdirSync(join(dir, "new", "tief"), { recursive: true });
+    renameSync(moved.originalPath, join(dir, "new", "zoom0004.wav"));
+    renameSync(renamed.originalPath, join(dir, "new", "tief", "Markt_Video.mp4"));
     rmSync(wrong.originalPath);
-    writeFileSync(join(dir, "neu", "IMG_0231.jpg"), "foto-bearbeit"); // gleicher Name, gleiche Größe, anderer Inhalt
-    writeFileSync(join(dir, "neu", ".versteckt"), "ton-vom-markt");
+    writeFileSync(join(dir, "new", "IMG_0231.jpg"), "foto-bearbeit"); // same name, same size, different content
+    writeFileSync(join(dir, "new", ".versteckt"), "ton-vom-markt");
 
-    // Wenn: der neue Ordner durchsucht wird
-    const r = await findOriginals([moved, renamed, wrong], join(dir, "neu"));
-    // Dann: die ersten beiden werden gefunden, die gleichnamige wird abgelehnt
+    // When: the new folder is searched
+    const r = await findOriginals([moved, renamed, wrong], join(dir, "new"));
+    // Then: the first two are found, the one with the same name is rejected
     expect(r.found).toEqual([
-      { sourceId: moved.id, path: join(dir, "neu", "zoom0004.wav") },
-      { sourceId: renamed.id, path: join(dir, "neu", "tief", "Markt_Video.mp4") },
+      { sourceId: moved.id, path: join(dir, "new", "zoom0004.wav") },
+      { sourceId: renamed.id, path: join(dir, "new", "tief", "Markt_Video.mp4") },
     ]);
     expect(r.rejected).toEqual([
-      { sourceId: wrong.id, path: join(dir, "neu", "IMG_0231.jpg"), reason: "Prüfsumme passt nicht" },
+      { sourceId: wrong.id, path: join(dir, "new", "IMG_0231.jpg"), reason: "Prüfsumme passt nicht" },
     ]);
     expect(r.truncated).toBe(false);
   });
 
-  it("ordnet zwei gleiche Dateien nicht beiden Quellen zu und hört bei maxFiles auf", async () => {
-    // Angenommen: zwei Quellen mit gleichem Inhalt, nur eine Datei liegt im neuen Ordner
+  it("does not assign two identical files to both sources and stops at maxFiles", async () => {
+    // Given: two sources with the same content, only one file lies in the new folder
     const a = source("a.wav", "gleich", "audio", "x");
     const b = source("b.wav", "gleich", "audio", "y");
     rmSync(a.originalPath);
     rmSync(b.originalPath);
-    mkdirSync(join(dir, "neu"));
-    writeFileSync(join(dir, "neu", "a.wav"), "gleich");
-    // Wenn: gesucht wird, dann gehört die Datei nur einer Quelle
-    const r = await findOriginals([a, b], join(dir, "neu"));
-    expect(r.found).toEqual([{ sourceId: a.id, path: join(dir, "neu", "a.wav") }]);
+    mkdirSync(join(dir, "new"));
+    writeFileSync(join(dir, "new", "a.wav"), "gleich");
+    // When: searched, then the file belongs to only one source
+    const r = await findOriginals([a, b], join(dir, "new"));
+    expect(r.found).toEqual([{ sourceId: a.id, path: join(dir, "new", "a.wav") }]);
 
-    // Wenn: mehr Dateien als maxFiles im Ordner liegen, dann wird die Suche als abgeschnitten gemeldet
-    for (let i = 0; i < 5; i++) writeFileSync(join(dir, "neu", `f${i}.txt`), "x");
-    expect((await findOriginals([a], join(dir, "neu"), { maxFiles: 3 })).truncated).toBe(true);
+    // When: more files than maxFiles lie in the folder, then the search is reported as truncated
+    for (let i = 0; i < 5; i++) writeFileSync(join(dir, "new", `f${i}.txt`), "x");
+    expect((await findOriginals([a], join(dir, "new"), { maxFiles: 3 })).truncated).toBe(true);
   });
 });
 
-describe("Prüfung vor der Ausgabe", () => {
-  it("sperrt nur, wenn eine gebrauchte Datei fehlt; Veränderungen warnen", () => {
-    // Angenommen: Ton fehlt, Foto in Ordnung, GPS fehlt, ein Ton ist verändert
+describe("Check before the export", () => {
+  it("blocks only when a needed file is missing; changes warn", () => {
+    // Given: audio missing, photo fine, GPS missing, one audio changed
     const audio = source("a.wav", "1");
     const photo = source("f.jpg", "2", "photo");
     const gps = source("g.gpx", "3", "gps");
@@ -148,11 +148,11 @@ describe("Prüfung vor der Ausgabe", () => {
       { sourceId: changed.id, state: "changed" as const, detail: "" },
     ];
     const all = [audio, photo, gps, changed];
-    // Wenn: mit Montagevideo, dann sperrt der fehlende Ton; GPS und Veränderung warnen nur
+    // When: with montage video, then the missing audio blocks; GPS and change only warn
     const withVideo = exportVerdict(all, checks, { video: true });
     expect(withVideo.blocking.map((c) => c.sourceId)).toEqual([audio.id]);
     expect(withVideo.warnings.map((c) => c.sourceId)).toEqual([gps.id, changed.id]);
-    // Wenn: ohne Montagevideo, dann sperrt der Ton nicht, ein fehlendes Foto aber schon
+    // When: without montage video, then the audio does not block, but a missing photo does
     expect(exportVerdict(all, checks, { video: false }).blocking).toEqual([]);
     const missingPhoto = [{ sourceId: photo.id, state: "missing" as const, detail: "" }];
     expect(exportVerdict(all, missingPhoto, { video: false }).blocking).toHaveLength(1);

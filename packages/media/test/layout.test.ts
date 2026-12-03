@@ -1,6 +1,6 @@
 /**
- * Aufbau des Montagebilds (`packages/media/src/layout.ts`): wo ein bis vier gleichzeitige Videos stehen, und wie der
- * Aufbau in jeder wählbaren Auflösung aussieht (Issue #250).
+ * Layout of the montage frame (`packages/media/src/layout.ts`): where one to four simultaneous videos go, and what the
+ * layout looks like in every selectable resolution (issue #250).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -13,19 +13,19 @@ import {
   type MontageFormat,
 } from "../src/layout.ts";
 
-describe("Aufbau des Montagebilds", () => {
-  it("ein Video füllt das Hauptfeld", () => {
+describe("Layout of the montage frame", () => {
+  it("one video fills the main area", () => {
     expect(videoTiles(1)).toEqual([montageLayout().main]);
   });
 
-  it("zwei Videos stehen nebeneinander auf einer Höhe", () => {
+  it("two videos stand side by side at the same height", () => {
     const two = videoTiles(2);
     expect(two).toHaveLength(2);
     expect(two[1]!.x).toBe(two[0]!.x + two[0]!.w);
     expect(two[0]!.y).toBe(two[1]!.y);
   });
 
-  it("im Standardformat bleibt alles wie vor der Wahl der Auflösung: 1280 × 720, Leisten 52 und 36 Pixel", () => {
+  it("in the default format everything stays as before the resolution choice: 1280 × 720, bars 52 and 36 pixels", () => {
     const l = montageLayout(DEFAULT_FORMAT);
     expect([l.w, l.h, l.fps, l.u]).toEqual([1280, 720, 25, 1]);
     expect(l.top).toEqual({ x: 0, y: 0, w: 1280, h: 52 });
@@ -40,7 +40,7 @@ describe("Aufbau des Montagebilds", () => {
     ${720}  | ${1280} | ${52} | ${36}
     ${1080} | ${1920} | ${78} | ${54}
   `(
-    "$breite × $hoehe: Kopfzeile $kopf, Fußzeile $fuss Pixel, alles lückenlos und mit geraden Maßen",
+    "$breite × $hoehe: header $kopf, footer $fuss pixels, everything gapless and with even dimensions",
     ({ hoehe, breite, kopf, fuss }: { hoehe: number; breite: number; kopf: number; fuss: number }) => {
       const l = montageLayout({ height: hoehe, fps: 25 });
       expect(l.w).toBe(breite);
@@ -57,13 +57,13 @@ describe("Aufbau des Montagebilds", () => {
     },
   );
 
-  it("unter 720 schrumpft die Schrift nicht so weit wie das Bild, damit Uhrzeit und Montage-ID lesbar bleiben", () => {
+  it("below 720 the text does not shrink as far as the image, so time of day and montage ID stay readable", () => {
     expect(montageLayout({ height: 360, fps: 25 }).u).toBe(0.8);
     expect(montageLayout({ height: 540, fps: 25 }).u).toBe(0.8);
     expect(montageLayout({ height: 1080, fps: 25 }).u).toBe(1.5);
   });
 
-  it("höchstens vier Videos, mit geraden Maßen und innerhalb des Hauptfelds", () => {
+  it("at most four videos, with even dimensions and within the main area", () => {
     const main = montageLayout().main;
     const four = videoTiles(6);
     expect(four).toHaveLength(4);
@@ -76,8 +76,8 @@ describe("Aufbau des Montagebilds", () => {
   });
 });
 
-describe("Format aus der Projektdatei lesen", () => {
-  it("jede wählbare Kombination bleibt, wie sie ist", () => {
+describe("Reading the format from the project file", () => {
+  it("every selectable combination stays as it is", () => {
     for (const height of RESOLUTIONS)
       for (const fps of FRAME_RATES) expect(montageFormat({ height, fps })).toEqual({ height, fps });
   });

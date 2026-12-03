@@ -1,34 +1,34 @@
 /**
- * Kanalnamen der Aufrufe zwischen Oberfläche und Hauptprozess.
+ * Channel names of the calls between UI and main process.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
 
 /**
- * Umschlag jeder Antwort auf einen Aufruf: der Wert oder der Fehler (`packages/core/src/errors.ts`). Der
- * Hauptprozess packt ein (`apps/desktop/src/main/ipc/handle.ts`), die Brücke packt aus
- * (`apps/desktop/src/preload/preload.ts`); die Oberfläche sieht den Umschlag nie.
+ * Envelope of every reply to a call: the value or the error (`packages/core/src/errors.ts`). The main process packs it
+ * (`apps/desktop/src/main/ipc/handle.ts`), the bridge unpacks it (`apps/desktop/src/preload/preload.ts`); the UI never
+ * sees the envelope.
  */
 export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError };
 
 /**
- * Kanalnamen der IPC-Aufrufe; ein Aufruf aus `FeldspurApi` nutzt den Kanal mit demselben Schlüssel. Die Brücke
- * (`apps/desktop/src/preload/preload.ts`) schickt auf dem Kanal, der Hauptprozess antwortet. Der Teil vor dem
- * Doppelpunkt sagt, wo der Handler steht (Dateien unter `apps/desktop/src/main/ipc/`) und zu welchem Schritt er gehört:
+ * Channel names of the IPC calls; a call from `FeldspurApi` uses the channel with the same key. The bridge
+ * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
+ * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (Projekt, Übersicht, Verlauf, Dialoge): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
- * - `sessions.ts` (Einsatz, Einsammeln, Quellen ordnen): `session:`, `import:`, `source:`, dazu `device:rename` und
+ * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
+ * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename` and
  *   `device:merge`
- * - `sync.ts` (Abgleichen): die übrigen `device:`, `audio:`, `anchor:`, `evidence:`, `level:` und `progress`
- * - `review.ts` (Durchsehen, Mitschreiben, Tagebuch, Kontext): `episodes:`, `transcript:`, `waveform:`, `note:`,
- *   `diary:`, `context:`
- * - `export.ts` (Ausgeben, Originale): `export:`, `originals:`, `shell:`
+ * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:` and `progress`
+ * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
+ *   `context:`
+ * - `export.ts` (exporting, originals): `export:`, `originals:`, `shell:`
  *
- * Kanäle auf `…:progress` und `progress` sind Meldungen vom Hauptprozess an die Oberfläche, keine Aufrufe.
- * `overlay:` und `still:` sind Anfrage und Antwort beim Zeichnen für das Montagevideo (`registerOverlayBridge`,
- * `apps/desktop/src/main/export.ts`). Die Reihenfolge der Einträge hat keine Bedeutung.
+ * Channels ending in `…:progress` and `progress` are messages from the main process to the UI, not calls. `overlay:`
+ * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
+ * `apps/desktop/src/main/export.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",

@@ -1,30 +1,30 @@
 /**
- * Feinabgleich zweier Tonspuren an einer markanten Stelle. Die Forschenden setzen die Stellen grob
- * (Waveforms übereinander ziehen); „Einrasten“ sucht dann in einem kleinen Fenster die Lage, in der
- * beide Aufnahmen am besten übereinstimmen. Auflösung 2 ms, also deutlich feiner als die Hüllkurve
- * der Tonspur-Analyse (10 ms).
+ * Fine alignment of two audio tracks at a distinctive point. Researchers set the points roughly
+ * (dragging waveforms on top of each other); “Einrasten” (snap) then searches a small window for the position in which
+ * both recordings match best. Resolution 2 ms, so much finer than the envelope
+ * of the audio analysis (10 ms).
  *
- * Einordnung: Schritt Abgleichen, beim Setzen eines Ankers (`SyncAnchor`) von Hand. Die Oberfläche
- * (`apps/desktop/src/renderer/FineAlign.tsx`) ruft über IPC `alignRefine` den Main-Prozess
- * (`apps/desktop/src/main/ipc/sync.ts`), der `refineAlignment` aufruft. Gelesen wird direkt aus den
- * Originaldateien (`readPeaks`, `packages/media/src/waveform.ts`), nicht aus der gespeicherten Hüllkurve.
+ * Context: “Abgleichen” (sync) step, when setting an anchor (`SyncAnchor`) by hand. The UI
+ * (`apps/desktop/src/renderer/FineAlign.tsx`) calls the main process via IPC `alignRefine`
+ * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
+ * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
 import { readPeaks } from "./waveform.ts";
 
-/** Fächerbreite fürs Einrasten. */
+/** Bin width for snapping. */
 export const ALIGN_FRAME_MS = 2;
 
 /** Ergebnis von `bestLag`. */
 export interface LagEstimate {
-  /** Verschiebung von B in Fächern: B[i + lag] passt zu A[i]. */
+  /** Shift of B in bins: B[i + lag] matches A[i]. */
   lag: number;
-  /** Übereinstimmung an der besten Lage (normierte Korrelation, 0 … 1). */
+  /** Match at the best position (normalized correlation, 0 … 1). */
   score: number;
-  /** Beste Lage geteilt durch die zweitbeste, die mindestens 50 ms entfernt liegt; 99 = keine zweite. */
+  /** Best position divided by the second best that lies at least 50 ms away; 99 = no second one. */
   distinctness: number;
 }
 
-/** Pegel in dB, Stille auf −80 dB gekappt. */
+/** Level in dB, silence clipped at −80 dB. */
 function toDb(rms: Float32Array): Float32Array {
   const out = new Float32Array(rms.length);
   for (let i = 0; i < rms.length; i++) out[i] = rms[i]! > 1e-4 ? 20 * Math.log10(rms[i]!) : -80;
@@ -32,9 +32,9 @@ function toDb(rms: Float32Array): Float32Array {
 }
 
 /**
- * Merkmal für den Vergleich: Anstieg des Pegels über 10 ms (Silbenanfänge, Klatscher, Türen) plus
- * ein kleiner Anteil des Pegels selbst. Anstiege hängen kaum davon ab, wie laut ein Mikrofon
- * eingestellt ist oder wie weit es weg war; das macht Aufnahmen verschiedener Geräte vergleichbar.
+ * Feature for the comparison: rise of the level over 10 ms (syllable onsets, claps, doors) plus
+ * a small share of the level itself. Rises hardly depend on how loud a microphone
+ * is set or how far away it was; that makes recordings from different devices comparable.
  */
 function feature(db: Float32Array, step = 5): Float32Array {
   const out = new Float32Array(db.length);
@@ -46,8 +46,8 @@ function feature(db: Float32Array, step = 5): Float32Array {
 }
 
 /**
- * Beste Verschiebung von b gegenüber a suchen, mit normierter Kreuzkorrelation je Verschiebung.
- * b muss auf beiden Seiten maxLag Fächer länger sein als a; lag = 0 heißt: b[i + maxLag] ≙ a[i].
+ * Search for the best shift of b relative to a, with normalized cross-correlation per shift.
+ * b must be maxLag bins longer than a on both sides; lag = 0 means: b[i + maxLag] ≙ a[i].
  */
 export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): LagEstimate | null {
   const fa = feature(aDb);
@@ -66,7 +66,7 @@ export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): L
   normA = Math.sqrt(normA);
   if (normA === 0) return null;
 
-  // Laufende Summen für Mittel und Länge jedes b-Ausschnitts.
+  // Running sums for mean and length of each b section.
   const pre = new Float64Array(fb.length + 1);
   const pre2 = new Float64Array(fb.length + 1);
   for (let i = 0; i < fb.length; i++) {
@@ -82,7 +82,7 @@ export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): L
     if (varB <= 0) continue;
     let dot = 0;
     for (let i = 0; i < n; i++) dot += za[i]! * fb[off + i]!;
-    // za ist mittelwertfrei, deshalb fällt das Mittel von b im Skalarprodukt heraus.
+    // za has zero mean, so the mean of b drops out of the dot product.
     scores[off] = dot / (normA * Math.sqrt(varB));
   }
   let best = 0;
@@ -99,7 +99,7 @@ export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): L
   };
 }
 
-/** Zwei grob gesetzte Stellen (ms ab Dateianfang) in den Originaldateien A und B. */
+/** Two roughly set points (ms from the start of the file) in the original files A and B. */
 export interface RefineInput {
   aPath: string;
   aAtMs: number;
@@ -107,19 +107,20 @@ export interface RefineInput {
   bAtMs: number;
   /** So weit um bAtMs suchen (ms, Standard 1500). */
   searchMs?: number;
-  /** So viel um die Stelle in A wird verglichen (je Seite, in ms, Standard 4000). */
+  /** This much around the point in A is compared (per side, in ms, default 4000). */
   windowMs?: number;
 }
 
 /**
- * Stelle in B suchen, die am besten zur Stelle in A passt. null, wenn nichts Vergleichbares da ist.
- * A bleibt, wo es ist; zurück kommt die verschobene Stelle in B (ms ab Dateianfang) mit Güte wie in `LagEstimate`.
+ * Search for the point in B that best matches the point in A. null if there is nothing comparable.
+ * A stays where it is; the result is the shifted point in B (ms from the start of the file) with quality as in
+ * `LagEstimate`.
  */
 export async function refineAlignment(
   input: RefineInput,
 ): Promise<{ bAtMs: number; score: number; distinctness: number } | null> {
   const f = (ms: number) => Math.floor(ms / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
-  // Nahe am Dateianfang (Klatscher gleich nach dem Einschalten): Suche und Fenster nach vorn kürzen.
+  // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
   const search = f(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMs)));
   const win = input.windowMs ?? 4000;
   const lead = f(Math.max(0, Math.min(win, input.aAtMs, input.bAtMs - search)));

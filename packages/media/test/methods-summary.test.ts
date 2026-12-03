@@ -1,6 +1,6 @@
 /**
- * Zahlen je Einsatz für die Übersicht und die Tabelle zum Methodenteil (`packages/media/src/methods-summary.ts`,
- * `packages/media/src/methods-table.ts`), samt Quellen weit weg vom Datum des Einsatzes (#226).
+ * Figures per session for the overview and the table for the methods section (`packages/media/src/methods-summary.ts`,
+ * `packages/media/src/methods-table.ts`), including sources far from the session's date (#226).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
 };
 
-describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => {
+describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -40,8 +40,8 @@ describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => 
   const summary = (settings = SETTINGS) => methodsSummary(store, sessionId, settings);
   const row = (kind: string) => summary().material.filter((r) => r.kind === kind);
 
-  // Angenommen: ein abgeglichener Markttag mit Rekorder, Kamera, zwei Fotos, einer Tagebuchseite mit einem Eintrag
-  // und einem abgetippten Eintrag ohne Scan
+  // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
+  // and a typed entry without scan
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-methoden-"));
     const raw = join(dir, "roh");
@@ -75,38 +75,38 @@ describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => 
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("zählt als Uhr ohne Abgleich nur Geräte mit eigener Uhr, das Tagebuch nicht", () => {
-    // Angenommen: Rekorder (Referenz) und Kamera (Anker) sind abgeglichen, offen sind die Fotos und das Tagebuch
+  it("counts as clock without alignment only devices with their own clock, not the diary", () => {
+    // Given: recorder (reference) and camera (anchor) are aligned, the photos and the diary are open
     const ohneUhr = store.listSources(sessionId).filter((s) => s.kind === "diary");
     expect(ohneUhr.length).toBeGreaterThan(0);
-    // Dann: zählt nur das Fotogerät, so wie am Reiter „Abgleichen“
+    // Then: only the photo device counts, as on the “Abgleichen” (align) tab
     expect(summary().unsynced).toBe(1);
   });
 
-  it("zählt jede Datei genau einmal, je Art und Gerät", () => {
+  it("counts every file exactly once, per kind and device", () => {
     const files = summary().material.reduce((n, r) => n + r.files, 0);
     expect(files).toBe(store.listSources(sessionId).length);
     expect(row("photo").reduce((n, r) => n + r.files, 0)).toBe(2);
   });
 
-  it("summiert die Dauer nur bei Ton und Video", () => {
+  it("sums up the duration only for audio and video", () => {
     const audio = store.listSources(sessionId).filter((s) => s.kind === "audio");
     expect(row("audio").reduce((n, r) => n + r.durationMs, 0)).toBe(audio.reduce((n, s) => n + (s.durationMs ?? 0), 0));
     expect(row("photo").every((r) => r.durationMs === 0)).toBe(true);
   });
 
-  it("führt das Tagebuch in einer Zeile ohne Gerät und zählt auch Einträge ohne Scan", () => {
+  it("lists the diary in one row without device and also counts entries without scan", () => {
     expect(row("diary")).toEqual([expect.objectContaining({ device: "", files: 1, entries: 2 })]);
   });
 
-  it("nennt je Zeile, worauf die Lagen beruhen", () => {
-    // Fotos mit Uhrzeit im Dateinamen; die Tagebuchseite liegt an der notierten Uhrzeit
+  it("names per row what the positions are based on", () => {
+    // Photos with time of day in the file name; the diary page lies at the noted time
     expect(row("photo").map((r) => r.basis)).toEqual([{ filename: 2 }]);
     expect(row("diary")[0]!.basis).toEqual({ diary: 1 });
   });
 
-  it("nennt die Korrektur der Geräteuhr, wo eine angewandt wurde", () => {
-    // Die Kamera ist über einen Anker an den Rekorder (Referenzuhr) abgeglichen: ihre Uhr wird korrigiert
+  it("names the correction of the device clock where one was applied", () => {
+    // The camera is aligned via an anchor to the recorder (reference clock): its clock is corrected
     const { resolved } = buildSessionTranscript(store, sessionId);
     const applied = new Set([...resolved.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
     expect(applied.size).toBeGreaterThan(0);
@@ -114,7 +114,7 @@ describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => 
     expect(row("audio").flatMap((r) => r.correctionsMs)).toEqual([]);
   });
 
-  it("beschreibt die Ausgabe wie das Einsatztranskript: Zeilen, Länge und Montage-ID", () => {
+  it("describes the export like the session transcript: lines, length and montage ID", () => {
     const transcript = buildSessionTranscript(store, sessionId, { mode: "realtime" });
     expect(summary().output).toMatchObject({
       lines: transcript.entries.length,
@@ -125,20 +125,20 @@ describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => 
     });
   });
 
-  it("führt eine Tagebuchseite, deren Einträge alle Kontext sind, als Kontext ohne Uhrzeit", () => {
-    // Wenn: der Eintrag auf der Seite zum Kontext wird, dann zählt die Seite nicht mehr als „notierte Uhrzeit“
+  it("lists a diary page whose entries are all context as context without time of day", () => {
+    // When: the entry on the page becomes context, then the page no longer counts as “noted time”
     const entry = store.listDiaryEntries(sessionId).find((e) => e.regions.length)!;
     store.history.record("Kontext", () => store.updateDiaryEntry(entry.id, { role: "context" }));
     expect(row("diary")[0]!.basis).toEqual({ context: 1 });
-    // Wenn: rückgängig, dann ist alles wie vorher
+    // When: undone, then everything is as before
     store.history.undo();
     expect(row("diary")[0]!.basis).toEqual({ diary: 1 });
   });
 
-  it("weiß, ob die Ausgabe so schon vorliegt", () => {
-    // Angenommen: noch nie ausgegeben
+  it("knows whether the export already exists like this", () => {
+    // Given: never exported yet
     expect(summary()).toMatchObject({ exported: "none", exportedAt: null });
-    // Wenn: eine Ausgabe gespeichert ist, dann liegt sie so vor
+    // When: an export is stored, then it exists like this
     store.saveExportRecord({
       sessionId,
       exportedAt: "2026-09-15T08:00:00.000Z",
@@ -149,33 +149,33 @@ describe.skipIf(!hasFfmpeg())("Zahlen für die Tabelle zum Methodenteil", () => 
       fingerprint: exportFingerprint(store, sessionId, SETTINGS),
     });
     expect(summary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
-    // Wenn: mit anderen Einstellungen gefragt wird oder sich der Einsatz ändert, dann nicht mehr
+    // When: asked with different settings or the session changes, then no longer
     expect(summary({ ...SETTINGS, video: false }).exported).toBe("stale");
     store.updateSession(sessionId, { place: "Marktplatz" });
     expect(summary().exported).toBe("stale");
   });
 
-  it("verspricht keine aktuelle Ausgabe, wenn ihre Dateien im Ordner fehlen (#229)", () => {
-    // Angenommen: eine Ausgabe zum jetzigen Stand, deren Dateien aber nicht (mehr) im Ordner liegen
+  it("promises no current export if its files are missing in the folder (#229)", () => {
+    // Given: an export of the current state whose files are not (or no longer) in the folder
     store.saveExportRecord({
       sessionId,
       exportedAt: "2026-09-15T08:00:00.000Z",
-      dir: join(dir, "gelöscht"),
+      dir: join(dir, "deleted"),
       files: ["Feldtag_2026-09-14_Testmarkt.docx"],
       durationMs: 1000,
       options: SETTINGS,
       fingerprint: exportFingerprint(store, sessionId, SETTINGS),
     });
-    // Dann: gilt sie als fehlend, nicht als aktuell
+    // Then: it counts as missing, not as current
     expect(summary().exported).toBe("missing");
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Quellen weit weg vom Datum des Einsatzes (#226)", () => {
+describe.skipIf(!hasFfmpeg())("Sources far from the session's date (#226)", () => {
   let dir: string;
   let store: ProjectStore;
 
-  // Angenommen: eine Aufnahme vom 14.09.2026 und ein Foto, dessen Kamerauhr auf 2019 zurückgesetzt war
+  // Given: a recording from 14.09.2026 and a photo whose camera clock was reset to 2019
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-weitweg-"));
     makeSyncAudio(join(dir, "ZOOM0001.m4a"), { seconds: 4, creationTime: "2026-09-14T08:15:00.000000Z" });
@@ -195,16 +195,16 @@ describe.skipIf(!hasFfmpeg())("Quellen weit weg vom Datum des Einsatzes (#226)",
     fall                         | datum           | weit | marken
     ${"Kamerauhr zurückgesetzt"} | ${"2026-09-14"} | ${1} | ${1}
     ${"Datum vertippt"}          | ${"2026-10-01"} | ${2} | ${0}
-  `("$fall: $weit weit weg, Marken im Feldkalender: $marken", async ({ datum, weit, marken }) => {
+  `("$fall: $weit far away, marks in the field calendar: $marken", async ({ datum, weit, marken }) => {
     const sessionId = store.addSession({ title: `Weit weg ${datum}`, date: datum }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
     const s = methodsSummary(store, sessionId, SETTINGS);
-    // Dann: zählt die Zeile, was weit weg liegt
+    // Then: the row counts what lies far away
     expect(s.output.farFromDate).toBe(weit);
-    // Und: im Feldkalender steht nur, was zum Tag gehört, so dass die Achse lesbar bleibt
+    // And: the field calendar shows only what belongs to the day, so the axis stays readable
     expect(s.marks).toHaveLength(marken);
     expect(s.marks.every((m) => nearDay(datum, m.fromMs) && nearDay(datum, m.toMs))).toBe(true);
-    // Und: die Kennwerte nennen keine Länge mit fünfstelligen Stunden
+    // And: the key figures name no length with five-digit hours
     const umfang = outputTable([s]).rows.find((r) => r[1] === "Montagevideo")![3];
     expect(umfang).toBe(`Länge unklar, ${weit === 1 ? "1 Quelle" : `${weit} Quellen`} weit weg vom Datum, Echtzeit`);
   });

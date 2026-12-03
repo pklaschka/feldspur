@@ -1,6 +1,6 @@
 /**
- * Start der App: ohne Projekt die beiden Wege hinein, mit Projekt die Liste seiner Einsätze. Noch das nackte
- * Gerüst; Start, Übersicht und Angaben zum Datensatz entstehen in Stufe 2 des Umsetzungsplans (#251).
+ * Start of the app: without a project the two ways in, with a project the list of its sessions. Still the bare
+ * scaffold; start, overview and dataset details are built in stage 2 of the implementation plan (#251).
  */
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -9,7 +9,7 @@ import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
 
-/** Startseite: Wege in ein Projekt und, ist eines offen, seine Einsätze. */
+/** Start page: ways into a project and, if one is open, its sessions. */
 export function Start() {
   const { project, open, create, error } = useProject();
   return (

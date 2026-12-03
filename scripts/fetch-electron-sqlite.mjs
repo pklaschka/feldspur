@@ -1,13 +1,13 @@
 /**
- * Kopiert die mitgelieferte better-sqlite3-Bibliothek nach
- * apps/desktop/native/<plattform>-<arch>/.
+ * Copies the bundled better-sqlite3 library to
+ * apps/desktop/native/<platform>-<arch>/.
  *
- * Seit better-sqlite3 13 nutzt die Bibliothek N-API: Dieselbe Datei läuft in Node (Tests)
- * und in Electron, ein Neubau ist nicht nötig. Die gebündelte App findet sie nur über
- * `nativeBinding` (siehe ProjectStore, `packages/core/src/db/store.ts`).
+ * Since better-sqlite3 13 the library uses N-API: the same file runs in Node (tests)
+ * and in Electron, no rebuild is needed. The bundled app finds it only via
+ * `nativeBinding` (see ProjectStore, `packages/core/src/db/store.ts`).
  *
- * Aufruf: `vp run @feldspur/desktop#native` (Skript `native` in apps/desktop/package.json). Von dort nimmt
- * `scripts/package-desktop.mjs` die Datei ins Installationspaket.
+ * Call: `vp run @feldspur/desktop#native` (script `native` in apps/desktop/package.json). From there
+ * `scripts/package-desktop.mjs` takes the file into the installer.
  */
 import { cpSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";

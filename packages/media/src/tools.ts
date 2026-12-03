@@ -1,10 +1,10 @@
 /**
- * Pfade der mitgelieferten Programme. In der fertigen App liegen ffprobe und
- * ffmpeg im Ressourcenordner; in der Entwicklung reicht die Installation im PATH.
- * Über FELDSPUR_FFPROBE / FELDSPUR_FFMPEG lassen sich die Pfade überschreiben.
+ * Paths of the bundled programs. In the finished app ffprobe and
+ * ffmpeg lie in the resources folder; in development the installation in PATH is enough.
+ * The paths can be overridden via FELDSPUR_FFPROBE / FELDSPUR_FFMPEG.
  *
- * Einordnung: Beim Start setzt der Hauptprozess die Pfade (`setToolPaths` in `apps/desktop/src/main/main.ts`,
- * ermittelt von `apps/desktop/src/main/tools.ts`); gelesen werden sie nur von `runTool`
+ * Context: at startup the main process sets the paths (`setToolPaths` in `apps/desktop/src/main/main.ts`,
+ * determined by `apps/desktop/src/main/tools.ts`); they are only read by `runTool`
  * (`packages/media/src/process.ts`).
  */
 export interface ToolPaths {
@@ -17,7 +17,7 @@ let paths: ToolPaths = {
   ffmpeg: process.env.FELDSPUR_FFMPEG ?? "ffmpeg",
 };
 
-/** Ersetzt die genannten Pfade, die übrigen bleiben. */
+/** Replaces the given paths, the others stay. */
 export function setToolPaths(next: Partial<ToolPaths>): void {
   paths = { ...paths, ...next };
 }

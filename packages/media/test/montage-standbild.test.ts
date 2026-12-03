@@ -1,6 +1,6 @@
 /**
- * Montagevideo, wo kein Video läuft (`renderMontage` in `packages/media/src/montage-video.ts`): Dort steht je Sekunde
- * ein Bild, statt 25-mal dasselbe (Issue #249). Bildspur und Ton bleiben trotzdem gleich lang.
+ * Montage video where no video runs (`renderMontage` in `packages/media/src/montage-video.ts`): there is one frame
+ * per second instead of the same one 25 times (issue #249). Image track and audio still stay the same length.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -16,7 +16,7 @@ import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 const FPS = DEFAULT_FORMAT.fps;
 
-/** Beginn jedes Bilds der Bildspur, in Sekunden. */
+/** Start of every frame of the image track, in seconds. */
 function videoFrames(file: string): { at: number }[] {
   const out = execFileSync("ffprobe", [
     "-v",
@@ -36,7 +36,7 @@ function videoFrames(file: string): { at: number }[] {
     .sort((a, b) => a.at - b.at);
 }
 
-/** Einblendung als einfarbig graues Bild; die Helligkeit steht für die Sekunde der Uhrzeit. */
+/** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
 function grayPng(dir: string, level: number): Buffer {
   const file = join(dir, `grau-${level}.png`);
   const hex = level.toString(16).padStart(2, "0").repeat(3);
@@ -55,7 +55,7 @@ function grayPng(dir: string, level: number): Buffer {
   return readFileSync(file);
 }
 
-/** Mittlere Helligkeit des Bilds, das an der Stelle `at` (Sekunden) zu sehen ist. */
+/** Mean brightness of the frame visible at position `at` (seconds). */
 function brightnessAt(file: string, at: number): number {
   const raw = execFileSync("ffmpeg", [
     "-v",
@@ -63,7 +63,7 @@ function brightnessAt(file: string, at: number): number {
     "-i",
     file,
     "-vf",
-    // Nicht mit -ss springen: Gezählt wird, welches Bild beim Abspielen zu dieser Zeit steht.
+    // Do not seek with -ss: what counts is which frame is shown at this time during playback.
     `trim=end=${at.toFixed(3)},scale=16:16,format=gray`,
     "-f",
     "rawvideo",
@@ -73,7 +73,7 @@ function brightnessAt(file: string, at: number): number {
   return last.reduce((a, b) => a + b, 0) / last.length;
 }
 
-describe.skipIf(!hasFfmpeg())("Montagevideo ohne laufendes Video", () => {
+describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -82,7 +82,7 @@ describe.skipIf(!hasFfmpeg())("Montagevideo ohne laufendes Video", () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-montage-standbild-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
-    // 8,5 s Ton; mittendrin 3 s Video. Davor und danach läuft nur der Ton.
+    // 8.5 s of audio; 3 s of video in the middle. Before and after it only the audio runs.
     makeAudio(join(raw, "ZOOM0001.m4a"), { seconds: 8.5, creationTime: "2026-09-14T08:15:00.000000Z" });
     makeVideo(join(raw, "C0001.MP4"), { seconds: 3, creationTime: "2026-09-14T08:15:02.000000Z" });
     store = ProjectStore.open(":memory:");
@@ -94,12 +94,12 @@ describe.skipIf(!hasFfmpeg())("Montagevideo ohne laufendes Video", () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("zeigt je Sekunde ein Bild und bleibt so lang wie der Ton", { timeout: 120_000 }, async () => {
-    // Angenommen: eine Montage aus Ton allein, Ton mit Video und wieder Ton allein
+  it("shows one frame per second and stays as long as the audio", { timeout: 120_000 }, async () => {
+    // Given: a montage of audio alone, audio with video and audio alone again
     const transcript = buildSessionTranscript(store, sessionId);
     const pieces = planPieces(transcript);
     expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
-    // Angenommen: Jede Einblendung ist ein graues Bild, je Sekunde der Uhrzeit etwas heller
+    // Given: every overlay is a grey image, a bit brighter for each second of the time of day
     const second = (clockMs: number) => Math.floor(clockMs / 1000) % 60;
     const level = (sec: number) => 40 + sec * 20;
     const drawn = new Map<number, Buffer>();
@@ -109,33 +109,34 @@ describe.skipIf(!hasFfmpeg())("Montagevideo ohne laufendes Video", () => {
         if (!drawn.has(sec)) drawn.set(sec, grayPng(dir, level(sec)));
         return drawn.get(sec)!;
       });
-    // Wenn: das Montagevideo entsteht
+    // When: the montage video is created
     const out = join(dir, "montage.mp4");
     await renderMontage(transcript, out, {
       workDir: join(dir, "arbeit"),
       cacheDir: join(dir, "zwischenspeicher"),
       overlay,
     });
-    // Dann: ohne Video ein Bild je angefangener Sekunde, mit Video 25 je Sekunde
+    // Then: without video one frame per started second, with video 25 per second
     const frames = videoFrames(out);
     const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / FPS)));
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
-    // Dann: jedes Stück beginnt auf das Bild genau an seiner Stelle, die Standbilder folgen im Sekundentakt
+    // Then: every piece begins exactly on the frame at its position, the stills follow at one-second intervals
     let n = 0;
     for (const [i, p] of pieces.entries()) {
       for (let k = 0; k < expected[i]!; k++)
         expect(frames[n + k]!.at).toBeCloseTo(p.f0 / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
       n += expected[i]!;
     }
-    // Dann: zu jeder Zeit steht das Bild der richtigen Sekunde, mit und ohne Video: Die Helligkeit steigt von Sekunde
-    // zu Sekunde um denselben Schritt (wie hell genau, hängt an der Farbumrechnung und ist hier nicht gefragt)
+    // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
+    // second
+    // to second by the same step (exactly how bright depends on the colour conversion and is not asked here)
     const times = [0.5, 1.5, 2.5, 4.9, 5.5, 7.5, 8.3];
     const seen = times.map((at) => brightnessAt(out, at + 0.001));
     const step = (seen.at(-1)! - seen[0]!) / (Math.floor(times.at(-1)!) - Math.floor(times[0]!));
     expect(step).toBeGreaterThan(10);
     for (const [i, at] of times.entries())
       expect(Math.abs(seen[i]! - (seen[0]! + step * (Math.floor(at) - Math.floor(times[0]!))))).toBeLessThan(4);
-    // Dann: Bild und Ton enden zusammen, das letzte Standbild also mit der Montage und nicht nach einer vollen Sekunde
+    // Then: image and audio end together, so the last still ends with the montage and not after a full second
     const streams = JSON.parse(
       execFileSync("ffprobe", [
         "-v",

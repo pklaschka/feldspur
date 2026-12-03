@@ -1,10 +1,10 @@
 /**
- * Alle Fehler der App als Typ: Kennung und Werte. Die Oberfläche verlangt damit zu jeder Kennung einen Text
- * (`apps/desktop/src/renderer/errors/texts.ts`). Meldet ein Modul neue Fehler an (`defineErrors`,
- * `packages/core/src/errors.ts`), kommt sein Typ hier oder in der Liste seines Pakets dazu;
- * `apps/desktop/test/error-texts.test.ts` prüft, dass keiner fehlt.
+ * All errors of the app as a type: code and values. The UI uses it to require a text for every code
+ * (`apps/desktop/src/renderer/errors/texts.ts`). When a module registers new errors (`defineErrors`,
+ * `packages/core/src/errors.ts`), its type is added here or to its package's list;
+ * `apps/desktop/test/error-texts.test.ts` checks that none is missing.
  *
- * Nur Typen: Diese Datei bindet auch die Oberfläche ein.
+ * Types only: the UI also imports this file.
  */
 import type { CoreErrors } from "@feldspur/core/error-codes";
 import type { MediaErrors } from "@feldspur/media/error-codes";
@@ -28,7 +28,7 @@ import type { StateErrors } from "../main/state.ts";
 import type { TranscriptErrors } from "../main/transcript.ts";
 import type { SharedCitationErrors } from "./citation.ts";
 
-/** Fehler, die der Hauptprozess und die gemeinsamen Dateien anmelden. */
+/** Errors registered by the main process and the shared files. */
 export type MainErrors = BackupErrors &
   CitationErrors &
   ContextErrors &

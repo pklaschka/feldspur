@@ -1,15 +1,15 @@
 /**
- * Fehler in Feldspur: eine Klasse (`FeldspurError`) und die Art, Fehler anzumelden (`defineErrors`).
+ * Errors in Feldspur: one class (`FeldspurError`) and the way to register errors (`defineErrors`).
  *
- * Ein Fehler trägt zwei getrennte Dinge:
+ * An error carries two separate things:
  *
- * - Für Menschen an der App: eine feste Kennung (`code`) und die Werte dazu (`params`). Den Satz, den jemand liest,
- *   schlägt die Oberfläche unter der Kennung in ihrem Katalog nach (`apps/desktop/src/renderer/errors/`), in der
- *   Sprache der Oberfläche. Im Fehler selbst steht kein Satz für Menschen an der App.
- * - Für die Entwicklung: `message` (Kennung, Werte, bei Bedarf ein Zusatz), `origin` (das Modul, das den Fehler
- *   angemeldet hat), `cause` und der Stapel. Das steht im Protokoll und in den „Einzelheiten“ der Meldung.
+ * - For people using the app: a fixed code (`code`) and its values (`params`). The UI looks up the sentence someone
+ *   reads under the code in its catalog (`apps/desktop/src/renderer/errors/`), in the UI language. The error itself
+ *   holds no sentence for people using the app.
+ * - For development: `message` (code, values, an addition if needed), `origin` (the module that registered the error),
+ *   `cause` and the stack. That goes into the log and into the “Einzelheiten” (details) of the message.
  *
- * Angemeldet wird im Modul, das den Fehler wirft:
+ * Registration happens in the module that throws the error:
  *
  * ```ts
  * const E = defineErrors("main/session", {
@@ -19,72 +19,69 @@
  * throw E.dateFormat({ given: patch.date });
  * ```
  *
- * Die Kennung ist dann `main/session.dateFormat`. Der Typ der Werte hängt an der Kennung; die Oberfläche muss für
- * jede Kennung einen Text haben, sonst übersetzt sie nicht (`ErrorTexts` dort).
+ * The code is then `main/session.dateFormat`. The type of the values hangs on the code; the UI must have a text for
+ * every code, otherwise it does not compile (`ErrorTexts` there).
  *
- * Ein Fehler kann außerdem mitbringen:
+ * An error can also bring along:
  *
- * - seine ganze Ursachenkette (`causeChain`): `cause` mit dessen `cause` und so weiter, bei `AggregateError` auch
- *   dessen `errors`. Sie reist über IPC mit und steht in den „Einzelheiten“.
- * - Einzelfehler (`errors`), wenn er ein Sammelfehler ist: Ein Vorgang mit vielen Einzelschritten (Dateien einsammeln,
- *   Tonspuren analysieren) meldet am Ende einen Fehler, der sagt, wie viele Schritte scheiterten, und jeden
- *   gescheiterten Schritt als eigenen `FeldspurError` enthält: `throw E.filesSkipped({ count, total }, { errors })`.
+ * - its whole cause chain (`causeChain`): `cause` with its `cause` and so on, for `AggregateError` also its `errors`.
+ *   It travels over IPC and appears in the “Einzelheiten” (details).
+ * - individual errors (`errors`) if it is an aggregate error: an operation with many individual steps (collecting
+ *   files, analysing audio tracks) reports one error at the end that says how many steps failed and contains each
+ *   failed step as its own `FeldspurError`: `throw E.filesSkipped({ count, total }, { errors })`.
  *
- * Diese Datei läuft im Hauptprozess und in der Oberfläche und bindet deshalb nichts ein.
+ * This file runs in the main process and in the UI and therefore imports nothing.
  */
 
 /**
- * Art des Fehlers. Sie sagt der Oberfläche, wie sie ihn zeigt, nicht, was genau passiert ist:
+ * Kind of error. It tells the UI how to show it, not what exactly happened:
  *
- * - `input`: Eine Eingabe passt nicht. Steht am Feld; Einzelheiten braucht niemand.
- * - `state`: Die Handlung passt nicht zum Stand (schon vorhanden, anderer Einsatz, inzwischen geändert).
- * - `busy`: Etwas anderes läuft gerade. Später noch einmal.
- * - `missing`: Etwas ist nicht (mehr) da: ein Eintrag, eine Datei.
- * - `outside`: Die Umgebung spielt nicht mit: Laufwerk, ffmpeg, Netz, fremde Datei.
- * - `bug`: Damit hat der Code nicht gerechnet. Die Oberfläche zeigt einen allgemeinen Text und die Einzelheiten zum
- *   Weitergeben.
+ * - `input`: an input does not fit. Shown at the field; nobody needs details.
+ * - `state`: the action does not fit the state (already exists, other session, changed in the meantime).
+ * - `busy`: something else is running right now. Try again later.
+ * - `missing`: something is not (or no longer) there: an entry, a file.
+ * - `outside`: the environment does not cooperate: drive, ffmpeg, network, foreign file.
+ * - `bug`: the code did not expect this. The UI shows a general text and the details to pass on.
  */
 export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bug";
 
-/** Werte, die ein Fehler mitbringt. Nur, was sich per IPC übertragen und in einen Satz einsetzen lässt. */
+/** Values an error brings along. Only what can be transferred over IPC and inserted into a sentence. */
 export type ErrorParams = Record<string, string | number>;
 
-/** Kennung für alles, womit niemand gerechnet hat (`bug`, `toFeldspurError`). */
+/** Code for everything nobody expected (`bug`, `toFeldspurError`). */
 export const UNEXPECTED = "unexpected";
 
-/**
- * Ein Glied der Ursachenkette, so, dass es sich per IPC übertragen lässt. Für die Entwicklung, nicht übersetzt.
- */
+/** One link of the cause chain, in a form that can be transferred over IPC. For development, not translated. */
 export interface CauseInfo {
-  /** `name` des Fehlers, etwa `Error`, `TypeError`, `FeldspurError`; bei etwas anderem als einem Fehler dessen Typ. */
+  /** `name` of the error, such as `Error`, `TypeError`, `FeldspurError`; for something other than an error its type. */
   name: string;
   message: string;
-  /** Kennung: bei einem `FeldspurError` seine, bei Node-Fehlern die des Systems (`ENOENT`). */
+  /** Code: for a `FeldspurError` its own, for Node errors the system's (`ENOENT`). */
   code?: string | undefined;
   stack?: string | undefined;
   /** Die Ursache dieses Glieds. */
   cause?: CauseInfo | undefined;
-  /** Bei `AggregateError` und Sammelfehlern: die Fehler darin. */
+  /** For `AggregateError` and aggregate errors: the errors inside. */
   errors?: CauseInfo[] | undefined;
 }
 
-/** So tief wird eine Ursachenkette verfolgt; tiefer steht nur noch ein Hinweis, dass sie weitergeht. */
+/** A cause chain is followed this deep; beyond that there is only a note that it continues. */
 export const CAUSE_DEPTH = 8;
 
-/** So reist ein Fehler vom Hauptprozess in die Oberfläche (`apps/desktop/src/main/ipc/handle.ts`). */
+/** How an error travels from the main process to the UI (`apps/desktop/src/main/ipc/handle.ts`). */
 export interface WireError {
   code: string;
   origin: string;
   kind: ErrorKind;
   params: ErrorParams;
-  /** Text für die Entwicklung. */
+  /** Text for development. */
   message: string;
   stack?: string | undefined;
-  /** Ursachenkette (`cause`), falls es eine gab. */
+  /** Cause chain (`cause`), if there was one. */
   cause?: CauseInfo | undefined;
-  /** IPC-Kanal, auf dem der Fehler zurückkam. */
+  /** IPC channel on which the error came back. */
   channel?: string | undefined;
-  /** Einzelfehler, wenn dies ein Sammelfehler ist. */
+  /** Individual errors if this is an aggregate error. */
   errors?: WireError[] | undefined;
 }
 
@@ -93,32 +90,32 @@ interface FeldspurErrorInit {
   origin: string;
   kind: ErrorKind;
   params?: ErrorParams | undefined;
-  /** Zusatz für die Entwicklung, hinter Kennung und Werten. */
+  /** Addition for development, after code and values. */
   detail?: string | undefined;
   cause?: unknown;
   channel?: string | undefined;
   errors?: readonly FeldspurError[] | undefined;
 }
 
-/** Jeder Fehler, den Feldspur selbst wirft. Aufbau und Gebrauch im Kopf dieser Datei. */
+/** Every error Feldspur throws itself. Structure and usage at the top of this file. */
 export class FeldspurError extends Error {
   override name = "FeldspurError";
-  /** Feste Kennung, `<Modul>.<Name>`; unter ihr steht der Text für Menschen im Katalog der Oberfläche. */
+  /** Fixed code, `<module>.<name>`; the text for people is stored under it in the UI's catalog. */
   readonly code: string;
-  /** Modul, das den Fehler angemeldet hat, etwa `core/db` oder `main/session`. */
+  /** Module that registered the error, such as `core/db` or `main/session`. */
   readonly origin: string;
   readonly kind: ErrorKind;
   readonly params: ErrorParams;
-  /** Zusatz für die Entwicklung, etwa die ersten Zeilen der Fehlerausgabe von ffmpeg. */
+  /** Addition for development, such as the first lines of ffmpeg's error output. */
   readonly detail: string | undefined;
-  /** IPC-Kanal, falls der Fehler aus dem Hauptprozess kam. */
+  /** IPC channel, if the error came from the main process. */
   readonly channel: string | undefined;
   /**
-   * Ursachenkette, auch nach der Übertragung per IPC (dann gibt es `cause` nicht mehr als Objekt). Aufgeschrieben
-   * beim Erzeugen; was sich danach an der Ursache ändert, steht nicht darin.
+   * Cause chain, also after transfer over IPC (then `cause` no longer exists as an object). Written down on creation;
+   * what changes on the cause afterwards is not in it.
    */
   readonly causeChain: CauseInfo | undefined;
-  /** Einzelfehler, wenn dies ein Sammelfehler ist; sonst leer. */
+  /** Individual errors if this is an aggregate error; empty otherwise. */
   readonly errors: readonly FeldspurError[];
 
   constructor(init: FeldspurErrorInit) {
@@ -133,7 +130,7 @@ export class FeldspurError extends Error {
     this.causeChain = init.cause === undefined ? undefined : describeCause(init.cause);
   }
 
-  /** Erstes Glied der Ursachenkette als eine Zeile (`Name: Nachricht`), etwa fürs Protokoll. */
+  /** First link of the cause chain as one line (`Name: message`), e.g. for the log. */
   get causeText(): string | undefined {
     return this.causeChain && causeLine(this.causeChain);
   }
@@ -145,22 +142,22 @@ function devMessage(init: FeldspurErrorInit): string {
   return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
 }
 
-/** Ein Glied als Zeile: `Name [Kennung]: Nachricht`. */
+/** One link as a line: `Name [code]: message`. */
 export function causeLine(c: CauseInfo): string {
   return `${c.name}${c.code ? ` [${c.code}]` : ""}: ${c.message}`;
 }
 
 /**
- * Schreibt eine Ursache samt ihrer Ursachen auf. Verfolgt `cause` und, bei `AggregateError` und Sammelfehlern,
- * `errors`; hält bei `CAUSE_DEPTH` Gliedern und bei Kreisen an. Als Kreis gilt nur ein Fehler, der auf dem Weg
- * hierher schon vorkam; derselbe Fehler in zwei Zweigen (etwa eine gemeinsame Ursache) steht in beiden.
+ * Writes down a cause including its causes. Follows `cause` and, for `AggregateError` and aggregate errors, `errors`;
+ * stops at `CAUSE_DEPTH` links and at cycles. Only an error that already occurred on the way here counts as a cycle;
+ * the same error in two branches (such as a shared cause) appears in both.
  */
 export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
   if (!(cause instanceof Error)) {
     return { name: cause === null ? "null" : typeof cause, message: safeString(cause) };
   }
-  if (path.has(cause)) return { name: cause.name, message: "(Kreis: dieser Fehler steht schon weiter oben)" };
-  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(Kette geht weiter, hier gekürzt)" };
+  if (path.has(cause)) return { name: cause.name, message: "(cycle: this error already appears further up)" };
+  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(chain continues, shortened here)" };
   path.add(cause);
   const own = (cause as { code?: unknown }).code;
   const nested =
@@ -171,7 +168,7 @@ export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = ne
     code: typeof own === "string" ? own : undefined,
     stack: cause.stack,
   };
-  // Ein schon aufgeschriebener (etwa übertragener) Fehler bringt seine Kette mit; auch sie zählt zur Tiefe.
+  // An error already written down (e.g. transferred) brings its chain along; it counts towards the depth too.
   if (cause instanceof FeldspurError && cause.cause === undefined) {
     info.cause = cause.causeChain && trimChain(cause.causeChain, depth + 1);
   } else if (cause.cause !== undefined) info.cause = describeCause(cause.cause, depth + 1, path);
@@ -180,9 +177,9 @@ export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = ne
   return info;
 }
 
-/** Eine fertige Kette ab Tiefe `depth` auf `CAUSE_DEPTH` kürzen. */
+/** Shorten a finished chain from depth `depth` to `CAUSE_DEPTH`. */
 function trimChain(c: CauseInfo, depth: number): CauseInfo {
-  if (depth >= CAUSE_DEPTH) return { name: c.name, message: "(Kette geht weiter, hier gekürzt)" };
+  if (depth >= CAUSE_DEPTH) return { name: c.name, message: "(chain continues, shortened here)" };
   return {
     ...c,
     cause: c.cause && trimChain(c.cause, depth + 1),
@@ -190,7 +187,7 @@ function trimChain(c: CauseInfo, depth: number): CauseInfo {
   };
 }
 
-/** `String(x)`, ohne selbst zu werfen (Objekte ohne Prototyp, `toString`, das wirft). */
+/** `String(x)` without throwing itself (objects without prototype, `toString` that throws). */
 function safeString(x: unknown): string {
   try {
     return String(x);
@@ -199,22 +196,22 @@ function safeString(x: unknown): string {
   }
 }
 
-/** Was beim Werfen neben den Werten mitgegeben werden kann. */
+/** What can be passed along with the values when throwing. */
 export interface ThrowOptions {
   cause?: unknown;
-  /** Zusatz für die Entwicklung; erscheint nie an der Oberfläche außer in den Einzelheiten. */
+  /** Addition for development; never appears in the UI except in the details. */
   detail?: string;
   /**
-   * Einzelfehler: Damit wird der Fehler ein Sammelfehler. Fremdes darin wird ein unerwarteter Fehler aus dem Modul,
-   * das ihn anmeldete (`toFeldspurError`).
+   * Individual errors: this makes the error an aggregate error. Anything foreign inside becomes an unexpected error
+   * from the module that registered it (`toFeldspurError`).
    */
   errors?: readonly unknown[];
 }
 
-/** Anmeldung eines Fehlers: seine Art und, nur als Typ, seine Werte. */
+/** Registration of an error: its kind and, only as a type, its values. */
 export interface ErrorDef<P extends ErrorParams = ErrorParams> {
   readonly kind: ErrorKind;
-  /** Trägt nur den Typ der Werte; zur Laufzeit leer. */
+  /** Carries only the type of the values; empty at runtime. */
   readonly params?: P;
 }
 
@@ -222,24 +219,24 @@ const def =
   (kind: ErrorKind) =>
   <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
 
-/** Eine Eingabe passt nicht. */
+/** An input does not fit. */
 export const input = def("input");
-/** Die Handlung passt nicht zum Stand. */
+/** The action does not fit the state. */
 export const state = def("state");
-/** Etwas anderes läuft gerade. */
+/** Something else is running right now. */
 export const busy = def("busy");
-/** Etwas ist nicht (mehr) da. */
+/** Something is not (or no longer) there. */
 export const missing = def("missing");
-/** Die Umgebung spielt nicht mit. */
+/** The environment does not cooperate. */
 export const outside = def("outside");
 
-/** Ein angemeldeter Fehler: aufrufen erzeugt ihn, `code` nennt die Kennung, `is` erkennt ihn wieder. */
+/** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
 export interface ErrorFactory<C extends string, P extends ErrorParams> {
   (...args: {} extends P ? [params?: P, options?: ThrowOptions] : [params: P, options?: ThrowOptions]): FeldspurError;
   readonly code: C;
-  /** Trägt nur den Typ der Werte (für `ErrorsOf`); zur Laufzeit nicht vorhanden. */
+  /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
   readonly paramsType?: P;
-  /** Ist `e` dieser Fehler? Gilt auch nach der Übertragung in die Oberfläche. */
+  /** Is `e` this error? Also holds after transfer to the UI. */
   is(e: unknown): e is FeldspurError;
 }
 
@@ -248,8 +245,8 @@ type Factories<O extends string, D extends Record<string, ErrorDef>> = {
 };
 
 /**
- * Fehler eines Moduls anmelden. `origin` ist der Ort im Code (`core/db`, `media/export`, `main/session`); die
- * Kennung jedes Fehlers ist `<origin>.<Name>`.
+ * Register a module's errors. `origin` is the place in the code (`core/db`, `media/export`, `main/session`); the code
+ * of each error is `<origin>.<name>`.
  */
 export function defineErrors<const O extends string, const D extends Record<string, ErrorDef>>(
   origin: O,
@@ -273,7 +270,7 @@ export function defineErrors<const O extends string, const D extends Record<stri
   return out as Factories<O, D>;
 }
 
-/** Kennungen und ihre Werte aus einer Anmeldung, für die Liste aller Fehler (`ErrorTexts` in der Oberfläche). */
+/** Codes and their values from a registration, for the list of all errors (`ErrorTexts` in the UI). */
 export type ErrorsOf<F> = {
   [K in keyof F as F[K] extends { readonly code: infer C extends string } ? C : never]: F[K] extends {
     readonly paramsType?: infer P;
@@ -283,14 +280,14 @@ export type ErrorsOf<F> = {
 };
 
 /**
- * Fehler für „damit rechnet der Code nicht“: ein Zustand, den es nicht geben dürfte. `detail` ist für die
- * Entwicklung; an der Oberfläche steht ein allgemeiner Text.
+ * Error for “the code does not expect this”: a state that should not exist. `detail` is for development; the UI shows a
+ * general text.
  */
 export function bug(origin: string, detail: string, options?: { cause?: unknown }): FeldspurError {
   return new FeldspurError({ code: UNEXPECTED, origin, kind: "bug", detail, cause: options?.cause });
 }
 
-/** Macht aus allem, was gefangen wurde, einen `FeldspurError`; Fremdes wird ein unerwarteter Fehler aus `origin`. */
+/** Turns anything caught into a `FeldspurError`; anything foreign becomes an unexpected error from `origin`. */
 export function toFeldspurError(e: unknown, origin: string): FeldspurError {
   if (e instanceof FeldspurError) return e;
   const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
@@ -299,7 +296,7 @@ export function toFeldspurError(e: unknown, origin: string): FeldspurError {
   return out;
 }
 
-/** Fehler für die Übertragung per IPC verpacken. */
+/** Pack an error for transfer over IPC. */
 export function toWire(e: FeldspurError, channel?: string): WireError {
   return {
     code: e.code,
@@ -314,7 +311,7 @@ export function toWire(e: FeldspurError, channel?: string): WireError {
   };
 }
 
-/** Übertragenen Fehler wieder zu einem `FeldspurError` machen; `message` und Stapel bleiben die des Ursprungs. */
+/** Turn a transferred error back into a `FeldspurError`; `message` and stack stay those of the origin. */
 export function fromWire(w: WireError): FeldspurError {
   const e = new FeldspurError({
     code: w.code,
@@ -325,7 +322,7 @@ export function fromWire(w: WireError): FeldspurError {
     errors: w.errors?.map(fromWire),
   });
   e.message = w.message;
-  // Ohne übertragenen Stapel keinen Stapel: Der hier entstandene zeigt nur auf `fromWire`.
+  // No stack without a transferred stack: the one created here only points to `fromWire`.
   if (w.stack) e.stack = w.stack;
   else delete (e as { stack?: string }).stack;
   Object.defineProperty(e, "causeChain", { value: w.cause });
@@ -335,14 +332,14 @@ export function fromWire(w: WireError): FeldspurError {
 const WIRE_MARK = "feldspur-error:";
 
 /**
- * Für die Brücke (`preload.ts`): Über `contextBridge` kommt von einem geworfenen Fehler nur `message` an. Der
- * übertragene Fehler reist deshalb als Text in `message` und wird in `platform/bridge.ts` wieder ausgepackt.
+ * For the bridge (`preload.ts`): over `contextBridge` only `message` arrives from a thrown error. The transferred error
+ * therefore travels as text in `message` and is unpacked again in `platform/bridge.ts`.
  */
 export function encodeWire(w: WireError): string {
   return WIRE_MARK + JSON.stringify(w);
 }
 
-/** Gegenstück zu `encodeWire`; null, wenn `e` kein so verpackter Fehler ist. */
+/** Counterpart of `encodeWire`; null if `e` is not an error packed that way. */
 export function decodeWire(e: unknown): FeldspurError | null {
   const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   const at = text.indexOf(WIRE_MARK);

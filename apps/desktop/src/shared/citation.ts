@@ -1,28 +1,28 @@
 /**
- * Zitierangaben für Feldspur selbst (Issue #163): Texte für den Dialog „Feldspur zitieren“ und das Auswerten der
- * Versionsliste von Zenodo. Ohne Electron, damit Hauptprozess, Oberfläche und Tests dieselben Angaben nutzen.
+ * Citation details for Feldspur itself (issue #163): texts for the “Feldspur zitieren” (cite Feldspur) dialog and
+ * parsing Zenodo's version list. Without Electron, so main process, UI and tests use the same details.
  *
- * Die DOI für alle Versionen und die Angaben zur Software stehen auch in CITATION.cff; Version und Erscheinungsdatum
- * kommen aus der gebauten App (der Release-Workflow setzt sie, siehe scripts/release.ts).
+ * The DOI for all versions and the details about the software are also in CITATION.cff; version and release date come
+ * from the built app (the release workflow sets them, see scripts/release.ts).
  */
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("shared/citation", {
   zenodoShape: outside(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SharedCitationErrors = ErrorsOf<typeof E>;
 
-/** DOI für alle Versionen (Concept-DOI bei Zenodo); führt immer zur neuesten Version. */
+/** DOI for all versions (concept DOI on Zenodo); always leads to the newest version. */
 export const ALL_VERSIONS_DOI = "10.5281/zenodo.24289969";
-/** Kennung desselben Eintrags in der Zenodo-API (`conceptrecid`). */
+/** Id of the same record in the Zenodo API (`conceptrecid`). */
 const ZENODO_CONCEPT_ID = "24289969";
 const SOFTWARE_TITLE = "Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse zusammenführen";
-/** Lizenz der Software, wie sie im BibTeX-Eintrag und im Dialog steht. */
+/** License of the software as it appears in the BibTeX entry and in the dialog. */
 export const SOFTWARE_LICENSE = "EUPL-1.2";
 const AUTHOR = { family: "Klaschka", given: "Zuri Nimca", initials: "Z. N." } as const;
 
-/** Formate, in denen der Dialog „Feldspur zitieren“ das Zitat anbietet. */
+/** Formats in which the “Feldspur zitieren” (cite Feldspur) dialog offers the citation. */
 export type CitationFormat = "apa" | "bibtex" | "doi";
 
 export const FORMAT_LABEL: Record<CitationFormat, string> = { apa: "APA", bibtex: "BibTeX", doi: "Nur DOI" };
@@ -32,9 +32,9 @@ export const doiUrl = (doi: string) => `https://doi.org/${doi}`;
 const bareVersion = (v: string) => v.trim().replace(/^v/i, "");
 
 /**
- * Suche nach genau dieser Feldspur-Version in der öffentlichen Zenodo-API (ohne Token). Gesucht wird gezielt nach der
- * Versionsnummer (mit und ohne „v“), damit es nicht darauf ankommt, wie viele Versionen es schon gibt: Ohne Anmeldung
- * liefert Zenodo höchstens 25 Einträge je Seite (größere Seiten lehnt es mit 400 ab).
+ * Search for exactly this Feldspur version in the public Zenodo API (without a token). The search targets the version
+ * number (with and without “v”), so it does not matter how many versions already exist: without login, Zenodo returns
+ * at most 25 records per page (it rejects larger pages with 400).
  */
 export function zenodoVersionUrl(version: string): string {
   const bare = bareVersion(version).replace(/[^\w.+-]/g, "");
@@ -47,22 +47,22 @@ export function zenodoVersionUrl(version: string): string {
   return `https://zenodo.org/api/records?${params}`;
 }
 
-/** Ein Stück Zitattext; `italic` für den Titel (APA), `doi` für die farbig hervorgehobene DOI. */
+/** A piece of citation text; `italic` for the title (APA), `doi` for the highlighted DOI. */
 export interface CitationPart {
   text: string;
   italic?: boolean;
   doi?: boolean;
 }
 
-/** Was ein Zitat braucht: die Version und die DOI, die genannt werden soll (der Version oder aller Versionen). */
+/** What a citation needs: the version and the DOI to be named (of the version or of all versions). */
 export interface CitationInput {
   version: string;
-  /** Erscheinungsdatum der Version, `YYYY-MM-DD`. */
+  /** Release date of the version, `YYYY-MM-DD`. */
   released: string;
   doi: string;
 }
 
-/** Das Zitat im gewünschten Format, in Stücken (für die Darstellung) und als Text (zum Kopieren). */
+/** The citation in the requested format, in pieces (for display) and as text (for copying). */
 export function citationParts(format: CitationFormat, c: CitationInput): CitationPart[] {
   const year = c.released.slice(0, 4);
   const url = doiUrl(c.doi);
@@ -93,23 +93,23 @@ export function citationParts(format: CitationFormat, c: CitationInput): Citatio
   ];
 }
 
-/** Dasselbe Zitat als reiner Text: zum Kopieren und für die Zeile zur Software (`methods-table.ts`). */
+/** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
 export function citationText(format: CitationFormat, c: CitationInput): string {
   return citationParts(format, c)
     .map((p) => p.text)
     .join("");
 }
 
-/** DOI einer Version auf Zenodo, wie Feldspur sie nachgeschlagen hat. */
+/** DOI of a version on Zenodo, as Feldspur looked it up. */
 export interface VersionDoi {
   doi: string;
-  /** Seite der Version auf Zenodo. */
+  /** Page of the version on Zenodo. */
   url: string;
 }
 
 /**
- * Sucht in der Antwort der Zenodo-API den Eintrag der laufenden Version. Zenodo übernimmt die Version vom GitHub-Tag
- * („v0.3.0“), daher zählt ein führendes „v“ nicht. Liefert null, wenn die Version (noch) nicht dabei ist.
+ * Finds the record of the running version in the Zenodo API's reply. Zenodo takes the version from the GitHub tag
+ * (“v0.3.0”), so a leading “v” does not count. Returns null if the version is not (yet) included.
  */
 export function pickVersionDoi(response: unknown, version: string): VersionDoi | null {
   const hits = (response as { hits?: { hits?: unknown } } | null)?.hits?.hits;
@@ -132,7 +132,10 @@ export function pickVersionDoi(response: unknown, version: string): VersionDoi |
   return null;
 }
 
-/** Nur diese Adressen dürfen die Dialoge im Browser öffnen: DOI, Zenodo und das Handbuch über seine feste Adresse. */
+/**
+ * Only these addresses may be opened in the browser by the dialogs: DOI, Zenodo and the handbook via its permanent
+ * address.
+ */
 export function isCitationLink(url: string): boolean {
   return /^https:\/\/(doi\.org\/|zenodo\.org\/|purl\.archive\.org\/feldspur(?:[/#?]|$))/.test(url);
 }

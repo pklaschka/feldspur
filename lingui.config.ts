@@ -1,6 +1,6 @@
 /**
- * Lingui: Katalog der Oberfläche. Deutsch ist die Quelle (der Text steht in den Makros im Code), Englisch die
- * Übersetzung. `vp run i18n` zieht den Katalog aus dem Code; erklärt in `apps/desktop/src/renderer/i18n/README.md`.
+ * Lingui: the UI catalog. German is the source (the text is in the macros in the code), English the translation. `vp
+ * run i18n` extracts the catalog from the code; explained in `apps/desktop/src/renderer/i18n/README.md`.
  */
 import { defineConfig } from "@lingui/cli";
 import { formatter } from "@lingui/format-po";
@@ -15,6 +15,6 @@ export default defineConfig({
       include: ["apps/desktop/src/renderer"],
     },
   ],
-  // Herkunft ohne Zeilennummer: sonst ändert jede verschobene Zeile den Katalog.
+  // Origin without line number: otherwise every moved line changes the catalog.
   format: formatter({ lineNumbers: false }),
 });

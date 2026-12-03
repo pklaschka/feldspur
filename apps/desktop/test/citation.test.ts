@@ -1,6 +1,6 @@
 /**
- * „Feldspur zitieren“: Zitat in den angebotenen Formaten und das Nachschlagen der DOI einer Version bei Zenodo
- * (`apps/desktop/src/shared/citation.ts`). Ohne Netz, die Antworten von Zenodo sind nachgestellt.
+ * “Feldspur zitieren” (cite Feldspur): citation in the offered formats and looking up a version's DOI on Zenodo
+ * (`apps/desktop/src/shared/citation.ts`). Without network; Zenodo's replies are simulated.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -13,7 +13,7 @@ import {
 
 const v050 = { version: "0.5.0", released: "2026-12-03", doi: ALL_VERSIONS_DOI };
 
-/** Erfundene Antwort im Aufbau der Zenodo-API (`/api/records?q=conceptrecid:…&all_versions=true`). */
+/** Made-up reply in the structure of the Zenodo API (`/api/records?q=conceptrecid:…&all_versions=true`). */
 const zenodo = {
   hits: {
     hits: [
@@ -28,15 +28,15 @@ const zenodo = {
   },
 };
 
-describe("Zitat für Feldspur", () => {
-  it("nennt in APA Autor*in, Jahr, Titel, Version und DOI", () => {
+describe("citation for Feldspur", () => {
+  it("names author, year, title, version and DOI in APA", () => {
     expect(citationText("apa", v050)).toBe(
       "Klaschka, Z. N. (2026). Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse " +
         "zusammenführen (Version 0.5.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24289969",
     );
   });
 
-  it("liefert BibTeX mit Version, Lizenz und DOI", () => {
+  it("returns BibTeX with version, license and DOI", () => {
     const bib = citationText("bibtex", v050);
     expect(bib).toMatch(/^@software\{klaschka_feldspur_2026,/);
     for (const line of ["version   = {0.5.0}", "license   = {EUPL-1.2}", `doi       = {${ALL_VERSIONS_DOI}}`])
@@ -44,13 +44,13 @@ describe("Zitat für Feldspur", () => {
     expect(bib.endsWith("}")).toBe(true);
   });
 
-  it("nennt als reine DOI die Adresse bei doi.org", () => {
+  it("gives the doi.org address as the plain DOI", () => {
     expect(citationText("doi", v050)).toBe(`https://doi.org/${ALL_VERSIONS_DOI}`);
   });
 });
 
-describe("DOI der Version bei Zenodo", () => {
-  it("sucht gezielt nach der Version, mit und ohne „v“, in höchstens 25 Einträgen", () => {
+describe("DOI of the version on Zenodo", () => {
+  it("searches specifically for the version, with and without “v”, in at most 25 records", () => {
     const url = new URL(zenodoVersionUrl("v0.3.0-rc.3"));
     expect(url.origin + url.pathname).toBe("https://zenodo.org/api/records");
     expect(url.searchParams.get("q")).toBe(
@@ -63,15 +63,15 @@ describe("DOI der Version bei Zenodo", () => {
     version    | doi                          | seite
     ${"0.5.0"} | ${"10.5281/zenodo.24310418"} | ${"https://zenodo.org/records/24310418"}
     ${"0.4.0"} | ${"10.5281/zenodo.24300001"} | ${"https://zenodo.org/records/24300001"}
-  `("findet für $version die DOI $doi, auch wenn Zenodo „v“ davorschreibt", ({ version, doi, seite }) => {
+  `("finds the DOI $doi for $version, even if Zenodo prefixes “v”", ({ version, doi, seite }) => {
     expect(pickVersionDoi(zenodo, version)).toEqual({ doi, url: seite });
   });
 
-  it("meldet nichts, solange die Version noch nicht auf Zenodo steht", () => {
+  it("reports nothing while the version is not on Zenodo yet", () => {
     expect(pickVersionDoi(zenodo, "0.6.0")).toBeNull();
   });
 
-  it("hält eine unerwartete Antwort für einen Fehler, nicht für eine fehlende Version", () => {
+  it("treats an unexpected reply as an error, not as a missing version", () => {
     expect(() => pickVersionDoi({ message: "rate limited" }, "0.5.0")).toThrow("shared/citation.zenodoShape");
   });
 
@@ -86,7 +86,7 @@ describe("DOI der Version bei Zenodo", () => {
     ${"https://example.org/zenodo.org/"}                    | ${false}
     ${"http://zenodo.org/records/1"}                        | ${false}
     ${"file:///etc/passwd"}                                 | ${false}
-  `("der Dialog öffnet $adresse im Browser: $erlaubt", ({ adresse, erlaubt }) => {
+  `("the dialog opens $adresse in the browser: $erlaubt", ({ adresse, erlaubt }) => {
     expect(isCitationLink(adresse)).toBe(erlaubt);
   });
 });

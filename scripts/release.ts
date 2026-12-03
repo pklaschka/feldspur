@@ -1,35 +1,35 @@
 /**
- * Hilfen für den Release-Workflow (.github/workflows/release.yml). Nur die App bekommt Versionen,
- * Tags und ein Changelog; packages/* laufen ohne eigene Releases mit.
+ * Helpers for the release workflow (.github/workflows/release.yml). Only the app gets versions,
+ * tags and a changelog; packages/* run along without releases of their own.
  *
- *   vpx scripts/release.ts check <version>                 Version gültig, neu und größer als alle bisherigen?
- *   vpx scripts/release.ts previous-tag <version>          Tag, ab dem die Änderungen gesammelt werden
- *   vpx scripts/release.ts prepare <version> <notes.md>    Versionen, CITATION.cff, .zenodo.json und CHANGELOG.md setzen
- *   vpx scripts/release.ts body <version> <out.md>         Text der GitHub-Release aus CHANGELOG.md
+ *   vpx scripts/release.ts check <version>                 version valid, new and greater than all previous ones?
+ *   vpx scripts/release.ts previous-tag <version>          tag from which the changes are collected
+ *   vpx scripts/release.ts prepare <version> <notes.md>    set versions, CITATION.cff, .zenodo.json and CHANGELOG.md
+ *   vpx scripts/release.ts body <version> <out.md>         text of the GitHub release from CHANGELOG.md
  *
- * Versionen: 1.2.3 (Release) oder 1.2.3-alpha.1 / -beta.1 / -rc.1 (Vorabversion). Tags heißen v<version>.
+ * Versions: 1.2.3 (release) or 1.2.3-alpha.1 / -beta.1 / -rc.1 (pre-release). Tags are called v<version>.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Eine App-Version in ihren Teilen, zum Vergleichen. */
+/** An app version in its parts, for comparing. */
 export interface Version {
   major: number;
   minor: number;
   patch: number;
-  /** z. B. ["rc", 1]; leer bei einem Release. */
+  /** e.g. ["rc", 1]; empty for a release. */
   pre: [string, number] | null;
 }
 
 const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$/;
 const PRE_ORDER = ["alpha", "beta", "rc"];
 
-/** Zerlegt „0.2.0“, „v0.2.0“ oder „0.2.0-rc.1“; alles andere ist ein Fehler mit verständlichem Text. */
+/** Parses “0.2.0”, “v0.2.0” or “0.2.0-rc.1”; everything else is an error with an understandable text. */
 export function parseVersion(text: string): Version {
   const m = VERSION_RE.exec(text.trim().replace(/^v/, ""));
-  if (!m) throw new Error(`„${text}“ ist keine gültige Version (z. B. 0.2.0 oder 0.2.0-rc.1)`);
+  if (!m) throw new Error(`“${text}” is not a valid version (e.g. 0.2.0 or 0.2.0-rc.1)`);
   return {
     major: Number(m[1]),
     minor: Number(m[2]),
@@ -51,7 +51,7 @@ export function compareVersions(a: string, b: string): number {
   return PRE_ORDER.indexOf(x.pre[0]) - PRE_ORDER.indexOf(y.pre[0]) || x.pre[1] - y.pre[1];
 }
 
-/** Nur Tags, die wie App-Versionen aussehen (v1.2.3, v1.2.3-rc.1), aufsteigend sortiert. */
+/** Only tags that look like app versions (v1.2.3, v1.2.3-rc.1), sorted ascending. */
 export function versionTags(tags: string[]): string[] {
   return tags
     .map((t) => t.trim())
@@ -59,27 +59,27 @@ export function versionTags(tags: string[]): string[] {
     .sort((a, b) => compareVersions(a, b));
 }
 
-/** Gegen welchen Tag sammeln? Release: letztes Release (fasst alle Vorabversionen zusammen). Vorabversion: letzter Tag. */
+/** Collect against which tag? Release: last release (combines all pre-releases). Pre-release: last tag. */
 export function previousTag(tags: string[], version: string): string | null {
   const final = !isPrerelease(version);
   const older = versionTags(tags).filter((t) => compareVersions(t, version) < 0 && (!final || !isPrerelease(t)));
   return older.at(-1) ?? null;
 }
 
-/** Wirft, wenn die Version ungültig ist, ihr Tag schon existiert oder sie kleiner ist als die neueste. */
+/** Throws if the version is invalid, its tag already exists or it is smaller than the newest. */
 export function checkNewVersion(tags: string[], version: string): void {
   parseVersion(version);
   const known = versionTags(tags);
-  if (known.includes(`v${version}`)) throw new Error(`Tag v${version} gibt es schon`);
+  if (known.includes(`v${version}`)) throw new Error(`Tag v${version} already exists`);
   const newest = known.at(-1);
   if (newest && compareVersions(version, newest) < 0) {
-    throw new Error(`${version} ist kleiner als die neueste Version ${newest.slice(1)}`);
+    throw new Error(`${version} is smaller than the newest version ${newest.slice(1)}`);
   }
 }
 
 /**
- * GitHubs automatische Release-Notizen (generate-notes) ins Changelog-Format bringen:
- * englische Überschrift weg, Kategorien eine Ebene tiefer, PR-Links kurz.
+ * Bring GitHub's automatic release notes (generate-notes) into changelog format:
+ * English heading removed, categories one level deeper, PR links short.
  */
 export function tidyGeneratedNotes(raw: string): string {
   const lines = raw.replace(/\r\n/g, "\n").split("\n");
@@ -113,7 +113,7 @@ zusammengeführten Pull Requests (siehe \`.github/release.yml\` für die Rubrike
 werden beim zugehörigen Release zu einem Abschnitt zusammengefasst.
 `;
 
-/** Neuen Abschnitt oben einfügen; bei einem Release die Abschnitte seiner Vorabversionen ersetzen. */
+/** Insert a new section at the top; for a release replace the sections of its pre-releases. */
 export function updateChangelog(current: string | null, version: string, date: string, notes: string): string {
   const text = (current ?? CHANGELOG_HEAD).replace(/\r\n/g, "\n");
   const firstSection = text.search(/^## /m);
@@ -133,20 +133,20 @@ export function updateChangelog(current: string | null, version: string, date: s
   return [head, section, ...keep.map((s) => s.trimEnd() + "\n")].join("\n\n").replace(/\n{3,}/g, "\n\n");
 }
 
-/** Text wörtlich in einem regulären Ausdruck verwenden. */
+/** Use text literally in a regular expression. */
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Den Abschnitt einer Version aus CHANGELOG.md holen. */
+/** Get a version's section from CHANGELOG.md. */
 export function changelogSection(changelog: string, version: string): string {
   const sections = changelog.replace(/\r\n/g, "\n").split(/^(?=## )/m);
   const hit = sections.find((s) => new RegExp(`^## \\[?v?${escapeRegExp(version)}[\\]\\s]`).test(s));
-  if (!hit) throw new Error(`Kein Abschnitt für ${version} in CHANGELOG.md`);
+  if (!hit) throw new Error(`No section for ${version} in CHANGELOG.md`);
   return hit.replace(/^## .*\n/, "").trim();
 }
 
 /**
- * Text der GitHub-Release: Hinweis (Vorabversion oder Forschungswerkzeug), die Notizen aus dem Changelog und die
- * Tabelle der Pakete. Die Dateinamen müssen zu `artifactName` in `scripts/package-desktop.mjs` passen.
+ * Text of the GitHub release: note (pre-release or research tool), the notes from the changelog and the
+ * table of packages. The file names must match `artifactName` in `scripts/package-desktop.mjs`.
  */
 export function releaseBody(version: string, notes: string, repo: string): string {
   const pre = isPrerelease(version);
@@ -175,7 +175,7 @@ Lizenz: [EUPL-1.2](https://github.com/${repo}/blob/v${version}/LICENSE). Zitiere
 `;
 }
 
-/** Datum wie im README-Kopf und im Handbuch („D. MMMM YYYY“, deutsch), z. B. 16. November 2026. */
+/** Date as in the README head and in the handbook (“D. MMMM YYYY”, German), e.g. 16. November 2026. */
 export function germanDate(isoDate: string): string {
   return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${isoDate}T00:00:00Z`),
@@ -183,10 +183,10 @@ export function germanDate(isoDate: string): string {
 }
 
 /**
- * Versionen in den Dateien setzen, die eine tragen. packages/* bleiben unverändert.
- * Außer den Metadaten (package.json, CITATION.cff, .zenodo.json) auch die Zitierbeispiele im Handbuch
- * (handbuch/_zitieren.qmd) und den „Stand“ der README (README.qmd). README.md wird gleich mitgezogen, so wie
- * `vp run readme` es erzeugen würde; die CI-Prüfung (README passt zu den Bausteinen) bleibt damit grün.
+ * Set versions in the files that carry one. packages/* stay unchanged.
+ * Besides the metadata (package.json, CITATION.cff, .zenodo.json) also the citation examples in the handbook
+ * (handbuch/_zitieren.qmd) and the “Stand” (date) of the README (README.qmd). README.md is updated right away, just as
+ * `vp run readme` would generate it; the CI check (README matches the building blocks) thus stays green.
  */
 export function bumpFiles(root: string, version: string, date: string): string[] {
   const touched: string[] = [];
@@ -203,7 +203,8 @@ export function bumpFiles(root: string, version: string, date: string): string[]
   edit("package.json", jsonVersion);
   edit("apps/desktop/package.json", jsonVersion);
   edit(".zenodo.json", jsonVersion);
-  // Zitierbeispiele: „(Version x)“ für das Programm, „(Stand: …)“ für den Text, in Baustein und erzeugter README.
+  // Citation examples: “(Version x)” for the program, “(Stand: …)” for the text, in building block and generated
+  // README.
   const citeExamples = (s: string) =>
     s
       .replace(/\(Version [^)\s]+\)/g, `(Version ${version})`)
@@ -221,7 +222,7 @@ export function bumpFiles(root: string, version: string, date: string): string[]
   return touched;
 }
 
-/** Alle Tags des Repos, die mit „v“ beginnen (braucht die vollständige Historie, nicht nur einen flachen Checkout). */
+/** All tags of the repo that start with “v” (needs the full history, not just a shallow checkout). */
 function gitTags(root: string): string[] {
   return execFileSync("git", ["tag", "--list", "v*"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
@@ -234,13 +235,13 @@ function main(argv: string[]): void {
   switch (cmd) {
     case "check":
       checkNewVersion(gitTags(root), v);
-      console.log(`${v} ist neu (${isPrerelease(v) ? "Vorabversion" : "Release"})`);
+      console.log(`${v} is new (${isPrerelease(v) ? "pre-release" : "release"})`);
       break;
     case "previous-tag":
       console.log(previousTag(gitTags(root), v) ?? "");
       break;
     case "prepare": {
-      if (!file) throw new Error("prepare braucht die Datei mit den Notizen");
+      if (!file) throw new Error("prepare needs the file with the notes");
       const date = new Date().toISOString().slice(0, 10);
       const notes = tidyGeneratedNotes(readFileSync(file, "utf8"));
       const changelogPath = join(root, "CHANGELOG.md");
@@ -255,7 +256,7 @@ function main(argv: string[]): void {
       break;
     }
     case "body": {
-      if (!file) throw new Error("body braucht die Ausgabedatei");
+      if (!file) throw new Error("body needs the output file");
       const repo = process.env.GITHUB_REPOSITORY ?? "pklaschka/feldspur";
       const notes = changelogSection(readFileSync(join(root, "CHANGELOG.md"), "utf8"), v);
       writeFileSync(file, releaseBody(v, notes, repo));

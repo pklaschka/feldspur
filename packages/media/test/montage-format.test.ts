@@ -1,6 +1,7 @@
 /**
- * Montagevideo in wählbarer Auflösung und Bildrate (Issue #250, `MontageFormat` in `packages/media/src/layout.ts`):
- * Größe und Bildtakt der Datei, Einblendungen in passender Größe, Ton und Bild gleich lang, Zwischenspeicher je Format.
+ * Montage video in selectable resolution and frame rate (issue #250, `MontageFormat` in
+ * `packages/media/src/layout.ts`):
+ * size and frame timing of the file, overlays in matching size, audio and image the same length, cache per format.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -14,7 +15,7 @@ import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer }
 import { buildSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
-/** Bildspur und Tonspur: Maße, Länge und der Beginn jedes Bilds in Sekunden. */
+/** Image track and audio track: dimensions, length and the start of every frame in seconds. */
 function probe(file: string) {
   const json = (args: string[]) =>
     JSON.parse(execFileSync("ffprobe", ["-v", "error", ...args, "-of", "json", file]).toString());
@@ -35,7 +36,7 @@ function probe(file: string) {
   };
 }
 
-/** Einblendung als durchsichtiges PNG in der verlangten Größe; merkt sich, welche Formate verlangt wurden. */
+/** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
 function transparentPng(dir: string, w: number, h: number): Buffer {
   const file = join(dir, `leer-${w}x${h}.png`);
   execFileSync("ffmpeg", [
@@ -53,7 +54,7 @@ function transparentPng(dir: string, w: number, h: number): Buffer {
   return readFileSync(file);
 }
 
-describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate", () => {
+describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rate", () => {
   let dir: string;
   let store: ProjectStore;
   let transcript: SessionTranscript;
@@ -62,7 +63,7 @@ describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate",
     dir = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
     const raw = join(dir, "roh");
     mkdirSync(raw);
-    // 5,5 s Ton; mittendrin 2 s Video. Davor und danach läuft nur der Ton.
+    // 5.5 s of audio; 2 s of video in the middle. Before and after it only the audio runs.
     makeAudio(join(raw, "ZOOM0001.m4a"), { seconds: 5.5, creationTime: "2026-09-14T08:15:00.000000Z" });
     makeVideo(join(raw, "C0001.MP4"), { seconds: 2, creationTime: "2026-09-14T08:15:01.700000Z" });
     store = ProjectStore.open(":memory:");
@@ -81,10 +82,10 @@ describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate",
     ${960}  | ${540}  | ${15}
     ${1920} | ${1080} | ${30}
   `(
-    "$breite × $hoehe mit $bilder Bildern je Sekunde: Datei, Einblendungen und Bildtakt passen",
+    "$breite × $hoehe at $bilder frames per second: file, overlays and frame timing fit",
     { timeout: 120_000 },
     async ({ breite, hoehe, bilder }: { breite: number; hoehe: number; bilder: number }) => {
-      // Angenommen: das Projekt gibt in diesem Format aus
+      // Given: the project exports in this format
       const format: MontageFormat = { height: hoehe, fps: bilder };
       const pieces = planPieces(transcript, bilder);
       expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
@@ -94,7 +95,7 @@ describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate",
         const { w, h } = montageLayout(f);
         return frames.map(() => transparentPng(dir, w, h));
       };
-      // Wenn: das Montagevideo entsteht
+      // When: the montage video is created
       const out = join(dir, `montage-${hoehe}p${bilder}.mp4`);
       await renderMontage(transcript, out, {
         workDir: join(dir, `arbeit-${hoehe}`),
@@ -103,11 +104,11 @@ describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate",
         format,
       });
       const got = probe(out);
-      // Dann: die Datei hat die gewählte Größe, und die Einblendungen wurden in genau diesem Format gezeichnet
+      // Then: the file has the chosen size, and the overlays were drawn in exactly this format
       expect([got.width, got.height]).toEqual([breite, hoehe]);
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === hoehe && f.fps === bilder)).toBe(true);
-      // Dann: mit Video so viele Bilder je Sekunde wie gewählt, ohne Video eins je angefangener Sekunde
+      // Then: with video as many frames per second as chosen, without video one per started second
       const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / bilder)));
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let n = 0;
@@ -116,32 +117,33 @@ describe.skipIf(!hasFfmpeg())("Montagevideo in anderer Auflösung und Bildrate",
           expect(got.frames[n + k]!).toBeCloseTo(p.f0 / bilder + k * (p.videos.length ? 1 / bilder : 1), 2);
         n += expected[i]!;
       }
-      // Dann: Bild und Ton enden zusammen, mit der Montage, mit jeder ffmpeg-Fassung (auch wo libx264 die DTS ein Bild
-      // vor die PTS legt und der erste Abschnitt nur ein Standbild hat)
+      // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
+      // DTS one frame
+      // before the PTS and the first segment has only one still)
       expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
       expect(got.video).toBeCloseTo(pieces.at(-1)!.f1 / bilder, 2);
     },
   );
 
   it(
-    "ein anderes Format rechnet die Abschnitte neu, statt die des Standardformats zu übernehmen",
+    "another format renders the segments anew instead of taking over those of the default format",
     { timeout: 120_000 },
     async () => {
-      // Angenommen: derselbe Einsatz wurde schon in 1280 × 720 ausgegeben
+      // Given: the same session was already exported in 1280 × 720
       const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
       await renderMontage(transcript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
       const before = readdirSync(cacheDir).filter((f) => !f.startsWith("ton-"));
-      // Wenn: er danach in 640 × 360 bei 25 Bildern/s ausgegeben wird (gleiche Bildgrenzen, andere Größe)
+      // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
       const out = join(dir, "klein.mp4");
       await renderMontage(transcript, out, { workDir: join(dir, "a2"), cacheDir, format: { height: 360, fps: 25 } });
-      // Dann: das Video hat die neue Größe, und keiner der alten Abschnitte wurde übernommen
+      // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
       const after = readdirSync(cacheDir).filter((f) => !f.startsWith("ton-"));
       expect(after.some((f) => before.includes(f))).toBe(false);
     },
   );
 
-  it("schätzt kleinere Formate kleiner und größere größer", () => {
+  it("estimates smaller formats smaller and larger ones larger", () => {
     const size = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
     expect(size(360, 10)).toBeLessThan(size(540, 15));
     expect(size(540, 15)).toBeLessThan(size(720, 25));

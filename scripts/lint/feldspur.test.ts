@@ -1,7 +1,7 @@
 /**
- * Die eigenen Lint-Regeln der Oberfläche (`scripts/lint/feldspur.mjs`): Modulgrenzen als reine Funktion, dazu ein
- * Lauf von `vp lint` über kleine Beispieldateien, der zeigt, dass jede Regel in Oxlint wirklich anschlägt und dass
- * die begründete Ausnahme für lange Dateien und Funktionen gilt.
+ * The UI's own lint rules (`scripts/lint/feldspur.mjs`): module boundaries as a pure function, plus a
+ * run of `vp lint` over small example files that shows that every rule really fires in Oxlint and that
+ * the justified exception for long files and functions applies.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -19,29 +19,29 @@ describe("Modulgrenzen", () => {
     ${`${R}/rooms/material/Room.tsx`} | ${"rooms/material"}
     ${`${R}/shell/App.tsx`}           | ${"shell"}
     ${`${R}/main.tsx`}                | ${""}
-  `("$datei gehört zu „$modul“", ({ datei, modul }) => {
+  `("$datei belongs to “$modul”", ({ datei, modul }) => {
     expect(moduleOf(datei)?.name).toBe(modul);
   });
 
-  it("kennt Dateien außerhalb der Oberfläche nicht", () => {
+  it("does not know files outside the UI", () => {
     expect(moduleOf("/repo/packages/core/src/time.ts")).toBeNull();
   });
 
   it.each`
-    fall                                        | datei                             | importiert                      | meldung
-    ${"Raum bindet Baustein über die Tür"}      | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
-    ${"Raum bindet eigene Datei"}               | ${`${R}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
-    ${"Raum bindet anderen Raum"}               | ${`${R}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Räume kennen einander nicht/}
-    ${"Raum bindet Baustein an der Tür vorbei"} | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/an seiner Tür vorbei/}
-    ${"Baustein bindet die Naht nach außen"}    | ${`${R}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/nur in eine Richtung/}
-    ${"Raum bindet den Rahmen"}                 | ${`${R}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/nur in eine Richtung/}
-    ${"Rahmen bindet Raum über die Tür"}        | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
-    ${"Einstieg bindet Rahmen über die Tür"}    | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
-    ${"Einstieg greift in den Rahmen"}          | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/an seiner Tür vorbei/}
-    ${"Raum bindet Fehlermeldung über die Tür"} | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
-    ${"Baustein bindet Fehlermeldung"}          | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/nur in eine Richtung/}
-    ${"Paket von außen"}                        | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
-    ${"gemeinsame Typen der App"}               | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
+    fall                                                | datei                             | importiert                      | meldung
+    ${"room imports building block via the door"}       | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
+    ${"room imports its own file"}                      | ${`${R}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
+    ${"Raum bindet anderen Raum"}                       | ${`${R}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Räume kennen einander nicht/}
+    ${"room imports building block past the door"}      | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/an seiner Tür vorbei/}
+    ${"building block imports the seam to the outside"} | ${`${R}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/nur in eine Richtung/}
+    ${"room imports the shell"}                         | ${`${R}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/nur in eine Richtung/}
+    ${"shell imports room via the door"}                | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
+    ${"entry point imports shell via the door"}         | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
+    ${"entry point reaches into the shell"}             | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/an seiner Tür vorbei/}
+    ${"room imports error message via the door"}        | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
+    ${"Baustein bindet Fehlermeldung"}                  | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/nur in eine Richtung/}
+    ${"package from outside"}                           | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
+    ${"shared types of the app"}                        | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
   `("$fall", ({ datei, importiert, meldung }) => {
     const problem = boundaryProblem(datei, importiert);
     if (meldung === null) expect(problem).toBeNull();
@@ -75,11 +75,11 @@ describe("Lauf in Oxlint", () => {
       "gallery/index.ts": `export {};\n`,
       "ui/fehler.ts": `export function a() {\n  throw new Error("Satz");\n}\nexport class B extends Error {}\ndeclare const E: { x(): Error };\nexport function c() {\n  throw E.x();\n}\n`,
       "ui/kanal.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
-      "ui/export.ts": `/** Kopf der Datei. */\nimport "react";\n\nexport const ohne = 1;\n// nur eine Zeile\nexport function auchOhne() {}\n/** Beschrieben. */\nexport const mit = 2;\n/** Beschrieben. */\nexport interface Mit {}\nexport type { Mit as Weiter };\n`,
+      "ui/export.ts": `/** Head of the file. */\nimport "react";\n\nexport const undocumented = 1;\n// only a line comment\nexport function alsoUndocumented() {}\n/** Documented. */\nexport const documented = 2;\n/** Documented. */\nexport interface Documented {}\nexport type { Documented as Forwarded };\n`,
       "ui/lang.ts": `export function lang() {\n${long(61)}\n}\n`,
-      "ui/lang-begruendet.ts": `// lange-funktion: eine Tabelle, die am Stück lesbarer ist\nexport function tabelle() {\n${long(61)}\n}\n`,
+      "ui/lang-begruendet.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${long(61)}\n}\n`,
       "ui/datei.ts": big,
-      "ui/datei-begruendet.ts": `// lange-datei: Beispieldaten, die zusammengehören
+      "ui/datei-begruendet.ts": `// long-file: example data that belongs together
 ${big}`,
     };
     for (const [name, text] of Object.entries(files)) {
@@ -144,7 +144,7 @@ ${big}`,
     ${"lang-begruendet.ts"}  | ${"max-function-lines"} | ${0}
     ${"datei.ts"}            | ${"max-lines"}          | ${1}
     ${"datei-begruendet.ts"} | ${"max-lines"}          | ${0}
-  `("$datei: $regel schlägt $treffer-mal an", ({ datei, regel, treffer }) => {
+  `("$datei: $regel fires $treffer times", ({ datei, regel, treffer }) => {
     expect(hits(datei, regel), output).toBe(treffer);
   });
 });

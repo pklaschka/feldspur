@@ -1,7 +1,7 @@
 /**
- * Schritt „Ausgeben“: Abbruch und Fehler mitten in der Ausgabe (`apps/desktop/src/main/export.ts`). Der vermerkte Stand
- * der letzten Ausgabe darf danach nie eine halbe Ausgabe als aktuell ausweisen, und der Rechner darf wieder schlafen.
- * Braucht ffmpeg, sonst übersprungen.
+ * “Ausgeben” (export) step: cancellation and errors in the middle of an export (`apps/desktop/src/main/export.ts`).
+ * Afterwards the recorded state of the last export must never present a half-finished export as current, and the
+ * computer may sleep again. Needs ffmpeg, otherwise skipped.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import type { EventEmitter } from "node:events";
@@ -24,7 +24,7 @@ vi.mock("electron", () => ({
 }));
 const { abortExport, cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
 
-describe.skipIf(!hasFfmpeg())("Ausgabe in denselben Ordner: Abbruch und Fehler", () => {
+describe.skipIf(!hasFfmpeg())("export into the same folder: cancellation and errors", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -44,95 +44,95 @@ describe.skipIf(!hasFfmpeg())("Ausgabe in denselben Ordner: Abbruch und Fehler",
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  it("meldet den Abbruch statt eines Fehlers und vergisst die alte Ausgabe im selben Ordner", async () => {
+  it("reports the cancellation instead of an error and forgets the old export in the same folder", async () => {
     const out = join(dir, "ausgabe");
-    // Angenommen: eine fertige Ausgabe ohne Video, sie steht als letzter Stand in der Projektdatei
+    // Given: a finished export without video, recorded as the last state in the project file
     const quiet = fakeWebContents();
     const first = await runExport(store, quiet, sessionId, out, { video: false });
     expect("cancelled" in first).toBe(false);
     expect(store.getExportRecord(sessionId)).not.toBeNull();
 
-    // Wenn: mit Video in denselben Ordner ausgegeben und beim Video abgebrochen wird
+    // When: exporting with video into the same folder and cancelling during the video
     const wc = fakeWebContents((channel: string, p: ExportProgress) => {
       if (channel === IPC.exportProgress && p.step === "Montagevideo") cancelExport(sessionId);
     });
     const r = await runExport(store, wc, sessionId, out, { video: true });
     expect(r).toEqual({ cancelled: true });
-    // Dann: gilt der alte Stand nicht mehr (dort liegen womöglich halbe Dateien), ein Video gibt es nicht
+    // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
     expect(readdirSync(join(out, readdirSync(out)[0]!)).some((f) => f.endsWith(".mp4"))).toBe(false);
     expect(exportRunning()).toBe(false);
   });
 
-  it("vergisst die alte Ausgabe schon beim ersten Schreiben, damit ein Absturz keine halbe als aktuell hinterlässt", async () => {
+  it("forgets the old export on the first write, so a crash does not leave a half one as current", async () => {
     const out = join(dir, "absturz");
-    // Angenommen: eine fertige Ausgabe in diesem Ordner
+    // Given: a finished export in this folder
     await runExport(store, fakeWebContents(), sessionId, out, { video: false });
     expect(store.getExportRecord(sessionId)).not.toBeNull();
 
-    // Wenn: erneut mit Video in denselben Ordner ausgegeben wird und die App beim Video geschlossen wird
-    let duringVideo: unknown = "nicht erreicht";
+    // When: exporting again with video into the same folder and the app is closed during the video
+    let duringVideo: unknown = "not reached";
     const wc = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel !== IPC.exportProgress || p.step !== "Montagevideo" || duringVideo !== "nicht erreicht") return;
+      if (channel !== IPC.exportProgress || p.step !== "Montagevideo" || duringVideo !== "not reached") return;
       duringVideo = store.getExportRecord(sessionId);
       abortExport();
     });
-    // Dann: war der alte Stand schon während des Videos vergessen, und das Schließen bricht die Ausgabe ab
+    // Then: the old state was already forgotten during the video, and closing cancels the export
     expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
     expect(duringVideo).toBeNull();
     expect(exportRunning()).toBe(false);
   });
 
-  it("hält den Rechner während der Ausgabe wach und gibt ihn danach frei (Issue #142)", async () => {
+  it("keeps the computer awake during the export and releases it afterwards (issue #142)", async () => {
     const seen: { types: string[]; throttling: boolean }[] = [];
     const wc = fakeWebContents((channel: string) => {
       if (channel === IPC.exportProgress)
         seen.push({ types: [...power.blocker.active.values()], throttling: wc.getBackgroundThrottling() });
     });
-    // Wenn: ausgegeben wird
+    // When: exporting
     await runExport(store, wc, sessionId, join(dir, "wach"), { video: false });
-    // Dann: bleibt der Rechner bei jedem Schritt wach und das Fenster ungebremst, danach ist beides frei
+    // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((x) => x.types.join() === "prevent-app-suspension" && !x.throttling)).toBe(true);
     expect(power.blocker.active.size).toBe(0);
     expect(wc.getBackgroundThrottling()).toBe(true);
   });
 
-  it("gibt den Rechner auch nach einem Abbruch frei", async () => {
+  it("releases the computer also after a cancellation", async () => {
     const wc = fakeWebContents((channel: string, p: ExportProgress) => {
       if (channel === IPC.exportProgress && p.step === "Montagevideo") cancelExport(sessionId);
     });
-    // Wenn: beim Video abgebrochen wird, dann ist der Rechner danach frei
+    // When: cancelled during the video, the computer is released afterwards
     expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
       cancelled: true,
     });
     expect(power.blocker.active.size).toBe(0);
   });
 
-  it("hängt nicht, wenn die Oberfläche während der Einblendungen neu lädt (Issue #137)", async () => {
-    const out = join(dir, "neu-geladen");
-    // Wenn: die Oberfläche die Anfrage nach Einblendungen bekommt, nie antwortet und stattdessen neu lädt
+  it("does not hang when the UI reloads during the overlays (issue #137)", async () => {
+    const out = join(dir, "reloaded");
+    // When: the UI gets the request for overlays, never answers and reloads instead
     const wc = fakeWebContents((channel: string) => {
       if (channel === IPC.overlayRequest)
         queueMicrotask(() => (wc as unknown as EventEmitter).emit("did-start-loading"));
     });
-    // Dann: bricht die Ausgabe mit einer Meldung ab, statt zu hängen
+    // Then: the export is cancelled with a message instead of hanging
     await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow("main/export.surfaceGone");
     expect(exportRunning()).toBe(false);
-    // Dann: ist die nächste Ausgabe wieder möglich
+    // Then: the next export is possible again
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
     expect("dir" in again).toBe(true);
   });
 
-  it("behält den Stand der alten Ausgabe, wenn schon die Vorabprüfung scheitert", async () => {
+  it("keeps the state of the old export if the pre-check already fails", async () => {
     const out = join(dir, "vorab");
-    // Angenommen: eine fertige Ausgabe
+    // Given: a finished export
     const quiet = fakeWebContents();
     await runExport(store, quiet, sessionId, out, { video: false });
     const record = store.getExportRecord(sessionId);
     expect(record).not.toBeNull();
 
-    // Wenn: die .docx nicht beschreibbar ist (wie in Word geöffnet; als Ordner, damit es auch als root scheitert)
+    // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
     const docx = join(
       record!.dir,
       record!.files.find((f) => f.endsWith(".docx"))!,
@@ -140,7 +140,7 @@ describe.skipIf(!hasFfmpeg())("Ausgabe in denselben Ordner: Abbruch und Fehler",
     rmSync(docx);
     mkdirSync(docx);
     await expect(runExport(store, quiet, sessionId, out, { video: false })).rejects.toThrow();
-    // Dann: wurde nichts geschrieben, Stand und „Erneut ausgeben“ samt Ordner bleiben
+    // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
     expect(store.getExportRecord(sessionId)).toEqual(record);
     expect(
       existsSync(

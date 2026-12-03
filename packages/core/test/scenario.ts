@@ -1,11 +1,11 @@
 /**
- * Der erfundene Markttag aus dem Testpaket als reines Datenmodell
- * (ohne Dateien), damit die Zeitbestimmung isoliert prüfbar ist.
+ * The made-up market day from the test package as a pure data model
+ * (without files), so time resolution can be tested in isolation.
  */
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
 import { localMs } from "../src/time.ts";
 
-/** Neue Felder für Kontext (Issue #108) mit ihren Standardwerten: alles in der Chronologie. */
+/** New fields for context (issue #108) with their defaults: everything in the chronology. */
 export const CONTEXT_DEFAULTS = {
   role: "timeline",
   contextOrder: null,
@@ -120,7 +120,7 @@ export function testmarkt() {
     ev("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
     ev("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
   ];
-  // Klatschen um 10:16:20: im Audio bei 80 s, im ersten Clip bei 20 s.
+  // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [
     {
       id: "clap1",

@@ -1,5 +1,5 @@
 /**
- * Aufräumen des Zwischenspeichers für fertige Videoabschnitte (`pruneMontageCache` in
+ * Cleaning up the cache for finished video segments (`pruneMontageCache` in
  * `packages/media/src/montage-video.ts`).
  */
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-/** Zwischenspeicher eines Einsatzes, zuletzt vor `days` Tagen ausgegeben. */
+/** Cache of a session, last exported `days` days ago. */
 function cache(name: string, days: number) {
   const dir = join(root, name);
   mkdirSync(dir);
@@ -24,20 +24,20 @@ function cache(name: string, days: number) {
   utimesSync(dir, at, at);
 }
 
-describe("Montage-Zwischenspeicher", () => {
-  it("räumt nur Einsätze weg, die 30 Tage nicht ausgegeben wurden", async () => {
-    // Angenommen: drei Einsätze, vor 2, 29 und 45 Tagen ausgegeben
+describe("Montage cache", () => {
+  it("clears away only sessions that have not been exported for 30 days", async () => {
+    // Given: three sessions, exported 2, 29 and 45 days ago
     cache("frisch", 2);
     cache("knapp", 29);
     cache("alt", 45);
     // Wenn: Feldspur startet
     const removed = await pruneMontageCache(root);
-    // Dann: ist nur der alte weg
+    // Then: only the old one is gone
     expect(removed).toEqual([join(root, "alt")]);
     expect(readdirSync(root).sort()).toEqual(["frisch", "knapp"]);
   });
 
-  it("tut nichts, wenn es noch keinen Zwischenspeicher gibt", async () => {
-    expect(await pruneMontageCache(join(root, "gibt-es-nicht"))).toEqual([]);
+  it("does nothing if there is no cache yet", async () => {
+    expect(await pruneMontageCache(join(root, "does-not-exist"))).toEqual([]);
   });
 });

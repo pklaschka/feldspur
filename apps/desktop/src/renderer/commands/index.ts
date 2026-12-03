@@ -1,4 +1,4 @@
-/** Tür des Moduls `commands`: Befehle anmelden, Handlungen anhängen, Tasten binden. Siehe `README.md`. */
+/** Door of the `commands` module: register commands, attach handlers, bind keys. See `README.md`. */
 export { attachHandler, runCommand } from "./active.ts";
 export { bindKeys } from "./binding.ts";
 export { defineCommands, findConflicts, keyProblem, keysOn, type Command, type KeyPlatform } from "./define.ts";

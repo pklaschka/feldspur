@@ -1,13 +1,13 @@
-/** Form der Texte zu Fehlern; die Texte selbst stehen in `texts.ts` und `texts/`. */
+/** Shape of the error texts; the texts themselves live in `texts.ts` and `texts/`. */
 import type { MessageDescriptor } from "@lingui/core";
 
-/** Text zu einem Fehler, noch nicht in eine Sprache aufgelöst. */
+/** Text for an error, not yet resolved into a language. */
 export interface ErrorText {
-  /** Was los ist, in einem Satz. */
+  /** What is wrong, in one sentence. */
   title: MessageDescriptor;
-  /** Was sich tun lässt. Fehlt, wenn der erste Satz das schon sagt. */
+  /** What can be done. Missing if the first sentence already says it. */
   hint?: MessageDescriptor;
 }
 
-/** Texte für eine Gruppe von Kennungen; Fehler mit Werten bekommen sie als Funktion. */
+/** Texts for a group of codes; errors with values get them as a function. */
 export type ErrorTexts<E> = { readonly [C in keyof E]: ErrorText | ((params: E[C]) => ErrorText) };

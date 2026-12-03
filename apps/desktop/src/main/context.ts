@@ -1,12 +1,12 @@
 /**
- * Kontext (Issue #108): Quellen und Tagebucheinträge, die bewusst ohne Uhrzeit vor der Chronologie stehen.
+ * Context (issue #108): sources and diary entries that deliberately stand without a time of day before the chronology.
  *
- * Kontext ist eine Rolle, kein eigener Datensatz: Umstellen ändert ein Feld, Zeitbelege, Notierzeit, Titel und
- * Verweise bleiben stehen. Die Reihenfolge wird als gewünschte Stelle (`contextOrder`) gespeichert; welche Nummer
- * ein Stück trägt, rechnet die Zeitbestimmung aus (siehe `contextItems` in @feldspur/core).
+ * Context is a role, not a separate record: switching changes one field; time evidence, noted-at time, title and
+ * references stay. The order is stored as the desired position (`contextOrder`); which number an item carries is
+ * computed by the time resolution (see `contextItems` in @feldspur/core).
  *
- * Aufgerufen aus `ipc/review.ts` (Kanäle `context:…`), bedient in der Oberfläche unter `src/renderer/context/` und in
- * „Tagebuch abtippen“. Ein Stück wird überall über seinen Schlüssel angesprochen: „source:<id>“ oder „entry:<id>“.
+ * Called from `ipc/review.ts` (channels `context:…`), operated in the UI under `src/renderer/context/` and in “Tagebuch
+ * abtippen” (type up diary). An item is addressed everywhere by its key: “source:<id>” or “entry:<id>”.
  */
 import {
   contextItems,
@@ -29,15 +29,15 @@ const E = defineErrors("main/context", {
   notContextNow: state(),
   otherSession: state(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ContextErrors = ErrorsOf<typeof E>;
 
-/** Ton und Video gehen ins Montagevideo und brauchen dafür eine Uhrzeit. */
+/** Audio and video go into the montage video and need a time of day for that. */
 const AV = new Set(["audio", "video"]);
 
 type Target = { kind: "source"; source: Source } | { kind: "entry"; entry: DiaryEntry };
 
-/** „source:<id>“ oder „entry:<id>“ auflösen. Weitere Bilder einer Seite stehen für ihre Hauptquelle. */
+/** Resolve “source:<id>” or “entry:<id>”. Further images of a page stand for their main source. */
 function parseKey(s: ProjectStore, key: string): Target {
   const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
   if (kind === "source") {
@@ -46,20 +46,20 @@ function parseKey(s: ProjectStore, key: string): Target {
     return { kind: "source", source };
   }
   if (kind === "entry") return { kind: "entry", entry: s.getDiaryEntry(id) };
-  throw bug("main/context", `Unbekanntes Kontextstück: ${key}`);
+  throw bug("main/context", `Unknown context item: ${key}`);
 }
 
-/** Einsatz-Id, zu der das Stück gehört. */
+/** Session id the item belongs to. */
 function sessionOf(t: Target): Id {
   return t.kind === "source" ? t.source.sessionId : t.entry.sessionId;
 }
 
-/** Kontextstücke eines Einsatzes in ihrer jetzigen Reihenfolge (ohne Zeitbestimmung der Quellen). */
+/** Context items of a session in their current order (without time resolution of the sources). */
 function currentOrder(s: ProjectStore, sessionId: Id): ContextItem[] {
   return contextItems(s.loadResolveInput(sessionId), new Map());
 }
 
-/** Gewünschte Stellen 1 … n in der angegebenen Reihenfolge speichern. */
+/** Store desired positions 1 … n in the given order. */
 function writeOrder(s: ProjectStore, keys: string[]): void {
   keys.forEach((key, i) => {
     const t = parseKey(s, key);
@@ -69,20 +69,20 @@ function writeOrder(s: ProjectStore, keys: string[]): void {
   });
 }
 
-/** Name eines Kontextstücks für Beschriftungen im Verlauf und in Meldungen: Titel, sonst Fundstelle. */
+/** Name of a context item for labels in the history and in messages: title, otherwise location. */
 export function contextName(s: ProjectStore, key: string): string {
   const t = parseKey(s, key);
   if (t.kind === "source") return t.source.title.trim() || t.source.label;
   return t.entry.title.trim() || entryFind(s, t.entry);
 }
 
-/** Kurzzeichen bzw. Fundstelle für die Beschriftung beim Umstellen („F-005“, „T-01 · S. 3, Eintrag 2“). */
+/** Short label or location for the label when reordering (“F-005”, “T-01 · S. 3, Eintrag 2”). */
 export function contextFind(s: ProjectStore, key: string): string {
   const t = parseKey(s, key);
   return t.kind === "source" ? t.source.label : entryFind(s, t.entry);
 }
 
-/** Fundstelle eines Eintrags: „T-01 · S. 3, Eintrag 2“ bzw. „Text ohne Scan“. */
+/** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
 function entryFind(s: ProjectStore, e: DiaryEntry): string {
   const first = e.regions[0];
   if (!first) return "Text ohne Scan";
@@ -98,8 +98,8 @@ function entryFind(s: ProjectStore, e: DiaryEntry): string {
 }
 
 /**
- * Stück als Kontext führen (on) oder zurück in die Chronologie holen. Ein neues Kontextstück kommt ans Ende, ein
- * zurückkehrendes an seine alte Stelle, soweit es sie noch gibt.
+ * Treat an item as context (on) or bring it back into the chronology. A new context item goes to the end, a returning
+ * one to its old position, as far as that still exists.
  */
 export function setContext(s: ProjectStore, key: string, on: boolean): Id {
   const t = parseKey(s, key);
@@ -130,8 +130,8 @@ export function setContext(s: ProjectStore, key: string, on: boolean): Id {
 }
 
 /**
- * Stellen lückenlos neu schreiben. `key` (gerade Kontext geworden) kommt an die Stelle `old`, die es früher hatte,
- * oder ans Ende; alle anderen behalten ihre Reihenfolge.
+ * Rewrite positions without gaps. `key` (just turned into context) goes to the position `old` it had before, or to the
+ * end; all others keep their order.
  */
 function placeAt(s: ProjectStore, sessionId: Id, key: string | null, old: number | null): void {
   const keys = currentOrder(s, sessionId)
@@ -141,7 +141,7 @@ function placeAt(s: ProjectStore, sessionId: Id, key: string | null, old: number
   writeOrder(s, keys);
 }
 
-/** Alle Einträge mit einem Rahmen auf dieser Tagebuchseite oder einem ihrer weiteren Bilder. */
+/** All entries with a frame on this diary page or one of its further images. */
 function entriesOnPage(s: ProjectStore, page: Source): DiaryEntry[] {
   const parts = new Set([
     page.id,
@@ -154,8 +154,8 @@ function entriesOnPage(s: ProjectStore, page: Source): DiaryEntry[] {
 }
 
 /**
- * Ganze Tagebuchseite als Kontext: Ohne Einträge entsteht einer über die ganze Seite (wie bei der Randnotiz),
- * Einträge ohne Uhrzeit werden Kontext. Datierte Einträge bleiben, wo sie sind: Dann geht es nur über die Abtipp-Ansicht.
+ * Whole diary page as context: without entries, one is created covering the whole page (as for a margin note); entries
+ * without a time of day become context. Dated entries stay where they are: then it only works via the typing view.
  */
 function markPageContext(s: ProjectStore, sourceId: Id): Id {
   let page = s.getSource(sourceId);
@@ -182,7 +182,7 @@ function markPageContext(s: ProjectStore, sourceId: Id): Id {
   return page.sessionId;
 }
 
-/** Titel und „Entstanden“ eines Kontextstücks ändern (auch, wenn es gerade in der Chronologie ruht). */
+/** Change title and “Entstanden” (created) of a context item (also while it rests in the chronology). */
 export function setContextDetails(s: ProjectStore, key: string, details: ContextDetails): Id {
   const t = parseKey(s, key);
   const patch: { title?: string; contextMade?: string } = {};
@@ -193,7 +193,7 @@ export function setContextDetails(s: ProjectStore, key: string, details: Context
   return sessionOf(t);
 }
 
-/** Kontextstück an Stelle `position` (1 … n) schieben; die anderen rücken nach. */
+/** Move a context item to position `position` (1 … n); the others move along. */
 export function moveContext(s: ProjectStore, key: string, position: number): Id {
   const t = parseKey(s, key);
   const sessionId = sessionOf(t);
@@ -206,18 +206,18 @@ export function moveContext(s: ProjectStore, key: string, position: number): Id 
   return sessionId;
 }
 
-/** Stelle, an der ein Stück gerade steht (1 … n); 0 = kein Kontext. */
+/** Position an item currently has (1 … n); 0 = not context. */
 export function contextPosition(s: ProjectStore, key: string): number {
   const t = parseKey(s, key);
   return currentOrder(s, sessionOf(t)).findIndex((c) => c.key === canonical(t)) + 1;
 }
 
-/** Schlüssel in der Schreibweise von @feldspur/core (bei weiteren Bildern einer Seite der der Hauptquelle). */
+/** Key in the notation of @feldspur/core (for further images of a page, that of the main source). */
 function canonical(t: Target): string {
   return t.kind === "source" ? contextKey.source(t.source.id) : contextKey.entry(t.entry.id);
 }
 
-/** Einmalig nach Fundstelle ordnen: Tagebuch nach Seite und Lage, Fotos nach Kurzzeichen, Texte ohne Scan zuletzt. */
+/** Sort once by location: diary by page and position, photos by short label, texts without scan last. */
 export function sortContextByPage(s: ProjectStore, sessionId: Id): Id {
   s.transaction(() => {
     for (const src of s.listSources(sessionId))
@@ -229,7 +229,7 @@ export function sortContextByPage(s: ProjectStore, sessionId: Id): Id {
   return sessionId;
 }
 
-/** Verweise eines Tagebucheintrags auf Kontextstücke setzen (ersetzt alle bisherigen). */
+/** Set a diary entry's references to context items (replaces all previous ones). */
 export function setEntryRefs(s: ProjectStore, entryId: Id, refs: string[]): Id {
   const e = s.getDiaryEntry(entryId);
   const clean = [...new Set(refs)].filter((k) => k !== contextKey.entry(entryId));
@@ -241,7 +241,7 @@ export function setEntryRefs(s: ProjectStore, entryId: Id, refs: string[]): Id {
   return e.sessionId;
 }
 
-/** Neues Kontextstück als reiner Text, ohne Scan (z. B. eine abends getippte Zusammenfassung). */
+/** New context item as plain text, without a scan (e.g. a summary typed in the evening). */
 export function createContextText(s: ProjectStore, sessionId: Id, input: { title: string; text: string }): Id {
   s.getSession(sessionId);
   let id = "";
@@ -262,8 +262,8 @@ export function createContextText(s: ProjectStore, sessionId: Id, input: { title
 }
 
 /**
- * Verweise auf ein Stück, das gelöscht wird, mit entfernen (sonst blieben sie als tote Schlüssel stehen).
- * Für Einträge und für Quellen samt der Einträge, die mit ihnen verschwinden.
+ * Remove references to an item that is being deleted (otherwise they would remain as dead keys). For entries and for
+ * sources including the entries that disappear with them.
  */
 export function dropRefsTo(s: ProjectStore, sessionId: Id, keys: string[]): void {
   const gone = new Set(keys);

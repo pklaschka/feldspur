@@ -1,24 +1,24 @@
 /**
- * Schriften für den Viewer, als WOFF2 eingebettet (nur lateinische Zeichen, feste Schnitte aus den variablen
- * Fassungen von @fontsource-variable/source-sans-3 und source-serif-4, wie in der App).
- * Source Sans 3 und Source Serif 4: © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’.
- * Lizenz: SIL Open Font License 1.1 (https://openfontlicense.org), erlaubt das Einbetten in Dokumente.
+ * Fonts for the viewer, embedded as WOFF2 (Latin characters only, fixed styles from the variable
+ * versions of @fontsource-variable/source-sans-3 and source-serif-4, as in the app).
+ * Source Sans 3 and Source Serif 4: © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+ * License: SIL Open Font License 1.1 (https://openfontlicense.org), allows embedding in documents.
  *
- * Gehört zum Schritt „Ausgeben“: `fontCss` in `packages/media/src/viewer/html.ts` macht daraus die
- * `@font-face`-Regeln der Viewer-Datei. Eingebettet, weil der Viewer nichts nachladen darf (siehe `VIEWER_CSP` dort).
+ * Belongs to the “Ausgeben” (export) step: `fontCss` in `packages/media/src/viewer/html.ts` turns them into the
+ * `@font-face` rules of the viewer file. Embedded because the viewer must not load anything (see `VIEWER_CSP` there).
  */
-/** Ein Schriftschnitt für den Viewer. */
+/** A font style for the viewer. */
 export interface ViewerFont {
   family: string;
   weight: number;
   style: "normal" | "italic";
-  /** Die WOFF2-Datei als Base64, ohne `data:`-Vorspann. */
+  /** The WOFF2 file as Base64, without `data:` prefix. */
   woff2: string;
 }
 
 /**
- * Alle Schnitte, die `packages/media/src/viewer/style.ts` verwendet: Source Sans 3 für den Text, Source Serif 4 für
- * Überschriften und Tagebucheinträge.
+ * All styles that `packages/media/src/viewer/style.ts` uses: Source Sans 3 for the text, Source Serif 4 for
+ * headings and diary entries.
  */
 export const VIEWER_FONTS: ViewerFont[] = [
   {

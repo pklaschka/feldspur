@@ -1,6 +1,6 @@
 /**
- * Schritt Einsammeln (`packages/media/src/import.ts`): Importplan eines erzeugten Feldtags und seine Übernahme ins
- * Projekt; dazu Fortschritt, Abbrechen und zweiter Versuch bei großen Ordnern.
+ * Collect step (`packages/media/src/import.ts`): import plan of a generated field day and taking it over into the
+ * project; plus progress, cancellation and second attempt for large folders.
  */
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,12 +17,12 @@ import {
 } from "../src/import.ts";
 import { hasFfmpeg, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
 
-describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
+describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
   let dir: string;
   let plan: ImportCandidate[];
   const byName = (n: string) => plan.find((c) => c.fileName === n)!;
 
-  // Angenommen: ein erfundener Feldtag mit Rekorder, zwei Kameraclips, zwei Handys und einer Tagebuchseite
+  // Given: an invented field day with recorder, two camera clips, two phones and a diary page
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-import-"));
     makeFieldDay(dir);
@@ -30,7 +30,7 @@ describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("findet alle Quellen, überspringt Begleitdateien", () => {
+  it("finds all sources, skips sidecar files", () => {
     expect(plan.map((c) => c.fileName).sort()).toEqual([
       "C0012.MP4",
       "C0013.MP4",
@@ -47,18 +47,18 @@ describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
     ${"ZOOM0004.m4a"}     | ${"audio"}
     ${"Tagebuch_S01.jpg"} | ${"diary"}
     ${"IMG_0231.jpg"}     | ${"photo"}
-  `("$datei wird als $art eingesammelt", ({ datei, art }) => {
+  `("$datei is collected as $art", ({ datei, art }) => {
     expect(byName(datei).kind).toBe(art);
   });
 
-  it("liest Länge und Prüfsumme", () => {
+  it("reads length and checksum", () => {
     expect(byName("C0012.MP4").durationMs).toBeGreaterThanOrEqual(1900);
     expect(byName("IMG_0231.jpg").sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("liest Zeitbelege aus Metadaten, EXIF und Dateinamen", () => {
+  it("reads time evidence from metadata, EXIF and file names", () => {
     expect(byName("C0012.MP4").evidence.map((e) => [e.kind, formatClock(e.localMs)])).toEqual([
-      ["metadata", "08:18:47"], // wie geschrieben; umgerechnet wird beim Einordnen
+      ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
     expect(new Date(byName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
     expect(byName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatClock(e.localMs)])).toEqual([
@@ -68,22 +68,22 @@ describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
     expect(byName("Tagebuch_S01.jpg").evidence).toEqual([]);
   });
 
-  it("gruppiert nach Gerät: Modell aus EXIF, sonst Dateinamen-Familie", () => {
+  it("groups by device: model from EXIF, otherwise file name family", () => {
     expect(byName("C0012.MP4").deviceKey).toBe(byName("C0013.MP4").deviceKey);
     expect(byName("IMG_0231.jpg").deviceLabel).toBe("Beispiel Handy Testperson A");
     expect(byName("IMG_0231.jpg").deviceKey).not.toBe(byName("IMG_20260914_104050.jpg").deviceKey);
   });
 
-  it("übernimmt den Plan ins Projekt und ordnet nach Anker richtig ein", () => {
+  it("takes the plan over into the project and places correctly by anchor", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
-    // Wenn: der Plan ins Projekt übernommen wird, dann sechs Quellen auf fünf Geräten mit Kurzzeichen
+    // When: the plan is taken over into the project, then six sources on five devices with short labels
     const res = applyImport(store, session.id, plan);
     expect(res.sources).toHaveLength(6);
     expect(res.devicesCreated).toHaveLength(5);
     expect(res.sources.map((s) => s.label).sort()).toEqual(["A-01", "F-001", "F-002", "T-01", "V-01", "V-02"]);
 
-    // Wenn: Rekorder Referenz ist und das Klatschen als Anker gesetzt, dann liegen beide Kameraclips richtig
+    // When: the recorder is the reference and the clap is set as anchor, then both camera clips lie correctly
     const src = (n: string) => res.sources.find((s) => s.fileName === n)!;
     store.setReferenceDevice(src("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
@@ -96,53 +96,53 @@ describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
     expect(formatClock(tl.placements.get(src("C0012.MP4").id)!.startMs)).toBe("10:16:00");
     expect(formatClock(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
-    // Wenn: dieselben Dateien noch einmal eingesammelt werden, dann entsteht nichts doppelt
+    // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
     expect(again.sources).toHaveLength(0);
     expect(again.duplicates).toHaveLength(6);
     store.close();
   });
 
-  it("liest die BWF-Aufnahmezeit aus WAV-Dateien von Rekordern", async () => {
-    // Angenommen: eine WAV-Datei mit BWF-Aufnahmebeginn 11:02:03
+  it("reads the BWF recording time from recorders' WAV files", async () => {
+    // Given: a WAV file with BWF recording start 11:02:03
     const wav = join(dir, "ZOOM0005.WAV");
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [c] = await scanPaths([wav]);
-    // Dann: wird er als Zeitbeleg gelesen
+    // Then: it is read as time evidence
     expect(c!.evidence.map((e) => [e.detail, formatClock(e.localMs)])).toEqual([
       ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
     ]);
   });
 
-  it("liest creation_time mit „Z“ als UTC und rechnet in Ortszeit um", async () => {
-    // Angenommen: ein Video mit creation_time 11:29:15 Z
+  it("reads creation_time with “Z” as UTC and converts to local time", async () => {
+    // Given: a video with creation_time 11:29:15 Z
     const sub = join(dir, "utc");
     mkdirSync(sub);
     makeVideo(join(sub, "MVI_0001.MP4"), { seconds: 1, creationTime: "2026-09-07T11:29:15.000000Z" });
     const cands = await scanPaths([sub]);
-    // Wenn: es eingesammelt wird
+    // When: it is collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const res = applyImport(store, session.id, cands);
-    // Dann: gilt das Gerät als UTC, und das Video liegt um 13:29:15 Berliner Zeit
+    // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
     expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(true);
     const tl = resolveTimeline(store.loadResolveInput(session.id));
     expect(formatClock(tl.placements.get(res.sources[0]!.id)!.startMs)).toBe("13:29:15");
     store.close();
   });
 
-  it("erkennt Geräte, die Ortszeit mit „Z“ schreiben, am Dateinamen", async () => {
-    // Angenommen: zwei Videos, deren Dateiname dieselbe Uhrzeit trägt wie creation_time mit „Z“
+  it("recognizes devices that write local time with “Z” by the file name", async () => {
+    // Given: two videos whose file name carries the same time of day as creation_time with “Z”
     const sub = join(dir, "ortszeit");
     mkdirSync(sub);
     makeVideo(join(sub, "VID_20260907_140003.mp4"), { seconds: 1, creationTime: "2026-09-07T14:00:00.000000Z" });
     makeVideo(join(sub, "VID_20260907_141502.mp4"), { seconds: 1, creationTime: "2026-09-07T14:15:00.000000Z" });
     const cands = await scanPaths([sub]);
-    // Wenn: sie eingesammelt werden
+    // When: they are collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const res = applyImport(store, session.id, cands);
-    // Dann: gilt das Gerät als Ortszeit, und 14:00 bleibt 14:00
+    // Then: the device counts as local time, and 14:00 stays 14:00
     expect(res.devicesCreated).toHaveLength(1);
     expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(false);
     const input = store.loadResolveInput(session.id);
@@ -153,28 +153,28 @@ describe.skipIf(!hasFfmpeg())("Einsammeln eines Feldtags", () => {
   });
 });
 
-describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
+describe("Large folder: progress, cancellation, second attempt", () => {
   let dir: string;
   const FILES = 6;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-ordner-"));
-    // Notizen brauchen kein ffmpeg; je 256 KB, damit es etwas zu lesen gibt.
+    // Notes need no ffmpeg; 256 KB each, so there is something to read.
     for (let i = 1; i <= FILES; i++) writeFileSync(join(dir, `Notiz_${i}.txt`), Buffer.alloc(256 * 1024, i));
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it("meldet Anzahl, aktuelle Datei und gelesene Bytes bis zum Ende", async () => {
-    // Wenn: der Ordner mit sechs Notizen gelesen wird
+  it("reports count, current file and bytes read up to the end", async () => {
+    // When: the folder with six notes is read
     const seen: ScanProgress[] = [];
     await scanPaths([dir], { onProgress: (p) => seen.push(p) });
-    // Dann: nennt der Fortschritt die Datei, und am Ende stimmen Anzahl und Bytes
+    // Then: the progress names the file, and at the end count and bytes are right
     const reading = seen.filter((p) => p.phase === "reading");
     expect(reading.length).toBeGreaterThan(0);
     expect(reading.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
     expect(reading.at(-1)).toMatchObject({ done: FILES, total: FILES, bytesDone: FILES * 256 * 1024, path: "" });
     expect(reading.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
-    // Und: zählt mit, was gefunden wurde (Issue #197); Notizen tragen keine Zeit und kein eigenes Gerät
+    // And: it counts what was found (issue #197); notes carry no time and no device of their own
     expect(reading.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
@@ -184,24 +184,24 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     });
   });
 
-  it("ein Abbruch beendet den Scan, schreibt nichts, und ein neuer Versuch übernimmt Gelesenes", async () => {
+  it("a cancellation ends the scan, writes nothing, and a new attempt takes over what was read", async () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const cache = new ScanCache();
     const ctrl = new AbortController();
-    // Wenn: nach zwei gelesenen Dateien abgebrochen wird
+    // When: cancelled after two files have been read
     const scan = scanPaths([dir], {
       cache,
       signal: ctrl.signal,
       onProgress: (p) => p.phase === "reading" && p.done >= 2 && ctrl.abort(),
     });
-    // Dann: endet der Scan mit Abbruch, nichts im Projekt, Gelesenes im Zwischenspeicher
+    // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache
     await expect(scan).rejects.toMatchObject({ name: "AbortError" });
     expect(store.listSources(session.id)).toEqual([]);
     expect(cache.size).toBeGreaterThanOrEqual(2);
     expect(cache.size).toBeLessThan(FILES);
 
-    // Wenn: noch einmal gelesen wird, dann wird Gelesenes übernommen und das Ergebnis ist dasselbe wie ohne Abbruch
+    // When: read once more, then what was read is taken over and the result is the same as without cancellation
     let last: ScanProgress | undefined;
     const again = await scanPaths([dir], { cache, onProgress: (p) => (last = p) });
     expect(again).toHaveLength(FILES);
@@ -210,28 +210,28 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
     store.close();
   });
 
-  it("eine veränderte Datei wird beim zweiten Versuch neu gelesen", async () => {
+  it("a changed file is read anew on the second attempt", async () => {
     const cache = new ScanCache();
-    // Angenommen: eine Notiz wurde schon einmal gelesen
+    // Given: a note has already been read once
     const first = await scanPaths([join(dir, "Notiz_1.txt")], { cache });
-    // Wenn: sie sich ändert und noch einmal gelesen wird
+    // When: it changes and is read once more
     writeFileSync(join(dir, "Notiz_1.txt"), "anders");
     const second = await scanPaths([join(dir, "Notiz_1.txt")], { cache });
-    // Dann: hat sie eine neue Prüfsumme (danach wieder herstellen)
+    // Then: it has a new checksum (restore afterwards)
     expect(second[0]!.sha256).not.toBe(first[0]!.sha256);
     writeFileSync(join(dir, "Notiz_1.txt"), Buffer.alloc(256 * 1024, 1));
   });
 
-  it("überspringt Unlesbares mit Hinweis statt alles abzubrechen", async () => {
-    // Angenommen: ein Ordner mit einer guten Datei und einem toten Verweis
-    const sub = join(dir, "mit-defekt");
+  it("skips what is unreadable with a note instead of cancelling everything", async () => {
+    // Given: a folder with one good file and a dead link
+    const sub = join(dir, "with-broken");
     mkdirSync(sub);
     writeFileSync(join(sub, "gut.txt"), "ok");
-    symlinkSync(join(sub, "gibt-es-nicht.mp4"), join(sub, "kaputt.mp4"));
-    // Wenn: er gelesen wird
+    symlinkSync(join(sub, "does-not-exist.mp4"), join(sub, "kaputt.mp4"));
+    // When: it is read
     const skipped: unknown[] = [];
     const found = await scanPaths([sub], { onSkipped: (p, e) => skipped.push({ file: basename(p), e }) });
-    // Dann: kommt die gute Datei an, und der Verweis wird mit Fehler samt Ursache des Systems übersprungen
+    // Then: the good file arrives, and the link is skipped with an error including the system's cause
     expect(found.map((c) => c.fileName)).toEqual(["gut.txt"]);
     expect(skipped).toEqual([
       {
@@ -247,7 +247,7 @@ describe("Großer Ordner: Fortschritt, Abbrechen, zweiter Versuch", () => {
   });
 });
 
-describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
+describe("Summary when collecting (issue #197)", () => {
   const cand = (p: Partial<ImportCandidate>): ImportCandidate => ({
     path: "/x",
     fileName: "x",
@@ -274,7 +274,7 @@ describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
   });
   const t = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 
-  it("zählt Arten und Geräte (ohne Tagebuch) und nimmt die Spanne laut Gerätezeit samt Länge", () => {
+  it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([
       cand({ kind: "video", deviceKey: "a", durationMs: 60 * 60_000, evidence: [at(t("09:57"))] }),
       cand({ kind: "audio", deviceKey: "b", durationMs: 30 * 60_000, evidence: [at(t("12:00"))] }),
@@ -290,7 +290,7 @@ describe("Zusammenfassung beim Einsammeln (Issue #197)", () => {
     });
   });
 
-  it("rechnet als UTC markierte Zeiten in die Zeitzone des Einsatzes um", () => {
+  it("converts times marked as UTC into the session's time zone", () => {
     const found = tallyCandidates([cand({ evidence: [at(t("08:00"), t("08:00"))] })], "Europe/Berlin");
     expect(found.fromMs).toBe(t("10:00"));
   });

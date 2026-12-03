@@ -1,10 +1,10 @@
 /**
- * Einstieg des Hauptprozesses (Electron): Fenster anlegen, das Protokoll für Originaldateien und alle IPC-Aufrufe
- * anmelden (`apps/desktop/src/main/ipc/`), Projektdateien von außen annehmen (Argument, Doppelklick, „Öffnen mit“).
+ * Entry point of the main process (Electron): create the window, register the protocol for original files and all IPC
+ * calls (`apps/desktop/src/main/ipc/`), accept project files from outside (argument, double click, “Open with”).
  *
- * Aufteilung der App: Der Hauptprozess hält das offene Projekt (`state.ts`) und arbeitet mit Dateien, ffmpeg und der
- * Projektdatei (`packages/core`, `packages/media`). Die Oberfläche (`src/renderer`) läuft abgeschottet im Fenster und
- * erreicht ihn nur über die Brücke `window.feldspur` (`src/preload/preload.ts`, Schnittstelle in `src/shared/api.ts`).
+ * How the app is split: the main process holds the open project (`state.ts`) and works with files, ffmpeg and the
+ * project file (`packages/core`, `packages/media`). The UI (`src/renderer`) runs sandboxed in the window and reaches it
+ * only via the bridge `window.feldspur` (`src/preload/preload.ts`, interface in `src/shared/api.ts`).
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,10 @@ import { registerIpc } from "./ipc/index.ts";
 import { autoBackup, closeStore, currentStore, mainWindow, openStore, setWindow } from "./state.ts";
 import { toFeldspurError } from "@feldspur/core/errors";
 
-/** App-Symbol fürs Fenster (Linux/Windows) und „Über Feldspur“: im Paket unter resources/, beim Entwickeln aus packaging/. */
+/**
+ * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
+ * from packaging/.
+ */
 function appIcon(): string | undefined {
   const candidates = [
     join(process.resourcesPath ?? "", "icon.png"),
@@ -29,8 +32,8 @@ function appIcon(): string | undefined {
 }
 
 /**
- * Das eine Fenster der App. Die Oberfläche läuft in der Sandbox ohne Node; beim Entwickeln kommt sie vom
- * Vite-Server (`FELDSPUR_DEV_URL`), sonst aus `out/renderer`.
+ * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
+ * (`FELDSPUR_DEV_URL`), otherwise from `out/renderer`.
  */
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -50,7 +53,7 @@ function createWindow(): void {
   });
   setWindow(win);
   win.maximize();
-  // Schließen während einer Ausgabe: erst fragen, denn sie bricht damit ab.
+  // Closing during an export: ask first, because closing cancels it.
   win.on("close", (e) => {
     if (!exportRunning()) return;
     const choice = dialog.showMessageBoxSync(win, {
@@ -64,7 +67,7 @@ function createWindow(): void {
     if (choice === 0) e.preventDefault();
     else abortExport();
   });
-  // Keine Navigation weg von der App, keine neuen Fenster.
+  // No navigation away from the app, no new windows.
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const devUrl = process.env.FELDSPUR_DEV_URL;
@@ -76,8 +79,8 @@ setToolPaths(
   resolveToolPaths(process.env, process.resourcesPath ?? null, process.platform === "win32" ? ".exe" : "", existsSync),
 );
 
-// Muss vor `app.whenReady()` geschehen. `stream` und `supportFetchAPI`: Audio und Video lassen sich spulen, pdf.js
-// kann Scans laden (siehe `media-response.ts`).
+// Must happen before `app.whenReady()`. `stream` and `supportFetchAPI`: audio and video can be seeked, pdf.js can load
+// scans (see `media-response.ts`).
 protocol.registerSchemesAsPrivileged([
   {
     scheme: MEDIA_SCHEME,
@@ -85,7 +88,7 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-/** Originale für Vorschau und Wiedergabe ausliefern: nur Quellen des offenen Projekts, nur Bild-, Audio- und Videodateien. */
+/** Serve originals for preview and playback: only sources of the open project, only image, audio and video files. */
 function registerMediaProtocol(): void {
   protocol.handle(MEDIA_SCHEME, async (req) => {
     try {
@@ -101,7 +104,7 @@ function registerMediaProtocol(): void {
   });
 }
 
-// Tests: eigener Benutzerordner, damit z. B. „Zuletzt geöffnet“ nichts vom Rechner mitnimmt.
+// Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
 
 app.setAboutPanelOptions({
@@ -112,9 +115,9 @@ app.setAboutPanelOptions({
   iconPath: appIcon(),
 });
 
-// Windows und Linux: Ein Doppelklick auf eine Projektdatei startet das Programm noch einmal, mit dem Pfad als
-// Argument. Läuft Feldspur schon, übernimmt das laufende Fenster die Datei, statt ein zweites zu öffnen.
-// In Tests (eigener Benutzerordner) laufen mehrere Instanzen nebeneinander.
+// Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
+// is already running, the running window takes over the file instead of opening a second one. In tests (own user data
+// folder) several instances run side by side.
 const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
 
@@ -125,7 +128,7 @@ app.on("second-instance", (_e, argv) => {
     win.focus();
   }
   const path = argv.find((a) => a.endsWith(".feldspur"));
-  // Während einer Ausgabe nicht das Projekt unter ihr wechseln.
+  // Do not switch the project under a running export.
   if (!path || !existsSync(path) || exportRunning()) return;
   try {
     openStore(path, false);
@@ -137,9 +140,9 @@ app.on("second-instance", (_e, argv) => {
 });
 
 /**
- * Text zu einem Fehler beim Öffnen, für den Dialog des Betriebssystems. Der Hauptprozess hat noch keinen eigenen
- * Katalog (er kommt mit den Texten der Ausgabe, Umsetzungsplan #251); bis dahin stehen die wenigen Sätze, die er
- * selbst zeigt, hier auf Deutsch. Alles andere zeigt die Oberfläche (`apps/desktop/src/renderer/errors/`).
+ * Text for an error on opening, for the operating system's dialog. The main process has no catalog of its own yet (it
+ * comes with the export texts, implementation plan #251); until then the few sentences it shows itself live here in
+ * German. Everything else is shown by the UI (`apps/desktop/src/renderer/errors/`).
  */
 function openErrorText(error: unknown): string {
   const e = toFeldspurError(error, "main/main");
@@ -157,22 +160,22 @@ function openErrorText(error: unknown): string {
   }
 }
 
-/** Fehler beim Öffnen außerhalb der Oberfläche (Doppelklick, „Öffnen mit“) als Meldung zeigen. */
+/** Show errors on opening outside the UI (double click, “Open with”) as a message box. */
 function showOpenError(error: unknown): void {
   const opts = { type: "error" as const, message: "Projekt lässt sich nicht öffnen", detail: openErrorText(error) };
   const win = mainWindow();
   void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
 }
 
-// Arbeitsprotokoll auf der Konsole (Issue #168): beim Entwickeln (nicht gepackt) an. Oberflächentests mit eigenem
-// Benutzerordner bleiben leise; FELDSPUR_LOG=1 schaltet es überall ein (auch in der installierten App), =0 ab.
+// Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
+// stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
 setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
 
 void app.whenReady().then(() => {
   if (!primaryInstance) return;
   registerMediaProtocol();
   registerIpc();
-  // Für Tests und „Öffnen mit“: Projektpfad als Argument.
+  // For tests and “Open with”: project path as an argument.
   const arg = process.argv.find((a) => a.endsWith(".feldspur"));
   let failed: unknown = null;
   if (arg)
@@ -184,16 +187,16 @@ void app.whenReady().then(() => {
   createWindow();
   if (failed !== null) showOpenError(failed);
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
-  // Zwischenspeicher lange nicht ausgegebener Einsätze wegräumen; ein Fehler dabei stört nichts.
+  // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(montageCacheRoot()).catch(() => {});
 });
 
-// macOS: Projekt aus dem Dock („Zuletzt benutzt“) oder per Doppelklick im Finder öffnen.
+// macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
 app.on("open-file", (e, path) => {
   e.preventDefault();
-  // Während einer Ausgabe nicht das Projekt unter ihr wechseln.
+  // Do not switch the project under a running export.
   if (!path.endsWith(".feldspur") || !existsSync(path) || exportRunning()) return;
-  // Kommt das Ereignis vor dem Start, findet `whenReady` oben den Pfad wie ein Argument.
+  // If the event arrives before startup, `whenReady` above finds the path like an argument.
   if (!app.isReady()) {
     process.argv.push(path);
     return;

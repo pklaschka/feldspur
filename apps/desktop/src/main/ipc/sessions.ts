@@ -1,10 +1,10 @@
 /**
- * IPC-Aufrufe zu Einsätzen (`FieldSession`): anlegen, ändern und löschen, Einsammeln, Quellen (`sources`) und Geräte
- * ordnen.
+ * IPC calls for sessions (`FieldSession`): create, change and delete, collecting, arranging sources (`sources`) and
+ * devices.
  *
- * Gegenstücke in der Oberfläche (`apps/desktop/src/renderer/`): Schritt „Einsammeln“ (`Collect.tsx`, `importState.ts`),
- * Einsatzdaten (`SessionDetails.tsx`), das Menü an einer Quelle (`SourceMenu.tsx`); fast alles läuft über
- * `app/SessionPane.tsx`. Die eigentliche Arbeit machen `scanPaths`/`applyImport` aus `packages/media` und
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): “Einsammeln” (collect) step (`Collect.tsx`, `importState.ts`),
+ * session details (`SessionDetails.tsx`), the menu on a source (`SourceMenu.tsx`); almost everything runs through
+ * `app/SessionPane.tsx`. The actual work is done by `scanPaths`/`applyImport` from `packages/media` and
  * `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";
@@ -37,10 +37,10 @@ const E = defineErrors("main/ipc/sessions", {
   deleteWhileAnalysis: busy(),
   filesSkipped: outside<{ count: number; total: number }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionsIpcErrors = ErrorsOf<typeof E>;
 
-/** Schon vollständig gelesene Dateien: Ein zweiter Versuch nach einem Abbruch muss sie nicht erneut lesen. */
+/** Files already read completely: a second attempt after a cancel does not have to read them again. */
 const scanCache = new ScanCache();
 
 export function registerSessionsIpc(): void {
@@ -62,9 +62,9 @@ export function registerSessionsIpc(): void {
   handle(IPC.cancelImport, (_e, sessionId: string) => {
     importing.get(sessionId)?.abort();
   });
-  // Einsammeln in zwei Teilen: erst lesen (Prüfsumme, Metadaten; dauert und lässt sich abbrechen), dann in einem Zug
-  // übernehmen. Bewusst kein `undoable`: Einsammeln ist kein Schritt für Rückgängig und leert den Verlauf
-  // (`packages/core/src/db/history.ts`); im Änderungsprotokoll steht es als „Dateien eingesammelt“.
+  // Collecting in two parts: first read (checksum, metadata; takes time and can be cancelled), then take over in one
+  // go. Deliberately not `undoable`: collecting is not an undo step and clears the history
+  // (`packages/core/src/db/history.ts`); in the change log it appears as “Dateien eingesammelt” (files collected).
   handle(IPC.importPaths, async (e, sessionId: string, paths: string[]): Promise<ImportResult> => {
     const s = requireStore();
     if (importing.has(sessionId)) throw E.importRunning();
@@ -86,7 +86,7 @@ export function registerSessionsIpc(): void {
         },
       });
     } catch (err) {
-      // Abgebrochen: Es wurde nichts ins Projekt geschrieben; Gelesenes merkt sich scanCache für den nächsten Versuch.
+      // Cancelled: nothing was written to the project; scanCache remembers what was read for the next attempt.
       if (ctrl.signal.aborted) {
         const p = last as ScanProgress | null;
         return { cancelled: { read: p?.phase === "reading" ? p.done : 0, total: p?.total ?? 0 } };
@@ -98,7 +98,7 @@ export function registerSessionsIpc(): void {
     if (currentStore() !== s) throw E.projectSwitchedDuringImport();
     const res = applyImport(s, sessionId, plan);
     linkFollowUps(s, sessionId);
-    // Wer verschobene Originale erneut einsammelt, verknüpft sie damit neu (gleiche Prüfsumme = gleiche Datei).
+    // Collecting moved originals again relinks them (same checksum = same file).
     const relinked = relinkDuplicates(
       s,
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
@@ -106,12 +106,13 @@ export function registerSessionsIpc(): void {
     const view = buildSessionView(s, sessionId);
     return {
       added: res.sources.length,
-      // Für die Meldung danach (Issue #197) zählt nur, was neu in den Einsatz kam, mit der Lage, die es jetzt hat.
+      // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
+      // has.
       found: tallyRows(view.rows, new Set(res.sources.map((x) => x.id))),
       duplicates: res.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((message) => ({ fileName: c.fileName, message }))),
-      // Gezählt wird je Eintrag: Ein nicht lesbarer Ordner zählt als einer, gleich wie viel darin liegt.
+      // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
       skipped: skipped.length
         ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
         : null,
@@ -139,7 +140,7 @@ export function registerSessionsIpc(): void {
     s.deleteSession(sessionId);
     return projectInfo()!;
   });
-  // Quellen und Geräte ordnen (`../sources.ts`).
+  // Arrange sources and devices (`../sources.ts`).
   undoableView(IPC.removeSource, "Quelle entfernt", (s, sourceId: string) => removeSource(s, sourceId));
   undoableView(IPC.moveSource, "Quelle verschoben", (s, sourceId: string, target: string | { newLabel: string }) =>
     moveSource(s, sourceId, target),

@@ -1,6 +1,6 @@
 /**
- * Episoden von Hand anpassen (`EpisodeEdit`, gerechnet in `packages/core/src/episodes.ts`): Strecken hinzunehmen
- * oder herausnehmen. Mit einer einzigen erfundenen Aufnahme, ohne Projektdatei.
+ * Adjusting episodes by hand (`EpisodeEdit`, computed in `packages/core/src/episodes.ts`): add or remove ranges. With a
+ * single made-up recording, without a project file.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { computeEpisodes } from "../src/episodes.ts";
@@ -9,7 +9,7 @@ import type { ResolveResult } from "../src/resolve.ts";
 
 const MIN = 60_000;
 const audio = { id: "a", kind: "audio" } as Source;
-// Aufnahme 10:00–11:00 (hier 0–60 Min.), Stille von Minute 10 bis 50.
+// Recording 10:00–11:00 (here 0–60 min), silence from minute 10 to 50.
 const resolved = {
   placements: new Map([["a", { startMs: 0, endMs: 60 * MIN }]]),
   diary: new Map(),
@@ -18,7 +18,7 @@ const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
 const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
 
 describe("Episoden von Hand", () => {
-  it("ohne Anpassung entstehen zwei Episoden um die Stille herum", () => {
+  it("without adjustment two episodes form around the silence", () => {
     const r = computeEpisodes([audio], resolved, idle, { padMs: 0 });
     expect(spans(r)).toEqual([
       [0, 10],
@@ -26,7 +26,7 @@ describe("Episoden von Hand", () => {
     ]);
   });
 
-  it("eine von Hand eingeschlossene Minute wird zur Mini-Episode in der Stille", () => {
+  it("a minute included by hand becomes a mini episode in the silence", () => {
     const r = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
@@ -38,7 +38,7 @@ describe("Episoden von Hand", () => {
     ]);
   });
 
-  it("Grenzen lassen sich nach innen und nach außen verschieben", () => {
+  it("boundaries can be moved inwards and outwards", () => {
     const r = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [
@@ -52,7 +52,7 @@ describe("Episoden von Hand", () => {
     ]);
   });
 
-  it("die spätere Anpassung gilt: erst heraus, dann teilweise wieder hinein", () => {
+  it("the later adjustment applies: first out, then partly back in", () => {
     const r = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [

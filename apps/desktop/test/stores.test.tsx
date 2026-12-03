@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Zustand der Oberfläche außerhalb von React (`apps/desktop/src/renderer/platform`): die Wiedergabe und die
- * Bauform für den Store eines Raums.
+ * UI state outside React (`apps/desktop/src/renderer/platform`): playback and the building block for a room's store.
  */
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -13,11 +12,11 @@ import { createRoomStore, onPosition, playback, resetRoomStores, usePlayback } f
 describe("Wiedergabe", () => {
   beforeEach(() => playback.reset());
 
-  it("beginnt ohne Position und steht", () => {
+  it("starts without a position and stopped", () => {
     expect(playback.get()).toEqual({ positionMs: null, playing: false });
   });
 
-  it("meldet nur Änderungen der Position, nicht Start und Halt", () => {
+  it("reports only changes of position, not start and stop", () => {
     const seen: (number | null)[] = [];
     const stop = onPosition((ms) => seen.push(ms));
     playback.seek(1000);
@@ -32,26 +31,26 @@ describe("Wiedergabe", () => {
   });
 });
 
-describe("Wiedergabe in einer Komponente", () => {
-  it("zeichnet nur neu, wenn sich das Gewählte ändert, nicht bei jeder neuen Position", async () => {
+describe("playback in a component", () => {
+  it("re-renders only when the selected value changes, not on every new position", async () => {
     let drawn = 0;
     function Knopf() {
       drawn++;
-      return <button>{usePlayback((state) => state.playing) ? "läuft" : "steht"}</button>;
+      return <button>{usePlayback((state) => state.playing) ? "playing" : "stopped"}</button>;
     }
     const host = document.createElement("div");
     await act(async () => createRoot(host).render(<Knopf />));
     await act(async () => {
       for (let ms = 0; ms < 600; ms += 16) playback.tick(ms);
     });
-    expect([host.textContent, drawn]).toEqual(["steht", 1]);
+    expect([host.textContent, drawn]).toEqual(["stopped", 1]);
     await act(async () => playback.play());
-    expect([host.textContent, drawn]).toEqual(["läuft", 2]);
+    expect([host.textContent, drawn]).toEqual(["playing", 2]);
     playback.reset();
   });
 });
 
-describe("Store eines Raums", () => {
+describe("a room's store", () => {
   type State = { ids: string[]; dragging: boolean };
   type Event = { type: "select"; id: string } | { type: "drag" } | { type: "clear" };
   const start: State = { ids: [], dragging: false };
@@ -61,7 +60,7 @@ describe("Store eines Raums", () => {
     else return start;
   };
 
-  it("macht aus Zustand und Ereignis den nächsten Zustand, ohne den alten zu ändern", () => {
+  it("turns state and event into the next state without changing the old one", () => {
     const room = createRoomStore("probe", start, step);
     const before = room.get();
     room.send({ type: "select", id: "a" });
@@ -72,7 +71,7 @@ describe("Store eines Raums", () => {
     expect(room.get()).toBe(start);
   });
 
-  it("lässt unveränderte Teile stehen, damit Selektoren nicht unnötig neu zeichnen lassen", () => {
+  it("keeps unchanged parts so selectors do not re-render needlessly", () => {
     const room = createRoomStore("probe", start, step);
     room.send({ type: "select", id: "a" });
     const ids = room.get().ids;
@@ -80,7 +79,7 @@ describe("Store eines Raums", () => {
     expect(room.get().ids).toBe(ids);
   });
 
-  it("leert beim Wechsel des Einsatzes alle Raum-Stores und die Wiedergabe", () => {
+  it("clears all room stores and playback when the session changes", () => {
     const a = createRoomStore("a", start, step);
     const b = createRoomStore("b", start, step);
     a.send({ type: "select", id: "x" });

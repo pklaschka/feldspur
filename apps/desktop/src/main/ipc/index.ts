@@ -1,7 +1,6 @@
 /**
- * Alle IPC-Aufrufe anmelden, nach Arbeitsschritt geordnet. `main.ts` ruft das einmal beim Start auf. Die Namen der
- * Kanäle und die Typen stehen in `apps/desktop/src/shared/api.ts`; dort ist auch vermerkt, welcher Kanal in welcher
- * Datei dieses Ordners beantwortet wird.
+ * Register all IPC calls, ordered by work step. `main.ts` calls this once at startup. The channel names and types live
+ * in `apps/desktop/src/shared/api.ts`; it also notes which channel is answered in which file of this folder.
  */
 import { registerExportIpc } from "./export.ts";
 import { registerProjectIpc } from "./project.ts";

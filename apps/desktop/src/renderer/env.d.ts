@@ -1,13 +1,13 @@
 /**
- * `window.feldspur`: die Brücke der Oberfläche zum Hauptprozess (Projektdatei, Dateien, ffmpeg). Die Methoden
- * beschreibt `FeldspurApi` in `apps/desktop/src/shared/api.ts`; die Brücke dazu legt
- * `apps/desktop/src/preload/preload.ts` an, die Handler liegen unter `apps/desktop/src/main/ipc/`. In der Oberfläche
- * greift nur `apps/desktop/src/renderer/platform/bridge.ts` darauf zu (Lint-Regel `feldspur/no-bridge`).
+ * `window.feldspur`: the UI's bridge to the main process (project file, files, ffmpeg). The methods are described by
+ * `FeldspurApi` in `apps/desktop/src/shared/api.ts`; the bridge is set up by `apps/desktop/src/preload/preload.ts`, the
+ * handlers live under `apps/desktop/src/main/ipc/`. In the UI only `apps/desktop/src/renderer/platform/bridge.ts`
+ * accesses it (lint rule `feldspur/no-bridge`).
  */
 import type { FeldspurApi } from "../shared/api.ts";
 
 declare global {
-  /** Von Vite gesetzt: `DEV` ist beim Entwickeln und in Tests wahr, in der gebauten App falsch. */
+  /** Set by Vite: `DEV` is true during development and in tests, false in the built app. */
   interface ImportMeta {
     readonly env: { readonly DEV: boolean };
   }

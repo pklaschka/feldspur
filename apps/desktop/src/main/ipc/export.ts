@@ -1,11 +1,10 @@
 /**
- * IPC-Aufrufe fürs Ausgeben: Vorschau, Stand, Ausgabe, Originale prüfen und wiederfinden.
+ * IPC calls for exporting: preview, state, export, checking and relocating originals.
  *
- * Gegenstücke in der Oberfläche (`apps/desktop/src/renderer/`): Schritt „Ausgeben“ (`ExportStep.tsx`,
- * `exportState.tsx`, `export/`), die Vorschau der Montage (Schritt „Vorschau“, `Watch.tsx`) und die Prüfung der Originale
- * (`Originals.tsx`). Die Ausgabe ist kein Schritt für Rückgängig: Sie ändert keine Forschungsdaten, nur den Vermerk
- * über die letzte Ausgabe. Neu verknüpfte Originale tragen sich dagegen selbst in den Verlauf ein
- * (`../originals.ts`). Die Arbeit der Ausgabe steckt in `../export.ts`.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): “Ausgeben” (export) step (`ExportStep.tsx`, `exportState.tsx`,
+ * `export/`), the montage preview (“Vorschau” step, `Watch.tsx`) and the originals check (`Originals.tsx`). The export
+ * is not an undo step: it does not change research data, only the record of the last export. Newly linked originals, on
+ * the other hand, enter themselves into the history (`../originals.ts`). The export's work is in `../export.ts`.
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,7 +32,10 @@ import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
 
-/** Zeile zur Software für die LIESMICH und ihr Verweis für die Metadaten: wie in „Feldspur zitieren“, ohne Netz. */
+/**
+ * Software line for the LIESMICH (readme) and its reference for the metadata: as in “Feldspur zitieren” (cite
+ * Feldspur), without network.
+ */
 function softwareInfo(): { software: string; softwareRef: { version: string; url: string } } {
   const c = citationInfo();
   const doi = c.versionDoi?.doi ?? ALL_VERSIONS_DOI;
@@ -54,7 +56,7 @@ export function registerExportIpc(): void {
   );
   handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) => exportCard(requireStore(), sessionId, opts));
   handle(IPC.openExportFile, async (_e, sessionId: string, name: string) => {
-    // Nur Dateien, die zu dieser Ausgabe gehören: Der Name kommt aus dem Ausgabe-Vermerk, nie ein freier Pfad.
+    // Only files that belong to this export: the name comes from the export record, never a free path.
     const record = requireStore().getExportRecord(sessionId);
     if (!record?.files.includes(String(name))) return false;
     const path = join(record.dir, String(name));
@@ -64,7 +66,7 @@ export function registerExportIpc(): void {
   handle(IPC.watchPreview, (_e, sessionId: string, realtime?: boolean) =>
     watchPreview(requireStore(), sessionId, realtime),
   );
-  // Auflösung und Bildrate gelten fürs ganze Projekt und stehen in der Projektdatei: ein Schritt für Rückgängig.
+  // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
   undoableView(IPC.setMontageFormat, "Videoeinstellungen geändert", (s, sessionId: string, format: MontageFormat) => {
     setProjectFormat(s, format);
     return sessionId;
@@ -72,7 +74,7 @@ export function registerExportIpc(): void {
   handle(IPC.exportSession, async (e, sessionId: string, opts: ExportRequest) => {
     const s = requireStore();
     let parent = opts.dir;
-    // Der Ordner der letzten Ausgabe (darin liegt der Unterordner des Einsatzes) dient als Vorgabe.
+    // The folder of the last export (which contains the session's subfolder) serves as the default.
     const lastDir = s.getExportRecord(sessionId)?.dir;
     const lastParent = lastDir && existsSync(dirname(lastDir)) ? dirname(lastDir) : undefined;
     if (!parent && opts.reuseDir) parent = lastParent;
@@ -90,7 +92,7 @@ export function registerExportIpc(): void {
     return runExport(s, e.sender, sessionId, parent, { ...opts, ...softwareInfo() });
   });
   handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
-  // „Alle Einsätze ausgeben…“ in der Übersicht (Issue #209).
+  // “Alle Einsätze ausgeben…” (export all sessions) in the overview (issue #209).
   let projectDir: string | null = null;
   handle(IPC.exportProject, async (e, sessionIds: string[], opts: ProjectExportRequest) => {
     const s = requireStore();
@@ -112,12 +114,12 @@ export function registerExportIpc(): void {
   });
   handle(IPC.cancelProjectExport, () => abortExport());
   handle(IPC.openProjectReadme, async () => {
-    // Nur die LIESMICH des Ordners, den diese Sitzung zuletzt geschrieben hat: nie ein freier Pfad.
+    // Only the LIESMICH (readme) of the folder this session wrote last: never a free path.
     const path = projectDir ? join(projectDir, README_NAME) : null;
     if (!path || !existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  // „Ordner prüfen…“ (Issue #208): braucht kein offenes Projekt, liest nur.
+  // “Ordner prüfen…” (check folder, issue #208): needs no open project, read-only.
   let folderCheck: AbortController | null = null;
   handle(IPC.checkFolder, async (e, dir?: string) => {
     const r = await dialog.showOpenDialog(parentWindow(), {
@@ -150,7 +152,7 @@ export function registerExportIpc(): void {
     }
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
-  // Originale: prüfen, in einem Ordner suchen, einzeln neu verknüpfen.
+  // Originals: check, search in a folder, relink one by one.
   handle(IPC.checkOriginals, (e, sessionId: string, video: boolean) =>
     checkOriginals(requireStore(), sessionId, {
       video,

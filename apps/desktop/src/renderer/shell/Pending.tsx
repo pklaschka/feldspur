@@ -1,16 +1,16 @@
 /**
- * Was zu sehen ist, solange Daten aus dem Hauptprozess noch nicht da sind. Steht an der Wurzel (`App.tsx`) und an
- * jeder Route (`router.tsx`), damit das Fenster beim Warten nie leer bleibt.
+ * What is shown while data from the main process has not arrived yet. Sits at the root (`App.tsx`) and at every route
+ * (`router.tsx`) so the window never stays empty while waiting.
  */
 import { Trans } from "@lingui/react/macro";
 import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 
-/** Platzhalter, solange Daten aus dem Hauptprozess noch nicht da sind. */
+/** Placeholder while data from the main process has not arrived yet. */
 export function Pending() {
   return (
     <Placeholder title={APP_NAME}>
-      <Trans comment="Platzhalter, solange ein Raum oder das Projekt geladen wird">Lädt …</Trans>
+      <Trans comment="Placeholder while a room or the project is loading">Lädt …</Trans>
     </Placeholder>
   );
 }

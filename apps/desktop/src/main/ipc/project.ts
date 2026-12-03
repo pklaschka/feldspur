@@ -1,10 +1,9 @@
 /**
- * IPC-Aufrufe zum Projekt: öffnen und anlegen, Rückgängig und Verlauf, Projektübersicht, Sicherungen, Zitieren,
- * Zwischenablage.
+ * IPC calls for the project: open and create, undo and history, project overview, backups, citing, clipboard.
  *
- * Gegenstücke in der Oberfläche (`apps/desktop/src/renderer/`): Startseite und Projektwechsel (`App.tsx`,
- * `Recent.tsx`), Rückgängig (`app/history.tsx`), Änderungsprotokoll (`ChangeLog.tsx`), Übersicht (`Overview.tsx`,
- * `overview/`), die Dialoge „Sicherungen“ (`Backups.tsx`) und „Feldspur zitieren“ (`CitationDialog.tsx`).
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`App.tsx`, `Recent.tsx`), undo
+ * (`app/history.tsx`), change log (`ChangeLog.tsx`), overview (`Overview.tsx`, `overview/`), the dialogs “Sicherungen”
+ * (backups, `Backups.tsx`) and “Feldspur zitieren” (cite Feldspur, `CitationDialog.tsx`).
  */
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -52,10 +51,10 @@ const E = defineErrors("main/ipc/project", {
   copyNeedsOtherName: input(),
   openDuringExport: busy(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
 
-/** Rückgängig/Wiederholen ausführen und das Ergebnis für die Oberfläche zusammenstellen. */
+/** Run undo/redo and assemble the result for the UI. */
 function historyStep(redo: boolean, sessionId: string | null): HistoryResult {
   const s = requireStore();
   const label = redo ? s.history.redo() : s.history.undo();
@@ -69,7 +68,7 @@ function historyStep(redo: boolean, sessionId: string | null): HistoryResult {
   };
 }
 
-/** Die erste geänderte Zeile, die sich in der Oberfläche zeigen lässt (Mitschrift, Notiz, Tagebuch, Quelle). */
+/** The first changed row that can be shown in the UI (transcript, note, diary, source). */
 function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | null {
   const known = new Set(view.rows.map((r) => r.id));
   const str = (v: unknown) => (typeof v === "string" ? v : null);
@@ -84,13 +83,13 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
       try {
         regions = JSON.parse(String(row.regions)) as { sourceId?: string }[];
       } catch {
-        // Ohne lesbare Bereiche gibt es nichts zu zeigen.
+        // Without readable areas there is nothing to show.
       }
       const sid = regions[0]?.sourceId;
       if (sid && known.has(sid)) return { kind: "diary", sourceId: sid };
     }
   }
-  // Sonst die Quelle, um die es ging (Zeitbelege, Anker, Episoden-Anpassungen, die Quelle selbst).
+  // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).
   for (const { table, row } of rows) {
     const sid = table === "sources" ? str(row.id) : (str(row.source_id) ?? str(row.a_source_id));
     if (sid && known.has(sid)) return { kind: "source", sourceId: sid };
@@ -99,7 +98,7 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
 }
 
 export function registerProjectIpc(): void {
-  // Rückgängig, Wiederholen und das dauerhafte Änderungsprotokoll.
+  // Undo, redo and the permanent change log.
   handle(IPC.undo, (_e, sessionId: string | null) => historyStep(false, sessionId));
   handle(IPC.redo, (_e, sessionId: string | null) => historyStep(true, sessionId));
 
@@ -159,7 +158,7 @@ export function registerProjectIpc(): void {
       researchers: projectResearchers(s),
     };
   });
-  // Gelten fürs ganze Projekt und stehen in der Projektdatei: ein Schritt für Rückgängig (Issue #206).
+  // Apply to the whole project and are stored in the project file: an undo step (issue #206).
   undoable(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
     setProjectDataset(requireStore(), dataset),
   );
@@ -218,7 +217,7 @@ export function registerProjectIpc(): void {
     }
     const check = checkProjectFile(src, bindingOpts());
     if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
-    // Vorschlag: neben dem Original (falls bekannt), mit dem Stand der Sicherung im Namen.
+    // Suggestion: next to the original (if known), with the backup's timestamp in the name.
     const original = lastFailedPath() ?? currentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === src) : undefined;
     const stamp = fileStamp(
@@ -239,9 +238,9 @@ export function registerProjectIpc(): void {
     if (resolve(dest) === resolve(src)) throw E.copyNeedsOtherName();
     if (exportRunning()) throw E.openDuringExport();
     copyProjectFile(src, dest, bindingOpts());
-    // `fresh`: Die Kopie ist ihr eigener Stand; eine automatische Sicherung gleich beim Öffnen wäre überflüssig.
+    // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
     const info = openStore(dest, false, true);
-    // Woher die Kopie stammt, steht in der Projektdatei und als Schritt im Änderungsprotokoll.
+    // Where the copy came from is stored in the project file and as a step in the change log.
     const s = requireStore();
     s.history.record("Aus Sicherung wiederhergestellt", () => {
       s.setMeta("restored_from", basename(src));
@@ -257,7 +256,7 @@ export function registerProjectIpc(): void {
   });
 }
 
-/** Forschende an den Geräten aller Einsätze, in der Reihenfolge der Personen: Vorbelegung für „Urheber*innen“. */
+/** Researchers at the devices of all sessions, in the order of the persons: default for “Urheber*innen” (creators). */
 function projectResearchers(s: ProjectStore): string[] {
   const used = new Set(s.listSessions().flatMap((x) => s.listDevices(x.id).map((d) => d.personId)));
   return s.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : []));

@@ -1,9 +1,8 @@
 /**
- * Was die Oberfläche von außen braucht, als Schnittstelle. Heute ist das genau die Brücke zum Hauptprozess
- * (`FeldspurApi`, `apps/desktop/src/shared/api.ts`); Tests und die Zustandsgalerie setzen eine Attrappe ein
- * (`fakePlatform` in `fake.ts`).
+ * What the UI needs from outside, as an interface. Today that is exactly the bridge to the main process (`FeldspurApi`,
+ * `apps/desktop/src/shared/api.ts`); tests and the state gallery plug in a stand-in (`fakePlatform` in `fake.ts`).
  */
 import type { FeldspurApi } from "../../shared/api.ts";
 
-/** Schnittstelle der Oberfläche nach außen; heute die Brücke zum Hauptprozess. */
+/** The UI's outward interface; today the bridge to the main process. */
 export type Platform = FeldspurApi;

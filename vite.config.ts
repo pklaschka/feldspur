@@ -1,12 +1,12 @@
 /**
- * Einstellungen von Vite+ für das ganze Monorepo: Formatieren (`vp fmt`), Linten (`vp lint`) und Tests (`vp test`).
- * Wie die App gebaut wird, steht getrennt in `apps/desktop/vite.config.ts`.
+ * Vite+ settings for the whole monorepo: formatting (`vp fmt`), linting (`vp lint`) and tests (`vp test`).
+ * How the app is built is separately in `apps/desktop/vite.config.ts`.
  */
 import { rendererPlugins } from "./scripts/renderer-plugins.ts";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  // Für die Tests der Oberfläche: löst die Lingui-Makros auf und lädt die Kataloge, wie der Bau der App
+  // For the UI tests: resolves the Lingui macros and loads the catalogs, like the app build
   // (`apps/desktop/vite.config.ts`).
   plugins: rendererPlugins(),
   fmt: {
@@ -15,13 +15,13 @@ export default defineConfig({
   },
   lint: {
     ignorePatterns: ["dist/**", "out/**", ".agents/**"],
-    // Standard-Plugins plus React: Hook-Regeln prüfen, ob Effekte alle Werte kennen, die sie lesen.
+    // Default plugins plus React: hook rules check whether effects know all values they read.
     plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
-    // Regeln des React Compilers (purity, refs, set-state-in-effect …) kommen aus eslint-plugin-react-hooks und laufen
-    // über die JS-Plugins von Oxlint. Der Alias hält sie von den eingebauten react-hooks-Regeln getrennt.
+    // React Compiler rules (purity, refs, set-state-in-effect …) come from eslint-plugin-react-hooks and run
+    // via Oxlint's JS plugins. The alias keeps them separate from the built-in react-hooks rules.
     jsPlugins: [
       { name: "react-compiler", specifier: "eslint-plugin-react-hooks" },
-      // Eigene Regeln für die Oberfläche (#251): Modulgrenzen, Brücke, Temporal, Länge, Farben.
+      // Own rules for the UI (#251): module boundaries, bridge, Temporal, length, colours.
       { name: "feldspur", specifier: "./scripts/lint/feldspur.mjs" },
     ],
     rules: {
@@ -30,15 +30,16 @@ export default defineConfig({
     },
     overrides: [
       {
-        // Kindprozesse nur über runTool (packages/media/src/process.ts): einheitlicher Abbruch, Zeitlimit, Fehlertext.
+        // Child processes only via runTool (packages/media/src/process.ts): uniform cancellation, time limit, error
+        // text.
         files: ["packages/*/src/**", "apps/*/src/**"],
         rules: {
           "no-restricted-imports": [
             "error",
             {
               paths: [
-                { name: "node:child_process", message: "ffmpeg/ffprobe über runTool aus process.ts starten." },
-                { name: "child_process", message: "ffmpeg/ffprobe über runTool aus process.ts starten." },
+                { name: "node:child_process", message: "Start ffmpeg/ffprobe via runTool from process.ts." },
+                { name: "child_process", message: "Start ffmpeg/ffprobe via runTool from process.ts." },
               ],
             },
           ],
@@ -46,19 +47,20 @@ export default defineConfig({
       },
       { files: ["packages/media/src/process.ts"], rules: { "no-restricted-imports": "off" } },
       {
-        // Fehler mit Kennung und Modul statt `new Error("Satz")`, IPC nur über `handle`: packages/core/src/errors.ts.
+        // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
+        // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],
         rules: { "feldspur/no-plain-error": "error", "feldspur/ipc-through-handle": "error" },
       },
       {
-        // Die Fehlerklasse selbst, die Brücke (verpackt den übertragenen Fehler) und der Viewer der Ausgabe, der als
-        // eigenes Programm ohne den Kern läuft.
+        // The error class itself, the bridge (wraps the transferred error) and the export's viewer, which runs as
+        // a program of its own without the core.
         files: ["packages/core/src/errors.ts", "apps/desktop/src/preload/preload.ts", "packages/media/src/viewer/**"],
         rules: { "feldspur/no-plain-error": "off" },
       },
       {
-        // Oberfläche (#251): die Regeln des React Compilers und die eigenen Regeln aus scripts/lint/feldspur.mjs
-        // als harte Prüfung. Erklärt in apps/desktop/src/renderer/README.md.
+        // UI (#251): the React Compiler rules and the own rules from scripts/lint/feldspur.mjs
+        // as a hard check. Explained in apps/desktop/src/renderer/README.md.
         files: ["apps/desktop/src/renderer/**"],
         rules: {
           "react-compiler/component-hook-factories": "error",
@@ -90,7 +92,7 @@ export default defineConfig({
   test: {
     include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     testTimeout: 30_000,
-    // Fixtures werden mit FFmpeg erzeugt und analysiert; auf Windows-Runnern dauert das länger als 10 s.
+    // Fixtures are generated and analysed with FFmpeg; on Windows runners that takes longer than 10 s.
     hookTimeout: 60_000,
   },
 });

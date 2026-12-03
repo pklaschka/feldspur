@@ -1,12 +1,12 @@
 /**
- * Was Menschen an der App zu einem Fehler lesen: je Kennung ein Satz, was los ist (`title`), und bei Bedarf einer,
- * was sich tun lässt (`hint`). Die Kennungen kommen aus den Anmeldungen der Module (`defineErrors`,
- * `packages/core/src/errors.ts`); die Liste aller steht in `apps/desktop/src/shared/error-codes.ts`.
+ * What people using the app read about an error: per code one sentence on what is wrong (`title`) and, if needed, one
+ * on what can be done (`hint`). The codes come from the modules' registrations (`defineErrors`,
+ * `packages/core/src/errors.ts`); the list of all of them is in `apps/desktop/src/shared/error-codes.ts`.
  *
- * Fehlt hier eine Kennung oder nennt ein Text einen Wert, den der Fehler nicht hat, übersetzt die Oberfläche nicht.
- * Dass keine Anmeldung in der Liste fehlt, prüft `apps/desktop/test/error-texts.test.ts`.
+ * If a code is missing here or a text names a value the error does not have, the UI does not compile. That no
+ * registration is missing from the list is checked by `apps/desktop/test/error-texts.test.ts`.
  *
- * Die Texte stehen nach Herkunft geteilt in `texts/`. Regeln für die Wortwahl: `README.md` daneben.
+ * The texts are split by origin in `texts/`. Rules for wording: `README.md` next to it.
  */
 import { msg } from "@lingui/core/macro";
 import { UNEXPECTED } from "@feldspur/core/errors";
@@ -16,7 +16,7 @@ import { MAIN_TEXTS } from "./texts/main.ts";
 import { MEDIA_TEXTS } from "./texts/media.ts";
 import type { ErrorText, ErrorTexts } from "./types.ts";
 
-/** Für alles Unerwartete und für Kennungen, die diese Fassung der Oberfläche nicht kennt. */
+/** For everything unexpected and for codes this version of the UI does not know. */
 const UNEXPECTED_TEXT: ErrorText = {
   title: msg`Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet.`,
   hint: msg`Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten.`,
@@ -24,10 +24,10 @@ const UNEXPECTED_TEXT: ErrorText = {
 
 const TEXTS: ErrorTexts<AllErrors> = { ...CORE_TEXTS, ...MEDIA_TEXTS, ...MAIN_TEXTS };
 
-/** Kennungen mit eigenem Text; für den Test, der sie mit den Anmeldungen vergleicht. */
+/** Codes with their own text; for the test that compares them with the registrations. */
 export const TEXT_CODES: readonly string[] = Object.keys(TEXTS);
 
-/** Text zu einer Kennung mit ihren Werten. */
+/** Text for a code with its values. */
 export function textFor(code: string, params: Record<string, string | number>): ErrorText {
   if (code === UNEXPECTED || !Object.hasOwn(TEXTS, code)) return UNEXPECTED_TEXT;
   const text = (TEXTS as Record<string, ErrorText | ((p: never) => ErrorText)>)[code]!;

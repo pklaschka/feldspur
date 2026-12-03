@@ -1,9 +1,9 @@
 /**
- * Alle Fehler, die das Medienpaket anmeldet (`defineErrors`, `packages/core/src/errors.ts`), als Typ: Kennung und
- * Werte. Die Oberfläche verlangt damit zu jeder Kennung einen Text (`apps/desktop/src/renderer/errors/texts.ts`).
- * Meldet ein Modul neue Fehler an, kommt sein Typ hier dazu; ein Test in der App prüft, dass keiner fehlt.
+ * All errors the media package registers (`defineErrors`, `packages/core/src/errors.ts`) as a type: code and values.
+ * With it the UI requires a text for every code (`apps/desktop/src/renderer/errors/texts.ts`). If a module registers
+ * new errors, its type is added here; a test in the app checks that none is missing.
  *
- * Nur Typen, damit die Oberfläche die Datei einbinden kann, ohne Node-Module mitzuziehen.
+ * Types only, so the UI can import the file without pulling in Node modules.
  */
 import type { AnalyzeErrors } from "./analyze.ts";
 import type { MediaExportErrors } from "./export.ts";

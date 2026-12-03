@@ -1,17 +1,17 @@
 /**
- * Automatische Sicherungen des offenen Projekts.
+ * Automatic backups of the open project.
  *
- * - Beim Öffnen, wenn die letzte automatische Sicherung länger als eine halbe Stunde her ist (so lässt sich der Stand
- *   vor dieser Sitzung immer zurückholen).
- * - Während der Arbeit höchstens alle 30 Minuten, und nur, wenn sich seit der letzten Sicherung etwas geändert hat.
- * - Beim Schließen bzw. Wechseln des Projekts, wenn sich seitdem etwas geändert hat.
+ * - On opening, if the last automatic backup is more than half an hour old (so the state before this session can always
+ *   be restored).
+ * - While working, at most every 30 minutes, and only if something has changed since the last backup.
+ * - On closing or switching the project, if something has changed since.
  *
- * Die letzten zehn bleiben liegen (`BACKUP_KEEP`). Schlägt eine Sicherung fehl (z. B. schreibgeschützter Ordner),
- * arbeitet die App weiter; die Meldung steht im Dialog „Sicherungen“.
+ * The last ten are kept (`BACKUP_KEEP`). If a backup fails (e.g. a read-only folder), the app keeps working; the
+ * message shows in the “Sicherungen” (backups) dialog.
  *
- * `state.ts` hält das eine `AutoBackup` und meldet Öffnen und Schließen (`attach`, `detach`), `main.ts` ruft `tick`
- * im Takt von `AUTO_BACKUP_CHECK_MS`. Wie und wohin gesichert wird, steht in `packages/core` (`backupTo`,
- * `rotateBackups`); Sicherungen von Hand laufen über `ipc/project.ts`.
+ * `state.ts` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
+ * every `AUTO_BACKUP_CHECK_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
+ * `rotateBackups`); manual backups go through `ipc/project.ts`.
  */
 import {
   BACKUP_KEEP,
@@ -29,17 +29,17 @@ import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@f
 const E = defineErrors("main/backup", {
   autoBackupFailed: outside(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupErrors = ErrorsOf<typeof E>;
 
-/** Mindestabstand zwischen zwei automatischen Sicherungen. */
+/** Minimum interval between two automatic backups. */
 export const AUTO_BACKUP_INTERVAL_MS = 30 * 60_000;
-/** So oft schaut die App nach, ob eine Sicherung fällig ist. */
+/** How often the app checks whether a backup is due. */
 export const AUTO_BACKUP_CHECK_MS = 5 * 60_000;
 
 /**
- * Entscheidet, wann gesichert wird. „Geändert“ heißt: Der Änderungszähler des Projekts (`changeCount`) steht anders
- * als bei der letzten Sicherung. `now` lässt sich in Tests ersetzen.
+ * Decides when to back up. “Changed” means: the project's change counter (`changeCount`) differs from the last backup.
+ * `now` can be replaced in tests.
  */
 export class AutoBackup {
   private store: ProjectStore | null = null;
@@ -49,7 +49,7 @@ export class AutoBackup {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** Neues Projekt übernehmen. `fresh`: gerade angelegt oder aus einer Sicherung kopiert, also nichts zu sichern. */
+  /** Take over a new project. `fresh`: just created or copied from a backup, so nothing to back up. */
   attach(store: ProjectStore, opts: { fresh: boolean }): void {
     this.store = store;
     this.lastError = null;
@@ -59,18 +59,18 @@ export class AutoBackup {
     if (!opts.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
 
-  /** Regelmäßig aufrufen: sichert, wenn es Änderungen gibt und die letzte Sicherung lange genug her ist. */
+  /** Call regularly: backs up if there are changes and the last backup is long enough ago. */
   tick(): void {
     if (this.changed() && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
 
-  /** Vor dem Schließen des Projekts: Änderungen seit der letzten Sicherung noch sichern. */
+  /** Before closing the project: back up any changes since the last backup. */
   detach(): void {
     if (this.changed()) this.run();
     this.store = null;
   }
 
-  /** Stand für den Dialog „Sicherungen“; null ohne offenes Projekt. */
+  /** State for the “Sicherungen” (backups) dialog; null without an open project. */
   overview(): BackupOverview | null {
     const s = this.store;
     if (!s) return null;
@@ -104,7 +104,7 @@ export class AutoBackup {
       const failed = E.autoBackupFailed({}, { cause: e });
       this.lastError = toWire(failed);
       log("sicherung", `automatische Sicherung fehlgeschlagen: ${failed.causeText}`);
-      // Nicht bei jedem Blick erneut versuchen, sondern erst nach dem nächsten Abstand.
+      // Do not retry on every check, only after the next interval.
       this.lastAt = this.now();
     }
   }

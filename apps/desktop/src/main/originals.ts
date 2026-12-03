@@ -1,13 +1,13 @@
 /**
- * Originaldateien im Hauptprozess: Zustand für die Ansicht, Prüfung mit Prüfsumme, Neu-Verknüpfen.
- * Ohne Electron, damit es sich direkt testen lässt. Die Logik selbst steckt in @feldspur/media (integrity.ts).
+ * Original files in the main process: state for the view, checksum verification, relinking. Without Electron, so it can
+ * be tested directly. The logic itself lives in @feldspur/media (integrity.ts).
  *
- * Prüfergebnisse bleiben im Speicher (HashCache), nicht in der Projektdatei: Sie sind kein Forschungsdatum.
- * Ein neuer Pfad dagegen ist eine Änderung am Projekt und landet als eigener Schritt im Änderungsprotokoll.
+ * Check results stay in memory (HashCache), not in the project file: they are not research data. A new path, on the
+ * other hand, is a change to the project and goes into the change log as a step of its own.
  *
- * Feldspur kopiert keine Originale: Die Projektdatei merkt sich Pfad, Größe und Prüfsumme (SHA-256) jeder Quelle.
- * Genutzt von der Ansicht (`view.ts`, Zustand je Quelle), dem Einsammeln (`ipc/sessions.ts`), der Tonspur-Analyse
- * (`ipc/sync.ts`) und vor allem der Ausgabe (`export.ts`, `ipc/export.ts`; in der Oberfläche `Originals.tsx`).
+ * Feldspur does not copy originals: the project file remembers path, size and checksum (SHA-256) of each source. Used
+ * by the view (`view.ts`, state per source), collecting (`ipc/sessions.ts`), the audio analysis (`ipc/sync.ts`) and
+ * above all the export (`export.ts`, `ipc/export.ts`; in the UI `Originals.tsx`).
  */
 import type { Id, ProjectStore, Source } from "@feldspur/core";
 import {
@@ -27,26 +27,26 @@ const E = defineErrors("main/originals", {
   notTheOriginal: state<{ label: string; reason: string }>(),
   originalUnreachable: missing<{ fileName: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsErrors = ErrorsOf<typeof E>;
 
-/** Ein Zwischenspeicher für die ganze Sitzung: Er hängt an Pfad, Größe und Änderungszeit, nicht am Projekt. */
+/** One cache for the whole app session: it depends on path, size and modification time, not on the project. */
 const hashCache = new HashCache();
 
 const RELINK_LABEL = "Originaldatei neu verknüpft";
 
-/** Schneller Zustand aller Quellen eines Einsatzes (ohne Lesen der Dateien). */
+/** Quick state of all sources of a session (without reading the files). */
 export function quickStates(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((s) => [s.id, quickCheck(s, hashCache)]));
 }
 
-/** Prüfergebnisse für die Oberfläche einteilen: was die Ausgabe sperrt und was nur auffällt. */
+/** Sort check results for the UI: what blocks the export and what is merely noticeable. */
 function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
   const { blocking, warnings } = exportVerdict(sources, checks, { video });
   return { checks, blocking: blocking.map((c) => c.sourceId), warnings: warnings.map((c) => c.sourceId) };
 }
 
-/** Alle Originale eines Einsatzes vollständig prüfen (Existenz, Größe, SHA-256). */
+/** Fully check all originals of a session (existence, size, SHA-256). */
 export async function checkOriginals(
   s: ProjectStore,
   sessionId: Id,
@@ -64,8 +64,8 @@ export async function checkOriginals(
 }
 
 /**
- * Ohne Lesen der Dateien: Fehlt etwas, das die Ausgabe braucht? Schutz im Hauptprozess, falls die Oberfläche
- * die Prüfung übersprungen hat. Gibt eine verständliche Meldung zurück oder null.
+ * Without reading the files: is anything missing that the export needs? Safeguard in the main process in case the UI
+ * skipped the check. Returns an understandable message or null.
  */
 export function exportBlocker(s: ProjectStore, sessionId: Id, video: boolean): string | null {
   const sources = s.listSources(sessionId);
@@ -76,7 +76,7 @@ export function exportBlocker(s: ProjectStore, sessionId: Id, video: boolean): s
   return `Feldspur findet ${blocking.length === 1 ? "eine Originaldatei" : `${blocking.length} Originaldateien`} nicht (${labels.join(", ")}). Bitte zuerst neu verknüpfen.`;
 }
 
-/** Ids der Quellen, die die Tonanalyse überspringen muss, mit Grund. */
+/** Ids of the sources the audio analysis has to skip, with the reason. */
 export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const out = new Map<Id, FeldspurError>();
   for (const src of s.listSources(sessionId)) {
@@ -90,8 +90,8 @@ export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, 
 }
 
 /**
- * Eine Quelle mit einer gewählten Datei verknüpfen. Nur mit passender Prüfsumme; sonst Fehler mit Grund.
- * Gibt die Einsatz-Id zurück.
+ * Link a source to a chosen file. Only with a matching checksum; otherwise an error with the reason. Returns the
+ * session id.
  */
 export async function relinkFile(s: ProjectStore, sourceId: Id, path: string): Promise<Id> {
   const src = s.getSource(sourceId);
@@ -103,8 +103,7 @@ export async function relinkFile(s: ProjectStore, sourceId: Id, path: string): P
 }
 
 /**
- * Fehlende oder veränderte Originale eines Einsatzes in einem Ordner suchen und alle mit passender Prüfsumme
- * in einem Schritt neu verknüpfen.
+ * Search a folder for missing or changed originals of a session and relink all with a matching checksum in one step.
  */
 export async function searchOriginals(
   s: ProjectStore,
@@ -113,8 +112,8 @@ export async function searchOriginals(
   onProgress?: (scanned: number, phase: "suchen" | "prüfen", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   const sources = s.listSources(sessionId);
-  // Erst schnell (fehlt, Größe anders), dann für den Rest die Prüfsumme: sonst bliebe ein gleich großes,
-  // aber verändertes Original unentdeckt.
+  // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
+  // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
   const open = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
   const wanted = sources.filter((x) => open.has(x.id));
@@ -137,9 +136,8 @@ export async function searchOriginals(
 }
 
 /**
- * Beim Einsammeln: Eine schon vorhandene Datei (gleiche Prüfsumme), deren gespeichertes Original fehlt, bekommt
- * den neuen Pfad. Die Prüfsumme hat das Einsammeln gerade gerechnet, also ist es sicher das Original.
- * Gibt die Zahl neu verknüpfter Quellen zurück.
+ * When collecting: an existing file (same checksum) whose stored original is missing gets the new path. Collecting has
+ * just computed the checksum, so it is certainly the original. Returns the number of relinked sources.
  */
 export function relinkDuplicates(s: ProjectStore, duplicates: { path: string; existing: Source }[]): number {
   const todo = duplicates.filter(

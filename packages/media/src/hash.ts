@@ -1,20 +1,20 @@
 /**
- * Prüfsumme (SHA-256) einer Datei. Sie weist nach, dass eine Quelle noch dieselbe Originaldatei ist.
+ * Checksum (SHA-256) of a file. It proves that a source is still the same original file.
  *
- * Einordnung: gerechnet beim Einsammeln (`packages/media/src/import.ts`), beim Prüfen und Wiederfinden der Originale
- * (`packages/media/src/integrity.ts`) und für die Prüfsummenliste der Ausgabe (`packages/media/src/export.ts`).
+ * Context: computed when collecting (`packages/media/src/import.ts`), when checking and finding originals again
+ * (`packages/media/src/integrity.ts`) and for the export's checksum list (`packages/media/src/export.ts`).
  */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 
 export interface HashOptions {
-  /** Bricht das Lesen ab (wirft einen AbortError); nötig bei mehrstündigen Videos. */
+  /** Aborts reading (throws an AbortError); needed for videos several hours long. */
   signal?: AbortSignal;
-  /** Gelesene Bytes bisher, für Fortschrittsanzeigen. */
+  /** Bytes read so far, for progress displays. */
   onBytes?: (bytes: number) => void;
 }
 
-/** SHA-256 einer Datei, gestreamt (auch für mehrstündige Videos). */
+/** SHA-256 of a file, streamed (also for videos several hours long). */
 export async function sha256File(path: string, opts: HashOptions = {}): Promise<string> {
   const hash = createHash("sha256");
   let bytes = 0;

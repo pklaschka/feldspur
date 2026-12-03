@@ -1,6 +1,6 @@
-// Läuft nach jedem `quarto render` (post-render in _quarto.yml, mit Quartos eingebautem Deno).
-// Setzt das Tastenkürzel-Spickblatt (spickblatt/tastenkuerzel.typ, eine Seite A4 quer) mit dem in Quarto
-// enthaltenen Typst und legt es als Feldspur-Tastenkuerzel.pdf neben Webseite und Handbuch-PDF.
+// Runs after every `quarto render` (post-render in _quarto.yml, with Quarto's built-in Deno).
+// Typesets the keyboard shortcut cheat sheet (spickblatt/tastenkuerzel.typ, one page A4 landscape) with the Typst
+// included in Quarto and puts it as Feldspur-Tastenkuerzel.pdf next to the website and the handbook PDF.
 const ausgabe = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
 const bin = Deno.env.get("QUARTO_BIN_PATH");
 const quarto = bin ? `${bin}/quarto${Deno.build.os === "windows" ? ".exe" : ""}` : "quarto";
@@ -19,6 +19,6 @@ const { code, stderr } = await new Deno.Command(quarto, {
   stderr: "piped",
 }).output();
 if (code !== 0) {
-  console.error(`Spickblatt ließ sich nicht setzen:\n${new TextDecoder().decode(stderr)}`);
+  console.error(`Cheat sheet could not be typeset:\n${new TextDecoder().decode(stderr)}`);
   Deno.exit(1);
 }

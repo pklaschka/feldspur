@@ -1,5 +1,5 @@
 /**
- * Vorabprüfung des Ausgabeordners und verständliche Fehlertexte beim Schreiben
+ * Pre-check of the export folder and understandable error texts when writing
  * (`packages/media/src/write-check.ts`).
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -22,13 +22,13 @@ describe("friendlyWriteError", () => {
     ${"ENOSPC"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.diskFull`}              | ${{}}
     ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.noWriteAccess`}         | ${{ dir: "/x" }}
     ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${W}.noWriteAccess`}         | ${{ dir: "/ziel" }}
-  `("$code bei $pfad wird zu $kennung", ({ code, pfad, ordner, kennung, werte }) => {
+  `("$code at $pfad becomes $kennung", ({ code, pfad, ordner, kennung, werte }) => {
     const e = errno(code, pfad);
-    // Dann: trägt der Fehler die Kennung, die Werte für den Text und die Ursache
+    // Then: the error carries the code, the values for the text and the cause
     expect(friendlyWriteError(e, ordner)).toMatchObject({ code: kennung, kind: "outside", params: werte, cause: e });
   });
 
-  it("lässt andere Fehler unverändert", () => {
+  it("leaves other errors unchanged", () => {
     const io = errno("EIO", "/x");
     expect(friendlyWriteError(io)).toBe(io);
     const other = new Error("ffmpeg kaputt");
@@ -44,10 +44,10 @@ describe("friendlyWriteErrorIn", () => {
     ${"ENOSPC"} | ${"/tmp/x.mp4"}                         | ${`${W}.diskFull`}
     ${"EBUSY"}  | ${"/tmp/feldspur-export-1/still-1.jpg"} | ${null}
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
-  `("$code bei $pfad, Ausgabeordner /ziel/Tag: $kennung", ({ code, pfad, kennung }) => {
+  `("$code at $pfad, export folder /ziel/Tag: $kennung", ({ code, pfad, kennung }) => {
     const e = errno(code, pfad);
     const r = friendlyWriteErrorIn(e, "/ziel/Tag");
-    // Fehler außerhalb des Ausgabeordners (kennung null) bleiben unverändert; ein voller Datenträger gilt überall.
+    // Errors outside the export folder (code null) stay unchanged; a full disk applies everywhere.
     if (kennung === null) expect(r).toBe(e);
     else expect(r).toMatchObject({ code: kennung });
   });
@@ -56,18 +56,15 @@ describe("friendlyWriteErrorIn", () => {
 describe("ensureWritable", () => {
   const dir = mkdtempSync(join(tmpdir(), "feldspur-write-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
-  it("akzeptiert neue und beschreibbare Dateien", async () => {
+  it("accepts new and writable files", async () => {
     const f = join(dir, "da.docx");
     writeFileSync(f, "x");
-    await expect(ensureWritable([f, join(dir, "neu.xlsx")])).resolves.toBeUndefined();
+    await expect(ensureWritable([f, join(dir, "new.xlsx")])).resolves.toBeUndefined();
   });
-  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")(
-    "meldet eine schreibgeschützte Datei",
-    async () => {
-      const f = join(dir, "geschuetzt.docx");
-      writeFileSync(f, "x");
-      chmodSync(f, 0o444);
-      await expect(ensureWritable([f])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
-    },
-  );
+  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("reports a read-only file", async () => {
+    const f = join(dir, "geschuetzt.docx");
+    writeFileSync(f, "x");
+    chmodSync(f, 0o444);
+    await expect(ensureWritable([f])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
+  });
 });

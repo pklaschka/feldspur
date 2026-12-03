@@ -1,14 +1,14 @@
 /**
- * Einsammeln: Dateien und Ordner durchgehen, Art erkennen, Metadaten und
- * Prüfsumme lesen, Zeitbelege und eine Gerätevermutung bilden. Ergebnis ist
- * ein Importplan, den die Oberfläche anzeigt, bevor er ins Projekt übernommen wird.
+ * Collecting: walk through files and folders, detect the kind, read metadata and
+ * checksum, form time evidence and a device guess. The result is
+ * an import plan that the UI shows before it is taken into the project.
  *
- * Einordnung: erster Schritt der App. `apps/desktop/src/main/ipc/sessions.ts` ruft `scanPaths` (nur lesen) und
- * danach `applyImport` (schreibt Geräte, Quellen (`sources`) und Zeitbelege (`TimeEvidence`) in die Projektdatei).
- * Der untere Teil der Datei gehört zu „Zeitbelege neu lesen“ im Gerätemenü
- * (`apps/desktop/src/main/ipc/sync.ts`, IPC `rereadDevice`): `rereadSource`, `rereadChanges`, `applyReread`.
- * Bausteine: `classify.ts` (Art), `probe.ts` (Metadaten), `evidence.ts` und `clip-times.ts` (Zeitbelege), `hash.ts`
- * (Prüfsumme), alle in `packages/media/src/`.
+ * Context: first step of the app. `apps/desktop/src/main/ipc/sessions.ts` calls `scanPaths` (read only) and then
+ * `applyImport` (writes devices, sources (`sources`) and time evidence (`TimeEvidence`) into the project file). The
+ * lower part of the file belongs to “Zeitbelege neu lesen” (re-read time evidence) in the device menu
+ * (`apps/desktop/src/main/ipc/sync.ts`, IPC `rereadDevice`): `rereadSource`, `rereadChanges`, `applyReread`. Building
+ * blocks: `classify.ts` (kind), `probe.ts` (metadata), `evidence.ts` and `clip-times.ts` (time evidence), `hash.ts`
+ * (checksum), all in `packages/media/src/`.
  */
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -31,69 +31,69 @@ const E = defineErrors("media/import", {
   fileUnreadable: outside<{ fileName: string }>(),
   folderUnreadable: outside<{ folderName: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ImportErrors = ErrorsOf<typeof E>;
 
-/** Eine gelesene Datei im Importplan: alles, was `applyImport` braucht, um daraus eine Quelle (`Source`) zu machen. */
+/** A read file in the import plan: everything `applyImport` needs to make a source (`Source`) from it. */
 export interface ImportCandidate {
   path: string;
   fileName: string;
   sizeBytes: number;
   sha256: string;
   kind: SourceKind;
-  /** Länge in ms; null bei allem außer Ton und Video oder wenn sie nicht lesbar war. */
+  /** Length in ms; null for everything except audio and video or if it was not readable. */
   durationMs: number | null;
-  /** Rohe Metadaten: `media` (ffprobe, `MediaProbe`) und/oder `exif` (`ImageExif`). */
+  /** Raw metadata: `media` (ffprobe, `MediaProbe`) and/or `exif` (`ImageExif`). */
   metadata: Record<string, unknown>;
-  /** Gerätevermutung: gleiche Schlüssel = gleiches Gerät. */
+  /** Device guess: same key = same device. */
   deviceKey: string;
   deviceLabel: string;
-  /** Zeitbelege aus Metadaten und Dateiname; leer bei Tagebuch und Notizen. */
+  /** Time evidence from metadata and file name; empty for diary and notes. */
   evidence: EvidenceDraft[];
-  /** Hinweise für die Oberfläche („Keine Zeitangabe gefunden“). */
+  /** Notes for the UI (“Keine Zeitangabe gefunden”, no time found). */
   warnings: string[];
 }
 
-/** Stand beim Einsammeln, für Fortschrittsbalken und Restzeit. */
+/** State while collecting, for progress bar and remaining time. */
 export interface ScanProgress {
-  /** Erst Dateien suchen (Anzahl wächst), dann jede lesen und prüfen. */
+  /** First search files (count grows), then read and check each one. */
   phase: "listing" | "reading";
   /** Fertig gelesene Dateien. */
   done: number;
-  /** Beim Suchen: bisher gefunden. Beim Lesen: alle. */
+  /** While searching: found so far. While reading: all. */
   total: number;
-  /** Gelesene Bytes aller Dateien (Prüfsummen dominieren die Dauer). */
+  /** Bytes read of all files (checksums dominate the duration). */
   bytesDone: number;
   bytesTotal: number;
-  /** Datei, die gerade gelesen wird (leer, wenn fertig). */
+  /** File currently being read (empty when done). */
   path: string;
-  /** Davon aus einem früheren, abgebrochenen Versuch übernommen, ohne neu zu lesen. */
+  /** Of those, taken over from an earlier, cancelled attempt without reading again. */
   reused: number;
-  /** Bytes dieser übernommenen Dateien (zählen für die Restzeit nicht als gelesen). */
+  /** Bytes of these taken-over files (do not count as read for the remaining time). */
   bytesReused: number;
-  /** Was bisher gelesen wurde, je Quellenart, mit Geräten und Zeitspanne (Issue #197); beim Suchen leer. */
+  /** What has been read so far, per source kind, with devices and time span (issue #197); empty while searching. */
   found: ScanTally;
 }
 
 /**
- * Zusammenfassung gelesener Dateien (Issue #197): Anzahl je Quellenart, vermutete Geräte und die Zeitspanne der
- * Aufnahmen „laut Gerätezeit“, also vor jedem Abgleich der Uhren. Alles stammt aus dem, was das Einsammeln ohnehin
- * liest; nichts wird dafür zusätzlich gelesen.
+ * Summary of read files (issue #197): count per source kind, guessed devices and the time span of the recordings “laut
+ * Gerätezeit” (by device time), i.e. before any syncing of the clocks. Everything comes from what collecting reads
+ * anyway; nothing extra is read for it.
  */
 export interface ScanTally {
   kinds: Partial<Record<SourceKind, number>>;
-  /** Verschiedene Gerätevermutungen (`deviceKey`). */
+  /** Distinct device guesses (`deviceKey`). */
   devices: number;
-  /** Frühester Beginn und spätestes Ende als Ortszeit (`LocalMs`); null, solange keine Datei eine Zeit trägt. */
+  /** Earliest start and latest end as local time (`LocalMs`); null as long as no file carries a time. */
   fromMs: number | null;
   toMs: number | null;
-  /** Summe der Längen aller Ton- und Videoaufnahmen in ms (0, wenn keine Länge lesbar war). */
+  /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */
   durationMs: number;
 }
 
 /**
- * Zeitspanne einer gelesenen Datei laut Gerätezeit: erster Zeitbeleg; als UTC markierte Angaben in `timeZone`, außer
- * das Gerät schreibt erkennbar Ortszeit hinein (`local`, wie `applyImport` es für neue Geräte entscheidet).
+ * Time span of a read file by device time: first time evidence; values marked as UTC in `timeZone`, unless the device
+ * recognizably writes local time into it (`local`, as `applyImport` decides for new devices).
  */
 function deviceSpan(c: ImportCandidate, timeZone: string | undefined, local: boolean) {
   const e = c.evidence[0];
@@ -103,13 +103,15 @@ function deviceSpan(c: ImportCandidate, timeZone: string | undefined, local: boo
   return { from, to: from + (c.durationMs ?? 0) };
 }
 
-/** Arten mit eigenem Gerät; Tagebuch und Notizen landen bei Sammelgeräten und zählen nicht als „erkanntes Gerät“. */
+/**
+ * Kinds with a device of their own; diary and notes go to collective devices and do not count as a “recognized device”.
+ */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
 /**
- * Zusammenfassung über gelesene Dateien, für den Fortschritt beim Einsammeln. Clipzeiten werden vorher wie beim
- * Übernehmen nachgeschärft (`refineClipTimes`: Stempel am Aufnahmeende, Kamera-Timecode). Eine Annäherung bleibt es
- * trotzdem: Bestehende Geräte mit eigener Einstellung („Zeitstempel sind UTC“) kennt das Lesen nicht.
+ * Summary over read files, for the progress while collecting. Clip times are sharpened beforehand as when applying
+ * (`refineClipTimes`: stamp at the end of recording, camera timecode). It remains an approximation nonetheless: reading
+ * does not know existing devices with their own setting (“Zeitstempel sind UTC”).
  */
 export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone?: string): ScanTally {
   const refined = refineClipTimes([...candidates]);
@@ -144,21 +146,21 @@ const EMPTY_TALLY: ScanTally = { kinds: {}, devices: 0, fromMs: null, toMs: null
 
 export interface ScanOptions {
   onProgress?: (p: ScanProgress) => void;
-  /** Zeitzone des Einsatzes: als UTC markierte Zeitangaben zählen für `found` in dieser Ortszeit. */
+  /** Time zone of the session: time values marked as UTC count for `found` in this local time. */
   timeZone?: string;
-  /** Abbrechen: scanPaths wirft dann einen AbortError und gibt nichts zurück. */
+  /** Cancel: scanPaths then throws an AbortError and returns nothing. */
   signal?: AbortSignal;
-  /** Schon vollständig gelesene Dateien; ein zweiter Versuch übernimmt sie, solange sie unverändert sind. */
+  /** Files already read completely; a second attempt takes them over as long as they are unchanged. */
   cache?: ScanCache;
   /**
-   * Eine Datei oder ein Ordner ließ sich nicht lesen. Ohne diesen Rückruf bricht das ganze Einsammeln ab; mit ihm
-   * wird die Datei übersprungen und als Fehler gemeldet (`media/import.fileUnreadable` oder `.folderUnreadable`, mit
-   * dem Fehler des Systems als Ursache). Wer alle sammelt, meldet sie am Ende als einen Sammelfehler.
+   * A file or folder could not be read. Without this callback the whole collecting aborts; with it the file is skipped
+   * and reported as an error (`media/import.fileUnreadable` or `.folderUnreadable`, with the system's error as the
+   * cause). Whoever collects them all reports them at the end as one aggregate error.
    */
   onSkipped?: (path: string, error: FeldspurError) => void;
 }
 
-/** Gefundene Datei vor dem Lesen; Größe und Änderungszeit dienen als Schlüssel im `ScanCache`. */
+/** Found file before reading; size and modification time serve as the key in the `ScanCache`. */
 interface Listed {
   path: string;
   size: number;
@@ -168,8 +170,8 @@ interface Listed {
 const stampKey = (f: Listed) => `${f.path}|${f.size}|${f.mtimeMs}`;
 
 /**
- * Ergebnisse vollständig gelesener Dateien, je Pfad, Größe und Änderungszeit. Ändert sich die Datei, passt der
- * Schlüssel nicht mehr und sie wird neu gelesen. Liegt im Speicher, nicht im Projekt.
+ * Results of completely read files, per path, size and modification time. If the file changes, the key no longer
+ * matches and it is read again. Lives in memory, not in the project.
  */
 export class ScanCache {
   private readonly known = new Map<string, ImportCandidate>();
@@ -184,21 +186,21 @@ export class ScanCache {
   }
 }
 
-/** Erste Zeile dessen, was ein Fehler der Entwicklung sagt: bei ffmpeg der Anfang der Fehlerausgabe. */
+/** First line of what an error tells development: for ffmpeg the start of the error output. */
 const errorLine = (e: unknown) => {
   const text = e instanceof FeldspurError ? (e.detail ?? e.message) : e instanceof Error ? e.message : String(e);
   return text.split("\n")[0] ?? text;
 };
 
-/** Kurzer deutscher Grund fürs Protokoll, warum eine Datei oder ein Ordner nicht lesbar war. */
+/** Short reason for the log why a file or folder was not readable. */
 const errText = (e: unknown) => {
   const code = (e as NodeJS.ErrnoException).code;
-  if (code === "ENOENT") return "nicht gefunden";
-  if (code === "EACCES" || code === "EPERM") return "keine Leserechte";
+  if (code === "ENOENT") return "not found";
+  if (code === "EACCES" || code === "EPERM") return "no read permission";
   return errorLine(e);
 };
 
-/** Datei oder Ordner (mit allen Unterordnern) in `out` sammeln; `found` meldet jeden Fund für den Fortschritt. */
+/** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
 async function walk(path: string, out: Listed[], opts: ScanOptions, found: () => void): Promise<void> {
   opts.signal?.throwIfAborted();
   let st;
@@ -206,7 +208,7 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
     st = await stat(path);
   } catch (e) {
     if (!opts.onSkipped) throw e;
-    log("einsammeln", `übersprungen ${path}: ${errText(e)}`);
+    log("einsammeln", `skipped ${path}: ${errText(e)}`);
     opts.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
     return;
   }
@@ -216,13 +218,13 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
       entries = (await readdir(path)).sort((a, b) => a.localeCompare(b));
     } catch (e) {
       if (!opts.onSkipped) throw e;
-      log("einsammeln", `Ordner übersprungen ${path}: ${errText(e)}`);
+      log("einsammeln", `folder skipped ${path}: ${errText(e)}`);
       opts.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: e }));
       return;
     }
-    log("einsammeln", `durchsucht Ordner ${path} (${entries.length} Einträge)`);
+    log("einsammeln", `searches folder ${path} (${entries.length} entries)`);
     for (const e of entries) {
-      if (isIgnored(e)) log("einsammeln", `ignoriert ${join(path, e)} (System- oder Begleitdatei)`);
+      if (isIgnored(e)) log("einsammeln", `ignores ${join(path, e)} (system or sidecar file)`);
       else await walk(join(path, e), out, opts, found);
     }
   } else if (st.isFile() && !isIgnored(basename(path))) {
@@ -231,7 +233,7 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
   }
 }
 
-/** Alle Dateien unter `paths`, jede nur einmal, auch wenn Pfade sich überschneiden. */
+/** All files under `paths`, each only once, even if paths overlap. */
 async function listWithStats(paths: string[], opts: ScanOptions = {}): Promise<Listed[]> {
   const out: Listed[] = [];
   let last = 0;
@@ -256,12 +258,12 @@ async function listWithStats(paths: string[], opts: ScanOptions = {}): Promise<L
   return out.filter((f) => !seen.has(f.path) && !!seen.add(f.path));
 }
 
-/** Nur die Pfade aller Dateien, die das Einsammeln lesen würde. */
+/** Only the paths of all files that collecting would read. */
 export async function listFiles(paths: string[]): Promise<string[]> {
   return (await listWithStats(paths)).map((f) => f.path);
 }
 
-/** Name eines vermuteten Geräts, wenn die Metadaten kein Modell nennen. */
+/** Name of a guessed device if the metadata name no model. */
 const KIND_DEVICE: Partial<Record<SourceKind, string>> = {
   video: "Kamera",
   audio: "Audiorekorder",
@@ -270,19 +272,19 @@ const KIND_DEVICE: Partial<Record<SourceKind, string>> = {
   note: "Notizen",
 };
 
-/** Buchstaben am Anfang der Dateinamen-Familie: "C####.mp4" → "C", "IMG_########_######.jpg" → "IMG". */
+/** Letters at the start of the file name family: "C####.mp4" → "C", "IMG_########_######.jpg" → "IMG". */
 function familyPrefix(family: string): string {
   return (
     family
       .replace(/[#].*$/, "")
       .replace(/\.[a-z0-9]{2,4}$/i, "")
-      // Endzeichen nicht mit „[…]+$“ abschneiden: das prüft lange Folgen davon quadratisch.
+      // Do not strip trailing characters with “[…]+$”: that checks long runs of them quadratically.
       .replace(/[^_\-\s.][_\-\s.]*$/, (m) => m[0]!)
       .replace(/^[_\-\s.]+$/, "")
   );
 }
 
-/** Gerätevermutung wie beim Einsammeln: Modell aus den Metadaten, sonst Dateinamen-Familie; Tagebuch eigenes Gerät. */
+/** Device guess as when collecting: model from the metadata, otherwise file name family; diary its own device. */
 export function deviceGuess(
   fileName: string,
   kind: SourceKind,
@@ -302,12 +304,12 @@ export function deviceGuess(
   return { key: `family:${family.toLowerCase()}`, label: prefix ? `${base} ${prefix}` : base };
 }
 
-/** Zeitbelege einer Datei aus Metadaten, EXIF und Dateinamen (vor dem Abgleich über alle Clips eines Geräts). */
+/** Time evidence of a file from metadata, EXIF and file name (before matching across all clips of a device). */
 function timeEvidenceOf(fileName: string, probe: MediaProbe | null, exif: ImageExif | null): EvidenceDraft[] {
   return [...(probe ? evidenceFromMediaTags(probe) : []), ...evidenceFromExif(exif), ...evidenceFromFilename(fileName)];
 }
 
-/** Eine Datei lesen: Art, Metadaten, Zeitbelege, Gerätevermutung und Prüfsumme (die ganze Datei wird gelesen). */
+/** Read one file: kind, metadata, time evidence, device guess and checksum (the whole file is read). */
 export async function inspectFile(
   path: string,
   opts: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
@@ -322,7 +324,7 @@ export async function inspectFile(
   if (kind === "video" || kind === "audio") {
     try {
       probe = await probeMedia(path, { signal: opts.signal });
-      // Videoendung, aber nur eine Tonspur: als Tonaufnahme führen.
+      // Video extension, but only an audio track: treat as an audio recording.
       if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
       if (probe.durationMs === null) warnings.push("Länge nicht lesbar");
     } catch (e) {
@@ -331,7 +333,7 @@ export async function inspectFile(
     }
   } else if (kind === "photo" || kind === "diary") {
     exif = await readImageExif(path);
-    // Zweite Einschätzung, jetzt mit EXIF: Ein Bild mit Kameradaten ist ein Foto, auch wenn der Name nach Scan klingt.
+    // Second estimate, now with EXIF: an image with camera data is a photo, even if the name sounds like a scan.
     kind = classify(fileName, { hasCameraExif: !!(exif?.model || exif?.dateTimeOriginal) });
   }
 
@@ -358,16 +360,16 @@ export async function inspectFile(
   };
 }
 
-/** Eine Zeile fürs Protokoll: was beim Lesen einer Datei herauskam. */
+/** One line for the log: what came out of reading a file. */
 function describeCandidate(c: ImportCandidate): string {
-  const times = c.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "keine Zeitangabe";
+  const times = c.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "no time";
   const warn = c.warnings.length ? `, Hinweise: ${c.warnings.join("; ")}` : "";
-  return `${c.kind}, Gerät „${c.deviceLabel}“, SHA-256 ${c.sha256.slice(0, 12)}…, Zeit: ${times}${warn}`;
+  return `${c.kind}, device “${c.deviceLabel}”, SHA-256 ${c.sha256.slice(0, 12)}…, time: ${times}${warn}`;
 }
 
 /**
- * Dateien und Ordner einsammeln. Liest nur, verändert nichts: Ein Abbruch (signal) hinterlässt nichts, und erst
- * applyImport schreibt ins Projekt, in einem Rutsch.
+ * Collect files and folders. Only reads, changes nothing: a cancellation (signal) leaves nothing behind, and only
+ * applyImport writes into the project, in one go.
  */
 export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promise<ImportCandidate[]> {
   const started = performance.now();
@@ -379,7 +381,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
   let reused = 0;
   let bytesReused = 0;
   let last = 0;
-  // Zusammenfassung nur neu bilden, wenn eine Datei dazukam (nicht bei jeder Byte-Meldung).
+  // Only rebuild the summary when a file was added (not on every byte report).
   let found = EMPTY_TALLY;
   let foundFor = 0;
   const report = (done: number, path: string, extra = 0, force = false) => {
@@ -406,7 +408,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     opts.signal?.throwIfAborted();
     const known = opts.cache?.get(f);
     if (known) {
-      log("einsammeln", `unverändert seit dem letzten Lesen, übernommen: ${f.path}`);
+      log("einsammeln", `unchanged since the last read, taken over: ${f.path}`);
       out.push(known);
       reused++;
       bytesReused += f.size;
@@ -416,7 +418,7 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     }
     report(i, f.path, 0, true);
     const fileStarted = performance.now();
-    log("einsammeln", `liest ${f.path} (${logSize(f.size)})`);
+    log("einsammeln", `reads ${f.path} (${logSize(f.size)})`);
     try {
       const c = await inspectFile(f.path, { signal: opts.signal, onBytes: (b) => report(i, f.path, b) });
       opts.cache?.set(f, c);
@@ -425,37 +427,37 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     } catch (e) {
       opts.signal?.throwIfAborted();
       if (!opts.onSkipped) throw e;
-      log("einsammeln", `übersprungen ${f.path}: ${errText(e)}`);
+      log("einsammeln", `skipped ${f.path}: ${errText(e)}`);
       opts.onSkipped(f.path, E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }
   report(files.length, "", 0, true);
-  log("einsammeln", `${out.length} Dateien gelesen (${reused} unverändert übernommen) in ${logSince(started)}`);
+  log("einsammeln", `${out.length} files read (${reused} taken over unchanged) in ${logSince(started)}`);
   return out;
 }
 
 export interface ApplyImportOptions {
-  /** Person, der neu angelegte Geräte zugeordnet werden. */
+  /** Person to whom newly created devices are assigned. */
   personId?: Id | null;
 }
 
 export interface ApplyImportResult {
   sources: Source[];
   devicesCreated: Device[];
-  /** Schon im Einsatz vorhandene Dateien (gleiche Prüfsumme). */
+  /** Files already present in the session (same checksum). */
   duplicates: { candidate: ImportCandidate; existing: Source }[];
   /**
-   * Schon eingesammelte Quellen, deren gelesene Zeitbelege mit den neuen Clips desselben Geräts nachgeschärft wurden
-   * (Aufnahmeende, Kamera-Timecode; Issue #150).
+   * Already collected sources whose read time evidence was sharpened together with the new clips of the same device
+   * (end of recording, camera timecode; issue #150).
    */
   refreshed: number;
 }
 
 /**
- * Schreibt ein Gerät Ortszeit in als UTC markierte Felder? Prüfbar, wenn der Dateiname auch eine
- * Uhrzeit trägt: Liegt der Stempel wie geschrieben nahe am Dateinamen, umgerechnet aber nicht,
- * ist es Ortszeit. Die Mehrheit der Dateien eines Geräts entscheidet; ohne Hinweis gilt UTC.
+ * Does a device write local time into fields marked as UTC? Checkable if the file name also carries a
+ * time of day: if the stamp as written lies close to the file name, but not when converted,
+ * it is local time. The majority of a device's files decides; without a hint UTC applies.
  */
 export function stampsLookLocal(candidates: ImportCandidate[], timeZone: string): boolean {
   const NEAR = 5 * 60_000;
@@ -463,15 +465,15 @@ export function stampsLookLocal(candidates: ImportCandidate[], timeZone: string)
   let utc = 0;
   for (const c of candidates) {
     const named = c.evidence.find((e) => e.kind === "filename");
-    // Ein Name in UTC (Pixel) taugt nicht als Ortszeit-Vergleich.
+    // A name in UTC (Pixel) is no good as a local-time comparison.
     if (!named || (named.utcMs !== null && named.utcMs !== undefined)) continue;
     for (const e of c.evidence) {
       if (e.kind !== "metadata" || e.utcMs === null || e.utcMs === undefined) continue;
-      // Verglichen wird der Beginn: ein Stempel am Aufnahmeende (siehe clip-times.ts) um die Länge zurückgerechnet.
+      // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
       const atMs = e.atMediaMs ?? 0;
       const asWritten = Math.abs(e.localMs - atMs - named.localMs);
       const converted = Math.abs(utcToLocal(e.utcMs, timeZone) - atMs - named.localMs);
-      if (Math.abs(asWritten - converted) < NEAR) continue; // Zeitzone UTC oder kein Unterschied
+      if (Math.abs(asWritten - converted) < NEAR) continue; // time zone UTC or no difference
       if (asWritten <= NEAR && asWritten < converted) local++;
       else if (converted <= NEAR) utc++;
     }
@@ -480,9 +482,9 @@ export function stampsLookLocal(candidates: ImportCandidate[], timeZone: string)
 }
 
 /**
- * Nennt das Aufnahme-XML einer Kamera eine andere Zeitzone als die des Einsatzes (etwa +01:00 im Sommer in
- * Deutschland), ist meist nur die Zone falsch eingestellt, die Uhr aber nach der Ortszeit gestellt. Dann gilt die
- * Uhrzeit wie geschrieben; die Zone steht im Zeitbeleg, und im Gerätemenü lässt sich auf UTC umstellen.
+ * If a camera's recording XML names a time zone other than the session's (e.g. +01:00 in summer in Germany), usually
+ * only the zone is set wrongly, but the clock is set to local time. Then the time of day applies as written; the zone
+ * is recorded in the time evidence, and the device menu can switch to UTC.
  */
 export function cameraZoneDiffers(candidates: ImportCandidate[], timeZone: string): boolean {
   return candidates.some((c) =>
@@ -496,7 +498,7 @@ export function cameraZoneDiffers(candidates: ImportCandidate[], timeZone: strin
   );
 }
 
-/** Importplan in den Einsatz übernehmen: Geräte zuordnen oder anlegen, Quellen und Belege speichern. */
+/** Take the import plan into the session: assign or create devices, store sources and evidence. */
 export function applyImport(
   store: ProjectStore,
   sessionId: Id,
@@ -507,8 +509,8 @@ export function applyImport(
     const devices = new Map(store.listDevices(sessionId).map((d) => [d.matchKey, d]));
     const result: ApplyImportResult = { sources: [], devicesCreated: [], duplicates: [], refreshed: 0 };
     const seen = new Map<string, Source>();
-    // Zeitbelege je Gerät nachschärfen (Aufnahmeende statt -beginn, Kamera-Timecode), zusammen mit den schon
-    // eingesammelten Clips desselben Geräts: Wer nach und nach einsammelt, bekommt dieselben Lagen wie auf einmal.
+    // Sharpen time evidence per device (end instead of start of recording, camera timecode), together with the already
+    // collected clips of the same device: whoever collects bit by bit gets the same positions as all at once.
     const earlier = earlierClips(store, sessionId, candidates, devices);
     const refinedAll = refineClipTimes([...candidates, ...earlier.map((e) => e.candidate)]);
     const refreshPlan = replacementPlan(
@@ -526,9 +528,9 @@ export function applyImport(
       if (p.gone.length || p.added.length)
         log(
           "einsammeln",
-          `schärft Zeitbelege von ${p.source.label} nach (${p.gone.length} ersetzt, ${p.added.length} neu)`,
+          `sharpens time evidence of ${p.source.label} (${p.gone.length} replaced, ${p.added.length} new)`,
         );
-    // Chronologisch nach bestem Beleg, damit die Kurzzeichen der Reihenfolge im Feld folgen.
+    // Chronologically by best evidence, so the short labels follow the order in the field.
     const ordered = refinedAll
       .slice(0, candidates.length)
       .toSorted(
@@ -539,7 +541,7 @@ export function applyImport(
     for (const c of ordered) {
       const existing = store.findSourceBySha(sessionId, c.sha256) ?? seen.get(c.sha256);
       if (existing) {
-        log("einsammeln", `schon im Einsatz (gleiche Prüfsumme wie ${existing.fileName}): ${c.path}`);
+        log("einsammeln", `already in the session (same checksum as ${existing.fileName}): ${c.path}`);
         result.duplicates.push({ candidate: c, existing });
         continue;
       }
@@ -553,7 +555,7 @@ export function applyImport(
         });
         devices.set(c.deviceKey, device);
         result.devicesCreated.push(device);
-        log("einsammeln", `legt Gerät „${device.label}“ an`);
+        log("einsammeln", `creates device “${device.label}”`);
       }
       const src = store.addSource({
         sessionId,
@@ -570,13 +572,13 @@ export function applyImport(
       for (const e of c.evidence) store.addEvidence({ ...e, sourceId: src.id });
       log(
         "einsammeln",
-        `übernimmt ${src.label} ${c.path} (${c.evidence.length} ${c.evidence.length === 1 ? "Zeitbeleg" : "Zeitbelege"})`,
+        `takes over ${src.label} ${c.path} (${c.evidence.length} ${c.evidence.length === 1 ? "time evidence" : "pieces of time evidence"})`,
       );
       seen.set(c.sha256, src);
       result.sources.push(src);
     }
     const tz = store.getSession(sessionId).timeZone;
-    // Nur für neu angelegte Geräte: Deuten die Dateien auf Ortszeit, „Zeitstempel sind UTC“ ausschalten.
+    // Only for newly created devices: if the files point to local time, switch off “Zeitstempel sind UTC”.
     result.devicesCreated = result.devicesCreated.map((d) => {
       const own = ordered.filter((c) => c.deviceKey === d.matchKey);
       return stampsLookLocal(own, tz) || cameraZoneDiffers(own, tz)
@@ -587,7 +589,7 @@ export function applyImport(
   });
 }
 
-/** Neu gelesene Metadaten einer schon eingesammelten Quelle. */
+/** Freshly read metadata of an already collected source. */
 export interface RereadSource {
   source: Source;
   metadata: Record<string, unknown>;
@@ -595,8 +597,8 @@ export interface RereadSource {
 }
 
 /**
- * Metadaten und Zeitbelege einer Quelle erneut aus der Originaldatei lesen, ohne Prüfsumme. Für Projekte, die mit
- * einer älteren Fassung eingesammelt wurden (neue Zeitquellen wie Kamera-Timecode).
+ * Read a source's metadata and time evidence again from the original file, without checksum. For projects that were
+ * collected with an older version (new time sources like camera timecode).
  */
 export async function rereadSource(source: Source, opts: { signal?: AbortSignal } = {}): Promise<RereadSource> {
   let probe: MediaProbe | null = null;
@@ -610,17 +612,17 @@ export async function rereadSource(source: Source, opts: { signal?: AbortSignal 
   return { source, metadata, evidence };
 }
 
-/** Belege, die aus der Datei gelesen sind und deshalb beim neuen Lesen ersetzt werden dürfen. */
+/** Evidence that was read from the file and may therefore be replaced when reading again. */
 const READ_KINDS = new Set(["metadata", "filename"]);
-/** Zwei Belege mit gleichem Schlüssel gelten als derselbe (Vergleich alt gegen neu gelesen). */
+/** Two pieces of evidence with the same key count as the same (comparison old against freshly read). */
 const evidenceKey = (e: EvidenceDraft) =>
   [e.kind, e.clock, e.atMediaMs, e.localMs, e.utcMs ?? "", e.uncertaintyMs, e.detail, e.raw].join("|");
 
 /**
- * Neu gelesene Zeitbelege übernehmen: je Gerät gemeinsam nachschärfen (wie beim Einsammeln), dann nur gelesene
- * Belege (Metadaten, Dateiname) ersetzen. Unveränderte Belege behalten ihre Kennung und ob sie eingeschaltet sind;
- * Anker, Ansagen, Handeingaben und Entscheidungen bleiben unberührt. Die Geräteeinstellungen (UTC, Zeitzone) auch.
- * Gibt zurück, bei wie vielen Quellen sich etwas geändert hat.
+ * Apply freshly read time evidence: sharpen per device together (as when collecting), then replace only read evidence
+ * (metadata, file name). Unchanged evidence keeps its id and whether it is switched on; anchors, announcements, manual
+ * entries and decisions stay untouched. So do the device settings (UTC, time zone). Returns for how many sources
+ * something changed.
  */
 export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSource[]): number {
   const plan = rereadPlan(store, sessionId, read);
@@ -634,14 +636,14 @@ export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSour
   });
 }
 
-/** Ändert neues Lesen etwas (an Belegen oder Metadaten)? */
+/** Does reading again change anything (in evidence or metadata)? */
 export function rereadChanges(store: ProjectStore, sessionId: Id, read: RereadSource[]): boolean {
   return rereadPlan(store, sessionId, read).some((p) => p.gone.length || p.added.length || p.metadataChanged);
 }
 
 /**
- * Schon eingesammelte Quelle in der Form eines Kandidaten, damit `refineClipTimes` sie mitrechnen kann. Als
- * Geräteschlüssel dient die Kennung des Geräts (ohne Gerät die der Quelle).
+ * Already collected source in the form of a candidate, so `refineClipTimes` can include it. The device's id serves as
+ * the device key (without device, the source's).
  */
 const asCandidate = (r: RereadSource, deviceKey = r.source.deviceId ?? r.source.id): ImportCandidate => ({
   path: r.source.originalPath,
@@ -657,7 +659,7 @@ const asCandidate = (r: RereadSource, deviceKey = r.source.deviceId ?? r.source.
   warnings: [],
 });
 
-/** Was „Zeitbelege neu lesen“ ändern würde, ohne es zu schreiben. */
+/** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
 function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
   const refined = refineClipTimes(read.map((r) => asCandidate(r)));
   return replacementPlan(
@@ -669,8 +671,8 @@ function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
 }
 
 /**
- * Zeitbelege einer schon eingesammelten Quelle aus den gespeicherten Metadaten neu bilden, ohne die Datei zu öffnen.
- * Nur für Audio und Video mit gespeicherter Medienprobe; sonst `null`.
+ * Rebuild the time evidence of an already collected source from the stored metadata, without opening the file.
+ * Only for audio and video with a stored media probe; otherwise `null`.
  */
 function storedRead(source: Source): RereadSource | null {
   if (source.kind !== "audio" && source.kind !== "video") return null;
@@ -680,9 +682,9 @@ function storedRead(source: Source): RereadSource | null {
 }
 
 /**
- * Schon eingesammelte Clips der Geräte, zu denen neue Clips kommen, als Kandidaten (mit dem Geräteschlüssel der neuen).
- * Ein Gerät zählt nur, wenn seine gespeicherten Belege genau dem entsprechen, was die gespeicherten Metadaten heute
- * ergeben. Sonst stammen sie aus einer älteren Fassung oder wurden neu gelesen; das bleibt „Zeitbelege neu lesen“.
+ * Already collected clips of the devices that get new clips, as candidates (with the new ones' device key).
+ * A device only counts if its stored evidence matches exactly what the stored metadata yield today. Otherwise it comes
+ * from an older version or was read again; that stays with “Zeitbelege neu lesen” (re-read time evidence).
  */
 function earlierClips(
   store: ProjectStore,
@@ -701,13 +703,13 @@ function earlierClips(
     const read = own.flatMap((x) => storedRead(x) ?? []);
     if (!read.length || read.length !== own.length) continue;
     if (rereadPlan(store, sessionId, read).some((p) => p.gone.length || p.added.length)) continue;
-    // Doppelt eingesammelte Dateien nicht zweimal zählen (sie würden sich selbst überlappen).
+    // Do not count files collected twice twice (they would overlap themselves).
     for (const r of read) if (!shas.has(r.source.sha256)) out.push({ read: r, candidate: asCandidate(r, key) });
   }
   return out;
 }
 
-/** Was sich an gelesenen Belegen (Metadaten, Dateiname) ändert, wenn `fresh[i]` für `read[i]` gilt. */
+/** What changes in read evidence (metadata, file name) if `fresh[i]` applies for `read[i]`. */
 function replacementPlan(store: ProjectStore, sessionId: Id, read: RereadSource[], freshAll: EvidenceDraft[][]) {
   const all = store.listEvidence(sessionId);
   return read.map((r, i) => {

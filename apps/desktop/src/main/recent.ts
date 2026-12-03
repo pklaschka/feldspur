@@ -1,9 +1,9 @@
 /**
- * Zuletzt geöffnete Projekte: eine kleine Liste im Benutzerordner der App, neueste zuerst.
- * Dazu meldet die App jede Datei dem Betriebssystem (Dock, Sprungliste, „Zuletzt verwendet“).
+ * Recently opened projects: a small list in the app's user data folder, newest first. In addition, the app reports
+ * every file to the operating system (Dock, jump list, “Recent”).
  *
- * Die Liste liegt beim Rechner, nicht im Projekt. `state.ts` trägt jedes geöffnete Projekt ein; die Startseite der
- * Oberfläche (`src/renderer/Recent.tsx`) liest und pflegt sie über `ipc/project.ts`.
+ * The list belongs to the machine, not to the project. `state.ts` adds every opened project; the UI's start page
+ * (`src/renderer/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -32,25 +32,25 @@ function write(list: Omit<RecentProject, "missing" | "folder">[]): void {
     mkdirSync(dirname(file()), { recursive: true });
     writeFileSync(file(), JSON.stringify(list.slice(0, MAX), null, 2));
   } catch {
-    // Die Liste ist eine Bequemlichkeit; ohne sie geht alles weiter.
+    // The list is a convenience; everything keeps working without it.
   }
 }
 
-/** „~“ ist unter Windows unüblich; dort bleibt der volle Pfad. */
+/** “~” is unusual on Windows; the full path stays there. */
 const home = () => (process.platform === "win32" ? undefined : homedir());
 
-/** Die Liste für die Startseite; `missing` wird bei jedem Lesen frisch geprüft. */
+/** The list for the start page; `missing` is checked fresh on every read. */
 export function recentProjects(): RecentProject[] {
   return read().map((r) => ({ ...r, folder: folderOf(r.path, home()), missing: !existsSync(r.path) }));
 }
 
-/** Projekt an den Anfang der Liste setzen (bei jedem Öffnen oder Anlegen). */
+/** Move a project to the top of the list (on every open or create). */
 export function rememberProject(path: string, name: string): void {
   write([{ path, name, openedAt: nowIso() }, ...read().filter((r) => r.path !== path)]);
   app.addRecentDocument(path);
 }
 
-/** Eintrag aus der Liste nehmen; die Projektdatei bleibt unberührt. Gibt die neue Liste zurück. */
+/** Remove an entry from the list; the project file stays untouched. Returns the new list. */
 export function forgetProject(path: string): RecentProject[] {
   write(read().filter((r) => r.path !== path));
   return recentProjects();

@@ -1,2 +1,2 @@
-/** Tür des Raums „Vorschau“. Andere Räume kennt er nicht; zusammengesetzt wird in `shell`. Siehe `README.md`. */
+/** Door of the room “Vorschau” (preview). It knows no other rooms; composition happens in `shell`. See `README.md`. */
 export { PreviewRoom } from "./Room.tsx";

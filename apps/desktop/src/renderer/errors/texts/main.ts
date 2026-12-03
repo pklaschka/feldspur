@@ -1,7 +1,7 @@
-// lange-datei: eine Tabelle, je Kennung ein Eintrag; geteilt wäre sie schwerer zu durchsuchen
+// long-file: one table, one entry per code; split up it would be harder to search
 /**
- * Texte zu den Fehlern aus dem Hauptprozess (`apps/desktop/src/main`) und den gemeinsamen Dateien. Aufbau und
- * Regeln: `../texts.ts`, `../README.md`. Die Reihenfolge folgt den Modulen.
+ * Texts for the errors from the main process (`apps/desktop/src/main`) and the shared files. Structure and rules:
+ * `../texts.ts`, `../README.md`. The order follows the modules.
  */
 import { msg, plural } from "@lingui/core/macro";
 import type { MainErrors } from "../../../shared/error-codes.ts";
@@ -16,7 +16,7 @@ const timeZoneUnknown = ({ given }: { given: string }) => ({
   title: msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` }),
 });
 
-/** Text je Kennung aus dem Hauptprozess und aus `shared`. */
+/** Text per code from the main process and from `shared`. */
 export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/backup.autoBackupFailed": {
     title: msg`Die automatische Sicherung ist fehlgeschlagen.`,
@@ -34,7 +34,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/context.avNotContext": { title: msg`Ton und Video können kein Kontext sein.` },
   "main/context.textStaysContext": {
     title: msg`Ein Text ohne Scan hat keine Seite und bleibt Kontext.`,
-    hint: msg({ comment: "„ihn“: der Text ohne Scan aus dem Satz davor", message: "Du kannst ihn löschen." }),
+    hint: msg({
+      comment: "“ihn”: the text without a scan from the preceding sentence",
+      message: "Du kannst ihn löschen.",
+    }),
   },
   "main/context.notDiaryPage": NOT_DIARY_PAGE,
   "main/context.pageHasEntries": {
@@ -53,7 +56,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/edits.clockInvalid": ({ given, format }) => ({
     title: msg({
-      comment: "{given}: was eingetippt wurde; {format}: erwartete Schreibweise, „hh:mm“ oder „hh:mm[:ss]“",
+      comment: "{given}: what was typed; {format}: expected notation, “hh:mm” or “hh:mm[:ss]”",
       message: `„${given}“ ist keine gültige Uhrzeit (${format}).`,
     }),
   }),
@@ -82,7 +85,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/edits.placementChanged": {
     title: msg`Die Lage hat sich inzwischen geändert.`,
     hint: msg({
-      comment: "Hinweis nach einer Meldung, dass sich der Einsatz inzwischen geändert hat",
+      comment: "Hint after a message that the session has changed in the meantime",
       message: "Bitte noch einmal ansehen.",
     }),
   },
@@ -93,20 +96,20 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/edits.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
   "main/edits.positionPastEndOf": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `Die Stelle liegt hinter dem Ende von ${label}.`,
     }),
   }),
   "main/edits.noSound": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} hat keinen Ton.`,
     }),
   }),
   "main/edits.noPages": { title: msg`Keine Seiten angegeben.` },
   "main/edits.notDiaryPage": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} ist keine Tagebuchseite.`,
     }),
   }),
@@ -122,7 +125,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/export.exportRunning": {
     title: msg`Es läuft schon eine Ausgabe.`,
     hint: msg({
-      comment: "„sie“: die laufende Ausgabe aus dem Satz davor",
+      comment: "“sie”: the running export from the preceding sentence",
       message: "Bitte warten, bis sie fertig ist.",
     }),
   },
@@ -138,7 +141,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/ipc/project.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
     hint: msg({
-      comment: "{problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen",
+      comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
       message: `${problem}`,
     }),
   }),
@@ -152,7 +155,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
   "main/ipc/review.noSoundTrack": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} hat keine Tonspur.`,
     }),
   }),
@@ -176,7 +179,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/ipc/sessions.filesSkipped": ({ count, total }) => ({
     title: msg({
-      comment: "Sammelfehler nach dem Einsammeln; darunter steht je Datei oder Ordner ein eigener Satz",
+      comment: "Aggregate error after collecting; below it, one sentence of its own per file or folder",
       message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Dateien ${plural(count, { one: "ließ", other: "ließen" })} sich nicht einsammeln.`,
     }),
     hint: msg`Alle anderen sind eingesammelt. Was nicht ging, steht darunter.`,
@@ -190,7 +193,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/ipc/sync.timeZoneUnknown": timeZoneUnknown,
   "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
     title: msg({
-      comment: "Sammelfehler nach der Analyse der Tonspuren; darunter steht je Aufnahme ein eigener Satz",
+      comment: "Aggregate error after the audio track analysis; below it, one sentence of its own per recording",
       message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Tonspuren ${plural(count, { one: "ließ", other: "ließen" })} sich nicht analysieren.`,
     }),
     hint: msg`Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert.`,
@@ -200,24 +203,24 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/originals.originalUnreachable": ({ fileName }) => ({
     title: msg({
-      comment: "{fileName}: Dateiname einer Aufnahme",
+      comment: "{fileName}: file name of a recording",
       message: `${fileName}: Die Originaldatei ist nicht zu finden.`,
     }),
   }),
   "main/originals.notTheOriginal": ({ label, reason }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label}: Diese Datei ist nicht das Original.`,
     }),
     hint: msg({
-      comment: "{reason}: fertiger Satz oder Systemmeldung, nicht übersetzt; unverändert übernehmen",
+      comment: "{reason}: finished sentence or system message, not translated; keep unchanged",
       message: `${reason}.`,
     }),
   }),
 
   "main/project-export.foreignReadme": ({ dir, name }) => ({
     title: msg({
-      comment: "{dir}: Pfad des Ordners; {name}: Dateiname",
+      comment: "{dir}: path of the folder; {name}: file name",
       message: `In ${dir} liegt schon eine ${name}, die nicht von einem Projektordner stammt.`,
     }),
     hint: msg`Bitte einen anderen Ordner wählen.`,
@@ -247,7 +250,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
   "main/sources.hasDiaryEntries": ({ label, count }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} hat ${plural(count, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
@@ -256,7 +259,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
   "main/sources.lengthUnknown": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} hat keine bekannte Länge.`,
     }),
   }),
@@ -274,14 +277,14 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/state.cannotOpen": ({ file, problem }) => ({
     title: msg`„${file}“ lässt sich nicht öffnen.`,
     hint: msg({
-      comment: "{problem}: fertiger Satz aus dem Hauptprozess, bisher nur deutsch; unverändert übernehmen",
+      comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
       message: `${problem}`,
     }),
   }),
 
   "main/transcript.notAv": ({ label }) => ({
     title: msg({
-      comment: "{label}: Kurzname einer Aufnahme oder eines Bilds, wie Feldspur ihn vergibt",
+      comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label} ist keine Ton- oder Videoaufnahme.`,
     }),
   }),

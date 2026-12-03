@@ -1,12 +1,12 @@
 /**
- * Quellenart (`SourceKind`) und Dateinamen-Familie aus dem Dateinamen bestimmen (rein, ohne I/O).
+ * Determine the source kind (`SourceKind`) and file name family from the file name (pure, without I/O).
  *
- * Einordnung: Schritt Einsammeln. `packages/media/src/import.ts` entscheidet damit, welche Dateien übersprungen
- * werden, wie eine Datei gelesen wird (ffprobe oder EXIF) und zu welchem Gerät sie vermutlich gehört.
+ * Context: “Einsammeln” (collect) step. `packages/media/src/import.ts` uses it to decide which files are skipped, how a
+ * file is read (ffprobe or EXIF) and which device it probably belongs to.
  */
 import type { SourceKind } from "@feldspur/core";
 
-/** Dateiendung (klein, ohne Punkt) → Quellenart. Unbekannte Endungen ergeben „other“. */
+/** File extension (lower case, without dot) → source kind. Unknown extensions yield “other”. */
 const EXT: Record<string, SourceKind> = {
   // Video
   mp4: "video",
@@ -48,20 +48,20 @@ const EXT: Record<string, SourceKind> = {
   gpx: "gps",
   kml: "gps",
   geojson: "gps",
-  // Scans: ein PDF gilt immer als Tagebuch
+  // Scans: a PDF always counts as a diary
   pdf: "diary",
 };
 
-/** Namen, die nach einer gescannten oder fotografierten Tagebuchseite klingen („Scan“, „Seite 3“, „S012“). */
+/** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
 const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
 
-/** Endung in Kleinbuchstaben ohne Punkt; leer, wenn der Name keine hat. */
+/** Extension in lower case without dot; empty if the name has none. */
 export function extensionOf(fileName: string): string {
   const m = /\.([^.\\/]+)$/.exec(fileName);
   return m ? m[1]!.toLowerCase() : "";
 }
 
-/** Dateien, die beim Einsammeln übersprungen werden (Systemdateien, Begleitdateien). */
+/** Files that are skipped when collecting (system files, sidecar files). */
 export function isIgnored(fileName: string): boolean {
   return (
     /^(\.|~\$|Thumbs\.db$|desktop\.ini$)/i.test(fileName) || /\.(xml|thm|lrv|ctg|bdm|cpi|ds_store)$/i.test(fileName)
@@ -69,9 +69,9 @@ export function isIgnored(fileName: string): boolean {
 }
 
 /**
- * Erste Einschätzung der Quellenart aus dem Dateinamen. Ein Bild gilt als
- * Tagebuchseite, wenn der Name danach klingt und es keine Kamera-EXIF-Daten hat;
- * nach dem Import lässt sich das im Quellenmenü umstellen („Als Tagebuchseite/Foto behandeln“).
+ * First estimate of the source kind from the file name. An image counts as a
+ * diary page if the name sounds like it and it has no camera EXIF data;
+ * after import this can be switched in the source menu (“Als Tagebuchseite/Foto behandeln”, treat as diary page/photo).
  */
 export function classify(fileName: string, opts: { hasCameraExif?: boolean } = {}): SourceKind {
   const kind = EXT[extensionOf(fileName)] ?? "other";
@@ -80,8 +80,8 @@ export function classify(fileName: string, opts: { hasCameraExif?: boolean } = {
 }
 
 /**
- * Dateinamen-Familie: Ziffernfolgen werden zu #. "C0012.MP4" → "C####.mp4".
- * Dient als Gerätevermutung, wenn die Metadaten kein Modell nennen.
+ * File name family: digit sequences become #. "C0012.MP4" → "C####.mp4".
+ * Serves as a device guess when the metadata name no model.
  */
 export function filenameFamily(fileName: string): string {
   const base = fileName.replace(/^.*[\\/]/, "");

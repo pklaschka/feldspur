@@ -1,10 +1,9 @@
 /**
- * Der Ort in der App als Adresse (TanStack Router): `/` ist der Start, `/einsatz/<Einsatz>/<Raum>` ein Raum eines
- * Einsatzes. Zurück, Vor und der Sprung auf eine genaue Stelle laufen darüber; einen eigenen Ortsspeicher gibt es
- * nicht.
+ * The place in the app as an address (TanStack Router): `/` is the start, `/einsatz/<session>/<room>` a room of a
+ * session. Back, forward and jumping to an exact spot go through it; there is no separate place store.
  *
- * Electron lädt die Oberfläche als Datei (`loadFile`), deshalb steht die Adresse hinter dem `#` (Hash-Verlauf).
- * Tests übergeben einen Verlauf im Speicher (`createMemoryHistory`).
+ * Electron loads the UI as a file (`loadFile`), which is why the address sits after the `#` (hash history). Tests pass
+ * an in-memory history (`createMemoryHistory`).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
@@ -25,13 +24,13 @@ import { Frame } from "./Frame.tsx";
 import { Pending } from "./Pending.tsx";
 import { roomById } from "./rooms.ts";
 
-/** Meldung im Raumbereich, wenn die Adresse einen Raum nennt, den es nicht gibt. */
+/** Message in the room area when the address names a room that does not exist. */
 function NotFound() {
   const { t } = useLingui();
   return (
     <Placeholder
       title={t({
-        comment: "Überschrift, wenn es die Adresse (Einsatz oder Raum) nicht gibt",
+        comment: "Heading when the address (session or room) does not exist",
         message: "Nicht gefunden",
       })}
     >
@@ -40,8 +39,8 @@ function NotFound() {
   );
 }
 
-// Außerhalb eines Einsatzes gibt es keine Leiste; dort ist die ganze Fläche der Hauptbereich (`main`). Im Einsatz
-// stellt `Frame` ihn, deshalb tragen `Pending` und `NotFound` selbst keinen.
+// Outside a session there is no bar; there the whole area is the main region (`main`). Inside a session `Frame`
+// provides it, which is why `Pending` and `NotFound` carry none themselves.
 const rootRoute = createRootRoute({
   component: Outlet,
   errorComponent: function Failed({ error }) {
@@ -50,7 +49,7 @@ const rootRoute = createRootRoute({
       <main className="mx-auto max-w-xl px-6 py-16">
         <h1 className="sr-only">
           {t({
-            comment: "Überschrift der Seite, die statt der App erscheint, wenn sie nicht laden konnte",
+            comment: "Heading of the page that appears instead of the app when it could not load",
             message: "Fehler",
           })}
         </h1>
@@ -85,7 +84,7 @@ const sessionRoute = createRoute({
   path: "/einsatz/$sessionId",
   component: function Session() {
     const { sessionId } = sessionRoute.useParams();
-    // Auswahl, offene Abläufe und Abspielposition gehören zum Einsatz: beim Wechsel und beim Verlassen leeren.
+    // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
     useEffect(() => resetRoomStores, [sessionId]);
     return (
       <Frame sessionId={sessionId}>
@@ -95,7 +94,7 @@ const sessionRoute = createRoute({
   },
 });
 
-// Ein Einsatz ohne Raum in der Adresse öffnet den ersten Raum.
+// A session without a room in the address opens the first room.
 const sessionIndexRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "/",
@@ -104,7 +103,7 @@ const sessionIndexRoute = createRoute({
   },
 });
 
-// Ein unbekannter Raum in der Adresse lässt die Leiste stehen: Die Meldung erscheint dort, wo sonst der Raum steht.
+// An unknown room in the address leaves the bar standing: the message appears where the room would otherwise be.
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
@@ -117,9 +116,9 @@ const roomRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([startRoute, sessionRoute.addChildren([sessionIndexRoute, roomRoute])]);
 
-/** Baut den Router der App; ohne Angabe liegt der Ort im Hash der Adresse, Tests geben einen Verlauf im Speicher. */
+/** Builds the app's router; by default the place is in the address hash, tests pass an in-memory history. */
 export function createAppRouter(history: RouterHistory = createHashHistory()) {
-  // Die Ladeanzeige gilt für jede Route, auch wenn erst ihre Komponente auf Daten wartet.
+  // The loading indicator applies to every route, even if only its component is waiting for data.
   return createRouter({ routeTree, history, defaultPreload: false, defaultPendingComponent: Pending });
 }
 

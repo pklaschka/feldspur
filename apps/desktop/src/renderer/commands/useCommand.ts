@@ -1,6 +1,6 @@
 /**
- * Die beiden Hooks, über die Komponenten mit Befehlen umgehen: `useCommand` hängt die Handlung an, solange die
- * Komponente offen ist, `useCommandInfo` liefert einem Knopf Name, Taste und ob der Befehl gerade gilt.
+ * The two hooks through which components deal with commands: `useCommand` attaches the handler while the component is
+ * open, `useCommandInfo` gives a button the name, key and whether the command currently applies.
  */
 import { useLingui } from "@lingui/react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
@@ -10,38 +10,38 @@ import { keysOn, type Command } from "./define.ts";
 import { keyLabel } from "./label.ts";
 
 /**
- * Legt fest, was ein Befehl tut, solange diese Komponente offen ist.
+ * Defines what a command does while this component is open.
  *
- * `useCommand` führt nichts aus. Es hinterlegt `handler` beim Befehl, und ausgeführt wird `handler` erst, wenn
- * jemand den Befehl auslöst: mit seiner Taste (die Tastenbindung aus `bindKeys` ruft dann `runCommand`) oder mit
- * einem Knopf, der `info.run` aus `useCommandInfo` aufruft. Beide Wege landen bei derselben Funktion, nämlich bei
- * `handler` aus der zuletzt geöffneten Komponente, die den Befehl gerade belegt.
+ * `useCommand` runs nothing. It registers `handler` with the command, and `handler` only runs when someone triggers the
+ * command: with its key (the key binding from `bindKeys` then calls `runCommand`) or with a button that calls
+ * `info.run` from `useCommandInfo`. Both ways end up at the same function, namely `handler` from the most recently
+ * opened component currently holding the command.
  *
- * Ohne hinterlegte Funktion gilt der Befehl nicht: Die Taste bleibt beim Browser, und `info.active` ist falsch.
- * Das passiert, wenn die Komponente geschlossen wird oder `enabled` falsch ist. `handler` darf sich bei jedem
- * Zeichnen ändern (neue Werte im Abschluss); ausgeführt wird immer die neueste Fassung.
+ * Without a registered function the command does not apply: the key stays with the browser, and `info.active` is false.
+ * That happens when the component closes or `enabled` is false. `handler` may change on every render (new values in the
+ * closure); the newest version always runs.
  *
- * @param command Der angemeldete Befehl (aus `defineCommands`).
- * @param handler Was beim Auslösen passiert. Wird nicht beim Zeichnen aufgerufen, nur beim Auslösen.
- * @param enabled Falsch, solange der Befehl hier nicht gelten soll (etwa am Ende eines Bereichs).
+ * @param command The registered command (from `defineCommands`).
+ * @param handler What happens when triggered. Not called during render, only when triggered.
+ * @param enabled False while the command should not apply here (such as at the end of a range).
  *
  * @example
  * ```tsx
- * // rooms/timeline/commands.ts: den Befehl einmal anmelden, mit Name und Taste
+ * // rooms/timeline/commands.ts: register the command once, with name and key
  * export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
- *   zoomIn: { label: msg`Hineinzoomen`, keys: ["Mod+[Equal]"] }, // Satzzeichen nur als Lage (README)
+ *   zoomIn: { label: msg`Hineinzoomen`, keys: ["Mod+[Equal]"] }, // punctuation only as a position (README)
  * });
  *
  * // rooms/timeline/Room.tsx
  * function TimelineRoom() {
  *   const [zoom, setZoom] = useState(1);
  *
- *   // Das tut „Hineinzoomen“, solange dieser Raum offen ist, und nur bis Stufe 64.
+ *   // This is what “Hineinzoomen” (zoom in) does while this room is open, and only up to level 64.
  *   const zoomIn = () => setZoom(zoom * 2);
  *   useCommand(TIMELINE_COMMANDS.zoomIn, zoomIn, zoom < 64);
  *
- *   // Der Knopf ruft nicht `zoomIn` direkt, sondern `info.run`: So machen Knopf und Taste garantiert dasselbe,
- *   // und der Knopf ist ausgegraut, wenn der Befehl nicht gilt.
+ *   // The button does not call `zoomIn` directly but `info.run`: that way button and key are guaranteed to do
+ *   // the same, and the button is greyed out when the command does not apply.
  *   const info = useCommandInfo(TIMELINE_COMMANDS.zoomIn);
  *   return (
  *     <button onClick={info.run} disabled={!info.active} aria-keyshortcuts={info.ariaKeys} title={info.keys}>
@@ -49,34 +49,36 @@ import { keyLabel } from "./label.ts";
  *     </button>
  *   );
  * }
- * // Strg + Plus-Taste oder ein Klick auf den Knopf: beides ruft `zoomIn`.
+ * // Ctrl + plus key or a click on the button: both call `zoomIn`.
  * ```
  */
 export function useCommand(command: Command, handler: () => void, enabled = true): void {
-  // Immer die neueste Fassung von `handler`, ohne den Befehl bei jedem Zeichnen neu zu belegen.
+  // Always the newest version of `handler`, without re-registering the command on every render.
   const run = useEffectEvent(handler);
-  // Beim Öffnen (und wenn `enabled` wahr wird) hinterlegen, beim Schließen wieder entfernen.
+  // Register on open (and when `enabled` becomes true), remove again on close.
   useEffect(() => {
     if (!enabled) return;
     return attachHandler(command, () => run());
   }, [command, enabled]);
 }
 
-/** Was ein Knopf oder Menüeintrag von seinem Befehl zeigt: Name und Taste in der Sprache der Oberfläche. */
+/** What a button or menu entry shows of its command: name and key in the UI language. */
 export interface CommandInfo {
-  /** Übersetzter Name. */
+  /** Translated name. */
   label: string;
-  /** Beschriftung der Taste, `undefined` für Befehle ohne Taste. */
+  /** Label of the key, `undefined` for commands without a key. */
   keys: string | undefined;
-  /** Wert für `aria-keyshortcuts`. */
+  /** Value for `aria-keyshortcuts`. */
   ariaKeys: string | undefined;
-  /** Ob der Befehl gerade gilt; ein Knopf ist sonst ausgegraut. */
+  /** Whether the command currently applies; otherwise a button is greyed out. */
   active: boolean;
-  /** Löst den Befehl aus wie seine Taste: ruft die mit `useCommand` hinterlegte Funktion; ohne sie geschieht nichts. */
+  /**
+   * Triggers the command like its key: calls the function registered with `useCommand`; without one nothing happens.
+   */
   run: () => void;
 }
 
-/** Was ein Knopf oder Menüeintrag über einen Befehl wissen muss. */
+/** What a button or menu entry needs to know about a command. */
 export function useCommandInfo(command: Command): CommandInfo {
   const { i18n } = useLingui();
   const active = useSyncExternalStore(subscribeActive, () => isActive(command));

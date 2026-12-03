@@ -1,2 +1,4 @@
-/** Tür des Moduls `ui`: Bausteine ohne Wissen über Einsätze, Zeiten oder den Hauptprozess. Siehe `README.md`. */
+/**
+ * Door of the `ui` module: building blocks without knowledge of sessions, times or the main process. See `README.md`.
+ */
 export { Placeholder } from "./Placeholder.tsx";

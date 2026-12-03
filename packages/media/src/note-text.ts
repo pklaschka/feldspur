@@ -1,24 +1,26 @@
 /**
- * Inhalt von Notizdateien (.txt, .md), damit sie als Kontext im Einsatztranskript stehen können. Gelesen wird die
- * Originaldatei (Originale werden nie verändert); ein kleiner Zwischenspeicher vermeidet erneutes Lesen.
+ * Content of note files (.txt, .md), so they can appear as context in the session transcript. The original file is read
+ * (originals are never changed); a small cache avoids reading again.
  *
- * Einordnung: Aufgerufen von `packages/media/src/context.ts`, das die Kontextstücke zusammenstellt. Der Text wird
- * nicht in die Projektdatei übernommen: Ändert sich die Notizdatei, ändert sich das nächste Einsatztranskript mit.
+ * Context: called by `packages/media/src/context.ts`, which assembles the context items. The text is not taken into the
+ * project file: if the note file changes, the next session transcript changes with it.
  */
 import { readFileSync, statSync } from "node:fs";
 import type { Source } from "@feldspur/core";
 
-/** Größer wird nichts eingelesen: Eine Notiz für den Kontext ist ein paar Seiten Text, kein Buch. */
+/** Nothing larger is read in: a note for the context is a few pages of text, not a book. */
 const MAX_BYTES = 512 * 1024;
-/** Je Pfad der zuletzt gelesene Text; `stamp` (Größe und Änderungszeit) zeigt, ob die Datei noch dieselbe ist. */
+/**
+ * Per path the most recently read text; `stamp` (size and modification time) shows whether the file is still the same.
+ */
 const cache = new Map<string, { stamp: string; text: string | null }>();
 
-/** Lässt sich der Inhalt dieser Quelle als Text lesen? */
+/** Can the content of this source be read as text? */
 export function isPlainText(src: Pick<Source, "kind" | "fileName">): boolean {
   return src.kind === "note" && /\.(txt|md|markdown)$/i.test(src.fileName);
 }
 
-/** Text einer Notizdatei; null, wenn sie fehlt, zu groß ist oder kein reiner Text. */
+/** Text of a note file; null if it is missing, too large or not plain text. */
 export function noteText(src: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
   if (!isPlainText(src)) return null;
   let stamp: string;
@@ -33,7 +35,7 @@ export function noteText(src: Pick<Source, "kind" | "fileName" | "originalPath">
   if (hit?.stamp === stamp) return hit.text;
   let text: string | null;
   try {
-    // BOM (etwa von Windows-Editoren) entfernen und Zeilenenden auf \n vereinheitlichen.
+    // Remove the BOM (e.g. from Windows editors) and normalize line endings to \n.
     text = readFileSync(src.originalPath, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n").trimEnd();
   } catch {
     text = null;

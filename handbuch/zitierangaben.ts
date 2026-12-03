@@ -1,18 +1,18 @@
-// Läuft nach jedem `quarto render` (post-render in _quarto.yml, mit Quartos eingebautem Deno).
-// Webseite und PDF ändern sich laufend, deshalb sollen die Zitierangaben der Webseite den „Stand“ tragen. Quarto
-// kennt dafür kein Feld; dieses Skript ergänzt ihn in der fertigen index.html. Es ändert nur die Ausgabe in _site,
-// keine Quelldateien (sonst würde `quarto preview` immer wieder neu rendern).
-// - citation_issue: Zotero übernimmt den Stand als „Ausgabe“.
-// - BibTeX im Abschnitt „Zitat“: number = {Stand: …}.
-// - „Bitte zitieren Sie …“: im APA-Stil wie in Zotero. Das Literaturverzeichnis behält seinen Stil.
-// Das Datum ist dasselbe wie oben auf der Seite: der Tag des Baus.
+// Runs after every `quarto render` (post-render in _quarto.yml, with Quarto's built-in Deno).
+// Website and PDF change constantly, so the website's citation details should carry the “Stand” (date). Quarto
+// has no field for that; this script adds it in the finished index.html. It changes only the output in _site,
+// no source files (otherwise `quarto preview` would keep re-rendering).
+// - citation_issue: Zotero takes the date as “issue”.
+// - BibTeX in the section “Zitat”: number = {Stand: …}.
+// - “Bitte zitieren Sie …”: in APA style as in Zotero. The bibliography keeps its style.
+// The date is the same as at the top of the page: the day of the build.
 const ausgabe = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
 const datei = `${ausgabe}/index.html`;
 let html: string;
 try {
   html = Deno.readTextFileSync(datei);
 } catch {
-  Deno.exit(0); // nur das PDF gebaut
+  Deno.exit(0); // only the PDF built
 }
 
 const stand = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
@@ -21,15 +21,15 @@ const esc = (s: string) =>
 const meta = (name: string) => {
   const m = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
   if (!m) throw new Error(`zitierangaben.ts: ${name} fehlt in ${datei}`);
-  return m[1]!; // schon maskiert
+  return m[1]!; // already escaped
 };
 
 function ersetzen(muster: RegExp, ersatz: string, was: string) {
-  if (!muster.test(html)) throw new Error(`zitierangaben.ts: ${was} nicht gefunden`);
+  if (!muster.test(html)) throw new Error(`zitierangaben.ts: ${was} not found`);
   html = html.replace(muster, ersatz);
 }
 
-// Läuft das Skript erneut über dieselbe Datei (etwa bei `quarto preview`), erst die eigenen Ergänzungen entfernen.
+// If the script runs over the same file again (e.g. with `quarto preview`), first remove its own additions.
 html = html
   .replace(/<meta name="citation_issue" content="[^"]*">\n/g, "")
   .replace(/^  number = \{Stand: [^}]*\},\n/gm, "");
@@ -41,15 +41,15 @@ ersetzen(
   "citation_language",
 );
 
-// BibTeX: nach dem Titel (der über mehrere Zeilen gehen kann)
+// BibTeX: after the title (which can span several lines)
 ersetzen(
   /(<code class="sourceCode bibtex">[\s\S]*?\btitle = \{[^}]*\},\n)/,
   `$1  number = {Stand: ${esc(stand)}},\n`,
   "BibTeX-Titel",
 );
 
-// Zitiervorschlag im APA-Stil: Familienname, Initialen (Jahr). Titel (Stand: …). URL
-// citation_author ist „Vorname(n) Familienname“.
+// Citation suggestion in APA style: surname, initials (year). Title (Stand: …). URL
+// citation_author is “first name(s) surname”.
 const namen = meta("citation_author").split(" ");
 const familie = namen.pop()!;
 const initialen = namen.map((n) => `${n[0]}.`).join(" ");
@@ -61,9 +61,9 @@ ersetzen(
   "Zitiervorschlag",
 );
 
-// Literaturverzeichnis: „Dieselben Autor*innen wie oben“ setzt der Zitierstil als drei Geviertstriche (———), die im
-// Browser mit Lücken dazwischen ausfransen. Wie im PDF (kopf.typ) wird daraus eine durchgehende Linie (stil.scss).
-// Citeproc läuft nach den Lua-Filtern, deshalb erst hier.
+// Bibliography: the citation style sets “same authors as above” as three em dashes (———), which fray
+// with gaps in between in the browser. As in the PDF (kopf.typ) they become one continuous line (stil.scss).
+// Citeproc runs after the Lua filters, hence only here.
 html = html.replace(
   /(class="csl-entry"[^>]*>\n?)———/g,
   '$1<span class="wie-oben" role="img" aria-label="dieselben Autor*innen wie im Eintrag davor"></span>',

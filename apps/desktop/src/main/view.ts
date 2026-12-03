@@ -1,10 +1,10 @@
 /**
- * Die Ansicht eines Einsatzes für die Oberfläche (`SessionView`, `apps/desktop/src/shared/api.ts`).
+ * A session's view for the UI (`SessionView`, `apps/desktop/src/shared/api.ts`).
  *
- * Hier trifft sich alles: Der Einsatz wird aus der Projektdatei geladen, die Lage aller Quellen aus den Zeitbelegen
- * berechnet (`resolveTimeline`, `packages/core/src/resolve.ts`; gespeichert wird sie nie) und für jeden Schritt der
- * Oberfläche in fertige Zeilen übersetzt, mit deutschen Texten. Fast jeder IPC-Aufruf in `ipc/` antwortet mit dieser
- * Ansicht, damit die Oberfläche nach einer Änderung nichts selbst nachrechnen muss. Schreibt nichts.
+ * Everything meets here: the session is loaded from the project file, the position of all sources is computed from the
+ * time evidence (`resolveTimeline`, `packages/core/src/resolve.ts`; it is never stored) and translated into ready-made
+ * rows for every step of the UI, with German texts. Almost every IPC call in `ipc/` replies with this view so the UI
+ * does not have to recompute anything after a change. Writes nothing.
  */
 import {
   diaryPageLabel,
@@ -42,7 +42,7 @@ import type {
 
 const mmss = (ms: number) => formatDuration(ms);
 
-/** Lautstärke-Angleichung einer Ton- oder Videoquelle: Einstellung, gemessener Pegel und die Verstärkung daraus. */
+/** Loudness normalisation of an audio or video source: setting, measured level and the resulting gain. */
 function levelRow(s: Source, levels: Map<Id, number | null>): LevelRow {
   const measured = levels.has(s.id);
   const measuredDb = levels.get(s.id) ?? null;
@@ -57,9 +57,8 @@ function levelRow(s: Source, levels: Map<Id, number | null>): LevelRow {
 }
 
 /**
- * Gleichartige offene Widersprüche eines Geräts zusammenfassen: dieselben Belegarten und dieselbe Abweichung
- * (auf die erlaubte Abweichung genau) oder dieselbe vermutete Ursache. Ab drei Dateien, bei Geräten mit nur
- * zwei Dateien auch schon bei zwei.
+ * Group similar open conflicts of a device: the same evidence kinds and the same deviation (exact to the allowed
+ * deviation) or the same suspected cause. From three files, for devices with only two files already from two.
  */
 function groupConflicts(
   sources: Source[],
@@ -105,7 +104,7 @@ function groupConflicts(
     });
 }
 
-/** Einsatz laden, Zeitbestimmung rechnen und als Tabellenzeilen aufbereiten. */
+/** Load a session, compute the time resolution and prepare it as table rows. */
 export function buildSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
   const res = resolveTimeline(input);
@@ -127,13 +126,14 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     return s ? diaryPageLabel(s, region) : "?";
   };
   const files = quickStates(input.sources);
-  // Kontext (Issue #108): Einträge je Seite, um Seiten mit nur Kontext als „Kontext“ zu zeigen.
+  // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const e of input.diaryEntries)
     for (const pid of new Set(e.regions.map((r) => pageOf(r.sourceId))))
       entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), e]);
   const roleOf = (s: Source) => (s.partOf ? (sourceById.get(s.partOf)?.role ?? s.role) : s.role);
-  // Eine Zeile je Quelle. `p` fehlt, solange die Quelle keine Lage hat (ohne Zeit); dann sind die Zeitfelder null.
+  // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
+  // null.
   const rows: SourceRow[] = input.sources.map((s) => {
     const p = res.placements.get(s.id);
     const file = files.get(s.id)!;
@@ -241,22 +241,22 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     };
   };
   const allDevices = input.devices.map(toRow);
-  // Geräte ohne eigene Uhr (nur Tagebuchscans, Notizen) brauchen keinen Abgleich.
-  // Ebenso Geräte, deren Dateien alle Kontext sind: Kontext hat keine Uhrzeit, also nichts abzugleichen.
+  // Devices without a clock of their own (only diary scans, notes) need no sync. Likewise devices whose files are all
+  // context: context has no time of day, so there is nothing to sync.
   const onlyContext = (id: Id) => {
     const own = input.sources.filter((x) => x.deviceId === id && !x.partOf);
     return own.length > 0 && own.every((x) => x.role === "context");
   };
   const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !onlyContext(d.id));
 
-  // Vorschläge aus der Tonspur-Analyse.
+  // Suggestions from the audio analysis.
   const proposals: ProposalRow[] = input.anchors
     .filter((a) => a.proposed)
     .map((a) => {
       const ref = sourceById.get(a.a.sourceId);
       const clip = sourceById.get(a.b.sourceId);
       const dev = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
-      // Abweichung, die aus diesem Anker folgen würde: Geräteuhr am Ankerpunkt minus echte Zeit.
+      // Offset that would follow from this anchor: device clock at the anchor point minus real time.
       const refStart = ref ? res.placements.get(ref.id)?.startMs : undefined;
       const devEv = input.evidence.find((e) => e.sourceId === clip?.id && e.enabled && e.clock === "device");
       const implied =
@@ -284,7 +284,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       };
     });
 
-  // Episoden nur auf Wunsch, sobald analysiert.
+  // Episodes only on request, once analysed.
   const avCount = input.sources.filter((s) => s.kind === "audio" || s.kind === "video").length;
   let episodes: EpisodeRow[] | null = null;
   let gaps: GapRow[] = [];
@@ -315,7 +315,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
 
   const conflictGroups = groupConflicts(input.sources, res.placements, devices);
 
-  // Bestätigte und von Hand gesetzte Anker (die Vorschläge stehen oben in `proposals`).
+  // Confirmed and manually set anchors (the suggestions are above in `proposals`).
   const conflictBy = new Map(res.anchorConflicts.map((c) => [c.anchorId, c.differenceMs]));
   const anchors: AnchorRow[] = input.anchors
     .filter((a) => !a.proposed)
@@ -335,8 +335,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
 
   const diary: DiaryEntryRow[] = input.diaryEntries
     .map((e) => {
-      // Nummerierung nach Seite (Hauptquelle, dann weitere Bilder, PDF-Seite) und Lage auf der Seite;
-      // auf Doppelseiten erst die linke, dann die rechte Seite.
+      // Numbering by page (main source, then further images, PDF page) and position on the page; on double pages first
+      // the left, then the right page.
       const first = e.regions[0];
       const src = sourceById.get(first?.sourceId ?? "");
       const main = src?.partOf ? sourceById.get(src.partOf) : src;

@@ -1,6 +1,6 @@
-// Läuft nach jedem `quarto render` (post-render in _quarto.yml, mit Quartos eingebautem Deno).
-// Die Webseite darf nichts von fremden Servern laden: keine CDNs, keine Webfonts, keine fremden Skripte.
-// Findet sich so etwas in den erzeugten Dateien, bricht der Bau ab.
+// Runs after every `quarto render` (post-render in _quarto.yml, with Quarto's built-in Deno).
+// The website must not load anything from foreign servers: no CDNs, no web fonts, no foreign scripts.
+// If anything like that is found in the generated files, the build aborts.
 const ausgabe = Deno.env.get("QUARTO_PROJECT_OUTPUT_DIR") ?? "_site";
 const muster =
   /(src|href)=["']https?:\/\/[^"']+\.(js|css|woff2?|ttf|otf)["']|<script[^>]+src=["']https?:|@import url\(["']?https?:/;
@@ -16,6 +16,6 @@ function durchsuchen(ordner: string) {
 
 durchsuchen(ausgabe);
 if (fehler.length) {
-  console.error(`Externe Ressourcen in der Webseite:\n${fehler.join("\n")}`);
+  console.error(`External resources in the website:\n${fehler.join("\n")}`);
   Deno.exit(1);
 }

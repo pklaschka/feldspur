@@ -1,10 +1,10 @@
 /**
- * Vorabprüfung des Ausgabeordners (`packages/media/src/write-check.ts`) bei einer gesperrten Datei. Eigene Datei,
- * weil der Mock von `node:fs/promises` für alle Tests einer Datei gilt.
+ * Pre-check of the export folder (`packages/media/src/write-check.ts`) with a locked file. A file of its own,
+ * because the mock of `node:fs/promises` applies to all tests of a file.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-// Gesperrte Datei (Windows: Word hat sie offen) per Mock nachgestellt, damit der Test auch als root läuft.
+// Locked file (Windows: Word has it open) simulated via mock, so the test also runs as root.
 vi.mock("node:fs/promises", async (orig) => ({
   ...(await orig<typeof import("node:fs/promises")>()),
   open: vi.fn(async (path: string) => {
@@ -12,8 +12,8 @@ vi.mock("node:fs/promises", async (orig) => ({
   }),
 }));
 
-describe("ensureWritable bei gesperrter Datei", () => {
-  it("meldet sie mit eigener Kennung und dem Namen der Datei", async () => {
+describe("ensureWritable with a locked file", () => {
+  it("reports it with its own code and the file's name", async () => {
     const { ensureWritable } = await import("../src/write-check.ts");
     await expect(ensureWritable(["/ziel/Tag.docx"])).rejects.toMatchObject({
       code: "media/write-check.fileOpenElsewhere",

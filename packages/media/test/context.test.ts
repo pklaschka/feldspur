@@ -1,6 +1,6 @@
 /**
- * Kontextstücke (Issue #108) im Einsatztranskript, in Dokumentvariablen, Begleitprotokoll und Fingerabdruck
- * der Ausgabe (`packages/media/src/context.ts`, `session-transcript.ts`, `export.ts`, `export-state.ts`).
+ * Context items (issue #108) in the session transcript, in document variables, companion log and fingerprint
+ * of the export (`packages/media/src/context.ts`, `session-transcript.ts`, `export.ts`, `export-state.ts`).
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,14 +28,14 @@ const SETTINGS: ExportSettings = {
 };
 const T = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
 
-describe("Kontext im Einsatztranskript (Issue #108)", () => {
+describe("Context in the session transcript (issue #108)", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
   let ids: { audio: string; foto: string; seite: string; notiz: string; d1: string };
 
-  // Angenommen: Rekorder ab 10:15, ein Foto von 9:41, eine Tagebuchseite mit einer Karte als Kontext (am Vorabend)
-  // und einem datierten Eintrag um 10:24, dazu eine Textdatei
+  // Given: recorder from 10:15, a photo from 9:41, a diary page with a map as context (on the evening before)
+  // and a dated entry at 10:24, plus a text file
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-kontext-"));
     store = ProjectStore.open(":memory:");
@@ -110,11 +110,11 @@ describe("Kontext im Einsatztranskript (Issue #108)", () => {
 
   const karteKey = () => `entry:${store.listDiaryEntries(sessionId).find((e) => e.role === "context")!.id}`;
 
-  it("Kontext steht vorn, ohne Stelle im Video; Verweise hängen am datierten Eintrag", () => {
-    // Wenn: der datierte Eintrag auf die Karte verweist
+  it("context is at the front, without position in the video; references hang on the dated entry", () => {
+    // When: the dated entry refers to the map
     store.updateDiaryEntry(ids.d1, { contextRefs: [karteKey()] });
     const t = buildSessionTranscript(store, sessionId);
-    // Dann: steht die Karte vorn im Kontext, und der Eintrag nennt sie in seiner Zeile
+    // Then: the map is at the front in the context, and the entry names it in its line
     expect(t.context).toHaveLength(1);
     expect(t.context[0]).toMatchObject({
       head: "Kontext · Karte 2: Standplan",
@@ -127,12 +127,12 @@ describe("Kontext im Einsatztranskript (Issue #108)", () => {
     expect(t.header.contextCount).toBe(1);
   });
 
-  it("Foto und Textdatei als Kontext: Foto mit Bild, Textdatei mit Inhalt; Quellen im Kopf", () => {
-    // Wenn: auch Foto und Textdatei Kontext werden
+  it("photo and text file as context: photo with image, text file with content; sources in the head", () => {
+    // When: photo and text file become context too
     store.updateSource(ids.foto, { role: "context", contextOrder: 2 });
     store.updateSource(ids.notiz, { role: "context", contextOrder: 3, title: "Zwischenstand" });
     const t = buildSessionTranscript(store, sessionId);
-    // Dann: Foto mit Bild, Textdatei mit Inhalt, beide in der Quellenliste, das Foto nicht in der Chronologie
+    // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
     expect(t.context.map((c) => c.head)).toEqual([
       "Kontext · Karte 2: Standplan",
       "Kontext · Foto F-001, IMG_0007.jpg",
@@ -145,8 +145,8 @@ describe("Kontext im Einsatztranskript (Issue #108)", () => {
     expect(t.header.sources).toContain("N-01");
   });
 
-  it("Begleitprotokoll und Variablen: neue Spalten nur mit Kontext", () => {
-    // Wenn: das Foto Kontext wird
+  it("companion log and variables: new columns only with context", () => {
+    // When: the photo becomes context
     store.updateSource(ids.foto, { role: "context" });
     const t = buildSessionTranscript(store, sessionId);
     const rows = protocolCsv(store, t)
@@ -154,7 +154,7 @@ describe("Kontext im Einsatztranskript (Issue #108)", () => {
       .trim()
       .split(/\r?\n/)
       .map((r) => r.split(";"));
-    // Dann: zeigen Begleitprotokoll und Variablen Rolle, Kontext und Entstehung
+    // Then: companion log and variables show role, context and origin
     const head = rows[0]!;
     const col = (row: string[], name: string) => row[head.indexOf(name)]?.replace(/^"|"$/g, "");
     const foto = rows.find((r) => r[0] === "F-001")!;
@@ -168,41 +168,41 @@ describe("Kontext im Einsatztranskript (Issue #108)", () => {
     expect(vars[1]![vars[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
 
-  it("ohne Kontext: keine neuen Spalten, kein neuer Abdruck", () => {
-    // Wenn: nichts Kontext ist
+  it("without context: no new columns, no new fingerprint", () => {
+    // When: nothing is context
     for (const e of store.listDiaryEntries(sessionId)) store.updateDiaryEntry(e.id, { role: "timeline" });
     const t = buildSessionTranscript(store, sessionId);
-    // Dann: keine neuen Spalten oder Variablen
+    // Then: no new columns or variables
     expect(t.context).toEqual([]);
     expect(t.header).not.toHaveProperty("contextCount");
     expect(protocolCsv(store, t)).not.toContain("Rolle");
     expect(documentVariables(t, "x")[0]).not.toContain("Kontextstücke");
-    // Dann: gespeicherte Kontext-Felder ändern den Abdruck nicht, solange nichts Kontext ist
+    // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.foto, { contextMade: "egal", contextOrder: 4 });
     expect(exportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
   });
 
-  it("Abdruck: Titel oder Reihenfolge des Kontexts ändern macht die Ausgabe veraltet", () => {
-    // Angenommen: das Foto ist Kontext
+  it("fingerprint: changing the title or order of the context makes the export outdated", () => {
+    // Given: the photo is context
     store.updateSource(ids.foto, { role: "context", contextOrder: 2 });
     const a = exportFingerprint(store, sessionId, SETTINGS).content;
-    // Wenn: Titel, dann Reihenfolge geändert werden
+    // When: title, then order are changed
     store.updateSource(ids.foto, { title: "Lageplan" });
     const b = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.foto, { contextOrder: 0 });
     const c = exportFingerprint(store, sessionId, SETTINGS).content;
-    // Dann: ändert jede Änderung den Abdruck
+    // Then: every change changes the fingerprint
     expect(new Set([a, b, c]).size).toBe(3);
   });
 
-  it("Montage bleibt dieselbe, wenn ein Eintrag ohne Lage Kontext wird", () => {
-    // Angenommen: ein Eintrag ohne Uhrzeit (also ohne Lage)
+  it("montage stays the same when an entry without position becomes context", () => {
+    // Given: an entry without time of day (so without position)
     const e = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.seite }], notedAtMs: null });
     const before = buildSessionTranscript(store, sessionId).header.montageVideoId;
-    // Wenn: er Kontext wird
+    // When: it becomes context
     store.updateDiaryEntry(e.id, { role: "context" });
-    // Dann: bleiben die ersten beiden Blöcke der Montage-ID
+    // Then: the first two blocks of the montage ID stay
     expect(buildSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
   });
 });

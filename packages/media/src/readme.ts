@@ -1,13 +1,14 @@
 /**
- * LIESMICH.html im Ausgabeordner (Issue #130, mit der Tabelle für den Methodenteil aus Issue #149): erklärt Menschen,
- * was im Ordner liegt, wie die Teile zusammengehören und wie daraus zitiert wird. Darunter stehen die Zahlen zum
- * Einsatz als Tabellen, weil sie die Montage-ID dieser Fassung tragen und so mit ihr aufbewahrt werden.
+ * LIESMICH.html (readme) in the export folder (issue #130, with the table for the methods section from issue #149):
+ * explains to people
+ * what is in the folder, how the parts belong together and how to cite from it. Below are the figures for the
+ * session as tables, because they carry the montage ID of this version and are kept with it that way.
  *
- * Eine Datei ohne Skript, ohne Schriften und ohne Verweise nach außen, lesbar in jedem Browser und im Druck.
- * Einsatztranskript und Montagevideo sind für sich zitierfähig; die LIESMICH beschreibt sie nur.
+ * A file without script, without fonts and without links to the outside, readable in any browser and in print.
+ * Session transcript and montage video are citable on their own; the LIESMICH only describes them.
  *
- * Einordnung: Schritt „Ausgeben“. `exportSession` (`packages/media/src/export.ts`) schreibt die Datei mit den
- * übrigen Dateien der Ausgabe; die Tabellen kommen aus `packages/media/src/methods-table.ts`.
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file with the
+ * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
 import {
   describeExport,
@@ -24,30 +25,33 @@ import { methodsNumbers } from "./methods-summary.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { htmlEscape } from "./xml.ts";
 
-/** Was die LIESMICH außer dem Einsatztranskript wissen muss. */
+/** What the LIESMICH needs to know besides the session transcript. */
 export interface ReadmeOptions {
-  /** Dateien der Ausgabe im Ordner (ohne Pfad), in der Reihenfolge, in der sie geschrieben werden; fehlt die LIESMICH, wird sie angehängt. */
+  /**
+   * Files of the export in the folder (without path), in the order they are written; if the LIESMICH is missing, it is
+   * appended.
+   */
   files: string[];
-  /** Wird das Montagevideo mit ausgegeben? */
+  /** Is the montage video exported too? */
   video: boolean;
-  /** Auflösung und Bildrate des Montagevideos; stehen hinter seinem Dateinamen. Standard 1280 × 720, 25 Bilder/s. */
+  /** Resolution and frame rate of the montage video; they follow its file name. Default 1280 × 720, 25 frames/s. */
   format?: MontageFormat;
-  /** Zeile zur Software mit Version und DOI; die App liefert sie, ohne sie entfällt der Absatz. */
+  /** Line about the software with version and DOI; the app provides it, without it the paragraph is left out. */
   software?: string;
   /**
-   * Die gemeinsame Beschreibung der Ausgabe (`describeExport`), aus der auch die Metadaten entstehen. Ohne sie
-   * beschreibt die LIESMICH nur Einsatz und Dateien, ohne Angaben zum Datensatz.
+   * The shared description of the export (`describeExport`), from which the metadata is also created. Without it
+   * the LIESMICH only describes session and files, without dataset details.
    */
   description?: ExportDescription;
-  /** Kurzzeichen der Quellen, deren Original beim Kopieren fehlte (Issue #208). */
+  /** Short labels of the sources whose original was missing when copying (issue #208). */
   missingOriginals?: string[];
 }
 
 const esc = htmlEscape;
 
 /**
- * Tabelle mit Überschrift. Die Überschrift steht über dem Rollbereich, damit sie auf schmalen Bildschirmen stehen
- * bleibt; kurze Zellen (Zahlen, Endungen, Montage-ID) brechen nie um.
+ * Table with heading. The heading stands above the scroll area so it stays in place on narrow screens;
+ * short cells (numbers, extensions, montage ID) never wrap.
  */
 export function tableHtml(t: MethodsTable, id: string): string {
   const cell = (c: string) => `<td${c.length <= 24 ? ' class="nw"' : ""}>${esc(c)}</td>`;
@@ -59,7 +63,7 @@ export function tableHtml(t: MethodsTable, id: string): string {
   );
 }
 
-/** Gestaltung der LIESMICH; dieselbe trägt die LIESMICH des Projektordners (`project-folder.ts`). */
+/** Styling of the LIESMICH; the project folder's LIESMICH (`project-folder.ts`) uses the same. */
 export const README_CSS = `
 :root { --bg: #fcfbf7; --ink: #26241f; --muted: #5b5d53; --line: #d7dccf; --accent: #a4441f; --soft: #f4f5ef; }
 @media (prefers-color-scheme: dark) {
@@ -96,8 +100,9 @@ th:last-child, td:last-child { padding-right: 0; }
 `;
 
 /**
- * Abschnitt „Angaben zum Datensatz“: nur, was eingetragen ist (Vorbelegtes nicht), mehrzeilige Felder mit ihren
- * Zeilenumbrüchen. Ohne Angaben entfällt der Abschnitt, außer die Metadaten liegen bei: Dann sagt er, wo sie stehen.
+ * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
+ * with their
+ * line breaks. Without details the section is left out, unless the metadata is included: then it says where it is.
  */
 function datasetHtml(d: ExportDescription, crate: boolean): string {
   if (!d.entered.length && !crate) return "";
@@ -112,8 +117,8 @@ function datasetHtml(d: ExportDescription, crate: boolean): string {
 }
 
 /**
- * Die Dateien des Ordners als Liste. Kopien der Originale (Issue #208) stehen als ein Eintrag `Originale/` mit ihrer
- * Zahl, nicht jede einzeln: Die einzelnen Dateien führen Prüfsummenliste und Metadaten.
+ * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
+ * number, not each one individually: the checksum list and metadata list the individual files.
  */
 function fileList(files: string[], role: (f: string) => string, missing: string[]): string {
   const copies = files.filter((f) => f.startsWith(`${ORIGINALS_DIR}/`));
@@ -123,7 +128,7 @@ function fileList(files: string[], role: (f: string) => string, missing: string[
   if (copies.length) {
     const n = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
     const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
-    // Direkt hinter den Inhalten, vor LIESMICH und Prüfsummenliste.
+    // Directly after the contents, before LIESMICH and checksum list.
     const at = rows.findIndex((r) => r.startsWith(`<dt>${README_NAME}<`) || r.startsWith(`<dt>${MANIFEST_NAME}<`));
     rows.splice(
       at < 0 ? rows.length : at,
@@ -134,14 +139,14 @@ function fileList(files: string[], role: (f: string) => string, missing: string[
   return rows.join("\n");
 }
 
-/** Die LIESMICH als vollständige HTML-Datei. */
+/** The LIESMICH as a complete HTML file. */
 export function exportReadmeHtml(transcript: SessionTranscript, opts: ReadmeOptions): string {
   const h = transcript.header;
   const numbers = methodsNumbers(transcript, opts.video);
   const tables = [materialTable([numbers]), outputTable([numbers])];
   const title = `${h.title} · ${germanDate(h.date)}`;
   const files = opts.files.includes(README_NAME) ? opts.files : [...opts.files, README_NAME];
-  // Zweck jeder Datei und die Angaben zum Datensatz aus der gemeinsamen Beschreibung (Issue #206).
+  // Purpose of each file and the dataset details from the shared description (issue #206).
   const d = opts.description ?? describeExport(transcript, { files, format: opts.format });
   const roles = new Map(d.files.map((f) => [f.name, f.role]));
   const role = (f: string) => roles.get(f) || fileRole(f, opts.format);

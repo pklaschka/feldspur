@@ -1,6 +1,6 @@
 /**
- * Uhrzeiten aus Dateinamen lesen (`packages/core/src/filename.ts`): eingebaute Muster gängiger Geräte und eigene
- * Muster je Gerät. Gehört zum Einsammeln.
+ * Reading times of day from file names (`packages/core/src/filename.ts`): built-in patterns of common devices and
+ * custom patterns per device. Part of collecting.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { compileFilenamePattern, timeFromFilename } from "../src/filename.ts";
@@ -11,7 +11,7 @@ const at = (name: string, pattern?: string) => {
   return r && { time: formatLocal(r.localMs), unc: r.uncertaintyMs };
 };
 
-describe("Uhrzeit aus Dateinamen", () => {
+describe("time of day from file names", () => {
   it.each`
     datei                                      | uhrzeit                      | unsicherheitMs
     ${"IMG_20260914_104050.jpg"}               | ${"2026-09-14T10:40:50.500"} | ${500}
@@ -32,7 +32,7 @@ describe("Uhrzeit aus Dateinamen", () => {
     ${"PXL_20260907_151441849.mp4"}  | ${"UTC"}
     ${"IMG_20260914_104050.jpg"}     | ${"Ortszeit"}
     ${"XPXL_20260914_103215123.mp4"} | ${"Ortszeit"}
-  `("$datei trägt $zeitart (nur echte Pixel-Namen tragen UTC)", ({ datei, zeitart }) => {
+  `("$datei carries $zeitart (only real Pixel names carry UTC)", ({ datei, zeitart }) => {
     expect(timeFromFilename(datei)?.utc ?? false).toBe(zeitart === "UTC");
   });
 
@@ -43,18 +43,18 @@ describe("Uhrzeit aus Dateinamen", () => {
     ${"IMG_0231.jpg"}             | ${"nur Zählnummer"}
     ${"PTT-20260914-WA0001.opus"} | ${"Datum ohne Uhrzeit"}
     ${"IMG_20261340_256199.jpg"}  | ${"Monat 13, Stunde 25"}
-  `("$datei liefert keine Uhrzeit ($grund)", ({ datei }) => {
+  `("$datei yields no time of day ($grund)", ({ datei }) => {
     expect(at(datei)).toBeNull();
   });
 
-  it("ein eigenes Muster am Gerät hat Vorrang", () => {
+  it("a custom pattern on the device takes precedence", () => {
     expect(at("Interview_14.09.2026_1032.wav", "*DD.MM.YYYY_hhmm")).toEqual({
       time: "2026-09-14T10:32:30",
       unc: 30_000,
     });
   });
 
-  it("ein Muster ohne Jahr wird abgelehnt", () => {
+  it("a pattern without year is rejected", () => {
     expect(() => compileFilenamePattern("REC_hhmm")).toThrow(/YYYY/);
   });
 });

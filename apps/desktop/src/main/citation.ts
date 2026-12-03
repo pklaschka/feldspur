@@ -1,6 +1,7 @@
 /**
- * Hauptprozess für „Feldspur zitieren“ (Issue #163). Fragt Zenodo nur auf Knopfdruck ab und merkt sich die gefundene
- * DOI je Version im Benutzerordner der App (nicht in der Projektdatei). Aus dem Projekt wird nichts übertragen.
+ * Main process for “Feldspur zitieren” (cite Feldspur, issue #163). Asks Zenodo only on a button press and remembers
+ * the DOI it found per version in the app's user data folder (not in the project file). Nothing from the project is
+ * transmitted.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,13 +15,13 @@ import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 const E = defineErrors("main/citation", {
   zenodoStatus: outside<{ status: number }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type CitationErrors = ErrorsOf<typeof E>;
 
-/** Erscheinungsdatum der Version; setzt der Build ein (`apps/desktop/vite.config.ts`, aus CITATION.cff). */
+/** Release date of the version; set by the build (`apps/desktop/vite.config.ts`, from CITATION.cff). */
 declare const __FELDSPUR_RELEASED__: string;
 
-/** Wie lange Feldspur auf Zenodo wartet. */
+/** How long Feldspur waits for Zenodo. */
 const LOOKUP_TIMEOUT_MS = 20_000;
 
 type Stored = Record<string, VersionDoi & { checkedAt: string }>;
@@ -35,7 +36,7 @@ function readStored(): Stored {
   }
 }
 
-/** Version, Erscheinungsdatum und die schon gemerkte DOI; liest nur die Datei im Benutzerordner, kein Netz. */
+/** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
 export function citationInfo(): CitationInfo {
   const version = app.getVersion();
   const known = readStored()[version];
@@ -46,10 +47,10 @@ export function citationInfo(): CitationInfo {
   };
 }
 
-/** Laufende Abfrage bei Zenodo, zum Abbrechen; höchstens eine. */
+/** Running request to Zenodo, for cancelling; at most one. */
 let running: AbortController | null = null;
 
-/** Schlägt die DOI der laufenden Version bei Zenodo nach; nur nach Knopfdruck im Dialog. */
+/** Looks up the DOI of the running version on Zenodo; only after a button press in the dialog. */
 export async function lookupCitationDoi(): Promise<CitationLookup> {
   const version = app.getVersion();
   running?.abort();
@@ -57,13 +58,13 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
   running = ctrl;
   const signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
   const url = zenodoVersionUrl(version);
-  log("zitieren", `fragt Zenodo nach Version ${version}: ${url}`);
+  log("zitieren", `asks Zenodo for version ${version}: ${url}`);
   try {
     const res = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
     if (!res.ok) throw E.zenodoStatus({ status: res.status });
     const found = pickVersionDoi(await res.json(), version);
     if (!found) {
-      log("zitieren", `Version ${version} steht noch nicht auf Zenodo`);
+      log("zitieren", `version ${version} is not on Zenodo yet`);
       return { state: "missing" };
     }
     const entry = { ...found, checkedAt: nowIso() };
@@ -71,13 +72,13 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
       mkdirSync(dirname(file()), { recursive: true });
       writeFileSync(file(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
     } catch {
-      // Merken ist eine Bequemlichkeit; ohne Datei wird beim nächsten Mal wieder gefragt.
+      // Remembering is a convenience; without the file the app simply asks again next time.
     }
     log("zitieren", `DOI von Version ${version}: ${found.doi}`);
     return { state: "found", versionDoi: entry };
   } catch (e) {
     if (ctrl.signal.aborted) return { state: "cancelled" };
-    log("zitieren", `Zenodo nicht erreichbar: ${e instanceof Error ? e.message : String(e)}`);
+    log("zitieren", `Zenodo not reachable: ${e instanceof Error ? e.message : String(e)}`);
     return { state: "offline" };
   } finally {
     if (running === ctrl) running = null;

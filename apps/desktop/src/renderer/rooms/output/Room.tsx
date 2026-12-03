@@ -1,11 +1,11 @@
 /**
- * Raum „Ausgabe“: Ordner, Videoeinstellungen, Verlauf und Zitieren. Noch leer; der Raum entsteht in Stufe 8 des Umsetzungsplans (#251). Was die alte
- * Oberfläche hier im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`.
+ * Room “Ausgabe” (output): folder, video settings, history and citing. Still empty; the room is built in stage 8 of the
+ * implementation plan (#251). What the old UI did well here in the small is listed in `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
-/** Raum „Ausgabe“ eines Einsatzes; noch Platzhalter. */
+/** Room “Ausgabe” (output) of a session; still a placeholder. */
 export function OutputRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (

@@ -1,11 +1,11 @@
 /**
- * Raum „Material“: Einsammeln, Geräte, Zeitbelege und Originale. Noch leer; der Raum entsteht in Stufe 3 des Umsetzungsplans (#251). Was die alte
- * Oberfläche hier im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`.
+ * Room “Material”: collecting, devices, time evidence and originals. Still empty; the room is built in stage 3 of the
+ * implementation plan (#251). What the old UI did well here in the small is listed in `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
-/** Raum „Material“ eines Einsatzes; noch Platzhalter. */
+/** Room “Material” of a session; still a placeholder. */
 export function MaterialRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (

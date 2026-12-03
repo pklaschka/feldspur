@@ -1,11 +1,11 @@
 /**
- * IPC-Aufrufe fürs Abgleichen: Tonspuren analysieren, Uhren der Geräte, Anker (`SyncAnchor`), Zeitbelege
- * (`TimeEvidence`), Lage und Lautstärke.
+ * IPC calls for syncing: analysing audio tracks, device clocks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
+ * position and loudness.
  *
- * Gegenstücke in der Oberfläche (`apps/desktop/src/renderer/`): Schritt „Abgleichen“ (`Sync.tsx`), Feinabgleich
- * (`FineAlign.tsx`) und die Seitenleiste zu einer Quelle (`Inspector.tsx`, `inspector/`), die auch in „Durchsehen“
- * Widersprüche entscheidet. Die Regeln stehen in `../edits.ts`; hier wird nie eine Lage gespeichert, nur Belege und
- * Anker, aus denen `packages/core/src/resolve.ts` sie neu berechnet.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
+ * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
+ * “Durchsehen” (review). The rules live in `../edits.ts`; a position is never stored here, only evidence and anchors
+ * from which `packages/core/src/resolve.ts` recomputes it.
  */
 import { existsSync } from "node:fs";
 import type { ProjectStore } from "@feldspur/core";
@@ -49,10 +49,10 @@ const E = defineErrors("main/ipc/sync", {
   timeZoneUnknown: input<{ given: string }>(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
-/** „F-003, Dateiname“ für Beschriftungen im Verlauf. */
+/** “F-003, file name” for labels in the history. */
 function evidenceLabel(s: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
   const ev = s.getEvidence(evidenceId);
   return { source: s.getSource(ev.sourceId).label, kind: kindName(ev.kind), checked: ev.kind === "checked" };
@@ -62,7 +62,7 @@ export function registerSyncIpc(): void {
   handle(IPC.cancelAnalyze, (_e, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
   });
-  // Wie das Einsammeln kein Schritt für Rückgängig: Hüllkurven und Vorschläge für Anker entstehen automatisch.
+  // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
   handle(IPC.analyze, async (e, sessionId: string) => {
     const s = requireStore();
     if (analyzing.has(sessionId)) throw E.analysisRunning();
@@ -80,7 +80,7 @@ export function registerSyncIpc(): void {
     } catch (err) {
       if (!ctrl.signal.aborted) throw err;
       if (currentStore() !== s) throw E.projectSwitchedDuringAnalysis();
-      // Abgebrochen: Schon analysierte Tonspuren bleiben gespeichert und werden beim nächsten Mal übersprungen.
+      // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { view: buildSessionView(s, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
@@ -88,7 +88,7 @@ export function registerSyncIpc(): void {
     return {
       view: buildSessionView(s, sessionId),
       analyzed: r.analyzed,
-      // Ein Sammelfehler für alle Tonspuren, die nicht analysiert wurden; die Analyse selbst ist trotzdem fertig.
+      // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: r.failed.length
         ? toWire(
             E.sourcesNotAnalyzed({ count: r.failed.length, total: r.total }, { errors: r.failed.map((f) => f.error) }),
@@ -97,7 +97,7 @@ export function registerSyncIpc(): void {
     };
   });
 
-  // Uhren der Geräte: Referenzuhr, Abweichung, Zeitzone, Zeitbelege aus den Dateien.
+  // Device clocks: reference clock, offset, time zone, time evidence from the files.
   undoableView(
     IPC.setReference,
     "Referenzuhr gewählt",
@@ -142,7 +142,7 @@ export function registerSyncIpc(): void {
     const sources = s.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
     const read: RereadSource[] = [];
     const missing: string[] = [];
-    // Erst alles lesen (dauert), dann in einem Schritt übernehmen: der lässt sich rückgängig machen.
+    // First read everything (takes time), then take over in one step: that step can be undone.
     for (const src of sources) {
       if (!existsSync(src.originalPath)) {
         missing.push(src.label);
@@ -155,7 +155,7 @@ export function registerSyncIpc(): void {
       }
     }
     stillOpen(s);
-    // Erst prüfen, ob sich etwas ändert: ein leerer Schritt im Verlauf hilft niemandem.
+    // First check whether anything changes: an empty step in the history helps nobody.
     const changed = rereadChanges(s, device.sessionId, read)
       ? s.history.record(`Zeitbelege neu gelesen: ${device.label}`, () => applyReread(s, device.sessionId, read))
       : 0;
@@ -167,11 +167,11 @@ export function registerSyncIpc(): void {
     (s, deviceId: string) => clearDeviceChecks(s, deviceId),
   );
 
-  // Anker: Vorschläge aus der Analyse übernehmen oder verwerfen.
+  // Anchors: accept or discard suggestions from the analysis.
   undoableView(IPC.confirmAnchor, "Vorschlag übernommen", (s, anchorId: string) => {
     const a = s.getAnchor(anchorId);
     s.confirmAnchor(anchorId);
-    // Weitere Vorschläge für dasselbe Gerät sind damit erledigt: seine Uhr ist jetzt abgeglichen.
+    // Further suggestions for the same device are thereby settled: its clock is now synced.
     const device = s.getSource(a.b.sourceId).deviceId;
     for (const other of s.listAnchors(a.sessionId)) {
       if (other.proposed && device && s.getSource(other.b.sourceId).deviceId === device) s.deleteAnchor(other.id);
@@ -196,7 +196,7 @@ export function registerSyncIpc(): void {
     return a.sessionId;
   });
 
-  // Lage und Zeitbelege einer Quelle: bestätigen, bei Widersprüchen entscheiden, Uhrzeit eintragen, Belege schalten.
+  // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
   undoableView(
     IPC.confirmPlacement,
     (s, sourceId: string, _startMs: number) => `Lage bestätigt: ${s.getSource(sourceId).label}`,
@@ -246,7 +246,7 @@ export function registerSyncIpc(): void {
     (s, evidenceId: string) => removeEvidence(s, evidenceId),
   );
 
-  // Anker von Hand und Feinabgleich („Einrasten“ liest nur und schreibt nichts).
+  // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
   undoableView(IPC.addAnchor, "Anker gesetzt", (s, input: AnchorInput) => addManualAnchor(s, input));
   undoableView(IPC.replaceAnchor, "Anker geändert", (s, anchorId: string, input: AnchorInput) =>
     replaceAnchor(s, anchorId, input),
@@ -264,7 +264,7 @@ export function registerSyncIpc(): void {
       });
     },
   );
-  // Lautstärke-Angleichung. Der gemessene Pegel ist ein Zwischenergebnis und kein Schritt für Rückgängig.
+  // Loudness normalisation. The measured level is an intermediate result and not an undo step.
   undoableView(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
     setLevel(s, sourceId, input),
   );

@@ -1,17 +1,17 @@
 /**
- * Zugriff auf eine .feldspur-Projektdatei (eine SQLite-Datei).
+ * Access to a .feldspur project file (an SQLite file).
  *
- * Läuft nur im Electron-Hauptprozess bzw. in Node, nie im Renderer.
- * Alle Eingaben werden mit den Zod-Schemas aus model.ts geprüft, bevor sie
- * gespeichert werden.
+ * Runs only in the Electron main process or in Node, never in the renderer.
+ * All input is validated with the Zod schemas from model.ts before it
+ * is stored.
  *
- * Geöffnet wird die Datei in `apps/desktop/src/main/state.ts`. Von dort reichen die Module des Hauptprozesses
- * (`apps/desktop/src/main/*.ts`, `ipc/`) und `packages/media` (Einsammeln, Tonspur-Analyse, Ausgeben) den
- * `ProjectStore` weiter und rufen seine Methoden auf. Die Methoden sind schlicht gehalten (je Tabelle anlegen,
- * lesen, ändern, löschen); die Fachregeln stehen bei den Aufrufern, die Tabellen in `packages/core/src/db/schema.ts`.
+ * The file is opened in `apps/desktop/src/main/state.ts`. From there the main process modules
+ * (`apps/desktop/src/main/*.ts`, `ipc/`) and `packages/media` (collecting, audio analysis, export) pass the
+ * `ProjectStore` on and call its methods. The methods are kept plain (create, read, change, delete per table); the
+ * domain rules live with the callers, the tables in `packages/core/src/db/schema.ts`.
  *
- * Rückgängig: Die Methoden zeichnen selbst keine Schritte auf. Das tut der Aufrufer mit `history.record`
- * (`packages/core/src/db/history.ts`); was daran vorbei geschrieben wird, leert den Verlauf (außer Zwischenspeicher).
+ * Undo: the methods record no steps themselves. The caller does that with `history.record`
+ * (`packages/core/src/db/history.ts`); whatever is written around it clears the history (except caches).
  */
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
@@ -50,12 +50,12 @@ const E = defineErrors("core/db", {
   backupWouldReplaceProject: state(),
   notFound: missing<{ what: string; id: string }>(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type DbErrors = ErrorsOf<typeof E>;
 
 export { FILE_FORMAT, SCHEMA_VERSION };
 
-/** Kurzzeichen je Art der Quelle: Buchstabe und Stellenzahl der laufenden Nummer (V-01, F-001). */
+/** Short label per kind of source: letter and number of digits of the running number (V-01, F-001). */
 const LABEL_PREFIX: Record<SourceKind, { prefix: string; digits: number }> = {
   video: { prefix: "V", digits: 2 },
   audio: { prefix: "A", digits: 2 },
@@ -66,32 +66,32 @@ const LABEL_PREFIX: Record<SourceKind, { prefix: string; digits: number }> = {
   other: { prefix: "X", digits: 2 },
 };
 
-// Eingaben: wie das Zod-Schema vor dem Einsetzen der Standardwerte; die Id darf fehlen und wird dann vergeben.
+// Input: like the Zod schema before defaults are applied; the id may be missing and is then assigned.
 type In<T extends z.ZodType> = z.input<T>;
 type WithOptionalId<T> = Omit<T, "id"> & { id?: Id };
 
-/** Optionen beim Öffnen oder Anlegen einer Projektdatei. */
+/** Options when opening or creating a project file. */
 export interface OpenOptions {
   /**
-   * Pfad zu einer better_sqlite3.node für eine andere Laufzeit. Electron braucht
-   * eine eigene Bauart (andere ABI) als Node, in dem die Tests laufen.
+   * Path to a better_sqlite3.node for another runtime. Electron needs
+   * its own build (different ABI) than Node, in which the tests run.
    */
   nativeBinding?: string;
   /**
-   * Vor dem Aktualisieren einer älteren Projektdatei (Migration) eine Sicherung im Sicherungsordner anlegen. Lässt
-   * sie sich nicht anlegen, wird die Datei nicht angefasst und das Öffnen schlägt fehl.
+   * Before upgrading an older project file (migration), create a backup in the backup folder. If it cannot be created,
+   * the file is not touched and opening fails.
    */
   backupBeforeMigration?: boolean;
 }
 
 /**
- * Eine geöffnete Projektdatei. Je Projekt gibt es eine Instanz; anlegen über `ProjectStore.create` oder
- * `ProjectStore.open`, am Ende `close()`.
+ * An open project file. There is one instance per project; create via `ProjectStore.create` or `ProjectStore.open`,
+ * `close()` at the end.
  */
 export class ProjectStore {
-  /** Drizzle-Zugang zu den Tabellen aus schema.ts. */
+  /** Drizzle access to the tables from schema.ts. */
   readonly db: BetterSQLite3Database<typeof schema>;
-  /** Rückgängig/Wiederholen für Aktionen, die über `history.record` laufen. */
+  /** Undo/redo for actions that go through `history.record`. */
   readonly history: History;
   private constructor(
     private readonly sqlite: Database.Database,
@@ -101,7 +101,7 @@ export class ProjectStore {
     this.history = new History(sqlite);
   }
 
-  /** Neue Projektdatei anlegen. Schlägt fehl, wenn die Datei schon ein Projekt ist. */
+  /** Create a new project file. Fails if the file already is a project. */
   static create(path: string, opts: { name: string } & OpenOptions): ProjectStore {
     const store = ProjectStore.open(path, opts);
     if (store.getMeta("name") !== undefined) {
@@ -113,7 +113,7 @@ export class ProjectStore {
     return store;
   }
 
-  /** Projektdatei öffnen und bei Bedarf auf den aktuellen Stand migrieren. `:memory:` für Tests. */
+  /** Open a project file and migrate it to the current state if needed. `:memory:` for tests. */
   static open(path: string, opts: OpenOptions = {}): ProjectStore {
     const sqlite = new Database(path, opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {});
     sqlite.pragma("journal_mode = WAL");
@@ -133,7 +133,7 @@ export class ProjectStore {
       }
       rotateBackups(path, "vor-Aktualisierung");
     }
-    // Alle fehlenden Stufen in einer Transaktion: Scheitert eine, bleibt die Datei auf ihrem alten Stand.
+    // All missing stages in one transaction: if one fails, the file stays at its old state.
     sqlite.transaction(() => {
       for (let v = version; v < SCHEMA_VERSION; v++) sqlite.exec(MIGRATIONS[v]!);
       sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
@@ -147,25 +147,28 @@ export class ProjectStore {
     this.sqlite.close();
   }
 
-  /** Vollständige Kopie der Projektdatei nach `dest` schreiben (auch während sie offen ist). */
+  /** Write a complete copy of the project file to `dest` (also while it is open). */
   backupTo(dest: string): void {
     if (resolve(dest) === resolve(this.path)) throw E.backupWouldReplaceProject();
     vacuumInto(this.sqlite, dest);
   }
 
-  /** Zahl der Änderungen seit dem Öffnen (zählt nur hoch); so erkennt die App, ob es Neues zu sichern gibt. */
+  /**
+   * Number of changes since opening (only counts up); that is how the app knows whether there is something new to back
+   * up.
+   */
   changeCount(): number {
     return (this.sqlite.prepare("SELECT total_changes() AS n").get() as { n: number }).n;
   }
 
-  /** Mehrere Änderungen ganz oder gar nicht ausführen. */
+  /** Run several changes all or nothing. */
   transaction<T>(fn: () => T): T {
     return this.sqlite.transaction(fn)();
   }
 
   /**
-   * Angabe zur Projektdatei lesen (Tabelle `project_meta`): `name`, `format`, `created_at`, nach „Als Kopie öffnen“
-   * auch `restored_from` und `restored_at`.
+   * Read a detail of the project file (table `project_meta`): `name`, `format`, `created_at`, after “Als Kopie öffnen”
+   * (open as copy) also `restored_from` and `restored_at`.
    */
   getMeta(key: string): string | undefined {
     return this.db.select().from(schema.projectMeta).where(eq(schema.projectMeta.key, key)).get()?.value;
@@ -179,7 +182,7 @@ export class ProjectStore {
       .run();
   }
 
-  // ── Einsätze ─────────────────────────────────────────────────────────────
+  // ── Sessions ─────────────────────────────────────────────────────────────
 
   addSession(input: WithOptionalId<In<typeof FieldSession>>): FieldSession {
     const s = FieldSession.parse({ ...input, id: input.id ?? randomUUID() });
@@ -209,9 +212,9 @@ export class ProjectStore {
   }
 
   /**
-   * Einsatz mit allem, was dazugehört, aus dem Projekt nehmen (Originaldateien und frühere Ausgaben bleiben
-   * unberührt). Die abhängigen Zeilen werden ausdrücklich vor dem Einsatz gelöscht, nicht erst per Fremdschlüssel:
-   * So steht jede Löschung als eigener Befehl im Verlauf, und Rückgängig holt alles zurück.
+   * Remove a session with everything that belongs to it from the project (original files and earlier exports stay
+   * untouched). The dependent rows are deleted explicitly before the session, not via foreign key: that way every
+   * deletion is its own statement in the history, and undo brings everything back.
    */
   deleteSession(id: Id): void {
     this.getSession(id);
@@ -261,12 +264,12 @@ export class ProjectStore {
       .map((r) => Person.parse(r));
   }
 
-  // ── Geräte ───────────────────────────────────────────────────────────────
+  // ── Devices ──────────────────────────────────────────────────────────────
 
   addDevice(input: WithOptionalId<In<typeof Device>>): Device {
     const d = Device.parse({ ...input, id: input.id ?? randomUUID() });
     this.transaction(() => {
-      // Genau eine Referenzuhr je Einsatz: Die bisherige verliert den Status.
+      // Exactly one reference clock per session: the previous one loses the status.
       if (d.isReference) this.clearReference(d.sessionId);
       this.db.insert(schema.devices).values(d).run();
     });
@@ -297,7 +300,7 @@ export class ProjectStore {
     return next;
   }
 
-  /** Dieses Gerät zur Referenzuhr machen. Alle anderen verlieren den Status. */
+  /** Make this device the reference clock. All others lose the status. */
   setReferenceDevice(id: Id): Device {
     return this.updateDevice(id, {
       isReference: true,
@@ -307,7 +310,7 @@ export class ProjectStore {
     });
   }
 
-  /** Bisherige Referenzuhr des Einsatzes zurückstufen; ihre Abweichung gilt danach als unbekannt. */
+  /** Demote the session's previous reference clock; its offset then counts as unknown. */
   private clearReference(sessionId: Id): void {
     this.db
       .update(schema.devices)
@@ -318,7 +321,7 @@ export class ProjectStore {
 
   // ── Quellen ──────────────────────────────────────────────────────────────
 
-  /** Nächstes freies Kurzzeichen im Einsatz: V-03, F-012 … */
+  /** Next free short label in the session: V-03, F-012 … */
   nextLabel(sessionId: Id, kind: SourceKind): string {
     const { prefix, digits } = LABEL_PREFIX[kind];
     const used = this.db
@@ -334,7 +337,7 @@ export class ProjectStore {
     return `${prefix}-${String(n).padStart(digits, "0")}`;
   }
 
-  /** Quelle anlegen. Ohne Angabe bekommt sie das nächste freie Kurzzeichen und den Importzeitpunkt „jetzt“. */
+  /** Create a source. Without details it gets the next free short label and the import time “now”. */
   addSource(
     input: WithOptionalId<Omit<In<typeof Source>, "label" | "importedAt">> & { label?: string; importedAt?: string },
   ): Source {
@@ -348,7 +351,7 @@ export class ProjectStore {
     return s;
   }
 
-  /** Dieselbe Datei (gleiche Prüfsumme) im Einsatz suchen, damit sie nicht zweimal eingesammelt wird. */
+  /** Look for the same file (same checksum) in the session, so it is not collected twice. */
   findSourceBySha(sessionId: Id, sha256: string): Source | undefined {
     const r = this.db
       .select()
@@ -374,7 +377,7 @@ export class ProjectStore {
     return Source.parse(r);
   }
 
-  /** Nur diese Felder lassen sich nachträglich ändern; Prüfsumme, Dateiname und Größe bleiben wie eingesammelt. */
+  /** Only these fields can be changed later; checksum, file name and size stay as collected. */
   updateSource(
     id: Id,
     patch: Partial<
@@ -407,9 +410,9 @@ export class ProjectStore {
   }
 
   /**
-   * Quelle aus dem Projekt nehmen (die Originaldatei bleibt unberührt). Zeitbelege, Anker und
-   * Tonspur-Analyse gehen per Fremdschlüssel mit; Tagebuch-Rahmen auf dieser Seite werden entfernt,
-   * Einträge ohne Rahmen gelöscht. Ein Gerät ohne Quellen verschwindet ebenfalls.
+   * Remove a source from the project (the original file stays untouched). Time evidence, anchors and
+   * audio analysis go along via foreign key; diary frames on this page are removed,
+   * entries without frames deleted. A device without sources disappears as well.
    */
   deleteSource(id: Id): void {
     const src = this.getSource(id);
@@ -425,7 +428,7 @@ export class ProjectStore {
     });
   }
 
-  /** Gerät löschen, wenn ihm keine Quelle mehr gehört. Gibt zurück, ob es gelöscht wurde. */
+  /** Delete a device if no source belongs to it anymore. Returns whether it was deleted. */
   deleteDeviceIfEmpty(id: Id): boolean {
     const rest = this.db.select().from(schema.sources).where(eq(schema.sources.deviceId, id)).all();
     if (rest.length) return false;
@@ -441,7 +444,7 @@ export class ProjectStore {
     return e;
   }
 
-  /** Zeitbelege aller Quellen eines Einsatzes, auch abgeschaltete. */
+  /** Time evidence of all sources of a session, including switched-off evidence. */
   listEvidence(sessionId: Id): TimeEvidence[] {
     return this.db
       .select({ e: schema.evidence })
@@ -462,7 +465,7 @@ export class ProjectStore {
     this.db.update(schema.evidence).set({ enabled }).where(eq(schema.evidence.id, id)).run();
   }
 
-  /** Uhrzeit eines Zeitbelegs verschieben (z. B. wenn das Einsatzdatum korrigiert wird). */
+  /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
   updateEvidenceTime(id: Id, localMs: number): void {
     this.db.update(schema.evidence).set({ localMs }).where(eq(schema.evidence.id, id)).run();
   }
@@ -473,7 +476,7 @@ export class ProjectStore {
 
   // ── Sync-Anker ───────────────────────────────────────────────────────────
 
-  /** Anker anlegen. Die beiden Seiten `a` und `b` stehen in der Tabelle als je zwei Spalten. */
+  /** Create an anchor. The two sides `a` and `b` are stored as two columns each in the table. */
   addAnchor(input: WithOptionalId<In<typeof SyncAnchor>>): SyncAnchor {
     const a = SyncAnchor.parse({ ...input, id: input.id ?? randomUUID() });
     this.db
@@ -496,7 +499,7 @@ export class ProjectStore {
     return a;
   }
 
-  /** Alle unbestätigten Vorschläge eines Einsatzes durch neue ersetzen. */
+  /** Replace all unconfirmed suggestions of a session with new ones. */
   replaceProposedAnchors(sessionId: Id, proposals: WithOptionalId<In<typeof SyncAnchor>>[]): SyncAnchor[] {
     return this.transaction(() => {
       this.db
@@ -507,7 +510,7 @@ export class ProjectStore {
     });
   }
 
-  /** Vorschlag übernehmen: zählt ab jetzt für die Zeitbestimmung. */
+  /** Accept a suggestion: from now on it counts for determining times. */
   confirmAnchor(id: Id): void {
     this.db.update(schema.anchors).set({ proposed: false, enabled: true }).where(eq(schema.anchors.id, id)).run();
   }
@@ -546,7 +549,7 @@ export class ProjectStore {
 
   // ── Tonspur-Analyse ──────────────────────────────────────────────────────
 
-  /** Analyse einer Quelle speichern (ersetzt die vorige). Zwischenspeicher: leert den Verlauf nicht. */
+  /** Store a source's analysis (replaces the previous one). Cache: does not clear the history. */
   saveAudioAnalysis(input: In<typeof AudioAnalysis>): AudioAnalysis {
     const a = AudioAnalysis.parse(input);
     const row = { ...a, envelope: Buffer.from(a.envelope) };
@@ -568,9 +571,9 @@ export class ProjectStore {
       .map(({ a }) => AudioAnalysis.parse({ ...a, envelope: new Uint8Array(a.envelope) }));
   }
 
-  // ── Letzte Ausgabe ───────────────────────────────────────────────────────
+  // ── Last export ──────────────────────────────────────────────────────────
 
-  /** Stand der letzten Ausgabe speichern (ersetzt den vorigen dieses Einsatzes). */
+  /** Store the state of the last export (replaces this session's previous one). */
   saveExportRecord(input: In<typeof ExportRecord>): ExportRecord {
     const r = ExportRecord.parse(input);
     this.db
@@ -585,7 +588,7 @@ export class ProjectStore {
     this.db.delete(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).run();
   }
 
-  /** null, wenn der Einsatz nie ausgegeben wurde oder der gespeicherte Stand sich nicht mehr lesen lässt. */
+  /** null if the session was never exported or the stored state can no longer be read. */
   getExportRecord(sessionId: Id): ExportRecord | null {
     const r = this.db.select().from(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).get();
     if (!r) return null;
@@ -606,7 +609,7 @@ export class ProjectStore {
       .select()
       .from(schema.diaryEntries)
       .where(eq(schema.diaryEntries.sessionId, sessionId))
-      .orderBy(sql`rowid`) // Reihenfolge des Anlegens
+      .orderBy(sql`rowid`) // order of creation
       .all()
       .map((r) => DiaryEntry.parse(r));
   }
@@ -637,7 +640,7 @@ export class ProjectStore {
     return l;
   }
 
-  /** Alle Zeilen der Quellen eines Einsatzes, je Quelle nach Stelle sortiert. */
+  /** All lines of a session's sources, sorted by position per source. */
   listTranscript(sessionId: Id): TranscriptLine[] {
     return this.db
       .select({ l: schema.transcriptLines })
@@ -685,7 +688,7 @@ export class ProjectStore {
     return e;
   }
 
-  /** Anpassungen eines Einsatzes in der Reihenfolge, in der sie gemacht wurden (spätere gelten zuletzt). */
+  /** Adjustments of a session in the order they were made (later ones apply last). */
   listEpisodeEdits(sessionId: Id): EpisodeEdit[] {
     return this.db
       .select({ e: schema.episodeEdits })
@@ -697,14 +700,14 @@ export class ProjectStore {
       .map(({ e }) => EpisodeEdit.parse(e));
   }
 
-  /** Alle Anpassungen von Hand eines Einsatzes verwerfen. */
+  /** Discard all manual adjustments of a session. */
   clearEpisodeEdits(sessionId: Id): void {
     for (const e of this.listEpisodeEdits(sessionId))
       this.db.delete(schema.episodeEdits).where(eq(schema.episodeEdits.id, e.id)).run();
   }
 
   // ── Notizen zu Dateien (Fortsetzung) ────────────────────────────────────
-  /** Notizen aller Quellen eines Einsatzes: je Quelle erst die ohne Strecke, dann nach Stelle. */
+  /** Notes of all sources of a session: per source first those without a range, then by position. */
   listSourceNotes(sessionId: Id): SourceNote[] {
     return this.db
       .select({ n: schema.sourceNotes })
@@ -732,9 +735,9 @@ export class ProjectStore {
     this.db.delete(schema.sourceNotes).where(eq(schema.sourceNotes.id, id)).run();
   }
 
-  // ── Alles für die Zeitbestimmung ────────────────────────────────────────
+  // ── Everything for determining times ─────────────────────────────────────
 
-  /** Alles, was `resolveTimeline` (`packages/core/src/resolve.ts`) für einen Einsatz braucht, auf einmal laden. */
+  /** Load everything `resolveTimeline` (`packages/core/src/resolve.ts`) needs for a session at once. */
   loadResolveInput(sessionId: Id): ResolveInput {
     return {
       session: this.getSession(sessionId),

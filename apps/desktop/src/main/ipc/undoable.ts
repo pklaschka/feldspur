@@ -1,7 +1,7 @@
 /**
- * Anmelden von IPC-Aufrufen, die Daten ändern: jeder Aufruf ist ein Schritt für Rückgängig und eine Zeile im
- * Änderungsprotokoll (`packages/core/src/db/history.ts`). Die Dateien in diesem Ordner nutzen das statt
- * `ipcMain.handle`, sobald ein Aufruf ins Projekt schreibt.
+ * Registering IPC calls that change data: every call is an undo step and a row in the change log
+ * (`packages/core/src/db/history.ts`). The files in this folder use this instead of `ipcMain.handle` as soon as a call
+ * writes to the project.
  */
 import type { ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
@@ -9,12 +9,12 @@ import { requireStore } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 
 /**
- * IPC-Aufruf, der Daten ändert, als ein Schritt für Rückgängig. Die Ansicht wird im selben Schritt gebaut; das
- * stört nicht, weil sie nichts schreibt.
+ * IPC call that changes data, as one undo step. The view is built in the same step; that does no harm because it writes
+ * nothing.
  */
 export function undoable<A extends unknown[], R>(
   channel: string,
-  /** Beschriftung im Verlauf; als Funktion, wenn sie die betroffene Quelle nennen soll (vor der Änderung gelesen). */
+  /** Label in the history; a function if it should name the affected source (read before the change). */
   label: string | ((s: ProjectStore, ...args: A) => string),
   handler: (e: Electron.IpcMainInvokeEvent, ...args: A) => R,
 ): void {
@@ -25,7 +25,7 @@ export function undoable<A extends unknown[], R>(
   });
 }
 
-/** Wie `undoable`, für die häufigste Form: Die Änderung nennt ihren Einsatz, die Antwort ist dessen neue Ansicht. */
+/** Like `undoable`, for the most common form: the change names its session, the reply is its new view. */
 export function undoableView<A extends unknown[]>(
   channel: string,
   label: string | ((s: ProjectStore, ...args: A) => string),

@@ -1,7 +1,7 @@
 /**
- * Feste, erfundene Beispieldaten für die Zustandsgalerie (`states.tsx`). Klein und unveränderlich, damit Bilder
- * der Zustände vergleichbar bleiben. Kommt ein Raum dazu, der mehr braucht (Quellen, Transkript), wächst die
- * Sammlung hier, nicht in den Zuständen.
+ * Fixed, made-up sample data for the state gallery (`states.tsx`). Small and immutable so that images of the states
+ * stay comparable. If a room is added that needs more (sources, transcript), the collection grows here, not in the
+ * states.
  */
 import type { ProjectInfo } from "../../shared/api.ts";
 
@@ -19,10 +19,10 @@ const session = (id: string, title: string, date: string): Session => ({
   dataset: {},
 });
 
-/** Kennung des Einsatzes, an dem die Zustände der Räume gezeigt werden. */
+/** Id of the session on which the rooms' states are shown. */
 export const SESSION_ID = "einsatz-1";
 
-/** Ein Projekt mit drei Einsätzen, darunter ein langer Titel, an dem sich Umbruch und Kürzung zeigen. */
+/** A project with three sessions, including a long title that shows wrapping and truncation. */
 export const PROJECT: ProjectInfo = {
   path: "/Beispiel/Zoo.feldspur",
   name: "Zoobesuche",

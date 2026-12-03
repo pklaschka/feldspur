@@ -1,12 +1,12 @@
 /**
- * Episoden von Hand anpassen: Grenzen auf der Zeitachse ziehen, laute Stellen zur Mini-Episode machen.
- * Gespeichert wird je Aufnahme eine Strecke (ab Dateibeginn), nie eine Uhrzeit; so wandert die Anpassung mit,
- * wenn sich der Abgleich der Uhren später ändert. Ohne Electron, damit es sich direkt testen lässt.
+ * Adjust episodes by hand: drag boundaries on the timeline, turn loud spots into mini episodes. What is stored is a
+ * stretch per recording (from the start of the file), never a time of day; so the adjustment moves along when the clock
+ * sync changes later. Without Electron, so it can be tested directly.
  *
- * Gehört zum Schritt „Durchsehen“ (Zeitachse in `src/renderer/Review.tsx`), aufgerufen aus `ipc/review.ts` (Kanäle
- * `episodes:…`). Die Episoden selbst werden nicht gespeichert: `sessionEpisodes` in `packages/media` bildet sie aus
- * der Tonspur-Analyse und rechnet diese Anpassungen ein. Die Oberfläche spricht in Uhrzeiten (ms), hier wird
- * umgerechnet.
+ * Belongs to the “Durchsehen” (review) step (timeline in `src/renderer/Review.tsx`), called from `ipc/review.ts`
+ * (channels `episodes:…`). The episodes themselves are not stored: `sessionEpisodes` in `packages/media` builds them
+ * from the audio analysis and applies these adjustments. The UI speaks in times of day (ms); the conversion happens
+ * here.
  */
 import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
 import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
@@ -15,13 +15,13 @@ const E = defineErrors("main/episodes", {
   noRecordingThere: state(),
   noRecordingAt: state(),
 });
-/** Fehler aus diesem Modul; die Texte dazu stehen in `apps/desktop/src/renderer/errors/texts/`. */
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EpisodesErrors = ErrorsOf<typeof E>;
 
-/** Halbe Länge einer Mini-Episode um eine laute Stelle. */
+/** Half the length of a mini episode around a loud spot. */
 const MINI_EPISODE_HALF_MS = 15_000;
 
-/** Aufnahmen mit Ton, die zwischen fromMs und toMs (Uhrzeit) laufen, mit ihrer Lage. */
+/** Recordings with audio that run between fromMs and toMs (time of day), with their position. */
 function runningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
   const input = store.loadResolveInput(sessionId);
   const res = resolveTimeline(input);
@@ -33,7 +33,7 @@ function runningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: num
   });
 }
 
-/** Uhrzeit-Strecke als Anpassung an allen dort laufenden Aufnahmen speichern. Gibt die Anzahl zurück. */
+/** Store a time-of-day stretch as an adjustment on all recordings running there. Returns the count. */
 function addEdit(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number, mode: "include" | "exclude") {
   const a = Math.round(Math.min(fromMs, toMs));
   const b = Math.round(Math.max(fromMs, toMs));
@@ -51,8 +51,8 @@ function addEdit(store: ProjectStore, sessionId: Id, fromMs: number, toMs: numbe
 }
 
 /**
- * Grenze verschieben. Wird eine Episode größer (Beginn früher, Ende später), kommt die Strecke dazu, sonst fällt sie
- * heraus. Liegt dort keine Aufnahme, lässt sich eine Episode nicht vergrößern: Episoden gibt es nur, wo etwas läuft.
+ * Move a boundary. If an episode grows (start earlier, end later), the stretch is added, otherwise it is removed. If no
+ * recording lies there, an episode cannot be enlarged: episodes only exist where something is running.
  */
 export function moveEpisodeEdge(
   store: ProjectStore,
@@ -61,20 +61,21 @@ export function moveEpisodeEdge(
   fromMs: number,
   toMs: number,
 ): void {
-  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) throw bug("main/episodes", "Uhrzeit ist keine endliche Zahl");
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs))
+    throw bug("main/episodes", "time of day is not a finite number");
   const grow = edge === "start" ? toMs < fromMs : toMs > fromMs;
   const n = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
   if (!n && grow) throw E.noRecordingThere();
 }
 
-/** Kurze Episode um eine Uhrzeit, aus allen dort laufenden Aufnahmen. */
+/** Short episode around a time of day, from all recordings running there. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: number): void {
-  if (!Number.isFinite(atMs)) throw bug("main/episodes", "Uhrzeit ist keine endliche Zahl");
+  if (!Number.isFinite(atMs)) throw bug("main/episodes", "time of day is not a finite number");
   const n = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
   if (!n) throw E.noRecordingAt();
 }
 
-/** Hüllkurven für die Zeitachse: aus 100 Werten je Sekunde vier (jeweils der lauteste). */
+/** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
 export function timelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,

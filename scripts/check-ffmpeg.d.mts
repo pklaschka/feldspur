@@ -1,6 +1,6 @@
 /**
- * Typen zu `scripts/check-ffmpeg.mjs` (reines JavaScript, das `node` direkt startet), damit der Test
- * `scripts/check-ffmpeg.test.ts` es typgeprüft einbinden kann.
+ * Types for `scripts/check-ffmpeg.mjs` (plain JavaScript that `node` starts directly), so the test
+ * `scripts/check-ffmpeg.test.ts` can include it type-checked.
  */
 export type Kind = "decoders" | "encoders" | "demuxers" | "muxers" | "filters";
 export const REQUIRED: Record<Kind, string[]>;

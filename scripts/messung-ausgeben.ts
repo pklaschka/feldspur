@@ -1,18 +1,18 @@
 /**
- * Messung des Ausgebens (Issue #249): ein fester, erfundener Vergleichseinsatz, der wie ein echter Feldeinsatz aussieht
- * (Tonaufnahme über die ganze Zeit, zwei Handyvideos in Full HD, die sich eine Weile überlappen, danach nur Ton), und
- * die Dauer je Schritt der Ausgabe. Gerechnet wird mit dem ffmpeg im Pfad, also für echte Werte mit dem mitgelieferten
- * (`node scripts/fetch-ffmpeg.mjs`, dann `apps/desktop/vendor/ffmpeg/<plattform>` vorn in den Pfad).
+ * Measurement of exporting (issue #249): a fixed, invented reference session that looks like a real field session
+ * (audio recording over the whole time, two Full HD phone videos that overlap for a while, then only audio), and
+ * the duration per export step. Rendering uses the ffmpeg in the path, so for real values the bundled one
+ * (`node scripts/fetch-ffmpeg.mjs`, then `apps/desktop/vendor/ffmpeg/<platform>` at the front of the path).
  *
- *   vpx scripts/messung-ausgeben.ts                 20 Minuten Montage
+ *   vpx scripts/messung-ausgeben.ts                 20 minutes of montage
  *   MESSUNG_MINUTEN=60 vpx scripts/messung-ausgeben.ts
- *   MESSUNG_VIDEOANTEIL=15 …                        Video läuft nur in 15 % der Zeit (Standard 40)
- *   MESSUNG_ORDNER=/tmp/messung …                   Material dort anlegen und behalten (zweiter Lauf geht schneller)
+ *   MESSUNG_VIDEOANTEIL=15 …                        video runs only 15 % of the time (default 40)
+ *   MESSUNG_ORDNER=/tmp/messung …                   create material there and keep it (second run is faster)
  *
- * Gemessen werden drei Läufe: ohne Zwischenspeicher (erste Ausgabe), unverändert noch einmal (alles aus dem
- * Zwischenspeicher) und nach einer kleinen Verschiebung einer Quelle (neue Montage-ID). Die Einblendungen zeichnet hier
- * ein einfacher PNG-Zeichner statt der Oberfläche; jede Sekunde ergibt ein anderes Bild, wie in der App.
- * Ergebnis: eine Tabelle auf stdout, Rohdaten als JSON in `messung.json` im Arbeitsordner.
+ * Three runs are measured: without cache (first export), unchanged once more (everything from the
+ * cache) and after a small shift of one source (new montage ID). The overlays are drawn here by
+ * a simple PNG painter instead of the UI; every second yields a different image, as in the app.
+ * Result: a table on stdout, raw data as JSON in `messung.json` in the working folder.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -35,7 +35,7 @@ import {
 
 const { w: W, h: H } = montageLayout();
 const minutes = Number(process.env.MESSUNG_MINUTEN ?? 20);
-/** Anteil der Montage, in dem ein Video läuft, in Prozent. Der Rest ist nur Ton. */
+/** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MESSUNG_VIDEOANTEIL ?? 40);
 const keep = process.env.MESSUNG_ORDNER;
 const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-messung-"));
@@ -44,7 +44,7 @@ const raw = join(root, "roh");
 
 const ff = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
 
-/** H.264-Encoder für das erfundene Material: wie ein Handy, etwa 12 Mbit/s. */
+/** H.264 encoder for the invented material: like a phone, about 12 Mbit/s. */
 function sourceEncoder(): string[] {
   const list = execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" });
   const has = (n: string) => new RegExp(`^\\s*V\\S*\\s+${n}\\s`, "m").test(list);
@@ -55,9 +55,9 @@ function sourceEncoder(): string[] {
 }
 
 /**
- * Vergleichseinsatz der Länge L: Ton von 0 bis L. Die Videos liegen am Anfang, in einem Abschnitt der Länge V
- * (V = L × Videoanteil): Video A läuft dessen erste drei Viertel, Video B ab der Mitte bis zum Ende, ein Viertel lang
- * laufen also beide. Danach läuft nur der Ton, wie an einem Feldtag, an dem die Kamera nur zeitweise läuft.
+ * Reference session of length L: audio from 0 to L. The videos lie at the start, in a section of length V
+ * (V = L × video share): video A runs its first three quarters, video B from the middle to the end, so for one quarter
+ * both run. After that only the audio runs, as on a field day on which the camera only runs at times.
  */
 function makeMaterial() {
   const done = join(raw, `.fertig-${minutes}-${videoShare}`);
@@ -70,7 +70,7 @@ function makeMaterial() {
   const t0 = Date.UTC(2026, 8, 14, 8, 0, 0);
   const iso = (s: number) => new Date(t0 + s * 1000).toISOString().replace("Z", "000Z");
   const started = performance.now();
-  // Ton: Raumrauschen und ein Ton alle paar Sekunden, Stereo 48 kHz wie ein Feldrekorder.
+  // Audio: room noise and a tone every few seconds, stereo 48 kHz like a field recorder.
   ff(
     "-f",
     "lavfi",
@@ -78,7 +78,7 @@ function makeMaterial() {
     `aevalsrc=exprs='0.01*(random(0)-0.5)+lt(mod(t,7),3)*0.2*sin(2*PI*220*t)|0.01*(random(1)-0.5)+lt(mod(t,5),2)*0.2*sin(2*PI*330*t)':s=48000:d=${L}`,
     "-c:a",
     "pcm_s16le",
-    // Feldrekorder schreiben die Ortszeit in den BWF-Kopf; 10:00 Uhr Sommerzeit ist 08:00 UTC.
+    // Field recorders write local time into the BWF header; 10:00 summer time is 08:00 UTC.
     "-metadata",
     "origination_date=2026-09-14",
     "-metadata",
@@ -114,10 +114,10 @@ function makeMaterial() {
   console.error(`Material erzeugt in ${((performance.now() - started) / 1000).toFixed(1)} s`);
 }
 
-/** Zeilen eines PNG (RGBA, je Zeile ein Filterbyte davor): So lässt sich ein Bild ohne Umkopieren packen. */
+/** Rows of a PNG (RGBA, one filter byte before each row): that way an image can be packed without copying. */
 const ROW = W * 4 + 1;
 
-/** Rechteck in die PNG-Zeilen malen. */
+/** Paint a rectangle into the PNG rows. */
 function rect(
   rows: Buffer,
   x0: number,
@@ -130,7 +130,7 @@ function rect(
     for (let x = x0; x < Math.min(W, x0 + w); x++) rows.set(c, y * ROW + 1 + x * 4);
 }
 
-/** Was in jeder Einblendung gleich ist: Kopf- und Fußleiste, „Schrift“ als Blöcke. */
+/** What is the same in every overlay: header and footer bar, “text” as blocks. */
 const BASE = (() => {
   const rows = Buffer.alloc(ROW * H);
   rect(rows, 0, 0, W, 52, [28, 20, 14, 240]);
@@ -141,8 +141,9 @@ const BASE = (() => {
 })();
 
 /**
- * Einblendung wie in der App in Grundzügen, als PNG: Die „Ziffern“ der Uhrzeit wechseln jede Sekunde, dazu je Videofeld
- * ein Etikett. Kostet wenige Millisekunden je Bild, etwa so viel wie das Zeichnen in der Oberfläche (dort rund 5 ms).
+ * Overlay roughly as in the app, as PNG: the “digits” of the time of day change every second, plus one label per video
+ * cell.
+ * Costs a few milliseconds per image, about as much as drawing in the UI (around 5 ms there).
  */
 function overlayPng(f: OverlayFrame): Buffer {
   const rows = Buffer.from(BASE);
@@ -191,10 +192,13 @@ interface Run {
   computed: number;
   cached: number;
   bytes: number;
-  /** Sekunden ab Beginn des Montagevideos, bis alle Bildabschnitte bzw. alle Tonspuren stehen (soweit protokolliert). */
+  /**
+   * Seconds from the start of the montage video until all image segments or all audio tracks are done (as far as
+   * logged).
+   */
   pictureS: number | null;
   soundS: number | null;
-  /** Länge der Bildspur im fertigen Video und Zahl ihrer Bilder, laut ffprobe. */
+  /** Length of the image track in the finished video and number of its frames, according to ffprobe. */
   videoS: number;
   frames: number;
 }
@@ -234,7 +238,7 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
   });
   const ended = performance.now();
   setLogSink(prev);
-  // Schritt bis zum Beginn des nächsten (die Oberfläche zeigt denselben Ablauf).
+  // Step until the start of the next one (the UI shows the same sequence).
   const order = [...firstAt.entries()].sort((a, b) => a[1] - b[1]);
   const steps: Record<string, number> = {};
   for (const [k, [step, at]] of order.entries()) {
@@ -258,7 +262,9 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
   };
 }
 
-/** Länge und Bildzahl der Bildspur: Der Ton passt nur, wenn die Bildspur genau so lang ist wie die Montage. */
+/**
+ * Length and frame count of the image track: the audio only fits if the image track is exactly as long as the montage.
+ */
 function videoStream(file: string): { videoS: number; frames: number } {
   const out = execFileSync(
     "ffprobe",
@@ -276,15 +282,15 @@ async function main() {
   applyImport(store, sessionId, await scanPaths([raw]));
   const plan = buildSessionTranscript(store, sessionId);
   console.error(
-    `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, Quellen auf der Zeitachse: ${plan.resolved.placements.size}`,
+    `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolved.placements.size}`,
   );
   const cacheDir = join(root, "zwischenspeicher");
   rmSync(cacheDir, { recursive: true, force: true });
   const enc = await videoEncoder();
   const runs: Run[] = [];
-  runs.push(await run("erste Ausgabe", store, sessionId, cacheDir));
-  runs.push(await run("unverändert", store, sessionId, cacheDir));
-  // Video B um 40 ms verschieben (wie nach einer neuen Ankerberechnung): Die Montage-ID ändert sich, sonst nichts.
+  runs.push(await run("first export", store, sessionId, cacheDir));
+  runs.push(await run("unchanged", store, sessionId, cacheDir));
+  // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
   const was = buildSessionTranscript(store, sessionId).resolved.placements.get(b.id)!;
   store.addEvidence({
@@ -294,7 +300,7 @@ async function main() {
     atMediaMs: 0,
     localMs: was.startMs + 40,
     uncertaintyMs: 0,
-    detail: "Messung: 40 ms später",
+    detail: "measurement: 40 ms later",
   });
   runs.push(await run("40 ms verschoben", store, sessionId, cacheDir));
 
@@ -312,11 +318,11 @@ async function main() {
   const s = (x: number) => `${x.toFixed(1).replace(".", ",")} s`;
   console.log(`\n## Messung Ausgeben, ${info.platform}, ${info.cores} Kerne (${info.cpu})`);
   console.log(
-    `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, Montage ${minutes} min, davon ${videoShare} % mit Video\n`,
+    `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, montage ${minutes} min, of which ${videoShare} % with video\n`,
   );
   const opt = (x: number | null) => (x === null ? "–" : s(x));
   console.log(
-    "| Lauf | gesamt | Bild und Ton | davon Bild | davon Ton | Zusammenfügen | gerechnet/übernommen | Lautstärke | Prüfsummen | Größe | Bildspur |",
+    "| Run | total | image and audio | of which image | of which audio | joining | rendered/taken over | loudness | checksums | size | image track |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const r of runs)

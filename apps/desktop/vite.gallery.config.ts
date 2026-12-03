@@ -1,7 +1,7 @@
 /**
- * Build der Zustandsgalerie (`src/renderer/gallery.html`) nach `out/gallery`: dieselbe Einrichtung wie die App
- * (`vite.config.ts`), aber mit der Galerie als einzigem Einstieg und ohne Haupt- und Preload-Prozess. Aufgerufen
- * von `vp run gallery`; die ausgelieferte App enthält die Galerie nicht.
+ * Build of the state gallery (`src/renderer/gallery.html`) to `out/gallery`: the same setup as the app
+ * (`vite.config.ts`), but with the gallery as the only entry and without main and preload process. Called by `vp run
+ * gallery`; the shipped app does not contain the gallery.
  */
 import { defineConfig } from "vite-plus";
 import { renderer } from "./vite.config.ts";

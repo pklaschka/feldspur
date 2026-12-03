@@ -1,10 +1,10 @@
 /**
- * Gliedert einen Oberflächentest in kleine Abläufe mit Namen, damit er sich liest wie das Handbuch:
+ * Structures a UI test into small named steps so it reads like the handbook:
  *
- *   const id = await ablauf("Einen Einsatz anlegen", async () => { … return id; });
+ *   const id = await step("Einen Einsatz anlegen", async () => { … return id; });
  *
- * Druckt den Namen beim Start und setzt ihn vor die Meldung, wenn der Ablauf scheitert; verschachtelte Abläufe
- * erscheinen als „Außen › Innen“. Der Rückgabewert reicht Werte an die folgenden Abläufe weiter.
+ * Prints the name at the start and puts it in front of the message if the step fails; nested steps appear as “Outer ›
+ * Inner”. The return value passes values on to the following steps.
  */
 const names: string[] = [];
 const named = new WeakSet<Error>();

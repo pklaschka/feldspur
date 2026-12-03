@@ -1,7 +1,7 @@
 /**
- * Build der Desktop-App mit Vite+: die Oberfläche (Renderer, `src/renderer`) nach `out/renderer`, Haupt- und
- * Preload-Prozess (`src/main/main.ts`, `src/preload/preload.ts`) nach `out/main`. Von dort lädt Electron beides
- * (siehe `createWindow` in `apps/desktop/src/main/main.ts`).
+ * Build of the desktop app with Vite+: the UI (renderer, `src/renderer`) to `out/renderer`, main and preload process
+ * (`src/main/main.ts`, `src/preload/preload.ts`) to `out/main`. Electron loads both from there (see `createWindow` in
+ * `apps/desktop/src/main/main.ts`).
  */
 import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
@@ -10,11 +10,11 @@ import { rendererPlugins } from "../../scripts/renderer-plugins.ts";
 
 type PackConfig = Extract<NonNullable<UserConfig["pack"]>, unknown[]>[number];
 
-// Renderer: `vp build` / `vp dev` (Wurzel src/renderer).
-// Haupt- und Preload-Prozess: `vp pack` (tsdown), beide als CommonJS, weil
-// sandboxed Preloads kein ESM können. Die Workspace-Pakete liegen als
-// TypeScript vor und werden deshalb mit eingebündelt.
-// Erscheinungsdatum der Version für „Feldspur zitieren“: setzt der Release-Workflow in CITATION.cff.
+// Renderer: `vp build` / `vp dev` (root src/renderer).
+// Main and preload process: `vp pack` (tsdown), both as CommonJS, because
+// sandboxed preloads cannot do ESM. The workspace packages are
+// TypeScript and are therefore bundled in.
+// Release date of the version for “Feldspur zitieren” (cite Feldspur): set by the release workflow in CITATION.cff.
 const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?/m.exec(
   readFileSync(new URL("../../CITATION.cff", import.meta.url), "utf8"),
 )?.[1];
@@ -22,33 +22,33 @@ if (!released) throw new Error("CITATION.cff: date-released fehlt");
 
 const shared: PackConfig = {
   outDir: "out/main",
-  // Liest `apps/desktop/src/main/citation.ts` und reicht es an den Dialog „Feldspur zitieren“ weiter.
+  // Reads `apps/desktop/src/main/citation.ts` and passes it on to the “Feldspur zitieren” (cite Feldspur) dialog.
   define: { __FELDSPUR_RELEASED__: JSON.stringify(released) },
   format: "cjs",
   platform: "node",
-  // Electron 45 bringt Node 24 mit (dort gibt es Temporal schon, in Node selbst erst ab 26).
+  // Electron 45 ships Node 24 (Temporal exists there already, in Node itself only from 26).
   target: "node24",
   dts: false,
   deps: {
     alwaysBundle: [/^@feldspur\//, "better-sqlite3"],
-    // Die gebündelten Abhängigkeiten sind für die eigenständige Electron-Ausgabe beabsichtigt.
+    // The bundled dependencies are intended for the self-contained Electron output.
     onlyBundle: false,
-    // better-sqlite3 wird mit eingebündelt; die native Bibliothek kommt immer über nativeBinding.
+    // better-sqlite3 is bundled in; the native library always comes via nativeBinding.
     neverBundle: ["electron"],
   },
 };
 
-/** Einrichtung der Oberfläche; die Zustandsgalerie (`vite.gallery.config.ts`) baut mit derselben. */
+/** Setup of the UI; the state gallery (`vite.gallery.config.ts`) builds with the same one. */
 export const renderer = {
   root: "src/renderer",
   base: "./",
-  // Tailwind bringt die Plugin-Typen des normalen Vite mit; zur Laufzeit passen sie zu Vite+.
-  // Lingui und der React Compiler: `scripts/renderer-plugins.ts`.
+  // Tailwind brings the plugin types of plain Vite; at runtime they fit Vite+.
+  // Lingui and the React Compiler: `scripts/renderer-plugins.ts`.
   plugins: [tailwindcss() as unknown as NonNullable<UserConfig["plugins"]>[number], ...rendererPlugins()],
   build: {
     outDir: "../../out/renderer",
     emptyOutDir: true,
-    // Der PDF-Worker ist absichtlich größer als Vites Standard-Schwelle.
+    // The PDF worker is deliberately larger than Vite's default threshold.
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
       onLog(level, log, defaultHandler) {
@@ -65,7 +65,7 @@ export default defineConfig({
   ...renderer,
   pack: [
     { ...shared, entry: { main: "src/main/main.ts" }, clean: true },
-    // Eigener Durchlauf, damit der Preload eine einzige Datei ohne require() auf Nachbardateien bleibt.
+    // Separate pass so the preload stays a single file without require() of neighbouring files.
     { ...shared, entry: { preload: "src/preload/preload.ts" }, clean: false },
   ],
 });

@@ -1,12 +1,12 @@
 /**
- * Aussehen des Viewers (Issue #122), aus dem freigegebenen Entwurf (feldspur-design/html-viewer/runde3).
+ * Look of the viewer (issue #122), from the approved draft (feldspur-design/html-viewer/runde3).
  *
- * Gehört zum Schritt „Ausgeben“: `sessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) schreibt das CSS
- * unverändert in das `<style>` der Viewer-Datei; die Klassen und IDs stehen dort im HTML-Gerüst. Zustände schaltet
- * das Skript (`packages/media/src/viewer/runtime.ts`) über `data-`-Attribute (z. B. `data-kontext`, `data-ton`,
- * `data-theme`) und Variablen (`--fs`, `--zx`, `--zw`, `--lab`, `--tlw`); das CSS reagiert nur darauf.
- * Die dunklen Farben stehen zweimal (von Hand gewählt und nach Systemeinstellung) und müssen gleich bleiben.
- * Die Kommentare im CSS sind Teil der Zeichenkette und landen mit in der ausgegebenen Datei.
+ * Belongs to the “Ausgeben” (export) step: `sessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes the CSS
+ * unchanged into the `<style>` of the viewer file; the classes and IDs are in the HTML skeleton there. The script
+ * (`packages/media/src/viewer/runtime.ts`) switches states via `data-` attributes (e.g. `data-kontext`, `data-ton`,
+ * `data-theme`) and variables (`--fs`, `--zx`, `--zw`, `--lab`, `--tlw`); the CSS only reacts to them.
+ * The dark colours appear twice (chosen by hand and by system setting) and must stay the same.
+ * The comments in the CSS are part of the string and end up in the exported file.
  */
 export const VIEWER_CSS = String.raw`
 /* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles.css (--rail*, --k-*, --st-*),
@@ -516,8 +516,9 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 `;
 
 /**
- * Zusätze für die Fassung in der App (Schritt „Vorschau“, Issue #131; `ViewerOptions.app` in `html.ts`): die Bühne
- * aus den Originalen statt des Montagevideos, „Bearbeiten“ an den Zeilen, und was dort entfällt.
+ * Additions for the version in the app (“Vorschau” (preview) step, issue #131; `ViewerOptions.app` in `html.ts`): the
+ * stage
+ * from the originals instead of the montage video, “Bearbeiten” (edit) on the lines, and what is dropped there.
  */
 export const VIEWER_APP_CSS = String.raw`
 /* Der Titel steht schon im Kopf der App; im Vollbild bleibt er. */

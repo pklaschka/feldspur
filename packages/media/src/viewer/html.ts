@@ -1,17 +1,17 @@
 /**
- * Viewer (Issue #122): eine HTML-Datei neben dem Montagevideo. Sie zeigt das Einsatztranskript synchron zum Video,
- * mit Bildern, Kontext, Zeitleiste und auf Wunsch den Gerätespuren einzeln.
+ * Viewer (issue #122): an HTML file next to the montage video. It shows the session transcript in sync with the video,
+ * with images, context, timeline and on request the device tracks individually.
  *
- * Das Einsatztranskript steht als fertiges HTML in der Datei (lesbar und druckbar auch ohne Skript); das Skript hängt
- * nur Verhalten an. Alles ist eingebettet (Schriften, Bilder, Skript), nichts wird nachgeladen. Die Datei muss in
- * jedem heutigen Browser laufen, nicht nur in Chromium (siehe AGENTS.md).
+ * The session transcript is in the file as finished HTML (readable and printable even without script); the script only
+ * attaches behaviour. Everything is embedded (fonts, images, script), nothing is loaded later. The file must run in
+ * every current browser, not only in Chromium (see AGENTS.md).
  *
- * Einordnung: Schritt „Ausgeben“. `exportSession` (`packages/media/src/export.ts`) ruft `sessionTranscriptHtml`
- * auf, wenn Montagevideo und Viewer gewählt sind, und schreibt das Ergebnis als .html neben das Video; Grundlage ist
- * dasselbe Einsatztranskript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) wie für die .docx.
- * Diese Datei läuft in Node (Main-Prozess) und baut die Seite; im Browser läuft nur, was `viewerScript` einbettet:
- * `runtime.ts` (Verhalten) und `mp4-audio.ts` (Tonspuren lesen). Aussehen: `style.ts`, Schriften: `fonts.ts`.
- * Für Forschende beschrieben in `handbuch/_handbuch-ausgeben.qmd` (Abschnitt „Viewer (.html)“).
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `sessionTranscriptHtml`
+ * when montage video and viewer are chosen, and writes the result as .html next to the video; the basis is
+ * the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as for the .docx.
+ * This file runs in Node (main process) and builds the page; in the browser only what `viewerScript` embeds runs:
+ * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
+ * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
 import { formatClock, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
@@ -31,82 +31,86 @@ import { readMp4Audio } from "./mp4-audio.ts";
 import { viewerMain } from "./runtime.ts";
 import { VIEWER_APP_CSS, VIEWER_CSS } from "./style.ts";
 
-/** Fassung der eingebetteten Daten (feldspur-daten). */
+/** Version of the embedded data (feldspur-daten). */
 const VIEWER_DATA_VERSION = 1;
 
-/** Was `exportSession` (`packages/media/src/export.ts`) dem Viewer außer dem Einsatztranskript mitgibt. */
+/** What `exportSession` (`packages/media/src/export.ts`) gives the viewer besides the session transcript. */
 export interface ViewerOptions {
-  /** Dateiname des Montagevideos im selben Ordner. */
+  /** File name of the montage video in the same folder. */
   mediaFileName: string;
   /**
-   * Bilder je Zeile (Fotos, Tagebuchscans) als JPEG, in der Reihenfolge von `entry.images`. Sie werden eingebettet;
-   * `null` oder fehlend heißt: nicht eingebettet, die Seite verweist dann auf die Originaldatei.
+   * Images per line (photos, diary scans) as JPEG, in the order of `entry.images`. They are embedded;
+   * `null` or missing means: not embedded, the page then refers to the original file.
    */
   stills: Map<SessionTranscriptEntry, (Still | null)[]>;
-  /** Dasselbe für die Kontextstücke (`transcript.context`). */
+  /** The same for the context items (`transcript.context`). */
   contextStills?: Map<SessionTranscriptContext, (Still | null)[]>;
-  /** Tonspuren im Montagevideo, in ihrer Reihenfolge (Spur 1: Mischung). Ohne Angabe nur die Mischung. */
+  /** Audio tracks in the montage video, in their order (track 1: mix). Without this only the mix. */
   audioTracks?: { title: string; deviceId?: Id }[];
-  /** Hüllkurven der Aufnahmen (Tonspur-Analyse), je Quelle. Daraus die Wellenform in den Gerätespuren. */
+  /** Envelopes of the recordings (audio analysis), per source. From them the waveform in the device tracks. */
   envelopes?: Map<Id, Envelope>;
-  /** Bilder je Sekunde des Montagevideos (Issue #250); die Gerätespuren folgen denselben Bildgrenzen. */
+  /** Frames per second of the montage video (issue #250); the device tracks follow the same frame boundaries. */
   fps?: number;
   /**
-   * Fassung für die App (Schritt „Vorschau“, Issue #131): Statt des Montagevideos spielt die App die Originale, Bilder
-   * lädt sie selbst nach (`ViewerParts.images`), jede Zeile mit Herkunft bekommt „Bearbeiten“, und „Stelle kopieren“
-   * entfällt, weil nur aus der Ausgabe zitiert wird.
+   * Version for the app (“Vorschau” (preview) step, issue #131): instead of the montage video the app plays the
+   * originals, images
+   * it loads itself (`ViewerParts.images`), every line with an origin gets “Bearbeiten” (edit), and “Stelle kopieren”
+   * (copy position)
+   * is dropped, because citing happens only from the export.
    */
   app?: boolean;
 }
 
-/** Die Teile der Seite einzeln: für die HTML-Datei (`sessionTranscriptHtml`) und für die App (`viewerParts`). */
+/** The parts of the page individually: for the HTML file (`sessionTranscriptHtml`) and for the app (`viewerParts`). */
 export interface ViewerParts {
-  /** Text für `<title>`. */
+  /** Text for `<title>`. */
   title: string;
-  /** Schriften und Aussehen, Inhalt eines `<style>`. */
+  /** Fonts and look, content of a `<style>`. */
   css: string;
-  /** Inhalt von `<body>` ohne das Skript, samt der Daten (`feldspur-daten`). */
+  /** Content of `<body>` without the script, including the data (`feldspur-daten`). */
   body: string;
-  /** Nur in der App: Bilder in der Reihenfolge der `data-img`-Nummern; die App rendert sie beim Hinsehen. */
+  /** Only in the app: images in the order of the `data-img` numbers; the app renders them when they come into view. */
   images: ImageRef[];
-  /** Nur in der App: Herkunft je Zeile (Index wie `data-i`), null = nichts zu bearbeiten. */
+  /** Only in the app: origin per line (index like `data-i`), null = nothing to edit. */
   origins: (EntryOrigin | null)[];
 }
 
 /**
- * Daten für das Skript; alles Übrige steht als HTML in der Seite. Zeiten in ms Videozeit.
- * Steht als JSON im Element `feldspur-daten` und wird in `packages/media/src/viewer/runtime.ts` als `D` gelesen.
- * Die Namen sind kurz, weil sie je Abschnitt und Aufnahme wiederkehren. Ändert sich die Form: `VIEWER_DATA_VERSION`.
+ * Data for the script; everything else is in the page as HTML. Times in ms video time.
+ * Stored as JSON in the element `feldspur-daten` and read as `D` in `packages/media/src/viewer/runtime.ts`.
+ * The names are short because they recur per section and recording. If the shape changes: `VIEWER_DATA_VERSION`.
  */
 export interface ViewerData {
   v: number;
   title: string;
-  /** Feldtag, schon in der Schreibweise der Seite (TT.MM.JJJJ). */
+  /** Field day, already in the page's notation (DD.MM.YYYY). */
   date: string;
-  /** Volle Montage-ID (drei Blöcke), siehe `handbuch/_begriffe.qmd`. */
+  /** Full montage ID (three blocks), see `handbuch/_begriffe.qmd`. */
   montageId: string;
   mediaFile: string;
   durationMs: number;
-  /** Montage in Echtzeit (`MontagePlan.mode === "realtime"`): die Uhrzeit läuft auch zwischen den Aufnahmen weiter. */
+  /** Montage in real time (`MontagePlan.mode === "realtime"`): the time of day keeps running between recordings too. */
   realtime: boolean;
   /**
-   * Abschnitte der Montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
-   * k = e: Episode, g: Zwischenzeit in Echtzeit, c: kurze Tafel (Uhrzeit steht still). n: Nummer der Episode, nur
-   * wenn Episoden benannt sind. m0/m1: Beginn und Ende in ms Videozeit; c0/c1: dieselben Stellen als Uhrzeit
-   * (ms, Ortszeit des Einsatzes wie `LocalMs` in `packages/core/src/time.ts`).
+   * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
+   * k = e: episode, g: interval in real time, c: short card (time of day stands still). n: number of the episode, only
+   * when episodes are named. m0/m1: start and end in ms video time; c0/c1: the same positions as time of day
+   * (ms, session local time like `LocalMs` in `packages/core/src/time.ts`).
    */
   segments: { k: "e" | "g" | "c"; n?: number; m0: number; m1: number; c0: number; c1: number }[];
-  /** Tonspuren im Video; Spur 0 ist die Mischung. */
+  /** Audio tracks in the video; track 0 is the mix. */
   audio: string[];
-  /** Gerätespuren der Zeitleiste: eine Bahn je Gerät mit Ton, darin seine Aufnahmen (`clips`, m0/m1 in ms). */
+  /**
+   * Device tracks of the timeline: one lane per device with audio, containing its recordings (`clips`, m0/m1 in ms).
+   */
   lanes: {
     title: string;
     kind: "audio" | "video";
-    /** Dieses Gerät ist die Referenzuhr des Einsatzes. */
+    /** This device is the session's reference clock. */
     ref: boolean;
-    /** Index der eigenen Tonspur im Video, sonst -1. */
+    /** Index of its own audio track in the video, otherwise -1. */
     audio: number;
-    /** w: Hüllkurve als Base64 (ein Byte je Wert, 0 = still), ws: Abstand der Werte in ms. */
+    /** w: envelope as Base64 (one byte per value, 0 = silent), ws: distance between values in ms. */
     clips: { label: string; file: string; m0: number; m1: number; w?: string; ws?: number }[];
   }[];
 }
@@ -115,16 +119,16 @@ const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]!);
 const p2 = (n: number) => String(n).padStart(2, "0");
 
-/** Videozeit wie „1:02:03“. */
+/** Video time like “1:02:03”. */
 function videoTime(ms: number): string {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 3600)}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`;
 }
 
 /**
- * Uhrzeit an einer Stelle des Videos; in einer Tafel der Beginn der Zwischenzeit.
- * Umkehrung von `MontagePlan.toMontage`. Im Browser rechnet `clockMsAt` in `packages/media/src/viewer/runtime.ts`
- * dasselbe aus den eingebetteten Abschnitten; beide müssen zusammenpassen.
+ * Time of day at a position of the video; in a card the start of the interval.
+ * Inverse of `MontagePlan.toMontage`. In the browser `clockMsAt` in `packages/media/src/viewer/runtime.ts` computes
+ * the same from the embedded sections; both must match.
  */
 export function clockAtMontage(plan: MontagePlan, ms: number): number {
   const seg =
@@ -135,9 +139,9 @@ export function clockAtMontage(plan: MontagePlan, ms: number): number {
 }
 
 /**
- * Zeichen der Zeilenarten als SVG-Pfade im 16er-Raster. Die Schlüssel sind zum Teil `SessionTranscriptEntry.kind`
- * (photo, diary, sync, card, end). `audio` und `video` stehen noch einmal in `runtime.ts` (IC_AUDIO, IC_VIDEO),
- * weil das eingebettete Skript nichts von hier beziehen darf.
+ * Icons of the line kinds as SVG paths on a 16 grid. The keys are partly `SessionTranscriptEntry.kind`
+ * (photo, diary, sync, card, end). `audio` and `video` appear once more in `runtime.ts` (IC_AUDIO, IC_VIDEO),
+ * because the embedded script must not take anything from here.
  */
 const ICON: Record<string, string> = {
   audio: "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5",
@@ -154,27 +158,27 @@ const svg = (d: string, cls = "ic") =>
   `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
 const CLOSE = svg("m4 4 8 8M12 4l-8 8");
 const FLAG = `<svg viewBox="0 0 13 14" aria-hidden="true"><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>`;
-/** Das App-Symbol für die Titelzeile, als Zeichnung eingebettet (die Seite darf keine Bilddatei nachladen). */
+/** The app icon for the title bar, embedded as a drawing (the page must not load an image file). */
 const SYMBOL = `<svg class="symbol" viewBox="64 64 896 896" role="img" aria-label="Feldspur"><defs><linearGradient id="sym-bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#e6ab68"/><stop offset="1" stop-color="#bf5f34"/></linearGradient><linearGradient id="sym-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e9"/><stop offset="1" stop-color="#f3e5cc"/></linearGradient></defs><rect x="64" y="64" width="896" height="896" rx="200" fill="url(#sym-bg)"/><g transform="rotate(-4 512 540)"><rect x="196" y="250" width="632" height="560" rx="48" fill="#6e3218" opacity="0.28" transform="translate(8 20)"/><rect x="196" y="250" width="632" height="560" rx="48" fill="url(#sym-paper)"/><rect x="262" y="368" width="330" height="72" rx="36" fill="#7f8f5a"/><rect x="404" y="494" width="358" height="72" rx="36" fill="#d07a3e"/><rect x="300" y="620" width="250" height="72" rx="36" fill="#a8452c"/></g><line x1="522" y1="222" x2="522" y2="840" stroke="#3a281d" stroke-width="30" stroke-linecap="round"/><path d="M522 218 L 700 270 L 522 322 Z" fill="#3a281d" stroke="#3a281d" stroke-width="22" stroke-linejoin="round"/></svg>`;
 
-/** Content-Security-Policy: keine Netzzugriffe, nur Eingebettetes und das Video daneben. */
+/** Content-Security-Policy: no network access, only embedded content and the video next to it. */
 export const VIEWER_CSP =
   "default-src 'none'; img-src data: blob:; media-src 'self' file: blob: data:; style-src 'unsafe-inline'; " +
   "script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'";
 
-/** „2026-09-14“ → „14.09.2026“; alles andere bleibt, wie es ist. */
+/** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
 function displayDate(iso: string): string {
   const [y, m, d] = iso.split("-");
   return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 
-/** Wellenform: höchstens so viele Werte je Aufnahme, nicht feiner als WAVE_STEP_MS. */
+/** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
 const WAVE_MAX = 4000;
 const WAVE_STEP_MS = 250;
-/** Leiser als das zählt in der Wellenform als Stille (wie WAVEFORM_FLOOR_DB in der App). */
+/** Quieter than this counts as silence in the waveform (like WAVEFORM_FLOOR_DB in the app). */
 const WAVE_FLOOR_DB = -60;
 
-/** Anhebung in dB, damit auch leise Aufnahmen eine lesbare Wellenform bekommen (laute Stellen bei etwa −6 dB). */
+/** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
 function waveBoost(env: Envelope): number {
   if (!env.db.length) return 0;
   const sorted = env.db.toSorted();
@@ -182,7 +186,7 @@ function waveBoost(env: Envelope): number {
   return Math.min(30, Math.max(0, -6 - loud));
 }
 
-/** Hüllkurve eines Ausschnitts für die Zeitleiste: je Wert der lauteste Pegel, 0 … 255. */
+/** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
 function waveOf(env: Envelope, fromMs: number, durMs: number, boostDb = 0): { w: string; ws: number } {
   const stepMs = Math.max(WAVE_STEP_MS, durMs / WAVE_MAX);
   const n = Math.max(1, Math.ceil(durMs / stepMs));
@@ -197,15 +201,15 @@ function waveOf(env: Envelope, fromMs: number, durMs: number, boostDb = 0): { w:
   return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }
 
-/** Spuren je Gerät mit ihren Aufnahmen in Videozeit, in derselben Reihenfolge wie die Gerätespuren im Video. */
+/** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
 function lanesOf(
   transcript: SessionTranscript,
   audioTracks: { title: string; deviceId?: Id }[],
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // Dieselben Stücke und Bildnummern, aus denen `packages/media/src/montage-video.ts` das Video baut: So liegen
-  // die Balken genau dort, wo die Aufnahme im Video zu hören ist.
+  // The same pieces and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
+  // the bars lie exactly where the recording can be heard in the video.
   const pieces = planPieces(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<Id, { label: string; file: string; f0: number; f1: number; source: Id; fromMs: number }[]>();
@@ -225,7 +229,7 @@ function lanesOf(
       kinds.get(dev)!.add(a.source.kind);
       const list = clips.get(dev) ?? [];
       clips.set(dev, list);
-      // Schließt das Stück lückenlos an das vorige derselben Quelle an, wird daraus ein durchgehender Balken.
+      // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === a.source.label);
       if (last && last.f1 === p.f0) last.f1 = p.f1;
       else
@@ -243,7 +247,7 @@ function lanesOf(
     title: d.title,
     kind: kinds.get(d.deviceId)?.has("video") ? "video" : "audio",
     ref: d.deviceId === ref,
-    // Spur 0 ist die Mischung und gehört keinem Gerät, deshalb erst ab 1 suchen.
+    // Track 0 is the mix and belongs to no device, so search from 1.
     audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === d.deviceId),
     clips: (clips.get(d.deviceId) ?? [])
       .toSorted((a, b) => a.f0 - b.f0)
@@ -258,8 +262,8 @@ function lanesOf(
 }
 
 /**
- * Stellt die Daten für das Skript zusammen (Abschnitte, Tonspuren, Gerätespuren). Eigens exportiert für Tests
- * (`packages/media/test/viewer.test.ts`) und über `packages/media/src/index.ts`.
+ * Assembles the data for the script (sections, audio tracks, device tracks). Exported specifically for tests
+ * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
  */
 export function viewerData(
   transcript: SessionTranscript,
@@ -288,7 +292,7 @@ export function viewerData(
   };
 }
 
-/** Ein eingebettetes Bild als Knopf (das Skript vergrößert es); ohne Bild der Hinweistext `missing`. */
+/** An embedded image as a button (the script enlarges it); without an image the note text `missing`. */
 function imageButton(still: Still | null, caption: string, missing: string): string {
   if (!still) return `<span class="noimg">${esc(missing)}</span>`;
   const src = `data:image/jpeg;base64,${still.data.toString("base64")}`;
@@ -296,8 +300,9 @@ function imageButton(still: Still | null, caption: string, missing: string): str
 }
 
 /**
- * Alle Bilder einer Zeile oder eines Kontextstücks. `scanOnly`: Tagebuchseite, die nur als Scan vorliegt.
- * `lazy` (nur App): Statt eingebetteter Bilder leere `<img data-img="n">`; die Liste sammelt, was dazu zu laden ist.
+ * All images of a line or a context item. `scanOnly`: diary page available only as a scan.
+ * `lazy` (app only): instead of embedded images empty `<img data-img="n">`; the list collects what has to be loaded for
+ * them.
  */
 function images(
   refs: SessionTranscriptEntry["images"],
@@ -327,10 +332,11 @@ function images(
 }
 
 /**
- * Eine Zeile des Einsatztranskripts als `<li>`: Randspalte mit Uhrzeit (Knopf zum Springen), Zeichen der Zeilenart,
- * Text. `data-m` (ms Videozeit) und die Klasse `k-<kind>` liest das Skript, um die Zeile dem Video zuzuordnen.
- * `ctx`: Kontextstücke, auf die verwiesen werden kann (Schlüssel → Element-ID bzw. Name).
- * `lastSrc`: zuletzt genannte Aufnahme über die Zeilen hinweg, damit ihr Name nur beim Wechsel erscheint.
+ * A line of the session transcript as `<li>`: margin column with time of day (button for jumping), icon of the line
+ * kind,
+ * text. The script reads `data-m` (ms video time) and the class `k-<kind>` to match the line to the video.
+ * `ctx`: context items that can be referred to (key → element ID or name).
+ * `lastSrc`: most recently named recording across the lines, so its name only appears when it changes.
  */
 function entryHtml(
   t: SessionTranscript,
@@ -344,8 +350,9 @@ function entryHtml(
   const clockMs = clockAtMontage(t.plan, e.montageMs);
   const gutter = e.kind === "diary" ? e.clock.slice(0, 5) : (e.clock.split("–")[0] ?? "") || formatClock(clockMs);
   const jump = e.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
-  // Drei Schreibweisen der Stelle (Uhrzeit, Videozeit, Zeitmarke wie in der .docx); welche zu sehen ist, wählt
-  // man im Viewer unter „Ansicht“ (CSS über `data-zeit`).
+  // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
+  // chosen
+  // in the viewer under “Ansicht” (view) (CSS via `data-zeit`).
   const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(e.montageMs)}</span><span class="m">${timestamp(e.montageMs)}</span></button>`;
   const glyph =
     e.kind === "start"
@@ -358,7 +365,7 @@ function entryHtml(
   const gl = `<span class="gl" aria-hidden="true">${glyph}</span>`;
   let tx = "";
   if (e.kind === "episode") {
-    // Episodenkopf mit kleinem Lageplan: ein Streifen je Abschnitt, so breit wie seine Dauer, diese Episode betont.
+    // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
     const n = Number(/\d+/.exec(e.head)?.[0] ?? 0);
     const eps = t.plan.segments.filter((s) => s.kind === "episode").length;
     const lage = t.plan.segments
@@ -387,8 +394,8 @@ function entryHtml(
       tx += "<br>";
     }
     if (e.kind === "card" && e.clock) tx += `<span class="ck num"> · ${esc(e.clock)} · </span>`;
-    // Der Verweis auf Kontextstücke steht im Text am Zeilenende (so braucht ihn die .docx). Hier wird er
-    // abgeschnitten und durch Knöpfe ersetzt, die das Kontextfenster an der Stelle öffnen.
+    // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
+    // cut off and replaced by buttons that open the context window at that place.
     const refs = (e.contextRefs ?? []).filter((k) => ctx.keyToId.has(k));
     const refText = ` → Kontext: ${refs.map((k) => ctx.names.get(k)).join("; ")}`;
     if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
@@ -408,7 +415,7 @@ function entryHtml(
       lazy,
     );
   }
-  // Nur in der App: der Weg zur Bearbeitung dieser Zeile. Was der Knopf öffnet, sagt sein Tooltip.
+  // Only in the app: the way to editing this line. What the button opens is said by its tooltip.
   const edit =
     lazy && e.origin
       ? `<button class="edit" type="button" title="${esc(EDIT_HINT[e.origin.kind])} (E)" aria-label="${esc(EDIT_HINT[e.origin.kind])}">${svg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="lbl">${EDIT_LABEL[e.origin.kind]}</span></button>`
@@ -416,7 +423,7 @@ function entryHtml(
   return `<li class="ln k-${e.kind}" data-i="${i}" data-m="${Math.round(e.montageMs)}">${tm}${gl}<div class="tx">${tx}</div>${edit}</li>`;
 }
 
-/** Aufschrift von „Bearbeiten“ je Herkunft der Zeile: Der Knopf nennt den Ort, an den er führt. */
+/** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
 const EDIT_LABEL: Record<EntryOrigin["kind"], string> = {
   line: "Mitschreiben",
   diary: "Tagebuch",
@@ -432,7 +439,7 @@ const EDIT_HINT: Record<EntryOrigin["kind"], string> = {
   sync: "Den Abgleich dieser Aufnahme in „Abgleichen“ zeigen",
 };
 
-/** Angaben zum Kontextstück; die Uhrzeiten hinter „erwähnt um“ springen zur erwähnenden Zeile. */
+/** Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. */
 function contextDetails(details: string, mentions: number[]): string {
   const text = details.replace(/^[\s·,]+/, "");
   const m = /^(.*erwähnt um )(.+)$/s.exec(text);
@@ -446,7 +453,7 @@ function contextDetails(details: string, mentions: number[]): string {
     .join(", ")}`;
 }
 
-/** Ein Kontextstück für das Fenster „Kontext“. `mentions`: Videozeiten (ms) der Verweise. */
+/** A context item for the “Kontext” (context) window. `mentions`: video times (ms) of the references. */
 function contextHtml(
   c: SessionTranscriptContext,
   id: string,
@@ -458,7 +465,7 @@ function contextHtml(
   return `<li class="c-item" id="${id}"><h3>${esc(name)}</h3>${c.details ? `<p class="det">${contextDetails(c.details, mentions)}</p>` : ""}${images(c.images, stills, `Kontext · ${name}`, false, lazy)}${c.body ? `<p class="body">${esc(c.body)}</p>` : ""}</li>`;
 }
 
-/** `@font-face`-Regeln mit den Schriften aus `packages/media/src/viewer/fonts.ts` als `data:`-Adressen. */
+/** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
 function fontCss(): string {
   return VIEWER_FONTS.map(
     (f) =>
@@ -467,19 +474,20 @@ function fontCss(): string {
 }
 
 /**
- * Das Skript: Teilfunktionen als Quelltext, ohne Bezüge nach außen (siehe runtime.ts).
- * `viewerMain` bekommt `readMp4Audio` als Argument, weil es im Browser kein gemeinsames Modul gibt.
+ * The script: helper functions as source text, without references to the outside (see runtime.ts).
+ * `viewerMain` gets `readMp4Audio` as an argument, because there is no shared module in the browser.
  */
 export function viewerScript(): string {
   const js = `"use strict";\n(${viewerMain.toString()})(${readMp4Audio.toString()});`;
-  // Ein „</script“ im Quelltext würde das Skript-Element beenden.
+  // A “</script” in the source text would end the script element.
   return js.replace(/<\/(script)/gi, "<\\/$1");
 }
 
 /**
- * Die ganze Seite: Kopf mit CSS und Schriften, links Video, Steuerleiste und Zeitleiste, rechts das
- * Einsatztranskript, dazu Kontextfenster und Dialoge, am Ende Daten und Skript. Die IDs im Gerüst sind die
- * Schnittstelle zu `packages/media/src/viewer/runtime.ts` (dort `$("…")`) und `style.ts`.
+ * The whole page: head with CSS and fonts, video, control bar and timeline on the left, the
+ * session transcript on the right, plus context window and dialogs, data and script at the end. The IDs in the skeleton
+ * are the
+ * interface to `packages/media/src/viewer/runtime.ts` (`$("…")` there) and `style.ts`.
  */
 export function sessionTranscriptHtml(transcript: SessionTranscript, opts: ViewerOptions): string {
   const parts = viewerParts(transcript, opts);
@@ -507,8 +515,8 @@ ${viewerScript()}
 }
 
 /**
- * Die Seite in Teilen. Die HTML-Datei setzt sie mit dem Skript zusammen; die App (`opts.app`) lädt sie in ihren
- * Schritt „Vorschau“ und ruft `viewerMain` selbst auf (`apps/desktop/src/renderer/watch/frame.ts`).
+ * The page in parts. The HTML file joins them with the script; the app (`opts.app`) loads them into its
+ * “Vorschau” (preview) step and calls `viewerMain` itself (`apps/desktop/src/renderer/watch/frame.ts`).
  */
 export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions): ViewerParts {
   const h = transcript.header;
@@ -553,7 +561,7 @@ export function viewerParts(transcript: SessionTranscript, opts: ViewerOptions):
       ? "Das ist eine Vorschau aus den Originalen. Zitiert wird aus der Ausgabe: Erst sie hält diesen Stand fest."
       : "",
   ].filter(Boolean);
-  // „<“ maskieren: Ein „</script“ in Titel oder Dateinamen würde das Daten-Element sonst vorzeitig beenden.
+  // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const title = `${h.title} · ${date} – Einsatztranskript mit Video`;
   const ctxCount = transcript.context.length;

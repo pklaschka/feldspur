@@ -1,10 +1,10 @@
 /**
- * Prüft, ob ein ffmpeg alles kann, was Feldspur beim Einsammeln und Ausgeben braucht.
- * Läuft nach dem Holen oder Bauen (scripts/fetch-ffmpeg.mjs) und im Paket-Workflow, auch
- * wenn ffmpeg aus dem Cache kommt. So fällt ein Build ohne PNG-Decoder (z. B. weil zlib
- * fehlt) schon beim Paketieren auf und nicht erst bei der ersten Ausgabe.
+ * Checks whether an ffmpeg can do everything Feldspur needs when collecting and exporting.
+ * Runs after fetching or building (scripts/fetch-ffmpeg.mjs) and in the package workflow, even
+ * when ffmpeg comes from the cache. That way a build without PNG decoder (e.g. because zlib
+ * is missing) is noticed already when packaging and not only at the first export.
  *
- *   node scripts/check-ffmpeg.mjs <pfad/zu/ffmpeg>
+ *   node scripts/check-ffmpeg.mjs <path/to/ffmpeg>
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -12,13 +12,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Was die App aufruft (packages/media/src: montage-video, stills, audio, waveform, …). */
+/** What the app calls (packages/media/src: montage-video, stills, audio, waveform, …). */
 export const REQUIRED = {
-  // png: Einblendungen im Montagevideo; jpeg/png/tiff/webp/bmp/gif: Fotos und Tagebuchseiten.
+  // png: overlays in the montage video; jpeg/png/tiff/webp/bmp/gif: photos and diary pages.
   decoders: ["png", "mjpeg", "tiff", "webp", "bmp", "gif", "h264", "aac", "mp3", "pcm_s16le"],
-  // mjpeg: Standbilder fürs Einsatztranskript; mpeg4: Rückfall, wenn kein H.264-Encoder da ist.
+  // mjpeg: stills for the session transcript; mpeg4: fallback if no H.264 encoder is there.
   encoders: ["mjpeg", "aac", "pcm_s16le", "mpeg4"],
-  // lavfi (Farbfläche, Stille) ist ein Eingabegerät: ab ffmpeg 8 steht es nicht mehr in -demuxers, der Probelauf prüft es.
+  // lavfi (colour fill, silence) is an input device: from ffmpeg 8 it is no longer in -demuxers, the test run checks
+  // it.
   demuxers: ["image2", "concat", "mov", "wav", "mp3"],
   muxers: ["mp4", "f32le", "wav", "image2"],
   filters: [
@@ -40,18 +41,18 @@ export const REQUIRED = {
   ],
 };
 
-/** Namen aus der Ausgabe von `ffmpeg -decoders`, `-encoders`, `-filters`, `-demuxers` oder `-muxers`. */
+/** Names from the output of `ffmpeg -decoders`, `-encoders`, `-filters`, `-demuxers` or `-muxers`. */
 export function parseList(text) {
   const names = new Set();
   for (const line of text.split("\n")) {
-    // Zeilen wie „ V....D mjpeg   Motion JPEG“: Kennbuchstaben, dann ein Name oder mehrere mit Komma (mov,mp4,m4a).
+    // Lines like “ V....D mjpeg   Motion JPEG”: flag letters, then one name or several with commas (mov,mp4,m4a).
     const m = /^\s*[A-Z.|d]{1,6}\s+([\w,]+)\s/.exec(line);
     if (m) for (const n of m[1].split(",")) names.add(n);
   }
   return names;
 }
 
-/** Fehlende Bausteine je Liste; leer, wenn alles da ist. */
+/** Missing components per list; empty if everything is there. */
 export function missing(lists, required = REQUIRED) {
   const out = {};
   for (const [kind, need] of Object.entries(required)) {
@@ -62,13 +63,13 @@ export function missing(lists, required = REQUIRED) {
   return out;
 }
 
-/** 2×2 Pixel, halbtransparent, wie die Einblendungen aus dem Renderer (RGBA, deflate). */
+/** 2×2 pixels, semi-transparent, like the overlays from the renderer (RGBA, deflate). */
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4//9/AwgzwBgAgKAN9bWuqBwAAAAASUVORK5CYII=";
 
 /**
- * Prüft ffmpeg in zwei Stufen: erst die Listen, dann ein echter Lauf wie bei der Ausgabe
- * (PNG-Folge als Einblendung über eine Farbfläche, PNG als JPEG-Standbild).
+ * Checks ffmpeg in two stages: first the lists, then a real run as in the export
+ * (PNG sequence as overlay over a colour fill, PNG as JPEG still).
  */
 export function checkFfmpeg(ffmpeg) {
   const list = (flag) => parseList(execFileSync(ffmpeg, ["-hide_banner", flag], { encoding: "utf8" }));
@@ -123,8 +124,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ffmpeg = process.argv[2] ?? "ffmpeg";
   const problems = checkFfmpeg(ffmpeg);
   if (problems.length) {
-    console.error(`${ffmpeg} kann nicht alles, was Feldspur braucht:\n- ${problems.join("\n- ")}`);
+    console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
     process.exit(1);
   }
-  console.log(`${ffmpeg}: alle Bausteine für Einsammeln und Ausgeben vorhanden`);
+  console.log(`${ffmpeg}: all components for collecting and exporting present`);
 }

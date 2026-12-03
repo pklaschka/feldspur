@@ -1,5 +1,5 @@
 /**
- * Schätzung der Dateigröße des Montagevideos vor dem Ausgeben (`estimateMontageBytes` in
+ * Estimate of the montage video's file size before exporting (`estimateMontageBytes` in
  * `packages/media/src/montage-video.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -7,7 +7,7 @@ import { DEFAULT_FORMAT } from "../src/layout.ts";
 import { estimateMontageBytes, type Piece } from "../src/montage-video.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 
-/** Stück von `min` Minuten mit laufenden Videos und Tonquellen (Geräte-IDs). */
+/** Piece of `min` minutes with running videos and audio sources (device IDs). */
 function stueck(min: number, { videos = 0, audios = [] as string[] } = {}): Piece {
   const ref = (deviceId?: string) => ({ source: { deviceId } }) as unknown as Piece["videos"][number];
   return {
@@ -24,21 +24,21 @@ function stueck(min: number, { videos = 0, audios = [] as string[] } = {}): Piec
 const schaetze = (pieces: Piece[], format = DEFAULT_FORMAT) =>
   estimateMontageBytes({} as SessionTranscript, format, pieces);
 
-describe("Größe des Montagevideos schätzen", () => {
-  it("rechnet eine Stunde laufendes Video mit Ton zu gut 1,4 GB", () => {
+describe("Estimating the size of the montage video", () => {
+  it("computes one hour of running video with audio as a good 1.4 GB", () => {
     // 3000 kbit/s Bild + 160 kbit/s Ton, 3600 s
     expect(schaetze([stueck(60, { videos: 1, audios: ["rec"] })]).video).toBe(1_422_000_000);
   });
 
-  it("zählt Strecken ohne Video und ohne Ton kaum mit", () => {
-    // Angenommen: eine Stunde nur Tafel und Uhrzeit (Echtzeit-Lücke)
-    // Dann: 600 kbit/s, 270 MB statt 1,4 GB
+  it("hardly counts stretches without video and without audio", () => {
+    // Given: one hour of only card and time of day (real-time gap)
+    // Then: 600 kbit/s, 270 MB instead of 1.4 GB
     expect(schaetze([stueck(60)]).video).toBe(270_000_000);
   });
 
-  it("legt je Gerät nur die Zeit drauf, in der es Ton hat, und erst ab zwei Geräten", () => {
+  it("adds per device only the time in which it has audio, and only from two devices", () => {
     expect(schaetze([stueck(60, { audios: ["rec"] })]).deviceTracks).toBe(0);
-    // Angenommen: Rekorder eine Stunde, Handy eine halbe
+    // Given: recorder one hour, phone half an hour
     const teile = [stueck(30, { audios: ["rec", "handy"] }), stueck(30, { audios: ["rec"] })];
     // Dann: 1,5 Stunden zu 128 kbit/s
     expect(schaetze(teile).deviceTracks).toBe(86_400_000);

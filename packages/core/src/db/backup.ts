@@ -1,17 +1,17 @@
 /**
- * Sicherungen einer Projektdatei: anlegen, auflisten, ausdünnen, prüfen und als Kopie wiederherstellen.
+ * Backups of a project file: create, list, thin out, check and restore as a copy.
  *
- * Eine Sicherung ist eine vollständige, eigenständige Projektdatei (per `VACUUM INTO`, also mit allem, was noch im
- * WAL steht). Sie liegt in einem Ordner neben dem Projekt, „<Projekt>-Sicherungen“, und trägt Zeit und Anlass im
- * Namen, z. B. `Feldforschung_2026-11-18_16-47-05_automatisch.feldspur`. Die Zeit ist Ortszeit, damit man die
- * Dateien im Dateimanager ohne Umrechnen zuordnen kann.
+ * A backup is a complete, self-contained project file (via `VACUUM INTO`, so including everything still in the WAL). It
+ * lies in a folder next to the project, “<Projekt>-Sicherungen”, and carries time and reason in its name, e.g.
+ * `Feldforschung_2026-11-18_16-47-05_automatisch.feldspur`. The time is local time, so the files can be matched in the
+ * file manager without converting.
  *
- * Wiederhergestellt wird nie über das Original, sondern immer in eine neue Datei („Als Kopie öffnen“).
+ * Restoring never goes over the original, always into a new file (“Als Kopie öffnen”, open as copy).
  *
- * Hier stehen nur die Bausteine (Namen, Ordner, Kopieren, Prüfen). Wann gesichert wird, entscheidet der Hauptprozess:
- * automatisch in `apps/desktop/src/main/backup.ts`, von Hand und beim Wiederherstellen in
- * `apps/desktop/src/main/ipc/project.ts`, vor dem Aktualisieren einer älteren Datei in `ProjectStore.open`
- * (`packages/core/src/db/store.ts`). `checkProjectFile` läuft, bevor eine vorhandene Datei geöffnet wird
+ * Only the building blocks live here (names, folders, copying, checking). When to back up is decided by the main
+ * process: automatically in `apps/desktop/src/main/backup.ts`, by hand and when restoring in
+ * `apps/desktop/src/main/ipc/project.ts`, before upgrading an older file in `ProjectStore.open`
+ * (`packages/core/src/db/store.ts`). `checkProjectFile` runs before an existing file is opened
  * (`apps/desktop/src/main/state.ts`).
  */
 import {
@@ -31,54 +31,54 @@ import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { bug } from "../errors.ts";
 
-/** Stand des Schemas, den diese Version schreibt (steht in der Datei als `PRAGMA user_version`). */
+/** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
-/** Kennung einer Feldspur-Projektdatei (`project_meta`, Schlüssel `format`). */
+/** Identifier of a Feldspur project file (`project_meta`, key `format`). */
 export const FILE_FORMAT = "feldspur-project";
 
-/** Anlass einer Sicherung; steht im Dateinamen. */
+/** Reason for a backup; part of the file name. */
 export type BackupKind = "automatisch" | "vor-Aktualisierung" | "manuell";
 
-/** So viele Sicherungen je Anlass bleiben liegen; ältere löscht Feldspur. Von Hand angelegte nie. */
+/** This many backups per reason are kept; Feldspur deletes older ones. Never those created by hand. */
 export const BACKUP_KEEP: Record<BackupKind, number | null> = {
   automatisch: 10,
   "vor-Aktualisierung": 5,
   manuell: null,
 };
 
-/** Eine gefundene Sicherung, wie die Oberfläche sie auflistet (`apps/desktop/src/renderer/Backups.tsx`). */
+/** A found backup, as the UI lists it (`apps/desktop/src/renderer/Backups.tsx`). */
 export interface BackupInfo {
   path: string;
   fileName: string;
   kind: BackupKind;
-  /** ISO-Zeit, aus dem Dateinamen (Ortszeit) gelesen. */
+  /** ISO time, read from the file name (local time). */
   createdAt: string;
-  /** Größe in Byte. */
+  /** Size in bytes. */
   size: number;
 }
 
 const projectBase = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
 
-/** Ordner für die Sicherungen eines Projekts: neben der Projektdatei. */
+/** Folder for a project's backups: next to the project file. */
 export function backupDir(projectPath: string): string {
   return join(dirname(projectPath), `${projectBase(projectPath)}-Sicherungen`);
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
-/** Zeitstempel für Dateinamen, Ortszeit: 2026-11-18_16-47-05. */
+/** Timestamp for file names, local time: 2026-11-18_16-47-05. */
 export function fileStamp(d: Temporal.PlainDateTime): string {
   return `${d.toPlainDate().toString()}_${pad(d.hour)}-${pad(d.minute)}-${pad(d.second)}`;
 }
 
-/** Zeitpunkt (ms seit 1970, etwa `mtimeMs` einer Datei) als Ortszeit des Rechners, für `fileStamp`. */
+/** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `fileStamp`. */
 export function systemLocal(epochMs: number): Temporal.PlainDateTime {
   return Temporal.Instant.fromEpochMilliseconds(Math.round(epochMs))
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDateTime();
 }
 
-/** Dateiname einer Sicherung: `<Projekt>_<Zeit>_<Anlass>.feldspur`. */
+/** File name of a backup: `<project>_<time>_<reason>.feldspur`. */
 export function backupFileName(
   projectPath: string,
   kind: BackupKind,
@@ -87,11 +87,12 @@ export function backupFileName(
   return `${projectBase(projectPath)}_${fileStamp(at)}_${kind}.feldspur`;
 }
 
-// Teil des Namens nach dem Projektnamen; die optionale Zahl nach der Zeit unterscheidet Sicherungen derselben Sekunde.
+// Part of the name after the project name; the optional number after the time distinguishes backups from the same
+// second.
 const NAME =
   /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_(automatisch|vor-Aktualisierung|manuell)\.feldspur$/;
 
-/** Sicherungen im Ordner des Projekts, neueste zuerst. Fremde Dateien im Ordner werden übergangen. */
+/** Backups in the project's folder, newest first. Foreign files in the folder are skipped. */
 export function listBackups(projectPath: string): BackupInfo[] {
   const dir = backupDir(projectPath);
   const prefix = `${projectBase(projectPath)}_`;
@@ -114,14 +115,14 @@ export function listBackups(projectPath: string): BackupInfo[] {
     } catch {
       continue;
     }
-    // Der Name trägt die Ortszeit des Rechners; `createdAt` ist derselbe Zeitpunkt in UTC.
+    // The name carries the computer's local time; `createdAt` is the same moment in UTC.
     let at: Temporal.Instant;
     try {
       at = new Temporal.PlainDateTime(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s))
         .toZonedDateTime(Temporal.Now.timeZoneId())
         .toInstant();
     } catch {
-      // Ein Name mit einem Datum, das es nicht gibt (30. Februar, Stunde 24): keine Sicherung von Feldspur.
+      // A name with a date that does not exist (30 February, hour 24): not a backup by Feldspur.
       continue;
     }
     const createdAt = at.toString({ fractionalSecondDigits: 3 });
@@ -130,7 +131,7 @@ export function listBackups(projectPath: string): BackupInfo[] {
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq).map(({ seq: _seq, ...b }) => b);
 }
 
-/** Ältere Sicherungen eines Anlasses löschen, sodass höchstens `keep` bleiben. Gibt die gelöschten Pfade zurück. */
+/** Delete older backups of one reason so that at most `keep` remain. Returns the deleted paths. */
 export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACKUP_KEEP[kind]): string[] {
   if (keep === null) return [];
   const old = listBackups(projectPath)
@@ -142,13 +143,13 @@ export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACK
       unlinkSync(b.path);
       removed.push(b.path);
     } catch {
-      // Lässt sich eine alte Sicherung nicht löschen, bleibt sie eben liegen.
+      // If an old backup cannot be deleted, it simply stays.
     }
   }
   return removed;
 }
 
-/** Freier Dateiname im Sicherungsordner (zwei Sicherungen in derselben Sekunde bekommen -2, -3 …). */
+/** Free file name in the backup folder (two backups in the same second get -2, -3 …). */
 export function nextBackupPath(
   projectPath: string,
   kind: BackupKind,
@@ -161,12 +162,12 @@ export function nextBackupPath(
   return path;
 }
 
-/** Datenbank über eine offene Verbindung in eine neue Datei schreiben (konsistent, mit WAL-Inhalt). */
+/** Write the database through an open connection into a new file (consistent, with WAL content). */
 export function vacuumInto(sqlite: Database.Database, dest: string): void {
   mkdirSync(dirname(dest), { recursive: true });
-  // Erst daneben schreiben, dann ersetzen: Scheitert das Schreiben (voller Datenträger), bleibt eine vorhandene Datei
-  // heil. Begleitdateien einer früheren Datei gleichen Namens müssen weg, sonst hielte SQLite ihr altes Journal für
-  // einen Teil der neuen Datei.
+  // Write next to it first, then replace: if writing fails (full disk), an existing file stays intact. Companion files
+  // of an earlier file with the same name must go, otherwise SQLite would take their old journal for part of the new
+  // file.
   const part = `${dest}.teil`;
   rmSync(part, { force: true });
   try {
@@ -179,7 +180,7 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   renameSync(part, dest);
 }
 
-/** Ergebnis der Prüfung einer Projektdatei, bevor Feldspur sie öffnet. */
+/** Result of checking a project file before Feldspur opens it. */
 export type ProjectFileCheck =
   | { ok: true; name: string | null; schemaVersion: number }
   | { ok: false; problem: string };
@@ -198,9 +199,9 @@ function readHeader(path: string): Buffer {
 }
 
 /**
- * Prüft, ob sich eine Datei als Feldspur-Projekt öffnen lässt, ohne sie zu verändern: Ist sie da, ist sie eine
- * SQLite-Datei, ist sie vollständig, besteht sie die Integritätsprüfung von SQLite, und ist es ein Feldspur-Projekt
- * aus dieser oder einer älteren Version? Die Meldung ist für Menschen geschrieben.
+ * Checks whether a file can be opened as a Feldspur project, without changing it: is it there, is it an SQLite file, is
+ * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? The
+ * message is written for people (German, shown in the UI).
  */
 export function checkProjectFile(path: string, opts: { nativeBinding?: string } = {}): ProjectFileCheck {
   let size: number;
@@ -224,7 +225,7 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
       ok: false,
       problem: "Das ist keine Feldspur-Projektdatei (kein SQLite-Format) oder ihr Anfang ist beschädigt.",
     };
-  // Seitengröße und Seitenzahl aus dem Kopf: ist die Datei kürzer, wurde sie abgeschnitten (z. B. Kopie abgebrochen).
+  // Page size and page count from the header: if the file is shorter, it was truncated (e.g. a cancelled copy).
   const rawPage = header.readUInt16BE(16);
   const pageSize = rawPage === 1 ? 65536 : rawPage;
   const pages = header.readUInt32BE(28);
@@ -279,11 +280,11 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
 }
 
 /**
- * Eine Projektdatei (z. B. eine Sicherung) als neue, eigenständige Datei kopieren. Nie auf sich selbst; liegt am Ziel
- * schon etwas, wird es ersetzt (der Speichern-Dialog hat vorher gefragt).
+ * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself; anything already at the target
+ * is replaced (the save dialog asked before).
  */
 export function copyProjectFile(src: string, dest: string, opts: { nativeBinding?: string } = {}): void {
-  if (resolve(src) === resolve(dest)) throw bug("core/db", "Quelle und Ziel der Kopie sind dieselbe Datei");
+  if (resolve(src) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
   const db = new Database(src, {
     fileMustExist: true,
     ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),

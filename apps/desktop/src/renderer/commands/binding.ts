@@ -1,8 +1,8 @@
 /**
- * Bindet die Tasten der Befehle ans Fenster und beschriftet sie. Die einzige Datei, die TanStack Hotkeys kennt
- * (Lint: `feldspur/library-homes`); die Bibliothek ist noch eine Vorabversion und soll sich an dieser einen Stelle
- * austauschen lassen. Sie wertet Zeichen und Lage aus, fällt bei Layouts ohne lateinische Buchstaben auf die
- * US-Lage zurück und löst während einer Eingabe mit Tottaste oder Eingabemethode (IME) nichts aus.
+ * Binds the commands' keys to the window and labels them. The only file that knows TanStack Hotkeys (lint:
+ * `feldspur/library-homes`); the library is still a pre-release and should be replaceable in this one place. It
+ * evaluates character and position, falls back to the US position on layouts without Latin letters and triggers nothing
+ * during input with a dead key or input method (IME).
  */
 import {
   detectPlatform,
@@ -16,15 +16,15 @@ import {
 import { isActive, runCommand } from "./active.ts";
 import { keysOn, type Command, type KeyPlatform } from "./define.ts";
 
-/** Das System, auf dem die App läuft; bestimmt, was `Mod` bedeutet und wie Tasten heißen. */
+/** The system the app runs on; determines what `Mod` means and what keys are called. */
 export function currentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
 
 /**
- * Bindet alle Tasten der Befehle ans Fenster und gibt die Funktion zum Lösen zurück. Gebunden wird jeder
- * angemeldete Befehl, auch wenn er gerade nicht gilt: Dann greift die Bindung nicht, und die Taste bleibt beim
- * Browser. Die Anmeldung in `define.ts` schließt Überschneidungen aus.
+ * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
+ * if it does not currently apply: then the binding does not fire and the key stays with the browser. Registration in
+ * `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = currentPlatform()): () => void {
   const manager = getHotkeyManager();
@@ -42,10 +42,10 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = c
   };
 }
 
-/** Beschriftung des Systemlayouts (Taste nach Lage zu Zeichen), `null` solange sie nicht geladen ist. */
+/** Labels of the system layout (key by position to character), `null` while not loaded. */
 export type LayoutMap = ReadonlyMap<string, string> | null;
 
-/** Lädt das Layout des Systems und meldet Wechsel; Form für `useSyncExternalStore`. */
+/** Loads the system's layout and reports changes; shaped for `useSyncExternalStore`. */
 export function subscribeLayout(listener: () => void): () => void {
   const stop = loadKeyboardLayout();
   const subscription = getKeyboardLayoutStore().subscribe(listener);
@@ -55,14 +55,14 @@ export function subscribeLayout(listener: () => void): () => void {
   };
 }
 
-/** Das Tastaturlayout, wie es der Browser gerade meldet (Lage der Taste zu Zeichen). */
+/** The keyboard layout as the browser currently reports it (key position to character). */
 export function currentLayout(): LayoutMap {
   return getKeyboardLayoutStore().state;
 }
 
 /**
- * Die Tasten eines Kürzels einzeln, so wie sie auf der Tastatur der Person stehen: `["Ctrl", "Shift", "Z"]`, auf
- * dem Mac mit Symbolen. Zusatztasten kommen in der Schreibweise der Bibliothek zurück; `label.ts` übersetzt sie.
+ * The keys of a shortcut one by one, as they appear on the person's keyboard: `["Ctrl", "Shift", "Z"]`, with symbols on
+ * the Mac. Modifier keys come back in the library's notation; `label.ts` translates them.
  */
 export function keyParts(key: string, platform: KeyPlatform, layout: LayoutMap): string[] {
   return formatForDisplay(key as RegisterableHotkey, {
@@ -72,7 +72,7 @@ export function keyParts(key: string, platform: KeyPlatform, layout: LayoutMap):
   }) as string[];
 }
 
-/** Wert für `aria-keyshortcuts`. */
+/** Value for `aria-keyshortcuts`. */
 export function ariaKeys(key: string, platform: KeyPlatform, layout: LayoutMap): string | undefined {
   return formatForAria(key as RegisterableHotkey, { platform, ...(layout ? { layoutMap: layout } : {}) });
 }

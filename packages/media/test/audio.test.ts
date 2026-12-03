@@ -1,6 +1,7 @@
 /**
- * Rechenkern der Tonspur-Analyse (`packages/media/src/audio.ts`): Leerlauf, Klatscher und Versatz zweier Aufnahmen, an
- * von Hand gebauten Hüllkurven, ohne Dateien und ohne ffmpeg.
+ * Computational core of the audio analysis (`packages/media/src/audio.ts`): idle gaps, claps and offset of two
+ * recordings, on
+ * hand-built envelopes, without files and without ffmpeg.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -13,7 +14,7 @@ import {
   type Envelope,
 } from "../src/audio.ts";
 
-/** Hüllkurve aus Abschnitten bauen: [Sekunden, dB]. */
+/** Build an envelope from sections: [seconds, dB]. */
 function env(parts: [number, number][]): Envelope {
   const db: number[] = [];
   for (const [sec, level] of parts) for (let i = 0; i < sec * 100; i++) db.push(level + ((i * 7919) % 13) / 13 - 0.5);
@@ -27,7 +28,7 @@ function withClap(e: Envelope, atSec: number): Envelope {
   return { rate: e.rate, db };
 }
 
-/** Pseudozufälliges Sprechmuster, damit die Korrelation eine eindeutige Spitze hat. */
+/** Pseudo-random speech pattern, so the correlation has a clear peak. */
 function talk(seconds: number, seed: number): Envelope {
   const db: number[] = [];
   let x = seed;
@@ -43,8 +44,8 @@ function talk(seconds: number, seed: number): Envelope {
 }
 
 describe("Leerlauf", () => {
-  it("findet lange Stille und meldet laute Stellen darin", () => {
-    // Angenommen: 1 Min. Gespräch, 10 Min. Stille mit einem Klatschen bei 5:00, 1 Min. Gespräch
+  it("finds long silence and reports loud spots in it", () => {
+    // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
     const e = withClap(
       env([
         [60, -25],
@@ -53,9 +54,9 @@ describe("Leerlauf", () => {
       ]),
       300,
     );
-    // Wenn: Leerlauf gesucht wird
+    // When: idle gaps are searched
     const r = detectIdle(e);
-    // Dann: ein Leerlauf von etwa 1:00 bis 11:00, das Klatschen darin wird gemeldet
+    // Then: one idle gap from about 1:00 to 11:00, the clap in it is reported
     expect(r.idle).toHaveLength(1);
     expect(r.idle[0]!.startMs).toBeGreaterThanOrEqual(60_000);
     expect(r.idle[0]!.startMs).toBeLessThanOrEqual(65_000);
@@ -64,8 +65,8 @@ describe("Leerlauf", () => {
     expect(r.loudInIdle.map((l) => l.atMs)).toEqual([300_000]);
   });
 
-  it("kurze Stille ist kein Leerlauf", () => {
-    // Zwei Minuten Stille zwischen Gesprächen sind zu kurz
+  it("short silence is no idle gap", () => {
+    // Two minutes of silence between conversations are too short
     expect(
       detectIdle(
         env([
@@ -79,8 +80,8 @@ describe("Leerlauf", () => {
 });
 
 describe("Sync-Signale", () => {
-  it("erkennt Klatschen, aber nicht gleichmäßiges Sprechen", () => {
-    // Angenommen: 30 s Stille mit Klatschen bei 0:10, danach 30 s gleichmäßiges Sprechen
+  it("recognizes clapping, but not even speech", () => {
+    // Given: 30 s silence with a clap at 0:10, then 30 s of even speech
     const e = withClap(
       env([
         [30, -55],
@@ -88,35 +89,35 @@ describe("Sync-Signale", () => {
       ]),
       10,
     );
-    // Dann: nur das Klatschen gilt als Sync-Signal
+    // Then: only the clap counts as a sync signal
     expect(detectTransients(e).map((t) => t.atMs)).toEqual([10_000]);
   });
 });
 
 describe("Tonspur-Vergleich", () => {
-  it("findet den Versatz zweier Aufnahmen desselben Gesprächs", () => {
-    // Angenommen: ein 5-Min.-Gespräch auf Gerät A
+  it("finds the offset of two recordings of the same conversation", () => {
+    // Given: a 5 min conversation on device A
     const a = talk(300, 42);
-    // B beginnt 73,4 s nach A und ist 60 s lang, etwas leiser.
+    // B starts 73.4 s after A and is 60 s long, somewhat quieter.
     const b: Envelope = { rate: 100, db: a.db.slice(7340, 13340).map((v) => v - 6) };
-    // Wenn: B gegen A verglichen wird
+    // When: B is compared against A
     const r = estimateOffset(a, b)!;
-    // Dann: 73,4 s Versatz auf 10 ms genau, mit deutlicher Spitze
+    // Then: 73.4 s offset to within 10 ms, with a clear peak
     expect(r.lagMs).toBeGreaterThanOrEqual(73_390);
     expect(r.lagMs).toBeLessThanOrEqual(73_410);
     expect(r.distinctness).toBeGreaterThan(1.5);
   });
 
-  it("sucht bei bekannter Erwartung nur im Fenster", () => {
-    // Angenommen: B beginnt 200 s nach A
+  it("with a known expectation searches only in the window", () => {
+    // Given: B starts 200 s after A
     const a = talk(300, 7);
     const b: Envelope = { rate: 100, db: a.db.slice(20_000, 26_000) };
-    // Dann: mit Erwartung 190 s ± 30 s findet der Vergleich 200 s
+    // Then: with an expectation of 190 s ± 30 s the comparison finds 200 s
     expect(estimateOffset(a, b, { expectedLagMs: 190_000, searchMs: 30_000 })!.lagMs).toBe(200_000);
   });
 });
 
-it("Hüllkurve packen und entpacken verliert höchstens 0,2 dB, Stille bleibt Stille", () => {
+it("packing and unpacking the envelope loses at most 0.2 dB, silence stays silence", () => {
   const e = env([[2, -37.3]]);
   const back = unpackEnvelope(packEnvelope(e));
   for (let i = 0; i < e.db.length; i++) expect(Math.abs(back.db[i]! - e.db[i]!)).toBeLessThanOrEqual(0.21);

@@ -1,16 +1,17 @@
 /**
- * Stand einer Ausgabe über Neustarts hinweg (Issue #72).
+ * State of an export across restarts (issue #72).
  *
- * Beim Ausgeben wird ein Fingerabdruck in die Projektdatei geschrieben: ein SHA-256 über alles aus dem Projekt, was
- * in Einsatztranskript, Dokumentvariablen, Begleitprotokoll und Montagevideo eingeht, dazu Größe und Änderungszeit jeder
- * Originaldatei und die gewählten Einstellungen. Später wird derselbe Abdruck neu gerechnet und verglichen. Weicht
- * ein Teil ab, ist die Ausgabe veraltet, und es lässt sich sagen, welcher Teil.
+ * When exporting, a fingerprint is written into the project file: a SHA-256 over everything from the project that goes
+ * into session transcript, document variables, companion log and montage video, plus size and modification time of
+ * every original file and the chosen settings. Later the same fingerprint is recomputed and compared. If a part
+ * differs, the export is outdated, and it can be said which part.
  *
- * Der Abdruck ist bewusst vorsichtig: Lieber einmal zu oft „Veraltet“ als eine alte Ausgabe als aktuell zeigen.
+ * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
+ * current.
  *
- * Einordnung: Schritt Ausgeben und Übersicht. `apps/desktop/src/main/export.ts` rechnet den Abdruck beim Start einer
- * Ausgabe (`exportFingerprint`), speichert ihn danach im Ausgabestand (`ExportRecord`) und vergleicht später mit
- * `compareExport`; `packages/media/src/methods-summary.ts` nutzt denselben Vergleich für die Übersicht.
+ * Context: “Ausgeben” (export) step and overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
+ * start of an export (`exportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
+ * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
@@ -21,10 +22,10 @@ import { sessionDataset } from "./dataset.ts";
 import { formatText, montageFormat } from "./layout.ts";
 import { buildSessionTranscript, entryText, type SessionTranscript } from "./session-transcript.ts";
 
-/** Verfahren des Fingerabdrucks. Erhöhen, wenn sich ändert, was in eine Ausgabe eingeht. */
+/** Method of the fingerprint. Increase when what goes into an export changes. */
 export const FINGERPRINT_VERSION = 2;
 
-/** JSON mit Maps als sortierte Einträge und ohne Funktionen, damit gleicher Stand gleichen Text ergibt. */
+/** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function stable(value: unknown): string {
   return JSON.stringify(value, (_k, v: unknown) => {
     if (v instanceof Map) return [...v.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
@@ -36,7 +37,7 @@ function stable(value: unknown): string {
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** „Größe:Änderungszeit“ der Datei, oder „missing“. Liest die Datei nicht. */
+/** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function fileStampText(path: string): string {
   try {
     const st = statSync(path);
@@ -47,29 +48,29 @@ export function fileStampText(path: string): string {
 }
 
 /**
- * Der Teil des Abdrucks über den Inhalt: gerechnet aus dem fertigen Einsatztranskript, nicht aus einzelnen Tabellen.
- * Bestimmt eine neue Tabelle der Projektdatei, was ausgegeben wird, muss sie hier eingehen (Checkliste in AGENTS.md).
+ * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
+ * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
 function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
   const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.speechLevelDb, a.version]);
-  // Angaben zum Datensatz (Issue #206) nur, wenn welche eingetragen sind: So bleibt der Abdruck sonst wie vorher.
+  // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = sessionDataset(store, sessionId);
   return sha(
     stable({
       base: baseName(transcript),
       header: transcript.header,
       entries: transcript.entries.map((e) => [e.montageMs, e.kind, entryText(e), e.images]),
-      // Kontext nur, wenn es welchen gibt: So bleibt der Abdruck von Einsätzen ohne Kontext wie vor Issue #108.
+      // Context only if there is some: that way the fingerprint of sessions without context stays as before issue #108.
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
       durationMs: transcript.plan.durationMs,
       placements: transcript.resolved.placements,
-      // Ohne die Kontext-Felder der Quellen (Issue #108): die ändern den Abdruck nur über `context`.
+      // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
       sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
       devices: transcript.input.devices,
       persons: store.listPersons(),
       levels,
-      // Begleitprotokoll hier ohne gemessene Lautstärke gerechnet; die Pegel gehen über `levels` ein.
+      // Companion log computed here without measured loudness; the levels go in via `levels`.
       protocol: protocolCsv(store, transcript),
       variables: documentVariables(transcript, baseName(transcript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
@@ -77,7 +78,7 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
   );
 }
 
-/** Fingerabdruck des jetzigen Stands für die Einstellungen `settings`. */
+/** Fingerprint of the current state for the settings `settings`. */
 export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
   const episodes = store.getSession(sessionId).episodes;
   const transcript = buildSessionTranscript(store, sessionId, {
@@ -89,28 +90,28 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
   return { version: FINGERPRINT_VERSION, content: contentHash(store, sessionId, transcript), originals };
 }
 
-/** Warum eine Ausgabe nicht mehr zum Projekt passt; leer = aktuell. */
+/** Why an export no longer matches the project; empty = current. */
 export interface ExportDifference {
   kind: "version" | "content" | "settings" | "originals-changed" | "originals-missing" | "sources";
   text: string;
-  /** Kurzzeichen betroffener Quellen (bei Originalen). */
+  /** Short labels of affected sources (for originals). */
   labels?: string[];
 }
 
-/** Ergebnis von `compareExport` für die Anzeige „Aktuell“ oder „Veraltet“. */
+/** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
 export interface ExportStatus {
-  /** Die letzte Ausgabe, wie sie in der Projektdatei steht. */
+  /** The last export as stored in the project file. */
   record: ExportRecord;
-  /** Leer = die Ausgabe passt noch zum Projekt. */
+  /** Empty = the export still matches the project. */
   differences: ExportDifference[];
-  /** Dateien der Ausgabe, die im Ordner nicht mehr liegen. */
+  /** Files of the export that are no longer in the folder. */
   missingFiles: string[];
 }
 
-/** Die Schalter unter den Einstellungen (alle außer dem Format des Videos). */
+/** The switches among the settings (all except the video format). */
 type Switch = Exclude<keyof ExportSettings, "videoHeight" | "videoFps">;
 
-/** Wortlaut jeder Einstellung, eingeschaltet und ausgeschaltet, für den Satz „damals …, jetzt …“. */
+/** Wording of each setting, switched on and off, for the sentence “damals …, jetzt …” (then …, now …). */
 const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
   video: ["mit Montagevideo", "ohne Montagevideo"],
   resolve: ["mit Schnittliste für Resolve", "ohne Schnittliste für Resolve"],
@@ -125,14 +126,14 @@ const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
   originals: ["mit Originalen und Projektdatei", "ohne Originale und Projektdatei"],
 };
 
-/** Die Einstellungen, die sich unterscheiden, als „damals …, jetzt …“. */
+/** The settings that differ, as “damals …, jetzt …” (then …, now …). */
 export function settingsDifference(was: ExportSettings, now: ExportSettings): string[] {
   const out = (Object.keys(SETTING_TEXT) as Switch[])
-    // Fehlt eine Einstellung in einer älteren Ausgabe, galt sie als aus.
+    // If a setting is missing in an older export, it counted as off.
     .filter((k) => !!was[k] !== !!now[k])
     .map((k) => `damals ${SETTING_TEXT[k][was[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
-  // Das Format zählt nur, wenn damals und jetzt ein Video dabei ist; sonst sagt das schon der Schalter `video`.
-  // Ältere Ausgaben kannten es nicht: Sie waren 1280 × 720 bei 25 Bildern/s.
+  // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
+  // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
   const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
   const [a, b] = [formatOf(was), formatOf(now)];
   if (was.video && now.video && (a.height !== b.height || a.fps !== b.fps))
@@ -141,8 +142,8 @@ export function settingsDifference(was: ExportSettings, now: ExportSettings): st
 }
 
 /**
- * Letzte Ausgabe mit dem jetzigen Stand vergleichen. `settings` sind die gerade gewählten Einstellungen: Eine
- * Ausgabe mit anderen Einstellungen ist nicht die, die man jetzt bekäme.
+ * Compare the last export with the current state. `settings` are the currently chosen settings: an export with other
+ * settings is not the one you would get now.
  */
 export function compareExport(
   store: ProjectStore,
@@ -168,14 +169,14 @@ export function compareExport(
     const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
-  // Originale: Größe und Änderungszeit je Quelle, verglichen mit dem Stand bei der Ausgabe.
+  // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(record.sessionId).map((s) => [s.id, s]));
   const label = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
   for (const [id, stamp] of Object.entries(now.originals)) {
     const before = was.originals[id];
-    if (before === undefined) continue; // neue Quelle: steckt schon im Inhalt
+    if (before === undefined) continue; // new source: already part of the content
     if (stamp === "missing" && before !== "missing") missing.push(id);
     else if (stamp !== "missing" && stamp !== before) changed.push(id);
   }

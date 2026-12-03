@@ -1,13 +1,13 @@
 /**
- * Zahlen für die „Tabelle für den Methodenteil“ (Issue #149): was in einen Einsatz hineingeflossen ist und was
- * Feldspur daraus ausgibt. Nur Gezähltes und Gemessenes, keine Bewertung. Das Begleitprotokoll bleibt der
- * vollständige Nachweis je Datei; hier steht dasselbe verdichtet, je Art und Gerät.
+ * Numbers for the “Tabelle für den Methodenteil” (table for the methods section, issue #149): what went into a session
+ * and what Feldspur exports from it. Only counted and measured values, no judgement. The companion log stays the
+ * complete evidence per file; here the same appears condensed, per kind and device.
  *
- * Einordnung: Hier wird gezählt, die Texte dazu baut `packages/media/src/methods-table.ts`. `methodsSummary` ruft der
- * Hauptprozess für die Übersicht des Projekts auf (`projectOverview` in `apps/desktop/src/main/export.ts`, angezeigt
- * in `apps/desktop/src/renderer/overview/Metrics.tsx`); `methodsNumbers` braucht außerdem die LIESMICH der Ausgabe
- * (`packages/media/src/readme.ts`). Grundlage ist immer ein frisch gebautes Einsatztranskript (`SessionTranscript`),
- * gespeichert wird nichts.
+ * Context: counting happens here, the texts are built by `packages/media/src/methods-table.ts`. The main process calls
+ * `methodsSummary` for the project overview (`projectOverview` in `apps/desktop/src/main/export.ts`, shown in
+ * `apps/desktop/src/renderer/overview/Metrics.tsx`); `methodsNumbers` is also needed by the export's LIESMICH
+ * (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript (`SessionTranscript`);
+ * nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
 import { baseName } from "./export.ts";
@@ -15,74 +15,76 @@ import { compareExport } from "./export-state.ts";
 import { buildSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { calendarMarks, farFromDate, type CalendarMark } from "./field-calendar.ts";
 
-/** Worauf die Lage einer Datei beruht; „context“ = bewusst ohne Uhrzeit, „none“ = (noch) ohne Uhrzeit. */
+/**
+ * What a file's position is based on; “context” = deliberately without time of day, “none” = (not yet) with a time of
+ * day.
+ */
 export type MethodsBasis = PlacementBasis["kind"] | "context" | "none";
 
-/** Eine Zeile „Eingang“: alle Dateien einer Art von einem Gerät. */
+/** One “Eingang” (input) row: all files of one kind from one device. */
 export interface MethodsMaterialRow {
   kind: SourceKind;
-  /** Bezeichnung des Geräts; leer ohne Gerät und beim Tagebuch (Einträge hängen nicht an einem Gerät). */
+  /** Label of the device; empty without a device and for the diary (entries do not depend on a device). */
   device: string;
-  /** Anzahl der Dateien. */
+  /** Number of files. */
   files: number;
-  /** Nur Tagebuch: Anzahl der Einträge (auch abgetippte ohne Scan). */
+  /** Diary only: number of entries (including typed-up ones without scan). */
   entries?: number;
-  /** Summe der Längen bei Ton und Video, sonst 0. */
+  /** Sum of the lengths for audio and video, otherwise 0. */
   durationMs: number;
-  /** Zeitbeleg → Anzahl der Dateien, deren Lage darauf beruht. */
+  /** Time evidence → number of files whose position is based on it. */
   basis: Partial<Record<MethodsBasis, number>>;
-  /** Angewandte Korrekturen der Geräteuhr (ohne 0), jede einmal. */
+  /** Applied corrections of the device clock (without 0), each once. */
   correctionsMs: number[];
 }
 
-/** Kennwerte eines Einsatzes (`FieldSession`) für Übersicht und Methodenteil: Eingang, Ausgabe und ihr Stand. */
+/** Key figures of a session (`FieldSession`) for overview and methods section: input, output and its state. */
 export interface MethodsSessionSummary {
   sessionId: Id;
   title: string;
-  /** Datum des Einsatzes, „2026-09-14“. */
+  /** Date of the session, “2026-09-14”. */
   date: string;
   material: MethodsMaterialRow[];
-  /** Eingesammelte Dateien (Seiten eines Tagebuchs zählen einzeln, Teile einer Seite nicht). */
+  /** Collected files (pages of a diary count individually, parts of a page do not). */
   sources: number;
-  /** Geräte, deren Uhr noch nicht abgeglichen ist (ohne das Referenzgerät). */
+  /** Devices whose clock is not synced yet (without the reference device). */
   unsynced: number;
-  /** Was die Ausgabe mit den gewählten Einstellungen jetzt ergäbe. */
+  /** What the export with the chosen settings would yield now. */
   output: {
-    /** Dateiname ohne Endung. */
+    /** File name without extension. */
     base: string;
-    /** Zeilen des Einsatztranskripts (Chronologie). */
+    /** Lines of the session transcript (chronology). */
     lines: number;
-    /** Kontextstücke vor der Chronologie. */
+    /** Context items before the chronology. */
     context: number;
-    /** Länge des Montagevideos. */
+    /** Length of the montage video. */
     durationMs: number;
-    /** „Echtzeit“ oder „Episoden“. */
+    /** “Echtzeit” (real time) or “Episoden” (episodes). */
     mode: string;
     montageId: string;
     montageVideoId: string;
-    /** Wird das Montagevideo mit ausgegeben? */
+    /** Is the montage video exported too? */
     video: boolean;
     /**
-     * Quellen, die weit weg vom Datum des Einsatzes liegen (#226). Dann ist auch die Länge des
-     * Montagevideos in Echtzeit kaum die gemeinte.
+     * Sources that lie far from the session's date (#226). Then the length of the
+     * montage video in real time is hardly the intended one either.
      */
     farFromDate: number;
   };
   /**
-   * Stand der letzten Ausgabe: „current“ = liegt genau so vor, „stale“ = seitdem geändert (oder andere
-   * Einstellungen), „missing“ = Dateien der Ausgabe fehlen im Ordner (#229), „none“ = noch nie ausgegeben oder
-   * nichts auszugeben.
+   * State of the last export: “current” = exists exactly like this, “stale” = changed since (or other settings),
+   * “missing” = files of the export are missing from the folder (#229), “none” = never exported or nothing to export.
    */
   exported: "current" | "stale" | "missing" | "none";
-  /** Zeitpunkt der letzten Ausgabe; null wie bei „none“. */
+  /** Time of the last export; null as for “none”. */
   exportedAt: string | null;
-  /** Marken für den Feldkalender (Issue #205). */
+  /** Marks for the field calendar (issue #205). */
   marks: CalendarMark[];
 }
 
 const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
-/** Zahlen aus einem fertigen Einsatztranskript: was hineingeflossen ist und was die Ausgabe damit ergibt. */
+/** Numbers from a finished session transcript: what went into it and what the export yields from it. */
 export function methodsNumbers(
   transcript: SessionTranscript,
   video: boolean,
@@ -90,7 +92,7 @@ export function methodsNumbers(
   const { input, resolved } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d.label]));
   const rows = new Map<string, MethodsMaterialRow>();
-  /** Kontext ist eine Quelle in dieser Rolle oder eine Tagebuchseite, deren Einträge alle Kontext sind. */
+  /** Context is a source in this role or a diary page whose entries are all context. */
   const isContext = (main: Source): boolean => {
     if (main.kind !== "diary") return main.role === "context";
     const parts = new Set([main.id, ...input.sources.filter((x) => x.partOf === main.id).map((x) => x.id)]);
@@ -115,7 +117,7 @@ export function methodsNumbers(
     if (p?.deviceCorrectionMs && !row.correctionsMs.includes(p.deviceCorrectionMs))
       row.correctionsMs.push(p.deviceCorrectionMs);
   }
-  // Tagebucheinträge zählen auch ohne Scan („Text ohne Scan“): dann gibt es eine Zeile ohne Dateien.
+  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files.
   if (input.diaryEntries.length) {
     const key = "diary\n";
     const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
@@ -131,7 +133,8 @@ export function methodsNumbers(
     date: transcript.input.session.date,
     material,
     sources: input.sources.filter((s) => !s.partOf).length,
-    // Wie im Schritt Abgleichen: Geräte ohne eigene Uhr (nur Tagebuch, Notizen) und reine Kontext-Geräte zählen nicht.
+    // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
+    // do not count.
     unsynced: input.devices.filter((d) => {
       const own = input.sources.filter((x) => x.deviceId === d.id && !x.partOf);
       const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
@@ -152,8 +155,8 @@ export function methodsNumbers(
 }
 
 /**
- * Zahlen eines Einsatzes für die Einstellungen `settings` (so, wie die Ausgabe sie verwenden würde), dazu der
- * Vergleich mit der letzten Ausgabe (`compareExport` in `packages/media/src/export-state.ts`).
+ * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
+ * export (`compareExport` in `packages/media/src/export-state.ts`).
  */
 export function methodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
@@ -164,7 +167,7 @@ export function methodsSummary(store: ProjectStore, sessionId: Id, settings: Exp
   const record = store.getExportRecord(sessionId);
   const empty = transcript.plan.durationMs <= 0;
   const status = record && !empty ? compareExport(store, record, settings) : undefined;
-  // Fehlende Dateien wiegen schwerer als ein geänderter Stand: Dann liegt gar keine Ausgabe vor, die man zitieren kann.
+  // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"
     : status.missingFiles.length

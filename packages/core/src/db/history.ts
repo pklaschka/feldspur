@@ -1,97 +1,95 @@
 /**
- * Rückgängig und Wiederholen für eine Projektdatei.
+ * Undo and redo for a project file.
  *
- * Nach dem bewährten Muster aus der SQLite-Dokumentation („Automatic Undo/Redo Using SQLite“): Temporäre Trigger
- * schreiben zu jeder Änderung den umgekehrten SQL-Befehl in ein Protokoll. Ein Schritt ist der Bereich des
- * Protokolls, den eine Aktion erzeugt hat. Beim Rückgängigmachen laufen seine Befehle rückwärts; die Trigger
- * protokollieren dabei wiederum die Umkehrung, und daraus wird der Schritt zum Wiederholen.
+ * Follows the proven pattern from the SQLite documentation (“Automatic Undo/Redo Using SQLite”): temporary triggers
+ * write the inverse SQL statement of every change into a log. A step is the range of the log that one action produced.
+ * On undo its statements run backwards; the triggers in turn log the inverse, and that becomes the step for redo.
  *
- * Alles liegt im TEMP-Schema: Die Projektdatei ändert sich dadurch nicht, und nach dem Schließen ist der Verlauf weg.
- * Änderungen außerhalb eines Schritts (Einsammeln, Tonspur-Analyse) leeren den Verlauf, damit nie ein alter Schritt
- * über neuere Daten zurückgespielt wird. Zwischenspeicher-Tabellen zählen dabei nicht.
+ * Everything lives in the TEMP schema: the project file does not change because of it, and after closing the history is
+ * gone. Changes outside a step (collecting, audio analysis) clear the history, so an old step is never played back over
+ * newer data. Cache tables do not count here.
  *
- * Daneben schreibt dieselbe Klasse das dauerhafte Änderungsprotokoll (Tabelle `change_log`): Das liegt in der
- * Projektdatei, bleibt also erhalten, und wird nie zurückgespielt.
+ * Besides that, the same class writes the permanent change log (table `change_log`): it lives in the project file, so
+ * it is kept, and it is never played back.
  *
- * Wer es benutzt: `ProjectStore` legt beim Öffnen eine `History` an (`packages/core/src/db/store.ts`). Der
- * Hauptprozess meldet jeden ändernden IPC-Aufruf über `undoable` als Schritt an
- * (`apps/desktop/src/main/ipc/undoable.ts`); Rückgängig, Wiederholen und das Protokoll laufen über
- * `apps/desktop/src/main/ipc/project.ts` in die Oberfläche (`apps/desktop/src/renderer/ChangeLog.tsx`).
+ * Who uses it: `ProjectStore` creates a `History` when opening (`packages/core/src/db/store.ts`). The main process
+ * registers every modifying IPC call as a step via `undoable` (`apps/desktop/src/main/ipc/undoable.ts`); undo, redo and
+ * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/ChangeLog.tsx`).
  */
 import type Database from "better-sqlite3";
 
 /**
- * Tabellen, die nur Zwischenergebnisse oder den Stand der letzten Ausgabe halten. Sie werden mitprotokolliert, leeren
- * aber den Verlauf nicht und stehen nicht im Änderungsprotokoll.
+ * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
+ * the history and do not appear in the change log.
  */
 const CACHE_TABLES = new Set(["audio_analysis", "export_records"]);
-/** Das dauerhafte Änderungsprotokoll selbst: nie rückgängig, nie protokolliert. */
+/** The permanent change log itself: never undone, never logged. */
 const LOG_TABLE = "change_log";
-/** Höchstens so viele Schritte behalten. */
+/** Keep at most this many steps. */
 const MAX_STEPS = 100;
 
-/** Ein Schritt im Verlauf: Beschriftung und sein Bereich im Protokoll `temp.undolog` (seq von–bis). */
+/** A step in the history: label and its range in the log `temp.undolog` (seq from–to). */
 interface Step {
   label: string;
   from: number;
   to: number;
 }
 
-/** Eine protokollierte Änderung an einer Zeile. */
+/** A logged change to one row. */
 export interface ChangeEntry {
   table: string;
   op: "insert" | "update" | "delete";
-  /** id der Zeile, sonst ihre rowid. */
+  /** id of the row, otherwise its rowid. */
   rowKey: string;
-  /** Spalten vorher; null bei "insert". */
+  /** Columns before; null for "insert". */
   before: Record<string, unknown> | null;
-  /** Spalten nachher; null bei "delete". */
+  /** Columns after; null for "delete". */
   after: Record<string, unknown> | null;
 }
 
-/** Ein Schritt im dauerhaften Protokoll: eine Aktion mit allen Zeilen, die sie geändert hat. */
+/** A step in the permanent log: one action with all rows it changed. */
 export interface ChangeStep {
   step: number;
-  /** ISO-Zeit (UTC) der ersten Änderung. */
+  /** ISO time (UTC) of the first change. */
   at: string;
-  /** Beschriftung der Aktion; null bei Änderungen ohne Beschriftung (Einsammeln, Tonspur-Analyse). */
+  /** Label of the action; null for changes without a label (collecting, audio analysis). */
   label: string | null;
   changes: ChangeEntry[];
 }
 
-/** Stand des Verlaufs für die Knöpfe „Rückgängig“ und „Wiederholen“. */
+/** State of the history for the “Rückgängig” (undo) and “Wiederholen” (redo) buttons. */
 export interface HistoryState {
-  /** Beschriftung des Schritts, der als Nächstes rückgängig gemacht würde. */
+  /** Label of the step that would be undone next. */
   undo: string | null;
-  /** Beschriftung des Schritts, der als Nächstes wiederholt würde. */
+  /** Label of the step that would be redone next. */
   redo: string | null;
-  /** Zählt jeden neu aufgezeichneten Schritt; so erkennt die Oberfläche, dass gerade etwas passiert ist. */
+  /** Counts every newly recorded step; that is how the UI notices that something just happened. */
   serial: number;
 }
 
-/** Eine Zeile, die der letzte Schritt verändert hat, mit ihren Spalten (vorher oder nachher, was es gibt). */
+/** A row the last step changed, with its columns (before or after, whichever exists). */
 export interface TouchedRow {
   table: string;
   row: Record<string, unknown>;
 }
 
-// Aus einem protokollierten Umkehrbefehl Tabelle und rowid zurücklesen, um die betroffene Zeile zeigen zu können
-// (`lastTouched`). Die Befehle haben genau die Form, die die Trigger unten erzeugen.
+// Read table and rowid back from a logged inverse statement, to be able to show the affected row (`lastTouched`). The
+// statements have exactly the form the triggers below produce.
 const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
 const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
-// SQL-Bezeichner bzw. SQL-Zeichenkette sicher in Anführungszeichen setzen.
+// Safely quote an SQL identifier or SQL string.
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /**
- * Verlauf einer geöffneten Projektdatei. Der Konstruktor legt für jede Tabelle temporäre Trigger an; neue Tabellen
- * sind damit von selbst dabei.
+ * History of an open project file. The constructor creates temporary triggers for every table; new tables are therefore
+ * included automatically.
  */
 export class History {
   private undoStack: Step[] = [];
   private redoStack: Step[] = [];
-  /** Letzte Protokollzeile, die zu einem bekannten Schritt gehört (oder schon geprüft ist). */
+  /** Last log row that belongs to a known step (or has already been checked). */
   private seen = 0;
   /** Siehe `HistoryState.serial`. */
   private serial = 0;
@@ -111,9 +109,9 @@ export class History {
     for (const t of tables) {
       if (t === LOG_TABLE) continue;
       const cols = (sqlite.prepare(`PRAGMA main.table_info(${q(t)})`).all() as { name: string }[]).map((c) => c.name);
-      // Je Tabelle drei Trigger, die den Umkehrbefehl als Text zusammensetzen: nach INSERT ein DELETE, nach UPDATE
-      // ein UPDATE mit den alten Werten, nach DELETE ein INSERT der alten Zeile. quote() schreibt die Werte so, dass
-      // SQL sie wieder lesen kann.
+      // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
+      // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
+      // read them again.
       const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${lit(t)}, ${sql});`;
       const set = cols.map((c) => `${lit(`${q(c)}=`)}||quote(OLD.${q(c)})`).join(`||','||`);
       const values = cols.map((c) => `quote(OLD.${q(c)})`).join(`||','||`);
@@ -137,8 +135,8 @@ export class History {
   }
 
   /**
-   * Dauerhaftes Protokoll: Jede Änderung an einer Zeile landet mit den Spalten vorher und nachher (JSON) in
-   * change_log. Die Beschriftung setzt record() bzw. undo()/redo() danach für alle Zeilen ihres Schritts.
+   * Permanent log: every change to a row ends up in change_log with the columns before and after (JSON). record() or
+   * undo()/redo() then set the label for all rows of their step.
    */
   private changeTriggers(t: string, cols: string[]): void {
     const json = (row: "OLD" | "NEW") => `json_object(${cols.map((c) => `${lit(c)}, ${row}.${q(c)}`).join(", ")})`;
@@ -164,7 +162,7 @@ export class History {
     this.logging = true;
   }
 
-  /** Wahr, sobald die Trigger für das dauerhafte Protokoll angelegt sind (die Datei hat die Tabelle `change_log`). */
+  /** True once the triggers for the permanent log exist (the file has the table `change_log`). */
   private logging = false;
 
   private maxLogId(): number {
@@ -172,7 +170,7 @@ export class History {
     return (this.sqlite.prepare(`SELECT coalesce(max(id), 0) FROM main.${LOG_TABLE}`).pluck().get() as number) ?? 0;
   }
 
-  /** Protokollzeilen nach `after` als einen Schritt beschriften. Ohne Zeilen entsteht kein Schritt. */
+  /** Label the log rows after `after` as one step. Without rows no step is created. */
   private labelLog(after: number, label: string | null): void {
     if (!this.logging) return;
     const next =
@@ -182,7 +180,7 @@ export class History {
       .run(next, label, after);
   }
 
-  /** Dauerhaftes Protokoll, neueste Schritte zuerst. `before`: nur Schritte davor (zum Weiterblättern). */
+  /** Permanent log, newest steps first. `before`: only steps before it (for paging). */
   changeLog(opts: { limit?: number; before?: number } = {}): ChangeStep[] {
     if (!this.logging) return [];
     this.settle();
@@ -227,11 +225,11 @@ export class History {
   }
 
   /**
-   * Änderungen seit dem letzten bekannten Schritt prüfen: Betrafen sie echte Daten, gilt der Verlauf nicht mehr.
-   * Zwischenspeicher-Zeilen werden einfach verworfen.
+   * Check changes since the last known step: if they touched real data, the history no longer holds. Cache rows are
+   * simply discarded.
    */
   private settle(): void {
-    // Änderungen ohne Beschriftung (Einsammeln, Analyse) bilden im Protokoll einen eigenen Schritt.
+    // Changes without a label (collecting, analysis) form a step of their own in the log.
     this.labelLog(0, null);
     const max = this.maxSeq();
     if (max <= this.seen) return;
@@ -244,7 +242,7 @@ export class History {
     this.seen = this.maxSeq();
   }
 
-  /** Eine Aktion als einen Schritt aufzeichnen. Ändert sie nichts, entsteht kein Schritt. */
+  /** Record an action as one step. If it changes nothing, no step is created. */
   record<T>(label: string, fn: () => T): T {
     this.settle();
     const from = this.seen + 1;
@@ -268,7 +266,7 @@ export class History {
     return result;
   }
 
-  /** Letzten Schritt rückgängig machen; gibt seine Beschriftung zurück (null, wenn es keinen gibt). */
+  /** Undo the last step; returns its label (null if there is none). */
   undo(): string | null {
     this.settle();
     const step = this.undoStack.pop();
@@ -277,7 +275,7 @@ export class History {
     return step.label;
   }
 
-  /** Zuletzt rückgängig gemachten Schritt wiederholen; gibt seine Beschriftung zurück (null, wenn es keinen gibt). */
+  /** Redo the most recently undone step; returns its label (null if there is none). */
   redo(): string | null {
     this.settle();
     const step = this.redoStack.pop();
@@ -286,7 +284,7 @@ export class History {
     return step.label;
   }
 
-  /** Stand für die Oberfläche. Prüft dabei, ob Änderungen von außerhalb den Verlauf ungültig gemacht haben. */
+  /** State for the UI. Checks along the way whether changes from outside have invalidated the history. */
   state(): HistoryState {
     this.settle();
     return {
@@ -296,12 +294,12 @@ export class History {
     };
   }
 
-  /** Zeilen, die das letzte Rückgängig oder Wiederholen verändert hat (in der Reihenfolge der Aktion). */
+  /** Rows the last undo or redo changed (in the order of the action). */
   lastTouched(): TouchedRow[] {
     return this.touched;
   }
 
-  /** Verlauf leeren (das dauerhafte Änderungsprotokoll bleibt). */
+  /** Clear the history (the permanent change log stays). */
   clear(): void {
     this.undoStack = [];
     this.redoStack = [];
@@ -309,11 +307,11 @@ export class History {
     this.seen = 0;
   }
 
-  /** Befehle eines Schritts rückwärts ausführen; die Trigger liefern dabei den Gegenschritt. */
+  /** Run a step's statements backwards; the triggers provide the opposite step along the way. */
   private replay(step: Step, logLabel: string): Step {
     return this.sqlite.transaction(() => {
       const logFrom = this.maxLogId();
-      // Zeilen mit Fremdschlüsseln kommen in umgekehrter Reihenfolge zurück: erst am Ende prüfen.
+      // Rows with foreign keys come back in reverse order: check only at the end.
       this.sqlite.pragma("defer_foreign_keys = ON");
       const rows = this.sqlite
         .prepare("SELECT seq, sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
@@ -334,7 +332,7 @@ export class History {
         const row = before ?? (t && Number.isFinite(rowid) ? snapshot(t, rowid) : undefined);
         if (t && row) touched.push({ table: t, row });
       }
-      // Rückwärts ausgeführt: umdrehen, damit die Reihenfolge der ursprünglichen Aktion gilt.
+      // Executed backwards: reverse, so the order of the original action applies.
       this.touched = touched.reverse();
       this.labelLog(logFrom, logLabel);
       const to = this.maxSeq();
@@ -343,7 +341,7 @@ export class History {
     })();
   }
 
-  /** Eine neue Aktion nach einem Rückgängig verwirft, was sich noch wiederholen ließe. */
+  /** A new action after an undo discards what could still be redone. */
   private dropRedo(): void {
     for (const s of this.redoStack)
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(s.from, s.to);

@@ -1,10 +1,9 @@
 /**
- * `FeldspurApi`: alle Aufrufe, die der Oberfläche als `window.feldspur` zur Verfügung stehen
- * (`apps/desktop/src/preload/preload.ts`), geteilt nach den Bereichen der Oberfläche. Ein Modul der Oberfläche kann
- * so sagen, welchen Teil es braucht (`MaterialApi`), statt die ganze Schnittstelle zu verlangen.
+ * `FeldspurApi`: all calls available to the UI as `window.feldspur` (`apps/desktop/src/preload/preload.ts`), split by
+ * UI area. A UI module can thus state which part it needs (`MaterialApi`) instead of requiring the whole interface.
  *
- * Teil der Schnittstelle zwischen Oberfläche und Hauptprozess; Übersicht in `apps/desktop/src/shared/api.ts`. Alles
- * hier muss sich per IPC übertragen lassen (nur JSON-artige Daten).
+ * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
+ * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ChangeStep, DatasetInfo, Peaks } from "@feldspur/core";
@@ -53,156 +52,162 @@ import type {
   TranscriptPatch,
 } from "./transcription.ts";
 
-/** Projekt: öffnen, anlegen, sichern, zitieren, Einsätze anlegen und ändern, Übersicht. */
+/** Project: open, create, back up, cite, create and change sessions, overview. */
 export interface ProjectApi {
-  /** Speichern-Dialog für ein neues Projekt; null bei Abbruch. */
+  /** Save dialog for a new project; null on cancel. */
   newProject(): Promise<ProjectInfo | null>;
-  /** Öffnen-Dialog; null bei Abbruch. */
+  /** Open dialog; null on cancel. */
   openProject(): Promise<ProjectInfo | null>;
-  /** Zuletzt geöffnete Projekte, neueste zuerst. */
+  /** Recently opened projects, newest first. */
   recentProjects(): Promise<RecentProject[]>;
   openRecent(path: string): Promise<ProjectInfo | null>;
-  /** Eintrag aus „Zuletzt geöffnet“ nehmen (die Datei bleibt); gibt die neue Liste zurück. */
+  /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
-  /** Sicherungen des offenen Projekts; null ohne Projekt. */
+  /** Backups of the open project; null without a project. */
   backups(): Promise<BackupOverview | null>;
-  /** „Sicherung erstellen…“: Speichern-Dialog, gibt den Pfad zurück (null bei Abbruch). */
+  /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;
   /**
-   * Sicherung als neues, eigenständiges Projekt öffnen: Datei prüfen, Ziel wählen lassen, kopieren, öffnen. Ohne
-   * `path` erst eine Datei wählen. Das Original wird nie überschrieben.
+   * Open a backup as a new, independent project: check the file, let the user choose a target, copy, open. Without
+   * `path`, choose a file first. The original is never overwritten.
    */
   openBackupCopy(path?: string): Promise<ProjectInfo | null>;
-  /** Sicherungsordner im Dateimanager zeigen. */
+  /** Show the backup folder in the file manager. */
   showBackupFolder(): Promise<void>;
-  /** Version, Erscheinungsdatum und gemerkte DOI der Version für „Feldspur zitieren“. Fragt nichts im Netz ab. */
+  /**
+   * Version, release date and remembered DOI of the version for “Feldspur zitieren” (cite Feldspur). Queries nothing on
+   * the network.
+   */
   citationInfo(): Promise<CitationInfo>;
-  /** DOI der laufenden Version bei Zenodo nachschlagen (nur auf Knopfdruck). */
+  /** Look up the DOI of the running version on Zenodo (only on button press). */
   lookupCitationDoi(): Promise<CitationLookup>;
   cancelCitationLookup(): Promise<void>;
-  /** Text in die Zwischenablage. */
+  /** Text to the clipboard. */
   copyText(text: string): Promise<void>;
-  /** Tabelle in die Zwischenablage: als HTML (für Word und Co.) und als Text für alles andere. */
+  /** Table to the clipboard: as HTML (for Word and the like) and as text for everything else. */
   copyTable(html: string, text: string): Promise<void>;
-  /** Eine Adresse bei doi.org oder zenodo.org im Browser öffnen. */
+  /** Open an address at doi.org or zenodo.org in the browser. */
   openCitationLink(url: string): Promise<void>;
-  /** Das gerade offene Projekt, null ohne; damit findet die Oberfläche beim Laden ihren Stand. */
+  /** The currently open project, null without one; this is how the UI finds its state on load. */
   currentProject(): Promise<ProjectInfo | null>;
   createSession(input: NewSessionInput): Promise<ProjectInfo>;
   updateSession(sessionId: string, patch: SessionPatch): Promise<{ view: SessionView; project: ProjectInfo }>;
-  /** Einsatz samt Quellen, Belegen, Tagebuch und Mitschrift aus dem Projekt nehmen (Originaldateien bleiben). */
+  /** Remove a session including sources, evidence, diary and transcript from the project (original files stay). */
   deleteSession(sessionId: string): Promise<ProjectInfo>;
   /**
-   * Kennwerte aller Einsätze für die Übersicht: was hineingeflossen ist, was die Ausgabe ergibt und ob sie so schon
-   * vorliegt. Beschreibt den Stand im Projekt.
+   * Key figures of all sessions for the overview: what went in, what the export yields and whether it already exists
+   * like that. Describes the state in the project.
    */
   projectOverview(): Promise<ProjectOverview>;
   /**
-   * Angaben zum Datensatz für das ganze Projekt speichern (Issue #206); ein Schritt für Rückgängig. Leere Felder fallen
-   * weg. Antwort: die gespeicherten Angaben.
+   * Save dataset details for the whole project (issue #206); an undo step. Empty fields are dropped. Reply: the saved
+   * details.
    */
   setProjectDataset(dataset: DatasetInfo): Promise<DatasetInfo>;
-  /** Feldkalender der gewählten Tage als SVG-Grafik speichern (Dialog); Pfad oder null bei Abbruch. */
+  /** Save the field calendar of the chosen days as an SVG graphic (dialog); path or null on cancel. */
   saveFieldCalendar(days: CalendarDay[]): Promise<string | null>;
-  /** Datei im Dateimanager zeigen. */
+  /** Show a file in the file manager. */
   showInFolder(path: string): Promise<void>;
-  /** Pfad einer per Drag & Drop abgelegten Datei. Kein IPC: Das beantwortet die Brücke selbst (`webUtils`). */
+  /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
   pathForFile(file: File): string;
 }
 
-/** Der Einsatz als Ganzes: seine Ansicht holen, Rückgängig und Wiederholen, Änderungsprotokoll. */
+/** The session as a whole: fetch its view, undo and redo, change log. */
 export interface SessionApi {
-  /** Ansicht eines Einsatzes laden, ohne etwas zu ändern. */
+  /** Load a session's view without changing anything. */
   getSession(sessionId: string): Promise<SessionView>;
   /**
-   * Letzten Schritt rückgängig machen bzw. wiederholen. Gibt die Beschriftung des Schritts zurück (null, wenn es
-   * keinen gab), das Projekt und die Ansicht des Einsatzes, falls es ihn danach noch gibt.
+   * Undo or redo the last step. Returns the step's label (null if there was none), the project and the session's view,
+   * if the session still exists afterwards.
    */
   undo(sessionId: string | null): Promise<HistoryResult>;
-  /** Wie `undo`, für Wiederholen. */
+  /** Like `undo`, for redo. */
   redo(sessionId: string | null): Promise<HistoryResult>;
-  /** Beschriftungen der Schritte, die Rückgängig und Wiederholen als Nächstes träfen; null = keiner. */
+  /** Labels of the steps undo and redo would hit next; null = none. */
   historyState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
-  /** Dauerhaftes Änderungsprotokoll des Projekts, neueste Schritte zuerst; `before` blättert weiter zurück. */
+  /** Permanent change log of the project, newest steps first; `before` pages further back. */
   changeLog(opts: { limit?: number; before?: number }): Promise<ChangeStep[]>;
-  /** Ganzes Änderungsprotokoll als CSV speichern (Speichern-Dialog). Gibt den Pfad zurück, null bei Abbruch. */
+  /** Save the whole change log as CSV (save dialog). Returns the path, null on cancel. */
   exportChangeLog(): Promise<string | null>;
 }
 
-/** Raum „Material“: Einsammeln, Geräte, Quellen ordnen, Zeitbelege und Abgleich, Originale prüfen. */
+/** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */
 export interface MaterialApi {
-  /** Dialog „Quellen hinzufügen“ (Dateien und Ordner); leer bei Abbruch. */
+  /** “Quellen hinzufügen” (add sources) dialog (files and folders); empty on cancel. */
   pickFiles(): Promise<string[]>;
   /**
-   * Einsammeln: Dateien und Ordner lesen (Prüfsumme, Metadaten) und als Quellen in den Einsatz aufnehmen. Die Originale
-   * bleiben, wo sie sind. Kein Schritt für Rückgängig.
+   * Collecting: read files and folders (checksum, metadata) and add them as sources to the session. The originals stay
+   * where they are. Not an undo step.
    */
   importPaths(sessionId: string, paths: string[]): Promise<ImportResult>;
-  /** Laufendes Einsammeln abbrechen; es wird nichts übernommen. */
+  /** Cancel the running collection; nothing is taken over. */
   cancelImport(sessionId: string): Promise<void>;
   onImportProgress(cb: (p: ImportProgress) => void): () => void;
-  /** Dieses Gerät zur Referenzuhr des Einsatzes machen. */
+  /** Make this device the session's reference clock. */
   setReference(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;
-  /** Als UTC markierte Zeitstempel des Geräts umrechnen (true) oder als Ortszeit lesen (false). */
+  /** Convert the device's timestamps marked as UTC (true) or read them as local time (false). */
   setDeviceUtc(deviceId: string, utc: boolean): Promise<SessionView>;
-  /** Zeitzone der Geräteuhr (IANA); null = wie der Einsatz. */
+  /** Time zone of the device clock (IANA); null = as the session. */
   setDeviceTimeZone(deviceId: string, timeZone: string | null): Promise<SessionView>;
   /**
-   * Zeitbelege aller Quellen des Geräts erneut aus den Originaldateien lesen (Metadaten, Dateiname, Kamera-Timecode).
-   * Anker, Handeingaben und Entscheidungen bleiben. `changed` = Quellen mit geänderten Belegen, `missing` = Kurzzeichen
-   * der Quellen, deren Original nicht zu finden war.
+   * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
+   * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short
+   * labels of the sources whose original could not be found.
    */
   rereadDevice(deviceId: string): Promise<{ view: SessionView; changed: number; missing: string[] }>;
-  /** Alle Bestätigungen („geprüft“, auch Entscheidungen bei Widersprüchen) an den Quellen des Geräts entfernen. */
+  /** Remove all confirmations (“geprüft”, checked, including decisions on conflicts) from the device's sources. */
   clearDeviceChecks(deviceId: string): Promise<SessionView>;
-  /** Quelle aus dem Projekt nehmen (Originaldatei bleibt). */
+  /** Remove a source from the project (the original file stays). */
   removeSource(sourceId: string): Promise<SessionView>;
-  /** Quelle in ein anderes Gerät verschieben; { newLabel } legt ein neues Gerät an. */
+  /** Move a source to another device; { newLabel } creates a new device. */
   moveSource(sourceId: string, target: string | { newLabel: string }): Promise<SessionView>;
-  /** Alle Quellen von `fromDeviceId` zu `intoDeviceId` legen; dessen Uhrabweichung gilt dann für alle. */
+  /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
-  /** Bild als weiteren Teil einer Seite an mainId hängen; null löst es. */
+  /** Attach an image as a further part of a page to mainId; null detaches it. */
   setPartOf(sourceId: string, mainId: string | null): Promise<SessionView>;
-  /** Bild als Tagebuchseite oder als Foto behandeln (neues Kurzzeichen, passendes Gerät). */
+  /** Treat an image as a diary page or as a photo (new short label, matching device). */
   setSourceKind(sourceId: string, kind: "diary" | "photo"): Promise<SessionView>;
-  /** Aufnahme als Fortsetzung von prevId markieren; null löst es. */
+  /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /** null = Abweichung unbekannt */
   setDeviceOffset(deviceId: string, offsetMs: number | null): Promise<SessionView>;
-  /** Tonspuren analysieren (Hüllkurve, Leerlauf) und Anker vorschlagen. `cancelled`: abgebrochen, ohne Vorschläge. */
+  /** Analyse audio tracks (envelope, idle gaps) and suggest anchors. `cancelled`: cancelled, without suggestions. */
   /**
-   * Tonspuren analysieren und Anker vorschlagen. `failed`: Sammelfehler (`main/ipc/sync.sourcesNotAnalyzed`) mit
-   * einem Einzelfehler je nicht analysierter Quelle; null, wenn alle durchgingen. Vor dem Zeigen mit `fromWire`
-   * zum `FeldspurError` machen.
+   * Analyse audio tracks and suggest anchors. `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one
+   * individual error per source not analysed; null if all went through. Turn it into a `FeldspurError` with `fromWire`
+   * before showing it.
    */
   analyze(
     sessionId: string,
   ): Promise<{ view: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
-  /** Laufende Tonspur-Analyse abbrechen; schon analysierte Tonspuren bleiben gespeichert. */
+  /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
   cancelAnalyze(sessionId: string): Promise<void>;
-  /** Vorschlag als Anker übernehmen; weitere Vorschläge für dasselbe Gerät erledigen sich damit. */
+  /** Accept a suggestion as an anchor; further suggestions for the same device are thereby settled. */
   confirmAnchor(anchorId: string): Promise<SessionView>;
-  /** Mehrere Vorschläge in einem Schritt übernehmen, je Gerät den sichersten; gelöschte werden übersprungen. */
+  /** Accept several suggestions in one step, the most confident per device; deleted ones are skipped. */
   confirmAnchors(sessionId: string, anchorIds: string[]): Promise<SessionView>;
-  /** Vorschlag verwerfen oder Anker löschen. */
+  /** Discard a suggestion or delete an anchor. */
   rejectAnchor(anchorId: string): Promise<SessionView>;
-  /** Uhrzeit von Hand oder angesagte Uhrzeit als Zeitbeleg eintragen. */
+  /** Enter a time of day by hand or an announced time of day as time evidence. */
   addTime(input: TimeInput): Promise<SessionView>;
-  /** Unsichere Lage so bestätigen, wie sie zu sehen war (startMs = gesehene Lage). */
+  /** Confirm an uncertain position as it was seen (startMs = seen position). */
   confirmPlacement(sourceId: string, startMs: number): Promise<SessionView>;
-  /** Bei widersprüchlichen Zeitbelegen entscheiden, welche Zeit gilt (evidenceId null = Lage so bestätigen). */
+  /** Decide which time applies when time evidence conflicts (evidenceId null = confirm the position as is). */
   decidePlacement(input: DecideInput): Promise<SessionView>;
-  /** Dieselbe Entscheidung für mehrere Quellen: je Quelle gilt ihr Beleg der Art `kind`. Ein Rückgängig-Schritt. */
+  /** The same decision for several sources: for each source its evidence of kind `kind` applies. One undo step. */
   decideMany(input: { sourceIds: string[]; kind: string; reason: string }): Promise<SessionView>;
-  /** Zeitbeleg ein- oder abschalten; abgeschaltete zählen bei der Lage nicht mit. */
+  /** Switch time evidence on or off; switched-off evidence does not count for the position. */
   setEvidenceEnabled(evidenceId: string, enabled: boolean): Promise<SessionView>;
-  /** Selbst eingetragenen Beleg löschen oder eine Entscheidung („geprüft“) zurücknehmen; gelesene nur abschaltbar. */
+  /**
+   * Delete evidence entered by hand or withdraw a decision (“geprüft”, checked); evidence read from files can only be
+   * switched off.
+   */
   removeEvidence(evidenceId: string): Promise<SessionView>;
   addAnchor(input: AnchorInput): Promise<SessionView>;
-  /** Anker oder Vorschlag durch einen fein justierten Anker ersetzen. */
+  /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
-  /** Stelle in B suchen, die am besten zur Stelle in A passt (± searchMs um bAtMs). */
+  /** Find the point in B that best matches the point in A (± searchMs around bAtMs). */
   alignRefine(input: {
     aSourceId: string;
     aAtMs: number;
@@ -210,25 +215,26 @@ export interface MaterialApi {
     bAtMs: number;
     searchMs: number;
   }): Promise<AlignResult | null>;
-  /** Lautstärke-Angleichung einer Quelle einstellen. */
+  /** Set the loudness normalisation of a source. */
   setLevel(sourceId: string, input: LevelInput): Promise<SessionView>;
-  /** Sprachpegel einer Quelle messen (dekodiert die ganze Datei). */
+  /** Measure the speech level of a source (decodes the whole file). */
   measureLevel(sourceId: string): Promise<SessionView>;
-  /** Fortschritt der Tonspur-Analyse (`analyze`). */
+  /** Progress of the audio analysis (`analyze`). */
   onProgress(cb: (p: { done: number; total: number; fileName: string }) => void): () => void;
   /**
-   * Alle Originale eines Einsatzes prüfen: da, Größe und SHA-256 wie beim Einsammeln. video = mit Montagevideo
-   * (dann sperren auch fehlende Ton- und Videodateien die Ausgabe).
+   * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
+   * missing audio and video files also block the export).
    */
   checkOriginals(sessionId: string, video: boolean): Promise<OriginalsCheck>;
-  /** Ordner wählen und dort fehlende Originale suchen; nur mit passender Prüfsumme verknüpft. null = abgebrochen. */
+  /** Choose a folder and search it for missing originals; linked only with a matching checksum. null = cancelled. */
   searchOriginals(sessionId: string): Promise<{ view: SessionView; result: OriginalsSearch } | null>;
-  /** Datei für eine Quelle wählen; nur mit passender Prüfsumme verknüpft, sonst Fehler. null = abgebrochen. */
+  /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
   onOriginalsProgress(cb: (p: OriginalsProgress) => void): () => void;
   /**
-   * „Ordner prüfen…“ (Issue #208): Ordner wählen (Vorgabe `dir`) und gegen seine manifest-sha256.txt prüfen. null bei
-   * Abbruch des Dialogs oder mit `cancelFolderCheck`; wirft mit verständlicher Meldung, wenn die Liste fehlt.
+   * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
+   * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable
+   * message if the list is missing.
    */
   checkFolder(dir?: string): Promise<FolderCheck | null>;
   cancelFolderCheck(): Promise<void>;
@@ -237,140 +243,143 @@ export interface MaterialApi {
 
 /** Raum „Transkription“: Mitschreiben, Tagebuch, Kontext, Notizen, Import fertiger Transkripte. */
 export interface TranscriptionApi {
-  /** Randnotiz einer Tagebuchseite setzen ("10:12"); leer = entfernen. Erzeugt einen Eintrag über die ganze Seite. */
+  /** Set the margin note of a diary page ("10:12"); empty = remove. Creates an entry covering the whole page. */
   setDiaryNote(sourceId: string, clock: string): Promise<SessionView>;
-  /** Seitenzählung von Tagebuch-Scans setzen (mehrere auf einmal, z. B. beim Weiterzählen). */
+  /** Set the page numbering of diary scans (several at once, e.g. when continuing the count). */
   setPageNumbering(items: PageNumberingInput[]): Promise<SessionView>;
-  /** Neuer Tagebucheintrag mit Rahmen; gibt die Id des Eintrags mit zurück. */
+  /** New diary entry with a frame; also returns the entry's id. */
   createDiaryEntry(sourceId: string, region: Region): Promise<{ view: SessionView; entryId: string }>;
-  /** Eintrag um einen Rahmen erweitern, auch auf einer weiteren Seite. */
+  /** Extend an entry by a frame, also on another page. */
   addDiaryRegion(entryId: string, sourceId: string, region: Region): Promise<SessionView>;
-  /** Rahmen entfernen; der letzte Rahmen nimmt den Eintrag mit. */
+  /** Remove a frame; the last frame takes the entry with it. */
   removeDiaryRegion(entryId: string, index: number): Promise<SessionView>;
-  /** Rahmen verschieben oder in der Größe ändern (Seite und Seitenzahl bleiben). */
+  /** Move or resize a frame (page and page number stay). */
   moveDiaryRegion(entryId: string, index: number, region: Region): Promise<SessionView>;
-  /** Seitenzahl im Notizbuch an einem Rahmen; null = aus der Zählung des Scans. */
+  /** Notebook page number on a frame; null = from the scan's numbering. */
   setDiaryRegionPage(entryId: string, index: number, pageNo: number | null): Promise<SessionView>;
   deleteDiaryEntry(entryId: string): Promise<SessionView>;
   patchDiaryEntry(entryId: string, patch: DiaryPatch): Promise<SessionView>;
-  /** Als Kontext führen (on) oder zurück in die Chronologie; key = „source:…“ oder „entry:…“. */
+  /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */
   setContext(key: string, on: boolean): Promise<SessionView>;
-  /** Titel und „Entstanden“ eines Kontextstücks. */
+  /** Title and “Entstanden” (created) of a context item. */
   setContextDetails(key: string, details: ContextDetails): Promise<SessionView>;
-  /** Kontextstück an Stelle position (1 … n) schieben. */
+  /** Move a context item to position (1 … n). */
   moveContext(key: string, position: number): Promise<SessionView>;
-  /** Kontext einmalig nach Fundstelle ordnen. */
+  /** Sort context once by location. */
   sortContextByPage(sessionId: string): Promise<SessionView>;
-  /** Verweise eines Tagebucheintrags auf Kontextstücke (ersetzt alle). */
+  /** A diary entry's references to context items (replaces all). */
   setEntryRefs(entryId: string, refs: string[]): Promise<SessionView>;
-  /** Neues Kontextstück als Text ohne Scan; gibt seinen Schlüssel mit zurück. */
+  /** New context item as text without a scan; also returns its key. */
   createContextText(
     sessionId: string,
     input: { title: string; text: string },
   ): Promise<{ view: SessionView; key: string }>;
   /**
-   * Automatisches Transkript (.srt, .vtt, .json, .tsv, z. B. Whisper) an eine Aufnahme hängen.
-   * Ohne path fragt die App nach der Datei. null = abgebrochen.
+   * Attach an automatic transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) to a recording. Without path, the app asks
+   * for the file. null = cancelled.
    */
   importTranscript(
     sourceId: string,
     opts: { mode: "append" | "replace"; path?: string },
   ): Promise<{ view: SessionView; count: number; dropped: number } | null>;
-  /** Neue Zeile Mitschrift; gibt die Id mit zurück. */
+  /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,
     line: { atMs: number; speaker: string; text: string },
   ): Promise<{ view: SessionView; lineId: string }>;
   updateTranscriptLine(lineId: string, patch: TranscriptPatch): Promise<SessionView>;
   deleteTranscriptLine(lineId: string): Promise<SessionView>;
-  /** Arbeitsnotiz zu einer Datei oder einer Stelle darin anlegen, ändern, löschen. */
+  /** Create, change, delete a work note on a file or a point in it. */
   addSourceNote(sourceId: string, note: SourceNoteInput): Promise<SessionView>;
   updateSourceNote(noteId: string, patch: SourceNoteInput): Promise<SessionView>;
   deleteSourceNote(noteId: string): Promise<SessionView>;
   /**
-   * Waveform-Spitzen eines Ausschnitts einer Ton- oder Videoquelle (ms ab Dateianfang).
-   * Dekodiert nur das Fenster; bis ca. 2 min und 4000 Fächer geht das zügig.
+   * Waveform peaks of a section of an audio or video source (ms from the start of the file). Decodes only the window;
+   * up to about 2 min and 4000 bins this is quick.
    */
   waveformPeaks(sourceId: string, fromMs: number, toMs: number, buckets: number): Promise<Peaks>;
 }
 
-/** Raum „Zeitachse“: Episoden und Hüllkurven. */
+/** Room “Zeitachse” (timeline): episodes and envelopes. */
 export interface TimelineApi {
   /**
-   * Grenze einer Episode verschieben (Uhrzeiten in ms). edge: "start" oder "end" der Episode, die bei fromMs endet
-   * bzw. beginnt. Nach außen nimmt Feldspur die Strecke in den laufenden Aufnahmen hinzu, nach innen heraus.
+   * Move an episode boundary (times of day in ms). edge: "start" or "end" of the episode that ends or starts at fromMs.
+   * Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
    */
   moveEpisodeEdge(sessionId: string, edge: "start" | "end", fromMs: number, toMs: number): Promise<SessionView>;
-  /** Kurze Episode um eine Uhrzeit (laute Stelle in der Stille), aus allen dort laufenden Aufnahmen. */
+  /** Short episode around a time of day (loud spot in the silence), from all recordings running there. */
   addEpisodeAround(sessionId: string, atMs: number): Promise<SessionView>;
-  /** Alle Anpassungen von Hand an den Episoden verwerfen. */
+  /** Discard all manual adjustments to the episodes. */
   resetEpisodes(sessionId: string): Promise<SessionView>;
-  /** Hüllkurven der analysierten Tonspuren, vier Werte je Sekunde (0–250, logarithmisch). */
+  /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */
   envelopes(sessionId: string): Promise<Record<string, { rate: number; data: Uint8Array }>>;
 }
 
-/** Räume „Vorschau“ und „Ausgabe“: Montage ansehen, Einsatz und Projekt ausgeben. */
+/** Rooms “Vorschau” (preview) and “Ausgabe” (output): watch the montage, export session and project. */
 export interface OutputApi {
   /**
-   * Einsatztranskript ohne Bilder und Video, wie es im Dokument stehen wird.
-   * realtime (Standard): alles in Echtzeit; false = nach Episoden, nur wenn der Einsatz Episoden bildet.
+   * Session transcript without images and video, as it will appear in the document. realtime (default): everything in
+   * real time; false = by episodes, only if the session forms episodes.
    */
   previewExport(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
-  /** Letzte Ausgabe im Vergleich zum jetzigen Stand und den gewählten Einstellungen; null = noch nie ausgegeben. */
+  /** Last export compared with the current state and the chosen settings; null = never exported. */
   exportStatus(sessionId: string, opts: ExportRequestOptions): Promise<ExportStatus | null>;
-  /** Zahlen für die Beleg-Karte nach der Ausgabe (Issue #192). */
+  /** Numbers for the receipt card after the export (issue #192). */
   exportCard(sessionId: string, opts: ExportRequestOptions): Promise<ExportCard>;
   /**
-   * Eine Datei der letzten Ausgabe mit dem Standardprogramm öffnen (der Viewer im Browser). Nur Dateien, die zu
-   * dieser Ausgabe gehören; false, wenn es sie nicht (mehr) gibt.
+   * Open a file of the last export with the default program (the viewer in the browser). Only files that belong to this
+   * export; false if it does not exist (any more).
    */
   openExportFile(sessionId: string, name: string): Promise<boolean>;
-  /** Die Montage zum Ansehen in der App (Schritt „Vorschau“), ohne zu rechnen. */
+  /** The montage for watching in the app (“Vorschau” step, preview), without rendering. */
   watchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
   /**
-   * Auflösung und Bildrate des Montagevideos für das ganze Projekt wählen (Issue #250); ein Schritt für Rückgängig.
-   * Antwort: die neue Ansicht von `sessionId` (mit `montageFormat`).
+   * Choose resolution and frame rate of the montage video for the whole project (issue #250); an undo step. Reply: the
+   * new view of `sessionId` (with `montageFormat`).
    */
   setMontageFormat(sessionId: string, format: MontageFormat): Promise<SessionView>;
   /**
-   * Montagevideo, Einsatztranskript und Begleitprotokoll schreiben. Ohne dir fragt die App nach einem
-   * Ordner; darin entsteht ein Unterordner je Einsatz. null = kein Ordner gewählt; { cancelled } = mit
-   * cancelExport abgebrochen. Mit reuseDir ohne Dialog in den Ordner der letzten Ausgabe, falls er noch
-   * existiert; der Dialog beginnt sonst dort. Erster Schritt nach der Ordnerwahl ist die Prüfung der Originale;
-   * findet sie etwas, kommt { originals, parent } zurück (außer acceptOriginals übergeht Auffälligkeiten).
+   * Write montage video, session transcript and companion log. Without dir the app asks for a folder; inside it a
+   * subfolder per session is created. null = no folder chosen; { cancelled } = cancelled with cancelExport. With
+   * reuseDir, without a dialog into the folder of the last export if it still exists; otherwise the dialog starts
+   * there. The first step after choosing the folder is checking the originals; if that finds something, { originals,
+   * parent } comes back (unless acceptOriginals skips findings).
    */
   exportSession(sessionId: string, opts: ExportRequest): Promise<ExportRunResult | null>;
-  /** Laufende Ausgabe abbrechen; ffmpeg wird beendet, die Ausgabe gilt nicht als fertig. */
+  /** Cancel the running export; ffmpeg is stopped, the export does not count as finished. */
   cancelExport(sessionId: string): Promise<void>;
   onExportProgress(cb: (p: ExportProgress) => void): () => void;
   /**
-   * „Alle Einsätze ausgeben…“ (Issue #209): die Einsätze `sessionIds` in einen gemeinsamen Projektordner, je Einsatz
-   * ein Unterordner, darüber eine LIESMICH. Fragt nach dem Ordner, außer `dir` nennt den Projektordner. Einsätze, die
-   * dort schon im jetzigen Stand liegen, bleiben unberührt. null = kein Ordner gewählt.
+   * “Alle Einsätze ausgeben…” (export all sessions, issue #209): the sessions `sessionIds` into a shared project
+   * folder, one subfolder per session, with a LIESMICH (readme) on top. Asks for the folder unless `dir` names the
+   * project folder. Sessions already there in their current state stay untouched. null = no folder chosen.
    */
   exportProject(sessionIds: string[], opts: ProjectExportRequest): Promise<ProjectExportResult | null>;
-  /** „Alle Einsätze ausgeben…“ abbrechen: Der laufende Einsatz bricht ab, weitere beginnen nicht. */
+  /**
+   * Cancel “Alle Einsätze ausgeben…” (export all sessions): the running session is cancelled, no further ones start.
+   */
   cancelProjectExport(): Promise<void>;
   onProjectExportProgress(cb: (p: ProjectExportProgress) => void): () => void;
-  /** Die LIESMICH des zuletzt geschriebenen Projektordners im Browser öffnen; false, wenn es sie nicht gibt. */
+  /**
+   * Open the LIESMICH (readme) of the most recently written project folder in the browser; false if it does not exist.
+   */
   openProjectReadme(): Promise<boolean>;
   /**
-   * Die Oberfläche zeichnet die Einblendungen des Montagevideos. Umgekehrte Richtung: Während der Ausgabe fragt der
-   * Hauptprozess an (`askRenderer`, `apps/desktop/src/main/export.ts`), `render` liefert je Bild ein PNG.
+   * The UI draws the montage video's overlays. Reverse direction: during the export the main process asks
+   * (`askRenderer`, `apps/desktop/src/main/export.ts`), `render` delivers one PNG per image.
    */
   onOverlayRequest(
     render: (timeline: unknown, frames: unknown[], format: unknown) => Promise<Uint8Array[]>,
   ): () => void;
-  /** Die Oberfläche zeichnet Bildausschnitte, die ffmpeg nicht lesen kann (PDF-Seiten), als JPEG. */
+  /** The UI draws image sections that ffmpeg cannot read (PDF pages) as JPEG. */
   onStillRequest(render: (ref: unknown, pdf: boolean) => Promise<Uint8Array>): () => void;
 }
 
 /**
- * Alles, was die Oberfläche vom Hauptprozess verlangen kann; im Fenster als `window.feldspur`. Zusammengesetzt aus
- * den Teil-Schnittstellen oben, je Bereich der Oberfläche eine. Wo ein Aufruf beantwortet wird, steht bei `IPC`
- * (`apps/desktop/src/shared/api/ipc.ts`).
+ * Everything the UI can ask of the main process; available in the window as `window.feldspur`. Composed of the partial
+ * interfaces above, one per UI area. Where a call is answered is noted at `IPC` (`apps/desktop/src/shared/api/ipc.ts`).
  *
- * Aufrufe, die Daten ändern, sind je ein Schritt für Rückgängig und antworten meist mit der neuen `SessionView`.
- * Die `on…`-Methoden melden einen Zuhörer an und geben die Funktion zum Abmelden zurück.
+ * Calls that change data are one undo step each and mostly reply with the new `SessionView`. The `on…` methods register
+ * a listener and return the function for unsubscribing.
  */
 export interface FeldspurApi extends ProjectApi, SessionApi, MaterialApi, TranscriptionApi, TimelineApi, OutputApi {}

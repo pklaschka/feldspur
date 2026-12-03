@@ -1,19 +1,20 @@
 /**
- * Zeitbelege eines Geräts gemeinsam betrachten (rein, ohne I/O).
+ * Look at a device's time evidence together (pure, without I/O).
  *
- * Manches lässt sich an einer einzelnen Datei nicht entscheiden, wohl aber an allen Clips eines Geräts:
+ * Some things cannot be decided from a single file, but can from all clips of a device:
  *
- * 1. Beginn oder Ende? MP4 sagt nicht, ob `creation_time` den Aufnahmebeginn meint oder den Moment, in dem die Datei
- *    abgeschlossen wurde. Viele Android-Handys (etwa Google Pixel) schreiben das Ende. Erkennbar ist das, wenn der
- *    Dateiname den Beginn trägt (Name + Länge ≈ creation_time), und daran, dass sich Clips eines Geräts sonst
- *    überlappen würden, was physisch nicht geht.
- * 2. Kamera-Timecode: Läuft der Timecode einer Kamera frei mit (Free Run), ist sein Abstand zur Kamerauhr für alle
- *    Clips gleich. Die Uhr ist nur sekundengenau, der Timecode bildgenau. Aus mehreren Clips folgt der Abstand auf
- *    Bruchteile einer Sekunde genau und damit die Lage jedes Clips.
+ * 1. Start or end? MP4 does not say whether `creation_time` means the start of recording or the moment the file
+ *    was closed. Many Android phones (such as Google Pixel) write the end. This shows when the
+ *    file name carries the start (name + length ≈ creation_time), and by the fact that clips of a device would
+ *    otherwise overlap, which is physically impossible.
+ * 2. Camera timecode: if a camera's timecode runs freely (free run), its distance to the camera clock is the same for
+ *    all
+ *    clips. The clock is only exact to the second, the timecode exact to the frame. Several clips yield the distance to
+ *    fractions of a second and thus the position of every clip.
  *
- * Einordnung: Schritt Einsammeln, nach dem Lesen der einzelnen Dateien (`packages/media/src/evidence.ts`). Einziger
- * Einstieg ist `refineClipTimes`; `packages/media/src/import.ts` ruft es beim Übernehmen des Importplans
- * (`applyImport`) und bei „Zeitbelege neu lesen“ (`applyReread`) auf. Der Rest ist für Tests exportiert.
+ * Context: “Einsammeln” (collect) step, after reading the individual files (`packages/media/src/evidence.ts`). The only
+ * entry point is `refineClipTimes`; `packages/media/src/import.ts` calls it when applying the import plan
+ * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
@@ -21,28 +22,30 @@ import type { ImportCandidate } from "./import.ts";
 
 const QUARTER_HOUR = 15 * 60_000;
 const DAY = 86_400_000;
-/** So weit darf creation_time vom Ende laut Dateiname abweichen: Handys schreiben das Datum erst nach dem Speichern. */
+/**
+ * This far creation_time may deviate from the end according to the file name: phones write the date only after saving.
+ */
 const END_TOLERANCE_MS = 10_000;
 /**
- * Kürzere Clips lassen die großzügige Probe nicht zu: Beginn und Ende liegen zu dicht beieinander. Für sie gilt die
- * enge Probe ({@link SHORT_START_TOLERANCE_MS}), wenn Dateiname und Stempel beide UTC tragen (Issue #151).
+ * Shorter clips do not allow the generous test: start and end lie too close together. For them the narrow test applies
+ * ({@link SHORT_START_TOLERANCE_MS}) if file name and stamp both carry UTC (issue #151).
  */
 const MIN_DECIDING_MS = 2 * END_TOLERANCE_MS;
 /**
- * Enge Probe für kurze Clips: Ein Gerät, das den Beginn schreibt, trifft den Namen bis auf die Sekundenrundung. Ein
- * Gerät, das das Ende schreibt, liegt am Ende oder bis zu {@link END_TOLERANCE_MS} danach, nie deutlich davor.
+ * Narrow test for short clips: a device that writes the start hits the name up to the rounding of the seconds. A device
+ * that writes the end lies at the end or up to {@link END_TOLERANCE_MS} after it, never clearly before.
  */
 const SHORT_START_TOLERANCE_MS = 1_500;
-/** Überlappung, die als echt gilt (Sekundenrundung zweier Stempel nicht mitgezählt). */
+/** Overlap that counts as real (rounding of the seconds of two stamps not counted). */
 const OVERLAP_MS = 2_000;
-/** creation_time als Ende: sekundengenau, dazu bis zu ein paar Sekunden, bis die Datei abgeschlossen war. */
+/** creation_time as end: exact to the second, plus up to a few seconds until the file was closed. */
 export const END_STAMP_UNCERTAINTY_MS = 3_000;
 
-/** Der Beleg aus dem allgemeinen creation_time, solange er noch als Aufnahmebeginn gelesen ist. */
+/** The evidence from the general creation_time, as long as it is still read as the start of recording. */
 const isCreationTime = (e: EvidenceDraft) =>
   e.kind === "metadata" && e.raw.startsWith("creation_time=") && e.atMediaMs === 0;
 
-/** Abstand zum nächsten Vielfachen einer Viertelstunde (Zeitzonen), höchstens 14 Stunden; sonst Infinity. */
+/** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function gridResidual(x: number, grid: boolean): number {
   if (!grid) return Math.abs(x);
   if (Math.abs(x) > 14 * 3_600_000 + END_TOLERANCE_MS) return Infinity;
@@ -51,8 +54,8 @@ function gridResidual(x: number, grid: boolean): number {
 }
 
 /**
- * Passt creation_time zum Beginn oder zum Ende laut Dateiname? Trägt nur einer von beiden UTC, kann eine Zeitzone
- * dazwischenliegen: dann zählt der Abstand bis auf ganze Viertelstunden.
+ * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
+ * zone may lie in between: then the distance counts up to whole quarter hours.
  */
 export function creationTimeMeans(c: Pick<ImportCandidate, "evidence" | "durationMs">): "start" | "end" | null {
   const ct = c.evidence.find(isCreationTime);
@@ -62,7 +65,8 @@ export function creationTimeMeans(c: Pick<ImportCandidate, "evidence" | "duratio
   const bothUtc = ct.utcMs != null && name.utcMs != null;
   const d = bothUtc ? ct.utcMs! - name.utcMs! : ct.localMs - name.localMs;
   if (dur < MIN_DECIDING_MS) {
-    // Kurz: nur ohne Zeitzone dazwischen, dann mit engen, einseitigen Fenstern (Pixel schreibt bis zu 3 s nach dem Ende).
+    // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
+    // end).
     if (!bothUtc) return null;
     const startFit = Math.abs(d) <= SHORT_START_TOLERANCE_MS;
     const endFit = d - dur >= -SHORT_START_TOLERANCE_MS && d - dur <= END_TOLERANCE_MS;
@@ -77,7 +81,7 @@ export function creationTimeMeans(c: Pick<ImportCandidate, "evidence" | "duratio
   return null;
 }
 
-/** Würden sich die Clips überlappen, wenn ihre Stempel bei `atStart` (Beginn) bzw. am Ende gälten? */
+/** Would the clips overlap if their stamps applied at `atStart` (start) or at the end? */
 function overlaps(clips: { at: number; dur: number }[], atStart: boolean): number {
   const spans = clips
     .map((c) => (atStart ? { from: c.at, to: c.at + c.dur } : { from: c.at - c.dur, to: c.at }))
@@ -87,7 +91,7 @@ function overlaps(clips: { at: number; dur: number }[], atStart: boolean): numbe
   return n;
 }
 
-/** Liest ein Gerät creation_time als Ende? Dateinamen entscheiden per Mehrheit, sonst die Überlappungsprobe. */
+/** Does a device write creation_time as the end? File names decide by majority, otherwise the overlap test. */
 export function deviceWritesEnd(cands: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
   let end = 0;
   let start = 0;
@@ -104,7 +108,10 @@ export function deviceWritesEnd(cands: Pick<ImportCandidate, "evidence" | "durat
   return clips.length >= 2 && overlaps(clips, true) > 0 && overlaps(clips, false) === 0;
 }
 
-/** Denselben Stempel ans Aufnahmeende hängen: Die Uhrzeit bleibt, sie gilt nun für die letzte Stelle der Datei. */
+/**
+ * Attach the same stamp to the end of recording: the time of day stays, it now applies to the last position of the
+ * file.
+ */
 function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
   return {
     ...e,
@@ -115,8 +122,8 @@ function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
 }
 
 /**
- * "10:34:39:08" (vor den Bildern auch ".") → Bilder seit Mitternacht. Drop-Frame-Timecode (mit ";" geschrieben) wird
- * nicht unterstützt und ergibt null.
+ * "10:34:39:08" (also "." before the frames) → frames since midnight. Drop-frame timecode (written with ";") is not
+ * supported and yields null.
  */
 export function timecodeFrames(tc: string, nominalFps: number): number | null {
   const m = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
@@ -126,19 +133,19 @@ export function timecodeFrames(tc: string, nominalFps: number): number | null {
   return ((h * 60 + mi) * 60 + s) * nominalFps + f;
 }
 
-/** Ein Clip mit Kamera-Timecode und einem Uhrbeleg, gegen den er sich vergleichen lässt. */
+/** A clip with camera timecode and a clock evidence it can be compared against. */
 interface TimedClip {
-  /** Position in der Liste der Clips des Geräts. */
+  /** Position in the list of the device's clips. */
   index: number;
   /** Uhrbeleg am Dateianfang (Kamerauhr, sekundengenau). */
   base: EvidenceDraft;
-  /** Timecode wie in der Datei geschrieben. */
+  /** Timecode as written in the file. */
   tc: string;
-  /** Timecode des ersten Bilds als echte Zeit seit Mitternacht des Timecodes, in ms. */
+  /** Timecode of the first frame as true time since the timecode's midnight, in ms. */
   tcMs: number;
-  /** Dauer eines Bilds in ms. */
+  /** Duration of one frame in ms. */
   frameMs: number;
-  /** Bildrate als Bruch („30000/1001“), nur für den Rohtext des Belegs. */
+  /** Frame rate as a fraction (“30000/1001”), only for the evidence's raw text. */
   fps: string;
 }
 
@@ -146,25 +153,25 @@ function timedClip(c: ImportCandidate, index: number): TimedClip | null {
   const probe = c.metadata.media as MediaProbe | undefined;
   const tc = probe?.tags["timecode"];
   const rate = probe?.frameRate;
-  // Der genaueste Uhrbeleg am Dateianfang: Apple, Kamera-XML oder creation_time.
+  // The most precise clock evidence at the start of the file: Apple, camera XML or creation_time.
   const base = c.evidence.find((e) => e.kind === "metadata" && e.atMediaMs === 0);
   if (!tc || !rate || !base) return null;
   const nominal = Math.round(rate.num / rate.den);
   const frames = timecodeFrames(tc, nominal);
   if (frames === null) return null;
-  // Bei 29,97 und 23,976 zählt der Timecode Bilder, nicht Sekunden: echte Zeit = Bilder / echte Bildrate.
+  // At 29.97 and 23.976 the timecode counts frames, not seconds: true time = frames / true frame rate.
   const tcMs = (frames * rate.den * 1000) / rate.num;
   return { index, base, tc, tcMs, frameMs: (rate.den * 1000) / rate.num, fps: `${rate.num}/${rate.den}` };
 }
 
 /**
- * So weit dürfen die Abstände Uhr − Timecode zweier Clips auseinanderliegen, damit sie als ein frei laufender Timecode
- * gelten: 1 s durch das Abschneiden der Uhr auf ganze Sekunden, dazu etwas Spiel, weil die Kamera ihre Uhr nicht
- * genau im selben Moment wie das erste Bild abliest (gemessen an einer Panasonic HC-X1500: gut 1,1 s).
+ * This far the distances clock − timecode of two clips may differ for them to count as one free-running timecode: 1 s
+ * from truncating the clock to whole seconds, plus some leeway because the camera does not read its clock at exactly
+ * the same moment as the first frame (measured on a Panasonic HC-X1500: a good 1.1 s).
  */
 const TC_SPREAD_MS = 1_500;
 
-/** Abstand Uhr − Timecode, um Mitternacht des Timecodes herum auf den ersten Clip bezogen. */
+/** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
 function residuals(clips: { clockMs: number; tcMs: number }[]): number[] {
   if (!clips.length) return [];
   const first = clips[0]!.clockMs - clips[0]!.tcMs;
@@ -177,10 +184,10 @@ function residuals(clips: { clockMs: number; tcMs: number }[]): number[] {
 }
 
 /**
- * Abstand Kamerauhr − Timecode aus mehreren Clips. Die Uhr schneidet vermutlich auf ganze Sekunden ab: Jeder Clip
- * sagt dann „Abstand liegt in [r, r + 1 s)“. Die Schnittmenge aller Clips wird mit jedem Clip enger. Streuen die
- * Clips etwas mehr, gilt die Mitte, mit der Überschreitung als Unsicherheit. Passen sie gar nicht zusammen (Timecode
- * läuft nur während der Aufnahme oder wurde neu gesetzt), gibt es kein Ergebnis.
+ * Distance camera clock − timecode from several clips. The clock presumably truncates to whole seconds: each clip then
+ * says “the distance lies in [r, r + 1 s)”. The intersection of all clips gets narrower with every clip. If the clips
+ * scatter a bit more, the middle applies, with the excess as uncertainty. If they do not fit together at all (timecode
+ * runs only during recording or was reset), there is no result.
  */
 export function timecodeOffset(
   clips: { clockMs: number; tcMs: number; frameMs: number }[],
@@ -194,14 +201,14 @@ export function timecodeOffset(
   const half = Math.round(Math.abs(hi - lo) / 2);
   return {
     offsetMs: (lo + hi) / 2,
-    // Schnittmenge: halbe Breite. Überschritten: die Streuung über das Abschneiden hinaus.
+    // Intersection: half width. Exceeded: the scatter beyond the truncation.
     uncertaintyMs: Math.max(hi >= lo ? half : 2 * half, Math.round(frameMs / 2)),
   };
 }
 
 /**
- * Clips in Gruppen mit gleichem Abstand Uhr − Timecode teilen: Wurde der Timecode zwischendurch neu gesetzt, bildet
- * jeder Abschnitt eine eigene Gruppe. Einzelne Clips ohne Partner bleiben übrig. Gibt Positionen in `clips` zurück.
+ * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
+ * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
 export function timecodeGroups(clips: { clockMs: number; tcMs: number }[]): number[][] {
   const rs = residuals(clips);
@@ -221,7 +228,10 @@ export function timecodeGroups(clips: { clockMs: number; tcMs: number }[]): numb
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-/** Abstand Uhr − Timecode auf den Tag bezogen (−12 h bis +12 h): Die Uhr ist ein Zeitpunkt, der Timecode Zeit seit Mitternacht. */
+/**
+ * Distance clock − timecode relative to the day (−12 h to +12 h): the clock is a point in time, the timecode time since
+ * midnight.
+ */
 export const formatOffset = (offsetMs: number) => {
   const ms = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
   const sign = ms < 0 ? "−" : "+";
@@ -231,7 +241,7 @@ export const formatOffset = (offsetMs: number) => {
   return `${sign}${h}:${pad(m)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
 };
 
-/** Belege aus dem Kamera-Timecode für alle Clips eines Geräts, deren Timecode frei mitläuft. */
+/** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function timecodeEvidence(cands: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = cands.flatMap((c, i) => timedClip(c, i) ?? []);
   const timed = all.map((c) => ({ clockMs: c.base.localMs, tcMs: c.tcMs, frameMs: c.frameMs }));
@@ -258,8 +268,8 @@ function timecodeDraft(c: TimedClip, off: { offsetMs: number; uncertaintyMs: num
 }
 
 /**
- * Zeitbelege aller Clips je Gerät nachschärfen: creation_time als Aufnahmeende lesen, wo das Gerät es so schreibt,
- * und bildgenaue Belege aus dem Kamera-Timecode ergänzen. Andere Dateien bleiben unverändert.
+ * Sharpen the time evidence of all clips per device: read creation_time as the end of recording where the device writes
+ * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  */
 export function refineClipTimes(cands: ImportCandidate[]): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
@@ -278,8 +288,8 @@ export function refineClipTimes(cands: ImportCandidate[]): ImportCandidate[] {
         out[i] = { ...c, evidence: c.evidence.map((e) => (isCreationTime(e) ? asEnd(e, dur) : e)) };
       }
     }
-    // Nach dem Umdeuten auf das Ende rechnen: Der Timecode stützt sich nur auf Uhrbelege am Dateianfang.
-    // Die Schlüssel von `tc` sind Positionen in `idx`. Der Timecode-Beleg kommt als erster in die Liste.
+    // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
+    // The keys of `tc` are positions in `idx`. The timecode evidence goes first in the list.
     const tc = timecodeEvidence(idx.map((i) => out[i]!));
     tc.forEach((ev, j) => {
       const i = idx[j]!;

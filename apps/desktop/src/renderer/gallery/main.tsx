@@ -1,6 +1,6 @@
 /**
- * Einstieg der Zustandsgalerie (`gallery.html`): ohne Angabe die Übersicht, mit `?state=<Kennung>` genau ein
- * Zustand auf der ganzen Fläche, mit `&lang=en` auf Englisch. Siehe `README.md` daneben.
+ * Entry point of the state gallery (`gallery.html`): without a parameter the overview, with `?state=<id>` exactly one
+ * state on the whole area, with `&lang=en` in English. See `README.md` next to it.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

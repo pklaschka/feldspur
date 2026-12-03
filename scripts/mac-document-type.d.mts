@@ -1,6 +1,6 @@
 /**
- * Typen zu `scripts/mac-document-type.mjs`, damit der Test `scripts/mac-document-type.test.ts` es typgeprüft
- * einbinden kann.
+ * Types for `scripts/mac-document-type.mjs`, so the test `scripts/mac-document-type.test.ts` can include it
+ * type-checked.
  */
 export const PROJECT_UTI: string;
 export const PROJECT_EXTENSION: string;

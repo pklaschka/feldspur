@@ -1,12 +1,13 @@
 /**
- * Prüflauf der Zustandsgalerie: öffnet jeden Zustand aus `src/renderer/gallery/states.tsx` einzeln, hell und
- * dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2, Stufen A und AA). Ein Befund bricht den
- * Lauf mit Regel, Stelle und Zustand ab.
+ * Check run of the state gallery: opens each state from `src/renderer/gallery/states.tsx` individually, light and dark,
+ * German and English, and runs axe over it (WCAG 2.2, levels A and AA). A finding aborts the run with rule, location
+ * and state.
  *
- *   vp run gallery                                 (Linux ohne Bildschirm: xvfb-run -a …)
- *   FELDSPUR_GALLERY_SHOTS=<Ordner> …              legt von jedem Zustand ein Bild ab
+ *   vp run gallery                                 (Linux without a display: xvfb-run -a …)
+ *   FELDSPUR_GALLERY_SHOTS=<folder> …              stores an image of every state
  *
- * Was axe nicht sieht (Canvas, erst nach einer Handlung Sichtbares), steht in `src/renderer/gallery/README.md`.
+ * What axe does not see (canvas, things only visible after an interaction) is listed in
+ * `src/renderer/gallery/README.md`.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -37,21 +38,22 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("heading", { name: "Zustandsgalerie" }).waitFor();
   const base = page.url().split("?")[0]!;
-  // Die Liste der Zustände kommt aus der Übersicht selbst, damit Seite und Prüflauf nie auseinanderlaufen.
+  // The list of states comes from the overview itself, so page and check run never drift apart.
   const ids = await page
     .locator("nav button[data-state]")
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-state") ?? ""));
-  if (!ids.length || ids.includes("")) throw new Error("Die Übersicht nennt keine Zustände");
+  if (!ids.length || ids.includes("")) throw new Error("The overview lists no states");
 
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     for (const lang of ["de", "en"]) {
       for (const id of ["", ...ids]) {
         const name = `${id || "uebersicht"}-${lang}-${scheme}`;
-        if (!id && lang === "en") continue; // die Übersicht selbst gibt es nur auf Deutsch
+        if (!id && lang === "en") continue; // the overview itself exists only in German
         await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
         await page.locator("#root > *").first().waitFor();
-        // Der Lesefehler erscheint erst nach dem Platzhalter „Lädt …“; geprüft wird die Meldung, nicht der Platzhalter.
+        // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the
+        // placeholder.
         if (id === "start-fehler") await page.getByRole("alert").waitFor();
         await page.waitForTimeout(150);
         await page.evaluate(axeSource);
@@ -73,11 +75,11 @@ try {
   await app.close();
 }
 
-// Fehler in der Konsole sind nur im Zustand erwartet, der einen Lesefehler zeigt.
+// Console errors are expected only in the state that shows a read error.
 const unexpected = errors.filter((text) => !text.includes("main/state.cannotOpen"));
 for (const line of [...findings, ...unexpected.map((text) => `Konsole: ${text}`)]) console.error(line);
 if (findings.length || unexpected.length) {
-  console.error(`Zustandsgalerie: ${findings.length} Befunde, ${unexpected.length} Fehler in der Konsole`);
+  console.error(`state gallery: ${findings.length} findings, ${unexpected.length} console errors`);
   process.exit(1);
 }
-console.log(`Zustandsgalerie ok: ${runs} Ansichten ohne Befund`);
+console.log(`state gallery ok: ${runs} views without findings`);

@@ -1,55 +1,59 @@
 /**
- * Tonspuren einer MP4-Datei lesen: Name, Format und wo jedes Tonpaket in der Datei liegt. Damit spielt der Viewer
- * die Gerätespuren einzeln ab (WebCodecs), denn Chrome und Firefox spielen aus einem Video nur die erste Tonspur.
+ * Read audio tracks of an MP4 file: name, format and where each audio packet lies in the file. With this the viewer
+ * plays
+ * the device tracks individually (WebCodecs), because Chrome and Firefox only play the first audio track of a video.
  *
- * Läuft im Browser (eingebettet in den Viewer) und in Node (Tests). Deshalb ganz ohne Importe und ohne Bezüge
- * nach außen: Der Viewer bettet die Funktion über Function#toString ein.
+ * Runs in the browser (embedded in the viewer) and in Node (tests). Therefore entirely without imports and without
+ * references
+ * to the outside: the viewer embeds the function via Function#toString.
  *
- * Einordnung: Teil des Viewers, der im Schritt „Ausgeben“ neben das Montagevideo geschrieben wird. `viewerScript`
- * (`packages/media/src/viewer/html.ts`) bettet `readMp4Audio` ein; aufgerufen wird es in `grant`
- * (`packages/media/src/viewer/runtime.ts`), sobald jemand das Video für die „Erweiterte Tonspurkontrolle“
- * freigibt.
- * Die App selbst liest Mediendateien nicht hiermit, sondern mit ffprobe.
+ * Context: part of the viewer that is written next to the montage video in the “Ausgeben” (export) step. `viewerScript`
+ * (`packages/media/src/viewer/html.ts`) embeds `readMp4Audio`; it is called in `grant`
+ * (`packages/media/src/viewer/runtime.ts`) as soon as someone grants access to the video for the “Erweiterte
+ * Tonspurkontrolle” (advanced audio track control).
+ * The app itself does not read media files with this, but with ffprobe.
  */
 
-/** Eine Tonspur des Montagevideos mit der Lage all ihrer Tonpakete (Samples): genug, um sie selbst abzuspielen. */
+/**
+ * An audio track of the montage video with the location of all its audio packets (samples): enough to play it oneself.
+ */
 export interface Mp4AudioTrack {
-  /** Reihenfolge der Tonspuren in der Datei, ab 0. */
+  /** Order of the audio tracks in the file, from 0. */
   index: number;
-  /** Kennung der Spur in der Datei (track_ID aus tkhd), 0 falls unbekannt. */
+  /** Identifier of the track in the file (track_ID from tkhd), 0 if unknown. */
   trackId: number;
-  /** Name der Spur (handler_name), z. B. „Mischung aller Geräte“ oder „Audiorekorder ZOOM“. */
+  /** Name of the track (handler_name), e.g. “Mischung aller Geräte” or “Audiorekorder ZOOM”. */
   title: string;
   /** z. B. „mp4a.40.2“ (AAC-LC). */
   codec: string;
-  /** AudioSpecificConfig aus esds, für AudioDecoder.configure({ description }). */
+  /** AudioSpecificConfig from esds, for AudioDecoder.configure({ description }). */
   config: Uint8Array | null;
   /** In Hz. */
   sampleRate: number;
   channels: number;
   /**
-   * Je Tonpaket: Lage in der Datei und Beginn in Sekunden Videozeit (Schnittliste schon eingerechnet).
-   * `offsets` und `sizes` in Byte, `times` in Sekunden; alle vier Felder haben einen Eintrag je Paket.
+   * Per audio packet: location in the file and start in seconds of video time (edit list already included).
+   * `offsets` and `sizes` in bytes, `times` in seconds; all four fields have one entry per packet.
    */
   offsets: Float64Array;
   sizes: Uint32Array;
   times: Float64Array;
-  /** Länge eines Pakets in Sekunden (das letzte reicht bis hierhin). */
+  /** Length of a packet in seconds (the last one reaches up to here). */
   durations: Float64Array;
 }
 
-/** Ergebnis von `readMp4Audio`. Der Viewer vergleicht Dauer und Zahl der Tonspuren mit dem, was er erwartet. */
+/** Result of `readMp4Audio`. The viewer compares duration and number of audio tracks with what it expects. */
 export interface Mp4AudioInfo {
-  /** Länge des Films in Sekunden (aus mvhd). */
+  /** Length of the movie in seconds (from mvhd). */
   durationS: number;
-  /** Gesamtzahl der Spuren (Bild und Ton). */
+  /** Total number of tracks (image and audio). */
   trackCount: number;
   audio: Mp4AudioTrack[];
 }
 
 /**
- * Liest den moov-Kasten über `read(offset, length)` (im Browser: File#slice, in Node: Buffer#subarray).
- * Wirft, wenn die Datei kein MP4 ist oder kein moov hat.
+ * Reads the moov box via `read(offset, length)` (in the browser: File#slice, in Node: Buffer#subarray).
+ * Throws if the file is not an MP4 or has no moov.
  */
 export async function readMp4Audio(
   read: (offset: number, length: number) => Promise<Uint8Array>,
@@ -61,9 +65,9 @@ export async function readMp4Audio(
   const i32 = (b: Uint8Array, o: number) => u32(b, o) | 0;
   const type = (b: Uint8Array, o: number) => String.fromCharCode(b[o]!, b[o + 1]!, b[o + 2]!, b[o + 3]!);
 
-  // Eine MP4-Datei besteht aus verschachtelten Kästen (Boxen): 4 Byte Länge, 4 Byte Typ, dann der Inhalt.
-  // Länge 1 heißt: die echte Länge folgt als 64-Bit-Zahl; Länge 0: der Kasten reicht bis zum Ende.
-  // Oberste Ebene: nur Kopfzeilen lesen, bis moov gefunden ist (mit +faststart steht es vorn).
+  // An MP4 file consists of nested boxes: 4 bytes length, 4 bytes type, then the content.
+  // Length 1 means: the real length follows as a 64-bit number; length 0: the box reaches to the end.
+  // Top level: read only headers until moov is found (with +faststart it is at the front).
   let pos = 0;
   let moov: Uint8Array | null = null;
   while (pos + 8 <= size) {
@@ -83,7 +87,7 @@ export async function readMp4Audio(
   }
   if (!moov) throw new Error("Keine MP4-Datei (moov fehlt)");
 
-  /** Kinder eines Kastens: [Typ, Beginn des Inhalts, Ende]. */
+  /** Children of a box: [type, start of content, end]. */
   const kids = (b: Uint8Array, from: number, to: number): [string, number, number][] => {
     const out: [string, number, number][] = [];
     let p = from;
@@ -100,7 +104,7 @@ export async function readMp4Audio(
     }
     return out;
   };
-  /** Inhalt des Kastens am Ende eines Pfads wie ["mdia", "hdlr"]: [Beginn, Ende], oder null. */
+  /** Content of the box at the end of a path like ["mdia", "hdlr"]: [start, end], or null. */
   const find = (b: Uint8Array, from: number, to: number, path: string[]): [number, number] | null => {
     let range: [number, number] = [from, to];
     for (const name of path) {
@@ -113,7 +117,7 @@ export async function readMp4Audio(
 
   const m = moov;
   const top = kids(m, 0, m.length);
-  // Zeiteinheit des ganzen Films (Schritte je Sekunde). Jede Spur hat daneben ihre eigene (`scale` aus mdhd).
+  // Time unit of the whole movie (steps per second). Each track also has its own (`scale` from mdhd).
   const mvhd = top.find((k) => k[0] === "mvhd");
   let movieScale = 1000;
   let durationS = 0;
@@ -129,7 +133,7 @@ export async function readMp4Audio(
   for (const [, from, to] of traks) {
     const hdlr = find(m, from, to, ["mdia", "hdlr"]);
     if (!hdlr || type(m, hdlr[0] + 8) !== "soun") continue;
-    // Name: nullterminiert nach 24 Byte (bei QuickTime mit Längenbyte davor).
+    // Name: null-terminated after 24 bytes (for QuickTime with a length byte before it).
     let nameBytes = m.subarray(hdlr[0] + 24, hdlr[1]);
     if (nameBytes.length && nameBytes[0] === nameBytes.length - 1) nameBytes = nameBytes.subarray(1);
     const zero = nameBytes.indexOf(0);
@@ -141,9 +145,9 @@ export async function readMp4Audio(
     if (!mdhd) continue;
     const scale = m[mdhd[0]]! === 1 ? u32(m, mdhd[0] + 20) : u32(m, mdhd[0] + 12);
 
-    // Schnittliste: leere Einträge verschieben nach hinten, media_time schneidet vorn ab (AAC-Vorlauf).
-    // Die Dauer eines Eintrags zählt in der Zeiteinheit des Films, media_time in der der Spur; −1 heißt „leer“.
-    // Ausgewertet wird nur bis zum ersten nicht leeren Eintrag.
+    // Edit list: empty entries shift backwards, media_time cuts off at the front (AAC priming).
+    // The duration of an entry counts in the movie's time unit, media_time in the track's; −1 means “empty”.
+    // Only evaluated up to the first non-empty entry.
     let delayS = 0;
     let mediaStart = 0;
     const elst = find(m, from, to, ["edts", "elst"]);
@@ -170,7 +174,7 @@ export async function readMp4Audio(
       return k ? [k[1], k[2]] : undefined;
     };
 
-    // Format aus stsd: mp4a mit esds → AudioSpecificConfig.
+    // Format from stsd: mp4a with esds → AudioSpecificConfig.
     let codec = "";
     let config: Uint8Array | null = null;
     let sampleRate = 0;
@@ -198,8 +202,8 @@ export async function readMp4Audio(
             }
             return n;
           };
-          // Verschachtelte Beschreibungen in esds: 0x03 Spur, 0x04 Decoder (darin die Formatkennung `oti`,
-          // 0x40 = AAC), 0x05 die AudioSpecificConfig. Die ersten beiden werden nur bis zum Inhalt übersprungen.
+          // Nested descriptors in esds: 0x03 track, 0x04 decoder (containing the format identifier `oti`,
+          // 0x40 = AAC), 0x05 the AudioSpecificConfig. The first two are only skipped up to their content.
           let oti = 0;
           while (p < esds[2]) {
             const tag = m[p++]!;
@@ -224,7 +228,7 @@ export async function readMp4Audio(
       }
     }
 
-    // Lage der Pakete: Größen (stsz), Blöcke (stsc + stco/co64), Zeiten (stts).
+    // Location of the packets: sizes (stsz), chunks (stsc + stco/co64), times (stts).
     const stsz = box("stsz");
     const stsc = box("stsc");
     const co64 = box("co64");
@@ -236,8 +240,8 @@ export async function readMp4Audio(
     const sizes = new Uint32Array(count);
     for (let i = 0; i < count; i++) sizes[i] = fixed || u32(m, stsz[0] + 12 + 4 * i);
 
-    // stsc fasst Blöcke (Chunks) mit gleich vielen Paketen zu Läufen zusammen; ein Lauf gilt bis zum Beginn des
-    // nächsten. Innerhalb eines Blocks liegen die Pakete lückenlos hintereinander.
+    // stsc groups chunks with equally many packets into runs; a run lasts until the start of the
+    // next. Within a chunk the packets lie back to back without gaps.
     const wide = stco === co64;
     const chunkCount = u32(m, stco[0] + 4);
     const chunkOffset = (c: number) => (wide ? u64(m, stco[0] + 8 + 8 * c) : u32(m, stco[0] + 8 + 4 * c));

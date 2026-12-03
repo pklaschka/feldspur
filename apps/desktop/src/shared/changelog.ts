@@ -1,15 +1,15 @@
 /**
- * Änderungsprotokoll lesbar machen: Bereiche und Arten auf Deutsch, je Änderung die Felder, die sich geändert haben.
- * Wird in der Oberfläche (`apps/desktop/src/renderer/ChangeLog.tsx`) und für die CSV-Ausgabe
- * (`apps/desktop/src/main/changelog.ts`) genutzt. Die Schritte selbst zeichnet `packages/core/src/db/history.ts`
- * auf, mit den Tabellen- und Spaltennamen der Projektdatei; hier bekommen sie deutsche Namen.
+ * Make the change log readable: areas and kinds in German, per change the fields that changed. Used in the UI
+ * (`apps/desktop/src/renderer/ChangeLog.tsx`) and for the CSV output (`apps/desktop/src/main/changelog.ts`). The steps
+ * themselves are recorded by `packages/core/src/db/history.ts`, with the table and column names of the project file;
+ * here they get German names.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
 import { formatLocal } from "@feldspur/core/time";
 
 /**
- * Tabellen der Projektdatei als „Bereich“ im Protokoll. Jede neue Tabelle, die keine Zwischenergebnisse hält, braucht
- * hier einen Namen (siehe AGENTS.md, „Neue Tabelle in der Projektdatei“; ein Test prüft das).
+ * Tables of the project file as “Bereich” (area) in the log. Every new table that does not hold intermediate results
+ * needs a name here (see AGENTS.md, “Neue Tabelle in der Projektdatei”; a test checks this).
  */
 export const TABLE_LABEL: Record<string, string> = {
   project_meta: "Projekt",
@@ -26,8 +26,8 @@ export const TABLE_LABEL: Record<string, string> = {
 };
 
 /**
- * Beschriftung eines Schritts. Schritte ohne eigene Beschriftung entstehen außerhalb von Rückgängig (Einsammeln,
- * Tonspur-Abgleich); ihr Name ergibt sich aus dem, was sie geändert haben.
+ * Label of a step. Steps without a label of their own arise outside undo (collecting, audio sync); their name follows
+ * from what they changed.
  */
 export function stepLabel(s: Pick<ChangeStep, "label" | "changes">): string {
   if (s.label) return s.label;
@@ -36,7 +36,7 @@ export function stepLabel(s: Pick<ChangeStep, "label" | "changes">): string {
   return "Automatisch geändert";
 }
 
-/** Feldnamen, die im Protokoll häufig vorkommen, lesbar; unbekannte bleiben wie in der Datenbank. */
+/** Field names that occur frequently in the log, readable; unknown ones stay as in the database. */
 export const FIELD_LABEL: Record<string, string> = {
   kind: "Art",
   clock: "Uhr",
@@ -54,21 +54,21 @@ export const FIELD_LABEL: Record<string, string> = {
   timestamps_are_utc: "Zeitstempel in UTC",
 };
 
-/** Art der Änderung an einer Zeile. */
+/** Kind of change to a row. */
 export const OP_LABEL: Record<ChangeEntry["op"], string> = {
   insert: "angelegt",
   update: "geändert",
   delete: "gelöscht",
 };
 
-/** Ein geändertes Feld mit dem Wert davor und danach (Rohwerte aus der Projektdatei, null = leer). */
+/** A changed field with the value before and after (raw values from the project file, null = empty). */
 export interface FieldChange {
   field: string;
   before: unknown;
   after: unknown;
 }
 
-/** Geänderte Felder; beim Anlegen und Löschen alle gefüllten Felder. */
+/** Changed fields; on create and delete, all filled fields. */
 export function fieldChanges(c: ChangeEntry): FieldChange[] {
   const keys = [...new Set([...Object.keys(c.before ?? {}), ...Object.keys(c.after ?? {})])];
   return keys
@@ -89,7 +89,7 @@ const KIND_TEXT: Record<string, string> = {
   checked: "geprüft",
 };
 
-/** Gespeicherte Entscheidung (Spalte `decision` eines Zeitbelegs) lesbar: „Stand beim Entscheiden: …“. */
+/** Stored decision (column `decision` of a time evidence) in readable form: “Stand beim Entscheiden: …”. */
 export function decisionText(v: unknown): string | null {
   let d: unknown = v;
   if (typeof v === "string") {
@@ -115,12 +115,12 @@ export function decisionText(v: unknown): string | null {
   return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
 }
 
-/** Wert für die Anzeige: lange Texte gekürzt, leer als „—“. Entscheidungen lesbar statt als JSON. */
+/** Value for display: long texts shortened, empty as “—”. Decisions readable instead of as JSON. */
 export function showValue(v: unknown, max = 80, field?: string): string {
   if (v === null || v === undefined || v === "") return "—";
   if (field === "decision") return decisionText(v) ?? "—";
   if (typeof v === "number") {
-    // Zeiten als Uhrzeit, Spannen in Sekunden; der Rohwert steht in der CSV-Ausgabe.
+    // Times as time of day, spans in seconds; the raw value is in the CSV output.
     const iso = (ms: number) => formatLocal(Math.floor(ms / 1000) * 1000).replace("T", " ");
     if (field === "local_ms") return iso(v);
     if (field === "utc_ms") return `${iso(v)} UTC`;
