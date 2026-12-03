@@ -54,7 +54,7 @@ export class AutoBackup {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
-    const newest = listBackups(store.path).find((b) => b.kind === "automatisch");
+    const newest = listBackups(store.path).find((b) => b.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
     if (!opts.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
@@ -77,7 +77,7 @@ export class AutoBackup {
     return {
       dir: backupDir(s.path),
       backups: listBackups(s.path),
-      keepAutomatic: BACKUP_KEEP.automatisch ?? 0,
+      keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
         : null,
@@ -93,17 +93,17 @@ export class AutoBackup {
     const s = this.store;
     if (!s) return;
     try {
-      const target = nextBackupPath(s.path, "automatisch", systemLocal(this.now()));
+      const target = nextBackupPath(s.path, "automatic", systemLocal(this.now()));
       s.backupTo(target);
-      log("backup", `automatische Sicherung ${target}`);
-      rotateBackups(s.path, "automatisch");
+      log("backup", `automatic backup ${target}`);
+      rotateBackups(s.path, "automatic");
       this.lastAt = this.now();
       this.lastCount = s.changeCount();
       this.lastError = null;
     } catch (e) {
       const failed = E.autoBackupFailed({}, { cause: e });
       this.lastError = toWire(failed);
-      log("backup", `automatische Sicherung fehlgeschlagen: ${failed.causeText}`);
+      log("backup", `automatic backup failed: ${failed.causeText}`);
       // Do not retry on every check, only after the next interval.
       this.lastAt = this.now();
     }

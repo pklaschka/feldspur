@@ -6,6 +6,10 @@
  * `Feldforschung_2026-11-18_16-47-05_automatisch.feldspur`. The time is local time, so the files can be matched in the
  * file manager without converting.
  *
+ * Folder and reason are recognized in German (“-Sicherungen”, “automatisch”) and English (“-Backups”, “automatic”), so
+ * backups stay listed and thinned out whichever language named them; an existing folder is used in its language. New
+ * names are German for now (`NAME_LANGUAGE`); following the project language is issue #301.
+ *
  * Restoring never goes over the original, always into a new file (“Als Kopie öffnen”, open as copy).
  *
  * Only the building blocks live here (names, folders, copying, checking). When to back up is decided by the main
@@ -36,15 +40,37 @@ export const SCHEMA_VERSION = MIGRATIONS.length;
 /** Identifier of a Feldspur project file (`project_meta`, key `format`). */
 export const FILE_FORMAT = "feldspur-project";
 
-/** Reason for a backup; part of the file name. */
-export type BackupKind = "automatisch" | "vor-Aktualisierung" | "manuell";
+/** Reason for a backup; part of the file name (`KIND_NAMES`). */
+export type BackupKind = "automatic" | "before-update" | "manual";
+
+/** Languages in which backups are named. */
+type BackupLanguage = "de" | "en";
 
 /** This many backups per reason are kept; Feldspur deletes older ones. Never those created by hand. */
 export const BACKUP_KEEP: Record<BackupKind, number | null> = {
-  automatisch: 10,
-  "vor-Aktualisierung": 5,
-  manuell: null,
+  automatic: 10,
+  "before-update": 5,
+  manual: null,
 };
+
+/** Reason as it appears in the file name, per language. */
+const KIND_NAMES: Record<BackupLanguage, Record<BackupKind, string>> = {
+  de: { automatic: "automatisch", "before-update": "vor-Aktualisierung", manual: "manuell" },
+  en: { automatic: "automatic", "before-update": "before-update", manual: "manual" },
+};
+
+/** Suffix of the backup folder after the project name, per language. */
+const FOLDER_NAMES: Record<BackupLanguage, string> = { de: "Sicherungen", en: "Backups" };
+
+/** Name in a file name → reason, for all languages. */
+const KIND_OF_NAME = new Map<string, BackupKind>(
+  Object.values(KIND_NAMES).flatMap((names) =>
+    Object.entries(names).map(([kind, name]) => [name, kind as BackupKind] as const),
+  ),
+);
+
+/** Language of new backup folders and file names; following the project language is issue #301. */
+const NAME_LANGUAGE: BackupLanguage = "de";
 
 /** A found backup, as the UI lists it (`apps/desktop/src/renderer/Backups.tsx`). */
 export interface BackupInfo {
@@ -59,9 +85,19 @@ export interface BackupInfo {
 
 const projectBase = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
 
-/** Folder for a project's backups: next to the project file. */
+/** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
+function backupDirs(projectPath: string): string[] {
+  const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
+  return order.map((l) => join(dirname(projectPath), `${projectBase(projectPath)}-${FOLDER_NAMES[l]}`));
+}
+
+/**
+ * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
+ * is named in `NAME_LANGUAGE`.
+ */
 export function backupDir(projectPath: string): string {
-  return join(dirname(projectPath), `${projectBase(projectPath)}-Sicherungen`);
+  const dirs = backupDirs(projectPath);
+  return dirs.find((d) => existsSync(d)) ?? dirs[0]!;
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
@@ -84,30 +120,32 @@ export function backupFileName(
   kind: BackupKind,
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
-  return `${projectBase(projectPath)}_${fileStamp(at)}_${kind}.feldspur`;
+  return `${projectBase(projectPath)}_${fileStamp(at)}_${KIND_NAMES[NAME_LANGUAGE][kind]}.feldspur`;
 }
 
 // Part of the name after the project name; the optional number after the time distinguishes backups from the same
 // second.
-const NAME =
-  /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_(automatisch|vor-Aktualisierung|manuell)\.feldspur$/;
+const NAME = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
-/** Backups in the project's folder, newest first. Foreign files in the folder are skipped. */
-export function listBackups(projectPath: string): BackupInfo[] {
-  const dir = backupDir(projectPath);
-  const prefix = `${projectBase(projectPath)}_`;
-  let names: string[];
+/** Files in a folder as `[folder, name]`; none if it does not exist. */
+function filesIn(dir: string): [string, string][] {
   try {
-    names = readdirSync(dir);
+    return readdirSync(dir).map((name) => [dir, name]);
   } catch {
     return [];
   }
+}
+
+/** Backups in the project's folders (both languages), newest first. Foreign files in the folders are skipped. */
+export function listBackups(projectPath: string): BackupInfo[] {
+  const prefix = `${projectBase(projectPath)}_`;
   const out: (BackupInfo & { seq: number })[] = [];
-  for (const fileName of names) {
+  for (const [dir, fileName] of backupDirs(projectPath).flatMap(filesIn)) {
     if (!fileName.startsWith(prefix)) continue;
     const m = NAME.exec(fileName.slice(prefix.length - 1));
-    if (!m) continue;
-    const [, y, mo, d, h, mi, s, seq, kind] = m;
+    const kind = m && KIND_OF_NAME.get(m[8]!);
+    if (!m || !kind) continue;
+    const [, y, mo, d, h, mi, s, seq] = m;
     const path = join(dir, fileName);
     let size = 0;
     try {
@@ -126,7 +164,7 @@ export function listBackups(projectPath: string): BackupInfo[] {
       continue;
     }
     const createdAt = at.toString({ fractionalSecondDigits: 3 });
-    out.push({ path, fileName, kind: kind as BackupKind, createdAt, size, seq: Number(seq ?? 1) });
+    out.push({ path, fileName, kind, createdAt, size, seq: Number(seq ?? 1) });
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq).map(({ seq: _seq, ...b }) => b);
 }
@@ -158,7 +196,8 @@ export function nextBackupPath(
   const dir = backupDir(projectPath);
   const name = backupFileName(projectPath, kind, at);
   let path = join(dir, name);
-  for (let i = 2; existsSync(path); i++) path = join(dir, name.replace(`_${kind}.`, `-${i}_${kind}.`));
+  const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
+  for (let i = 2; existsSync(path); i++) path = join(dir, name.replace(`_${suffix}.`, `-${i}_${suffix}.`));
   return path;
 }
 
@@ -168,7 +207,7 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   // Write next to it first, then replace: if writing fails (full disk), an existing file stays intact. Companion files
   // of an earlier file with the same name must go, otherwise SQLite would take their old journal for part of the new
   // file.
-  const part = `${dest}.teil`;
+  const part = `${dest}.part`;
   rmSync(part, { force: true });
   try {
     sqlite.prepare("VACUUM INTO ?").run(part);

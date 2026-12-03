@@ -124,14 +124,14 @@ export class ProjectStore {
       throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
     }
     if (opts.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
-      const dest = nextBackupPath(path, "vor-Aktualisierung");
+      const dest = nextBackupPath(path, "before-update");
       try {
         vacuumInto(sqlite, dest);
       } catch (e) {
         sqlite.close();
         throw E.migrationBackupFailed({ reason: (e as Error).message }, { cause: e });
       }
-      rotateBackups(path, "vor-Aktualisierung");
+      rotateBackups(path, "before-update");
     }
     // All missing stages in one transaction: if one fails, the file stays at its old state.
     sqlite.transaction(() => {

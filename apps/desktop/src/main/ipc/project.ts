@@ -193,7 +193,7 @@ export function registerProjectIpc(): void {
     mkdirSync(dir, { recursive: true });
     const r = await dialog.showSaveDialog(parentWindow(), {
       title: "Sicherung erstellen",
-      defaultPath: nextBackupPath(s.path, "manuell"),
+      defaultPath: nextBackupPath(s.path, "manual"),
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
     });
     if (r.canceled || !r.filePath) return null;

@@ -41,7 +41,7 @@ release. Add a tool name to select part of the graph. For example, run
   die Übersetzung. Wo ein Fachbegriff der Oberfläche gemeint ist, darf er zur Klarstellung in Klammern auf Deutsch
   stehen: „session transcript (= „Einsatztranskript“)“. Was in Projektdateien oder bei den
   Forschenden auf der Platte liegt, bleibt, wie es ist, auch wenn es deutsch ist (Spalten und Werte der Datenbank,
-  Sicherungsarten „automatisch“/„vor-Aktualisierung“/„manuell“ im Dateinamen der Sicherungen, Namen in der Ausgabe);
+  Namen in der Ausgabe; Sicherungen werden auf Deutsch und Englisch erkannt, siehe `packages/core/src/db/backup.ts`);
   eine Umbenennung braucht eine Migration. Was sich von selbst neu aufbaut (Zwischenspeicher, Einstellungen im
   `localStorage`), darf umbenannt werden.
   Namen aus Sprache, Plattform und Bibliotheken (`Promise`, `Map`, `AbortSignal`, `useEffect` …) bleiben, wie sie sind.

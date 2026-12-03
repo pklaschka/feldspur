@@ -5,6 +5,7 @@
  */
 import {
   closeSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -50,30 +51,30 @@ describe("file names and folders", () => {
   it("puts backups next to the project, with local time and reason in the name", () => {
     expect(backupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
-    expect(backupFileName(project, "automatisch", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
+    expect(backupFileName(project, "automatic", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
 
   it("assigns a free name within the same second and lists the newest first", () => {
     const s = seeded();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // When: two backups are created in the same second, the second gets a different name
-    const a = nextBackupPath(project, "manuell", at);
+    const a = nextBackupPath(project, "manual", at);
     s.backupTo(a);
-    const b = nextBackupPath(project, "manuell", at);
+    const b = nextBackupPath(project, "manual", at);
     expect(b).not.toBe(a);
     s.backupTo(b);
     s.close();
     // Then: the list names the newest first, with reason and local time
     const list = listBackups(project);
     expect(list.map((x) => x.path)).toEqual([b, a]);
-    expect(list[0]!.kind).toBe("manuell");
+    expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
   });
 
   it("skips foreign files and backups of other projects in the folder", () => {
     // Given: the backup folder holds a backup, a note and a backup of another project
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
     s.close();
     writeFileSync(join(backupDir(project), "notiz.txt"), "x");
     writeFileSync(join(backupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
@@ -81,16 +82,40 @@ describe("file names and folders", () => {
     expect(listBackups(project)).toHaveLength(1);
   });
 
+  it("recognizes German and English names, also in an English folder", () => {
+    // Given: an English backup folder with English and German names, next to it the German one
+    const s = seeded();
+    const en = join(dir, "Feldforschung-Backups");
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-00-00_automatic.feldspur"));
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-01-00_before-update.feldspur"));
+    s.backupTo(join(en, "Feldforschung_2026-11-18_10-02-00_manuell.feldspur"));
+    s.backupTo(join(backupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
+    s.close();
+    // Then: all four are listed with their reason, newest first
+    expect(listBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+  });
+
+  it("keeps using an existing English folder", () => {
+    // Given: only the English folder exists
+    mkdirSync(join(dir, "Feldforschung-Backups"));
+    // Then: new backups go there, still with German names for now (#301)
+    expect(backupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
+    const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
+    expect(nextBackupPath(project, "manual", at)).toBe(
+      join(dir, "Feldforschung-Backups", "Feldforschung_2026-11-18_16-47-05_manuell.feldspur"),
+    );
+  });
+
   it.each`
     name                                                        | reason
-    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30. Februar"}
-    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"Monat 13"}
-    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"Stunde 24"}
-    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"Minute 61"}
+    ${"Feldforschung_2026-02-30_10-00-00_manuell.feldspur"}     | ${"30 February"}
+    ${"Feldforschung_2026-13-01_10-00-00_manuell.feldspur"}     | ${"month 13"}
+    ${"Feldforschung_2026-11-18_24-00-00_automatisch.feldspur"} | ${"hour 24"}
+    ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"minute 61"}
   `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
     // Given: next to a real backup lies a file renamed by hand
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatisch")));
+    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
     s.close();
     writeFileSync(join(backupDir(project), name), "x");
     // Then: the list stays readable and counts only the real backup
@@ -102,7 +127,7 @@ describe("Creating a backup", () => {
   it("writes a complete, self-contained copy, also with unsaved WAL content", () => {
     const s = seeded();
     // When: a backup is made and afterwards another session is created
-    const dest = nextBackupPath(project, "manuell");
+    const dest = nextBackupPath(project, "manual");
     s.backupTo(dest);
     s.addSession({ title: "Nach der Sicherung", date: "2026-09-15", place: "", extra: {} });
     s.close();
@@ -123,21 +148,21 @@ describe("Creating a backup", () => {
     // Given: four automatic backups and one by hand
     const s = seeded();
     for (let i = 0; i < 4; i++)
-      s.backupTo(nextBackupPath(project, "automatisch", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
-    s.backupTo(nextBackupPath(project, "manuell", new Temporal.PlainDateTime(2026, 11, 17)));
+      s.backupTo(nextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    s.backupTo(nextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
     s.close();
     // When: thinned out to two automatic ones
-    const removed = rotateBackups(project, "automatisch", 2);
+    const removed = rotateBackups(project, "automatic", 2);
     // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
     const left = listBackups(project);
-    expect(left.filter((b) => b.kind === "automatisch").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
-    expect(left.filter((b) => b.kind === "manuell")).toHaveLength(1);
-    expect(rotateBackups(project, "manuell")).toEqual([]);
+    expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
+    expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
+    expect(rotateBackups(project, "manual")).toEqual([]);
   });
 });
 
-function nextBackupPathFor(kind: "automatisch") {
+function nextBackupPathFor(kind: "automatic") {
   return nextBackupPath(project, kind);
 }
 
@@ -160,7 +185,7 @@ describe("backup before upgrading", () => {
     // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state lies next to it
     const list = listBackups(project);
     expect(list).toHaveLength(1);
-    expect(list[0]!.kind).toBe("vor-Aktualisierung");
+    expect(list[0]!.kind).toBe("before-update");
     const db = new Database(list[0]!.path, { readonly: true });
     expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 1);
     db.close();
@@ -216,7 +241,7 @@ describe("checking a project file", () => {
   it("detects a truncated file", () => {
     // Given: a backup truncated to half its length
     const s = seeded();
-    const dest = nextBackupPathFor("automatisch");
+    const dest = nextBackupPathFor("automatic");
     s.backupTo(dest);
     s.close();
     truncateSync(dest, Math.floor(statSync(dest).size / 2));
@@ -227,7 +252,7 @@ describe("checking a project file", () => {
   it("detects damaged pages", () => {
     // Given: a backup
     const s = seeded();
-    const dest = nextBackupPathFor("automatisch");
+    const dest = nextBackupPathFor("automatic");
     s.backupTo(dest);
     s.close();
     // Write nonsense into the middle of the file, header and length stay intact.
@@ -257,7 +282,7 @@ describe("open as copy", () => {
   it("copies a backup into a new file, the original stays", () => {
     // Given: an automatic backup
     const s = seeded();
-    const backup = nextBackupPathFor("automatisch");
+    const backup = nextBackupPathFor("automatic");
     s.backupTo(backup);
     s.close();
     // When: it is opened as a copy
@@ -276,7 +301,7 @@ describe("open as copy", () => {
   it("replaces a damaged file including its old journal with a healthy copy", () => {
     // Given: a backup and next to it a damaged project file with a leftover journal
     const s = seeded();
-    const backup = nextBackupPathFor("automatisch");
+    const backup = nextBackupPathFor("automatic");
     s.backupTo(backup);
     s.close();
     const broken = join(dir, "Kaputt.feldspur");
