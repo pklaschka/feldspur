@@ -1,0 +1,91 @@
+/**
+ * Clock field: a time of day typed as digits only, the colon comes by itself (“1030” shows 10:30, with seconds
+ * “103045” shows 10:30:45). ↑ and ↓ step by a minute, with Shift by ten. Wherever a time is typed in, so all time
+ * fields behave alike. The mask itself is in `clock.ts`.
+ *
+ * The value is text. On leaving the field (or Enter) a valid entry is completed (“10” becomes “10:00”) and reported
+ * with `onCommit`; an entry that is no time stays as typed and is marked invalid, and nothing is committed.
+ */
+import { useLingui } from "@lingui/react/macro";
+import { useLayoutEffect, useRef } from "react";
+import { clockLength, maskClock, normalizeClock, stepClock } from "./clock.ts";
+import { cx } from "./cx.ts";
+import { useFieldAttributes } from "./Field.tsx";
+
+/** Properties of `ClockInput`. */
+export interface ClockInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  /** On leaving or Enter with a valid time, completed to “hh:mm” or “hh:mm:ss”; an emptied field reports "". */
+  onCommit?: (value: string) => void;
+  /** Seconds allowed (“hh:mm:ss”). */
+  seconds?: boolean;
+  disabled?: boolean;
+  /** Name for screen readers when the field does not sit in a `Field`. */
+  "aria-label"?: string;
+  className?: string;
+}
+
+/** A field for a time of day with a mask. */
+export function ClockInput(props: ClockInputProps) {
+  const { t } = useLingui();
+  const { value, onChange, onCommit, seconds = false, className, ...rest } = props;
+  const options = { seconds };
+  const valid = normalizeClock(value, options) !== null;
+  const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
+  const input = useRef<HTMLInputElement>(null);
+  // Where the caret belongs after the next render; null: nothing to do.
+  const caret = useRef<number | null>(null);
+  // After the mask, put the caret where the typing happened instead of at the end.
+  useLayoutEffect(() => {
+    if (caret.current === null || document.activeElement !== input.current) return;
+    input.current!.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
+
+  const commit = () => {
+    const clock = normalizeClock(value, options);
+    if (clock === null) return; // no time: leave it and mark it, commit nothing
+    onChange(clock);
+    onCommit?.(clock);
+  };
+
+  return (
+    <input
+      {...rest}
+      {...field}
+      aria-invalid={!valid || field["aria-invalid"] || undefined}
+      ref={input}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      className={cx("ui-input font-mono", seconds ? "w-[5.75rem]" : "w-[4.25rem]", className)}
+      placeholder={
+        seconds
+          ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })
+          : t({ comment: "Placeholder of a time field: hours, minutes", message: "hh:mm" })
+      }
+      maxLength={clockLength(options) + 1}
+      value={value}
+      onChange={(event) => {
+        const element = event.target;
+        const masked = maskClock(element.value, element.selectionStart ?? element.value.length, options);
+        caret.current = masked.caret;
+        onChange(masked.value);
+      }}
+      onKeyDown={(event) => {
+        // Enter of an input method (IME) only confirms its suggestion.
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          // Inside a form Enter submits it; complete the time first.
+          const clock = normalizeClock(value, options);
+          if (clock) onChange(clock);
+          if (!event.currentTarget.form) event.currentTarget.blur();
+        } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          onChange(stepClock(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
+        }
+      }}
+      onBlur={commit}
+    />
+  );
+}

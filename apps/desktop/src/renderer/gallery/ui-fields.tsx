@@ -1,0 +1,132 @@
+/**
+ * States of the form controls from `ui` (stage 1 of the implementation plan, #251): field with label, hint and error,
+ * text, choice from a list, checkbox, radio buttons, clock field and tag field. Sample texts are made up.
+ */
+import { useState } from "react";
+import { Checkbox, ClockInput, Field, RadioGroup, Select, Sheet, TagInput, TextArea, TextInput } from "../ui/index.ts";
+import { Row, Stage } from "./stage.tsx";
+import type { GalleryState } from "./states.tsx";
+
+function TextFields() {
+  const [title, setTitle] = useState("Wochenmarkt, zweiter Besuch");
+  const [zone, setZone] = useState("Europe/Berlin");
+  return (
+    <Stage title="Feld">
+      <Sheet heading="Einsatzdaten">
+        <div className="flex max-w-xl flex-col gap-4">
+          <Field label="Titel">
+            <TextInput value={title} onChange={(event) => setTitle(event.target.value)} />
+          </Field>
+          <Field label="Ort" hint="Steht in der Kopfzeile des Einsatztranskripts.">
+            <TextInput placeholder="z. B. Marktplatz" />
+          </Field>
+          <Field label="Datum" error="„12.3.“ ist kein Datum. Schreib es als Tag, Monat und Jahr: 12.03.2026.">
+            <TextInput defaultValue="12.3." />
+          </Field>
+          <Field label="Zeitzone">
+            <Select value={zone} onChange={(event) => setZone(event.target.value)}>
+              <option>Europe/Berlin</option>
+              <option>Europe/Lisbon</option>
+              <option>America/New_York</option>
+            </Select>
+          </Field>
+          <Field label="Beschreibung" hint="Ein, zwei Sätze für das Begleitprotokoll.">
+            <TextArea defaultValue="Zweiter Besuch am Samstag, diesmal mit zwei Kameras und dem Audiorekorder am Stand." />
+          </Field>
+          <Field label="Gesperrt">
+            <TextInput disabled defaultValue="Wird aus dem Projekt übernommen" />
+          </Field>
+        </div>
+      </Sheet>
+      <Sheet heading="Beschriftung links, wie in „Projekt und Datensatz“">
+        <div className="flex max-w-2xl flex-col gap-3">
+          <Field layout="row" label="Ordner" hint="Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen.">
+            <TextInput defaultValue="~/Forschung/Stadtteilmärkte-Ausgabe" />
+          </Field>
+          <Field layout="row" label="Lizenz">
+            <Select defaultValue="CC BY 4.0">
+              <option>CC BY 4.0</option>
+              <option>CC BY-SA 4.0</option>
+              <option>Keine Angabe</option>
+            </Select>
+          </Field>
+        </div>
+      </Sheet>
+    </Stage>
+  );
+}
+
+function Choices() {
+  const [viewer, setViewer] = useState(true);
+  const [crate, setCrate] = useState(false);
+  const [cut, setCut] = useState<"realtime" | "episodes">("realtime");
+  return (
+    <Stage title="Kästchen und Auswahl">
+      <Row label="Checkbox: on, off, always on, not available" column>
+        <Checkbox checked={viewer} onChange={setViewer}>
+          Viewer
+        </Checkbox>
+        <Checkbox checked={crate} onChange={setCrate}>
+          Metadaten für Archive (RO-Crate)
+        </Checkbox>
+        <Checkbox checked onChange={() => {}} locked>
+          Einsatztranskript und Begleitprotokoll
+        </Checkbox>
+        <Checkbox checked={false} onChange={() => {}} disabled>
+          Schnittliste für DaVinci Resolve
+        </Checkbox>
+      </Row>
+      <RadioGroup
+        legend="Schnitt des Montagevideos"
+        value={cut}
+        onChange={setCut}
+        options={[
+          { value: "realtime", label: "Echtzeit", description: "Das Video läuft so lang wie der Einsatz." },
+          {
+            value: "episodes",
+            label: "Nach Episoden",
+            description: "Zwischenzeiten ohne Material fallen weg.",
+          },
+        ]}
+      />
+    </Stage>
+  );
+}
+
+function ClockAndTags() {
+  const [noted, setNoted] = useState("10:36");
+  const [exact, setExact] = useState("10:36:04");
+  const [wrong, setWrong] = useState("25:00");
+  const [tags, setTags] = useState<string[]>(["Wochenmarkt", "Stadtteil", "teilnehmende Beobachtung"]);
+  const [none, setNone] = useState<string[]>([]);
+  return (
+    <Stage title="Uhrzeit und Schlagworte">
+      <Row label="Clock field: minutes, with seconds, not a time">
+        <Field label="Notiert um">
+          <ClockInput value={noted} onChange={setNoted} />
+        </Field>
+        <Field label="Im Video zu sehen">
+          <ClockInput seconds value={exact} onChange={setExact} />
+        </Field>
+        <Field label="Uhr des Geräts" error="Diese Uhrzeit gibt es nicht.">
+          <ClockInput value={wrong} onChange={setWrong} />
+        </Field>
+      </Row>
+      <div className="flex max-w-xl flex-col gap-4">
+        <Field label="Schlagworte" hint="Enter oder Komma schließt ein Schlagwort ab.">
+          <TagInput value={tags} onChange={setTags} />
+        </Field>
+        <Field label="Schlagworte, noch leer">
+          <TagInput value={none} onChange={setNone} placeholder="wie im Projekt: Wochenmarkt, Stadtteil" />
+        </Field>
+      </div>
+    </Stage>
+  );
+}
+
+/** The states of the form controls, in the order of the overview. */
+export const UI_FIELDS: readonly GalleryState[] = [
+  { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
+  { id: "ui-choice", group: "ui", title: "Checkbox and radio group", render: () => <Choices /> },
+  { id: "ui-clock-tags", group: "ui", title: "Clock field and tag field", render: () => <ClockAndTags /> },
+];

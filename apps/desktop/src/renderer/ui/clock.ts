@@ -1,0 +1,116 @@
+/**
+ * The mask of the clock field (`ClockInput.tsx`) as pure functions: what stands in the field after a keystroke, where
+ * the caret belongs, what a finished entry means and how the arrow keys step. The value is always text (“hh:mm” or
+ * “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
+ */
+
+/** Options of the clock mask. */
+export interface ClockOptions {
+  /** Seconds allowed (“hh:mm:ss”). */
+  seconds?: boolean;
+}
+
+/** What people type between hours and minutes: colon, dot, comma, “h” or a space. */
+const SEPARATOR = /[:.,h ]/;
+
+/** Length of a completely typed time: “hh:mm” or “hh:mm:ss”. */
+export const clockLength = (options: ClockOptions = {}) => (options.seconds ? 8 : 5);
+
+/** One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field. */
+function fitPart(part: string, from: number, caret: number) {
+  let digits = "";
+  let mark = -1;
+  for (let i = 0; i < part.length; i++) {
+    if (from + i === caret) mark = digits.length;
+    if (/\d/.test(part[i]!)) digits += part[i];
+  }
+  if (from + part.length === caret) mark = digits.length;
+  // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
+  if (digits.length > 2) {
+    digits = mark >= 0 && mark < digits.length ? digits.slice(0, mark) + digits.slice(mark + 1) : digits.slice(0, 2);
+  }
+  return { digits: digits.slice(0, 2), mark, to: from + part.length };
+}
+
+/** A correction in the middle of the field: every part is treated on its own, the colons stay where they are. */
+function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
+  const pieces: { text: string; from: number }[] = [];
+  let from = 0;
+  for (let i = 0; i <= input.length; i++) {
+    if (i < input.length && !SEPARATOR.test(input[i]!)) continue;
+    // More separators than parts: the rest belongs to the last part.
+    if (pieces.length === parts - 1 && i < input.length) continue;
+    pieces.push({ text: input.slice(from, i), from });
+    from = i + 1;
+  }
+  const fitted = pieces.map((piece) => fitPart(piece.text, piece.from, caret));
+  let at = 0;
+  for (const [index, part] of fitted.entries()) {
+    if (caret <= part.to || index === fitted.length - 1) {
+      at += Math.max(0, Math.min(part.mark, part.digits.length));
+      break;
+    }
+    at += part.digits.length + 1;
+  }
+  return { value: fitted.map((part) => part.digits).join(":"), caret: at };
+}
+
+/**
+ * The mask while typing: only digits, the colon comes by itself (“1030” shows “10:30”). A first digit above 2 is the
+ * hour (“9” shows “09”), and so is a single digit before a typed colon. If a time is corrected in the middle, the colon
+ * stays and the caret keeps its place: “15:00” with the 5 deleted is “1:00” (not “10:0”), and typing 6 then gives
+ * “16:00”. A digit typed into a full part overwrites the following one.
+ */
+export function maskClock(
+  input: string,
+  caret = input.length,
+  options: ClockOptions = {},
+): { value: string; caret: number } {
+  const parts = options.seconds ? 3 : 2;
+  const atEnd = caret >= input.length;
+  if (SEPARATOR.test(input) && !atEnd) return maskInside(input, caret, parts);
+  let digits = input.replace(/\D/g, "");
+  const before = input.slice(0, caret).replace(/\D/g, "").length;
+  let pad = 0;
+  if (/^\d[:.,h ]/.test(input) || /^[3-9]/.test(digits)) {
+    digits = `0${digits}`;
+    pad = 1;
+  }
+  digits = digits.slice(0, 2 * parts);
+  let value = (digits.match(/\d{1,2}/g) ?? []).join(":");
+  // A typed separator after a full part stays, so one sees “10:” before the minutes come.
+  const partFull = digits.length > 0 && digits.length % 2 === 0 && digits.length < 2 * parts;
+  if (partFull && SEPARATOR.test(input.at(-1) ?? "")) value += ":";
+  const digit = Math.min(before + pad, digits.length);
+  const at = atEnd ? value.length : digit > 0 ? digit + Math.floor((digit - 1) / 2) : 0;
+  return { value, caret: at };
+}
+
+/**
+ * Checks and completes a finished entry: “10” becomes “10:00”, “930” becomes “09:30”, “10:5” becomes “10:05”; with
+ * seconds also “103045” becomes “10:30:45”. Empty stays empty; a time that does not exist (25:00, 10:75) gives `null`.
+ */
+export function normalizeClock(input: string, options: ClockOptions = {}): string | null {
+  const text = input.trim();
+  if (!text) return "";
+  const match =
+    /^(\d{1,2})(?:[:.,h ](\d{1,2})?(?:[:.,h ](\d{1,2})?)?)?$/.exec(text) ??
+    /^(\d{1,2})(\d{2})(\d{2})?$/.exec(text.replace(/\D/g, ""));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  const seconds = match[3] === undefined ? null : Number(match[3]);
+  if (hours > 23 || minutes > 59 || (seconds !== null && seconds > 59)) return null;
+  if (seconds !== null && !options.seconds) return null;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(hours)}:${two(minutes)}${seconds === null ? "" : `:${two(seconds)}`}`;
+}
+
+/** Moves a time by minutes, across midnight; seconds stay. An entry that is no time stays as it is. */
+export function stepClock(value: string, minutes: number, options: ClockOptions = {}): string {
+  const clock = normalizeClock(value, options);
+  if (!clock) return value;
+  const total = (((Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(Math.floor(total / 60))}:${two(total % 60)}${clock.slice(5)}`;
+}
