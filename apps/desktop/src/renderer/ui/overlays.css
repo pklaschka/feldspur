@@ -1,0 +1,214 @@
+/*
+ * What lies above the page: dialog, menu and the short messages at the lower edge. All three are in the top layer of
+ * the browser (`<dialog>`, `popover`), so they need no z-index. Appearing and going use the motion variables of
+ * `styles.css`; `display` and `overlay` are in the transition so that going is seen too (Modern Web Guidance,
+ * “animate-to-from-top-layer”).
+ */
+@layer components {
+  /* ---- Dialog: <dialog> opened with showModal() (Dialog.tsx) ---- */
+  .ui-dialog {
+    /* Tailwind's reset takes the margin that centres a dialog. */
+    margin: auto;
+    inline-size: min(var(--ui-dialog-size, 32rem), calc(100vw - 3rem));
+    max-block-size: calc(100vh - 3rem);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow:
+      0 24px 60px -12px rgb(var(--shadow) / 0.45),
+      0 6px 16px -6px rgb(var(--shadow) / 0.2);
+    /* Scrolling at the end of the dialog must not move the page behind it. */
+    overscroll-behavior: contain;
+    opacity: 0;
+    translate: 0 8px;
+    transition:
+      opacity var(--motion-slow) var(--ease-out),
+      translate var(--motion-slow) var(--ease-out),
+      display var(--motion-slow),
+      overlay var(--motion-slow);
+    transition-behavior: allow-discrete;
+  }
+  .ui-dialog[data-size="sm"] {
+    --ui-dialog-size: 26rem;
+  }
+  .ui-dialog[data-size="lg"] {
+    --ui-dialog-size: 46rem;
+  }
+  /* Only while open: `display` on the closed dialog would show it. */
+  .ui-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    translate: 0 0;
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  .ui-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(var(--shadow) / 0);
+    transition:
+      background-color var(--motion-slow) var(--ease-out),
+      display var(--motion-slow),
+      overlay var(--motion-slow);
+    transition-behavior: allow-discrete;
+  }
+  .ui-dialog[open]::backdrop {
+    background: rgb(var(--shadow) / 0.32);
+    @starting-style {
+      background: rgb(var(--shadow) / 0);
+    }
+  }
+  /* The content scrolls, heading and buttons stay. */
+  .ui-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: 4px 20px 8px;
+  }
+
+  /* ---- Menu: popover="auto" toggled by its button (Menu.tsx) ---- */
+  .ui-menu {
+    /* The button that toggles the menu is the implicit anchor. */
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+    margin: 4px 0;
+    min-inline-size: 13rem;
+    max-inline-size: min(24rem, calc(100vw - 1rem));
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 5px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+      opacity var(--motion) var(--ease-out),
+      translate var(--motion) var(--ease-out),
+      display var(--motion),
+      overlay var(--motion);
+    transition-behavior: allow-discrete;
+  }
+  .ui-menu[data-align="end"] {
+    position-area: block-end span-inline-start;
+  }
+  .ui-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    /* Opening is quicker than going. */
+    transition-duration: var(--motion-fast);
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  .ui-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    inline-size: 100%;
+    min-block-size: 30px;
+    border-radius: 6px;
+    padding: 3px 9px;
+    text-align: start;
+  }
+  /* Pointer and keyboard mark the same entry: hovering focuses it (Menu.tsx). */
+  .ui-menu-item:focus {
+    background: var(--accent-soft);
+    outline: none;
+  }
+  .ui-menu-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .ui-menu-item:disabled {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  .ui-menu-separator {
+    margin: 5px 4px;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+
+  /* ---- Messages after an action: one popover="manual" at the lower edge (Toast.tsx) ---- */
+  .ui-toasts {
+    inset: auto 0 22px;
+    margin-inline: auto;
+    inline-size: fit-content;
+    max-inline-size: min(40rem, calc(100vw - 2rem));
+    border: 0;
+    padding: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .ui-toasts:popover-open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .ui-toast {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: 9px;
+    padding: 6px 6px 6px 14px;
+    background: var(--ink);
+    color: var(--panel);
+    box-shadow: var(--shadow-lg);
+    transition:
+      opacity var(--motion) var(--ease-out),
+      translate var(--motion) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  .ui-toast button {
+    flex: none;
+    min-block-size: 26px;
+    border-radius: 6px;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .ui-toast button:hover {
+    background: color-mix(in srgb, var(--panel) 16%, transparent);
+  }
+  /* The ring in the colour of the text: the accent would be lost on the dark message. */
+  .ui-toast button:focus-visible {
+    outline-color: var(--panel);
+  }
+  .ui-toast-action {
+    padding: 0 8px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ui-toast-close {
+    display: grid;
+    place-items: center;
+    inline-size: 26px;
+  }
+
+  @media (forced-colors: active) {
+    .ui-toast {
+      border: 1px solid CanvasText;
+    }
+    .ui-menu-item:focus {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

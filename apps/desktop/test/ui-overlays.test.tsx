@@ -1,0 +1,268 @@
+// @vitest-environment happy-dom
+/**
+ * What lies above the page (`apps/desktop/src/renderer/ui`): that a dialog is opened as a modal and tells when it was
+ * left, how a menu answers to keys, and that a short message is listed, announced and taken away again. Placing,
+ * top layer and focus return are the browser's; the state gallery checks them in Electron.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { attachHandler, defineCommands } from "../src/renderer/commands/index.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import {
+  Button,
+  CommandMenuItem,
+  Dialog,
+  MenuButton,
+  MenuItem,
+  MenuSeparator,
+  showToast,
+  ToastRegion,
+} from "../src/renderer/ui/index.ts";
+import { interact, mount } from "./ui-render.tsx";
+
+const COMMANDS = defineCommands("test/overlays", {
+  undo: { label: { id: "test.overlays.undo", message: "Rückgängig" }, keys: ["Mod+Z"] },
+  redo: { label: { id: "test.overlays.redo", message: "Wiederholen" }, keys: [] },
+});
+
+let mounted: Awaited<ReturnType<typeof mount>> | undefined;
+const show = async (element: Parameters<typeof mount>[0]) => (mounted = await mount(element)).host;
+
+const press = (target: Element, key: string) =>
+  interact(() => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+
+beforeEach(() => setLocale("de"));
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  document.querySelector("[data-announcer]")?.remove();
+  vi.useRealTimers();
+});
+
+describe("Dialog", () => {
+  const dialog = (open: boolean, onClose = () => {}, dismiss?: "any" | "esc" | "none") => (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      dismiss={dismiss}
+      title="Neuer Einsatz"
+      description="Ein Einsatz ist ein Tag im Feld."
+      actions={<Button data-autofocus="">Abbrechen</Button>}
+    />
+  );
+
+  it("is a modal named by its heading and described by its text", async () => {
+    const host = await show(dialog(true));
+    const element = host.querySelector("dialog")!;
+    expect(element.open).toBe(true);
+    expect(document.getElementById(element.getAttribute("aria-labelledby")!)?.textContent).toBe("Neuer Einsatz");
+    expect(document.getElementById(element.getAttribute("aria-describedby")!)?.textContent).toBe(
+      "Ein Einsatz ist ein Tag im Feld.",
+    );
+    // And: the control the content marked gets the attribute the browser looks for when opening
+    expect(host.querySelector("footer button")?.hasAttribute("autofocus")).toBe(true);
+  });
+
+  it.each`
+    dismiss      | closedby          | cross
+    ${undefined} | ${"any"}          | ${true}
+    ${"esc"}     | ${"closerequest"} | ${true}
+    ${"none"}    | ${"none"}         | ${false}
+  `("dismiss=$dismiss lets the browser close by “$closedby”, cross: $cross", async ({ dismiss, closedby, cross }) => {
+    const host = await show(dialog(true, () => {}, dismiss));
+    expect(host.querySelector("dialog")?.getAttribute("closedby")).toBe(closedby);
+    expect(host.querySelector('button[aria-label="Schließen"]') !== null).toBe(cross);
+  });
+
+  it("reports when it was left, but not when the caller closes it", async () => {
+    // Given: an open dialog
+    const onClose = vi.fn();
+    const host = await show(dialog(true, onClose));
+    const element = host.querySelector("dialog")!;
+
+    // When: the person leaves it (the browser closes and fires `close`), then the caller hears of it
+    await interact(() => element.close());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await mounted!.update(dialog(false, onClose));
+
+    // When: the caller opens and closes it by `open`, then nothing is reported
+    await mounted!.update(dialog(true, onClose));
+    expect(element.open).toBe(true);
+    await mounted!.update(dialog(false, onClose));
+    expect(element.open).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Menu", () => {
+  const menu = (onSelect = () => {}) => (
+    <MenuButton label="Projekt">
+      <CommandMenuItem command={COMMANDS.undo} />
+      <CommandMenuItem command={COMMANDS.redo} />
+      <MenuSeparator />
+      <MenuItem onSelect={onSelect}>Sicherung anlegen …</MenuItem>
+      <MenuItem checked onSelect={() => {}}>
+        Sekunden anzeigen
+      </MenuItem>
+    </MenuButton>
+  );
+  /** The menu as the browser leaves it after its button opened it. */
+  async function opened(host: HTMLElement) {
+    const list = host.querySelector<HTMLElement>("[popover]")!;
+    list.hidePopover = vi.fn();
+    await interact(() =>
+      list.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open", oldState: "closed" })),
+    );
+    return list;
+  }
+  const focused = () => document.activeElement?.textContent;
+
+  it("the button toggles the list and says what it opens", async () => {
+    const host = await show(menu());
+    const trigger = host.querySelector("button")!;
+    const list = host.querySelector("[popover]")!;
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    expect(trigger.getAttribute("commandfor")).toBe(list.id);
+    expect(trigger.getAttribute("command")).toBe("toggle-popover");
+    expect(trigger.nextElementSibling).toBe(list);
+    expect(list.querySelector('[role="menu"]')?.getAttribute("aria-labelledby")).toBe(trigger.id);
+
+    // When: the browser opens the list, then the button says so
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await opened(host);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("entries carry role, state and key; a command that does not apply is greyed out", async () => {
+    const detach = attachHandler(COMMANDS.undo, () => {});
+    const host = await show(menu());
+    const items = [...host.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]')];
+    expect(items.map((item) => [item.getAttribute("role"), item.disabled])).toEqual([
+      ["menuitem", false],
+      ["menuitem", true],
+      ["menuitem", false],
+      ["menuitemcheckbox", false],
+    ]);
+    expect(items[0]!.getAttribute("aria-keyshortcuts")).toBeTruthy();
+    expect(items[3]!.getAttribute("aria-checked")).toBe("true");
+    expect(host.querySelector("hr")).not.toBeNull();
+    detach();
+  });
+
+  it("arrow keys, Home, End and letters move through the entries that apply; Tab closes", async () => {
+    // Given: an open menu in which “Wiederholen” does not apply
+    const detach = attachHandler(COMMANDS.undo, () => {});
+    const host = await show(menu());
+    const list = await opened(host);
+    const trigger = host.querySelector("button")!;
+
+    // When: ↓ on the button, then the first entry has focus
+    await press(trigger, "ArrowDown");
+    expect(focused()).toContain("Rückgängig");
+    // When: ↓, then the entry that does not apply is skipped
+    await press(document.activeElement!, "ArrowDown");
+    expect(focused()).toBe("Sicherung anlegen …");
+    // When: End, ↓ (wraps), ↑ (wraps back), Home
+    await press(document.activeElement!, "End");
+    expect(focused()).toBe("Sekunden anzeigen");
+    await press(document.activeElement!, "ArrowDown");
+    expect(focused()).toContain("Rückgängig");
+    await press(document.activeElement!, "ArrowUp");
+    expect(focused()).toBe("Sekunden anzeigen");
+    await press(document.activeElement!, "Home");
+    expect(focused()).toContain("Rückgängig");
+    // When: “s” twice, then first “Sicherung …”, then “Sekunden …”
+    await press(document.activeElement!, "s");
+    expect(focused()).toBe("Sicherung anlegen …");
+    await press(document.activeElement!, "s");
+    expect(focused()).toBe("Sekunden anzeigen");
+    // When: Tab, then the menu closes
+    await press(document.activeElement!, "Tab");
+    expect(list.hidePopover).toHaveBeenCalled();
+    detach();
+  });
+
+  it("choosing an entry closes the menu and then does what the entry says", async () => {
+    const order: string[] = [];
+    const host = await show(menu(() => order.push("selected")));
+    const list = await opened(host);
+    list.hidePopover = () => order.push("closed");
+    await interact(() => host.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]')[2]!.click());
+    expect(order).toEqual(["closed", "selected"]);
+  });
+});
+
+describe("Messages after an action", () => {
+  const texts = (host: HTMLElement) => [...host.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+  /** The region with the popover methods happy-dom lacks. */
+  async function region() {
+    const host = await show(<ToastRegion />);
+    const element = host.querySelector<HTMLElement>('[role="region"]')!;
+    element.showPopover = vi.fn();
+    element.hidePopover = vi.fn();
+    return { host, element };
+  }
+
+  it("appear in one named region, are announced, and offer their action", async () => {
+    const { host, element } = await region();
+    expect(element.getAttribute("aria-label")).toBe("Meldungen");
+    expect(element.getAttribute("popover")).toBe("manual");
+
+    // When: a message with “Rückgängig” is shown
+    const undo = vi.fn();
+    await interact(() => void showToast({ text: "Notiz gelöscht.", action: { label: "Rückgängig", run: undo } }));
+    // Then: it is listed, the region opens, and screen readers hear the sentence and that there is an action
+    expect(texts(host)).toEqual(["Notiz gelöscht.Rückgängig"]);
+    expect(element.showPopover).toHaveBeenCalled();
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe("Notiz gelöscht. Aktion verfügbar");
+
+    // When: “Rückgängig” is pressed, then the action runs and the message goes
+    await interact(() => host.querySelector<HTMLButtonElement>(".ui-toast-action")!.click());
+    expect(undo).toHaveBeenCalledOnce();
+    expect(texts(host)).toEqual([]);
+  });
+
+  it("go after a while, unless focus rests on them or they are meant to stay", async () => {
+    vi.useFakeTimers();
+    const { host } = await region();
+    await interact(() => {
+      showToast({ text: "Gespeichert." });
+      showToast({ text: "Ordner kopiert.", persistent: true });
+    });
+
+    // When: focus rests on the first message, then it stays past its time
+    const first = host.querySelector("[data-toast]")!;
+    await interact(() => first.dispatchEvent(new FocusEvent("focusin", { bubbles: true })));
+    await interact(() => vi.advanceTimersByTime(20_000));
+    expect(texts(host)).toEqual(["Gespeichert.", "Ordner kopiert."]);
+
+    // When: focus leaves and the time passes, then only the one meant to stay is left
+    await interact(() => first.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    await interact(() => vi.advanceTimersByTime(20_000));
+    expect(texts(host)).toEqual(["Ordner kopiert."]);
+    await interact(() => host.querySelector<HTMLButtonElement>('[aria-label="Meldung schließen"]')!.click());
+    expect(texts(host)).toEqual([]);
+  });
+
+  it("never more than three at once, and none while a dialog is open", async () => {
+    const { host } = await region();
+    const close: Array<() => void> = [];
+    await interact(() => {
+      for (const text of ["eins", "zwei", "drei", "vier"]) close.push(showToast({ text, persistent: true }));
+    });
+    expect(texts(host)).toEqual(["zwei", "drei", "vier"]);
+
+    // When: a dialog opens, then the messages wait; when it closes, they are back
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    await interact(() => {
+      dialog.setAttribute("open", "");
+      dialog.dispatchEvent(new Event("toggle"));
+    });
+    expect(texts(host)).toEqual([]);
+    await interact(() => {
+      dialog.remove();
+      document.dispatchEvent(new Event("close"));
+    });
+    expect(texts(host)).toEqual(["zwei", "drei", "vier"]);
+    await interact(() => close.forEach((dismiss) => dismiss()));
+  });
+});

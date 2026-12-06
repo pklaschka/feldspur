@@ -14,6 +14,7 @@ import { Placeholder } from "../ui/index.ts";
 import { PROJECT, SESSION_ID } from "./fixtures.ts";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
+import { UI_OVERLAYS } from "./ui-overlays.tsx";
 
 /** A building block on its own sits in `main`, so the page has a main area as in the app. */
 export interface GalleryState {
@@ -140,6 +141,7 @@ export const STATES: readonly GalleryState[] = [
   },
   ...UI_BASICS,
   ...UI_FIELDS,
+  ...UI_OVERLAYS,
   ...ERROR_STATES,
   COLLECTED_STATE,
   {

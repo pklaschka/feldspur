@@ -135,6 +135,11 @@ msgstr "{tool} lässt sich nicht starten."
 msgid "{typed} hinzugefügt"
 msgstr "{typed} hinzugefügt"
 
+#. Screen reader: appended to a message that offers a button, such as “Rückgängig”
+#: apps/desktop/src/renderer/ui/Toast.tsx
+msgid "Aktion verfügbar"
+msgstr "Aktion verfügbar"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
@@ -654,6 +659,16 @@ msgstr "Leertaste"
 msgid "Material"
 msgstr "Material"
 
+#. Button with a cross on a short message
+#: apps/desktop/src/renderer/ui/Toast.tsx
+msgid "Meldung schließen"
+msgstr "Meldung schließen"
+
+#. Name of the area in which short messages appear
+#: apps/desktop/src/renderer/ui/Toast.tsx
+msgid "Meldungen"
+msgstr "Meldungen"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
@@ -726,6 +741,11 @@ msgstr "Räume"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Rückgängig"
 msgstr "Rückgängig"
+
+#. Button with a cross in the corner of a dialog
+#: apps/desktop/src/renderer/ui/Dialog.tsx
+msgid "Schließen"
+msgstr "Schließen"
 
 #. Screen reader: the tag just typed is already in the list
 #: apps/desktop/src/renderer/ui/TagInput.tsx

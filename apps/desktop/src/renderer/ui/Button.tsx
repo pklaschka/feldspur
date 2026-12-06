@@ -92,11 +92,13 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   variant?: ButtonVariant;
   size?: ButtonSize;
   pressed?: boolean;
+  /** What the button opens, placed directly after it and before its tooltip (the list of a `MenuButton`). */
+  popup?: ReactNode;
 }
 
 /** A square button with only an icon; its name appears as a tooltip. */
 export function IconButton(props: IconButtonProps) {
-  const { icon, label, keys, variant = "ghost", size = "md", pressed, className, ...rest } = props;
+  const { icon, label, keys, variant = "ghost", size = "md", pressed, popup, className, ...rest } = props;
   const tooltipId = useId();
   return (
     <>
@@ -110,6 +112,7 @@ export function IconButton(props: IconButtonProps) {
       >
         <Icon name={icon} />
       </button>
+      {popup}
       <Tooltip id={tooltipId}>
         {label}
         {keys && <Kbd className="ml-2">{keys}</Kbd>}

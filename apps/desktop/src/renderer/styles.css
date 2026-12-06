@@ -6,6 +6,7 @@
 @import "@fontsource-variable/source-serif-4/opsz-italic.css";
 /* What the building blocks in `ui` need beyond Tailwind classes (popover, anchor, transitions into the top layer). */
 @import "./ui/ui.css";
+@import "./ui/overlays.css";
 
 :root {
   /* Feldbuch: Arbeitsfläche in hellem Salbei (Moos aus dem App-Symbol), Blätter aus Papier,
