@@ -58,8 +58,6 @@ describe("Button", () => {
     expect(tooltip.getAttribute("role")).toBe("tooltip");
     expect(button.getAttribute("aria-describedby")).toBe(tooltip.id);
     expect(button.getAttribute("interestfor")).toBe(tooltip.id);
-    // And: the tooltip only repeats the name, so it is not also read as a description
-    expect(button.getAttribute("aria-description")).toBe("");
   });
 
   it("with only an icon carries its name, and the tooltip repeating it stays hidden from screen readers", async () => {
@@ -67,6 +65,8 @@ describe("Button", () => {
     const button = host.querySelector("button")!;
     expect(button.getAttribute("aria-label")).toBe("Weitere Aktionen");
     expect(button.hasAttribute("aria-describedby")).toBe(false);
+    // And: the browser would read a plain hint as description; an empty one says there is none
+    expect(button.getAttribute("aria-description")).toBe("");
     const tooltip = host.querySelector("[popover='hint']")!;
     expect(tooltip.textContent).toBe("Weitere Aktionen");
     expect(tooltip.getAttribute("aria-hidden")).toBe("true");
