@@ -114,9 +114,10 @@
     /* Not by colour alone: the chosen segment is semibold and carries a ring. */
     box-shadow: inset 0 0 0 1px var(--accent);
   }
+  /* Muted but still readable: a choice that is not available says so by its colour and by not answering. */
   .ui-segment:has(:disabled) {
     color: var(--muted);
-    opacity: 0.6;
+    cursor: not-allowed;
   }
   .ui-segment:has(:focus-visible) {
     outline: 2px solid var(--accent);
