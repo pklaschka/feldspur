@@ -9,6 +9,7 @@
   .ui-dialog {
     /* Tailwind's reset takes the margin that centres a dialog. */
     margin: auto;
+    flex-direction: column;
     inline-size: min(var(--ui-dialog-size, 32rem), calc(100vw - 3rem));
     max-block-size: calc(100vh - 3rem);
     border: 1px solid var(--line);
@@ -36,10 +37,12 @@
   .ui-dialog[data-size="lg"] {
     --ui-dialog-size: 46rem;
   }
-  /* Only while open: `display` on the closed dialog would show it. */
+  /*
+   * Only `display` depends on being open (on the closed dialog it would show it). The direction stands in the rule
+   * above: while the dialog goes, `open` is already gone but it is still drawn, and it must keep its layout.
+   */
   .ui-dialog[open] {
     display: flex;
-    flex-direction: column;
     opacity: 1;
     translate: 0 0;
     @starting-style {
