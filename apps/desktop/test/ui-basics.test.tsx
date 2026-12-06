@@ -58,6 +58,8 @@ describe("Button", () => {
     expect(tooltip.getAttribute("role")).toBe("tooltip");
     expect(button.getAttribute("aria-describedby")).toBe(tooltip.id);
     expect(button.getAttribute("interestfor")).toBe(tooltip.id);
+    // And: the tooltip only repeats the name, so it is not also read as a description
+    expect(button.getAttribute("aria-description")).toBe("");
   });
 
   it("with only an icon carries its name, and the tooltip repeating it stays hidden from screen readers", async () => {

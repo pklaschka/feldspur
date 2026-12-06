@@ -14,7 +14,10 @@ import type { ReactNode } from "react";
  */
 export function tooltipFor(id: string, describes = false): Record<string, string> {
   // React passes unknown lowercase attributes through; its types do not know `interestfor` yet.
-  return describes ? { interestfor: id, "aria-describedby": id } : { interestfor: id };
+  if (describes) return { interestfor: id, "aria-describedby": id };
+  // The browser makes a plain hint the description of its control. Where the hint only repeats the name (and a key
+  // that `aria-keyshortcuts` already tells), that would be read twice; an empty description says there is none.
+  return { interestfor: id, "aria-description": "" };
 }
 
 /**
