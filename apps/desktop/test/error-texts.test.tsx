@@ -206,7 +206,9 @@ describe("Message", () => {
     // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("Unknown context item: k-17"));
-    expect(host.querySelector("[role=status]")?.textContent).toBe("Kopiert");
+    // And: “Kopiert” stands next to the button and is announced to screen readers
+    expect(host.querySelector("details")?.textContent).toContain("Kopiert");
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe("Kopiert");
   });
 });
 

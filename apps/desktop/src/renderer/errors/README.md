@@ -26,6 +26,11 @@ Mit dem Fehler reisen seine ganze **Ursachenkette** (`causeChain`: `cause` mit d
 auch `errors`; höchstens `CAUSE_DEPTH` Glieder) und, bei einem Sammelfehler, die **Einzelfehler** (`errors`). Beides
 steht in den Einzelheiten.
 
+## Gestalt
+
+Die Meldung ist ein `Note` aus `ui`: Eingabe, „läuft gerade“ und „passt nicht zum Stand“ als Warnung, alles andere
+als Fehler. „Kopiert“ sagt die gemeinsame Ansagestelle an (`announce`).
+
 ## Sammelfehler
 
 Ein Vorgang mit vielen Schritten (Einsammeln, Tonspuren analysieren) bricht bei einem kaputten Schritt nicht ab. Er
@@ -71,4 +76,3 @@ Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
   entsteht. Bis dahin stecken sie teils als Wert in einem Fehlertext (`problem`, `reason`).
 - Der Hauptprozess hat noch keinen eigenen Katalog. Die wenigen Sätze, die er selbst zeigt (`openErrorText` in
   `apps/desktop/src/main/main.ts`), stehen dort auf Deutsch.
-- Gestalt und Töne der Meldung je Art entstehen mit den Bausteinen in Stufe 1 (#251).

@@ -380,3 +380,137 @@
   background: transparent;
   color: inherit;
 }
+
+@layer components {
+  /* ---- Table: <table> with a head that stays in view (Table.tsx) ---- */
+  .ui-table-wrap {
+    max-inline-size: 100%;
+    overflow: auto;
+  }
+  .ui-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .ui-table caption {
+    padding-block-end: 6px;
+    color: var(--ink-2);
+    text-align: start;
+  }
+  .ui-table th,
+  .ui-table td {
+    border-block-end: 1px solid var(--line);
+    padding: 7px 10px;
+    text-align: start;
+    vertical-align: baseline;
+  }
+  .ui-table[data-dense] th,
+  .ui-table[data-dense] td {
+    padding-block: 3px;
+  }
+  .ui-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    /* Covers the rows that scroll beneath it. */
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ui-table tbody th {
+    font-weight: 600;
+  }
+  .ui-table tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+  .ui-table [data-align="end"] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-table tbody tr {
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .ui-table tbody tr[aria-current="true"] {
+    background: var(--accent-soft);
+  }
+  @media (forced-colors: active) {
+    .ui-table tbody tr[aria-current="true"] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+
+  /* ---- Scrolling list: the lower edge fades while more follows (ScrollList.tsx) ---- */
+  .ui-scroll-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Driven by the list's own scroll position; a list that does not scroll has no timeline and so no fading. */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ui-scroll-fade)), transparent);
+    animation: ui-scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+
+  /* ---- Resizer: the edge of a side panel (Resizer.tsx) ---- */
+  .ui-resizer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -6px;
+    z-index: 2;
+    inline-size: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .ui-resizer::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 5px;
+    inline-size: 2px;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .ui-resizer:hover::before,
+  .ui-resizer:focus-visible::before,
+  .ui-resizer[data-dragging]::before {
+    background: var(--accent);
+  }
+  @media (forced-colors: active) {
+    .ui-resizer:hover::before,
+    .ui-resizer:focus-visible::before,
+    .ui-resizer[data-dragging]::before {
+      background: Highlight;
+    }
+  }
+
+  /* ---- “Settles”: something has taken its place (settle.ts) ---- */
+  .ui-settle {
+    animation: ui-settle var(--motion-settle) var(--ease-out) both;
+  }
+}
+
+@property --ui-scroll-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ui-scroll-fade {
+  0%,
+  92% {
+    --ui-scroll-fade: 1.75rem;
+  }
+  100% {
+    --ui-scroll-fade: 0px;
+  }
+}
+@keyframes ui-settle {
+  0%,
+  35% {
+    background-color: var(--good-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
