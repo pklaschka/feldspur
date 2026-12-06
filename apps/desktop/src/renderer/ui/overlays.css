@@ -134,7 +134,6 @@
   }
   .ui-menu-item:disabled {
     color: var(--muted);
-    opacity: 0.6;
   }
   .ui-menu-separator {
     margin: 5px 4px;
