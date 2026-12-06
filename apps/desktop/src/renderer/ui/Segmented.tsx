@@ -36,7 +36,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
       role="radiogroup"
       aria-label={props.label}
       className={cx(
-        "overflow-hidden rounded-lg border border-line-2 bg-panel dark:border-ctl",
+        "rounded-lg border border-line-2 bg-panel dark:border-ctl",
         props.fill ? "flex w-full" : "inline-flex flex-none",
         props.size === "sm" ? "h-7 text-[13px]" : "h-8 text-[13.5px]",
         props.className,
