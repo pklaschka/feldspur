@@ -8,7 +8,7 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                          |
 | `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `errors`, `ui`, `commands`, `i18n`, `platform` |
 | `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `errors`, `ui`, `commands`, `i18n`, `platform` |
-| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                        | `i18n`, `platform`                             |
+| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                        | `ui`, `i18n`, `platform`                       |
 | `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                             |
 | `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                                         |
 | `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                                         |
@@ -30,6 +30,9 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   - für die Datei, irgendwo in ihr: `// long-file: <warum sie am Stück lesbarer ist>`
   - für eine Funktion, direkt über ihr: `// long-function: <warum>`
 - **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
+- **Bewegung** (`feldspur/no-raw-motion`): keine Dauern und Kurven als Einzelwert (`duration-150`), nur die
+  Variablen `--motion-*` und `--ease-*` aus `styles.css`. So bewegt sich jeder Baustein gleich, und „weniger
+  Bewegung“ gilt an einer Stelle (`ui/README.md`).
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt

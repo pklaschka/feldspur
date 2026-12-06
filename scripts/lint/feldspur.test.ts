@@ -66,6 +66,7 @@ describe("Run in Oxlint", () => {
       "ui/bridge.ts": `export const api = window.feldspur;\n`,
       "ui/date.ts": `export const now = new Date();\nexport const elapsed = Date.now();\n`,
       "ui/color.ts": `export const red = "#ff0000";\nexport const issue = "#251";\n`,
+      "ui/motion.ts": `export const slow = "transition-colors duration-150";\nexport const curve = "ease-[cubic-bezier(0.2,0,0,1)]";\nexport const fine = "duration-(--motion) ease-(--ease-out)";\n`,
       "ui/text.tsx": `export const A = () => <p title="Fixed title">Fixed text</p>;\nexport const B = () => <Trans>Fine</Trans>;\nexport const C = (p: { name: string }) => <p title={p.name}>{p.name} · 12</p>;\n`,
       "ui/keys.ts": `import "@tanstack/hotkeys";\nimport "zustand";\ndeclare const store: { setState(v: unknown): void };\nstore.setState({});\n`,
       "commands/binding.ts": `import "@tanstack/hotkeys";\n`,
@@ -95,6 +96,7 @@ ${big}`,
       "max-lines",
       "max-function-lines",
       "no-raw-color",
+      "no-raw-motion",
       "no-fixed-text",
       "library-homes",
       "no-plain-error",
@@ -132,6 +134,7 @@ ${big}`,
     ${"bridge.ts"}         | ${"no-bridge"}          | ${1}
     ${"date.ts"}           | ${"no-date"}            | ${1}
     ${"color.ts"}          | ${"no-raw-color"}       | ${1}
+    ${"motion.ts"}         | ${"no-raw-motion"}      | ${2}
     ${"text.tsx"}          | ${"no-fixed-text"}      | ${2}
     ${"keys.ts"}           | ${"library-homes"}      | ${3}
     ${"binding.ts"}        | ${"library-homes"}      | ${0}

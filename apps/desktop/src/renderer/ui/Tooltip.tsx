@@ -1,0 +1,36 @@
+/**
+ * Tooltip: a short clarification that appears when someone hovers over a control or focuses it with the keyboard. Built
+ * on the platform (Modern Web Guidance, “interest-triggered-tooltips”): the control names the tooltip with `interestfor`,
+ * the tooltip is a `popover="hint"`. The browser then handles delay, Esc, hovering over the tooltip itself and the
+ * position at the control (anchor positioning in `ui.css`).
+ *
+ * Only for what can be missed: a tooltip is no place for something a person needs in order to act.
+ */
+import type { ReactNode } from "react";
+
+/**
+ * Attributes for the control a tooltip belongs to: `<button {...tooltipFor(id)}>`. `describes` is set when the tooltip
+ * says more than the control's name; it is then read as its description.
+ */
+export function tooltipFor(id: string, describes = false): Record<string, string> {
+  // React passes unknown lowercase attributes through; its types do not know `interestfor` yet.
+  return describes ? { interestfor: id, "aria-describedby": id } : { interestfor: id };
+}
+
+/**
+ * The tooltip itself, placed directly after its control. With `describes` it gets the role `tooltip`; without, it
+ * repeats the control's name (icon-only button) and stays out of the way of screen readers, which would read it twice.
+ */
+export function Tooltip(props: { id: string; describes?: boolean; children: ReactNode }) {
+  return (
+    <span
+      id={props.id}
+      popover="hint"
+      role={props.describes ? "tooltip" : undefined}
+      aria-hidden={props.describes ? undefined : true}
+      className="ui-tooltip"
+    >
+      {props.children}
+    </span>
+  );
+}
