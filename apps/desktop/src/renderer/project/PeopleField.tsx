@@ -6,10 +6,12 @@
  * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the iD stays out of the
  * text instead of ending up as part of the name in the export.
  */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatPeople, normalizeOrcid, orcidChecksumOk, parsePeople } from "@feldspur/media/dataset";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button, Icon, IconButton, TextInput } from "../ui/index.ts";
+import { announce, Button, Icon, IconButton, TextInput } from "../ui/index.ts";
 
 /** A row as typed; the iD is brought into the usual notation only when the row is left. */
 interface Row {
@@ -252,7 +254,7 @@ function PersonRow(props: {
   onLeave: () => void;
   onRemove: () => void;
 }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const problemId = useId();
   const { row, problem } = props;
   const number = props.index + 1;
@@ -266,7 +268,11 @@ function PersonRow(props: {
       data-person={props.index}
       onFocus={props.onFocus}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) props.onLeave();
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        props.onLeave();
+        // What is wrong only shows once the row is left; without sight nobody would notice it then.
+        const left = problemOf(row);
+        if (left) announce(i18n._(PROBLEM_TEXT[left]));
       }}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -312,8 +318,16 @@ function PersonRow(props: {
   );
 }
 
-/** What is wrong with a row, in a sentence; the check digit is a hint, the rest an error. */
+/** What is wrong with a row, in a sentence each. */
+const PROBLEM_TEXT: Record<Problem, MessageDescriptor> = {
+  form: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen.`,
+  nameless: msg`Zu dieser ORCID iD fehlt der Name.`,
+  checksum: msg`Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil.`,
+};
+
+/** The sentence below a row; the check digit is a hint, the rest an error. */
 function ProblemText(props: { id: string; problem: Problem }) {
+  const { i18n } = useLingui();
   const { problem } = props;
   return (
     <p
@@ -321,17 +335,7 @@ function ProblemText(props: { id: string; problem: Problem }) {
       className={`mt-1 flex items-start gap-1.5 text-[0.86rem] ${problem === "checksum" ? "text-warn" : "text-bad"}`}
     >
       <Icon name="warning" className="mt-[3px] size-3.5" />
-      <span>
-        {problem === "form" && (
-          <Trans>
-            Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen.
-          </Trans>
-        )}
-        {problem === "nameless" && <Trans>Zu dieser ORCID iD fehlt der Name.</Trans>}
-        {problem === "checksum" && (
-          <Trans>Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil.</Trans>
-        )}
-      </span>
+      <span>{i18n._(PROBLEM_TEXT[problem])}</span>
     </p>
   );
 }
