@@ -172,6 +172,226 @@
   }
 }
 
+@layer components {
+  /* ---- Fields: input, textarea, select and the frame of the tag field (inputs.tsx, TagInput.tsx) ---- */
+  .ui-input {
+    min-block-size: 32px;
+    border: 1px solid var(--ctl);
+    border-radius: 8px;
+    padding: 4px 8px;
+    background: var(--panel);
+    color: var(--ink);
+    transition: border-color var(--motion-fast) var(--ease-out);
+  }
+  .ui-input:disabled {
+    opacity: 0.5;
+  }
+  .ui-input[aria-invalid="true"],
+  .ui-input:has([aria-invalid="true"]) {
+    border-color: var(--bad);
+  }
+  .ui-textarea {
+    /* Grows with its content instead of scrolling inside two lines. */
+    field-sizing: content;
+    min-block-size: 3.75rem;
+    max-block-size: 34vh;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  /* Select: the browser's own control, drawn in the look of the app. */
+  .ui-select,
+  .ui-select::picker(select) {
+    appearance: base-select;
+  }
+  .ui-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 10px 8px;
+  }
+  .ui-select::picker-icon {
+    content: "";
+    inline-size: 16px;
+    block-size: 16px;
+    margin-inline-start: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9 4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    opacity: 0.7;
+  }
+  .ui-select::picker(select) {
+    margin-block: 4px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    padding: 4px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transition:
+      opacity var(--motion) var(--ease-out),
+      display var(--motion),
+      overlay var(--motion);
+    transition-behavior: allow-discrete;
+  }
+  .ui-select:open::picker(select) {
+    opacity: 1;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .ui-select option {
+    border-radius: 5px;
+    padding: 5px 10px;
+    gap: 8px;
+  }
+  .ui-select option:is(:hover, :focus-visible) {
+    background: var(--panel-2);
+    outline: none;
+  }
+  .ui-select option:focus-visible {
+    background: var(--accent-soft);
+  }
+  .ui-select option:checked {
+    font-weight: 600;
+  }
+  .ui-select option::checkmark {
+    color: var(--accent);
+  }
+
+  /* ---- Checkbox and radio button (Checkbox.tsx) ---- */
+  .ui-checkbox,
+  .ui-radio {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-content: center;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    border: 1.5px solid var(--ctl);
+    background: var(--panel);
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out);
+  }
+  .ui-checkbox {
+    border-radius: 4px;
+  }
+  .ui-checkbox::before {
+    content: "";
+    inline-size: 12px;
+    block-size: 12px;
+    background: var(--accent-ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    scale: 0;
+    transition: scale var(--motion-fast) var(--ease-out);
+  }
+  .ui-checkbox:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .ui-checkbox:checked::before {
+    scale: 1;
+  }
+  .ui-checkbox:disabled:not([data-locked]),
+  .ui-radio:disabled {
+    opacity: 0.5;
+  }
+  /* Always on: a lock on a quiet ground instead of a tick in the accent. */
+  .ui-checkbox[data-locked] {
+    border-color: var(--muted);
+    background: var(--muted);
+  }
+  .ui-checkbox[data-locked]::before {
+    background: var(--panel);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E");
+  }
+  .ui-radio {
+    border-radius: 50%;
+  }
+  .ui-radio::before {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    scale: 0;
+    transition: scale var(--motion-fast) var(--ease-out);
+  }
+  .ui-radio:checked {
+    border-color: var(--accent);
+  }
+  .ui-radio:checked::before {
+    scale: 1;
+  }
+  .ui-checkbox:focus-visible,
+  .ui-radio:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .ui-checkbox:checked,
+    .ui-checkbox[data-locked] {
+      background: Highlight;
+    }
+    .ui-checkbox::before {
+      background: HighlightText;
+    }
+    .ui-radio::before {
+      background: Highlight;
+    }
+  }
+
+  /* ---- Tag field: marks and the input share one frame (TagInput.tsx) ---- */
+  .ui-tag-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    cursor: text;
+  }
+  .ui-tag-input:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .ui-tag-input input {
+    flex: 1;
+    min-inline-size: 6rem;
+    border: 0;
+    padding: 0 4px;
+    background: transparent;
+    outline: none;
+  }
+  .ui-tag {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    border: 1px solid var(--line-2);
+    border-radius: 9999px;
+    padding-inline-start: 10px;
+    background: var(--panel-2);
+    font-size: 0.86rem;
+    line-height: 1.5rem;
+  }
+  .ui-tag button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-inline-start: 2px;
+    border-radius: 50%;
+    color: var(--muted);
+  }
+  .ui-tag button:hover {
+    background: var(--sunken);
+    color: var(--ink);
+  }
+}
+
 /* Outside the layer, so it wins over the utility classes of `Kbd`: a key inside the dark tooltip is drawn light. */
 .ui-tooltip kbd {
   border-color: color-mix(in srgb, var(--panel) 40%, transparent);

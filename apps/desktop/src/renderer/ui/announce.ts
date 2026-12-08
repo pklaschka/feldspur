@@ -1,0 +1,41 @@
+/**
+ * The one place through which the UI tells screen readers what changed without their doing: an operation finished, an
+ * error, “Rückgängig” (undo), the result of a search. Building blocks and rooms call `announce`; nobody sets up
+ * live regions of their own, so two messages never talk over each other in different corners of the page.
+ *
+ * Uses `ariaNotify` of the platform (Modern Web Guidance, “persistent-toast-notifications”). Where it is missing (tests
+ * in happy-dom), one visually hidden live region at the end of the page stands in.
+ */
+
+/** How urgent a message is: `high` interrupts what is being read (errors), the default waits its turn. */
+export type AnnouncePriority = "normal" | "high";
+
+type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };
+
+let region: HTMLElement | undefined;
+
+/** The stand-in live region, created on first use. */
+function fallbackRegion(): HTMLElement {
+  if (region?.isConnected) return region;
+  region = document.createElement("div");
+  region.className = "sr-only";
+  region.dataset.announcer = "";
+  region.setAttribute("role", "status");
+  document.body.append(region);
+  return region;
+}
+
+/** Tells screen readers a sentence that is also visible somewhere; shows nothing itself. */
+export function announce(text: string, priority: AnnouncePriority = "normal"): void {
+  if (!text) return;
+  const page = document as Notifying;
+  if (typeof page.ariaNotify === "function") {
+    page.ariaNotify(text, { priority });
+    return;
+  }
+  const target = fallbackRegion();
+  target.setAttribute("aria-live", priority === "high" ? "assertive" : "polite");
+  // Cleared first so the same sentence twice in a row is read twice.
+  target.textContent = "";
+  target.textContent = text;
+}

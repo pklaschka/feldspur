@@ -105,6 +105,16 @@ msgstr "{problem}"
 msgid "{reason}."
 msgstr "{reason}."
 
+#. Button on a tag; {tag} is its text
+#: apps/desktop/src/renderer/ui/TagInput.tsx
+msgid "{tag} entfernen"
+msgstr "{tag} entfernen"
+
+#. Screen reader: {tag} is the tag just removed
+#: apps/desktop/src/renderer/ui/TagInput.tsx
+msgid "{tag} entfernt"
+msgstr "{tag} entfernt"
+
 #. {taken}, {prev}: Kurznamen zweier Aufnahmen
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{taken} setzt {prev} schon fort."
@@ -119,6 +129,11 @@ msgstr "{tool} konnte eine Datei nicht verarbeiten."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{tool} lässt sich nicht starten."
 msgstr "{tool} lässt sich nicht starten."
+
+#. Screen reader: {typed} is the tag just entered
+#: apps/desktop/src/renderer/ui/TagInput.tsx
+msgid "{typed} hinzugefügt"
+msgstr "{typed} hinzugefügt"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
@@ -527,6 +542,16 @@ msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
 msgid "Gesucht unter {path}."
 msgstr "Gesucht unter {path}."
 
+#. Placeholder of a time field: hours, minutes
+#: apps/desktop/src/renderer/ui/ClockInput.tsx
+msgid "hh:mm"
+msgstr "hh:mm"
+
+#. Placeholder of a time field: hours, minutes, seconds
+#: apps/desktop/src/renderer/ui/ClockInput.tsx
+msgid "hh:mm:ss"
+msgstr "hh:mm:ss"
+
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
@@ -701,6 +726,11 @@ msgstr "Räume"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Rückgängig"
 msgstr "Rückgängig"
+
+#. Screen reader: the tag just typed is already in the list
+#: apps/desktop/src/renderer/ui/TagInput.tsx
+msgid "Schon eingetragen"
+msgstr "Schon eingetragen"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."

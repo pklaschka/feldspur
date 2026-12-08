@@ -18,6 +18,11 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                        |
 | Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe |
 | Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                          |
+| Feld                    | `Field`, `TextInput`, `TextArea`, `Select`                   | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
+| Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
+| Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
+| Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
+| Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
 
 `Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.
 
@@ -54,3 +59,22 @@ Nur für das, was man verpassen darf. Der Tooltip hängt mit `interestfor` am Be
 `popover="hint"`; Verzögerung, Esc, Überfahren des Tooltips und die Lage am Bedienelement übernimmt der Browser.
 Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenreader verborgen. Sagt er mehr
 (`describes`), ist er die Beschreibung des Bedienelements.
+
+## Felder
+
+`Field` verbindet Beschriftung, Hilfe und Fehler mit dem Eingabeelement darin (`for`, `aria-describedby`,
+`aria-invalid`); die Eingabeelemente holen sich das selbst, niemand reicht Kennungen durch. Der Fehler steht als
+Satz unter dem Feld und erscheint erst, wenn die Eingabe abgeschlossen ist, nicht bei jedem Tastendruck. Ohne
+`Field` braucht ein Eingabeelement ein `aria-label`.
+
+`Select` ist das Auswahlfeld des Browsers mit `appearance: base-select`: Tastatur, Suche durch Tippen und Lage der
+Liste bleiben beim Browser, nur das Aussehen kommt von hier.
+
+`ClockInput` springt nach der letzten Ziffer bewusst nicht ins nächste Feld (WCAG 3.2.2). ↑ und ↓ zählen eine
+Minute, mit Umschalt zehn. Die Maske selbst steht in `clock.ts` und ist ohne Oberfläche geprüft.
+
+## Ansagen
+
+Was sich ändert, ohne dass der Fokus dort ist („gespeichert“, „Schlagwort entfernt“), sagt `announce(text)` an.
+Dringendes mit `announce(text, "high")`. Es gibt nur diese eine Stelle; eigene Live-Regionen in Räumen sind nicht
+vorgesehen. Dahinter steht `document.ariaNotify`, wo es fehlt, eine verborgene Live-Region.
