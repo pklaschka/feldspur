@@ -119,8 +119,26 @@ export const STATES: readonly GalleryState[] = [
   {
     id: "start-without-project",
     group: "project",
-    title: "Start without project",
+    title: "Start with recently opened projects, one of them gone",
     render: app("/", { currentProject: async () => null }),
+  },
+  {
+    id: "start-first-time",
+    group: "project",
+    title: "Start the very first time: no project opened yet",
+    render: app("/", { currentProject: async () => null, recentProjects: async () => [] }),
+  },
+  {
+    id: "start-open-failed",
+    group: "project",
+    title: "Start: a recent project cannot be opened",
+    render: after(
+      [{ click: "main [data-row]" }],
+      app("/", {
+        currentProject: async () => null,
+        openRecent: () => Promise.reject(failure("main/state.cannotOpen", "outside")),
+      }),
+    ),
   },
   { id: "overview", group: "project", title: "Overview of a project with three sessions", render: app("/overview") },
   {

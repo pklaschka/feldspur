@@ -34,6 +34,15 @@ msgstr ""
 msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgstr ""
 
+#. Button at a recent project; {name}: name of the project. Only the list entry goes, not the file
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "„{name}“ aus der Liste nehmen"
+msgstr "Take “{name}” off the list"
+
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
+msgstr "“{name}” is no longer on the list. The file stays."
+
 #. Search: in place of the text of a diary entry not typed yet
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "(noch nicht abgetippt)"
@@ -404,6 +413,15 @@ msgstr "The citation above is still correct: it names the version and the DOI fo
 msgid "Datei"
 msgstr "File"
 
+#. Recent projects: this project's file is no longer where it was
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "Datei nicht gefunden"
+msgstr "File not found"
+
+#: apps/desktop/src/renderer/shell/StrayDrop.tsx
+msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
+msgstr "You collect files in a field session, in the room “Material”."
+
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
@@ -603,6 +621,10 @@ msgstr ""
 msgid "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
 msgstr ""
 
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen."
+msgstr "A project is a file that holds all field sessions of a piece of research together. A field session is one stay in the field with everything that came out of it. Your recordings stay where they are."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Text ohne Scan hat keine Seite und bleibt Kontext."
 msgstr ""
@@ -789,6 +811,8 @@ msgid "Gesucht unter {path}."
 msgstr ""
 
 #. Command and entry in the help menu: opens the manual (a web page) in the system's browser
+#. Link on the start page: opens the manual at “Erste Schritte” in the system's browser
+#: apps/desktop/src/renderer/project/Start.tsx
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Handbuch im Browser öffnen"
 msgstr "Open the manual in the browser"
@@ -796,6 +820,11 @@ msgstr "Open the manual in the browser"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
 msgstr "If you prepared material with Feldspur, name the program together with the version you used."
+
+#. Recent projects: opened today at {time} (time of day, hh:mm)
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "heute, {time}"
+msgstr "today, {time}"
 
 #. Placeholder of a time field: hours, minutes
 #: apps/desktop/src/renderer/ui/ClockInput.tsx
@@ -944,10 +973,19 @@ msgstr "Copied"
 msgid "Lädt …"
 msgstr "Loading …"
 
+#. Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”
+#: apps/desktop/src/renderer/project/Start.tsx
+msgid "Lässt sich ein Projekt nicht öffnen?"
+msgstr "A project will not open?"
+
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
 msgstr "Space"
+
+#: apps/desktop/src/renderer/project/Start.tsx
+msgid "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
+msgstr "Puts video, audio, photos and field diary of a field session on one shared timeline."
 
 #. Citation dialog: label of the software licence
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -959,6 +997,11 @@ msgstr "Licence"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
 msgstr "Material"
+
+#. Button in a message: opens the room “Material” of the open session
+#: apps/desktop/src/renderer/shell/StrayDrop.tsx
+msgid "Material öffnen"
+msgstr "Open Material"
 
 #. Button with a cross on a short message
 #: apps/desktop/src/renderer/ui/Toast.tsx
@@ -988,9 +1031,8 @@ msgstr "After a version is released, this takes a few minutes."
 msgid "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 msgstr "Looked up on {day}. Feldspur remembers it and does not ask Zenodo again."
 
-#. Menu entry: opens the system's save dialog for a new project file
-#: apps/desktop/src/renderer/project/Start.tsx
-#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+#. Command, button and menu entry: opens the system's save dialog for a new project file
+#: apps/desktop/src/renderer/project/commands.ts
 msgid "Neues Projekt…"
 msgstr "New project…"
 
@@ -1016,6 +1058,10 @@ msgstr "Nothing found for “{short}”."
 msgid "Noch kein Einsatz."
 msgstr "No field session yet."
 
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "Noch kein Projekt geöffnet."
+msgstr "No project opened yet."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr ""
@@ -1037,6 +1083,10 @@ msgstr ""
 msgid "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/StrayDrop.tsx
+msgid "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
+msgstr "Open a project first. You then collect files in a field session."
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Originalgröße"
@@ -1054,9 +1104,8 @@ msgstr "Home"
 msgid "Projekt"
 msgstr "Project"
 
-#. Menu entry: opens the system's file dialog to choose a project file
-#: apps/desktop/src/renderer/project/Start.tsx
-#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+#. Command, button and menu entry: opens the system's file dialog to choose a project file
+#: apps/desktop/src/renderer/project/commands.ts
 msgid "Projekt öffnen…"
 msgstr "Open project…"
 
@@ -1115,6 +1164,11 @@ msgstr "Already entered"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."
 msgstr ""
+
+#. Command, link and menu entry: lets the user choose a backup file, which is then copied and opened as a project of its own
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Sicherung als Kopie öffnen…"
+msgstr "Open a backup as a copy…"
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
@@ -1343,6 +1397,11 @@ msgstr "Copy citation"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
 msgstr "Jump to messages"
+
+#. Heading above the list of recently opened projects
+#: apps/desktop/src/renderer/project/Recent.tsx
+msgid "Zuletzt geöffnet"
+msgstr "Recently opened"
 
 #. First stop of the Tab key: skips the bar and the header and moves focus to the page's content
 #: apps/desktop/src/renderer/shell/Frame.tsx

@@ -28,11 +28,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
-import { projectQuery, resetRoomStores, type Platform } from "../platform/index.ts";
+import { projectQuery, recentProjectsQuery, resetRoomStores, type Platform } from "../platform/index.ts";
 import { Overview, ProjectSettings, Start, useProject } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Frame, Page } from "./Frame.tsx";
+import { Help } from "./Help.tsx";
 import { Messages } from "./Messages.tsx";
+import { StrayDrop } from "./StrayDrop.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Pending } from "./Pending.tsx";
 import { startPlace } from "./place.ts";
@@ -96,6 +98,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     <>
       <Outlet />
       <Messages />
+      <Help />
+      <StrayDrop />
     </>
   ),
   errorComponent: function Failed({ error }) {
@@ -123,6 +127,14 @@ const startRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   ...WITH_PROJECT,
+  // The start page lists the recent projects; fetched here for the same reason as the project.
+  loader: async ({ context }) => {
+    const [project] = await Promise.all([
+      context.queryClient.ensureQueryData(projectQuery(context.platform)),
+      context.queryClient.ensureQueryData(recentProjectsQuery(context.platform)),
+    ]);
+    return project;
+  },
   component: function StartPage() {
     const { project } = useProject();
     // With a project open there is nothing to choose here: on to where work stopped.

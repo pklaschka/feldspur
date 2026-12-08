@@ -1,27 +1,65 @@
 /**
- * Start of the app while no project is open: the two ways in. Still the bare scaffold; the start with the recently
- * opened projects is built in a later step of stage 2 of the implementation plan (#251).
+ * Start of the app while no project is open: what Feldspur is for, the ways into a project and the projects opened
+ * recently. If a project cannot be opened, the page says why and offers the way out (a backup, opened as a copy).
  */
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import iconUrl from "../../../../../packaging/icon.svg?url";
+import { useCommand } from "../commands/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { APP_NAME } from "../i18n/index.ts";
-import { Placeholder } from "../ui/index.ts";
+import { usePlatform } from "../platform/index.ts";
+import { CommandButton } from "../ui/index.ts";
+import { PROJECT_COMMANDS } from "./commands.ts";
+import { Recent } from "./Recent.tsx";
 import { useProject } from "./useProject.ts";
+
+/** Where the manual begins for someone who has no project yet. */
+const MANUAL_FIRST_STEPS = "https://purl.archive.org/feldspur#sec-erste-schritte";
+
+const LINK = "rounded text-accent underline underline-offset-2 hover:no-underline";
 
 /** Start page: the ways into a project. */
 export function Start() {
-  const { open, create, error } = useProject();
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const { open, create, openRecent, openBackup, error } = useProject();
+  useCommand(PROJECT_COMMANDS.newProject, create);
+  useCommand(PROJECT_COMMANDS.openProject, open);
+  useCommand(PROJECT_COMMANDS.openBackup, openBackup);
   return (
-    <Placeholder title={APP_NAME}>
-      <span className="flex gap-3">
-        <button type="button" className="underline" onClick={open}>
-          <Trans>Projekt öffnen…</Trans>
-        </button>
-        <button type="button" className="underline" onClick={create}>
-          <Trans>Neues Projekt…</Trans>
-        </button>
-      </span>
-      {error && <ErrorNote error={error} />}
-    </Placeholder>
+    <div className="grid min-h-screen place-items-center bg-bg px-6 py-10 text-ink">
+      <div className="flex w-full max-w-[720px] flex-col gap-5">
+        <div>
+          <div className="flex items-center gap-3">
+            <img src={iconUrl} alt="" className="size-11" />
+            <h1 className="font-serif text-[30px] leading-tight font-semibold">{APP_NAME}</h1>
+          </div>
+          <p className="mt-2.5 max-w-[56ch] text-[16px] text-ink-2">
+            <Trans>Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse.</Trans>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <CommandButton command={PROJECT_COMMANDS.newProject} variant="primary" className="h-[38px] px-4" />
+          <CommandButton command={PROJECT_COMMANDS.openProject} className="h-[38px] px-4" />
+        </div>
+        {error && <ErrorNote error={error} />}
+        <Recent onOpen={openRecent} />
+        <p className="text-[13px] text-muted">
+          <Trans comment="Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”">
+            Lässt sich ein Projekt nicht öffnen?
+          </Trans>{" "}
+          <button type="button" className={LINK} onClick={openBackup}>
+            {t(PROJECT_COMMANDS.openBackup.label)}
+          </button>
+          <span aria-hidden> · </span>
+          <button type="button" className={LINK} onClick={() => void platform.openCitationLink(MANUAL_FIRST_STEPS)}>
+            {t({
+              comment: "Link on the start page: opens the manual at “Erste Schritte” in the system's browser",
+              message: "Handbuch im Browser öffnen",
+            })}
+          </button>
+        </p>
+      </div>
+    </div>
   );
 }
