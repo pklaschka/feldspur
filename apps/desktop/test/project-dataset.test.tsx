@@ -3,7 +3,7 @@
  * The dataset details (`apps/desktop/src/renderer/project`): the form on “Projekt und Datensatz”, the list of people
  * with ORCID iDs, the preview, and the part of a session's details that says what holds for that session only.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { DATASET, OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -120,11 +120,16 @@ describe("“Projekt und Datensatz”", () => {
 
   it("says what is wrong with an ORCID iD once its row is left, and keeps a misformed one out", async () => {
     const save = await open();
+    const notify = vi.fn((_text: string) => {});
+    (document as unknown as { ariaNotify?: unknown }).ariaNotify = notify;
+    onTestFinished(() => void delete (document as unknown as { ariaNotify?: unknown }).ariaNotify);
     await type(named("Person 1: Name"), "Jo Muster");
     await type(named("Person 1: ORCID iD"), "0000-0002");
     expect(scope().querySelector(".text-bad")).toBeNull();
     await leave(named("Person 1: ORCID iD"));
     expect(scope().querySelector(".text-bad")?.textContent).toContain("16 Zeichen in vier Blöcken");
+    // The sentence only appears once the row is left, so it is also said aloud.
+    expect(notify.mock.calls.map((call) => call[0])).toContainEqual(expect.stringContaining("16 Zeichen"));
     expect(named("Person 1: ORCID iD").getAttribute("aria-invalid")).toBe("true");
     expect(save).toHaveBeenLastCalledWith({ creators: "Jo Muster" });
     // A wrong check digit is a hint: the iD is taken over all the same.
