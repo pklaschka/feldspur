@@ -44,6 +44,18 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== PROJECT_KEY[0] });
   }
   client.setQueryData(PROJECT_KEY, project);
+  // The overview counts what the sessions hold; a changed project is counted anew.
+  void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
+}
+
+const OVERVIEW_KEY = ["overview"] as const;
+
+/**
+ * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
+ * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
+ */
+export function projectOverviewQuery(platform: Platform) {
+  return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
 }
 
 /** Recently opened projects, newest first; for the start page and the project menu in the bar. */

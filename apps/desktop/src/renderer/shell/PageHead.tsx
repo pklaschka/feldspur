@@ -52,7 +52,9 @@ export function PageHead(props: { title: ReactNode; detail?: ReactNode }) {
   return (
     <header className="flex min-h-[69px] flex-none items-center gap-3 border-b border-line bg-panel px-6 py-3">
       <h1 className="min-w-0 truncate text-[22px] leading-tight font-semibold">{props.title}</h1>
-      {props.detail && <p className="min-w-0 truncate font-serif text-[15px] text-muted italic">{props.detail}</p>}
+      {props.detail && (
+        <p className="min-w-0 shrink-[10] truncate font-serif text-[15px] text-muted italic">{props.detail}</p>
+      )}
       <HeadTools />
     </header>
   );

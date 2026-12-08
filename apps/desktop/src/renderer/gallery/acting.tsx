@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { fakePlatform, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { CITATION, PROJECT, RECENT, VIEW } from "./fixtures.ts";
+import { OVERVIEW } from "./overview-fixture.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -17,6 +18,7 @@ const REPLIES: Partial<Platform> = {
   setMenu: async () => {},
   onMenuCommand: () => () => {},
   getSession: async () => VIEW,
+  projectOverview: async () => OVERVIEW,
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */

@@ -1,0 +1,180 @@
+/**
+ * Key figures of the overview: two tables over the chosen sessions, made to be copied into a methods section. The
+ * first says what went in, the second what Feldspur outputs from it. The tables and their versions for the clipboard
+ * (HTML, text, Markdown) are built by `apps/desktop/src/shared/methods-table.ts`; their wording is German until the
+ * stage “Englisch”, like the export itself.
+ */
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import type { CitationInfo, OverviewSession } from "../../shared/api.ts";
+import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
+import {
+  materialTable,
+  METHODS_HANDBOOK_URL,
+  methodsHtml,
+  methodsMarkdown,
+  methodsPlain,
+  outputTable,
+  softwareLine,
+  type MethodsTable,
+} from "../../shared/methods-table.ts";
+import { usePlatform } from "../platform/index.ts";
+import { Button, Sheet, Table } from "../ui/index.ts";
+
+/** What was copied last, for the status line; `failed` when copying did not work. */
+type Copied = "table" | "markdown" | "failed" | null;
+
+/**
+ * The sheet “Kennwerte für den Methodenteil”.
+ *
+ * @param props.total Number of all sessions of the project.
+ * @param props.chosen The sessions with a tick, by date.
+ * @param props.citation Version of the app, for the line below the tables that names the software.
+ */
+export function Metrics(props: { total: number; chosen: readonly OverviewSession[]; citation: CitationInfo }) {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const { chosen, total, citation } = props;
+  const count = chosen.length;
+  // The status belongs to one choice of sessions: with another choice it is gone.
+  const key = chosen.map((session) => session.sessionId).join(" ");
+  const [copied, setCopied] = useState<{ what: Copied; of: string }>({ what: null, of: key });
+  const status = copied.of === key ? copied.what : null;
+  const tables = [materialTable([...chosen]), outputTable([...chosen])];
+  const software = softwareLine({
+    version: citation.version,
+    released: citation.released,
+    doi: citation.versionDoi?.doi ?? ALL_VERSIONS_DOI,
+  });
+  const copy = (what: "table" | "markdown") =>
+    void (
+      what === "table"
+        ? platform.copyTable(methodsHtml(tables, software), methodsPlain(tables, software))
+        : platform.copyText(methodsMarkdown(tables, software))
+    ).then(
+      () => setCopied({ what, of: key }),
+      () => setCopied({ what: "failed", of: key }),
+    );
+  return (
+    <Sheet
+      heading={t({
+        comment: "Heading of the key figures on the project overview",
+        message: "Kennwerte für den Methodenteil",
+      })}
+      description={
+        count === total ? (
+          <Plural value={total} one="zu # Einsatz" other="zu allen # Einsätzen" />
+        ) : (
+          <Trans comment="Key figures: how many sessions are ticked; {count} of {total}">
+            zu {count} von {total} Einsätzen mit Häkchen
+          </Trans>
+        )
+      }
+      actions={<CopyButtons disabled={count === 0} onCopy={copy} />}
+    >
+      <CopyStatus copied={status} />
+      {count === 0 ? (
+        <p className="text-ink-2">
+          <Trans>Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte.</Trans>
+        </p>
+      ) : (
+        <div className="grid gap-5 select-text">
+          {tables.map((table) => (
+            <MethodsTableView key={table.caption} table={table} />
+          ))}
+          <p className="max-w-[75ch] text-[13px] text-ink-2 wrap-anywhere">{software}</p>
+        </div>
+      )}
+      <Foot />
+    </Sheet>
+  );
+}
+
+/** The two ways to copy the tables. */
+function CopyButtons(props: { disabled: boolean; onCopy: (what: "table" | "markdown") => void }) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button size="sm" disabled={props.disabled} onClick={() => props.onCopy("markdown")}>
+        <Trans comment="Key figures: copies the tables as Markdown text">Als Markdown kopieren</Trans>
+      </Button>
+      <Button size="sm" icon="copy" disabled={props.disabled} onClick={() => props.onCopy("table")}>
+        <Trans comment="Key figures: copies the tables so that a word processor pastes real tables">
+          Als Tabelle für Word kopieren
+        </Trans>
+      </Button>
+    </div>
+  );
+}
+
+/** What the numbers are, and the way to the manual's sample text. */
+function Foot() {
+  const platform = usePlatform();
+  return (
+    <p className="mt-4 max-w-[78ch] border-t border-line pt-3 text-[13px] text-muted">
+      <Trans>Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht.</Trans>{" "}
+      <button
+        type="button"
+        className="text-accent underline underline-offset-2 hover:no-underline"
+        onClick={() => void platform.openCitationLink(METHODS_HANDBOOK_URL)}
+      >
+        <Trans comment="Link below the key figures: opens the manual's sample text for a methods section in the browser">
+          Mustertext im Handbuch
+        </Trans>
+      </button>
+    </p>
+  );
+}
+
+/** Says what was copied; always there, so screen readers hear the change. */
+function CopyStatus(props: { copied: Copied }) {
+  const { copied } = props;
+  return (
+    <p
+      role="status"
+      className={copied ? `mb-2 text-[13px] ${copied === "failed" ? "text-bad" : "text-good"}` : "sr-only"}
+    >
+      {copied === "table" && <Trans>Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen.</Trans>}
+      {copied === "markdown" && <Trans>Als Markdown kopiert.</Trans>}
+      {copied === "failed" && (
+        <Trans>Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand.</Trans>
+      )}
+    </p>
+  );
+}
+
+/** One table on screen. What is copied is not this markup but the version from `methodsHtml`. */
+function MethodsTableView(props: { table: MethodsTable }) {
+  const { table } = props;
+  return (
+    <Table caption={table.caption} dense>
+      <thead>
+        <tr>
+          {table.head.map((head) => (
+            <th key={head} scope="col">
+              {head}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {/* Rows and cells have no identity beyond their place in the table. */}
+        {table.rows.map((row, at) => (
+          <tr key={at}>
+            {row.map((cell, column) => (
+              <td key={column} className={cell.length <= 24 ? "whitespace-nowrap" : "wrap-break-word"}>
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+        {table.rows.length === 0 && (
+          <tr>
+            <td colSpan={table.head.length} className="text-muted">
+              <Trans>Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.</Trans>
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </Table>
+  );
+}

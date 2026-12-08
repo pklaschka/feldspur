@@ -1,12 +1,21 @@
 /**
- * Overview of the project: its sessions, and the way to a new one. A project without sessions shows the form for the
- * first one instead (`FirstSession`). The field calendar and the key figures follow in the next step of stage 2 (#251).
+ * Overview of the project: the level above the sessions. The field calendar puts all sessions on one clock axis, the
+ * key figures below it count what went in and what comes out, as tables for a methods section. Feldspur only counts
+ * and measures here; colour marks states (output stale, clock not synced), never amounts.
+ *
+ * A project without sessions shows the form for the first one instead (`FirstSession`). The numbers are counted by
+ * the main process every time the overview opens (`projectOverview`).
  */
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
-import { formatDate } from "../i18n/index.ts";
-import { CommandButton, Sheet } from "../ui/index.ts";
+import { Trans } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { ErrorNote } from "../errors/index.ts";
+import { projectOverviewQuery, usePlatform } from "../platform/index.ts";
+import { CommandButton } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
+import { FieldCalendar } from "./FieldCalendar.tsx";
+import { Metrics } from "./Metrics.tsx";
 import { FirstSession, type RoomOutlook } from "./NewSession.tsx";
 import { useProject } from "./useProject.ts";
 
@@ -16,37 +25,58 @@ import { useProject } from "./useProject.ts";
  * @param props.rooms The rooms of a session in their order; an empty project shows them as an outlook.
  */
 export function Overview(props: { rooms: readonly RoomOutlook[] }) {
-  const { i18n, t } = useLingui();
+  const platform = usePlatform();
+  const navigate = useNavigate();
   const { project } = useProject();
+  const overview = useQuery({ ...projectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
+  // Sessions without a tick (ids): they do not count in key figures and graphic. Not remembered.
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   if (!project) return null;
   if (!project.sessions.length) return <FirstSession rooms={props.rooms} />;
-  return (
-    <div className="mx-auto max-w-[64rem] px-6 py-5">
-      <Sheet
-        heading={t({ comment: "Heading of the list of sessions on the project overview", message: "Einsätze" })}
-        actions={<CommandButton size="sm" icon="plus" command={SESSION_COMMANDS.newSession} />}
-      >
-        <ul className="-mx-2">
-          {project.sessions.map((session) => (
-            <li key={session.id} className="border-t border-line first:border-t-0">
-              <Link
-                to="/session/$sessionId/$room"
-                params={{ sessionId: session.id, room: "material" }}
-                className="flex items-baseline gap-4 rounded-md px-2 py-2.5 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-panel-2"
-              >
-                <span className="w-24 flex-none font-serif text-[15px] text-muted italic tabular-nums">
-                  {formatDate(session.date, i18n.locale)}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{session.title}</span>
-                {session.place && <span className="min-w-0 flex-initial truncate text-ink-2">{session.place}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
-      <p className="mt-3 px-1 text-[13px] text-muted">
-        <Trans>Der Feldkalender und die Kennwerte für den Methodenteil entstehen hier als Nächstes.</Trans>
+  if (overview.error) {
+    return (
+      <div className="mx-auto max-w-xl px-6 py-10">
+        <ErrorNote error={overview.error} />
+      </div>
+    );
+  }
+  if (!overview.data) {
+    return (
+      <p role="status" className="px-6 py-5 text-muted">
+        <Trans comment="Overview: shown while the main process counts the sessions' key figures">
+          Die Einsätze werden gezählt …
+        </Trans>
       </p>
+    );
+  }
+  const sessions = overview.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
+  return (
+    <div className="mx-auto grid max-w-[90rem] gap-4 px-6 py-5">
+      <FieldCalendar
+        sessions={sessions}
+        skipped={skipped}
+        onToggle={(sessionId, chosen) => {
+          const next = new Set(skipped);
+          if (chosen) next.delete(sessionId);
+          else next.add(sessionId);
+          setSkipped(next);
+        }}
+        onOpenAt={(sessionId, clock) =>
+          void navigate({
+            to: "/session/$sessionId/$room",
+            params: { sessionId, room: "timeline" },
+            search: clock === undefined ? {} : { clock: Math.round(clock) },
+          })
+        }
+      />
+      <div>
+        <CommandButton size="sm" icon="plus" command={SESSION_COMMANDS.newSession} />
+      </div>
+      <Metrics
+        total={sessions.length}
+        chosen={sessions.filter((session) => !skipped.has(session.sessionId))}
+        citation={overview.data.citation}
+      />
     </div>
   );
 }

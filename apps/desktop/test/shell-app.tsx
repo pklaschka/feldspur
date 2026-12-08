@@ -7,7 +7,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
-import type { ProjectInfo } from "../src/shared/api.ts";
+import type { ProjectInfo, ProjectOverview } from "../src/shared/api.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,6 +23,38 @@ const REPLIES: Partial<Platform> = {
   onMenuCommand: () => () => {},
 };
 
+/** The overview's key figures for a project in which nothing has been collected yet. */
+export function emptyOverview(project: ProjectInfo | null): ProjectOverview {
+  return {
+    citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
+    dataset: {},
+    researchers: [],
+    sessions: (project?.sessions ?? []).map((session) => ({
+      sessionId: session.id,
+      title: session.title,
+      date: session.date,
+      place: session.place ?? "",
+      material: [],
+      sources: 0,
+      unsynced: 0,
+      output: {
+        base: "",
+        lines: 0,
+        context: 0,
+        durationMs: 0,
+        mode: "Echtzeit",
+        montageId: "",
+        montageVideoId: "",
+        video: false,
+        farFromDate: 0,
+      },
+      exported: "none" as const,
+      exportedAt: null,
+      marks: [],
+    })),
+  };
+}
+
 /**
  * Mounts the app at the address and waits until router and queries have settled.
  *
@@ -37,7 +69,12 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   const host = document.createElement("div");
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });
-  const platform = fakePlatform({ currentProject: async () => project, ...REPLIES, ...calls });
+  const platform = fakePlatform({
+    currentProject: async () => project,
+    projectOverview: async () => emptyOverview(project),
+    ...REPLIES,
+    ...calls,
+  });
   const root = createRoot(host);
   await act(async () => {
     root.render(<App platform={platform} history={history} />);

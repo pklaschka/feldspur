@@ -169,16 +169,6 @@ describe("new session", () => {
   });
 });
 
-describe("overview", () => {
-  it("lists the sessions as links to their material", async () => {
-    await openApp("/overview", PROJECT);
-    expect([...document.querySelectorAll("main li a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["14.09.2026Zoo, erster TagZoo", "/session/s1/material"],
-      ["21.09.2026Zoo, zweiter Tag", "/session/s2/material"],
-    ]);
-  });
-});
-
 describe("renaming a session", () => {
   const renamed = { view: viewOf({ ...S1, title: "Otter" }), project: projectWith({ ...S1, title: "Otter" }, S2) };
 

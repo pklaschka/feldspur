@@ -1,0 +1,188 @@
+// @vitest-environment happy-dom
+/**
+ * The project overview (`apps/desktop/src/renderer/project/Overview.tsx`): field calendar and key figures, and the
+ * arithmetic behind the calendar (`calendar.ts`).
+ */
+import { calendarAxis, dayStart } from "@feldspur/media/field-calendar";
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
+import { OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { calendarDays, clockAt, clockLabel, placeGroups, position } from "../src/renderer/project/calendar.ts";
+import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+
+const HOUR = 3_600_000;
+const [FIRST, SECOND, THIRD] = OVERVIEW.sessions as [
+  (typeof OVERVIEW.sessions)[0],
+  (typeof OVERVIEW.sessions)[0],
+  (typeof OVERVIEW.sessions)[0],
+];
+
+beforeEach(() => {
+  setLocale("de");
+  localStorage.clear();
+});
+afterEach(closeApps);
+
+const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
+const rows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
+const sheet = (heading: string) =>
+  [...document.querySelectorAll("main section")].find((s) => s.querySelector("h2")?.textContent === heading)!;
+const button = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
+const statuses = () => [...document.querySelectorAll('main [role="status"]')].map((s) => s.textContent).filter(Boolean);
+
+describe("arithmetic of the field calendar", () => {
+  it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
+    const at = (place: string, date: string) => ({ ...FIRST, place, date });
+    const groups = placeGroups([
+      at("", "2026-09-01"),
+      at("Zoo", "2026-09-02"),
+      at("Hafen", "2026-09-03"),
+      at(" Zoo ", "2026-09-04"),
+    ]);
+    expect(groups.map((g) => [g.place, g.sessions.map((s) => s.date)])).toEqual([
+      ["Zoo", ["2026-09-02", "2026-09-04"]],
+      ["Hafen", ["2026-09-03"]],
+      ["", ["2026-09-01"]],
+    ]);
+  });
+
+  it("labels a time of day, also past midnight", () => {
+    expect(clockLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
+    expect(clockLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
+  });
+
+  it("places a time on the axis in percent", () => {
+    const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
+    expect(position(axis, 9 * HOUR)).toBe(0);
+    expect(position(axis, 10 * HOUR)).toBe(25);
+    expect(position(axis, 13 * HOUR)).toBe(100);
+  });
+
+  it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
+    const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
+    expect(clockAt(FIRST, axis, 0.5)).toBe(dayStart(FIRST.date) + 11 * HOUR);
+    expect(clockAt(FIRST, axis, null)).toBe(dayStart(FIRST.date) + 10 * HOUR);
+    expect(clockAt(THIRD, axis, null)).toBeUndefined();
+  });
+});
+
+describe("field calendar", () => {
+  it("shows one row per session with what was counted and what each still needs", async () => {
+    await open();
+    expect(sheet("Feldkalender")).toBeDefined();
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
+      expect.stringMatching(
+        /Zoo, zweiter Tag15\.09\.2026 · Zoo23 Quellen · 412 Zeilen2 Uhren ohne AbgleichZur ZeitachseAusgabe veraltetZur Ausgabe$/,
+      ),
+      expect.stringMatching(
+        /21\.09\.2026 · ElefantenhausNoch nichts auf der ZeitachseNoch kein MaterialMaterial einsammeln$/,
+      ),
+    ]);
+    const links = [...rows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(["/session/session-2/material", "/session/session-2/timeline", "/session/session-2/output"]);
+  });
+
+  it("draws the marks of a day into its track", async () => {
+    await open();
+    const track = rows()[0]!.querySelector("button")!;
+    expect(track.getAttribute("aria-label")).toBe(
+      "14.09.2026 Zoo, erster Tag: Zeitachse an der angeklickten Uhrzeit öffnen",
+    );
+    expect(track.querySelectorAll(".bg-k-audio")).toHaveLength(2);
+    expect(track.querySelectorAll(".bg-k-video")).toHaveLength(1);
+    expect(track.querySelectorAll(".bg-k-photo")).toHaveLength(3);
+    expect(track.querySelectorAll(".bg-k-diary")).toHaveLength(1);
+  });
+
+  it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
+    const { history } = await open({ getSession: async () => ({ rows: [] }) as never });
+    await click(rows()[0]!.querySelector("button"));
+    expect(history.location.pathname).toBe("/session/session-1/timeline");
+    expect(history.location.search).toBe(`?clock=${dayStart("2026-09-14") + 10 * HOUR}`);
+  });
+
+  it("groups by place on request and remembers the choice", async () => {
+    await open();
+    await click(document.querySelector('main [role="switch"]'));
+    const captions = [...document.querySelectorAll("main ul > li")]
+      .filter((li) => !li.querySelector("a") && !li.hasAttribute("aria-hidden"))
+      .map((li) => li.textContent);
+    expect(captions).toEqual(["Zoo2 Einsätze", "Elefantenhaus1 Einsatz"]);
+    closeApps();
+    await open();
+    expect(document.querySelector<HTMLInputElement>('main [role="switch"]')?.checked).toBe(true);
+  });
+
+  it("saves the sessions with a tick as a graphic and says where", async () => {
+    const saveFieldCalendar = vi.fn(async () => "/Bilder/Feldkalender.svg");
+    await open({ saveFieldCalendar });
+    await click(rows()[2]!.querySelector('input[type="checkbox"]'));
+    await click(button("Als Grafik speichern…"));
+    expect(saveFieldCalendar).toHaveBeenCalledWith(calendarDays([FIRST, SECOND]));
+    expect(statuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
+  });
+
+  it("keeps the axis over all days", () => {
+    expect(calendarAxis(calendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
+  });
+});
+
+describe("key figures", () => {
+  it("shows the two tables over all sessions and the line that names the software", async () => {
+    await open();
+    const metrics = sheet("Kennwerte für den Methodenteil");
+    expect(metrics.textContent).toContain("zu allen 3 Einsätzen");
+    expect(metrics.querySelectorAll("table")).toHaveLength(2);
+    expect(metrics.textContent).toContain("FS-RBAV-DDHU-CP6G");
+    expect(metrics.textContent).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.6.0");
+  });
+
+  it("counts only the sessions with a tick", async () => {
+    await open();
+    await click(rows()[1]!.querySelector('input[type="checkbox"]'));
+    const metrics = sheet("Kennwerte für den Methodenteil");
+    expect(metrics.textContent).toContain("zu 2 von 3 Einsätzen mit Häkchen");
+    expect(metrics.textContent).not.toContain("FS-53SQ-KK2P-9RTA");
+    await click(rows()[0]!.querySelector('input[type="checkbox"]'));
+    await click(rows()[2]!.querySelector('input[type="checkbox"]'));
+    expect(metrics.querySelectorAll("table")).toHaveLength(0);
+    expect(metrics.textContent).toContain("Kein Einsatz hat ein Häkchen.");
+    expect(button("Als Tabelle für Word kopieren")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("copies the tables as HTML with text, or as Markdown, and says so", async () => {
+    const copyTable = vi.fn(async (_html: string, _text: string) => {});
+    const copyText = vi.fn(async (_text: string) => {});
+    await open({ copyTable, copyText });
+    await click(button("Als Tabelle für Word kopieren"));
+    expect(copyTable.mock.calls[0]![0]).toContain("<table");
+    expect(copyTable.mock.calls[0]![1]).toContain("FS-RBAV-DDHU-CP6G");
+    expect(statuses()).toEqual(["Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."]);
+    await click(button("Als Markdown kopieren"));
+    expect(copyText.mock.calls[0]![0]).toContain("| ");
+    expect(statuses()).toEqual(["Als Markdown kopiert."]);
+  });
+
+  it("says when copying failed", async () => {
+    await open({ copyTable: () => Promise.reject(new Error("no clipboard")) });
+    await click(button("Als Tabelle für Word kopieren"));
+    expect(statuses()).toEqual(["Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."]);
+  });
+});
+
+describe("overview while counting", () => {
+  it("says that the sessions are being counted", async () => {
+    await open({ projectOverview: () => new Promise(() => {}) });
+    expect(statuses()).toEqual(["Die Einsätze werden gezählt …"]);
+  });
+
+  it("shows the error when counting fails", async () => {
+    await open({ projectOverview: () => Promise.reject(new Error("kaputt")) });
+    await act(settle);
+    expect(document.querySelector("main")?.textContent).toContain("Das hat nicht geklappt");
+  });
+});

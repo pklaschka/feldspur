@@ -30,6 +30,14 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 **Zustände:** kein Projekt offen (mit Liste, zum ersten Mal, Öffnen gescheitert), Projekt offen mit seinen Einsätzen,
 Projekt ohne Einsatz.
 
-Die Übersicht zeigt bisher die Liste der Einsätze; Feldkalender und Kennwerte folgen. `ProjectSettings` ist noch ein
-Platzhalter. Vor dem Bau den Abschnitt „Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md`
-an der laufenden v0.5.0 gegenprüfen.
+**Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`projectOverviewQuery`).
+
+- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
+  Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
+  (`?clock=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
+  gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
+- **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
+  Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
+
+`ProjectSettings` ist noch ein Platzhalter. Vor dem Bau den Abschnitt „Start, Übersicht, Projekt und Datensatz“ in
+`docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.
