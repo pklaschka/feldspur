@@ -76,6 +76,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   `onClose` auf falsch. Wohin der Fokus beim Öffnen geht, sagt der Inhalt mit `data-autofocus`: im Formular das erste
   Feld, bei einer Rückfrage, die etwas löscht, die sichere Antwort. `dismiss="none"` für einen Schritt, der
   beantwortet werden muss.
+- **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
+  Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs.

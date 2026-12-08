@@ -6,13 +6,12 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
-import type { SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { Placeholder } from "../ui/index.ts";
-import { CITATION, PROJECT, RECENT, SESSION_ID } from "./fixtures.ts";
+import { CITATION, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
@@ -34,6 +33,7 @@ const REPLIES: Partial<Platform> = {
   recentProjects: async () => [...RECENT],
   citationInfo: async () => CITATION,
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getSession: async () => VIEW,
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */
@@ -43,24 +43,45 @@ function app(at: string, calls: Partial<Platform> = {}): () => ReactNode {
   );
 }
 
+/** One step towards a state that only appears after an action: a click, or text typed into a field. */
+type Step = { click: string } | { type: string; into: string };
+
 /**
- * A state that only appears after an action: draws `render` and then clicks the first element matching `selector`
- * (a menu entry, a button), as soon as it is there.
+ * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
+ * as its element (a CSS selector) is there.
  */
-function afterClick(selector: string, render: () => ReactNode): () => ReactNode {
-  function Clicked() {
+function after(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
+  function Acted() {
     useEffect(() => {
+      let next = 0;
       const timer = setInterval(() => {
-        const target = document.querySelector<HTMLElement>(selector);
+        const step = steps[next];
+        if (!step) return clearInterval(timer);
+        const target = document.querySelector<HTMLElement>("click" in step ? step.click : step.into);
         if (!target) return;
-        clearInterval(timer);
-        target.click();
+        next++;
+        if ("click" in step) return target.click();
+        // React only notices a value that was set the way typing sets it.
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(target, step.type);
+        target.dispatchEvent(new Event("input", { bubbles: true }));
       }, 20);
       return () => clearInterval(timer);
     }, []);
     return render();
   }
-  return () => <Clicked />;
+  return () => <Acted />;
+}
+
+/** The search, opened with its button in the header and asked for `query`. */
+function searching(at: string, query: string, all = false): () => ReactNode {
+  return after(
+    [
+      { click: 'header button[aria-keyshortcuts="Control+K"], header button[aria-keyshortcuts="Meta+K"]' },
+      ...(all ? [{ click: "dialog[data-bare] label:last-of-type input" }] : []),
+      { type: query, into: 'dialog[data-bare] [role="combobox"]' },
+    ],
+    app(at),
+  );
 }
 
 /** An error as it arrives from the main process (`platform/bridge.ts`). */
@@ -195,9 +216,9 @@ export const STATES: readonly GalleryState[] = [
     id: "project-open-failed",
     group: "shell",
     title: "Another project cannot be opened",
-    render: afterClick(
+    render: after(
       // “Projekt öffnen…”: the first entry after the recent projects
-      '.shell-rail hr + [role="menuitem"]',
+      [{ click: '.shell-rail hr + [role="menuitem"]' }],
       app("/overview", { openProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
     ),
   },
@@ -213,18 +234,36 @@ export const STATES: readonly GalleryState[] = [
     id: "history-undone",
     group: "shell",
     title: "Message after undo, with “Wiederholen” and “Zeigen”",
-    render: afterClick(
-      'button[aria-description="Notiz gelöscht"]',
+    render: after(
+      [{ click: 'button[aria-description="Notiz gelöscht"]' }],
       app(`/session/${SESSION_ID}/timeline`, {
         historyState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
-          view: { rows: [{ id: "a1" }] } as SessionView,
+          view: VIEW,
           target: { kind: "note", sourceId: "a1", atMs: 61_000 },
         }),
       }),
     ),
+  },
+  {
+    id: "search-hits",
+    group: "shell",
+    title: "Search: hits in all sessions",
+    render: searching(`/session/${SESSION_ID}/transcription`, "feuerwehr", true),
+  },
+  {
+    id: "search-nothing",
+    group: "shell",
+    title: "Search: nothing found in this session",
+    render: searching(`/session/${SESSION_ID}/transcription`, "Fütterung"),
+  },
+  {
+    id: "search-empty",
+    group: "shell",
+    title: "Search: just opened, from the overview",
+    render: searching("/overview", ""),
   },
   {
     id: "session-unknown",

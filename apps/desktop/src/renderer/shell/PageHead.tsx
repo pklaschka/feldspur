@@ -6,19 +6,35 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { historyQuery, usePlatform } from "../platform/index.ts";
-import { CommandIconButton } from "../ui/index.ts";
-import { EDIT_COMMANDS } from "./commands.ts";
+import { useLingui } from "@lingui/react/macro";
+import { useCommandInfo } from "../commands/index.ts";
+import { Button, CommandIconButton, Kbd } from "../ui/index.ts";
+import { EDIT_COMMANDS, NAV_COMMANDS } from "./commands.ts";
 import { HelpMenu } from "./HelpMenu.tsx";
 
 /**
  * The tools at the right end of every header, in the same order everywhere. Undo and redo name in their tooltip the
- * step they would take back or do again; what they do is attached in `History.tsx`.
+ * step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
+ *
+ * @param props.inSession Inside a session the search button is just “Suchen”; outside it says that it searches all.
  */
-export function HeadTools() {
+export function HeadTools(props: { inSession?: boolean }) {
+  const { t } = useLingui();
   const platform = usePlatform();
   const { data: history } = useQuery(historyQuery(platform));
+  const search = useCommandInfo(NAV_COMMANDS.search);
   return (
     <div className="ml-auto flex flex-none items-center gap-1.5">
+      {/* The key is part of the button, not a tooltip: the search is the one tool people look for by its key. */}
+      <Button size="sm" icon="search" className="mr-1" onClick={search.run} aria-keyshortcuts={search.ariaKeys}>
+        {props.inSession
+          ? search.label
+          : t({
+              comment: "Button in the header outside a session: opens the search over all sessions",
+              message: "In allen Einsätzen suchen",
+            })}
+        {search.keys && <Kbd className="ml-1">{search.keys}</Kbd>}
+      </Button>
       <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
       <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       <HelpMenu />

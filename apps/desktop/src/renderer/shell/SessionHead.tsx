@@ -32,7 +32,7 @@ export function SessionHead(props: { session: Session; room: string }) {
         <p className="flex-none font-serif text-[15px] text-muted italic">{formatDate(session.date, i18n.locale)}</p>
         <h1 className="min-w-0 truncate text-[22px] leading-tight font-semibold">{session.title}</h1>
         {session.place && <p className="min-w-0 flex-initial truncate text-muted">{session.place}</p>}
-        <HeadTools />
+        <HeadTools inSession />
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-x-3">
         <nav

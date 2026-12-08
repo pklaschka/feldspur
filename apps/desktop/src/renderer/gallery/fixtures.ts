@@ -3,7 +3,7 @@
  * stay comparable. If a room is added that needs more (sources, transcript), the collection grows here, not in the
  * states.
  */
-import type { CitationInfo, ProjectInfo, RecentProject } from "../../shared/api.ts";
+import type { CitationInfo, ProjectInfo, RecentProject, SessionView } from "../../shared/api.ts";
 
 type Session = ProjectInfo["sessions"][number];
 
@@ -51,3 +51,60 @@ export const RECENT: readonly RecentProject[] = [
 
 /** The running app as the bar's foot names it. */
 export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };
+
+const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + minutes) * 60 + seconds) * 1000;
+
+/**
+ * What a session holds, as far as the frame needs it so far (the search). Only the fields in use are filled; the
+ * rooms extend this as they are built.
+ */
+export const VIEW = {
+  rows: [
+    {
+      id: "a1",
+      label: "A-01",
+      deviceLabel: "Rekorder",
+      fileName: "ZOOM0001.WAV",
+      personName: "TB",
+      startMs: clock(10, 2),
+    },
+    {
+      id: "v2",
+      label: "V-02",
+      deviceLabel: "Kamera Stativ",
+      fileName: "C0002.MP4",
+      personName: "TB",
+      startMs: clock(10, 33),
+    },
+    { id: "t2", label: "T-02", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "TA", startMs: null },
+  ],
+  transcript: [
+    {
+      sourceId: "v2",
+      atMs: 410_000,
+      clockMs: clock(10, 40, 2),
+      speaker: "B2",
+      text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+    },
+    {
+      sourceId: "a1",
+      atMs: 2_291_000,
+      clockMs: clock(10, 40, 11),
+      speaker: "",
+      text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+    },
+  ],
+  notes: [],
+  diary: [
+    {
+      id: "e2",
+      number: 2,
+      shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
+      fullText: "",
+      notedAt: "10:56",
+      window: { fromMs: clock(10, 41), toMs: clock(10, 56) },
+      regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
+    },
+  ],
+  episodes: [],
+} as unknown as SessionView;

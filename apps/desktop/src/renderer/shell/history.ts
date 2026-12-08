@@ -7,6 +7,7 @@
  * sentences so far (keys instead of sentences come with the stage “Englisch”), and `NOTIFY` must match them literally.
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
+import { roomOf, type SpotSearch } from "./spot.ts";
 
 /** Steps after which a message with “Rückgängig” appears: the message replaces asking beforehand. */
 const NOTIFY: ReadonlySet<string> = new Set([
@@ -37,19 +38,11 @@ export function notifies(label: string): boolean {
   return NOTIFY.has(label.split(":")[0]!);
 }
 
-/** Where a step changed something: a room of the open session and the spot in it, as the address carries it. */
+/** Where a step changed something: a room of the open session and the spot in it. */
 export interface ShownPlace {
   room: string;
-  search: { source: string; at?: number };
+  search: SpotSearch;
 }
-
-/** The room in which each kind of change is looked at. */
-const ROOM_OF: Record<HistoryTarget["kind"], string> = {
-  line: "transcription",
-  note: "transcription",
-  diary: "timeline",
-  source: "material",
-};
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
@@ -61,7 +54,7 @@ const ROOM_OF: Record<HistoryTarget["kind"], string> = {
 export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
   if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
   return {
-    room: ROOM_OF[target.kind],
+    room: roomOf(target.kind),
     search: target.atMs === undefined ? { source: target.sourceId } : { source: target.sourceId, at: target.atMs },
   };
 }

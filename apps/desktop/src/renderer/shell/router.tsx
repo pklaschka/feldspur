@@ -38,6 +38,7 @@ import { Pending } from "./Pending.tsx";
 import { startPlace } from "./place.ts";
 import { roomById } from "./rooms.ts";
 import { SessionHead } from "./SessionHead.tsx";
+import { readSpot } from "./spot.ts";
 
 /**
  * Message in the main area when the address names a session or room that does not exist. Inside the frame the header
@@ -258,11 +259,8 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  // A spot inside the room, as “Zeigen” and the search name it: a source and, in a recording or note, the time in it.
-  validateSearch: (search: Record<string, unknown>): { source?: string; at?: number } => ({
-    ...(typeof search.source === "string" ? { source: search.source } : undefined),
-    ...(typeof search.at === "number" ? { at: search.at } : undefined),
-  }),
+  // A spot inside the room, as “Zeigen” and the search name it.
+  validateSearch: readSpot,
   component: function Room() {
     const { sessionId, room } = roomRoute.useParams();
     const Component = roomById(room)?.Component;

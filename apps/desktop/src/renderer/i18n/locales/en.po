@@ -34,6 +34,16 @@ msgstr ""
 msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgstr ""
 
+#. Search: in place of the text of a diary entry not typed yet
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "(noch nicht abgetippt)"
+msgstr "(not typed yet)"
+
+#. placeholder {0}: group.total
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "{0, plural, one {# Treffer} other {# Treffer}}"
+msgstr "{0, plural, one {# hit} other {# hits}}"
+
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# field session} other {# field sessions}}"
@@ -119,6 +129,10 @@ msgstr ""
 msgid "{reason}."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
+msgstr "{sessionCount, plural, one {Searched the transcription, notes, diary, sources and episodes of the one field session.} other {Searched the transcription, notes, diary, sources and episodes of all # field sessions.}}"
+
 #. Button on a tag; {tag} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{tag} entfernen"
@@ -144,6 +158,10 @@ msgstr ""
 msgid "{tool} lässt sich nicht starten."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "{total, plural, one {# Treffer.} other {# Treffer.}}"
+msgstr "{total, plural, one {# hit.} other {# hits.}}"
+
 #. Screen reader: {typed} is the tag just entered
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{typed} hinzugefügt"
@@ -157,6 +175,16 @@ msgstr "Action available"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Everything else has been collected. What did not work is listed below."
+
+#. Search: in all sessions of the project
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Alle Einsätze"
+msgstr "All field sessions"
+
+#. Labels of the keys Alt and Enter pressed together
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Alt Enter"
+msgstr "Alt Enter"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An dieser Stelle läuft keine Aufnahme."
@@ -459,6 +487,11 @@ msgstr ""
 msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr ""
 
+#. Search: only in the open session
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Dieser Einsatz"
+msgstr "This field session"
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dieser Eintrag ist nicht mehr da."
 msgstr ""
@@ -508,6 +541,10 @@ msgstr ""
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
+msgstr "A time of day such as 10:15 shows everything in that minute."
+
 #. Caption above the list of sessions in the bar on the left
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Einsätze"
@@ -528,11 +565,30 @@ msgstr "Copy details"
 msgid "Ende"
 msgstr "End"
 
+#. Label of the Enter key, as printed on the keyboard
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Enter"
+msgstr "Enter"
+
 #. Name of a key as printed on the keyboard
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Entf"
 msgstr "Del"
+
+#. Search: short name of an episode; {index}: its number
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Episode {index}"
+msgstr "Episode {index}"
+
+#. Search: appended to a work note that is ticked off
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "erledigt"
+msgstr "done"
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
+msgstr "First {shown} of {total} hits. Narrow the search, for example with a time of day."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Es läuft schon eine Ausgabe."
@@ -542,8 +598,10 @@ msgstr ""
 msgid "Es wurde nichts übernommen."
 msgstr ""
 
+#. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Esc"
 msgstr "Esc"
 
@@ -581,6 +639,10 @@ msgstr "There are no anchor suggestions for them. All others have been analyzed.
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
+msgstr "Searched the transcription, notes, diary, sources and episodes of this field session."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gesucht unter {path}."
@@ -651,6 +713,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
 msgstr ""
+
+#. Button in the header outside a session: opens the search over all sessions
+#: apps/desktop/src/renderer/shell/PageHead.tsx
+msgid "In allen Einsätzen suchen"
+msgstr "Search all field sessions"
 
 #. {name}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -751,6 +818,10 @@ msgstr ""
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "Nichts gefunden für „{short}“."
+msgstr "Nothing found for “{short}”."
+
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Noch kein Einsatz."
 msgstr "No field session yet."
@@ -845,6 +916,11 @@ msgstr ""
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr ""
 
+#. Search, key hint after “Enter”
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "springt an die Stelle"
+msgstr "jumps to the spot"
+
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
@@ -854,6 +930,24 @@ msgstr ""
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Strg"
 msgstr "Ctrl"
+
+#. Command and button in the header: opens the search
+#. Name of the search dialog
+#. Name of the search field
+#: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Suchen"
+msgstr "Search"
+
+#. Search: name of the choice where to search
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Suchen in"
+msgstr "Search in"
+
+#. Search: short name of a diary entry whose page is unknown
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Tagebuch"
+msgstr "Diary"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
@@ -869,12 +963,25 @@ msgstr ""
 msgid "Transkription"
 msgstr "Transcription"
 
+#. Name of the list of search results
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Treffer"
+msgstr "Hits"
+
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Übersicht"
 msgstr "Overview"
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
+msgstr "There is no entry at {query} in this field session."
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
+msgstr "There is no entry at {query} in any field session."
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -904,6 +1011,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
 msgstr ""
+
+#. Search, key hint after the arrow keys
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "wählen"
+msgstr "select"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
@@ -945,10 +1057,20 @@ msgstr "Redo"
 msgid "Wiederholt: {label}"
 msgstr "Redone: {label}"
 
+#. Placeholder of the search field: what can be found
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "Wort, Name oder Uhrzeit"
+msgstr "Word, name or time of day"
+
 #. Button in a message: leads to the spot that changed
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
 msgstr "Show"
+
+#. Search, key hint after “Alt Enter”
+#: apps/desktop/src/renderer/shell/Search.tsx
+msgid "zeigt sie in der Vorschau"
+msgstr "shows it in the preview"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx

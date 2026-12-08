@@ -42,6 +42,11 @@ export const NAV_COMMANDS = defineCommands("app", {
     keys: ["Mod+[Digit0]"],
     inInputs: true,
   },
+  search: {
+    label: msg({ comment: "Command and button in the header: opens the search", message: "Suchen" }),
+    keys: ["Mod+K"],
+    inInputs: true,
+  },
   // With Shift so the letter arrives as itself on every system (on the Mac, Option and a letter types a symbol).
   messages: {
     label: msg({
