@@ -146,6 +146,36 @@ try {
     await bar.getByRole("link", { name: "Wochenmarkt" }).waitFor();
   });
 
+  await step("Dataset details save by themselves, and the form follows undo", async () => {
+    await page
+      .getByRole("navigation", { name: "Projekt" })
+      .getByRole("link", { name: "Projekt und Datensatz" })
+      .click();
+    const form = page.getByRole("region", { name: "Angaben zum Datensatz" });
+    // When: a licence is chosen with one click
+    await form.getByRole("button", { name: "CC BY 4.0", exact: true }).click();
+    await form.getByText("Gespeichert").waitFor();
+    await page.getByRole("region", { name: "So steht es im Kopf der Ausgabe" }).getByText("CC BY 4.0").waitFor();
+    // When: a name with an ORCID iD is typed and the row is left
+    await form.getByRole("textbox", { name: "Person 1: Name" }).first().fill("Testperson A");
+    await form.getByRole("textbox", { name: "Person 1: ORCID iD" }).first().fill("0000 0002 1825 0097");
+    await form.getByRole("textbox", { name: "Titel des Datensatzes" }).focus();
+    await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor();
+    // Then: undo takes the last step back (the iD; the name was saved when its field was left), the form shows it
+    // (the button, because in a text field the key belongs to the field's own typing)
+    await page.getByRole("banner").getByRole("button", { name: "Rückgängig" }).click();
+    await page.getByText("Testperson A (ORCID 0000-0002-1825-0097)", { exact: true }).waitFor({ state: "detached" });
+    if ((await form.getByRole("textbox", { name: "Person 1: ORCID iD" }).first().inputValue()) !== "") {
+      throw new Error("The form kept the ORCID iD after undo");
+    }
+    if ((await form.getByRole("textbox", { name: "Person 1: Name" }).first().inputValue()) !== "Testperson A") {
+      throw new Error("Undo took back more than the last step");
+    }
+    if ((await form.getByRole("textbox", { name: "Lizenz" }).inputValue()) !== "CC BY 4.0") {
+      throw new Error("Undo took back more than the last step");
+    }
+  });
+
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
   if (logs.length) throw new Error("Errors in the UI console");
   console.log("Rauchtest ok");
