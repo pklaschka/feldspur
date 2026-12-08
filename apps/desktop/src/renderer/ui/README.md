@@ -18,6 +18,9 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                        |
 | Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe |
 | Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                          |
+| Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                          |
+| Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                         |
+| Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, am unteren Rand                                  |
 | Feld                    | `Field`, `TextInput`, `TextArea`, `Select`                   | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
 | Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
@@ -59,6 +62,23 @@ Nur für das, was man verpassen darf. Der Tooltip hängt mit `interestfor` am Be
 `popover="hint"`; Verzögerung, Esc, Überfahren des Tooltips und die Lage am Bedienelement übernimmt der Browser.
 Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenreader verborgen. Sagt er mehr
 (`describes`), ist er die Beschreibung des Bedienelements.
+
+## Dialog, Menü, Meldung
+
+Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index` (`overlays.css`).
+
+- **`Dialog`** ist ein `<dialog>`, geöffnet mit `showModal()`: Seite dahinter gesperrt, Fokus bleibt drin, Esc
+  schließt, der Fokus kehrt zurück. Das alles macht der Browser. Wer ihn benutzt, hält `open` und setzt es in
+  `onClose` auf falsch. Wohin der Fokus beim Öffnen geht, sagt der Inhalt mit `data-autofocus`: im Formular das erste
+  Feld, bei einer Rückfrage, die etwas löscht, die sichere Antwort. `dismiss="none"` für einen Schritt, der
+  beantwortet werden muss.
+- **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
+  die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
+  Befehle nehmen `CommandMenuItem`. Keine Untermenüs.
+- **`showToast({ text, action })`** zeigt eine Meldung, `ToastRegion` (einmal, am Ende der App) zeichnet sie. Nur
+  für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
+  jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo
+  geben („Rückgängig“ hat Taste und Menüeintrag). Solange ein Dialog offen ist, warten Meldungen.
 
 ## Felder
 

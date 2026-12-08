@@ -1,0 +1,97 @@
+/**
+ * Dialog: a question or a form that interrupts and wants an answer before work goes on. Built on the platform (Modern
+ * Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`. The browser then makes the page behind inert,
+ * keeps focus inside, closes on Esc and returns focus to where it was. Nothing of that is rebuilt here.
+ *
+ * Where focus lands on opening is said by the content: the control with `data-autofocus` gets it (the first field of a
+ * form, the safe answer of a question that deletes something). Without one, the browser takes the first control.
+ */
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { IconButton } from "./Button.tsx";
+
+/** How a dialog may be left without one of its buttons. */
+type DialogDismiss = "any" | "esc" | "none";
+
+const CLOSED_BY = { any: "any", esc: "closerequest", none: "none" } as const;
+
+/** Properties of `Dialog`. */
+export interface DialogProps {
+  /** Whether the dialog is shown. The caller holds this and sets it to false in `onClose`. */
+  open: boolean;
+  /** Called when the dialog was left: Esc, a click beside it, the cross. Buttons of the content close by themselves. */
+  onClose: () => void;
+  /** Heading; it is also the name of the dialog for screen readers. */
+  title: ReactNode;
+  /** One or two sentences under the heading, read together with the name. */
+  description?: ReactNode;
+  /** Buttons at the lower right; the one that goes on stands last. */
+  actions?: ReactNode;
+  /**
+   * `any` (default): Esc or a click beside the dialog. `esc`: Esc only, for forms a stray click should not lose.
+   * `none`: only the buttons, for a step that must be answered.
+   */
+  dismiss?: DialogDismiss;
+  /** Width: `sm` for a question, `md` for a form, `lg` for something to look through. */
+  size?: "sm" | "md" | "lg";
+  children?: ReactNode;
+}
+
+/** A modal dialog with heading, content and buttons. */
+export function Dialog(props: DialogProps) {
+  const { t } = useLingui();
+  const { open, onClose, dismiss = "any", size = "md" } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  // The dialog element is opened and closed by its methods; `open` as an attribute would not make it modal.
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) {
+      // React focuses `autoFocus` itself when mounting; the dialog looks for the attribute when it opens.
+      for (const target of element.querySelectorAll("[data-autofocus]")) target.setAttribute("autofocus", "");
+      element.showModal();
+    } else if (!open && element.open) {
+      element.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialog}
+      closedby={CLOSED_BY[dismiss]}
+      aria-labelledby={titleId}
+      aria-describedby={props.description ? descriptionId : undefined}
+      data-size={size}
+      className="ui-dialog"
+      // Also fires when the caller closes it; only a dialog left by the person is reported.
+      onClose={() => open && onClose()}
+    >
+      <header className="flex items-start gap-3 px-5 pt-4 pb-1">
+        <h1 id={titleId} className="min-w-0 flex-1 text-[1.15rem] leading-snug font-semibold">
+          {props.title}
+        </h1>
+        {dismiss !== "none" && (
+          <IconButton
+            icon="close"
+            size="sm"
+            className="-mr-2"
+            label={t({ comment: "Button with a cross in the corner of a dialog", message: "Schließen" })}
+            onClick={() => dialog.current?.requestClose()}
+          />
+        )}
+      </header>
+      <div className="ui-dialog-body">
+        {props.description && (
+          <p id={descriptionId} className="text-ink-2">
+            {props.description}
+          </p>
+        )}
+        {props.children}
+      </div>
+      {props.actions && <footer className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-4">{props.actions}</footer>}
+    </dialog>
+  );
+}
