@@ -29,7 +29,7 @@ import { useEffect, useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { projectQuery, recentProjectsQuery, resetRoomStores, type Platform } from "../platform/index.ts";
-import { Overview, ProjectSettings, Start, useProject } from "../project/index.ts";
+import { Overview, ProjectSettings, readProjectPart, Start, useProject } from "../project/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Frame, Page } from "./Frame.tsx";
 import { Help } from "./Help.tsx";
@@ -211,7 +211,9 @@ const overviewRoute = createRoute({
 const projectRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: "/project",
+  validateSearch: readProjectPart,
   component: function ProjectPage() {
+    const { part } = projectRoute.useSearch();
     const { t } = useLingui();
     const { project } = useProject();
     const title = t({
@@ -220,7 +222,7 @@ const projectRoute = createRoute({
     });
     return (
       <Page label={title} head={<PageHead title={title} detail={project?.path} />}>
-        <ProjectSettings />
+        <ProjectSettings part={part} />
       </Page>
     );
   },

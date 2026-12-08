@@ -5,6 +5,8 @@ export { fakePlatform } from "./fake.ts";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
 export {
+  backupsQuery,
+  changeLogQuery,
   citationQuery,
   createQueryClient,
   historyQuery,

@@ -78,6 +78,10 @@ msgstr "{0, plural, one {# clock not synced} other {# clocks not synced}}"
 msgid "{0, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{0, plural, one {# line} other {# lines}}"
 
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
+msgstr "{count, plural, one {# change} other {# changes}}"
+
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# field session} other {# field sessions}}"
@@ -273,10 +277,20 @@ msgstr "All shortcuts: {roomName}"
 msgid "Alles auswählen"
 msgstr "Select All"
 
+#. Button that saves the whole change log as a CSV file; a file dialog asks where
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Als CSV speichern…"
+msgstr "Save as CSV…"
+
 #. Field calendar: saves the calendar as an SVG file
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Als Grafik speichern…"
 msgstr "Save as graphic…"
+
+#. Backups: button of one row; a file dialog asks where the copy goes
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Als Kopie öffnen…"
+msgstr "Open as copy…"
 
 #. Key figures: copies the tables as Markdown text
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -311,13 +325,27 @@ msgstr ""
 msgid "Andere ausblenden"
 msgstr "Hide Others"
 
+#. Button: a file dialog asks for a backup file that is not in the list
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Andere Datei als Kopie öffnen…"
+msgstr "Open another file as copy…"
+
 #. Button: restores the details as they were when the dialog was opened
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Änderungen verwerfen"
 msgstr "Discard changes"
 
+#. Heading of the change log of a project
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Änderungsprotokoll"
+msgstr "Change log"
+
 #. Heading of the form with the dataset details of a project
+#. Part of “Projekt und Datensatz”
 #. Session details: heading of the part with the dataset details
+#: apps/desktop/src/renderer/project/DatasetPage.tsx
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Angaben zum Datensatz"
@@ -326,6 +354,11 @@ msgstr "Dataset details"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr ""
+
+#. Backups: column with the reason of the backup
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Anlass"
+msgstr "Reason"
 
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -378,6 +411,11 @@ msgstr "Output out of date"
 msgid "Ausschneiden"
 msgstr "Cut"
 
+#. Backups: reason of a backup Feldspur wrote by itself
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "automatisch"
+msgstr "automatic"
+
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Bearbeiten"
@@ -386,6 +424,10 @@ msgstr "Edit"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr ""
+
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
+msgstr "On opening, on closing and every 30 minutes if something has changed. Also before every update to a new version of Feldspur."
 
 #. Dataset details: label of the description
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -642,6 +684,10 @@ msgstr ""
 msgid "Die Lage hat sich inzwischen geändert."
 msgstr ""
 
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer."
+msgstr "The last {keep} automatic backups are kept, those made by hand always."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Notiz ist leer."
 msgstr ""
@@ -807,6 +853,10 @@ msgstr "An ORCID iD has 16 characters in four blocks, such as 0000-0002-1825-009
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr ""
 
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben."
+msgstr "A backup always opens as a copy. Your project is never overwritten."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
 msgstr "To cite a spot from your field session, use the output and its montage ID."
@@ -820,7 +870,7 @@ msgstr "A time of day such as 10:15 shows everything in that minute."
 msgid "Einfügen"
 msgstr "Paste"
 
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
 msgstr "Once for the project, all optional. Every export names them in its header, in the README (LIESMICH) and in the metadata."
 
@@ -937,6 +987,10 @@ msgstr "First {shown} of {total} hits. Narrow the search, for example with a tim
 msgid "Es läuft schon eine Ausgabe."
 msgstr ""
 
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
+msgstr "It makes it traceable how the raw material became the session transcript: which clock was corrected when, which contradiction was decided how."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Es wurde nichts übernommen."
 msgstr ""
@@ -992,6 +1046,10 @@ msgstr ""
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur is asking Zenodo …"
 
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehören nicht dazu."
+msgstr "Feldspur backs up the project file by itself. The original files are not part of it."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
 msgstr ""
@@ -1044,6 +1102,11 @@ msgstr "optional"
 msgid "Freiwillig. Steht im Kopf des Einsatztranskripts."
 msgstr "Optional. Appears in the header of the session transcript."
 
+#. Button below the change log that loads older steps
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Frühere Einträge zeigen"
+msgstr "Show earlier entries"
+
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
 msgstr "For the source citation, for example a DOI or a project number."
@@ -1084,11 +1147,17 @@ msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetch
 msgid "Geräte auf eine gemeinsame Zeit bringen"
 msgstr "bring the devices to one common time"
 
+#. Status after a backup was written; {0}: path of the file
+#. placeholder {0}: create.data
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Gesichert: {0}"
+msgstr "Backed up: {0}"
+
 #. Announced after details were saved
 #. Announced after details were saved
 #. Status at the foot of a dialog that saves by itself
 #. Status next to a form that saves by itself
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/DatasetPage.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Gespeichert"
 msgstr "Saved"
@@ -1097,6 +1166,12 @@ msgstr "Saved"
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Gespeichert als {file}"
 msgstr "Saved as {file}"
+
+#. Status after the change log was saved; {0}: path of the file
+#. placeholder {0}: save.data
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Gespeichert: {0}"
+msgstr "Saved: {0}"
 
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
@@ -1113,6 +1188,11 @@ msgstr "Give the field session a name."
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
+
+#. Backups: column with the size of the file
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Größe"
+msgstr "Size"
 
 #. Command and entry in the help menu: opens the manual (a web page) in the system's browser
 #. Link on the start page: opens the manual at “Erste Schritte” in the system's browser
@@ -1164,6 +1244,10 @@ msgstr "Coming here: folder, video settings, history and citing. Field session {
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. Field session {0}."
+
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
+msgstr "Nothing is taken back here. That is what undo and the backups are for."
 
 #. Name of the “?” button in the header that opens the help menu
 #. Title of a menu in the application menu (menu bar)
@@ -1230,6 +1314,10 @@ msgstr ""
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Inhalt"
 msgstr "Content"
+
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
+msgstr "Every change to the project, newest first, with the values before and after. It is part of every export."
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -1475,9 +1563,17 @@ msgstr "No material yet"
 msgid "Noch kein Projekt geöffnet."
 msgstr "No project opened yet."
 
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Noch keine Änderungen."
+msgstr "No changes yet."
+
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "No details yet. This will show how they appear in the header of the session transcript and the viewer."
+
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit."
+msgstr "No backups yet. The first one is written on the next closing or after 30 minutes of work."
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "noch nicht ausgegeben"
@@ -1526,6 +1622,11 @@ msgstr ""
 msgid "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
 msgstr "Open a project first. You then collect files in a field session."
 
+#. Backups: column with the button per row, for screen readers
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Öffnen"
+msgstr "Open"
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
 msgstr "Without an entry, the researchers at the devices of the field session count."
@@ -1538,6 +1639,11 @@ msgstr "No place"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 msgstr "Without a title, every export is named after field session and date."
+
+#. Button that shows the folder with the backups in the file manager
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Ordner zeigen"
+msgstr "Show folder"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1664,9 +1770,36 @@ msgstr ""
 msgid "Sicherung als Kopie öffnen…"
 msgstr "Open a backup as a copy…"
 
+#. Button that writes a backup now; a file dialog asks where
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Sicherung erstellen…"
+msgstr "Create backup…"
+
+#. Backups: name of the button of one row; {when}: date and time of the backup
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Sicherung vom {when} als Kopie öffnen…"
+msgstr "Open as copy… the backup from {when}"
+
+#. Heading of the list of backups of a project
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/Backups.tsx
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Sicherungen"
+msgstr "Backups"
+
+#. Backups: name of the table for screen readers
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Sicherungen, neueste zuerst"
+msgstr "Backups, newest first"
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr ""
+
+#. Heading of the note on how backups work
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "So sichert Feldspur"
+msgstr "How Feldspur backs up"
 
 #. Heading of the preview next to the form for the first session
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -1674,7 +1807,7 @@ msgid "So steht der Einsatz dann oben"
 msgstr "This is how the field session will appear at the top"
 
 #. Heading of the preview of the dataset details
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "So steht es im Kopf der Ausgabe"
 msgstr "How it appears in the export's header"
 
@@ -1687,7 +1820,7 @@ msgstr "How it appears in this field session's export"
 msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 msgstr "What an entry refers to begins this many minutes before the noted time."
 
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "If a field session should say something different, enter it in its session details."
 
@@ -1700,6 +1833,11 @@ msgstr "Language"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "springt an die Stelle"
 msgstr "jumps to the spot"
+
+#. Backups: column with the moment the backup was written
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Stand vom"
+msgstr "As of"
 
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -1739,6 +1877,11 @@ msgstr "Diary reaches back"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
 msgstr ""
+
+#. Name of the navigation between the parts of the page
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Teile der Seite"
+msgstr "Parts of the page"
 
 #. Dataset details: label of the title of the dataset
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -1852,6 +1995,16 @@ msgstr "Video"
 msgid "Vollbild"
 msgstr "Full Screen"
 
+#. Backups: reason of a backup the user asked for
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "von Hand"
+msgstr "by hand"
+
+#. Backups: reason of a backup written before the project file was updated for a new version
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "vor neuer Fassung"
+msgstr "before new version"
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -1953,6 +2106,11 @@ msgstr "Redone: {label}"
 msgid "Wort, Name oder Uhrzeit"
 msgstr "Word, name or time of day"
 
+#. Heading of the note on what the change log is for
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Wozu das Protokoll"
+msgstr "What the log is for"
+
 #. Extra fields: example for a field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "z. B. DOI"
@@ -2020,6 +2178,11 @@ msgstr "This ORCID iD has no name."
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Zugang"
 msgstr "Access"
+
+#. Backups: {last}: date and time
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Zuletzt automatisch gesichert: {last}"
+msgstr "Last automatic backup: {last}"
 
 #. Heading above the list of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx

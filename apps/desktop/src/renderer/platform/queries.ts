@@ -6,7 +6,7 @@
  * change inserts its reply directly (`setProject`); Query keeps unchanged parts of the old view (structural sharing),
  * so only what really changed re-renders.
  */
-import { MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
@@ -56,6 +56,28 @@ const OVERVIEW_KEY = ["overview"] as const;
  */
 export function projectOverviewQuery(platform: Platform) {
   return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
+}
+
+/** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
+export function backupsQuery(platform: Platform) {
+  return queryOptions({ queryKey: ["backups"], queryFn: () => platform.backups(), staleTime: 0 });
+}
+
+/** This many steps of the change log per call; the next page starts before the oldest step already there. */
+const LOG_PAGE = 50;
+
+/**
+ * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
+ * anew after every change, like the history.
+ */
+export function changeLogQuery(platform: Platform) {
+  return infiniteQueryOptions({
+    queryKey: [...HISTORY_KEY, "log"],
+    queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => (last.length === LOG_PAGE ? last.at(-1)?.step : undefined),
+    staleTime: 0,
+  });
 }
 
 /** Recently opened projects, newest first; for the start page and the project menu in the bar. */

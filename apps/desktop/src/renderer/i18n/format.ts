@@ -1,5 +1,5 @@
 /**
- * Dates as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and are read with
+ * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and are read with
  * `Temporal`, so no time zone can shift them by a day.
  */
 
@@ -21,4 +21,44 @@ export function formatDate(isoDate: string, locale: string): string {
   } catch {
     return isoDate;
   }
+}
+
+/** British English: day before month, as in German. */
+const tag = (locale: string) => (locale === "en" ? "en-GB" : locale);
+
+/**
+ * A moment for display, in the computer's own time: “29.11.2026, 18:40” in German.
+ *
+ * @param iso ISO text. With a zone (“…Z”) it is an instant and shown in local time; without one it already is local.
+ * @param locale UI language (`i18n.locale`).
+ * @param seconds Whether the seconds are shown (the change log) or not (a list of backups).
+ * @returns The formatted moment; the input unchanged if it is no such text.
+ */
+export function formatDateTime(iso: string, locale: string, seconds = false): string {
+  try {
+    const local = /Z|[+-]\d\d:?\d\d$/.test(iso)
+      ? Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDateTime()
+      : Temporal.PlainDateTime.from(iso);
+    return local.toLocaleString(tag(locale), {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: seconds ? "2-digit" : undefined,
+    });
+  } catch {
+    return iso;
+  }
+}
+
+/**
+ * The size of a file for display: “4,2 MB” in German, “4.2 MB” in English; small files in kB.
+ *
+ * @param bytes Size in bytes.
+ * @param locale UI language (`i18n.locale`).
+ */
+export function formatBytes(bytes: number, locale: string): string {
+  const [unit, size] = bytes >= 1e9 ? ["gigabyte", 1e9] : bytes >= 1e6 ? ["megabyte", 1e6] : ["kilobyte", 1e3];
+  return new Intl.NumberFormat(tag(locale), { style: "unit", unit, maximumFractionDigits: 1 }).format(bytes / size);
 }

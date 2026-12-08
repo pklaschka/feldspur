@@ -1,0 +1,190 @@
+// @vitest-environment happy-dom
+/**
+ * The parts “Sicherungen” and “Änderungsprotokoll” of “Projekt und Datensatz”
+ * (`apps/desktop/src/renderer/project`), the navigation between the parts, and how moments and sizes are written.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
+import { BACKUPS, CHANGE_LOG } from "../src/renderer/gallery/project-fixture.ts";
+import { formatBytes, formatDateTime, setLocale } from "../src/renderer/i18n/index.ts";
+import { readProjectPart } from "../src/renderer/project/ProjectSettings.tsx";
+import { click, closeApps, openApp } from "./shell-app.tsx";
+
+beforeEach(() => setLocale("de"));
+afterEach(closeApps);
+
+const main = () => document.querySelector("main")!;
+const button = (name: string) => [...main().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+const statuses = () => [...main().querySelectorAll('[role="status"]')].map((s) => s.textContent).filter(Boolean);
+const parts = () =>
+  [...main().querySelectorAll("nav a")].map((a) => `${a.textContent}${a.getAttribute("aria-current") ? "*" : ""}`);
+
+describe("moments and sizes", () => {
+  it("writes a local moment as it is and an instant in the computer's time", () => {
+    expect(formatDateTime("2026-11-29T18:40:00", "de")).toBe("29.11.2026, 18:40");
+    expect(formatDateTime("2026-11-29T18:40:05", "en", true)).toBe("29/11/2026, 18:40:05");
+    const local = Temporal.Instant.from("2026-11-30T13:21:07Z")
+      .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+      .toPlainDateTime();
+    expect(formatDateTime("2026-11-30T13:21:07Z", "de", true)).toBe(formatDateTime(local.toString(), "de", true));
+    expect(formatDateTime("gestern", "de")).toBe("gestern");
+  });
+
+  it("writes sizes in the unit that fits", () => {
+    // Between number and unit stands whatever blank the language asks for.
+    const plain = (text: string) => text.replace(/\s/g, " ");
+    expect(plain(formatBytes(4_210_000, "de"))).toBe("4,2 MB");
+    expect(plain(formatBytes(880_000, "en"))).toBe("880 kB");
+    expect(plain(formatBytes(2_500_000_000, "de"))).toBe("2,5 GB");
+  });
+});
+
+describe("the parts of “Projekt und Datensatz”", () => {
+  it("reads the part from the address and falls back to the first", () => {
+    expect(readProjectPart({ part: "log" })).toEqual({ part: "log" });
+    expect(readProjectPart({ part: "anything" })).toEqual({});
+  });
+
+  it("marks the part that is shown and leads to the others", async () => {
+    const { history } = await openApp("/project", PROJECT, { backups: async () => BACKUPS });
+    expect(parts()).toEqual(["Angaben zum Datensatz*", "Sicherungen", "Änderungsprotokoll"]);
+    await click(main().querySelector('nav a[href*="backups"]'));
+    expect(history.location.search).toBe("?part=backups");
+    expect(parts()).toEqual(["Angaben zum Datensatz", "Sicherungen*", "Änderungsprotokoll"]);
+    expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
+  });
+});
+
+describe("backups", () => {
+  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+    openApp("/project?part=backups", PROJECT, { backups: async () => BACKUPS, ...calls });
+  const rows = () => [...main().querySelectorAll("tbody tr")].map((row) => row.textContent);
+
+  it("lists them newest first with reason and size, and says how Feldspur backs up", async () => {
+    await open();
+    expect(rows().slice(0, 4)).toEqual([
+      "30.11.2026, 14:02automatisch4,2 MBAls Kopie öffnen…",
+      "30.11.2026, 13:31automatisch4,2 MBAls Kopie öffnen…",
+      "29.11.2026, 18:40von Hand4,1 MBAls Kopie öffnen…",
+      "29.11.2026, 09:12vor neuer Fassung3,9 MBAls Kopie öffnen…",
+    ]);
+    expect(main().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
+    expect(main().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
+    expect(main().querySelector("tbody button")?.getAttribute("aria-label")).toBe(
+      "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen…",
+    );
+  });
+
+  it("opens a backup as a copy, which becomes the open project", async () => {
+    const copy = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
+    const openBackupCopy = vi.fn(async () => copy);
+    await open({ openBackupCopy });
+    await click(main().querySelectorAll("tbody button")[2]);
+    expect(openBackupCopy).toHaveBeenCalledWith(BACKUPS.backups[2]!.path);
+    expect(document.querySelector(".shell-rail")?.textContent).toContain("Zoo_Stand");
+  });
+
+  it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {
+    const openBackupCopy = vi.fn(async () => null);
+    await open({ openBackupCopy });
+    await click(button("Andere Datei als Kopie öffnen…"));
+    expect(openBackupCopy).toHaveBeenCalledWith(undefined);
+    expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
+  });
+
+  it("writes a backup on request, says where and lists it", async () => {
+    let list = BACKUPS;
+    const created = { ...BACKUPS.backups[2]!, path: "/Beispiel/neu.feldspur", createdAt: "2026-12-01T09:00:00" };
+    const createBackup = vi.fn(async () => {
+      list = { ...BACKUPS, backups: [created, ...BACKUPS.backups] };
+      return created.path;
+    });
+    await open({ backups: async () => list, createBackup });
+    await click(button("Sicherung erstellen…"));
+    expect(statuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
+    expect(rows()[0]).toBe("01.12.2026, 09:00von Hand4,1 MBAls Kopie öffnen…");
+  });
+
+  it("says so when there are none, and shows why the last automatic backup failed", async () => {
+    await open({
+      backups: async () => ({
+        ...BACKUPS,
+        backups: [],
+        lastError: {
+          code: "main/backup.autoBackupFailed",
+          origin: "main/backup",
+          kind: "outside" as const,
+          params: {},
+          message: "x",
+        },
+      }),
+    });
+    expect(main().querySelector("table")).toBeNull();
+    expect(main().textContent).toContain("Noch keine Sicherungen.");
+    expect(main().textContent).toContain("Die automatische Sicherung ist fehlgeschlagen.");
+  });
+
+  it("shows why a backup could not be opened", async () => {
+    await open({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
+    await click(main().querySelector("tbody button"));
+    expect(main().textContent).toContain("Einzelheiten");
+  });
+});
+
+describe("change log", () => {
+  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+    openApp("/project?part=log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
+  const steps = () => [...main().querySelectorAll("ol > li")];
+
+  it("lists the steps newest first and names those without a label after what they changed", async () => {
+    await open();
+    expect(steps().map((step) => step.querySelector("summary")?.textContent.replace(/^[\d.,: ]+/, ""))).toEqual([
+      "Angaben zum Datensatz geändert1 Änderung",
+      "Zeitbeleg gewählt2 Änderungen",
+      "Dateien eingesammelt1 Änderung",
+      "Notiz gelöscht1 Änderung",
+    ]);
+  });
+
+  it("shows per changed row the fields before and after, a decision in words", async () => {
+    await open();
+    const rows = [...steps()[1]!.querySelectorAll("ul > li")];
+    expect(rows[0]?.querySelector("div")?.textContent).toBe("Zeitbeleg geändert#ev-12");
+    expect([...rows[0]!.querySelectorAll("dl > div")].map((f) => f.textContent)).toEqual([
+      "eingeschaltet0 → 1",
+      "EntscheidungStand beim Entscheiden: Metadaten ±0 · Dateiname −2:47; Begründung: Pixel schreibt das Aufnahmeende.",
+    ]);
+    // A deleted row shows what was there, a new one what came.
+    expect(steps()[3]!.querySelector("dl del")?.textContent).toBe("a1");
+    expect(steps()[3]!.querySelector("dl ins")).toBeNull();
+    expect(steps()[2]!.querySelector("dl del")).toBeNull();
+  });
+
+  it("loads earlier steps on request, starting before the oldest one shown", async () => {
+    const page = (from: number) =>
+      Array.from({ length: 50 }, (_, i) => ({ ...CHANGE_LOG[0]!, step: from - i, label: `Schritt ${from - i}` }));
+    const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : page(300)));
+    await open({ changeLog });
+    expect(steps()).toHaveLength(50);
+    await click(button("Frühere Einträge zeigen"));
+    expect(changeLog).toHaveBeenLastCalledWith({ limit: 50, before: 251 });
+    expect(steps()).toHaveLength(54);
+    expect(button("Frühere Einträge zeigen")).toBeUndefined();
+  });
+
+  it("saves the log as CSV and says where; a cancelled dialog says nothing", async () => {
+    let path: string | null = null;
+    const exportChangeLog = vi.fn(async () => path);
+    await open({ exportChangeLog });
+    await click(button("Als CSV speichern…"));
+    expect(statuses()).toEqual([]);
+    path = "/Beispiel/Zoo-Protokoll.csv";
+    await click(button("Als CSV speichern…"));
+    expect(statuses()).toEqual(["Gespeichert: /Beispiel/Zoo-Protokoll.csv"]);
+  });
+
+  it("says so when nothing was changed yet", async () => {
+    await open({ changeLog: async () => [] });
+    expect(main().textContent).toContain("Noch keine Änderungen.");
+  });
+});
