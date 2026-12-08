@@ -32,21 +32,21 @@ describe("Table", () => {
     expect(host.querySelector("[tabindex]")).toBeNull();
   });
 
-  it("with a fixed height it is a region named by its caption that the keyboard can scroll", async () => {
+  it("with a fixed height it is a region named by its caption, and no stop for the keyboard while everything fits", async () => {
     const host = await show(
       <Table caption="Dateien vom Zoom H5" captionHidden maxHeight="11rem">
         {rows}
       </Table>,
     );
     const region = host.querySelector<HTMLElement>("[role=region]")!;
-    expect(region.tabIndex).toBe(0);
+    expect(region.hasAttribute("tabindex")).toBe(false);
     expect(document.getElementById(region.getAttribute("aria-labelledby")!)?.textContent).toBe("Dateien vom Zoom H5");
     expect(host.querySelector("caption")?.className).toBe("sr-only");
   });
 });
 
 describe("Scrolling list", () => {
-  it("is a named group the keyboard can reach in order to scroll it", async () => {
+  it("is a named group, and no stop for the keyboard while everything fits", async () => {
     const host = await show(
       <ScrollList label="Gefundene Dateien" maxHeight="12rem">
         <ul />
@@ -54,7 +54,19 @@ describe("Scrolling list", () => {
     );
     const list = host.querySelector<HTMLElement>("[role=group]")!;
     expect(list.getAttribute("aria-label")).toBe("Gefundene Dateien");
-    expect(list.tabIndex).toBe(0);
+    expect(list.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("is a stop for the keyboard as soon as it scrolls, so the keyboard can scroll it", async () => {
+    // Given: a list whose content is higher than the list itself
+    const heights = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400);
+    const host = await show(
+      <ScrollList label="Gefundene Dateien" maxHeight="12rem">
+        <ul />
+      </ScrollList>,
+    );
+    expect(host.querySelector<HTMLElement>("[role=group]")!.tabIndex).toBe(0);
+    heights.mockRestore();
   });
 });
 

@@ -5,13 +5,14 @@
  *
  * - Numbers and times stand right-aligned with `data-align="end"` on the cell.
  * - The chosen row carries `aria-current="true"`; what chooses it is a button or link inside the row.
- * - With `maxHeight` the table scrolls inside itself and keeps its head in view. It is then a named region that the
- *   keyboard can reach and scroll.
+ * - With `maxHeight` the table scrolls inside itself and keeps its head in view. It is then a named region; while it
+ *   really scrolls, the keyboard reaches it in order to scroll it.
  *
  * The app does not get narrower than its smallest window, so there is no stacked layout for small screens.
  */
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { useOverflows } from "./overflow.ts";
 
 /** Properties of `Table`. */
 export interface TableProps {
@@ -32,11 +33,13 @@ export interface TableProps {
 export function Table(props: TableProps) {
   const captionId = useId();
   const scrolls = props.maxHeight !== undefined;
+  const [wrap, overflows] = useOverflows<HTMLDivElement>();
   return (
     <div
+      ref={wrap}
       className={cx("ui-table-wrap", props.className)}
       style={scrolls ? { maxBlockSize: props.maxHeight } : undefined}
-      {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: 0 } : undefined)}
+      {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: overflows ? 0 : undefined } : undefined)}
     >
       <table className="ui-table" data-dense={props.dense ? "" : undefined}>
         <caption id={captionId} className={props.captionHidden ? "sr-only" : undefined}>

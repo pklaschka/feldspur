@@ -8,10 +8,14 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { useOverflows } from "./overflow.ts";
 
 /** Properties of `ScrollList`. */
 export interface ScrollListProps {
-  /** Says what the list holds; the keyboard reaches the list in order to scroll it, and screen readers name it so. */
+  /**
+   * Says what the list holds. While the list scrolls, the keyboard reaches it in order to scroll it, and screen
+   * readers name it so; a list that fits is no stop on the way.
+   */
   label: string;
   /** Height from which the list scrolls, as a CSS length (`"14rem"`). */
   maxHeight: string;
@@ -21,13 +25,15 @@ export interface ScrollListProps {
 
 /** A list of fixed height whose lower edge fades while more follows. */
 export function ScrollList(props: ScrollListProps) {
+  const [list, overflows] = useOverflows<HTMLDivElement>();
   return (
     // The frame carries the focus ring (`ui.css`); the list inside is what scrolls and fades.
     <div className={cx("ui-scroll-frame", props.className)}>
       <div
+        ref={list}
         role="group"
         aria-label={props.label}
-        tabIndex={0}
+        tabIndex={overflows ? 0 : undefined}
         className="ui-scroll-list"
         style={{ maxBlockSize: props.maxHeight }}
       >
