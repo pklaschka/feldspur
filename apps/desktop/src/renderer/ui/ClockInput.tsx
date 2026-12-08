@@ -76,10 +76,10 @@ export function ClockInput(props: ClockInputProps) {
       onKeyDown={(event) => {
         // Enter of an input method (IME) only confirms its suggestion.
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-          // Inside a form Enter submits it; complete the time first.
-          const clock = normalizeClock(value, options);
-          if (clock) onChange(clock);
-          if (!event.currentTarget.form) event.currentTarget.blur();
+          // Inside a form Enter submits it, and the field keeps focus: complete and report the time here. On its own
+          // the field is left, and leaving does the same.
+          if (event.currentTarget.form) commit();
+          else event.currentTarget.blur();
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
           onChange(stepClock(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
