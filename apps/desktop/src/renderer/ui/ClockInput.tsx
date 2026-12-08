@@ -43,9 +43,14 @@ export function ClockInput(props: ClockInputProps) {
     caret.current = null;
   }, [value]);
 
+  // What Enter already reported, so leaving the field afterwards does not report the same time again.
+  const reported = useRef<string | null>(null);
+
   const commit = () => {
     const clock = normalizeClock(value, options);
     if (clock === null) return; // no time: leave it and mark it, commit nothing
+    if (clock === value && clock === reported.current) return;
+    reported.current = clock;
     onChange(clock);
     onCommit?.(clock);
   };
@@ -71,17 +76,18 @@ export function ClockInput(props: ClockInputProps) {
         const element = event.target;
         const masked = maskClock(element.value, element.selectionStart ?? element.value.length, options);
         caret.current = masked.caret;
+        reported.current = null;
         onChange(masked.value);
       }}
       onKeyDown={(event) => {
         // Enter of an input method (IME) only confirms its suggestion.
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-          // Inside a form Enter submits it, and the field keeps focus: complete and report the time here. On its own
-          // the field is left, and leaving does the same.
-          if (event.currentTarget.form) commit();
-          else event.currentTarget.blur();
+          // Enter completes and reports the time like leaving the field does, but focus stays: a field that let go of
+          // it would drop keyboard and screen reader at the start of the page. Inside a form Enter also submits it.
+          commit();
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
+          reported.current = null;
           onChange(stepClock(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
         }
       }}
