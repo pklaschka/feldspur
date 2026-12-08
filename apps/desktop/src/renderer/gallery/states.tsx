@@ -6,6 +6,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
+import type { SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
@@ -32,6 +33,7 @@ const REPLIES: Partial<Platform> = {
   currentProject: async () => PROJECT,
   recentProjects: async () => [...RECENT],
   citationInfo: async () => CITATION,
+  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */
@@ -197,6 +199,31 @@ export const STATES: readonly GalleryState[] = [
       // “Projekt öffnen…”: the first entry after the recent projects
       '.shell-rail hr + [role="menuitem"]',
       app("/overview", { openProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
+    ),
+  },
+  {
+    id: "history-steps",
+    group: "shell",
+    title: "Undo and redo name their step",
+    render: app(`/session/${SESSION_ID}/timeline`, {
+      historyState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
+    }),
+  },
+  {
+    id: "history-undone",
+    group: "shell",
+    title: "Message after undo, with “Wiederholen” and “Zeigen”",
+    render: afterClick(
+      'button[aria-description="Notiz gelöscht"]',
+      app(`/session/${SESSION_ID}/timeline`, {
+        historyState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
+        undo: async () => ({
+          label: "Notiz gelöscht",
+          project: PROJECT,
+          view: { rows: [{ id: "a1" }] } as SessionView,
+          target: { kind: "note", sourceId: "a1", atMs: 61_000 },
+        }),
+      }),
     ),
   },
   {

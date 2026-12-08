@@ -3,17 +3,13 @@
  * The UI's shell (`apps/desktop/src/renderer/shell`): start, the frame with bar and header, the five rooms behind their
  * address and what happens at an unknown address. The main process is a stand-in (`fakePlatform`), the history lives in memory.
  */
-import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ProjectInfo } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
-import { App } from "../src/renderer/shell/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+import { closeApps, openApp, press, settle } from "./shell-app.tsx";
 
 const project = {
   path: "/tmp/Feldforschung.feldspur",
@@ -24,55 +20,20 @@ const project = {
   ],
 } as ProjectInfo;
 
-const settle = () => new Promise((r) => setTimeout(r, 50));
+/** Opens the app with the sample project unless the test names another. */
+const open = (at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) =>
+  openApp(at, current, calls);
 
-/** Mounts the app at the address and waits until router and queries have settled. */
-async function open(at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const history = createMemoryHistory({ initialEntries: [at] });
-  const platform = fakePlatform({
-    currentProject: async () => current,
-    recentProjects: async () => [],
-    citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
-    ...calls,
-  });
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(<App platform={platform} history={history} />);
-    await settle();
-  });
-  // The bar's own queries (recent projects, version) start only once the project is there.
-  await act(settle);
-  mounted.push(() => {
-    act(() => root.unmount());
-    host.remove();
-  });
-  return { host, history };
-}
-
-const mounted: (() => void)[] = [];
 /** The page's header; the dialogs have headers of their own. */
 const head = (host: Element) => host.querySelector("main")?.previousElementSibling;
 const texts = (host: Element, selector: string) => [...host.querySelectorAll(selector)].map((e) => e.textContent);
-const press = async (init: KeyboardEventInit) => {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
-    await settle();
-  });
-};
 
 describe("UI shell", () => {
   beforeEach(() => {
     setLocale("de");
     localStorage.clear();
-    // happy-dom has no popovers; the shell only needs the calls to exist
-    HTMLElement.prototype.showPopover ??= () => {};
-    HTMLElement.prototype.hidePopover ??= () => {};
   });
-  afterEach(() => {
-    while (mounted.length) mounted.pop()!();
-  });
+  afterEach(closeApps);
 
   it("shows the two ways in without a project, and no bar", async () => {
     const { host } = await open("/", null);

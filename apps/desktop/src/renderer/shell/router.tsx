@@ -258,6 +258,11 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
+  // A spot inside the room, as “Zeigen” and the search name it: a source and, in a recording or note, the time in it.
+  validateSearch: (search: Record<string, unknown>): { source?: string; at?: number } => ({
+    ...(typeof search.source === "string" ? { source: search.source } : undefined),
+    ...(typeof search.at === "number" ? { at: search.at } : undefined),
+  }),
   component: function Room() {
     const { sessionId, room } = roomRoute.useParams();
     const Component = roomById(room)?.Component;

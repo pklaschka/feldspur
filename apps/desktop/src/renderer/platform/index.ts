@@ -4,6 +4,14 @@ export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
-export { citationQuery, createQueryClient, projectQuery, recentProjectsQuery, setProject } from "./queries.ts";
+export {
+  citationQuery,
+  createQueryClient,
+  historyQuery,
+  projectQuery,
+  recentProjectsQuery,
+  setProject,
+  setSessionView,
+} from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { readStored, writeStored } from "./stored.ts";

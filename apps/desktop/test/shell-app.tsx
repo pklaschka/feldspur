@@ -1,0 +1,82 @@
+/**
+ * Mounts the whole app for tests of the shell (`apps/desktop/src/renderer/shell`), with a stand-in for the main process
+ * and an in-memory history. Call `closeApps()` in `afterEach`.
+ */
+import { createMemoryHistory } from "@tanstack/react-router";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { App } from "../src/renderer/shell/index.ts";
+import type { ProjectInfo } from "../src/shared/api.ts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** Lets router, queries and effects come to rest. */
+export const settle = () => new Promise((r) => setTimeout(r, 50));
+
+/** What the main process answers unless a test says otherwise. */
+const REPLIES: Partial<Platform> = {
+  recentProjects: async () => [],
+  citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
+  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+};
+
+/**
+ * Mounts the app at the address and waits until router and queries have settled.
+ *
+ * @param at Address to start at, such as `/session/s1/material`.
+ * @param project The open project; `null` for none.
+ * @param calls Replies of the main process this test needs beyond the defaults.
+ */
+export async function openApp(at: string, project: ProjectInfo | null, calls: Partial<Platform> = {}) {
+  // happy-dom has no popovers; the shell only needs the calls to exist
+  HTMLElement.prototype.showPopover ??= () => {};
+  HTMLElement.prototype.hidePopover ??= () => {};
+  const host = document.createElement("div");
+  document.body.append(host);
+  const history = createMemoryHistory({ initialEntries: [at] });
+  const platform = fakePlatform({ currentProject: async () => project, ...REPLIES, ...calls });
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(<App platform={platform} history={history} />);
+    await settle();
+  });
+  // The frame's own queries (recent projects, version, history) start only once the project is there.
+  await act(settle);
+  mounted.push(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+  return { host, history };
+}
+
+const mounted: (() => void)[] = [];
+
+/** Unmounts every app a test opened and closes the messages still showing. */
+export function closeApps(): void {
+  act(() => {
+    for (const close of document.querySelectorAll<HTMLElement>(".ui-toast-close")) close.click();
+  });
+  while (mounted.length) mounted.pop()!();
+}
+
+/** Presses a key on the document, as the window's key binding sees it. */
+export async function press(init: KeyboardEventInit): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+    await settle();
+  });
+}
+
+/** Clicks and lets the app come to rest. */
+export async function click(element: Element | null | undefined): Promise<void> {
+  if (!element) throw new Error("Nothing to click");
+  await act(async () => {
+    (element as HTMLElement).click();
+    await settle();
+    await settle();
+  });
+}
+
+/** The messages showing at the lower edge, as text with the names of their buttons. */
+export const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);

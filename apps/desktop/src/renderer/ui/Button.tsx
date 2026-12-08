@@ -93,6 +93,11 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   label: string;
   /** Key of the action, shown in the tooltip next to the name. */
   keys?: string;
+  /**
+   * What the action would hit right now, where the name alone does not say (“Rückgängig” → “Quelle entfernt”). Shown
+   * in the tooltip after the name and read as the button's description.
+   */
+  detail?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   pressed?: boolean;
@@ -102,7 +107,7 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
 
 /** A square button with only an icon; its name appears as a tooltip. */
 export function IconButton(props: IconButtonProps) {
-  const { icon, label, keys, variant = "ghost", size = "md", pressed, popup, className, ...rest } = props;
+  const { icon, label, keys, detail, variant = "ghost", size = "md", pressed, popup, className, ...rest } = props;
   const tooltipId = useId();
   return (
     <>
@@ -111,6 +116,8 @@ export function IconButton(props: IconButtonProps) {
         aria-label={label}
         aria-pressed={pressed}
         {...tooltipFor(tooltipId)}
+        // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
+        {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
         className={cx(BASE, VARIANT[variant], SQUARE[size], className)}
       >
@@ -119,6 +126,7 @@ export function IconButton(props: IconButtonProps) {
       {popup}
       <Tooltip id={tooltipId}>
         {label}
+        {detail && <span className="ml-1.5 opacity-80">{detail}</span>}
         {keys && <Kbd className="ml-2">{keys}</Kbd>}
       </Tooltip>
     </>
