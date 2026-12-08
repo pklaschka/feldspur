@@ -11,6 +11,7 @@
  * No submenus: a menu that needs them is a dialog or a room of its own.
  */
 import { createContext, use, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -103,9 +104,11 @@ export function MenuButton(props: MenuButtonProps) {
       popover="auto"
       className="ui-menu"
       data-align={props.align ?? "start"}
+      // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
+      // that reads the button then must not hear “expanded” (= „erweitert“) any more.
+      onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}
       onToggle={(event) => {
         const open = event.newState === "open";
-        setExpanded(open);
         if (open && enterAt.current) focusEdge(enterAt.current);
         enterAt.current = undefined;
       }}

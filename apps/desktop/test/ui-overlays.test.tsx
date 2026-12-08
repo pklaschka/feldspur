@@ -109,9 +109,9 @@ describe("Menu", () => {
   async function opened(host: HTMLElement) {
     const list = host.querySelector<HTMLElement>("[popover]")!;
     list.hidePopover = vi.fn();
-    await interact(() =>
-      list.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open", oldState: "closed" })),
-    );
+    for (const type of ["beforetoggle", "toggle"]) {
+      await interact(() => list.dispatchEvent(Object.assign(new Event(type), { newState: "open", oldState: "closed" })));
+    }
     return list;
   }
   const focused = () => document.activeElement?.textContent;

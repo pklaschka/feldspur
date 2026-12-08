@@ -7,7 +7,7 @@
  * `Note` in the page or a `Dialog`. While a dialog is open, messages wait: the page behind it is out of reach.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { announce } from "./announce.ts";
 import { Icon } from "./Icon.tsx";
 import { currentToasts, dismissToast, subscribeToasts, type ToastEntry } from "./toasts.ts";
@@ -85,6 +85,7 @@ export function ToastRegion() {
 
 function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void }) {
   const { t } = useLingui();
+  const textId = useId();
   // Pointer or focus on the message: it stays as long as someone is with it.
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -102,7 +103,9 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <span className="min-w-0 flex-1">{toast.text}</span>
+      <span id={textId} className="min-w-0 flex-1">
+        {toast.text}
+      </span>
       {toast.action && (
         <button
           type="button"
@@ -119,6 +122,8 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
         type="button"
         className="ui-toast-close"
         aria-label={t({ comment: "Button with a cross on a short message", message: "Meldung schließen" })}
+        // With several messages open, says which one this cross closes.
+        aria-describedby={textId}
         onClick={onClose}
       >
         <Icon name="close" />
