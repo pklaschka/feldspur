@@ -116,6 +116,10 @@
       translate: 0 -4px;
     }
   }
+  /* The tooltip of an icon-only menu button would lie on the open list; the list says more than the name. */
+  .ui-menu:popover-open + .ui-tooltip {
+    display: none;
+  }
   .ui-menu-item {
     display: flex;
     align-items: center;
