@@ -4,9 +4,12 @@
  * `ClockInput`, `TagInput`) picks the connection up by itself.
  *
  * Errors are shown when the caller passes one, which is after leaving the field or on saving, not on every keystroke
- * (Modern Web Guidance, “forms”). An error is said in words and carries an icon, never only a red border.
+ * (Modern Web Guidance, “forms”). An error is said in words and carries an icon, never only a red border. An error
+ * that appears is also announced: by then focus is usually in the next field, and nothing else would read it
+ * (“accessible-error-announcement”).
  */
-import { createContext, use, useId, type ReactNode } from "react";
+import { createContext, use, useEffect, useId, useRef, type ReactNode } from "react";
+import { announce } from "./announce.ts";
 import { cx } from "./cx.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -53,9 +56,30 @@ export interface FieldProps {
   children: ReactNode;
 }
 
+/** A moment, so the announcement does not talk over the name of the field focus just moved to. */
+const ANNOUNCE_AFTER_MS = 400;
+
+/** Announces the text of an error when it appears or changes, but not one that was there from the start. */
+function useAnnouncedError(present: boolean) {
+  const element = useRef<HTMLParagraphElement>(null);
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    const text = present ? (element.current?.textContent ?? "") : "";
+    // First run: remember what is there without reading it out.
+    const first = last.current === null;
+    const changed = text !== last.current;
+    last.current = text;
+    if (first || !changed || !text) return;
+    const timer = setTimeout(() => announce(text), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  });
+  return element;
+}
+
 /** A label with its control, hint and error. */
 export function Field(props: FieldProps) {
   const id = useId();
+  const errorElement = useAnnouncedError(Boolean(props.error));
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") || undefined;
@@ -70,7 +94,7 @@ export function Field(props: FieldProps) {
       <div className="flex min-w-0 flex-col gap-1">
         <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
         {props.error && (
-          <p id={errorId} className="flex items-start gap-1.5 text-[0.86rem] text-bad">
+          <p id={errorId} ref={errorElement} className="flex items-start gap-1.5 text-[0.86rem] text-bad">
             <Icon name="warning" className="mt-[3px] size-3.5" />
             <span>{props.error}</span>
           </p>

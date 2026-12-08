@@ -71,6 +71,34 @@ describe("Field", () => {
   });
 });
 
+describe("Field with an error that appears", () => {
+  const field = (error?: string) => (
+    <Field label="Datum" error={error}>
+      <TextInput defaultValue="12.3." />
+    </Field>
+  );
+
+  it("is announced a moment later, since focus is in the next field by then", async () => {
+    vi.useFakeTimers();
+    // Given: a field without an error
+    await show(field());
+    // When: the error appears, then it is announced after a moment, not at once
+    await mounted!.update(field("„12.3.“ ist kein Datum."));
+    expect(document.querySelector("[data-announcer]")).toBeNull();
+    await interact(() => vi.advanceTimersByTime(500));
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe("„12.3.“ ist kein Datum.");
+    vi.useRealTimers();
+  });
+
+  it("is not read out of turn when it was there from the start", async () => {
+    vi.useFakeTimers();
+    await show(field("„12.3.“ ist kein Datum."));
+    await interact(() => vi.advanceTimersByTime(500));
+    expect(document.querySelector("[data-announcer]")).toBeNull();
+    vi.useRealTimers();
+  });
+});
+
 describe("Checkbox and radio group", () => {
   it("a locked checkbox is on and cannot be changed", async () => {
     const onChange = vi.fn();
@@ -143,6 +171,21 @@ describe("Clock field", () => {
   });
 });
 
+describe("Clock field and Enter", () => {
+  it("inside a form completes and reports the time, as leaving the field would", async () => {
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const host = await show(
+      <form onSubmit={(event) => event.preventDefault()}>
+        <ClockInput aria-label="Notiert um" value="930" onChange={onChange} onCommit={onCommit} />
+      </form>,
+    );
+    await press(host.querySelector("input")!, "Enter");
+    expect(onChange).toHaveBeenLastCalledWith("09:30");
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("09:30");
+  });
+});
+
 describe("Tag field", () => {
   /** A tag field whose value the test holds, as a form would. */
   async function tagField(start: string[]) {
@@ -179,6 +222,21 @@ describe("Tag field", () => {
     expect(marks(field.host)).toEqual(["Markt", "Stadtteil", "teilnehmende Beobachtung"]);
     expect(field.input.value).toBe("Ha");
     expect(field.tags()).toEqual(["Markt", "Stadtteil", "teilnehmende Beobachtung", "Ha"]);
+  });
+
+  it("typing an entry that is already the last mark leaves that mark standing", async () => {
+    // Given: “Markt” as the only mark
+    const field = await tagField(["Markt"]);
+    // When: “Markt” is typed again, then the mark stays and nothing is added
+    await type(field.input, "Markt");
+    await field.sync();
+    expect(marks(field.host)).toEqual(["Markt"]);
+    expect(field.tags()).toEqual(["Markt"]);
+    // When: Enter, then the field says it is already there
+    await press(field.input, "Enter");
+    await field.sync();
+    expect(marks(field.host)).toEqual(["Markt"]);
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe("Schon eingetragen");
   });
 
   it("Backspace in the empty field removes the last mark, the cross on a mark that one", async () => {

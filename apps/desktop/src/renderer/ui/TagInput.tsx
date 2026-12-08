@@ -55,13 +55,17 @@ export function TagInput(props: TagInputProps) {
   const input = useRef<HTMLInputElement>(null);
   // What is being typed and is no mark yet. It is part of `value` from the first letter on.
   const [typing, setTyping] = useState("");
-  // Marks are everything in `value` except what is being typed at its end.
+  // Whether what is being typed stands at the end of `value`. Not when it repeats an entry: then `value` holds only
+  // the marks, and its last one must not be taken for the typing.
+  const [counted, setCounted] = useState(false);
   const typed = typing.trim().replace(/\s+/g, " ");
-  const tags = typed && props.value.at(-1) === typed ? props.value.slice(0, -1) : [...props.value];
+  const tags = counted && typed && props.value.at(-1) === typed ? props.value.slice(0, -1) : [...props.value];
 
   const update = (nextTags: readonly string[], nextTyping: string) => {
+    const next = splitTags(nextTyping, nextTags);
     setTyping(nextTyping);
-    props.onChange(splitTags(nextTyping, nextTags));
+    setCounted(next.length > nextTags.length);
+    props.onChange(next);
   };
   const finish = () => {
     if (!typed) return typing ? setTyping("") : undefined;
