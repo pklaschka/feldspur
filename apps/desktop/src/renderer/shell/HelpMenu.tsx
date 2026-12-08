@@ -1,15 +1,17 @@
 /**
- * The “?” at the right end of every header. Holds what helps from anywhere; for now the language of the UI. Manual,
- * “Alle Tasten” and citing follow in a later step of stage 2 of the implementation plan (#251).
+ * The “?” at the right end of every header. Holds what helps from anywhere: the manual, the “Alle Tasten” (all keys)
+ * sheet, the language of the UI and how to cite Feldspur. What the entries do is attached in `Help.tsx`. Help that
+ * belongs to one room (legend, “Wie funktioniert das?”) joins with the rooms.
  */
 import { useLingui } from "@lingui/react/macro";
 import { LOCALES, setLocale, type Locale } from "../i18n/index.ts";
-import { MenuButton, MenuItem } from "../ui/index.ts";
+import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "../ui/index.ts";
+import { HELP_COMMANDS } from "./commands.ts";
 
 // Each language is named in its own language, so it can be found even by someone who cannot read the one shown.
 const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
-/** Menu button “Hilfe” with the choice of the UI language. */
+/** Menu button “Hilfe” with manual, keys, language and citation. */
 export function HelpMenu() {
   const { i18n, t } = useLingui();
   return (
@@ -19,11 +21,20 @@ export function HelpMenu() {
       align="end"
       label={t({ comment: "Name of the “?” button in the header that opens the help menu", message: "Hilfe" })}
     >
-      {LOCALES.map((locale) => (
-        <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => setLocale(locale)}>
-          <span lang={locale}>{NAME[locale]}</span>
-        </MenuItem>
-      ))}
+      <CommandMenuItem command={HELP_COMMANDS.manual} />
+      <CommandMenuItem command={HELP_COMMANDS.keys} />
+      <MenuSeparator />
+      <MenuGroup
+        label={t({ comment: "Heading in the help menu above the choice of the UI language", message: "Sprache" })}
+      >
+        {LOCALES.map((locale) => (
+          <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => setLocale(locale)}>
+            <span lang={locale}>{NAME[locale]}</span>
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuSeparator />
+      <CommandMenuItem command={HELP_COMMANDS.cite} />
     </MenuButton>
   );
 }

@@ -84,6 +84,13 @@ function searching(at: string, query: string, all = false): () => ReactNode {
   );
 }
 
+const HELP_BUTTON = 'header button[aria-haspopup="menu"]';
+
+/** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
+function helping(at: string, entry: string, more: readonly Step[] = [], calls: Partial<Platform> = {}) {
+  return after([{ click: HELP_BUTTON }, { click: `header [role="menu"] ${entry}` }, ...more], app(at, calls));
+}
+
 /** An error as it arrives from the main process (`platform/bridge.ts`). */
 function failure(code: string, kind: ErrorKind, params: WireError["params"] = FAILURE_PARAMS[code] ?? {}) {
   return fromWire({
@@ -264,6 +271,47 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Search: just opened, from the overview",
     render: searching("/overview", ""),
+  },
+  {
+    id: "help-menu",
+    group: "shell",
+    title: "Help menu: manual, all keys, language, citation",
+    render: after([{ click: HELP_BUTTON }], app(`/session/${SESSION_ID}/timeline`)),
+  },
+  {
+    id: "help-keys",
+    group: "shell",
+    title: "All keys (F1)",
+    render: helping(`/session/${SESSION_ID}/timeline`, '[aria-keyshortcuts="F1"]'),
+  },
+  {
+    id: "cite",
+    group: "shell",
+    title: "Cite Feldspur: with the DOI for all versions",
+    render: helping("/overview", "> button:last-child"),
+  },
+  {
+    id: "cite-found",
+    group: "shell",
+    title: "Cite Feldspur: DOI of this version looked up",
+    render: helping("/overview", "> button:last-child", [], {
+      citationInfo: async () => ({
+        ...CITATION,
+        versionDoi: {
+          doi: "10.5281/zenodo.24290000",
+          url: "https://zenodo.org/records/24290000",
+          checkedAt: "2026-12-08T09:00:00",
+        },
+      }),
+    }),
+  },
+  {
+    id: "cite-offline",
+    group: "shell",
+    title: "Cite Feldspur: Zenodo cannot be reached",
+    render: helping("/overview", "> button:last-child", [{ click: 'dialog[open] [data-action="lookup"]' }], {
+      lookupCitationDoi: async () => ({ state: "offline" }),
+    }),
   },
   {
     id: "session-unknown",

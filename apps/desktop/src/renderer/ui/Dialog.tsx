@@ -100,7 +100,8 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
   const { titleId, descriptionId, dismiss = "any" } = props;
   return (
     <>
-      <header className="flex items-start gap-3 px-5 pt-4 pb-1">
+      {/* Plain boxes, not header and footer: outside a section those would be the page's banner and footer. */}
+      <div className="flex items-start gap-3 px-5 pt-4 pb-1">
         <h1 id={titleId} className="min-w-0 flex-1 text-[1.15rem] leading-snug font-semibold">
           {props.title}
         </h1>
@@ -113,7 +114,7 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
             onClick={props.onLeave}
           />
         )}
-      </header>
+      </div>
       <div className="ui-dialog-body">
         {props.description && (
           <p id={descriptionId} className="text-ink-2">
@@ -122,7 +123,7 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
         )}
         {props.children}
       </div>
-      {props.actions && <footer className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-4">{props.actions}</footer>}
+      {props.actions && <div className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-4">{props.actions}</div>}
     </>
   );
 }

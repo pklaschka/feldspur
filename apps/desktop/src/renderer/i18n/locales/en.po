@@ -167,6 +167,11 @@ msgstr "{total, plural, one {# hit.} other {# hits.}}"
 msgid "{typed} hinzugefügt"
 msgstr "{typed} added"
 
+#. Button: stops the running lookup on Zenodo
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Abbrechen"
+msgstr "Cancel"
+
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
@@ -180,6 +185,16 @@ msgstr "Everything else has been collected. What did not work is listed below."
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alle Einsätze"
 msgstr "All field sessions"
+
+#. Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Alle Tasten"
+msgstr "All shortcuts"
+
+#. Heading of the sheet with all keyboard shortcuts; {roomName}: name of the open room
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Alle Tasten: {roomName}"
+msgstr "All shortcuts: {roomName}"
 
 #. Labels of the keys Alt and Enter pressed together
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -199,9 +214,19 @@ msgstr "Dataset details"
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr ""
 
+#. Citation format; a proper name
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "APA"
+msgstr "APA"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr ""
+
+#. Button: opens the page of this version on zenodo.org in the system's browser
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Auf Zenodo ansehen"
+msgstr "View on Zenodo"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
@@ -220,6 +245,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
 msgstr ""
+
+#. Citation format; a proper name
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "BibTeX"
+msgstr "BibTeX"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -334,6 +364,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Stück ist gerade kein Kontext."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
+msgstr "The citation above is still correct: it names the version and the DOI for all versions."
 
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -500,6 +534,15 @@ msgstr ""
 msgid "Dieses Format kennt Feldspur nicht."
 msgstr ""
 
+#. Button: asks zenodo.org for the DOI of exactly this version of the app
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "DOI dieser Version nachschlagen"
+msgstr "Look up this version's DOI"
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "DOI von Version {version} eingesetzt."
+msgstr "DOI of version {version} inserted."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Dort läuft keine Aufnahme."
 msgstr ""
@@ -540,6 +583,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
+msgstr "To cite a spot from your field session, use the output and its montage ID."
 
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
@@ -586,6 +633,16 @@ msgstr "Episode {index}"
 msgid "erledigt"
 msgstr "done"
 
+#. Button: asks Zenodo once more for the DOI of this version
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Erneut nachschlagen"
+msgstr "Look up again"
+
+#. Citation dialog: label of the date this version was released
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Erschienen"
+msgstr "Released"
+
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
 msgstr "First {shown} of {total} hits. Narrow the search, for example with a time of day."
@@ -605,6 +662,11 @@ msgstr ""
 msgid "Esc"
 msgstr "Esc"
 
+#. Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente."
+msgstr "Esc closes whatever is open. Tab and Shift+Tab move through all controls."
+
 #. Heading of the page that appears instead of the app when it could not load
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Fehler"
@@ -619,9 +681,23 @@ msgstr "Field calendar and key figures"
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Feldspur schlägt bei Zenodo nach …"
+msgstr "Feldspur is asking Zenodo …"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
 msgstr ""
+
+#. Command, entry in the help menu and heading of the dialog with the citation for the app itself
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Feldspur zitieren"
+msgstr "Cite Feldspur"
+
+#. Name of the choice between citation formats
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Format des Zitats"
+msgstr "Citation format"
 
 #. {needed}, {free}: sizes with unit, e.g. “12,4 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -640,6 +716,10 @@ msgstr "There are no anchor suggestions for them. All others have been analyzed.
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
+msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetches the list of versions from zenodo.org. Nothing from your project is sent."
+
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
 msgstr "Searched the transcription, notes, diary, sources and episodes of this field session."
@@ -647,6 +727,15 @@ msgstr "Searched the transcription, notes, diary, sources and episodes of this f
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gesucht unter {path}."
 msgstr ""
+
+#. Command and entry in the help menu: opens the manual (a web page) in the system's browser
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Handbuch im Browser öffnen"
+msgstr "Open the manual in the browser"
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
+msgstr "If you prepared material with Feldspur, name the program together with the version you used."
 
 #. Placeholder of a time field: hours, minutes
 #: apps/desktop/src/renderer/ui/ClockInput.tsx
@@ -709,6 +798,10 @@ msgstr ""
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr ""
 
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Im Zitat steht die DOI für alle Versionen."
+msgstr "The citation carries the DOI for all versions."
+
 #. {dir}: path of the folder; {name}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
@@ -723,6 +816,11 @@ msgstr "Search all field sessions"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
 msgstr ""
+
+#. Heading on the sheet with all keys: keys of the open room
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "In diesem Raum"
+msgstr "In this room"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
@@ -762,9 +860,15 @@ msgstr ""
 msgid "Kopieren hat nicht geklappt"
 msgstr "Copying failed"
 
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
+msgstr "Copying did not work. Select the text and copy it by hand."
+
 #. Confirmation next to the “Einzelheiten kopieren” (copy details) button
+#. Said after the citation went to the clipboard
 #. Screen reader: the details of an error are now in the clipboard
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
+#: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Kopiert"
 msgstr "Copied"
 
@@ -777,6 +881,11 @@ msgstr "Loading …"
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
 msgstr "Space"
+
+#. Citation dialog: label of the software licence
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Lizenz"
+msgstr "Licence"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
@@ -797,6 +906,15 @@ msgstr "Messages"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
+msgstr "After a version is released, this takes a few minutes."
+
+#. {day}: a calendar day, already formatted
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+msgstr "Looked up on {day}. Feldspur remembers it and does not ask Zenodo again."
 
 #. Menu entry: opens the system's save dialog for a new project file
 #: apps/desktop/src/renderer/project/Start.tsx
@@ -829,6 +947,11 @@ msgstr "No field session yet."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr ""
+
+#. Citation format: nothing but the DOI link
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Nur DOI"
+msgstr "DOI only"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Fotos und Tagebuchseiten lassen sich umstellen."
@@ -866,6 +989,10 @@ msgstr "Open project…"
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Projekt und Datensatz"
 msgstr "Project and dataset"
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Prüfe die Internetverbindung oder versuche es später noch einmal."
+msgstr "Check your internet connection or try again later."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
@@ -915,6 +1042,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr ""
+
+#. Heading in the help menu above the choice of the UI language
+#: apps/desktop/src/renderer/shell/HelpMenu.tsx
+msgid "Sprache"
+msgstr "Language"
 
 #. Search, key hint after “Enter”
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -968,6 +1100,11 @@ msgstr "Transcription"
 msgid "Treffer"
 msgstr "Hits"
 
+#. Heading on the sheet with all keys: keys that work everywhere in the app
+#: apps/desktop/src/renderer/shell/KeySheet.tsx
+msgid "Überall"
+msgstr "Everywhere"
+
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -992,6 +1129,15 @@ msgstr "Shift"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr ""
+
+#. Citation dialog: label of the app's version number
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Version"
+msgstr "Version"
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Version {version} steht noch nicht auf Zenodo."
+msgstr "Version {version} is not on Zenodo yet."
 
 #: apps/desktop/src/renderer/errors/texts.ts
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
@@ -1086,6 +1232,15 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Zenodo hat nicht wie erwartet geantwortet."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Zenodo ist nicht erreichbar."
+msgstr "Zenodo cannot be reached."
+
+#. Button: copies the citation shown above to the clipboard
+#: apps/desktop/src/renderer/shell/Citation.tsx
+msgid "Zitat kopieren"
+msgstr "Copy citation"
 
 #. Command: moves keyboard focus to the short messages at the lower edge (toasts)
 #: apps/desktop/src/renderer/shell/commands.ts

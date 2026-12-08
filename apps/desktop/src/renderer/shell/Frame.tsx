@@ -9,6 +9,7 @@ import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
+import { Help } from "./Help.tsx";
 import { History } from "./History.tsx";
 import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
 import { Rail } from "./Rail.tsx";
@@ -61,6 +62,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
       />
       <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
       <History />
+      <Help />
       <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
     </div>
   );

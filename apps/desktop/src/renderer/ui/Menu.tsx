@@ -195,6 +195,23 @@ export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
   );
 }
 
+/**
+ * Entries that belong together under a small heading, such as the choice of a language.
+ *
+ * @param props.label The heading; it also names the group for screen readers.
+ */
+export function MenuGroup(props: { label: string; children: ReactNode }) {
+  const labelId = useId();
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <div id={labelId} className="ui-menu-label">
+        {props.label}
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
 /** A line between groups of entries. */
 export function MenuSeparator() {
   return <hr className="ui-menu-separator" />;
