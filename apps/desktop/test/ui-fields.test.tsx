@@ -184,6 +184,27 @@ describe("Clock field and Enter", () => {
     expect(onChange).toHaveBeenLastCalledWith("09:30");
     expect(onCommit).toHaveBeenCalledExactlyOnceWith("09:30");
   });
+
+  it("on its own keeps focus, and leaving afterwards does not report the same time twice", async () => {
+    // Given: a clock field outside a form that holds its value, focused
+    let value = "930";
+    const onCommit = vi.fn();
+    const render = () => (
+      <ClockInput aria-label="Notiert um" value={value} onChange={(next) => (value = next)} onCommit={onCommit} />
+    );
+    const host = await show(render());
+    const input = host.querySelector("input")!;
+    input.focus();
+    // When: Enter is pressed
+    await press(input, "Enter");
+    await mounted!.update(render());
+    // Then: the time is reported and the field still has focus
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("09:30");
+    expect(document.activeElement).toBe(input);
+    // And: leaving the field reports nothing again
+    await interact(() => input.blur());
+    expect(onCommit).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Tag field", () => {
