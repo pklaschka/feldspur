@@ -639,6 +639,7 @@ msgid "Kopieren hat nicht geklappt"
 msgstr "Kopieren hat nicht geklappt"
 
 #. Confirmation next to the “Einzelheiten kopieren” (copy details) button
+#. Screen reader: the details of an error are now in the clipboard
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Kopiert"
 msgstr "Kopiert"

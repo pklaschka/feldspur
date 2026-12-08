@@ -1,0 +1,145 @@
+/**
+ * States of the building blocks for lists and layout from `ui` (stage 1 of the implementation plan, #251): table,
+ * scrolling list, the handle that resizes a side panel, and the motion “settles”. Sample data is made up.
+ */
+import { useState } from "react";
+import { Badge, Button, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
+import { Row, Stage } from "./stage.tsx";
+import type { GalleryState } from "./states.tsx";
+
+const DEVICES = [
+  { name: "Pixel 9 (Zuri)", files: 214, clock: "+00:00:02", state: "stimmt" },
+  { name: "Zoom H5", files: 37, clock: "−00:04:11", state: "zu prüfen" },
+  { name: "Sony ZV-E10", files: 96, clock: "+01:00:00", state: "zu prüfen" },
+  { name: "Feldtagebuch", files: 12, clock: "von Hand", state: "stimmt" },
+] as const;
+
+function Tables() {
+  const chosen = "Zoom H5";
+  return (
+    <Stage title="Tabelle" wide>
+      <Sheet>
+        <Table caption="Geräte dieses Einsatzes und ihre Uhren">
+          <thead>
+            <tr>
+              <th scope="col">Gerät</th>
+              <th scope="col" data-align="end">
+                Dateien
+              </th>
+              <th scope="col" data-align="end">
+                Abweichung
+              </th>
+              <th scope="col">Stand</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DEVICES.map((device) => (
+              <tr key={device.name} aria-current={device.name === chosen ? "true" : undefined}>
+                <th scope="row">{device.name}</th>
+                <td data-align="end">{device.files}</td>
+                <td data-align="end">{device.clock}</td>
+                <td>
+                  <Badge tone={device.state === "stimmt" ? "good" : "warn"}>{device.state}</Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Sheet>
+      <Sheet heading="Dicht und in fester Höhe: der Kopf bleibt stehen">
+        <Table caption="Dateien vom Zoom H5" captionHidden dense maxHeight="11rem">
+          <thead>
+            <tr>
+              <th scope="col">Datei</th>
+              <th scope="col" data-align="end">
+                Beginn
+              </th>
+              <th scope="col" data-align="end">
+                Dauer
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 14 }, (_, index) => (
+              <tr key={index}>
+                <th scope="row">ZOOM{String(index + 1).padStart(4, "0")}.WAV</th>
+                <td data-align="end">{`10:${String(index * 4 + 2).padStart(2, "0")}:15`}</td>
+                <td data-align="end">{`03:${String((index * 7) % 60).padStart(2, "0")}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Sheet>
+    </Stage>
+  );
+}
+
+function Lists() {
+  const files = Array.from({ length: 24 }, (_, index) => `PXL_20260914_10${String(index + 10)}07.mp4`);
+  return (
+    <Stage title="Rollende Liste">
+      <Row label="More follows: the lower edge fades" column>
+        <Sheet className="w-full">
+          <ScrollList label="Gefundene Dateien" maxHeight="12rem">
+            <ul className="flex flex-col gap-1">
+              {files.map((file) => (
+                <li key={file}>{file}</li>
+              ))}
+            </ul>
+          </ScrollList>
+        </Sheet>
+      </Row>
+      <Row label="Fits without scrolling: no fading" column>
+        <Sheet className="w-full">
+          <ScrollList label="Gefundene Notizen" maxHeight="12rem">
+            <ul className="flex flex-col gap-1">
+              <li>Tagebuch-S12.jpg</li>
+              <li>Tagebuch-S13.jpg</li>
+            </ul>
+          </ScrollList>
+        </Sheet>
+      </Row>
+    </Stage>
+  );
+}
+
+function Panels() {
+  const [width, setWidth] = useState(240);
+  const [saved, setSaved] = useState(0);
+  const settled = useSettle<HTMLParagraphElement>(saved);
+  return (
+    <Stage title="Griff zum Ziehen und „setzt sich“" wide>
+      <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
+        <div className="flex h-44 w-full overflow-hidden rounded-lg border border-line bg-panel">
+          <div className="flex-none p-3" style={{ inlineSize: width }}>
+            Einsätze ({width} px)
+          </div>
+          <Resizer
+            label="Breite der Einsatzliste"
+            panel="start"
+            value={width}
+            min={160}
+            max={420}
+            initial={240}
+            onChange={setWidth}
+            className="border-l border-line"
+          />
+          <div className="min-w-0 flex-1 p-3 text-ink-2">Arbeitsfläche</div>
+        </div>
+      </Row>
+      <Row label="Settles: the place lies sage green for a moment after “Speichern”">
+        <Button onClick={() => setSaved(saved + 1)}>Speichern</Button>
+        <p ref={settled} className="rounded-md px-2 py-1">
+          Wochenmarkt, zweiter Besuch · 14.09.2026
+        </p>
+      </Row>
+    </Stage>
+  );
+}
+
+/** The states of table, scrolling list, resizer and “settles”, in the order of the overview. */
+export const UI_DATA: readonly GalleryState[] = [
+  { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
+  { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },
+  { id: "ui-resizer", group: "ui", title: "Resizer and “settles”", render: () => <Panels /> },
+];

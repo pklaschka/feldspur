@@ -21,6 +21,10 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                          |
 | Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                         |
 | Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, am unteren Rand                                  |
+| Tabelle                 | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`  |
+| Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt    |
+| Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück      |
+| „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat              |
 | Feld                    | `Field`, `TextInput`, `TextArea`, `Select`                   | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
 | Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
@@ -79,6 +83,17 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo
   geben („Rückgängig“ hat Taste und Menüeintrag). Solange ein Dialog offen ist, warten Meldungen.
+
+## Tabelle, Liste, Griff
+
+- **`Table`**: Zahlen und Zeiten stehen mit `data-align="end"` rechts. Die gewählte Zeile trägt
+  `aria-current="true"`; was sie wählt, ist ein Knopf oder Link in der Zeile, nicht die Zeile selbst. Mit `maxHeight`
+  rollt die Tabelle in sich, der Kopf bleibt stehen, und sie ist ein benannter Bereich, den die Tastatur erreicht.
+- **`ScrollList`** blendet die Unterkante mit einer Maske aus, die der Rollstand der Liste selbst steuert (reines
+  CSS). Passt alles hinein, gibt es keine Blende.
+- **`Resizer`** ist ein `separator` mit Wert. Die Breite hält und merkt sich, wer die Leisten anordnet (`shell`).
+- **`useSettle(wert)`** lässt eine Stelle sich setzen, sobald sich `wert` ändert, nicht beim ersten Erscheinen. Wer
+  weniger Bewegung wünscht, sieht davon nichts; das Wort daneben („Gespeichert“) sagt dasselbe.
 
 ## Felder
 

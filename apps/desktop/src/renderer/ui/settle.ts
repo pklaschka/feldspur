@@ -1,0 +1,27 @@
+/**
+ * “Settles” (= „setzt sich“): the one motion with which the UI shows that something has taken its place, such as a
+ * clock that was just adopted or details that were just saved. The place lies sage green for a moment and then lets
+ * go (`.ui-settle` in `ui.css`, duration `--motion-settle`). Whoever wants less motion sees nothing of it; the word
+ * next to it (“Gespeichert”) says the same.
+ */
+import { useEffect, useRef, type RefObject } from "react";
+
+/**
+ * Lets an element settle every time `on` changes (a save counter, the value just adopted), but not when it first
+ * appears: `<tr ref={useSettle(clock)}>`.
+ */
+export function useSettle<T extends HTMLElement>(on: unknown): RefObject<T | null> {
+  const element = useRef<T>(null);
+  const last = useRef(on);
+  useEffect(() => {
+    if (Object.is(last.current, on)) return;
+    last.current = on;
+    const target = element.current;
+    if (!target) return;
+    // Taking the class away and reading the layout once starts the animation anew when it is still running.
+    target.classList.remove("ui-settle");
+    void target.offsetWidth;
+    target.classList.add("ui-settle");
+  }, [on]);
+  return element;
+}
