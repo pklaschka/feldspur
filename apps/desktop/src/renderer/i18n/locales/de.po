@@ -181,6 +181,11 @@ msgstr "Aktion verfügbar"
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Alle einblenden"
+msgstr "Alle einblenden"
+
 #. Search: in all sessions of the project
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alle Einsätze"
@@ -196,6 +201,11 @@ msgstr "Alle Tasten"
 msgid "Alle Tasten: {roomName}"
 msgstr "Alle Tasten: {roomName}"
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Alles auswählen"
+msgstr "Alles auswählen"
+
 #. Labels of the keys Alt and Enter pressed together
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alt Enter"
@@ -205,6 +215,11 @@ msgstr "Alt Enter"
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr "An dieser Stelle läuft keine Aufnahme."
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Andere ausblenden"
+msgstr "Andere ausblenden"
+
 #. Heading of a placeholder
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 msgid "Angaben zum Datensatz"
@@ -213,6 +228,11 @@ msgstr "Angaben zum Datensatz"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
+
+#. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Ansicht"
+msgstr "Ansicht"
 
 #. Citation format; a proper name
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -237,6 +257,16 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
 msgstr "Ausgabe"
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Ausschneiden"
+msgstr "Ausschneiden"
+
+#. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Bearbeiten"
+msgstr "Bearbeiten"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
@@ -368,6 +398,11 @@ msgstr "Das Stück ist gerade kein Kontext."
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
+
+#. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Datei"
+msgstr "Datei"
 
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -592,6 +627,11 @@ msgstr "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Monta
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Einfügen"
+msgstr "Einfügen"
+
 #. Caption above the list of sessions in the bar on the left
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Einsätze"
@@ -677,6 +717,16 @@ msgstr "Fehler"
 msgid "Feldkalender und Kennwerte"
 msgstr "Feldkalender und Kennwerte"
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Feldspur ausblenden"
+msgstr "Feldspur ausblenden"
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Feldspur beenden"
+msgstr "Feldspur beenden"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
@@ -693,6 +743,16 @@ msgstr "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Feldspur zitieren"
 msgstr "Feldspur zitieren"
+
+#. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Fenster"
+msgstr "Fenster"
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Fenster schließen"
+msgstr "Fenster schließen"
 
 #. Name of the choice between citation formats
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -781,7 +841,9 @@ msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche ent
 msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 
 #. Name of the “?” button in the header that opens the help menu
+#. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
+#: apps/desktop/src/renderer/shell/menu.ts
 msgid "Hilfe"
 msgstr "Hilfe"
 
@@ -856,6 +918,11 @@ msgstr "Keine Seiten angegeben."
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Kopieren"
+msgstr "Kopieren"
+
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Kopieren hat nicht geklappt"
 msgstr "Kopieren hat nicht geklappt"
@@ -902,6 +969,11 @@ msgstr "Meldung schließen"
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldungen"
 msgstr "Meldungen"
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Minimieren"
+msgstr "Minimieren"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
@@ -964,6 +1036,11 @@ msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 msgstr "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Originalgröße"
+msgstr "Originalgröße"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -1100,6 +1177,11 @@ msgstr "Transkription"
 msgid "Treffer"
 msgstr "Treffer"
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Über Feldspur"
+msgstr "Über Feldspur"
+
 #. Heading on the sheet with all keys: keys that work everywhere in the app
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "Überall"
@@ -1130,6 +1212,16 @@ msgstr "Umschalt"
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr "Unbekannte Zeitzone „{given}“."
 
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Vergrößern"
+msgstr "Vergrößern"
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Verkleinern"
+msgstr "Verkleinern"
+
 #. Citation dialog: label of the app's version number
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Version"
@@ -1142,6 +1234,11 @@ msgstr "Version {version} steht noch nicht auf Zenodo."
 #: apps/desktop/src/renderer/errors/texts.ts
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
+
+#. Entry in the application menu (menu bar), named as usual on desktop systems
+#: apps/desktop/src/renderer/shell/menu.ts
+msgid "Vollbild"
+msgstr "Vollbild"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx

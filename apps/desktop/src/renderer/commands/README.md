@@ -1,8 +1,8 @@
 # commands
 
 Befehlsregister: Jede Handlung der Oberfläche wird einmal als Befehl angemeldet, mit Name, Taste und dem Bereich,
-in dem sie gilt. Daraus speisen sich Knopf und Tooltip, die Tastatur, das Blatt „Alle Tasten“ und später das
-Menü und das gedruckte Spickblatt. Bindet nur `i18n` ein.
+in dem sie gilt. Daraus speisen sich Knopf und Tooltip, die Tastatur, das Blatt „Alle Tasten“, das
+Anwendungsmenü und später das gedruckte Spickblatt. Bindet nur `i18n` ein.
 
 ## Anmelden und anhängen
 
@@ -48,4 +48,5 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
+- `accelerator.ts`: dieselbe Taste in der Schreibweise des Anwendungsmenüs (`CmdOrCtrl+Shift+Z`)
 - `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, für „Alle Tasten“)

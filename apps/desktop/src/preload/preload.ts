@@ -48,6 +48,13 @@ const api: FeldspurApi = {
   copyText: (text) => call(IPC.copyText, text),
   copyTable: (html, text) => call(IPC.copyTable, html, text),
   openCitationLink: (url) => call(IPC.openCitationLink, url),
+  setMenu: (menus) => call(IPC.setMenu, menus),
+  onMenuCommand: (cb) => {
+    const listener = (_e: unknown, id: string) => cb(id);
+    ipcRenderer.on(IPC.menuCommand, listener);
+    return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
+  },
+  editText: (action) => call(IPC.editText, action),
   currentProject: () => call(IPC.currentProject),
   createSession: (input) => call(IPC.createSession, input),
   getSession: (id) => call(IPC.getSession, id),

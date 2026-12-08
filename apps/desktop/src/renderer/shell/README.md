@@ -10,30 +10,32 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Aufbau
 
-| Datei               | Was                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------- |
-| `router.tsx`        | Die Adressen und was hinter ihnen steht. Lädt das Projekt, bevor gezeichnet wird               |
-| `Frame.tsx`         | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite           |
-| `Rail.tsx`          | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version        |
-| `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog |
-| `SessionHead.tsx`   | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                       |
-| `PageHead.tsx`      | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe           |
-| `HelpMenu.tsx`      | Das Menü hinter „?“; bisher die Sprache                                                        |
-| `History.tsx`       | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                   |
-| `history.ts`        | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                         |
-| `Search.tsx`        | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                        |
-| `SearchResults.tsx` | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                   |
-| `search.ts`         | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                   |
-| `spot.ts`           | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                   |
-| `HelpMenu.tsx`      | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                             |
-| `Help.tsx`          | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                  |
-| `KeySheet.tsx`      | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                      |
-| `Citation.tsx`      | Dialog „Feldspur zitieren“ mit Nachschlagen der Versions-DOI bei Zenodo                        |
-| `help.ts`           | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                         |
-| `Messages.tsx`      | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran          |
-| `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste     |
-| `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                |
-| `commands.ts`       | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                      |
+| Datei               | Was                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `router.tsx`        | Die Adressen und was hinter ihnen steht. Lädt das Projekt, bevor gezeichnet wird                 |
+| `Frame.tsx`         | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite             |
+| `Rail.tsx`          | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version          |
+| `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog   |
+| `SessionHead.tsx`   | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                         |
+| `PageHead.tsx`      | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe             |
+| `HelpMenu.tsx`      | Das Menü hinter „?“; bisher die Sprache                                                          |
+| `History.tsx`       | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                     |
+| `history.ts`        | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                           |
+| `Search.tsx`        | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                          |
+| `SearchResults.tsx` | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                     |
+| `search.ts`         | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                     |
+| `spot.ts`           | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                     |
+| `HelpMenu.tsx`      | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                               |
+| `Help.tsx`          | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                    |
+| `KeySheet.tsx`      | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                        |
+| `Citation.tsx`      | Dialog „Feldspur zitieren“ mit Nachschlagen der Versions-DOI bei Zenodo                          |
+| `help.ts`           | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                           |
+| `menu.ts`           | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                  |
+| `NativeMenu.tsx`    | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel) |
+| `Messages.tsx`      | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran            |
+| `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste       |
+| `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                  |
+| `commands.ts`       | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                        |
 
 ## Regeln
 
@@ -62,6 +64,12 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
   daran arbeitet (`spot.ts`), Alt+Enter in die Vorschau.
 
+- **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche
+  schickt es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer,
+  wenn ein Befehl zu gelten beginnt oder aufhört. Die Tasten zeigt das Menü nur an; gebunden sind sie im Fenster,
+  das dem Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste
+  zuerst). Ein neuer Befehl für überall gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt. „Rückgängig“
+  und „Wiederholen“ wirken im Textfeld auf das Getippte.
 - **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt.
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich
   `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet

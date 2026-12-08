@@ -1,0 +1,157 @@
+// @vitest-environment happy-dom
+/**
+ * The application menu as the UI builds it from its commands (`apps/desktop/src/renderer/shell/menu.ts`,
+ * `NativeMenu.tsx`), and the key notation of the menu (`commands/accelerator.ts`).
+ */
+import { i18n } from "@lingui/core";
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { acceleratorOf } from "../src/renderer/commands/index.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
+import { appMenus, menuAction } from "../src/renderer/shell/menu.ts";
+import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
+import { closeApps, openApp, settle } from "./shell-app.tsx";
+
+const PROJECT = {
+  path: "/tmp/zoo.feldspur",
+  name: "Zoobesuche",
+  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
+} as unknown as ProjectInfo;
+
+beforeEach(() => setLocale("de"));
+afterEach(closeApps);
+
+type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
+const commands = (menus: AppMenu[]) =>
+  menus.flatMap((menu) => menu.entries).filter((entry): entry is CommandEntry => entry.kind === "command");
+const entry = (menus: AppMenu[], id: string) => commands(menus).find((item) => item.id === id);
+
+describe("key notation of the menu", () => {
+  it.each`
+    key                | accelerator
+    ${"Mod+Z"}         | ${"CmdOrCtrl+Z"}
+    ${"Mod+Shift+Z"}   | ${"CmdOrCtrl+Shift+Z"}
+    ${"Mod+[Digit1]"}  | ${"CmdOrCtrl+1"}
+    ${"Alt+[KeyG]"}    | ${"Alt+G"}
+    ${"Mod+[Equal]"}   | ${"CmdOrCtrl+="}
+    ${"Mod+[Slash]"}   | ${"CmdOrCtrl+/"}
+    ${"F1"}            | ${"F1"}
+    ${"Escape"}        | ${"Esc"}
+    ${"Alt+ArrowLeft"} | ${"Alt+Left"}
+    ${"Mod+Enter"}     | ${"CmdOrCtrl+Enter"}
+  `("$key is written $accelerator", ({ key, accelerator }) => {
+    expect(acceleratorOf(key)).toBe(accelerator);
+  });
+});
+
+describe("menus built from the commands", () => {
+  it("has the usual menus in the UI language, on the Mac with the app's own menu in front", () => {
+    expect(appMenus(i18n, "windows", new Set()).map((menu) => menu.label)).toEqual([
+      "Datei",
+      "Bearbeiten",
+      "Ansicht",
+      "Fenster",
+      "Hilfe",
+    ]);
+    const mac = appMenus(i18n, "mac", new Set());
+    expect(mac.map((menu) => [menu.label, menu.role])).toEqual([
+      ["Feldspur", "appMenu"],
+      ["Bearbeiten", "editMenu"],
+      ["Ansicht", undefined],
+      ["Fenster", "windowMenu"],
+      ["Hilfe", "help"],
+    ]);
+    // On the Mac “Über Feldspur” (about) belongs to the app's menu, elsewhere to the help menu
+    const roles = (menu: AppMenu | undefined) =>
+      menu?.entries.flatMap((item) => (item.kind === "role" ? [item.role] : []));
+    expect(roles(mac[0])).toContain("about");
+    expect(roles(mac.at(-1))).not.toContain("about");
+    expect(roles(appMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
+  });
+
+  it("offers every registered command, each once", () => {
+    const ids = commands(appMenus(i18n, "linux", new Set())).map((item) => item.id);
+    expect([...ids].sort()).toEqual(ALL_COMMANDS.map((command) => command.id).sort());
+  });
+
+  it("names a command and its key like the window does, and greys out what does not apply", () => {
+    const menus = appMenus(i18n, "linux", new Set(["app.search"]));
+    expect(entry(menus, "app.search")).toEqual({
+      kind: "command",
+      id: "app.search",
+      label: "Suchen",
+      accelerator: "CmdOrCtrl+K",
+      enabled: true,
+    });
+    expect(entry(menus, "app.room.timeline")).toMatchObject({
+      label: "Zeitachse",
+      accelerator: "CmdOrCtrl+2",
+      enabled: false,
+    });
+    expect(entry(menus, "app.cite")).toMatchObject({ accelerator: undefined, enabled: false });
+    // Undo and redo stay available: in a text field they act on the typing
+    expect(entry(menus, "app.undo")?.enabled).toBe(true);
+    expect(entry(menus, "app.redo")?.enabled).toBe(true);
+  });
+
+  it("is in English when the UI is", () => {
+    setLocale("en");
+    const menus = appMenus(i18n, "linux", new Set());
+    expect(menus.map((menu) => menu.label)).toEqual(["File", "Edit", "View", "Window", "Help"]);
+    expect(entry(menus, "app.undo")?.label).toBe("Undo");
+  });
+});
+
+describe("choosing an entry", () => {
+  it("runs the command, and in a text field undo and redo act on the typing", () => {
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    expect(menuAction("app.undo", document.body)).toEqual({ run: expect.objectContaining({ id: "app.undo" }) });
+    expect(menuAction("app.undo", field)).toEqual({ edit: "undo" });
+    expect(menuAction("app.redo", field)).toEqual({ edit: "redo" });
+    // Everything else runs from a text field too: the menu was chosen on purpose
+    expect(menuAction("app.search", field)).toEqual({ run: expect.objectContaining({ id: "app.search" }) });
+    expect(menuAction("app.unknown", field)).toBeNull();
+    field.remove();
+  });
+
+  it("the app sends its menu, sends it again in another language, and runs what the menu reports", async () => {
+    // Given: the app with a project, and the main process as the menu's other end
+    const sent: AppMenu[][] = [];
+    let choose: (id: string) => void = () => {};
+    const editText = vi.fn(async () => {});
+    await openApp("/overview", PROJECT, {
+      setMenu: async (menus) => void sent.push(menus),
+      onMenuCommand: (cb) => {
+        choose = cb;
+        return () => {};
+      },
+      editText,
+    });
+    // Then: the menu is there and knows which commands apply on this page
+    expect(entry(sent.at(-1)!, "app.keys")).toMatchObject({ label: "Alle Tasten", accelerator: "F1", enabled: true });
+    // When: the language changes
+    await act(async () => {
+      setLocale("en");
+      await settle();
+    });
+    // Then:
+    expect(entry(sent.at(-1)!, "app.keys")?.label).toBe("All shortcuts");
+    // When: “All shortcuts” is chosen in the menu
+    await act(async () => {
+      choose("app.keys");
+      await settle();
+    });
+    // Then:
+    expect(document.querySelector("dialog[open] h1")?.textContent).toBe("All shortcuts");
+    // When: undo is chosen while typing
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    choose("app.undo");
+    // Then:
+    expect(editText).toHaveBeenCalledWith("undo");
+    field.remove();
+  });
+});

@@ -115,3 +115,46 @@ export interface ProjectOverview {
   /** Researchers at the devices of all sessions: in the overview, the suggestions for “Urheber*innen” (creators). */
   researchers: string[];
 }
+
+/**
+ * What the operating system's own menu items can do by themselves (Electron calls these roles); the UI only names
+ * them. `resetZoom` is carried out by the main process without a key, because its customary key opens the overview.
+ */
+export type MenuRole =
+  | "about"
+  | "hide"
+  | "hideOthers"
+  | "unhide"
+  | "quit"
+  | "cut"
+  | "copy"
+  | "paste"
+  | "selectAll"
+  | "zoomIn"
+  | "zoomOut"
+  | "resetZoom"
+  | "togglefullscreen"
+  | "minimize"
+  | "close";
+
+/** One entry of the application menu: a command of the UI, something the system does itself, or a line. */
+export type MenuEntry =
+  | {
+      kind: "command";
+      /** Id of the command (`<scope>.<name>`); the main process reports it back when the entry is chosen. */
+      id: string;
+      label: string;
+      /** Key as Electron writes it (`CmdOrCtrl+Shift+Z`); shown in the menu. */
+      accelerator?: string;
+      enabled: boolean;
+    }
+  | { kind: "role"; role: MenuRole; label: string }
+  | { kind: "separator" };
+
+/** One menu of the menu bar with its entries, texts already in the UI language. */
+export interface AppMenu {
+  label: string;
+  /** Tells macOS which menu this is, so the system adds what belongs there (window list, search in the help menu). */
+  role?: "appMenu" | "editMenu" | "windowMenu" | "help";
+  entries: MenuEntry[];
+}

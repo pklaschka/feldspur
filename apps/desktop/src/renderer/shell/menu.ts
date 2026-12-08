@@ -1,0 +1,142 @@
+/**
+ * The application menu, built from the command registry: every entry that does something in the UI is a command, so the
+ * menu, the buttons and the keys cannot drift apart. The main process turns the result into the system's menu
+ * (`apps/desktop/src/main/menu.ts`) and reports back which command was chosen.
+ */
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import type { AppMenu, MenuEntry, MenuRole } from "../../shared/api.ts";
+import { acceleratorOf, keysOn, type Command, type KeyPlatform } from "../commands/index.ts";
+import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
+
+/** Names of what the system does itself; it has no texts in our languages for them. */
+const ROLE: Record<MenuRole, MessageDescriptor> = {
+  // lingui-set comment="Entry in the application menu (menu bar), named as usual on desktop systems"
+  about: msg`Über Feldspur`,
+  hide: msg`Feldspur ausblenden`,
+  hideOthers: msg`Andere ausblenden`,
+  unhide: msg`Alle einblenden`,
+  quit: msg`Feldspur beenden`,
+  cut: msg`Ausschneiden`,
+  copy: msg`Kopieren`,
+  paste: msg`Einfügen`,
+  selectAll: msg`Alles auswählen`,
+  zoomIn: msg`Vergrößern`,
+  zoomOut: msg`Verkleinern`,
+  resetZoom: msg`Originalgröße`,
+  togglefullscreen: msg`Vollbild`,
+  minimize: msg`Minimieren`,
+  close: msg`Fenster schließen`,
+  // lingui-reset
+};
+
+const TITLE = {
+  // lingui-set comment="Title of a menu in the application menu (menu bar)"
+  file: msg`Datei`,
+  edit: msg`Bearbeiten`,
+  view: msg`Ansicht`,
+  window: msg`Fenster`,
+  help: msg`Hilfe`,
+  // lingui-reset
+};
+
+/** In a text field, these two entries act on the typing, as their keys do there. */
+const TEXT_EDIT: Readonly<Record<string, "undo" | "redo">> = {
+  [EDIT_COMMANDS.undo.id]: "undo",
+  [EDIT_COMMANDS.redo.id]: "redo",
+};
+
+const LINE: MenuEntry = { kind: "separator" };
+
+/**
+ * Builds the application menu in the UI language.
+ *
+ * @param i18n Translates the names.
+ * @param platform The system; the Mac has the app's own menu in front and no “Datei” (file) menu yet.
+ * @param active Ids of the commands that currently apply; the others are greyed out.
+ */
+// long-function: one list per menu, read top to bottom like the menu bar itself
+export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<string>): AppMenu[] {
+  const role = (name: MenuRole): MenuEntry => ({ kind: "role", role: name, label: i18n._(ROLE[name]) });
+  const command = (item: Command): MenuEntry => {
+    const key = keysOn(item, platform)[0];
+    return {
+      kind: "command",
+      id: item.id,
+      label: i18n._(item.label),
+      accelerator: key ? acceleratorOf(key) : undefined,
+      // Undo and redo always have the typing in a text field to act on.
+      enabled: active.has(item.id) || item.id in TEXT_EDIT,
+    };
+  };
+  const mac = platform === "mac";
+  const first: AppMenu = mac
+    ? {
+        label: "Feldspur",
+        role: "appMenu",
+        entries: [role("about"), LINE, role("hide"), role("hideOthers"), role("unhide"), LINE, role("quit")],
+      }
+    : { label: i18n._(TITLE.file), entries: [role("quit")] };
+  return [
+    first,
+    {
+      label: i18n._(TITLE.edit),
+      role: "editMenu",
+      entries: [
+        command(EDIT_COMMANDS.undo),
+        command(EDIT_COMMANDS.redo),
+        LINE,
+        role("cut"),
+        role("copy"),
+        role("paste"),
+        role("selectAll"),
+        LINE,
+        command(NAV_COMMANDS.search),
+      ],
+    },
+    {
+      label: i18n._(TITLE.view),
+      entries: [
+        command(NAV_COMMANDS.overview),
+        ...Object.values(ROOM_COMMANDS).map(command),
+        LINE,
+        command(NAV_COMMANDS.messages),
+        LINE,
+        role("zoomIn"),
+        role("zoomOut"),
+        role("resetZoom"),
+        role("togglefullscreen"),
+      ],
+    },
+    { label: i18n._(TITLE.window), role: "windowMenu", entries: [role("minimize"), role("close")] },
+    {
+      label: i18n._(TITLE.help),
+      role: "help",
+      entries: [
+        command(HELP_COMMANDS.manual),
+        command(HELP_COMMANDS.keys),
+        LINE,
+        command(HELP_COMMANDS.cite),
+        ...(mac ? [] : [LINE, role("about")]),
+      ],
+    },
+  ];
+}
+
+/** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
+export type MenuAction = { run: Command } | { edit: "undo" | "redo" };
+
+/**
+ * Decides what an entry chosen in the application menu does.
+ *
+ * @param id Id of the command, as the main process reports it.
+ * @param focused The element holding keyboard focus (`document.activeElement`).
+ * @returns `null` for an id that is no registered command.
+ */
+export function menuAction(id: string, focused: Element | null): MenuAction | null {
+  const command = ALL_COMMANDS.find((item) => item.id === id);
+  if (!command) return null;
+  const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
+  const edit = TEXT_EDIT[id];
+  return edit && typing ? { edit } : { run: command };
+}

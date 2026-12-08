@@ -1,0 +1,34 @@
+/**
+ * Keeps the application menu (menu bar) in step with the UI: sends it to the main process in the UI language, again
+ * whenever a command starts or stops applying, and runs the command chosen there. Mounted once at the root, so the menu
+ * is there on the start page too.
+ */
+import { useLingui } from "@lingui/react";
+import { useEffect } from "react";
+import { currentPlatform, runCommand, useActiveIds } from "../commands/index.ts";
+import { usePlatform } from "../platform/index.ts";
+import { ALL_COMMANDS } from "./commands.ts";
+import { appMenus, menuAction } from "./menu.ts";
+
+/** Draws nothing; the menu belongs to the system. */
+export function NativeMenu() {
+  const { i18n } = useLingui();
+  const platform = usePlatform();
+  const active = useActiveIds(ALL_COMMANDS);
+  const { locale } = i18n;
+  // `locale` is named so the menu is sent again when the language changes; `i18n` itself stays the same object.
+  useEffect(() => {
+    void platform.setMenu(appMenus(i18n, currentPlatform(), new Set(active.split("|"))));
+  }, [platform, i18n, locale, active]);
+  useEffect(
+    () =>
+      platform.onMenuCommand((id) => {
+        const action = menuAction(id, document.activeElement);
+        if (!action) return;
+        if ("edit" in action) void platform.editText(action.edit);
+        else runCommand(action.run);
+      }),
+    [platform],
+  );
+  return null;
+}

@@ -84,6 +84,39 @@ try {
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
+  await step("The application menu comes from the commands and runs them", async () => {
+    // Given: the menu as the main process holds it
+    const menu = () =>
+      app.evaluate(({ Menu }) =>
+        (Menu.getApplicationMenu()?.items ?? []).map((top) => ({
+          label: top.label,
+          items: (top.submenu?.items ?? []).map((item) => ({ label: item.label, enabled: item.enabled })),
+        })),
+      );
+    const labels = (await menu()).map((top) => top.label);
+    // The Mac has the app's own menu in front and no file menu yet
+    const expected = ["Bearbeiten", "Ansicht", "Fenster", "Hilfe"];
+    if (expected.some((label) => !labels.includes(label))) throw new Error(`Menus: ${labels.join(", ")}`);
+    const view = (await menu()).find((top) => top.label === "Ansicht");
+    if (!view?.items.some((item) => item.label === "Zeitachse" && item.enabled)) {
+      throw new Error(`“Ansicht”: ${JSON.stringify(view)}`);
+    }
+    // When: “Zeitachse” is chosen in the menu “Ansicht”
+    await app.evaluate(({ Menu }) => {
+      const view = Menu.getApplicationMenu()?.items.find((top) => top.label === "Ansicht");
+      view?.submenu?.items.find((item) => item.label === "Zeitachse")?.click();
+    });
+    // Then: the room opens, as with its key
+    await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
+    // When: “Alle Tasten” is chosen in the menu “Hilfe”
+    await app.evaluate(({ Menu }) => {
+      const help = Menu.getApplicationMenu()?.items.find((top) => top.label === "Hilfe");
+      help?.submenu?.items.find((item) => item.label === "Alle Tasten")?.click();
+    });
+    await page.getByRole("dialog", { name: "Alle Tasten" }).waitFor();
+    await page.keyboard.press("Escape");
+  });
+
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
   if (logs.length) throw new Error("Errors in the UI console");
   console.log("Rauchtest ok");
