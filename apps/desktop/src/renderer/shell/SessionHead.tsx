@@ -9,7 +9,8 @@ import { useId } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Button, Kbd, Tooltip, tooltipFor } from "../ui/index.ts";
+import { SESSION_COMMANDS, SessionName } from "../project/index.ts";
+import { Button, CommandButton, Kbd, Tooltip, tooltipFor } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeadTools } from "./PageHead.tsx";
 import { roomAfter, ROOMS } from "./rooms.ts";
@@ -30,8 +31,9 @@ export function SessionHead(props: { session: Session; room: string }) {
     <header className="flex-none border-b border-line bg-panel px-6 pt-3">
       <div className="flex min-h-11 items-center gap-3">
         <p className="flex-none font-serif text-[15px] text-muted italic">{formatDate(session.date, i18n.locale)}</p>
-        <h1 className="min-w-0 truncate text-[22px] leading-tight font-semibold">{session.title}</h1>
+        <SessionName session={session} />
         {session.place && <p className="min-w-0 flex-initial truncate text-muted">{session.place}</p>}
+        <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />
         <HeadTools inSession />
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-x-3">

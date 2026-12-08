@@ -59,6 +59,8 @@ const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + mi
  * rooms extend this as they are built.
  */
 export const VIEW = {
+  session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
+  diaryLookbackMin: 15,
   rows: [
     {
       id: "a1",

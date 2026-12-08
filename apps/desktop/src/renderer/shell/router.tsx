@@ -38,7 +38,7 @@ import { StrayDrop } from "./StrayDrop.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Pending } from "./Pending.tsx";
 import { startPlace } from "./place.ts";
-import { roomById } from "./rooms.ts";
+import { roomById, ROOMS } from "./rooms.ts";
 import { SessionHead } from "./SessionHead.tsx";
 import { readSpot } from "./spot.ts";
 
@@ -202,7 +202,7 @@ const overviewRoute = createRoute({
           />
         }
       >
-        <Overview />
+        <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), what: i18n._(room.what) }))} />
       </Page>
     );
   },

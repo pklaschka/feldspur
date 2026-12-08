@@ -11,6 +11,7 @@ import { roomOf, type SpotSearch } from "./spot.ts";
 
 /** Steps after which a message with “Rückgängig” appears: the message replaces asking beforehand. */
 const NOTIFY: ReadonlySet<string> = new Set([
+  "Einsatz gelöscht",
   "Quelle entfernt",
   "Zeitbelege neu gelesen",
   "Bestätigungen entfernt",

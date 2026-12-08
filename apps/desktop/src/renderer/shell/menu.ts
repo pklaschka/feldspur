@@ -7,7 +7,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { AppMenu, MenuEntry, MenuRole } from "../../shared/api.ts";
 import { acceleratorOf, keysOn, type Command, type KeyPlatform } from "../commands/index.ts";
-import { PROJECT_COMMANDS } from "../project/index.ts";
+import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
 /** Names of what the system does itself; it has no texts in our languages for them. */
@@ -74,6 +74,11 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
   const file = [
     command(PROJECT_COMMANDS.newProject),
     command(PROJECT_COMMANDS.openProject),
+    LINE,
+    command(SESSION_COMMANDS.newSession),
+    command(SESSION_COMMANDS.sessionDetails),
+    command(SESSION_COMMANDS.renameSession),
+    command(SESSION_COMMANDS.deleteSession),
     LINE,
     command(PROJECT_COMMANDS.openBackup),
   ];
