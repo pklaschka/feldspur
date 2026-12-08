@@ -1,12 +1,56 @@
 # Modul `ui`
 
 **Wofür:** Bausteine, die darstellen und nichts vom Fach wissen: kein Einsatz, keine Zeitbelege, kein
-Hauptprozess. So lässt sich das Modul später als eigenes Paket herauslösen, etwa für den Viewer.
+Hauptprozess. So lässt sich das Modul später als eigenes Paket herauslösen, etwa für den Viewer. Bindet nur
+`commands` und `i18n` ein.
 
-**Nach außen** (`index.ts`): bisher nur `Placeholder` für Bereiche, die es noch nicht gibt.
+Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehlt einer, entsteht er hier.
 
-**Regeln:** Jeder Baustein trägt Rolle, Name, Fokus und Tastaturbedienung selbst. Bewegung, Farben und Abstände
-kommen aus Variablen (`styles.css`, `DESIGN.md`). Vor jedem Baustein Modern Web Guidance befragen (`AGENTS.md`).
+## Bausteine
 
-Die Bausteine (Knopf, Umschalter, Marke, Blatt, Dialog, Menü, Hinweis, Tabelle, Feld, Taste) entstehen in Stufe 1
-des Umsetzungsplans (#251).
+| Baustein (im Entwurf)   | Export                                                       | Wofür                                                                               |
+| ----------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Knopf                   | `Button`, `IconButton`, `CommandButton`, `CommandIconButton` | Handlung auslösen. Je Ansicht höchstens ein `variant="primary"`                     |
+| Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                       |
+| Tooltip                 | `Tooltip`, `tooltipFor`                                      | Kurze Klarstellung beim Überfahren oder Fokussieren                                 |
+| Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                       |
+| Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                              |
+| Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                        |
+| Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe |
+| Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                          |
+
+`Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.
+
+## Regeln
+
+- **Rolle, Name, Fokus und Tastatur trägt der Baustein selbst.** Grundlage ist HTML: `<button>`, `<input>`,
+  `<dialog>`, `popover`. Wer einen Baustein benutzt, muss für die Barrierefreiheit nichts dazutun außer dem Namen.
+- **Zuerst die Plattform.** Vor jedem Baustein Modern Web Guidance befragen (`AGENTS.md`). Electron 45 bringt
+  Chromium 156 mit: `popover` (auch `hint`), `interestfor`, Anker-Positionierung, `<dialog closedby>`,
+  `command`/`commandfor`, `ariaNotify`, `@starting-style` und Übergänge in die oberste Ebene sind da. Es fehlen
+  `focusgroup` und das Attribut `switch`; dort steht die Tastatur bzw. das Aussehen im Baustein. Radix ist nicht
+  eingebunden.
+- **Farbe nie allein.** Ein Zustand hat neben der Farbe ein Wort, ein Zeichen oder eine Form.
+- **Farben nur aus Variablen** (`styles.css`, `DESIGN.md`; Regel `feldspur/no-raw-color`).
+- **Bewegung nur aus Variablen** (Regel `feldspur/no-raw-motion`): `--motion-fast` (Überfahren, Drücken),
+  `--motion` (Menü, Tooltip, Hinweis), `--motion-slow` (Dialog), `--motion-settle` („setzt sich“), dazu die Kurven
+  `--ease-out` und `--ease-in-out`. In Klassen: `duration-(--motion) ease-(--ease-out)`. Wünscht das System weniger
+  Bewegung, stehen alle Dauern in `styles.css` auf null: an dieser einen Stelle für alle Bausteine.
+- **Tailwind im Baustein, CSS nur, wo Klassen nicht reichen.** `ui.css` hält, was von Hand gezeichnet ist (Schalter)
+  oder in der obersten Ebene liegt (Tooltip mit Anker und Übergang).
+- **Varianten als benannte Werte, nicht als Schalter:** `variant="primary"`, `tone="warn"`, nicht `isPrimary`. Für
+  einen anderen Aufbau gibt es einen eigenen Baustein (`IconButton` neben `Button`).
+- **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui-*.tsx`), in allen Zuständen, die er kennt.
+
+## Knopf und Befehl
+
+Knöpfe für eine Handlung, die auch eine Taste hat, nehmen den Befehl: `<CommandButton command={…} />`. Name, Taste
+und „gilt gerade“ kommen dann aus `commands`, Knopf und Taste rufen dasselbe. `Button` mit `onClick` ist für
+Handlungen ohne Befehl (Dialog schließen, Datei wählen).
+
+## Tooltip
+
+Nur für das, was man verpassen darf. Der Tooltip hängt mit `interestfor` am Bedienelement und ist ein
+`popover="hint"`; Verzögerung, Esc, Überfahren des Tooltips und die Lage am Bedienelement übernimmt der Browser.
+Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenreader verborgen. Sagt er mehr
+(`describes`), ist er die Beschreibung des Bedienelements.

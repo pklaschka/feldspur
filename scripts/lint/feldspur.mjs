@@ -21,7 +21,7 @@ const MAY_IMPORT = {
   shell: ["project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
   project: ["errors", "ui", "commands", "i18n", "platform"],
   rooms: ["errors", "ui", "commands", "i18n", "platform"],
-  errors: ["i18n", "platform"],
+  errors: ["ui", "i18n", "platform"],
   ui: ["commands", "i18n"],
   commands: ["i18n"],
   i18n: [],
@@ -210,6 +210,27 @@ const rules = {
           node,
           message:
             "Colour value in code. Colours come only from the variables in styles.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs in styles.css.",
+        });
+      };
+      return {
+        Literal: (node) => check(node, node.value),
+        TemplateElement: (node) => check(node, node.value?.raw),
+      };
+    },
+  },
+
+  "no-raw-motion": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      // Tailwind classes with a number (`duration-150`, `delay-75`, `ease-[cubic-bezier(…)]`) or a time in a style.
+      const MOTION = /\b(?:duration|delay)-(?:\d|\[)|\bease-\[|\b\d+(?:\.\d+)?m?s\b(?=[^"'`]*(?:ease|linear|cubic))/;
+      const check = (node, text) => {
+        if (typeof text !== "string" || !MOTION.test(text)) return;
+        context.report({
+          node,
+          message:
+            "Duration or curve as a single value. Motion comes only from the variables in styles.css (`--motion-fast`, `--motion`, `--motion-slow`, `--motion-settle`, `--ease-out`, `--ease-in-out`), so that a dialog, a menu and a note move alike everywhere and “less motion” applies in one place. Write `duration-(--motion)` and `ease-(--ease-out)`; if no variable fits, a new one belongs in styles.css.",
         });
       };
       return {

@@ -87,6 +87,7 @@ export default defineConfig({
           "feldspur/max-lines": ["error", 300],
           "feldspur/max-function-lines": ["error", 60],
           "feldspur/no-raw-color": "error",
+          "feldspur/no-raw-motion": "error",
           "feldspur/no-fixed-text": "error",
           "feldspur/library-homes": "error",
           "feldspur/export-docs": "error",

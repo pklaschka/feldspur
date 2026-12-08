@@ -1,0 +1,34 @@
+/**
+ * Switch: something is on or off, and the change applies at once (DESIGN.md, “Inputs / Fields”). A checkbox with the
+ * role `switch`: the `switch` attribute of HTML is not in Chromium yet (Modern Web Guidance, “switch”), so the look
+ * comes from `ui.css`. Where a choice only applies with “Speichern” (save), use `Checkbox`.
+ */
+import type { ReactNode } from "react";
+import { cx } from "./cx.ts";
+
+/** Properties of `Switch`. */
+export interface SwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+  /** The label, to the right of the switch. It says what is on when the switch is on. */
+  children: ReactNode;
+}
+
+/** An on/off switch with its label. */
+export function Switch(props: SwitchProps) {
+  return (
+    <label className={cx("inline-flex min-h-6 items-center gap-2", props.disabled && "text-muted", props.className)}>
+      <input
+        type="checkbox"
+        role="switch"
+        className="ui-switch"
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(event) => props.onChange(event.target.checked)}
+      />
+      <span>{props.children}</span>
+    </label>
+  );
+}
