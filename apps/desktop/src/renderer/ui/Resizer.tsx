@@ -72,6 +72,8 @@ export function Resizer(props: ResizerProps) {
         onPointerMove={(event) => drag && set(drag.width + direction * (event.clientX - drag.x))}
         onPointerUp={() => setDrag(null)}
         onPointerCancel={() => setDrag(null)}
+        // Capture can also end without a release, such as when the window loses the pointer.
+        onLostPointerCapture={() => setDrag(null)}
         onDoubleClick={() => set(props.initial)}
         onKeyDown={onKeyDown}
       />

@@ -462,7 +462,17 @@
   }
 
   /* ---- Scrolling list: the lower edge fades while more follows (ScrollList.tsx) ---- */
+  /*
+   * The focus ring stands on the frame, not on the list: the mask of the list would cut a ring away, and a list that
+   * the keyboard scrolls must show where focus is.
+   */
+  .ui-scroll-frame:has(> .ui-scroll-list:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
   .ui-scroll-list {
+    outline: none;
     overflow-y: auto;
     overscroll-behavior: contain;
     /* Driven by the list's own scroll position; a list that does not scroll has no timeline and so no fading. */
@@ -505,7 +515,7 @@
 
   /* ---- “Settles”: something has taken its place (settle.ts) ---- */
   .ui-settle {
-    animation: ui-settle var(--motion-settle) var(--ease-out) both;
+    animation: ui-settle var(--motion-settle) var(--ease-out);
   }
 }
 
@@ -523,12 +533,10 @@
     --ui-scroll-fade: 0px;
   }
 }
+/* No end state: the place fades back to the background it has by itself, such as that of a chosen row. */
 @keyframes ui-settle {
   0%,
   35% {
     background-color: var(--good-soft);
-  }
-  100% {
-    background-color: transparent;
   }
 }

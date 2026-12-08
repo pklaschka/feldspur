@@ -22,14 +22,17 @@ export interface ScrollListProps {
 /** A list of fixed height whose lower edge fades while more follows. */
 export function ScrollList(props: ScrollListProps) {
   return (
-    <div
-      role="group"
-      aria-label={props.label}
-      tabIndex={0}
-      className={cx("ui-scroll-list", props.className)}
-      style={{ maxBlockSize: props.maxHeight }}
-    >
-      {props.children}
+    // The frame carries the focus ring (`ui.css`); the list inside is what scrolls and fades.
+    <div className={cx("ui-scroll-frame", props.className)}>
+      <div
+        role="group"
+        aria-label={props.label}
+        tabIndex={0}
+        className="ui-scroll-list"
+        style={{ maxBlockSize: props.maxHeight }}
+      >
+        {props.children}
+      </div>
     </div>
   );
 }
