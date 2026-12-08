@@ -47,6 +47,8 @@ export interface MenuButtonProps {
   /** Edge of the button the list lines up with; `end` for a button at the right edge of the window. */
   align?: "start" | "end";
   disabled?: boolean;
+  /** Classes for the button, such as its width in a narrow bar. */
+  className?: string;
   /** `MenuItem`, `CommandMenuItem` and `MenuSeparator`. */
   children: ReactNode;
 }
@@ -91,6 +93,7 @@ export function MenuButton(props: MenuButtonProps) {
     variant: props.variant,
     size: props.size,
     disabled: props.disabled,
+    className: props.className,
     "aria-haspopup": "menu" as const,
     "aria-expanded": expanded,
     onKeyDown: onTriggerKey,
@@ -124,7 +127,8 @@ export function MenuButton(props: MenuButtonProps) {
   return (
     <>
       <Button {...trigger} icon={props.icon} iconEnd="chevron">
-        {props.label}
+        {/* A long name (a project) is cut off inside the button instead of pushing the arrow out. */}
+        <span className="min-w-0 flex-1 truncate text-start">{props.label}</span>
       </Button>
       {list}
     </>

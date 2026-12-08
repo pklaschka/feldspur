@@ -4,14 +4,14 @@
  * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import { createMemoryHistory } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { Placeholder } from "../ui/index.ts";
-import { PROJECT, SESSION_ID } from "./fixtures.ts";
+import { CITATION, PROJECT, RECENT, SESSION_ID } from "./fixtures.ts";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
@@ -27,9 +27,38 @@ export interface GalleryState {
   render: () => ReactNode;
 }
 
+/** What the main process answers in every state unless the state says otherwise. */
+const REPLIES: Partial<Platform> = {
+  currentProject: async () => PROJECT,
+  recentProjects: async () => [...RECENT],
+  citationInfo: async () => CITATION,
+};
+
 /** The whole app at one address, with the replies the main process would give in this state. */
-function app(at: string, calls: Partial<Platform> = { currentProject: async () => PROJECT }): () => ReactNode {
-  return () => <App platform={fakePlatform(calls)} history={createMemoryHistory({ initialEntries: [at] })} />;
+function app(at: string, calls: Partial<Platform> = {}): () => ReactNode {
+  return () => (
+    <App platform={fakePlatform({ ...REPLIES, ...calls })} history={createMemoryHistory({ initialEntries: [at] })} />
+  );
+}
+
+/**
+ * A state that only appears after an action: draws `render` and then clicks the first element matching `selector`
+ * (a menu entry, a button), as soon as it is there.
+ */
+function afterClick(selector: string, render: () => ReactNode): () => ReactNode {
+  function Clicked() {
+    useEffect(() => {
+      const timer = setInterval(() => {
+        const target = document.querySelector<HTMLElement>(selector);
+        if (!target) return;
+        clearInterval(timer);
+        target.click();
+      }, 20);
+      return () => clearInterval(timer);
+    }, []);
+    return render();
+  }
+  return () => <Clicked />;
 }
 
 /** An error as it arrives from the main process (`platform/bridge.ts`). */
@@ -152,7 +181,30 @@ export const STATES: readonly GalleryState[] = [
     title: "Start without project",
     render: app("/", { currentProject: async () => null }),
   },
-  { id: "start-with-project", group: "project", title: "Start with project and three sessions", render: app("/") },
+  { id: "overview", group: "project", title: "Overview of a project with three sessions", render: app("/overview") },
+  {
+    id: "overview-empty",
+    group: "project",
+    title: "Overview of a project without sessions",
+    render: app("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+  },
+  { id: "project-settings", group: "project", title: "“Projekt und Datensatz”", render: app("/project") },
+  {
+    id: "project-open-failed",
+    group: "shell",
+    title: "Another project cannot be opened",
+    render: afterClick(
+      // “Projekt öffnen…”: the first entry after the recent projects
+      '.shell-rail hr + [role="menuitem"]',
+      app("/overview", { openProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
+    ),
+  },
+  {
+    id: "session-unknown",
+    group: "shell",
+    title: "Address with a session that does not exist",
+    render: app("/session/gone/material"),
+  },
   {
     id: "start-loading",
     group: "shell",

@@ -22,6 +22,6 @@ export { Sheet } from "./Sheet.tsx";
 export { Switch } from "./Switch.tsx";
 export { Table } from "./Table.tsx";
 export { TagInput } from "./TagInput.tsx";
-export { ToastRegion } from "./Toast.tsx";
+export { focusToasts, ToastRegion } from "./Toast.tsx";
 export { showToast } from "./toasts.ts";
 export { Tooltip, tooltipFor } from "./Tooltip.tsx";

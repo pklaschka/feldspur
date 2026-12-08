@@ -1,20 +1,40 @@
 /**
- * The open project and the calls that switch it (open, create). A call's reply is inserted directly into the cache
- * (`setProject`); nothing is refetched.
+ * The open project and the calls that switch it (open, create, reopen a recent one). A call's reply is inserted
+ * directly into the cache (`setProject`); nothing is refetched.
  */
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { projectQuery, setProject, usePlatform } from "../platform/index.ts";
+import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 
-/** Returns the open project (or null), the actions “open” and “create” and their last error. */
+/**
+ * The open project and the ways to switch it.
+ *
+ * @returns `project` (null while none is open), the actions `open` and `create` (each with the system's file dialog),
+ *   `openRecent` for a path from “Zuletzt geöffnet”, the last `error` of any of them and `dismissError` to clear it.
+ */
 export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: project } = useSuspenseQuery(projectQuery(platform));
   // A cancelled file dialog returns null; then the project stays as it is.
   const adopt = (next: typeof project) => {
-    if (next) setProject(client, next);
+    if (!next) return;
+    setProject(client, next);
+    // The list of recent projects has a new first entry.
+    void client.invalidateQueries({ queryKey: recentProjectsQuery(platform).queryKey });
   };
   const open = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
-  return { project, open: () => open.mutate(), create: () => create.mutate(), error: open.error ?? create.error };
+  const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
+  return {
+    project,
+    open: () => open.mutate(),
+    create: () => create.mutate(),
+    openRecent: (path: string) => recent.mutate(path),
+    error: open.error ?? create.error ?? recent.error,
+    dismissError: () => {
+      open.reset();
+      create.reset();
+      recent.reset();
+    },
+  };
 }

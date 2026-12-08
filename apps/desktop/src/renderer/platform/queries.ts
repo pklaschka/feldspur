@@ -26,7 +26,24 @@ export function projectQuery(platform: Platform) {
   return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.currentProject() });
 }
 
-/** Inserts the project returned by a changing call (open, create, change session). */
+/**
+ * Inserts the project returned by a changing call (open, create, change session). If it is another project file than
+ * before, everything else in the cache belonged to the old one and goes.
+ */
 export function setProject(client: QueryClient, project: ProjectInfo | null): void {
+  const before = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
+  if (before && before.path !== project?.path) {
+    client.removeQueries({ predicate: (query) => query.queryKey[0] !== PROJECT_KEY[0] });
+  }
   client.setQueryData(PROJECT_KEY, project);
+}
+
+/** Recently opened projects, newest first; for the start page and the project menu in the bar. */
+export function recentProjectsQuery(platform: Platform) {
+  return queryOptions({ queryKey: ["recent"], queryFn: () => platform.recentProjects() });
+}
+
+/** Version and release date of the running app (and the DOI of this version once looked up). */
+export function citationQuery(platform: Platform) {
+  return queryOptions({ queryKey: ["citation"], queryFn: () => platform.citationInfo() });
 }

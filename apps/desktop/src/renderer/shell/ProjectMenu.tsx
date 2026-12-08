@@ -1,0 +1,63 @@
+/**
+ * The project menu at the top of the bar: says which project is open and switches to another one, a recent one, a file
+ * from the disk or a new one. If a project cannot be opened, a dialog says why; the open project stays.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import type { ProjectInfo } from "../../shared/api.ts";
+import { ErrorNote } from "../errors/index.ts";
+import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
+import { useProject } from "../project/index.ts";
+import { Button, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
+
+/** More recent projects than this make the menu a list to read through; the start page shows all of them. */
+const MOST_RECENT = 5;
+
+/** Button with the name of the open project and the menu that switches it. */
+export function ProjectMenu(props: { project: ProjectInfo }) {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const { open, create, openRecent, error, dismissError } = useProject();
+  const { data: recent = [] } = useQuery(recentProjectsQuery(platform));
+  const others = recent.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
+  return (
+    <div className="mx-3 mb-3.5 grid gap-1">
+      <span className="px-0.5 text-xs font-semibold tracking-[0.06em] text-rail-muted uppercase">
+        <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
+      </span>
+      <MenuButton variant="rail" className="w-full" label={props.project.name}>
+        {others.map((r) => (
+          <MenuItem key={r.path} icon="file" onSelect={() => openRecent(r.path)}>
+            {r.name}
+          </MenuItem>
+        ))}
+        {others.length > 0 && <MenuSeparator />}
+        <MenuItem icon="folder" onSelect={open}>
+          <Trans comment="Menu entry: opens the system's file dialog to choose a project file">Projekt öffnen…</Trans>
+        </MenuItem>
+        <MenuItem icon="plus" onSelect={create}>
+          <Trans comment="Menu entry: opens the system's save dialog for a new project file">Neues Projekt…</Trans>
+        </MenuItem>
+      </MenuButton>
+      <Dialog
+        open={error !== null}
+        onClose={dismissError}
+        size="md"
+        title={t({
+          comment: "Heading of the dialog shown when switching to another project failed",
+          message: "Das Projekt lässt sich nicht öffnen",
+        })}
+        actions={
+          <Button data-autofocus onClick={dismissError}>
+            <Trans comment="Button that closes a dialog which only reports something">Schließen</Trans>
+          </Button>
+        }
+      >
+        {error && <ErrorNote error={error} />}
+        <p className="mt-3 text-ink-2">
+          <Trans>„{props.project.name}“ bleibt geöffnet.</Trans>
+        </p>
+      </Dialog>
+    </div>
+  );
+}

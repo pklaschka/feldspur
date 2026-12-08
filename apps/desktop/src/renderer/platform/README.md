@@ -10,6 +10,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
 - `fakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
 - `createQueryClient()`, `projectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
+  `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
+- `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
+- `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
+  gelten die Vorgaben.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
 

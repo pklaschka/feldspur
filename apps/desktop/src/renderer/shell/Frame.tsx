@@ -1,60 +1,91 @@
 /**
- * Frame of a session: on the left the bar with the five rooms, next to it the chosen room. Each room has its own
- * loading and error boundary (via the route in `router.tsx`); an error in a room leaves the bar standing. Still the
- * bare scaffold; bar, header and tabs are built in stage 2 of the implementation plan (#251).
+ * Frame of an open project: the bar on the left, next to it a header and the main area. The bar stays, whatever is
+ * shown next to it; each page brings its own header (`SessionHead` with the rooms' tabs, `PageHead` for the rest).
  */
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
-import { ROOM_COMMANDS } from "./commands.ts";
-import { LanguageSwitch } from "./LanguageSwitch.tsx";
-import { ROOMS } from "./rooms.ts";
+import { useLingui } from "@lingui/react/macro";
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ProjectInfo } from "../../shared/api.ts";
+import { Resizer } from "../ui/index.ts";
+import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
+import { Rail } from "./Rail.tsx";
 
-/** Bar with the session's five rooms and next to it the content (`children`). */
-export function Frame(props: { sessionId: string; children: ReactNode }) {
+/** The bar with the project and, next to it, what the open route shows (`children`: a `Page`). */
+export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const [railWidth, setRailWidth] = useState(storedRailWidth);
+  // Reopening the project leads back to where work stopped. Remembered when a navigation has arrived, not on every
+  // render: right after a switch of project the address still names a place in the old one.
+  useEffect(
+    () => router.subscribe("onResolved", (event) => rememberPlace(props.project, event.toLocation.pathname)),
+    [router, props.project],
+  );
   return (
     <div className="flex h-screen bg-bg text-ink">
-      <nav
-        aria-label={t({ comment: "Name of the bar on the left with the five rooms of a session", message: "Räume" })}
-        className="flex w-44 flex-col gap-1 bg-rail p-3 text-rail-ink"
+      <button
+        type="button"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-panel focus:px-3 focus:py-1.5 focus:shadow-lg"
+        onClick={() => document.getElementById(MAIN_ID)?.focus()}
       >
-        <Link to="/" className="mb-3 text-rail-muted">
-          <Trans comment="Link in the bar on the left, leads to the project overview">Projekt</Trans>
-        </Link>
-        {ROOMS.map((room) => (
-          <RoomLink
-            key={room.id}
-            sessionId={props.sessionId}
-            room={room.id}
-            command={ROOM_COMMANDS[`room.${room.id}`]!}
+        {t({
+          comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
+          message: "Zum Inhalt springen",
+        })}
+      </button>
+      <Rail
+        project={props.project}
+        width={railWidth}
+        onOverview={() => void navigate({ to: "/overview" })}
+        edge={
+          <Resizer
+            label={t({ comment: "Name of the handle that resizes the bar on the left", message: "Breite der Leiste" })}
+            panel="start"
+            value={railWidth}
+            min={RAIL_WIDTH.min}
+            max={RAIL_WIDTH.max}
+            initial={RAIL_WIDTH.initial}
+            onChange={(width) => {
+              setRailWidth(width);
+              storeRailWidth(width);
+            }}
           />
-        ))}
-        <LanguageSwitch />
-      </nav>
-      <main className="min-w-0 flex-1 overflow-auto">{props.children}</main>
+        }
+      />
+      <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
     </div>
   );
 }
 
-/** A room in the bar. Click and key go through the same command; the key is shown to the right of the name. */
-function RoomLink(props: { sessionId: string; room: string; command: Command }) {
-  const navigate = useNavigate();
-  const target = { to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.room } } as const;
-  useCommand(props.command, () => void navigate(target));
-  const info = useCommandInfo(props.command);
+const MAIN_ID = "shell-main";
+
+/**
+ * A page inside the frame: its header and below it the main area, which scrolls on its own.
+ *
+ * @param props.head The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
+ * @param props.label Name of the main area for screen readers, such as the open room.
+ */
+export function Page(props: { head: ReactNode; label: string; children: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // A change of place has one fixed landing spot: if focus was inside what just went away (a room left with its key),
+  // it moves to the main area instead of falling back to the top of the window.
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) main.current?.focus();
+  }, [pathname]);
   return (
-    <Link
-      {...target}
-      aria-keyshortcuts={info.ariaKeys}
-      className="flex justify-between gap-2 rounded px-2 py-1 hover:bg-rail-hover"
-      activeProps={{ className: "bg-rail-active", "aria-current": "page" }}
-    >
-      {info.label}
-      <kbd aria-hidden="true" className="text-rail-muted">
-        {info.keys}
-      </kbd>
-    </Link>
+    <>
+      {props.head}
+      <main
+        ref={main}
+        id={MAIN_ID}
+        tabIndex={-1}
+        aria-label={props.label}
+        className="min-h-0 flex-1 overflow-auto outline-none"
+      >
+        {props.children}
+      </main>
+    </>
   );
 }

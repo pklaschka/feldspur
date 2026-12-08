@@ -32,5 +32,30 @@ export const ROOM_COMMANDS: Readonly<Record<string, Command>> = defineCommands(
   ),
 );
 
+/** Commands that lead somewhere from anywhere in an open project. */
+export const NAV_COMMANDS = defineCommands("app", {
+  overview: {
+    label: msg({
+      comment: "Command and entry in the bar on the left: opens the project overview",
+      message: "Übersicht",
+    }),
+    keys: ["Mod+[Digit0]"],
+    inInputs: true,
+  },
+  // With Shift so the letter arrives as itself on every system (on the Mac, Option and a letter types a symbol).
+  messages: {
+    label: msg({
+      comment: "Command: moves keyboard focus to the short messages at the lower edge (toasts)",
+      message: "Zu den Meldungen springen",
+    }),
+    keys: ["Mod+Shift+M"],
+    inInputs: true,
+  },
+});
+
 /** All registered commands of the app. When a module registers commands, its list is added here. */
-export const ALL_COMMANDS: readonly Command[] = [...Object.values(EDIT_COMMANDS), ...Object.values(ROOM_COMMANDS)];
+export const ALL_COMMANDS: readonly Command[] = [
+  ...Object.values(EDIT_COMMANDS),
+  ...Object.values(ROOM_COMMANDS),
+  ...Object.values(NAV_COMMANDS),
+];

@@ -7,6 +7,8 @@
 /* What the building blocks in `ui` need beyond Tailwind classes (popover, anchor, transitions into the top layer). */
 @import "./ui/ui.css";
 @import "./ui/overlays.css";
+/* The frame: tabs of the rooms, focus on the dark bar. */
+@import "./shell/shell.css";
 
 :root {
   /* Feldbuch: Arbeitsfläche in hellem Salbei (Moos aus dem App-Symbol), Blätter aus Papier,

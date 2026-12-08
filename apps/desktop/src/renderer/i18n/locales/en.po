@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: props.project.name
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+msgid "„{0}“ bleibt geöffnet."
+msgstr "“{0}” stays open."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{file}“ ist ein Ordner, keine Datei."
 msgstr ""
@@ -28,6 +33,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
+msgstr "{count, plural, one {# field session} other {# field sessions}}"
 
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -53,6 +62,11 @@ msgstr "{fileName}: The original file cannot be found."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: The audio track could not be read."
+
+#. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "{first} bis {last}"
+msgstr "{first} to {last}"
 
 #. {folderName}: name of a folder
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -148,6 +162,11 @@ msgstr "Everything else has been collected. What did not work is listed below."
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr ""
 
+#. Heading of a placeholder
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Angaben zum Datensatz"
+msgstr "Dataset details"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr ""
@@ -160,7 +179,7 @@ msgstr ""
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr ""
 
-#. Name of one of the five rooms (work steps) of a session, in the bar on the left
+#. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
@@ -230,6 +249,11 @@ msgstr ""
 msgid "Bitte warten, dann löschen."
 msgstr ""
 
+#. Name of the handle that resizes the bar on the left
+#: apps/desktop/src/renderer/shell/Frame.tsx
+msgid "Breite der Leiste"
+msgstr "Width of the sidebar"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das ergäbe einen Kreis von Folgeaufnahmen."
 msgstr ""
@@ -257,6 +281,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr ""
+
+#. Heading of the dialog shown when switching to another project failed
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+msgid "Das Projekt lässt sich nicht öffnen"
+msgstr "The project cannot be opened"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Projekt wurde inzwischen gewechselt."
@@ -479,6 +508,11 @@ msgstr ""
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr ""
 
+#. Caption above the list of sessions in the bar on the left
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Einsätze"
+msgstr "Field sessions"
+
 #. Expandable row below an error message: technical details of the error
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Einzelheiten"
@@ -517,6 +551,11 @@ msgstr "Esc"
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Fehler"
 msgstr "Error"
+
+#. Heading of a placeholder
+#: apps/desktop/src/renderer/project/Overview.tsx
+msgid "Feldkalender und Kennwerte"
+msgstr "Field calendar and key figures"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
@@ -557,6 +596,14 @@ msgstr "hh:mm"
 msgid "hh:mm:ss"
 msgstr "hh:mm:ss"
 
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Hier entstehen: Angaben zum Datensatz, Sicherungen, Änderungsprotokoll und Originaldateien."
+msgstr "Coming here: dataset details, backups, change log and original files."
+
+#: apps/desktop/src/renderer/project/Overview.tsx
+msgid "Hier entsteht die Übersicht: der Feldkalender und die Kennwerte für den Methodenteil."
+msgstr "The overview is coming here: the field calendar and the key figures for the methods section."
+
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
@@ -581,6 +628,11 @@ msgstr "Coming here: folder, video settings, history and citing. Field session {
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
 msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. Field session {0}."
+
+#. Name of the “?” button in the header that opens the help menu
+#: apps/desktop/src/renderer/shell/HelpMenu.tsx
+msgid "Hilfe"
+msgstr "Help"
 
 #. List below an error message: what exactly did not work
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
@@ -616,6 +668,11 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr ""
+
+#. Screen reader: answer to the key that jumps to the messages
+#: apps/desktop/src/renderer/shell/Messages.tsx
+msgid "Keine Meldungen."
+msgstr "No messages."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
@@ -654,7 +711,7 @@ msgstr "Loading …"
 msgid "Leertaste"
 msgstr "Space"
 
-#. Name of one of the five rooms (work steps) of a session, in the bar on the left
+#. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
@@ -674,11 +731,14 @@ msgstr "Messages"
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr ""
 
+#. Menu entry: opens the system's save dialog for a new project file
 #: apps/desktop/src/renderer/project/Start.tsx
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 msgid "Neues Projekt…"
 msgstr "New project…"
 
 #. Heading when the address (session or room) does not exist
+#. Heading when the address names a session that does not exist
 #: apps/desktop/src/renderer/shell/router.tsx
 msgid "Nicht gefunden"
 msgstr "Not found"
@@ -690,6 +750,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr ""
+
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Noch kein Einsatz."
+msgstr "No field session yet."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
@@ -712,14 +776,25 @@ msgstr ""
 msgid "Pos1"
 msgstr "Home"
 
-#. Link in the bar on the left, leads to the project overview
-#: apps/desktop/src/renderer/shell/Frame.tsx
+#. Caption above the name of the open project in the bar on the left
+#. Name of the bar on the left: project, overview, sessions
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+#: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Projekt"
 msgstr "Project"
 
+#. Menu entry: opens the system's file dialog to choose a project file
 #: apps/desktop/src/renderer/project/Start.tsx
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 msgid "Projekt öffnen…"
 msgstr "Open project…"
+
+#. Entry at the foot of the bar: settings of the project and details of the dataset
+#. Heading of the page with the project's settings and the details of the dataset
+#: apps/desktop/src/renderer/shell/Rail.tsx
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Projekt und Datensatz"
+msgstr "Project and dataset"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
@@ -733,8 +808,8 @@ msgstr ""
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr ""
 
-#. Name of the bar on the left with the five rooms of a session
-#: apps/desktop/src/renderer/shell/Frame.tsx
+#. Name of the row of tabs with the five rooms of a session
+#: apps/desktop/src/renderer/shell/SessionHead.tsx
 msgid "Räume"
 msgstr "Rooms"
 
@@ -743,7 +818,9 @@ msgstr "Rooms"
 msgid "Rückgängig"
 msgstr "Undo"
 
+#. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
 msgid "Schließen"
 msgstr "Close"
@@ -760,11 +837,6 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr ""
-
-#. Name of the group of buttons that switch the UI language
-#: apps/desktop/src/renderer/shell/LanguageSwitch.tsx
-msgid "Sprache"
-msgstr "Language"
 
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -784,11 +856,18 @@ msgstr ""
 msgid "Ton und Video können kein Kontext sein."
 msgstr ""
 
-#. Name of one of the five rooms (work steps) of a session, in the bar on the left
+#. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transcription"
+
+#. Command and entry in the bar on the left: opens the project overview
+#. Name of the main area of the project overview
+#: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/shell/router.tsx
+msgid "Übersicht"
+msgstr "Overview"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -804,7 +883,7 @@ msgstr ""
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Try again. If it happens again, a note with the details below helps us."
 
-#. Name of one of the five rooms (work steps) of a session, in the bar on the left
+#. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
@@ -823,6 +902,26 @@ msgstr ""
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr ""
 
+#. Button in the header: leads on to the next room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Weiter zur Ausgabe"
+msgstr "On to Output"
+
+#. Button in the header: leads on to the next room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Weiter zur Transkription"
+msgstr "On to Transcription"
+
+#. Button in the header: leads on to the next room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Weiter zur Vorschau"
+msgstr "On to Preview"
+
+#. Button in the header: leads on to the next room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Weiter zur Zeitachse"
+msgstr "On to Timeline"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr ""
@@ -832,7 +931,7 @@ msgstr ""
 msgid "Wiederholen"
 msgstr "Redo"
 
-#. Name of one of the five rooms (work steps) of a session, in the bar on the left
+#. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse"
@@ -846,3 +945,13 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Zenodo hat nicht wie erwartet geantwortet."
 msgstr ""
+
+#. Command: moves keyboard focus to the short messages at the lower edge (toasts)
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Zu den Meldungen springen"
+msgstr "Jump to messages"
+
+#. First stop of the Tab key: skips the bar and the header and moves focus to the page's content
+#: apps/desktop/src/renderer/shell/Frame.tsx
+msgid "Zum Inhalt springen"
+msgstr "Skip to content"

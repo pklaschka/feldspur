@@ -13,8 +13,11 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { Tooltip, tooltipFor } from "./Tooltip.tsx";
 
-/** How much a button stands out: `primary` once per view, `attention` for something that waits for a decision. */
-type ButtonVariant = "default" | "primary" | "ghost" | "attention";
+/**
+ * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
+ * for a button on the dark bar at the left.
+ */
+type ButtonVariant = "default" | "primary" | "ghost" | "attention" | "rail";
 
 /** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
 type ButtonSize = "md" | "sm";
@@ -33,6 +36,7 @@ const VARIANT: Record<ButtonVariant, string> = {
     "border-transparent text-ink-2 not-disabled:hover:bg-sunken " +
     "aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent",
   attention: "border-warn/40 bg-warn-soft font-semibold text-warn not-disabled:hover:brightness-[1.03]",
+  rail: "border-rail-muted/70 text-rail-ink not-disabled:hover:bg-rail-hover aria-expanded:bg-rail-hover",
 };
 
 const SIZE: Record<ButtonSize, string> = {

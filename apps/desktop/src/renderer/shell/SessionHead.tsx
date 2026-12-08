@@ -1,0 +1,87 @@
+/**
+ * Header of a session (DESIGN.md, “Kopf”): date, title and place, below them the five rooms as tabs and the button
+ * that leads on to the next room. The tabs are links, not an ARIA tab list: each room is a place with its own address
+ * (Modern Web Guidance, “tabs”: no tab pattern for navigation).
+ */
+import { useLingui } from "@lingui/react/macro";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useId } from "react";
+import type { ProjectInfo } from "../../shared/api.ts";
+import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
+import { formatDate } from "../i18n/index.ts";
+import { Button, Kbd, Tooltip, tooltipFor } from "../ui/index.ts";
+import { ROOM_COMMANDS } from "./commands.ts";
+import { HeadTools } from "./PageHead.tsx";
+import { roomAfter, ROOMS } from "./rooms.ts";
+
+type Session = ProjectInfo["sessions"][number];
+
+/**
+ * Header of the session `session` with the room `room` open.
+ *
+ * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
+ */
+export function SessionHead(props: { session: Session; room: string }) {
+  const { i18n, t } = useLingui();
+  const navigate = useNavigate();
+  const { session } = props;
+  const next = roomAfter(props.room);
+  return (
+    <header className="flex-none border-b border-line bg-panel px-6 pt-3">
+      <div className="flex min-h-11 items-center gap-3">
+        <p className="flex-none font-serif text-[15px] text-muted italic">{formatDate(session.date, i18n.locale)}</p>
+        <h1 className="min-w-0 truncate text-[22px] leading-tight font-semibold">{session.title}</h1>
+        {session.place && <p className="min-w-0 flex-initial truncate text-muted">{session.place}</p>}
+        <HeadTools />
+      </div>
+      <div className="mt-2 flex flex-wrap items-end gap-x-3">
+        <nav
+          aria-label={t({ comment: "Name of the row of tabs with the five rooms of a session", message: "Räume" })}
+          className="shell-tabs"
+        >
+          {ROOMS.map((room) => (
+            <RoomTab key={room.id} sessionId={session.id} room={room.id} command={ROOM_COMMANDS[`room.${room.id}`]!} />
+          ))}
+        </nav>
+        {next?.onward && (
+          <Button
+            className="mb-2 ml-auto"
+            iconEnd="arrow"
+            onClick={() =>
+              void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: next.id } })
+            }
+          >
+            {i18n._(next.onward)}
+          </Button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+/** A room's tab. Click and key go through the same command; the key appears as a tooltip. */
+function RoomTab(props: { sessionId: string; room: string; command: Command }) {
+  const navigate = useNavigate();
+  const tooltipId = useId();
+  const target = { to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.room } } as const;
+  useCommand(props.command, () => void navigate(target));
+  const info = useCommandInfo(props.command);
+  return (
+    <>
+      <Link
+        {...target}
+        {...(info.keys ? tooltipFor(tooltipId) : undefined)}
+        aria-keyshortcuts={info.ariaKeys}
+        data-label={info.label}
+        className="shell-tab"
+      >
+        <span>{info.label}</span>
+      </Link>
+      {info.keys && (
+        <Tooltip id={tooltipId}>
+          <Kbd>{info.keys}</Kbd>
+        </Tooltip>
+      )}
+    </>
+  );
+}
