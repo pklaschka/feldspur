@@ -110,7 +110,9 @@ describe("Menu", () => {
     const list = host.querySelector<HTMLElement>("[popover]")!;
     list.hidePopover = vi.fn();
     for (const type of ["beforetoggle", "toggle"]) {
-      await interact(() => list.dispatchEvent(Object.assign(new Event(type), { newState: "open", oldState: "closed" })));
+      await interact(() =>
+        list.dispatchEvent(Object.assign(new Event(type), { newState: "open", oldState: "closed" })),
+      );
     }
     return list;
   }
