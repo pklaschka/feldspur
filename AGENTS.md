@@ -116,12 +116,11 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue. Der Kommentar an einer Komponente muss für sich
   stehen, denn der Editor zeigt beim Benutzen nur ihn: was sie zeigt, was sie tut, und was man wissen muss, um sie
   einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
-- Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Tailwind-Klassen: die Datei ist der
+- Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Hilfsklassen: die Datei ist der
   Block, die äußerste Klasse heißt wie der Baustein (`.button`, nie `.root`), Teile nach ihrer Rolle, camelCase, eine
   Klasse je Element, Varianten und Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
-  (`vp run lint:css`) und `feldspur/css-module-classes`. Der Umzug von Tailwind läuft (Stufe 2.5); Neues entsteht
-  als CSS Module, Bestehendes zieht mit seinem Baustein um.
+  (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren

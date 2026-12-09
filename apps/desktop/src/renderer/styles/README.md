@@ -3,9 +3,8 @@
 Wie die Oberfläche aussieht: die Werte des Designs als Variablen, der Grund, auf dem alles steht, und die Regeln, nach
 denen Bausteine und Seiten ihr eigenes CSS schreiben.
 
-**Stand:** Die Oberfläche zieht von Tailwind auf CSS Modules um (Stufe 2.5 des Redesigns). Die Bausteine in `ui`
-sind umgezogen, ebenso Rahmen (`shell`), Projektseiten (`project`) und Fehlermeldungen (`errors`). Neues entsteht
-als CSS Module.
+Die ganze Oberfläche schreibt ihr Aussehen in CSS Modules; Tailwind ist seit Stufe 2.5 des Redesigns nicht mehr
+eingebunden.
 
 | Datei           | Inhalt                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------- |
@@ -16,11 +15,10 @@ als CSS Module.
 
 ## Ebenen
 
-`@layer theme, reset, base, ui, app, utilities;`
+`@layer reset, base, ui, app;`
 
 Wer gewinnt, entscheidet die Ebene, nicht die Spezifität und nicht die Reihenfolge der Dateien: Eine Seite (`app`)
-ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. `theme` und `utilities` gehören Tailwind
-und dem alten CSS und fallen mit dem Umzug weg. Die Reihenfolge gilt nur, wenn `styles.css` vor jedem CSS Module
+ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. Die Reihenfolge gilt nur, wenn `styles.css` vor jedem CSS Module
 geladen ist; deshalb steht sein Import in `main.tsx` und `gallery/main.tsx` ganz oben (ein Test prüft das).
 
 ## Ein CSS Module schreiben
@@ -69,8 +67,11 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
   nur, was der Rahmen offen lässt, damit die Reihenfolge der Dateien nichts entscheidet.
 - **Kommentare wie im übrigen Code:** englisch, und sie sagen, warum eine Regel so ist, wenn man es nicht sieht.
 
-Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht ein umgezogener Baustein sie durch;
-`utilities` liegt über `ui`, sie gewinnen also weiter. Mit dem Umzug des Aufrufers entfällt das.
+Gibt ein Aufrufer einem Baustein eine Klasse mit (`className={styles.way}`), landet sie am äußersten Element. Sie
+steht in `@layer app` und gewinnt damit gegen den Baustein.
+
+**Ist das äußerste Element ein Baustein** (`Sheet`, `Dialog`, `FieldGroup`), trägt das äußerste Element, das die Datei
+selbst gestaltet, die Klasse mit ihrem Namen.
 
 ## Was geprüft wird
 
@@ -81,6 +82,7 @@ Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht e
   Element).
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
+  Eine ausgeschriebene Klasse (`className="flex"`) meldet die Regel ebenfalls.
 - **Zustandsgalerie:** `FELDSPUR_GALLERY_SHOTS=<Ordner> vp run gallery` legt von jedem Zustand ein Bild ab. Wer
   einen Baustein umzieht, vergleicht vorher und nachher. Dialoge unterscheiden sich von Lauf zu Lauf (Übergang),
   alles andere muss gleich sein oder im PR als gewollte Änderung gezeigt werden.

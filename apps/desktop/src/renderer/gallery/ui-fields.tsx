@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Checkbox, ClockInput, Field, RadioGroup, Select, Sheet, TagInput, TextArea, TextInput } from "../ui/index.ts";
-import { Row, Stage } from "./stage.tsx";
+import { Column, Row, Stage } from "./stage.tsx";
 import type { GalleryState } from "./states.tsx";
 
 function TextFields() {
@@ -13,7 +13,7 @@ function TextFields() {
   return (
     <Stage title="Feld">
       <Sheet heading="Einsatzdaten">
-        <div className="flex max-w-xl flex-col gap-4">
+        <Column width="narrow">
           <Field label="Titel">
             <TextInput value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
@@ -36,10 +36,10 @@ function TextFields() {
           <Field label="Gesperrt">
             <TextInput disabled defaultValue="Wird aus dem Projekt übernommen" />
           </Field>
-        </div>
+        </Column>
       </Sheet>
       <Sheet heading="Beschriftung links, wie in „Projekt und Datensatz“">
-        <div className="flex max-w-2xl flex-col gap-3">
+        <Column width="medium">
           <Field layout="row" label="Ordner" hint="Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen.">
             <TextInput defaultValue="~/Forschung/Stadtteilmärkte-Ausgabe" />
           </Field>
@@ -50,7 +50,7 @@ function TextFields() {
               <option>Keine Angabe</option>
             </Select>
           </Field>
-        </div>
+        </Column>
       </Sheet>
     </Stage>
   );
@@ -112,14 +112,14 @@ function ClockAndTags() {
           <ClockInput value={wrong} onChange={setWrong} />
         </Field>
       </Row>
-      <div className="flex max-w-xl flex-col gap-4">
+      <Column width="narrow">
         <Field label="Schlagworte" hint="Enter oder Komma schließt ein Schlagwort ab.">
           <TagInput value={tags} onChange={setTags} />
         </Field>
         <Field label="Schlagworte, noch leer">
           <TagInput value={none} onChange={setNone} placeholder="wie im Projekt: Wochenmarkt, Stadtteil" />
         </Field>
-      </div>
+      </Column>
     </Stage>
   );
 }

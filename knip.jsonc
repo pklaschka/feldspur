@@ -17,7 +17,7 @@
         "vite.gallery.config.ts",
         "test/**/*.{ts,tsx,cjs}",
       ],
-      "project": ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"],
       // Umbau der Oberfläche (#251): Texte und Typen in `src/shared`, die nur die alte Oberfläche nutzte, bleiben
       // für die neue liegen. Mit Stufe 10 wieder streichen; was dann noch ungenutzt ist, fliegt raus.
       "ignoreIssues": { "src/shared/**": ["exports", "types"] },
@@ -28,6 +28,9 @@
         "electron-builder",
         // Lädt apps/desktop/test/gallery.a11y.ts als Quelltext (require.resolve) und setzt es in die Seite ein.
         "axe-core",
+        // Eingebunden per `@import` in src/renderer/styles.css; knip liest kein CSS.
+        "@fontsource-variable/source-sans-3",
+        "@fontsource-variable/source-serif-4",
       ],
     },
     "packages/*": {

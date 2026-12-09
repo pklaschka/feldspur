@@ -1,6 +1,6 @@
 /**
  * Stylelint for the stylesheets of the UI (`apps/desktop/src/renderer`), run by `vp run check`. It holds what the
- * move from Tailwind to CSS Modules (stage 2.5 of the redesign) lays down: values the design fixes are written out
+ * CSS Modules of the UI rest on: values the design fixes are written out
  * in `styles/tokens.css` only, classes are named in camelCase after what they are, a module stands in its layer.
  * The rules and their reasons: `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
  */

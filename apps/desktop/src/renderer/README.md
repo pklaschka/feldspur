@@ -31,7 +31,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   - für eine Funktion, direkt über ihr: `// long-function: <warum>`
 - **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles/tokens.css`
   (`DESIGN.md`).
-- **Bewegung** (`feldspur/no-raw-motion`): keine Dauern und Kurven als Einzelwert (`duration-150`), nur die
+- **Bewegung** (`feldspur/no-raw-motion`): keine Dauern und Kurven als Einzelwert (`150ms ease`), nur die
   Variablen `--motion-*` und `--ease-*` aus `styles/tokens.css`. So bewegt sich jeder Baustein gleich, und „weniger
   Bewegung“ gilt an einer Stelle (`ui/README.md`).
 - **CSS Modules** (`feldspur/css-module-classes`, dazu Stylelint mit `vp run lint:css`): Aussehen steht in

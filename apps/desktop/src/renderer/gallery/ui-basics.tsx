@@ -22,7 +22,7 @@ import {
   Tooltip,
   tooltipFor,
 } from "../ui/index.ts";
-import { Row, Stage } from "./stage.tsx";
+import { Column, Row, Stage, Tile, Tiles } from "./stage.tsx";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -109,14 +109,9 @@ function OpenTooltip() {
     <Stage title="Tooltip">
       <Row label="Open, below its control">
         <span ref={tooltip}>
-          <button
-            ref={button}
-            type="button"
-            className="h-8 rounded-lg border border-line-2 bg-panel px-3"
-            {...tooltipFor("gallery-tooltip", true)}
-          >
+          <Button ref={button} {...tooltipFor("gallery-tooltip", true)}>
             Abweichung
-          </button>
+          </Button>
           <Tooltip id="gallery-tooltip" describes>
             Um so viel geht die Uhr des Geräts vor oder nach. <Kbd>F2</Kbd>
           </Tooltip>
@@ -179,8 +174,12 @@ function Sheets() {
         <p>Ein Blatt ohne Überschrift: eine Papierfläche auf dem salbeigrünen Grund.</p>
       </Sheet>
       <Sheet quiet heading="Alle Einsätze auf einmal">
-        <p className="mb-3 text-ink-2">Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus.</p>
-        <Button iconEnd="arrow">Zur Übersicht</Button>
+        <Column>
+          <p>Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus.</p>
+          <div>
+            <Button iconEnd="arrow">Zur Übersicht</Button>
+          </div>
+        </Column>
       </Sheet>
     </Stage>
   );
@@ -274,7 +273,7 @@ function SegmentedRows() {
         />
       </Row>
       <Row label="Full width" column>
-        <div className="w-80">
+        <Column width="small">
           <Segmented
             fill
             label="Qualität"
@@ -286,7 +285,7 @@ function SegmentedRows() {
               { value: "high", label: "Hoch" },
             ]}
           />
-        </div>
+        </Column>
       </Row>
     </>
   );
@@ -295,14 +294,13 @@ function SegmentedRows() {
 function Icons() {
   return (
     <Stage title="Zeichen">
-      <ul className="grid grid-cols-6 gap-3">
+      <Tiles>
         {ICON_NAMES.map((name) => (
-          <li key={name} className="flex flex-col items-center gap-1 rounded-lg border border-line bg-panel py-3">
-            <Icon name={name} className="size-5" />
-            <span className="text-[0.8rem] text-ink-2">{name}</span>
-          </li>
+          <Tile key={name} name={name}>
+            <Icon name={name} />
+          </Tile>
         ))}
-      </ul>
+      </Tiles>
     </Stage>
   );
 }
