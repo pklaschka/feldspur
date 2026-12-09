@@ -30,7 +30,8 @@ function useNewSession(onDone?: () => void) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setChecked(true);
-    if (!draft.title.trim() || !draft.date) return;
+    // A second press while the first is on its way would create the session twice.
+    if (!draft.title.trim() || !draft.date || create.isPending) return;
     create.mutate(
       { title: draft.title.trim(), date: draft.date, place: draft.place.trim() },
       {
