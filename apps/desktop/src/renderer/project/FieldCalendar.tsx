@@ -111,12 +111,7 @@ export function FieldCalendar(props: {
         <AxisRow axis={axis} />
         {groups.map((group) => [
           group.place !== null && (
-            <li key={`place:${group.place}`} className={styles.place}>
-              {group.place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
-              <span className={styles.count}>
-                <Plural value={group.sessions.length} one="# Einsatz" other="# Einsätze" />
-              </span>
-            </li>
+            <PlaceHeading key={`place:${group.place}`} place={group.place} count={group.sessions.length} />
           ),
           ...group.sessions.map((session) => (
             <CalendarRow
@@ -198,5 +193,22 @@ function Saved(props: { path: string | null }) {
         </>
       )}
     </p>
+  );
+}
+
+/** Caption above the sessions at one place, with how many there are; an empty place is “Ohne Ort”. */
+function PlaceHeading({ place, count }: { place: string; count: number }) {
+  return (
+    <li className={styles.place}>
+      {place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
+      <span className={styles.count}>
+        <Plural
+          comment="Field calendar: number of sessions at this place"
+          value={count}
+          one="# Einsatz"
+          other="# Einsätze"
+        />
+      </span>
+    </li>
   );
 }

@@ -7,19 +7,17 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
-#. placeholder {0}: props.project.name
-#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
-msgid "„{0}“ bleibt geöffnet."
-msgstr "„{0}“ bleibt geöffnet."
-
+#. {file}: the name given
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{file}“ ist ein Ordner, keine Datei."
 msgstr "„{file}“ ist ein Ordner, keine Datei."
 
+#. {file}: name of the file that is locked
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
 msgstr "„{file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
 
+#. {file}: name of the file
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{file}“ lässt sich nicht öffnen."
 msgstr "„{file}“ lässt sich nicht öffnen."
@@ -39,6 +37,12 @@ msgstr "„{given}“ ist keine gültige Uhrzeit ({format})."
 msgid "„{name}“ aus der Liste nehmen"
 msgstr "„{name}“ aus der Liste nehmen"
 
+#. After a project failed to open; {name}: the project that stays open
+#: apps/desktop/src/renderer/shell/ProjectMenu.tsx
+msgid "„{name}“ bleibt geöffnet."
+msgstr "„{name}“ bleibt geöffnet."
+
+#. Announced after a project was taken off the recent list; {name}: name of the project
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
@@ -48,35 +52,12 @@ msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
-#. placeholder {0}: group.sessions.length
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
-msgid "{0, plural, one {# Einsatz} other {# Einsätze}}"
-msgstr "{0, plural, one {# Einsatz} other {# Einsätze}}"
-
-#. placeholder {0}: session.output.farFromDate
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
-msgid "{0, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
-msgstr "{0, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
-
-#. placeholder {0}: session.sources
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
-msgid "{0, plural, one {# Quelle} other {# Quellen}}"
-msgstr "{0, plural, one {# Quelle} other {# Quellen}}"
-
-#. placeholder {0}: session.unsynced
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
-msgid "{0, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
-msgstr "{0, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
-
-#. placeholder {0}: session.output.lines
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
-msgid "{0, plural, one {# Zeile} other {# Zeilen}}"
-msgstr "{0, plural, one {# Zeile} other {# Zeilen}}"
-
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
+#. Field calendar: number of sessions at this place
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
@@ -94,6 +75,10 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
+msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
 #. {fileName}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -170,6 +155,10 @@ msgstr "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 msgid "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
 
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{lines, plural, one {# Zeile} other {# Zeilen}}"
+msgstr "{lines, plural, one {# Zeile} other {# Zeilen}}"
+
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -189,6 +178,10 @@ msgstr "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch,
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "{shownName} entfernen"
 msgstr "{shownName} entfernen"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{sources, plural, one {# Quelle} other {# Quellen}}"
+msgstr "{sources, plural, one {# Quelle} other {# Quellen}}"
 
 #. Button on a tag; {tag} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -227,6 +220,10 @@ msgstr "{total, plural, one {zu # Einsatz} other {zu allen # Einsätzen}}"
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{typed} hinzugefügt"
 msgstr "{typed} hinzugefügt"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{unsynced, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
+msgstr "{unsynced, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 
 #. People of a dataset: button; {who}: the person's name
 #: apps/desktop/src/renderer/project/PeopleField.tsx
@@ -388,6 +385,7 @@ msgstr "Auf Zenodo ansehen"
 msgid "Aufnahmen abtippen"
 msgstr "Aufnahmen abtippen"
 
+#. {fileName}: file name of a video
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr "Aus {fileName} ließ sich kein Standbild lesen."
@@ -688,6 +686,7 @@ msgstr "Die Kopie von {label} ({fileName}) stimmt nicht mit der Prüfsumme vom E
 msgid "Die Lage hat sich inzwischen geändert."
 msgstr "Die Lage hat sich inzwischen geändert."
 
+#. Backups: {keep} is how many automatic backups are kept
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer."
 msgstr "Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer."
@@ -784,6 +783,7 @@ msgstr "Dieses Format kennt Feldspur nicht."
 msgid "DOI dieser Version nachschlagen"
 msgstr "DOI dieser Version nachschlagen"
 
+#. Citation: the DOI of this version was filled in; {version}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "DOI von Version {version} eingesetzt."
 msgstr "DOI von Version {version} eingesetzt."
@@ -1136,6 +1136,7 @@ msgstr "Gehört zu"
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
 
+#. Citation: offer to look up the DOI of this version; {version}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
@@ -1145,11 +1146,10 @@ msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Vers
 msgid "Geräte auf eine gemeinsame Zeit bringen"
 msgstr "Geräte auf eine gemeinsame Zeit bringen"
 
-#. Status after a backup was written; {0}: path of the file
-#. placeholder {0}: create.data
+#. Status after a backup was written; {created}: path of the file
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Gesichert: {0}"
-msgstr "Gesichert: {0}"
+msgid "Gesichert: {created}"
+msgstr "Gesichert: {created}"
 
 #. Status after a form saved by itself; shown next to it and announced
 #: apps/desktop/src/renderer/project/SavedMark.tsx
@@ -1161,17 +1161,17 @@ msgstr "Gespeichert"
 msgid "Gespeichert als {file}"
 msgstr "Gespeichert als {file}"
 
-#. Status after the change log was saved; {0}: path of the file
-#. placeholder {0}: save.data
+#. Status after the change log was saved; {path}: path of the file
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
-msgid "Gespeichert: {0}"
-msgstr "Gespeichert: {0}"
+msgid "Gespeichert: {path}"
+msgstr "Gespeichert: {path}"
 
 #. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
 msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
 
+#. {path}: the folder that was searched
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gesucht unter {path}."
 msgstr "Gesucht unter {path}."
@@ -1220,30 +1220,30 @@ msgstr "hh:mm:ss"
 msgid "Hier endet die Spur"
 msgstr "Hier endet die Spur"
 
-#. placeholder {0}: props.sessionId
+#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
-msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
-msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
+msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
+msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
 
-#. placeholder {0}: props.sessionId
+#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
-msgid "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {0}."
-msgstr "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {0}."
+msgid "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {sessionId}."
+msgstr "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {sessionId}."
 
-#. placeholder {0}: props.sessionId
+#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
-msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {0}."
-msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {0}."
+msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
+msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
 
-#. placeholder {0}: props.sessionId
+#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
-msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {0}."
-msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {0}."
+msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
+msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
 
-#. placeholder {0}: props.sessionId
+#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx
-msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
-msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {0}."
+msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {sessionId}."
+msgstr "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {sessionId}."
 
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
@@ -1787,6 +1787,7 @@ msgstr "Sicherungen"
 msgid "Sicherungen, neueste zuerst"
 msgstr "Sicherungen, neueste zuerst"
 
+#. Project file too new; {found}: schema number of the file, {supported}: highest number this version reads
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
@@ -1979,6 +1980,7 @@ msgstr "Verkleinern"
 msgid "Version"
 msgstr "Version"
 
+#. Citation: Zenodo has no record of this version yet; {version}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Version {version} steht noch nicht auf Zenodo."
 msgstr "Version {version} steht noch nicht auf Zenodo."

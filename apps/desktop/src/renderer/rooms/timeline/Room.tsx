@@ -7,12 +7,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
 /** Room “Zeitachse” (timeline) of a session; still a placeholder. */
-export function TimelineRoom(props: { sessionId: string }) {
+export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (
     <Placeholder heading="h2" title={t`Zeitachse`}>
-      <Trans>
-        Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {props.sessionId}.
+      <Trans comment="Placeholder of a room not built yet; {sessionId}: internal id of the session">
+        Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {sessionId}.
       </Trans>
     </Placeholder>
   );

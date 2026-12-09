@@ -136,7 +136,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/ipc/project.projectNotFound": ({ path }) => ({
     title: msg`Das Projekt wurde nicht gefunden.`,
-    hint: msg`Gesucht unter ${path}.`,
+    hint: msg({ comment: "{path}: the folder that was searched", message: `Gesucht unter ${path}.` }),
   }),
   "main/ipc/project.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
@@ -275,7 +275,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/state.projectSwitched": { title: msg`Das Projekt wurde inzwischen gewechselt.` },
   "main/state.openDuringExport": OPEN_DURING_EXPORT,
   "main/state.cannotOpen": ({ file, problem }) => ({
-    title: msg`„${file}“ lässt sich nicht öffnen.`,
+    title: msg({ comment: "{file}: name of the file", message: `„${file}“ lässt sich nicht öffnen.` }),
     hint: msg({
       comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
       message: `${problem}`,
