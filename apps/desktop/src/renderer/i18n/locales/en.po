@@ -1311,7 +1311,7 @@ msgstr "With another day, times entered by hand and the noted times in the diary
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr ""
 
-#. Link below the key figures: opens the manual's sample text for a methods section in the browser
+#. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
 msgstr "Sample text in the manual"
