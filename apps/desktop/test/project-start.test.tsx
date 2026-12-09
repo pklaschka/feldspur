@@ -6,7 +6,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { lastOpened } from "../src/renderer/project/Recent.tsx";
+import { timeOrDayOf } from "../src/renderer/project/Recent.tsx";
 import { guardStrayDrops } from "../src/renderer/shell/StrayDrop.tsx";
 import type { ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle, toasts } from "./shell-app.tsx";
@@ -118,15 +118,15 @@ describe("start page", () => {
 describe("when a project was last opened", () => {
   it("is the time of day for today and the calendar day otherwise, in English as a 24-hour clock", () => {
     const now = Temporal.Now.instant();
-    expect(lastOpened(now.toString(), "de", "UTC")).toEqual({
+    expect(timeOrDayOf(now.toString(), "de", "UTC")).toEqual({
       today: true,
       text: now.toZonedDateTimeISO("UTC").toPlainTime().toLocaleString("de", { hour: "2-digit", minute: "2-digit" }),
     });
-    expect(lastOpened("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ today: false, text: "21.09.2026" });
+    expect(timeOrDayOf("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ today: false, text: "21.09.2026" });
     // Late in the evening in UTC is already the next day in Tokyo
-    expect(lastOpened("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
-    expect(lastOpened("gestern", "de")).toBeNull();
-    expect(lastOpened(now.toString(), "en", "UTC")?.text).toMatch(/^\d\d:\d\d$/);
+    expect(timeOrDayOf("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
+    expect(timeOrDayOf("gestern", "de")).toBeNull();
+    expect(timeOrDayOf(now.toString(), "en", "UTC")?.text).toMatch(/^\d\d:\d\d$/);
   });
 });
 
