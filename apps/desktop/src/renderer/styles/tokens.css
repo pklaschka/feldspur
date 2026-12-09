@@ -95,9 +95,8 @@
   --space-8: calc(8 * var(--grid));
   /* Measures that recur. */
   --control-height: calc(8 * var(--grid)); /* a control in the open */
-  --control-height-small: calc(
-    var(--control-height) - var(--grid)
-  ); /* a control inside rows and bars: one step lower */
+  /* A control inside rows and bars: one step lower. */
+  --control-height-small: calc(var(--control-height) - var(--grid));
   --measure: 68ch; /* longest line of explaining text */
   --target: calc(6 * var(--grid)); /* smallest area a pointer must hit to reach a control (WCAG 2.5.8) */
   --icon-size: calc(4 * var(--grid)); /* an icon next to text, and the marks drawn like one */
