@@ -181,7 +181,14 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   sagen, warum es so ist, bis wohin es trägt und wohin es danach gehört. „Reicht für unsere Größen“ ohne Zahl und
   Ausweg genügt nicht. (#310)
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
-  `data`, `items`): der Name nennt die Sache. (Stufe 2.5)
+  `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
+  Element, das er findet. (#311, Stufe 2.5)
+- **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
+  zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
+  (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
+- **Feste Tabellen sind `as const`**, wenn nötig mit `satisfies` an ihre Schlüssel gebunden
+  (`as const satisfies Record<RoomId, string>`), statt von Hand auf `Record<string, string>` geweitet. So kennt der
+  Typ die Einträge, und ein fehlender fällt beim Bauen auf. (#311)
 
 ## Tests lesbar schreiben
 
