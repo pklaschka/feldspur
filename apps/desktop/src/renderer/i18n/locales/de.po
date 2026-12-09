@@ -810,8 +810,8 @@ msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses
 msgid "Gesucht unter {path}."
 msgstr "Gesucht unter {path}."
 
-#. Command and entry in the help menu: opens the manual (a web page) in the system's browser
-#. Link on the start page: opens the manual at “Erste Schritte” in the system's browser
+#. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
+#. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
 #: apps/desktop/src/renderer/project/Start.tsx
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Handbuch im Browser öffnen"
