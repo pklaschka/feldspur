@@ -1,7 +1,19 @@
 /**
- * The field calendar of the overview: all sessions one below the other on one clock axis, so the days can be compared;
- * on request grouped by place. A tick per session decides what counts in the key figures and in the graphic, which
- * the main process saves as SVG (`saveFieldCalendar`).
+ * The field calendar of the overview: all sessions one below the other on one clock axis, so the days can be compared
+ * (when was recorded, how long, where are gaps); on request grouped by place. A tick per session decides what counts
+ * in the key figures (`Metrics.tsx`) and in the graphic, which the main process saves as SVG (`saveFieldCalendar`).
+ *
+ * **Structure:** a list (`<ul>`) whose grid sets the columns for all rows (`CALENDAR_COLUMNS` in `CalendarRow.tsx`).
+ * Its first item is the row of hours above the tracks (`AxisRow`), then per place a caption (only when grouped) and
+ * one `CalendarRow` per session. Below the list the legend of the kinds.
+ *
+ * **The axis** is computed once over all sessions (`calendarAxis`): clock times as ms since midnight of each session's
+ * own date, from the full hour before the earliest mark to the one after the latest. It does not change when ticks are
+ * set or removed, so the rows stay where they are. Places on it are percentages of its width (`position`).
+ *
+ * **The pointer line:** moving the pointer over any track shows one line through all rows and the clock time above
+ * it. The list holds both as a CSS variable (`--at`, a percentage) and a data attribute (`data-hover`), set directly
+ * on the element (`hoverAt`), so moving the pointer redraws no row.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
@@ -16,9 +28,10 @@ import { Button, Sheet, Switch } from "../ui/index.ts";
 import { calendarDays, clockLabel, placeGroups, position, type Axis } from "./calendar.ts";
 import { CALENDAR_COLUMNS, CALENDAR_ROW, CALENDAR_TRACK, CalendarMarkSign, CalendarRow } from "./CalendarRow.tsx";
 
+/** Where this computer remembers whether the calendar is grouped by place (`"1"` or `"0"`). */
 const BY_PLACE_KEY = "feldspur.overview-by-place";
 
-/** Names of the kinds in the legend. */
+/** Names of the kinds in the legend, next to their signs (`CalendarMarkSign`). */
 const KIND_LABEL = {
   // lingui-set comment="Field calendar, legend: a kind of material"
   audio: msg`Ton`,
@@ -29,12 +42,14 @@ const KIND_LABEL = {
 } as const satisfies Record<CalendarKind, MessageDescriptor>;
 
 /**
- * The sheet “Feldkalender”.
+ * The sheet “Feldkalender”: the switch “Nach Ort gruppieren”, the button that saves the graphic, the list of rows on
+ * the shared axis and the legend.
  *
  * @param props.sessions All sessions, by date.
  * @param props.skipped Ids of the sessions without a tick: they do not count in key figures and graphic.
  * @param props.onToggle Sets or removes a session's tick.
- * @param props.onOpenAt Opens a session's timeline at a clock time (ms, local; `undefined`: just opens it).
+ * @param props.onOpenAt Opens a session's timeline at a time as the timeline counts it (local ms); `undefined` just
+ *   opens it.
  */
 // long-function: head, axis, rows and legend share the axis and the choice; apart they would pass both around
 export function FieldCalendar(props: {
@@ -56,7 +71,7 @@ export function FieldCalendar(props: {
     mutationFn: () => platform.saveFieldCalendar(calendarDays(shown)),
   });
   // The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
-  // redraws no row.
+  // redraws no row. `share` is the place on the axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it.
   const days = useRef<HTMLUListElement>(null);
   const hoverAt = (share: number | null) => {
     const list = days.current;
@@ -133,7 +148,12 @@ export function FieldCalendar(props: {
   );
 }
 
-/** The hours above the tracks, and the clock time under the pointer (text and place are set by `hoverAt`). */
+/**
+ * The row of hours above the tracks: a label for every hour of `axis.ticks` at its percentage, in the tracks' column.
+ * Past midnight the label counts on (“+1 02:00”). The dark label with the clock time under the pointer sits here too,
+ * hidden until the list says the pointer is over a track; `hoverAt` writes its text, `--at` its place.
+ * Hidden from screen readers: the tracks name their session, and the hours carry no information of their own.
+ */
 function AxisRow(props: { axis: Axis }) {
   const { axis } = props;
   return (
@@ -158,7 +178,12 @@ function AxisRow(props: { axis: Axis }) {
   );
 }
 
-/** Says where the graphic was saved and offers to show the file; always there, so screen readers hear the change. */
+/**
+ * Says where the graphic was saved and offers to show the file in the file manager. The live region is always there,
+ * empty until a save, so screen readers hear the change.
+ *
+ * @param props.path Full path of the saved file; `null` before the first save.
+ */
 function Saved(props: { path: string | null }) {
   const platform = usePlatform();
   const { path } = props;
