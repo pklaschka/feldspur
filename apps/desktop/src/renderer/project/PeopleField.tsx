@@ -38,7 +38,18 @@ function toText(rows: readonly Row[]): string {
   );
 }
 
-type Problem = "form" | "nameless" | "checksum";
+/** Everything that can be wrong with a row, each with the sentence shown below it. The source of `Problem`. */
+const PROBLEM_TEXT = {
+  /** The iD does not have the form of an ORCID iD; it is not taken over. */
+  form: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen.`,
+  /** An iD without a name next to it. */
+  nameless: msg`Zu dieser ORCID iD fehlt der Name.`,
+  /** The form fits, only the check digit does not: a hint, the iD is kept. */
+  checksum: msg`Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil.`,
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** What can be wrong with a row: the keys of `PROBLEM_TEXT`. */
+type Problem = keyof typeof PROBLEM_TEXT;
 
 /** What is wrong with a row: the form of the iD, an iD without a name, or only the iD's check digit. */
 function problemOf(row: Row): Problem | null {
@@ -317,13 +328,6 @@ function PersonRow(props: {
     </div>
   );
 }
-
-/** What is wrong with a row, in a sentence each. */
-const PROBLEM_TEXT: Record<Problem, MessageDescriptor> = {
-  form: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen.`,
-  nameless: msg`Zu dieser ORCID iD fehlt der Name.`,
-  checksum: msg`Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil.`,
-};
 
 /** The sentence below a row; the check digit is a hint, the rest an error. */
 function ProblemText(props: { id: string; problem: Problem }) {
