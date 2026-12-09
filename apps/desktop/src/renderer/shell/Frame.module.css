@@ -1,0 +1,48 @@
+/*
+ * The frame of an open project (`Frame.tsx`): the bar at the left, beside it the page with its header and its main
+ * area, which is what scrolls.
+ */
+@layer app {
+  .frame {
+    display: flex;
+    block-size: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  /* First stop of the Tab key; seen only while it has focus. */
+  .skip {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    z-index: 10;
+    border-radius: var(--radius-control);
+    padding: 6px var(--space-3);
+    background-color: var(--panel);
+    box-shadow: var(--shadow-floating);
+
+    &:not(:focus) {
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .main {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    outline: none;
+  }
+}

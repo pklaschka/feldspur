@@ -9,6 +9,7 @@ import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { useOverflows } from "../ui/index.ts";
 import { highlight, isClockQuery, type Hit, type HitGroup } from "./search.ts";
+import styles from "./SearchResults.module.css";
 
 /** A hit with its place in the list (for the keys) and the session it is in. */
 export interface ListedHit {
@@ -59,7 +60,7 @@ export function HitList(props: {
       role="listbox"
       aria-label={props.label}
       tabIndex={overflows ? 0 : undefined}
-      className="min-h-0 overflow-y-auto pb-1.5 empty:hidden"
+      className={styles.searchResults}
     >
       {props.groups.map((group) => {
         const session = props.sessions.find((s) => s.id === group.sessionId);
@@ -67,11 +68,11 @@ export function HitList(props: {
         const count = group.total;
         return (
           <div key={group.sessionId} role="group" aria-labelledby={headingId}>
-            <div className="flex items-baseline gap-3 px-4 pt-3 pb-1 text-[13px]">
-              <span id={headingId} className="min-w-0 flex-1 truncate font-semibold">
+            <div className={styles.heading}>
+              <span id={headingId} className={styles.session}>
                 {session && formatDate(session.date, i18n.locale)} {session?.title}
               </span>
-              <span className="flex-none text-muted">
+              <span className={styles.count}>
                 <Plural value={count} one="# Treffer" other="# Treffer" />
               </span>
             </div>
@@ -109,24 +110,16 @@ function HitRow(props: {
       id={props.id}
       role="option"
       aria-selected={props.active}
-      className="grid cursor-pointer grid-cols-[4.5rem_4.25rem_1fr] items-baseline gap-x-3 px-4 py-1.5 aria-selected:bg-accent-soft"
+      className={styles.hit}
       onPointerMove={() => props.active || props.onActive()}
       onClick={props.onPick}
     >
-      <span className="truncate text-[13px] font-semibold">{hit.label}</span>
-      <span className="text-[13px] text-muted tabular-nums">
-        {hit.clockMs === null ? "–" : formatClock(hit.clockMs)}
-      </span>
-      <span className="line-clamp-2 min-w-0">
-        {hit.speaker && <span className="mr-2 font-semibold">{hit.speaker}</span>}
+      <span className={styles.kind}>{hit.label}</span>
+      <span className={styles.clock}>{hit.clockMs === null ? "–" : formatClock(hit.clockMs)}</span>
+      <span className={styles.text}>
+        {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
         {highlight(hit.text, props.query).map((part, index) =>
-          part.hit ? (
-            <mark key={index} className="rounded-xs bg-warn-soft text-ink">
-              {part.text}
-            </mark>
-          ) : (
-            <span key={index}>{part.text}</span>
-          ),
+          part.hit ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
         )}
       </span>
     </div>
@@ -149,17 +142,9 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
   const nothing = query !== "" && total === 0;
   const cut = total > shown;
   return (
-    <div className={nothing ? "px-5 pt-4 pb-5" : undefined}>
-      <p
-        role="status"
-        className={
-          nothing
-            ? "font-serif text-lg font-semibold"
-            : cut
-              ? "border-t border-line px-4 py-1.5 text-[13px] text-muted"
-              : "sr-only"
-        }
-      >
+    <div data-state={nothing ? "nothing" : cut ? "cut" : "counted"} className={styles.status}>
+      {/* The plain count is for screen readers only: the eye sees the list. */}
+      <p role="status" data-visually-hidden={nothing || cut ? undefined : ""}>
         {!query ? null : nothing ? (
           <NothingFound query={query} sessionCount={sessionCount} />
         ) : cut ? (
@@ -171,7 +156,7 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
         )}
       </p>
       {nothing && (
-        <p className="mt-1.5 max-w-[46ch] text-ink-2">
+        <p className={styles.searched}>
           {sessionCount === 1 ? (
             <Trans comment="Search, below “nothing found”: what was searched">
               Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes.

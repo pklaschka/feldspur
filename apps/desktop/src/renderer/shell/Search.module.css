@@ -1,0 +1,45 @@
+/*
+ * The search (`Search.tsx`): one row with the field and the choice where to search, below it the hits
+ * (`SearchResults.tsx`) and at the foot what the keys do.
+ */
+@layer app {
+  .search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    border-block-end: 1px solid var(--line);
+    padding: var(--space-2) var(--space-4);
+
+    & > svg {
+      color: var(--muted);
+    }
+
+    /* The field has no frame of its own: the dialog is the field. */
+    & > input {
+      flex: 1;
+      min-inline-size: 0;
+      block-size: 36px;
+      background-color: transparent;
+      font-size: var(--text-title);
+      outline: none;
+    }
+  }
+
+  .keys {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    border-block-start: 1px solid var(--line);
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--panel-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .clockHint {
+    margin-inline-start: auto;
+  }
+}

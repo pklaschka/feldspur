@@ -4,7 +4,7 @@ Wie die Oberfläche aussieht: die Werte des Designs als Variablen, der Grund, au
 denen Bausteine und Seiten ihr eigenes CSS schreiben.
 
 **Stand:** Die Oberfläche zieht von Tailwind auf CSS Modules um (Stufe 2.5 des Redesigns). Die Bausteine in `ui`
-sind umgezogen. Rahmen, Projektseiten und Räume nutzen noch Tailwind-Klassen und `shell/shell.css`. Neues entsteht
+sind umgezogen, ebenso Rahmen (`shell`), Projektseiten (`project`) und Fehlermeldungen (`errors`). Neues entsteht
 als CSS Module.
 
 | Datei           | Inhalt                                                                                       |
@@ -16,10 +16,10 @@ als CSS Module.
 
 ## Ebenen
 
-`@layer theme, reset, base, components, ui, app, utilities;`
+`@layer theme, reset, base, ui, app, utilities;`
 
 Wer gewinnt, entscheidet die Ebene, nicht die Spezifität und nicht die Reihenfolge der Dateien: Eine Seite (`app`)
-ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. `theme`, `components` und `utilities` gehören Tailwind
+ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. `theme` und `utilities` gehören Tailwind
 und dem alten CSS und fallen mit dem Umzug weg. Die Reihenfolge gilt nur, wenn `styles.css` vor jedem CSS Module
 geladen ist; deshalb steht sein Import in `main.tsx` und `gallery/main.tsx` ganz oben (ein Test prüft das).
 

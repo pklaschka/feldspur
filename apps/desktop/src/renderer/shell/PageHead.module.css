@@ -1,0 +1,56 @@
+/*
+ * Header of a page (`PageHead.tsx`): its title, a detail beside it, and at the right the tools every page has
+ * (`.tools`: search, undo, redo, help).
+ */
+@layer app {
+  .pageHead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    /* As tall as the header of a session without its tabs, so the frame does not jump between pages. */
+    min-block-size: 69px;
+    border-block-end: 1px solid var(--line);
+    padding: var(--space-3) var(--space-6);
+    background-color: var(--panel);
+  }
+
+  .title {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Gives way to the title long before the title is cut off. */
+  .detail {
+    flex-shrink: 10;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-body);
+    font-style: italic;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .search {
+    margin-inline-end: var(--space-1);
+
+    & > kbd {
+      margin-inline-start: var(--space-1);
+    }
+  }
+}

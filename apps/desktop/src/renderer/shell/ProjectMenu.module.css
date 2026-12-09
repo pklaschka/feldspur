@@ -1,0 +1,22 @@
+/* The open project in the bar at the left (`ProjectMenu.tsx`): a caption and the button that switches projects. */
+@layer app {
+  .projectMenu {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 var(--space-3) var(--space-3);
+  }
+
+  .caption {
+    padding-inline: 2px;
+    color: var(--rail-muted);
+  }
+
+  .switch {
+    inline-size: 100%;
+  }
+
+  .stays {
+    margin-block-start: var(--space-3);
+    color: var(--ink-2);
+  }
+}

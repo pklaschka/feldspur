@@ -1,0 +1,12 @@
+/* Caption (`Caption.tsx`): small, in capitals and spaced, so it reads as a label and not as text. */
+@layer ui {
+  .caption {
+    color: var(--muted);
+    /* Also where the caption is a heading, which would otherwise be set in the serif. */
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}

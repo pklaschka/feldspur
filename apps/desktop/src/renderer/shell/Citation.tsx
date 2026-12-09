@@ -19,8 +19,9 @@ import {
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { citationQuery, usePlatform } from "../platform/index.ts";
-import { Button, Dialog, Note, Segmented } from "../ui/index.ts";
+import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
 import { HELP_COMMANDS } from "./commands.ts";
+import styles from "./Citation.module.css";
 
 type Lookup = UseMutationResult<CitationLookup, Error, void>;
 
@@ -75,7 +76,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
       actions={
         <>
           {/* Always there, so screen readers announce the message; only the text changes. */}
-          <span role="status" className={`mr-auto self-center text-[13px] ${copied === "failed" ? "text-bad" : ""}`}>
+          <span role="status" data-failed={copied === "failed" ? "" : undefined} className={styles.copied}>
             {copied === "ok" && t({ comment: "Said after the citation went to the clipboard", message: "Kopiert" })}
             {copied === "failed" && t`Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.`}
           </span>
@@ -86,11 +87,11 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
       }
     >
       {info && input && (
-        <div className="flex flex-col gap-3">
+        <div className={styles.citation}>
           <Facts info={info} />
           <Segmented
             size="sm"
-            className="self-start"
+            className={styles.format}
             label={t({ comment: "Name of the choice between citation formats", message: "Format des Zitats" })}
             value={format}
             onChange={(next) => {
@@ -105,7 +106,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
           />
           <CitationText format={format} input={input} exact={info.versionDoi !== null} />
           <LookupNote info={info} lookup={lookup} />
-          <p className="text-[13px] text-muted">
+          <p className={styles.aside}>
             {t`Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID.`}
           </p>
         </div>
@@ -126,11 +127,11 @@ function Facts(props: { info: CitationInfo }) {
     [t({ comment: "Citation dialog: label of the software licence", message: "Lizenz" }), SOFTWARE_LICENSE],
   ] as const;
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-2">
+    <dl className={styles.facts}>
       {facts.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</dt>
-          <dd className="font-semibold tabular-nums">{value}</dd>
+          <Caption as="dt">{label}</Caption>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>
@@ -144,17 +145,10 @@ function Facts(props: { info: CitationInfo }) {
  */
 function CitationText(props: { format: CitationFormat; input: CitationInput; exact: boolean }) {
   return (
-    <p
-      data-citation
-      className={`rounded-lg border border-line bg-panel-2 px-4 py-3 leading-relaxed [overflow-wrap:anywhere] select-text ${
-        props.format === "apa" ? "font-serif text-[16px]" : "font-mono text-[13px] whitespace-pre-wrap"
-      }`}
-    >
+    <p data-citation data-format={props.format} data-exact={props.exact ? "" : undefined} className={styles.text}>
       {citationParts(props.format, props.input).map((part) =>
         part.doi ? (
-          <mark key={part.text} className={`rounded px-0.5 text-ink ${props.exact ? "bg-accent-soft" : "bg-sunken"}`}>
-            {part.text}
-          </mark>
+          <mark key={part.text}>{part.text}</mark>
         ) : part.italic ? (
           <i key={part.text}>{part.text}</i>
         ) : (

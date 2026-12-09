@@ -1,21 +1,18 @@
-/* Placeholder (`Placeholder.tsx`): a heading and a sentence where a view has nothing to show yet. */
+/* Message page (`MessagePage.tsx`): a narrow column in the middle, well below the upper edge. */
 @layer ui {
-  .placeholder {
+  .messagePage {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     max-inline-size: 36rem;
     margin-inline: auto;
     padding: 64px var(--space-6);
+    color: var(--ink-2);
   }
 
   .title {
     color: var(--ink);
     font-size: var(--text-headline);
     line-height: var(--leading-tight);
-  }
-
-  .text {
-    color: var(--ink-2);
   }
 }

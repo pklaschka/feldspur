@@ -9,7 +9,8 @@ import { ErrorNote } from "../errors/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { PROJECT_COMMANDS, useProject } from "../project/index.ts";
 import { useCommand } from "../commands/index.ts";
-import { Button, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
+import { Button, Caption, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
+import styles from "./ProjectMenu.module.css";
 
 /** More recent projects than this make the menu a list to read through; the start page shows all of them. */
 const MOST_RECENT = 5;
@@ -28,11 +29,11 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   useCommand(PROJECT_COMMANDS.newProject, create);
   const others = recent.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
   return (
-    <div className="mx-3 mb-3.5 grid gap-1">
-      <span className="px-0.5 text-xs font-semibold tracking-[0.06em] text-rail-muted uppercase">
+    <div className={styles.projectMenu}>
+      <Caption className={styles.caption}>
         <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
-      </span>
-      <MenuButton variant="rail" className="w-full" label={props.project.name}>
+      </Caption>
+      <MenuButton variant="rail" className={styles.switch} label={props.project.name}>
         {others.map((r) => (
           <MenuItem key={r.path} icon="file" onSelect={() => openRecent(r.path)}>
             {r.name}
@@ -57,7 +58,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
         }
       >
         {error && <ErrorNote error={error} />}
-        <p className="mt-3 text-ink-2">
+        <p className={styles.stays}>
           <Trans>„{props.project.name}“ bleibt geöffnet.</Trans>
         </p>
       </Dialog>

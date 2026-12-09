@@ -6,6 +6,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Outlet } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
+import { MessagePage } from "../../ui/index.ts";
 import { Help } from "../Help.tsx";
 import { Messages } from "../Messages.tsx";
 import { Pending } from "../Pending.tsx";
@@ -28,15 +29,15 @@ export function Root() {
 export function Failed(props: { error: unknown }) {
   const { t } = useLingui();
   return (
-    <main className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="sr-only">
+    <MessagePage as="main">
+      <h1 data-visually-hidden="">
         {t({
           comment: "Heading of the page that appears instead of the app when it could not load",
           message: "Fehler",
         })}
       </h1>
       <ErrorNote error={props.error} />
-    </main>
+    </MessagePage>
   );
 }
 

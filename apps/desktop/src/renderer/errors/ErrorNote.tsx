@@ -12,6 +12,7 @@ import { useState } from "react";
 import { usePlatform } from "../platform/index.ts";
 import { announce, Button, Note } from "../ui/index.ts";
 import { describeError } from "./describe.ts";
+import styles from "./ErrorNote.module.css";
 
 const TONE: Record<ErrorKind, "warn" | "bad"> = {
   input: "warn",
@@ -27,9 +28,9 @@ export function ErrorNote(props: { error: unknown }) {
   const { i18n } = useLingui();
   const shown = describeError(props.error, i18n);
   return (
-    <div data-error-code={shown.code} data-error-kind={shown.kind}>
+    <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
       <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
-        {shown.hint && <p className="text-ink-2">{shown.hint}</p>}
+        {shown.hint && <p>{shown.hint}</p>}
         {shown.parts.length > 0 && <Parts parts={shown.parts} />}
         {shown.details && <Details text={shown.details} />}
       </Note>
@@ -41,7 +42,7 @@ function Parts(props: { parts: ReturnType<typeof describeError>["parts"] }) {
   const { t } = useLingui();
   return (
     <ul
-      className="mt-1 flex max-h-40 list-disc flex-col gap-0.5 overflow-auto pl-5 text-sm text-ink-2"
+      className={styles.parts}
       tabIndex={0}
       aria-label={t({
         comment: "List below an error message: what exactly did not work",
@@ -73,17 +74,12 @@ function Details(props: { text: string }) {
       },
     );
   return (
-    <details className="mt-2 text-sm text-ink-2">
-      <summary className="cursor-default">
+    <details className={styles.details}>
+      <summary>
         <Trans comment="Expandable row below an error message: technical details of the error">Einzelheiten</Trans>
       </summary>
-      <pre
-        className="mt-2 max-h-48 overflow-auto rounded-md bg-panel/60 p-2 font-mono text-xs break-words whitespace-pre-wrap"
-        tabIndex={0}
-      >
-        {props.text}
-      </pre>
-      <div className="mt-2 flex items-center gap-2.5">
+      <pre tabIndex={0}>{props.text}</pre>
+      <div className={styles.copy}>
         <Button size="sm" icon="copy" onClick={copy}>
           <Trans comment="Button: copies the technical details of the error to the clipboard">
             Einzelheiten kopieren

@@ -1,0 +1,76 @@
+/*
+ * “Feldspur zitieren” (`Citation.tsx`): the facts of this version, the citation in the chosen format, and the note
+ * on the DOI below it.
+ */
+@layer app {
+  .citation {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* Said beside the button after copying; red when copying failed. */
+  .copied {
+    align-self: center;
+    margin-inline-end: auto;
+    font-size: var(--text-small);
+
+    &[data-failed] {
+      color: var(--bad);
+    }
+  }
+
+  .format {
+    align-self: flex-start;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+
+    & dd {
+      font-weight: var(--weight-strong);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* The citation itself: can be selected and copied by hand; a long DOI breaks instead of widening the dialog. */
+  .text {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--panel-2);
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    line-height: 1.625;
+    overflow-wrap: anywhere;
+    user-select: text;
+
+    /* BibTeX and the bare DOI are code: the UI face, digits of equal width, line breaks kept. */
+    &:not([data-format="apa"]) {
+      font-family: var(--font-ui);
+      font-size: var(--text-small);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      white-space: pre-wrap;
+    }
+
+    /* The DOI inside the citation; in the accent when it is the one of exactly this version. */
+    & > mark {
+      border-radius: var(--radius-row);
+      padding-inline: 2px;
+      background-color: var(--sunken);
+      color: var(--ink);
+    }
+
+    &[data-exact] > mark {
+      background-color: var(--accent-soft);
+    }
+  }
+
+  .aside {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

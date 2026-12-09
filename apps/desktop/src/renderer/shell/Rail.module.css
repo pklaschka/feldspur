@@ -1,0 +1,145 @@
+/*
+ * The bar at the left (`Rail.tsx`): the project, the overview, the sessions, and at its foot “Projekt und Datensatz”.
+ * In the umber of the field marker, on every ground.
+ */
+@layer app {
+  .rail {
+    display: flex;
+    flex: none;
+    min-block-size: 0;
+
+    /* Focus on the dark bar: the terracotta ring of the rest of the app is too dark here. */
+    & :focus-visible {
+      outline-color: var(--rail-ink);
+    }
+  }
+
+  .bar {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    min-block-size: 0;
+    background-color: var(--rail);
+    color: var(--rail-ink);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+
+    & > img {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+
+  /* An entry of the bar: a link to a page, or the button that adds a session. */
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 1px var(--space-2);
+    border-radius: var(--radius-control);
+    padding: 6px var(--space-3);
+    color: var(--rail-ink);
+    text-align: start;
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    &:hover {
+      background-color: var(--rail-hover);
+    }
+
+    &[aria-current="page"] {
+      background-color: var(--rail-active);
+      font-weight: var(--weight-strong);
+    }
+
+    /* Steps back: not a place to go to, but a way to make one. */
+    &:is(button) {
+      color: var(--rail-muted);
+    }
+  }
+
+  .caption {
+    padding: var(--space-4) var(--space-5) 6px;
+    color: var(--rail-muted);
+  }
+
+  .none {
+    padding-inline: var(--space-5);
+    color: var(--rail-muted);
+    font-size: var(--text-small);
+  }
+
+  .sessions {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding-block-end: var(--space-2);
+
+    & > li {
+      position: relative;
+    }
+
+    /* Room for the menu of the session at the end of its row. */
+    & .entry {
+      padding-inline-end: 36px;
+    }
+  }
+
+  /* Date above title, the title cut off when the bar is narrow. */
+  .session {
+    display: grid;
+    min-inline-size: 0;
+    line-height: var(--leading-tight);
+
+    & > :last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .date {
+    color: var(--rail-muted);
+    font-size: var(--text-label);
+    font-weight: var(--weight-normal);
+  }
+
+  .menu {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
+  }
+
+  /* Shown on the row in use (pointer, keyboard focus, open menu); always there for the keyboard. */
+  .more {
+    border-color: transparent;
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--ease-out);
+
+    li:is(:hover, :focus-within) &,
+    &[aria-expanded="true"] {
+      opacity: 1;
+    }
+  }
+
+  .foot {
+    margin-block-start: auto;
+    border-block-start: 1px solid color-mix(in oklab, var(--rail-muted) 25%, transparent);
+    padding-block: var(--space-2);
+  }
+
+  .version {
+    padding: 6px var(--space-5) 0;
+    color: var(--rail-muted);
+    font-size: var(--text-label);
+  }
+}

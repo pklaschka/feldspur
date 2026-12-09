@@ -1,0 +1,112 @@
+/*
+ * The hits of the search (`SearchResults.tsx`): a list grouped by session (`.searchResults`), and below it the line
+ * that says how many there are or that there are none (`.status`).
+ */
+@layer app {
+  .searchResults {
+    min-block-size: 0;
+    overflow-y: auto;
+    padding-block-end: var(--space-2);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .session {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-weight: var(--weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .count {
+    flex: none;
+    color: var(--muted);
+  }
+
+  /* One hit: what kind of place it is, its time of day, and the text with the query marked. */
+  .hit {
+    display: grid;
+    grid-template-columns: 4.5rem 4.25rem 1fr;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    padding: 6px var(--space-4);
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      background-color: var(--accent-soft);
+    }
+
+    & mark {
+      border-radius: var(--radius-row);
+      background-color: var(--warn-soft);
+      color: var(--ink);
+    }
+  }
+
+  .kind {
+    overflow: hidden;
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .clock {
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* At most two lines of the place. */
+  .text {
+    display: -webkit-box;
+    min-inline-size: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .speaker {
+    margin-inline-end: var(--space-2);
+    font-weight: var(--weight-strong);
+  }
+
+  .status {
+    /* Nothing found: the sentence stands in the place of the list. */
+    &[data-state="nothing"] {
+      padding: var(--space-4) var(--space-5) var(--space-5);
+
+      & > [role="status"] {
+        font-family: var(--font-reading);
+        font-size: var(--text-title);
+        font-weight: var(--weight-strong);
+      }
+    }
+
+    /* More hits than are listed: a quiet line below the list. */
+    &[data-state="cut"] > [role="status"] {
+      border-block-start: 1px solid var(--line);
+      padding: 6px var(--space-4);
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+
+  .searched {
+    max-inline-size: 46ch;
+    margin-block-start: 6px;
+    color: var(--ink-2);
+  }
+}

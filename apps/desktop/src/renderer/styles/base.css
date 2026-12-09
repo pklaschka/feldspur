@@ -55,6 +55,21 @@ p {
   outline-offset: 1px;
 }
 
+/*
+ * A link in running text: terracotta and underlined, so it is told apart by more than colour. A link that is
+ * something else (a tab, an entry of the bar at the left) carries its own class and is left alone.
+ */
+:where(a:not([class])) {
+  border-radius: var(--radius-row);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
 /* Keys, times and short names are set in the UI face, not in a technical monospace (DESIGN.md, “Typography”). */
 code,
 kbd,
