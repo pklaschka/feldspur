@@ -8,15 +8,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import type { ProjectInfo, SessionPatch, SessionView } from "../../shared/api.ts";
+import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Icon, Select, TextInput, useSettle } from "../ui/index.ts";
 import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
 import { timeZones, utcOffset } from "./timeZones.ts";
 import { useSessions } from "./useSessions.ts";
-
-type Session = ProjectInfo["sessions"][number];
 
 /** What the form holds while it is open. Texts as typed; `changes` turns them into what is saved. */
 interface Draft {
@@ -76,7 +74,7 @@ export function changes(draft: Draft, saved: Draft): SessionPatch | null {
  * @param props.onDelete Called with the session's id when “Einsatz löschen…” is chosen; the caller asks.
  */
 export function SessionDetails(props: {
-  session: Session | undefined;
+  session: ProjectSession | undefined;
   onClose: () => void;
   onDelete: (sessionId: string) => void;
 }) {

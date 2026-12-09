@@ -34,6 +34,9 @@ export interface RecentProject {
   missing: boolean;
 }
 
+/** One session of the open project, as the bar, the header and the dialogs about a session show it. */
+export type ProjectSession = FieldSession;
+
 /** The open project: the file and its sessions (`FieldSession`), from which the UI builds the tabs. */
 export interface ProjectInfo {
   path: string;

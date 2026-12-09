@@ -732,10 +732,8 @@ msgstr "Delete field session"
 
 #. Button in the session's details: asks whether to delete the session
 #. Command and menu entry: asks whether to remove the session from the project
-#. Entry in a session's menu: asks whether to delete it
 #: apps/desktop/src/renderer/project/commands.ts
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
-#: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Einsatz löschen…"
 msgstr "Delete field session…"
 
@@ -750,9 +748,7 @@ msgid "Einsatzdaten"
 msgstr "Session details"
 
 #. Command, button and menu entry: opens the dialog with a session's date, place and time zone
-#. Entry in a session's menu: opens its details
 #: apps/desktop/src/renderer/project/commands.ts
-#: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Einsatzdaten…"
 msgstr "Session details…"
 
