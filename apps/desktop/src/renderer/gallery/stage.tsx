@@ -44,8 +44,17 @@ export function Row(props: { label: string; column?: boolean; children: ReactNod
   );
 }
 
-/** Widths a column of the gallery may have; `full` takes what its place offers. */
-const COLUMN_WIDTH = { small: "20rem", narrow: "36rem", medium: "42rem", full: "none" } as const;
+/** Widths a column of the gallery may have at most, as CSS lengths. */
+const COLUMN_WIDTH = {
+  /** A menu or a small control on its own. */
+  small: "20rem",
+  /** A dialog or a form. */
+  narrow: "36rem",
+  /** A sheet with text. */
+  medium: "42rem",
+  /** No limit: takes what its place offers. */
+  full: "none",
+} as const satisfies Record<string, string>;
 
 /**
  * Things below one another, as a form sets its fields.
