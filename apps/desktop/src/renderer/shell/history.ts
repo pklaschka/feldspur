@@ -43,6 +43,17 @@ export interface ShownPlace {
   search: { source: string; at?: number };
 }
 
+/**
+ * Reads the spot out of the raw values after the `?` of a room's address: a source and, in a recording or note, the
+ * time in it. Whatever does not fit is dropped.
+ */
+export function readSpot(search: Record<string, unknown>): Partial<ShownPlace["search"]> {
+  return {
+    ...(typeof search.source === "string" ? { source: search.source } : undefined),
+    ...(typeof search.at === "number" ? { at: search.at } : undefined),
+  };
+}
+
 /** The room in which each kind of change is looked at. */
 const ROOM_OF: Record<HistoryTarget["kind"], string> = {
   line: "transcription",
