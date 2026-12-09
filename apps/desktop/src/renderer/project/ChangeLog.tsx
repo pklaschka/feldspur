@@ -53,7 +53,7 @@ export function ChangeLog() {
             </p>
             {steps?.length === 0 && (
               <p className="text-muted">
-                <Trans>Noch keine Änderungen.</Trans>
+                <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
               </p>
             )}
             {steps && steps.length > 0 && (

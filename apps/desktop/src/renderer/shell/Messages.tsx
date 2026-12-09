@@ -15,7 +15,10 @@ export function Messages() {
     // Say so when there is nothing to go to; otherwise the key would seem dead.
     if (!focusToasts()) {
       announce(
-        t({ comment: "Screen reader: answer to the key that jumps to the messages", message: "Keine Meldungen." }),
+        t({
+          comment: "Screen reader: answer to the key that jumps to the messages",
+          message: "Alles ruhig, keine Meldungen.",
+        }),
       );
     }
   });
