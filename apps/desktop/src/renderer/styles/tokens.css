@@ -2,10 +2,18 @@
  * The tokens: every value the design fixes, as a variable. Colours (light and dark), type, shape, space, recurring
  * measures, depth and motion. This is the only file in which such values are written out; everything else names a
  * variable from here (checked by Stylelint, see `stylelint.config.mjs`). The roles and their reasons: `DESIGN.md`.
+ *
+ * Where values hang together, the file says so in `calc()`: space, roundings and the heights of controls are steps of
+ * one grid (`--grid`). Where the design fixed each value on its own, they stay written out, with the reason next to
+ * them: the type sizes and the colours.
  */
 :root {
+  /* The grid every length of space, shape and controls is a step of (DESIGN.md, “Layout”). */
+  --grid: 4px;
   /* Colours. Field book: the work surface in light sage (the moss of the app icon), sheets of paper, the bar at the
-     left in the umber of the field marker. Accent terracotta. */
+     left in the umber of the field marker. Accent terracotta. The soft grounds (`--*-soft`) and the shades of the bar
+     are tuned by hand: a `color-mix()` of the full colour with the paper misses them by several steps per channel,
+     which would change what is seen. */
   --bg: #e7ebe3;
   --panel: #fcfbf7;
   --panel-2: #f4f5ef;
@@ -53,7 +61,8 @@
   --st-photo: #8a4fbf;
   --st-diary: #a8571f;
   --st-sync: #107a5f;
-  /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. */
+  /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. The sizes follow no common
+     ratio (12, 13, 14.5, 16, 22, 30 px): each was set for its role, so they are written out rather than computed. */
   --font-ui: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4 Variable", Charter, Georgia, serif;
   --text-label: 12px; /* tags, legends, the smallest text there is */
@@ -66,23 +75,26 @@
   --weight-strong: 600;
   --leading-body: 1.5;
   --leading-tight: 1.25; /* headings */
-  /* Shape: three roundings by what is rounded (DESIGN.md, “Shapes”), and fully round for tags and dots. */
-  --radius-row: 4px; /* rows of a list, marks inside a text */
-  --radius-control: 8px; /* buttons, fields, menus */
-  --radius-surface: 12px; /* sheets of paper, dialogs */
+  /* Shape: three roundings by what is rounded (DESIGN.md, “Shapes”), one grid step apart, and fully round for tags
+     and dots. */
+  --radius-row: var(--grid); /* rows of a list, marks inside a text */
+  --radius-control: calc(2 * var(--grid)); /* buttons, fields, menus */
+  --radius-surface: calc(3 * var(--grid)); /* sheets of paper, dialogs */
   --radius-round: 9999px;
-  /* Space: the 4 px grid. Paddings and gaps take these; a measure that belongs to one layout only may stay a
-     plain length next to its rule. */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
+  /* Space: steps of the grid, the number says how many. Paddings and gaps take these; a measure that belongs to one
+     layout only may stay a plain length next to its rule. */
+  --space-1: var(--grid);
+  --space-2: calc(2 * var(--grid));
+  --space-3: calc(3 * var(--grid));
+  --space-4: calc(4 * var(--grid));
+  --space-5: calc(5 * var(--grid));
+  --space-6: calc(6 * var(--grid));
+  --space-8: calc(8 * var(--grid));
   /* Measures that recur. */
-  --control-height: 32px; /* a control in the open */
-  --control-height-small: 28px; /* a control inside rows and bars */
+  --control-height: calc(8 * var(--grid)); /* a control in the open */
+  --control-height-small: calc(
+    var(--control-height) - var(--grid)
+  ); /* a control inside rows and bars: one step lower */
   --measure: 68ch; /* longest line of explaining text */
   /* Depth (DESIGN.md, “Elevation”): Hauch, Blatt, Schwebend. */
   --shadow-hint: 0 1px 2px rgb(var(--shadow) / 0.06);
@@ -92,7 +104,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    /* In the evening under the lamp: a warm dark, the bar a little deeper still. */
+    /* In the evening under the lamp: a warm dark, the bar a little deeper still. Each colour is tuned by hand for its
+       contrast on this ground (DESIGN.md, “Colors”), so none is computed from its light counterpart. */
     --bg: #1a1815;
     --panel: #23201c;
     --panel-2: #292520;
