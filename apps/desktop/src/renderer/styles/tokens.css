@@ -3,47 +3,61 @@
  * measures, depth and motion. This is the only file in which such values are written out; everything else names a
  * variable from here (checked by Stylelint, see `stylelint.config.mjs`). The roles and their reasons: `DESIGN.md`.
  *
- * Where values hang together, the file says so in `calc()`: space, roundings and the heights of controls are steps of
- * one grid (`--grid`). Where the design fixed each value on its own, they stay written out, with the reason next to
- * them: the type sizes and the colours.
+ * Where values hang together, the file says so: space, roundings and the heights of controls are steps of one grid
+ * (`--grid`); the neutral colours are a lightness ladder on three hues; the soft grounds and the states of the rail
+ * are computed from their full colour; the type sizes are steps of two ratios. What the design fixed on its own stays
+ * written out, with the reason next to it: the full colours and the colours of the .docx.
  */
 :root {
   /* The grid every length of space, shape and controls is a step of (DESIGN.md, “Layout”). */
   --grid: 4px;
   /* Colours. Field book: the work surface in light sage (the moss of the app icon), sheets of paper, the bar at the
-     left in the umber of the field marker. Accent terracotta. The soft grounds (`--*-soft`) and the shades of the bar
-     are tuned by hand: a `color-mix()` of the full colour with the paper misses them by several steps per channel,
-     which would change what is seen. */
-  --bg: #e7ebe3;
-  --panel: #fcfbf7;
-  --panel-2: #f4f5ef;
-  --sunken: #dfe4da;
-  --ink: #26241f;
-  --ink-2: #47443c;
-  --muted: #5b5d53;
-  --line: #d7dccf;
-  --line-2: #bcc2b3;
+     left in the umber of the field marker. Accent terracotta. The neutrals are built from three hues (OKLCH degrees);
+     each value names its hue and writes out lightness and chroma, so the ladder can be read top to bottom. */
+  --hue-sage: 120; /* window ground, hollows, lines, frames */
+  --hue-paper: 79; /* paper and ink; in the dark all neutrals */
+  --hue-umber: 52; /* the bar at the left */
+  --panel: oklch(98.8% 0.005 var(--hue-paper));
+  --accent-ink: oklch(98.7% 0.012 var(--hue-paper));
+  --panel-2: oklch(96.8% 0.008 var(--hue-sage));
+  --rail-ink: oklch(94.7% 0.02 var(--hue-paper));
+  --bg: oklch(93.5% 0.011 var(--hue-sage));
+  --sunken: oklch(91.2% 0.014 var(--hue-sage));
+  --line: oklch(88.7% 0.018 var(--hue-sage));
+  --line-2: oklch(80.5% 0.022 var(--hue-sage));
+  --rail-muted: oklch(78.9% 0.036 var(--hue-paper));
+  /* Border of controls that are recognised by their border (field, checkbox, switch): at least 3:1 to the ground. */
+  --ctl: oklch(59.8% 0.022 var(--hue-sage));
+  --k-other: oklch(51% 0.015 var(--hue-sage));
+  --muted: oklch(47.3% 0.016 var(--hue-sage));
+  --ink-2: oklch(38.7% 0.014 var(--hue-paper));
+  --rail: oklch(29.5% 0.033 var(--hue-umber));
+  --ink: oklch(26.1% 0.01 var(--hue-paper));
+  /* The full colours: each set for its role and its contrast, so written out. */
   --accent: #a4441f;
-  --accent-ink: #fffaf2;
-  --accent-soft: #f3e1d3;
-  --rail: #3a281d;
-  --rail-ink: #f5ecdf;
-  --rail-muted: #c9b7a2;
-  --rail-hover: #4a3427;
-  --rail-active: #5c3d2b;
   --k-video: #3b5d85;
-  --k-audio: #44692f;
+  --k-audio: var(--good);
   --k-photo: #7e4877;
   --k-diary: #8e5524;
-  --k-other: #66675d;
   --good: #44692f;
   --warn: #8f5a07;
   --bad: #a3302f;
-  --warn-soft: #f6e7c9;
-  --good-soft: #dde8d3;
-  --bad-soft: #f3dcd8;
-  /* Border of controls that are recognised by their border (field, checkbox, switch): at least 3:1 to the ground. */
-  --ctl: #7d8274;
+  /* Soft grounds: the hue of the full colour (turned a little toward yellow, as the hand-tuned values were), with one
+     lightness and chroma for all. A `color-mix()` with the paper misses them, as it thins lightness and chroma
+     together. */
+  --soft-l: 91.8%;
+  --soft-c: 0.029;
+  --soft-turn: 6;
+  --accent-soft: oklch(from var(--accent) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --good-soft: oklch(from var(--good) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --bad-soft: oklch(from var(--bad) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  /* Yellow this light needs more chroma to still read as yellow. */
+  --warn-soft: oklch(from var(--warn) 93.2% 0.042 calc(h + 15));
+  /* States of the bar: one and two steps lighter than the bar, a little more coloured when chosen. */
+  --rail-step: 0.05;
+  --rail-tint: 0.02;
+  --rail-hover: oklch(from var(--rail) calc(l + var(--rail-step)) calc(c + 0.006) h);
+  --rail-active: oklch(from var(--rail) calc(l + 2 * var(--rail-step)) calc(c + var(--rail-tint)) h);
   --shadow: 30 32 24;
   /* Motion: durations and curves of all building blocks (ui/README.md). */
   --motion-fast: 100ms; /* hover, press, switch */
@@ -64,16 +78,18 @@
   --st-photo: #8a4fbf;
   --st-diary: #a8571f;
   --st-sync: #107a5f;
-  /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. The sizes follow no common
-     ratio (12, 13, 14.5, 16, 22, 30 px): each was set for its role, so they are written out rather than computed. */
+  /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
+     size: small steps for running text and labels, large steps for headings (12, 13.2, 14.5, 16, 22, 30 px). */
   --font-ui: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4 Variable", Charter, Georgia, serif;
-  --text-label: 12px; /* tags, legends, the smallest text there is */
-  --text-small: 13px; /* secondary text, small buttons, hints below a field */
+  --text-step: 1.1;
+  --heading-step: 1.375;
   --text-body: 14.5px; /* the app's base size */
-  --text-title: 16px; /* heading of a section inside a view */
-  --text-headline: 22px; /* heading of a view */
-  --text-display: 30px; /* the one large line on the start page */
+  --text-label: calc(var(--text-body) / pow(var(--text-step), 2)); /* tags, legends, the smallest text there is */
+  --text-small: calc(var(--text-body) / var(--text-step)); /* secondary text, small buttons, hints below a field */
+  --text-title: calc(var(--text-body) * var(--text-step)); /* heading of a section inside a view */
+  --text-headline: calc(var(--text-title) * var(--heading-step)); /* heading of a view */
+  --text-display: calc(var(--text-headline) * var(--heading-step)); /* the one large line on the start page */
   --weight-normal: 400;
   --weight-strong: 600;
   --leading-body: 1.5;
@@ -110,37 +126,39 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    /* In the evening under the lamp: a warm dark, the bar a little deeper still. Each colour is tuned by hand for its
-       contrast on this ground (DESIGN.md, “Colors”), so none is computed from its light counterpart. */
-    --bg: #1a1815;
-    --panel: #23201c;
-    --panel-2: #292520;
-    --sunken: #14120f;
-    --ink: #efe8dc;
-    --ink-2: #d0c6b6;
-    --muted: #a59a89;
-    --line: #37322b;
-    --line-2: #4a433a;
+    /* In the evening under the lamp: a warm dark, the bar a little deeper still. All neutrals on the paper hue. The
+       full colours are tuned by hand for their contrast on this ground (DESIGN.md, “Colors”), so none is computed from
+       its light counterpart. */
+    --rail-ink: oklch(92.9% 0.019 var(--hue-paper));
+    --ink: oklch(93.3% 0.018 var(--hue-paper));
+    --ink-2: oklch(83% 0.025 var(--hue-paper));
+    --muted: oklch(69.1% 0.027 var(--hue-paper));
+    --rail-muted: oklch(68.1% 0.032 var(--hue-paper));
+    --ctl: oklch(60.2% 0.027 var(--hue-paper));
+    --line-2: oklch(38.7% 0.018 var(--hue-paper));
+    --line: oklch(32% 0.014 var(--hue-paper));
+    --panel-2: oklch(26.7% 0.011 var(--hue-paper));
+    --panel: oklch(24.5% 0.009 var(--hue-paper));
+    --bg: oklch(21% 0.007 var(--hue-paper));
+    --sunken: oklch(18.3% 0.007 var(--hue-paper));
+    --rail: oklch(16.6% 0.008 var(--hue-umber));
     --accent: #e48f63;
     --accent-ink: #26140a;
-    --accent-soft: #452b1d;
-    --rail: #110e0b;
-    --rail-ink: #efe6da;
-    --rail-muted: #a59683;
-    --rail-hover: #221b16;
-    --rail-active: #3a2619;
     --k-video: #91b2da;
-    --k-audio: #a0c584;
     --k-photo: #d5a0cb;
     --k-diary: #dcaa72;
-    --k-other: #a59a89;
+    --k-other: var(--muted);
     --good: #a0c584;
     --warn: #e8b95e;
     --bad: #f08d87;
-    --warn-soft: #3b2e15;
-    --good-soft: #27321f;
-    --bad-soft: #40211f;
-    --ctl: #8a7f6f;
+    --soft-l: 30.8%;
+    --soft-c: 0.041;
+    --soft-turn: 2;
+    --warn-soft: oklch(from var(--warn) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+    /* Red this dark needs more chroma to still read as red. */
+    --bad-soft: oklch(from var(--bad) 28.8% 0.048 calc(h - 1));
+    --rail-step: 0.06;
+    --rail-tint: 0.03;
     --shadow: 0 0 0;
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
     --st-clock: #a9b2b7;
