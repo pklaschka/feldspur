@@ -13,13 +13,17 @@ import { useEffect, useEffectEvent } from "react";
 import { projectQuery, usePlatform } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 
+/** An element that takes dropped files itself. */
+const DROPZONE_SELECTOR = "[data-dropzone]";
+
 const isFileDrag = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
 const inDropZone = (target: EventTarget | null) =>
-  target instanceof Element && target.closest("[data-dropzone]") !== null;
+  target instanceof Element && target.closest(DROPZONE_SELECTOR) !== null;
 
 /**
  * Guards the window against stray files.
  *
+ * @param target Where the drag events are caught: the document, or a test's own element.
  * @param onStray Called once per drag that enters the window outside a drop zone.
  * @returns The function that removes the guard.
  */
