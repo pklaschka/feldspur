@@ -36,7 +36,7 @@ export function SessionHead(props: { session: Session; room: string }) {
         <SessionName session={session} />
         {session.place && <p className="min-w-0 flex-initial truncate text-muted">{session.place}</p>}
         <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />
-        <HeadTools inSession />
+        <HeadTools />
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-x-3">
         <nav
