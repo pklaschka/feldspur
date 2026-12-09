@@ -8,28 +8,8 @@
  * the window still sees a key first, and the menu only gets what the window left alone.
  */
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
-import { IPC, type AppMenu, type MenuEntry, type MenuRole } from "../shared/api.ts";
+import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../shared/api.ts";
 import { mainWindow } from "./state.ts";
-
-/** The roles the UI may name; anything else in a message from the window is dropped. */
-const ROLES: ReadonlySet<MenuRole> = new Set([
-  "about",
-  "hide",
-  "hideOthers",
-  "unhide",
-  "quit",
-  "cut",
-  "copy",
-  "paste",
-  "selectAll",
-  "zoomIn",
-  "zoomOut",
-  "resetZoom",
-  "togglefullscreen",
-  "minimize",
-  "close",
-]);
-const MENU_ROLES: ReadonlySet<string> = new Set(["appMenu", "editMenu", "windowMenu", "help"]);
 
 /** What the menu needs from outside; tests pass their own. */
 export interface MenuActions {
@@ -50,7 +30,7 @@ function entryOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstruct
       enabled: entry.enabled === true,
       click: () => actions.runCommand(String(entry.id)),
     };
-  if (entry.kind !== "role" || !ROLES.has(entry.role)) return null;
+  if (entry.kind !== "role" || !Object.hasOwn(MENU_ROLES, entry.role)) return null;
   // Not Electron's role: that one comes with Ctrl+0, which opens the overview.
   if (entry.role === "resetZoom") return { label: String(entry.label), click: () => actions.resetZoom() };
   return { role: entry.role, label: String(entry.label) };
@@ -70,7 +50,7 @@ export function menuTemplate(
 ): MenuItemConstructorOptions[] {
   const template = menus.map((menu): MenuItemConstructorOptions => ({
     label: String(menu.label),
-    role: menu.role && MENU_ROLES.has(menu.role) ? menu.role : undefined,
+    role: menu.role && Object.hasOwn(SUBMENU_ROLES, menu.role) ? menu.role : undefined,
     submenu: menu.entries.map((entry) => entryOptions(entry, actions)).filter((options) => options !== null),
   }));
   if (development) template.push({ label: "Development", submenu: [{ role: "reload" }, { role: "toggleDevTools" }] });
