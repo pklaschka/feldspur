@@ -6,7 +6,8 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommandInfo } from "../commands/index.ts";
-import { MenuButton, MenuItem, MenuSeparator, TextInput } from "../ui/index.ts";
+import { describeError } from "../errors/index.ts";
+import { MenuButton, MenuItem, MenuSeparator, showToast, TextInput } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
 import { useSessionDesk } from "./SessionDesk.tsx";
 import { useSessions } from "./useSessions.ts";
@@ -18,7 +19,7 @@ type Session = ProjectInfo["sessions"][number];
  * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty.
  */
 export function SessionName(props: { session: Session }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const desk = useSessionDesk();
   const { update } = useSessions();
   const { session } = props;
@@ -33,7 +34,18 @@ export function SessionName(props: { session: Session }) {
   }, [editing]);
   const finish = (name: string | null) => {
     const title = name?.trim();
-    if (title && title !== session.title) update.mutate({ sessionId: session.id, patch: { title } });
+    if (title && title !== session.title) {
+      update.mutate(
+        { sessionId: session.id, patch: { title } },
+        {
+          // The field is gone and the old name is back; without a message the new one would seem lost.
+          onError: (error) => {
+            const shown = describeError(error, i18n);
+            showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
+          },
+        },
+      );
+    }
     desk.stopRenaming();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
