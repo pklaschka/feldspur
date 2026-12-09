@@ -26,6 +26,7 @@ import {
 import { buildSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import { analyzing, currentStore, importing, parentWindow, projectInfo, requireStore } from "../state.ts";
+import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { undoable, undoableView } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
 
@@ -132,7 +133,7 @@ export function registerSessionsIpc(): void {
     updateSessionDetails(s, sessionId, patch);
     return { view: buildSessionView(s, sessionId), project: projectInfo()! };
   });
-  undoable(IPC.deleteSession, "Einsatz gelöscht", (_e, sessionId: string) => {
+  undoable(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_e, sessionId: string) => {
     const s = requireStore();
     if (importing.has(sessionId)) throw E.deleteWhileImport();
     if (exportingSession() === sessionId) throw E.deleteWhileExport();
@@ -141,11 +142,11 @@ export function registerSessionsIpc(): void {
     return projectInfo()!;
   });
   // Arrange sources and devices (`../sources.ts`).
-  undoableView(IPC.removeSource, "Quelle entfernt", (s, sourceId: string) => removeSource(s, sourceId));
+  undoableView(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (s, sourceId: string) => removeSource(s, sourceId));
   undoableView(IPC.moveSource, "Quelle verschoben", (s, sourceId: string, target: string | { newLabel: string }) =>
     moveSource(s, sourceId, target),
   );
-  undoableView(IPC.mergeDevices, "Geräte zusammengeführt", (s, fromId: string, intoId: string) =>
+  undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (s, fromId: string, intoId: string) =>
     mergeDevices(s, fromId, intoId),
   );
   undoableView(IPC.setPartOf, "Seite zugeordnet", (s, sourceId: string, mainId: string | null) =>
