@@ -46,6 +46,7 @@ function useBackups() {
  */
 export function Backups() {
   const { overview, error, create, openCopy } = useBackups();
+  const created = create.data;
   const failed = error ?? create.error ?? openCopy.error;
   return (
     <div className="@container grid gap-4">
@@ -66,9 +67,9 @@ export function Backups() {
         >
           <div className="grid gap-3">
             <p role="status" className="text-[0.86rem] text-good empty:hidden">
-              {create.data && (
-                <Trans comment="Status after a backup was written; {0}: path of the file">
-                  Gesichert: {create.data}
+              {created && (
+                <Trans comment="Status after a backup was written; {created}: path of the file">
+                  Gesichert: {created}
                 </Trans>
               )}
             </p>
@@ -191,7 +192,9 @@ function HowItWorks(props: { overview: BackupOverview }) {
             </Trans>
           </p>
           <p>
-            <Trans>Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer.</Trans>
+            <Trans comment="Backups: {keep} is how many automatic backups are kept">
+              Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer.
+            </Trans>
           </p>
           {last && (
             <p className="text-muted">
