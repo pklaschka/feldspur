@@ -1,5 +1,5 @@
 /**
- * The “?” at the right end of every header. Holds what helps from anywhere: the manual, the “Alle Tasten” (all keys)
+ * The “?” at the right end of every header. Holds what helps from anywhere: the handbook, the “Alle Tasten” (all keys)
  * sheet, the language of the UI and how to cite Feldspur. What the entries do is attached in `Help.tsx`. Help that
  * belongs to one room (legend, “Wie funktioniert das?”) joins with the rooms.
  */
@@ -11,7 +11,7 @@ import { HELP_COMMANDS } from "./commands.ts";
 // Each language is named in its own language, so it can be found even by someone who cannot read the one shown.
 const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
-/** Menu button “Hilfe” with manual, keys, language and citation. */
+/** Menu button “Hilfe” with handbook, keys, language and citation. */
 export function HelpMenu() {
   const { i18n, t } = useLingui();
   return (
@@ -21,7 +21,7 @@ export function HelpMenu() {
       align="end"
       label={t({ comment: "Name of the “?” button in the header that opens the help menu", message: "Hilfe" })}
     >
-      <CommandMenuItem command={HELP_COMMANDS.manual} />
+      <CommandMenuItem command={HELP_COMMANDS.handbook} />
       <CommandMenuItem command={HELP_COMMANDS.keys} />
       <MenuSeparator />
       <MenuGroup
