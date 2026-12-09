@@ -30,7 +30,7 @@ export function SessionPage() {
   if (!session) {
     return (
       <Page label={notFound} head={<PageHead title={notFound} />}>
-        <NotFound heading="h2" />
+        <NotFound inFrame />
       </Page>
     );
   }
@@ -46,7 +46,7 @@ export function SessionPage() {
 export function RoomPage() {
   const { sessionId = "", room = "" } = useParams({ strict: false });
   const Component = roomById(room)?.Component;
-  return Component ? <Component sessionId={sessionId} /> : <NotFound heading="h2" />;
+  return Component ? <Component sessionId={sessionId} /> : <NotFound inFrame />;
 }
 
 /** An error inside a room, shown in the room's place. */

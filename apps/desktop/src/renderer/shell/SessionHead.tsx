@@ -6,7 +6,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { SESSION_COMMANDS, SessionName } from "../project/index.ts";
@@ -15,8 +15,6 @@ import { ROOM_COMMANDS } from "./commands.ts";
 import { HeadTools } from "./PageHead.tsx";
 import { roomAfter, ROOMS } from "./rooms.ts";
 
-type Session = ProjectInfo["sessions"][number];
-
 /**
  * The header of a session's pages: the session's date, name and place with the button for its details, the tools that
  * are the same everywhere (search, undo, redo, help), and below them the five rooms as tabs with the button that
@@ -24,7 +22,7 @@ type Session = ProjectInfo["sessions"][number];
  *
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
  */
-export function SessionHead(props: { session: Session; room: string }) {
+export function SessionHead(props: { session: ProjectSession; room: string }) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const { session } = props;

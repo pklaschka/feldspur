@@ -4,6 +4,8 @@
  *
  * Backups are written and tidied up by the main process (`apps/desktop/src/main/backup.ts`).
  */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BackupInfo } from "@feldspur/core";
 import { fromWire } from "@feldspur/core/errors";
@@ -129,18 +131,23 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
   );
 }
 
+/** Why a backup was written, as its badge says it; one entry per kind of backup. */
+const BACKUP_REASON = {
+  /** Written by Feldspur itself: on opening, on closing, every 30 minutes. */
+  automatic: msg({ comment: "Backups: reason of a backup Feldspur wrote by itself", message: "automatisch" }),
+  /** Written before the project file was updated for a new version of Feldspur. */
+  "before-update": msg({
+    comment: "Backups: reason of a backup written before the project file was updated for a new version",
+    message: "vor neuer Version",
+  }),
+  /** Asked for by the user. */
+  manual: msg({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
+} as const satisfies Record<BackupInfo["kind"], MessageDescriptor>;
+
 /** One backup: when, why, how large, and the button that opens it as a copy. */
 function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
   const { t, i18n } = useLingui();
   const { backup } = props;
-  const reason: Record<BackupInfo["kind"], string> = {
-    automatic: t({ comment: "Backups: reason of a backup Feldspur wrote by itself", message: "automatisch" }),
-    "before-update": t({
-      comment: "Backups: reason of a backup written before the project file was updated for a new version",
-      message: "vor neuer Fassung",
-    }),
-    manual: t({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
-  };
   const when = formatDateTime(backup.createdAt, i18n.locale);
   return (
     <tr>
@@ -148,7 +155,7 @@ function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
         {when}
       </th>
       <td>
-        <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{reason[backup.kind]}</Badge>
+        <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
       </td>
       <td data-align="end">{formatBytes(backup.size, i18n.locale)}</td>
       <td data-align="end">
@@ -181,7 +188,7 @@ function HowItWorks(props: { overview: BackupOverview }) {
           <p>
             <Trans>
               Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder
-              Umstellung auf eine neue Feldspur-Fassung.
+              Umstellung auf eine neue Feldspur-Version.
             </Trans>
           </p>
           <p>

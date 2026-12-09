@@ -18,14 +18,15 @@ import { CALENDAR_COLUMNS, CALENDAR_ROW, CALENDAR_TRACK, CalendarMarkSign, Calen
 
 const BY_PLACE_KEY = "feldspur.overview-by-place";
 
-const KIND_LABEL: Record<CalendarKind, MessageDescriptor> = {
+/** Names of the kinds in the legend. */
+const KIND_LABEL = {
   // lingui-set comment="Field calendar, legend: a kind of material"
   audio: msg`Ton`,
   video: msg`Video`,
   photo: msg`Fotos`,
   diary: msg`Tagebuch`,
   // lingui-reset
-};
+} as const satisfies Record<CalendarKind, MessageDescriptor>;
 
 /**
  * The sheet “Feldkalender”.

@@ -2,30 +2,21 @@
  * A session's name in the header and in the bar's session menu: the heading that turns into a text field for renaming
  * (F2), and the menu with what can be done to a session as a whole.
  */
-import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { ProjectSession } from "../../shared/api.ts";
 import { useCommandInfo } from "../commands/index.ts";
-import { describeError } from "../errors/index.ts";
+import { errorLine } from "../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast, TextInput } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
 import { useSessionDesk } from "./SessionDesk.tsx";
 import { useSessions } from "./useSessions.ts";
 
-type Session = ProjectInfo["sessions"][number];
-
-/** Says in a message why a call failed. */
-function tellFailure(error: Error, i18n: I18n): void {
-  const shown = describeError(error, i18n);
-  showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
-}
-
 /**
  * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
  * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty.
  */
-export function SessionName(props: { session: Session }) {
+export function SessionName(props: { session: ProjectSession }) {
   const { i18n, t } = useLingui();
   const desk = useSessionDesk();
   const { update } = useSessions();
@@ -45,7 +36,7 @@ export function SessionName(props: { session: Session }) {
       update.mutate(
         { sessionId: session.id, patch: { title } },
         // The field is gone and the old name is back; without a message the new one would seem lost.
-        { onError: (error) => tellFailure(error, i18n) },
+        { onError: (error) => showToast({ text: errorLine(error, i18n) }) },
       );
     }
     desk.stopRenaming();
@@ -92,7 +83,7 @@ export function SessionName(props: { session: Session }) {
  *
  * @param props.className Classes for the button, which the bar shows only on the row in use.
  */
-export function SessionMenu(props: { session: Session; className?: string }) {
+export function SessionMenu(props: { session: ProjectSession; className?: string }) {
   const { t } = useLingui();
   const desk = useSessionDesk();
   const rename = useCommandInfo(SESSION_COMMANDS.renameSession);
@@ -110,15 +101,13 @@ export function SessionMenu(props: { session: Session; className?: string }) {
       })}
     >
       <MenuItem icon="pen" onSelect={() => desk.details(id)}>
-        {t({ comment: "Entry in a session's menu: opens its details", message: "Einsatzdaten…" })}
+        {t(SESSION_COMMANDS.sessionDetails.label)}
       </MenuItem>
       <MenuItem keys={rename.keys} ariaKeys={rename.ariaKeys} onSelect={() => desk.rename(id)}>
         {t({ comment: "Entry in a session's menu: renames the session", message: "Umbenennen" })}
       </MenuItem>
       <MenuSeparator />
-      <MenuItem onSelect={() => desk.remove(id)}>
-        {t({ comment: "Entry in a session's menu: asks whether to delete it", message: "Einsatz löschen…" })}
-      </MenuItem>
+      <MenuItem onSelect={() => desk.remove(id)}>{t(SESSION_COMMANDS.deleteSession.label)}</MenuItem>
     </MenuButton>
   );
 }

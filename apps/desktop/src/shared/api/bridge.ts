@@ -34,6 +34,7 @@ import type {
 import type {
   BackupOverview,
   AppMenu,
+  TextEdit,
   CitationInfo,
   CitationLookup,
   ExportCard,
@@ -97,7 +98,7 @@ export interface ProjectApi {
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(cb: (id: string) => void): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
-  editText(action: "undo" | "redo"): Promise<void>;
+  editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */
   currentProject(): Promise<ProjectInfo | null>;
   createSession(input: NewSessionInput): Promise<ProjectInfo>;
