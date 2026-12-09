@@ -1,6 +1,6 @@
 /**
- * What is shown while data from the main process has not arrived yet. Sits at the root (`App.tsx`) and at every route
- * (`router.tsx`) so the window never stays empty while waiting.
+ * What is shown while data from the main process has not arrived yet. The router shows it at every route (`router.tsx`)
+ * once an answer takes noticeably long, so the window never stays empty while waiting.
  */
 import { Trans } from "@lingui/react/macro";
 import { APP_NAME } from "../i18n/index.ts";
