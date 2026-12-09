@@ -16,7 +16,7 @@ import { PeopleField } from "./PeopleField.tsx";
 type Key = keyof DatasetInfo;
 
 /** Whether two sets of details say the same once blanks and empty fields are gone. */
-export function sameDataset(a: DatasetInfo, b: DatasetInfo): boolean {
+export function isSameDataset(a: DatasetInfo, b: DatasetInfo): boolean {
   return JSON.stringify(cleanDataset(a)) === JSON.stringify(cleanDataset(b));
 }
 
@@ -33,8 +33,11 @@ export interface DatasetFieldsProps {
   titleSuggestion?: string;
 }
 
-/** What applies from the project stands in an empty field in italics, so it does not read as an entry. */
-const INHERITED = "placeholder:italic";
+/**
+ * Classes for a text field that, while empty, shows the project's entry as its placeholder (in a session's details):
+ * the grey text stands in italics, so it does not read as something typed into this session.
+ */
+const PROJECT_PLACEHOLDER = "placeholder:italic";
 
 /** Heading of a group with its fields. */
 function Group(props: { title: ReactNode; children: ReactNode }) {
@@ -64,7 +67,7 @@ function Choices(props: {
     <Field layout="row" label={props.label} hint={props.hint}>
       <TextInput
         ref={input}
-        className={INHERITED}
+        className={PROJECT_PLACEHOLDER}
         value={props.value}
         placeholder={props.placeholder}
         onChange={(event) => props.onChange(event.target.value, false)}
@@ -113,7 +116,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={props.project ? undefined : <Trans>Ohne Titel heißt jede Ausgabe nach Einsatz und Datum.</Trans>}
         >
           <TextInput
-            className={INHERITED}
+            className={PROJECT_PLACEHOLDER}
             value={value.title ?? ""}
             placeholder={inherited.title}
             onChange={(event) => set("title", event.target.value)}
@@ -135,7 +138,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Was zu sehen und zu hören ist, wo und wozu es entstand.</Trans>}
         >
           <TextArea
-            className={INHERITED}
+            className={PROJECT_PLACEHOLDER}
             rows={3}
             value={value.description ?? ""}
             placeholder={inherited.description}
@@ -159,7 +162,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Projekt, Studie oder Sammlung, gern mit DOI.</Trans>}
         >
           <TextInput
-            className={INHERITED}
+            className={PROJECT_PLACEHOLDER}
             value={value.partOf ?? ""}
             placeholder={inherited.partOf}
             onChange={(event) => set("partOf", event.target.value)}
