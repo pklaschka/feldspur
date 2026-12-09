@@ -39,6 +39,7 @@ import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, timelineEnvelopes } from "../episodes.ts";
 import { buildSessionView } from "../view.ts";
 import { parentWindow, requireStore, stillOpen } from "../state.ts";
+import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { undoable, undoableView } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
@@ -108,7 +109,7 @@ export function registerReviewIpc(): void {
   undoableView(IPC.updateSourceNote, "Notiz geändert", (s, noteId: string, patch: SourceNoteInput) =>
     updateNote(s, noteId, patch),
   );
-  undoableView(IPC.deleteSourceNote, "Notiz gelöscht", (s, noteId: string) => deleteNote(s, noteId));
+  undoableView(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
   handle(IPC.waveformPeaks, (_e, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
     const src = requireStore().getSource(sourceId);
     if (src.kind !== "audio" && src.kind !== "video") throw E.noSoundTrack({ label: src.label });
@@ -159,7 +160,7 @@ export function registerReviewIpc(): void {
     "Seitenzahl geändert",
     (s, entryId: string, index: number, pageNo: number | null) => setRegionPage(s, entryId, index, pageNo),
   );
-  undoableView(IPC.deleteDiaryEntry, "Tagebucheintrag gelöscht", (s, entryId: string) => deleteEntry(s, entryId));
+  undoableView(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (s, entryId: string) => deleteEntry(s, entryId));
   undoableView(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (s, entryId: string, patch: DiaryPatch) =>
     patchEntry(s, entryId, patch),
   );
