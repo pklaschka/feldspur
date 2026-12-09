@@ -25,7 +25,9 @@ const LINK =
 const CAPTION = "px-5 pt-4 pb-1.5 font-sans text-xs font-semibold tracking-[0.06em] text-rail-muted uppercase";
 
 /**
- * The bar with project, overview and sessions.
+ * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
+ * list of sessions (each with its date, name and menu) with “Neuer Einsatz…”, and at the foot the link to “Projekt
+ * und Datensatz” and the version. Switching between sessions keeps the room.
  *
  * @param props.width Width in CSS pixels; whoever lays out the frame keeps it.
  * @param props.edge The handle at the bar's right edge that resizes it; it belongs to the bar's landmark.

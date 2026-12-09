@@ -12,7 +12,9 @@ import { useSessions } from "./useSessions.ts";
 type Session = ProjectInfo["sessions"][number];
 
 /**
- * The dialog that asks.
+ * The dialog that asks before a session is deleted. It says what goes with the session (sources, time evidence,
+ * anchors, diary entries, transcript, notes) and what stays (the original files and earlier exports), and that the
+ * step can be undone. Confirming deletes the session as one undo step.
  *
  * @param props.session The session to delete; `undefined` keeps the dialog closed.
  * @param props.onDeleted Called with the session's id once it is gone.

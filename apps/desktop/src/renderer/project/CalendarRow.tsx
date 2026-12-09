@@ -56,7 +56,9 @@ export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; 
 }
 
 /**
- * A session in the field calendar.
+ * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
+ * figures, its day and name, the track that shows what was recorded when on the shared clock axis, and the counted
+ * facts with the state of the output. A click into the track opens the session's timeline at that time of day.
  */
 export function CalendarRow(props: RowProps) {
   const { i18n, t } = useLingui();

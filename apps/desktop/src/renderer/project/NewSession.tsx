@@ -93,7 +93,10 @@ function Fields(props: { form: ReturnType<typeof useNewSession> }) {
   );
 }
 
-/** The dialog “Neuer Einsatz”. The caller holds `open`; the fields start fresh every time it opens. */
+/**
+ * The dialog “Neuer Einsatz”: name, date and place of a new session. On “Einsatz anlegen” the session is created and
+ * opened in its first room. The caller holds `open`; the fields start fresh every time the dialog opens.
+ */
 export function NewSession(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();

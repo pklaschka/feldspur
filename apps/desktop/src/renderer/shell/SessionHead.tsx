@@ -18,7 +18,9 @@ import { roomAfter, ROOMS } from "./rooms.ts";
 type Session = ProjectInfo["sessions"][number];
 
 /**
- * Header of the session `session` with the room `room` open.
+ * The header of a session's pages: the session's date, name and place with the button for its details, the tools that
+ * are the same everywhere (search, undo, redo, help), and below them the five rooms as tabs with the button that
+ * leads on to the next room (“Weiter zu …”). The tabs are links, because every room has its own address.
  *
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
  */

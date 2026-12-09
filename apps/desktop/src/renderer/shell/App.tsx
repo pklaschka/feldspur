@@ -11,7 +11,11 @@ import { ALL_COMMANDS } from "./commands.ts";
 import { NativeMenu } from "./NativeMenu.tsx";
 import { createAppRouter } from "./router.tsx";
 
-/** The whole UI; `platform` is the outward interface, `history` the router's history (tests: in memory). */
+/**
+ * The whole UI of the app as one component. It provides what everything below needs (the interface to the main
+ * process, the query cache, the texts in the chosen language), binds the keys of all commands to the window, keeps
+ * the application menu in step and hands over to the router, which draws the page for the address.
+ */
 export function App(props: { platform: Platform; history?: RouterHistory }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() => createAppRouter({ queryClient, platform: props.platform }, props.history));

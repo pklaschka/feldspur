@@ -34,7 +34,10 @@ export function lastOpened(iso: string, locale: string, zone = Temporal.Now.time
 }
 
 /**
- * The list of recent projects; says what a project is while there is none yet.
+ * “Zuletzt geöffnet” on the start page: the recently opened projects, newest first, each with its name, folder and
+ * when it was last opened. A click opens a project; an entry can be taken off the list (the file stays). A project
+ * whose file is gone stays listed and says so. While no project has been opened yet, the sheet explains instead what
+ * a project and a session are.
  *
  * @param props.onOpen Opens the project at this path.
  */

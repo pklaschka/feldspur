@@ -36,7 +36,12 @@ function useBackups() {
   return { overview, error, create, openCopy };
 }
 
-/** The part with its list, the two actions and the note on how Feldspur backs up. */
+/**
+ * The part “Sicherungen” of “Projekt und Datensatz”: the list of backups of the open project, newest first (those
+ * Feldspur wrote by itself and those made by hand), the two actions “Sicherung erstellen…” and “Andere Datei als
+ * Kopie öffnen…”, and a note on when Feldspur backs up. A backup always opens as an independent copy; the project
+ * itself is never overwritten. Takes no props: it reads the open project and its backups itself.
+ */
 export function Backups() {
   const { overview, error, create, openCopy } = useBackups();
   const failed = error ?? create.error ?? openCopy.error;

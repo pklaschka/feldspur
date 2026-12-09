@@ -10,7 +10,12 @@ import { usePlatform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { appMenus, menuAction } from "./menu.ts";
 
-/** Draws nothing; the menu belongs to the system. */
+/**
+ * Keeps the application menu of the operating system (the menu bar) in step with the UI. It sends the menu to the
+ * main process in the language of the UI, again whenever a command starts or stops applying, and runs the command
+ * that was chosen in the menu. Draws nothing: the menu belongs to the system. Mount it exactly once at the root, so
+ * the menu is there on the start page too.
+ */
 export function NativeMenu() {
   const { i18n } = useLingui();
   const platform = usePlatform();

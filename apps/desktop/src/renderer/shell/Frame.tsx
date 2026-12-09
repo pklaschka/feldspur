@@ -15,7 +15,12 @@ import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./pl
 import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
 
-/** The bar with the project and, next to it, what the open route shows (`children`: a `Page`). */
+/**
+ * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
+ * handle that resizes it, and next to it the page the address names. It also holds what belongs to the whole project
+ * window: the skip link “Zum Inhalt springen”, undo and redo, the search (Ctrl+K) and the session dialogs. It
+ * remembers the last place per project, so reopening the project leads back there.
+ */
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
   const navigate = useNavigate();

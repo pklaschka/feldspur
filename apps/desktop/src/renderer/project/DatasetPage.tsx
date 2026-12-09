@@ -12,7 +12,12 @@ import { DatasetPreview } from "./DatasetPreview.tsx";
 import { useProjectDataset } from "./useDataset.ts";
 import { useProject } from "./useProject.ts";
 
-/** The part “Angaben zum Datensatz” of “Projekt und Datensatz”. */
+/**
+ * The part “Angaben zum Datensatz” of “Projekt und Datensatz”: the form with the dataset details for the whole
+ * project (title, description, people, licence and so on) and next to it a preview of how they will stand in the head
+ * of every export. There is no “Speichern” button: a field is saved when it is left, and each save is one undo step.
+ * Takes no props: it reads and saves the details of the open project itself.
+ */
 export function DatasetPart() {
   const { project } = useProject();
   const { dataset, researchers, error } = useProjectDataset();

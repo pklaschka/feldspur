@@ -42,7 +42,12 @@ export function useSessionDesk(): SessionDesk {
 
 type Open = { kind: "new" } | { kind: "details" | "delete"; sessionId: string } | null;
 
-/** Provides the desk to everything inside the frame of the open project and draws its dialogs. */
+/**
+ * Wraps the frame of the open project and makes the “session desk” available inside it: the one place that creates
+ * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
+ * for one of these through `useSessionDesk()`; the dialogs themselves are drawn here once, so they stay open when the
+ * menu that asked closes. Also attaches the session commands (new session, session details, rename, delete).
+ */
 export function SessionDeskProvider(props: { project: ProjectInfo; children: ReactNode }) {
   const navigate = useNavigate();
   const { sessionId: openId, room } = useParams({ strict: false });

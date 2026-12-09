@@ -113,7 +113,9 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   `apps/desktop/src/renderer/gallery/states.tsx` ein. `vp run gallery` (in `apps/desktop`) prüft jeden Zustand mit
   axe, hell und dunkel, deutsch und englisch; die CI führt das aus.
 - Jeder Export der Oberfläche trägt direkt darüber einen Doku-Kommentar (`/** … */`, Regel `feldspur/export-docs`):
-  ein Satz, was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue.
+  was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue. Der Kommentar an einer Komponente muss für sich
+  stehen, denn der Editor zeigt beim Benutzen nur ihn: was sie zeigt, was sie tut, und was man wissen muss, um sie
+  einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren

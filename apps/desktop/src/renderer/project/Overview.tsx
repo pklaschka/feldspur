@@ -20,7 +20,9 @@ import { FirstSession, type RoomOutlook } from "./NewSession.tsx";
 import { useProject } from "./useProject.ts";
 
 /**
- * Overview of the open project.
+ * The overview of the open project, the page at `/overview`: the field calendar with all sessions on one clock axis
+ * and, below it, the key figures for a methods section. A project that has no session yet shows the form for the
+ * first one instead, with an outlook on the rooms that follow. Reads the open project and its counted numbers itself.
  *
  * @param props.rooms The rooms of a session in their order; an empty project shows them as an outlook.
  */

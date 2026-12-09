@@ -8,7 +8,11 @@ import { useCommand } from "../commands/index.ts";
 import { announce, focusToasts, ToastRegion } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 
-/** Mounts the messages once for the whole app and attaches “Zu den Meldungen springen”. */
+/**
+ * The place where the short messages at the lower edge of the window appear (such as “Quelle entfernt” with
+ * “Rückgängig”), and the key that jumps to them (Ctrl+Shift+M): it moves focus to the button of the newest message,
+ * or says that there is none. Mount it exactly once at the root.
+ */
 export function Messages() {
   const { t } = useLingui();
   useCommand(NAV_COMMANDS.messages, () => {
