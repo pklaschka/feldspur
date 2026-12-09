@@ -69,6 +69,27 @@ release. Add a tool name to select part of the graph. For example, run
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
+## Entwickeln mit dem Vite-Server und den React DevTools
+
+`vp run desktop` startet den fertigen Bau. Zum Entwickeln lädt das Fenster die Oberfläche stattdessen vom
+Vite-Server (Änderungen sofort sichtbar, Komponentennamen lesbar). Drei Terminals, die letzten beiden in
+`apps/desktop`:
+
+```sh
+npx react-devtools@8                                  # 1. eigenes Fenster der React DevTools (Port 8097)
+FELDSPUR_REACT_DEVTOOLS=1 vp dev                      # 2. Vite-Server für die Oberfläche
+vp pack && FELDSPUR_DEV_URL=http://localhost:5173/ vp run start   # 3. Electron, lädt vom Vite-Server
+```
+
+- Ohne `FELDSPUR_REACT_DEVTOOLS=1` bleibt die Verbindung aus; sonst meldet die Konsole ohne offenes DevTools-Fenster
+  alle zwei Sekunden einen gescheiterten WebSocket. Die Hauptversion von `npx react-devtools@…` muss zu
+  `react-devtools-core` in der `package.json` passen.
+- Dasselbe gilt für die Zustandsgalerie im Browser (`http://localhost:5173/gallery.html`).
+- Eingebunden über das Vite-Plugin `scripts/react-devtools.ts`, nur für `vp dev`: Weder die Verbindung noch die
+  gelockerte Content-Security-Policy (`ws://localhost:8097`) landen im Bau. Die Erweiterung aus dem Chrome Web Store
+  lädt Feldspur bewusst nicht; als Manifest-V3-Erweiterung läuft sie in Electron nur teilweise.
+- Die Abzeichen „Memo ✨“ im Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+
 ## Fehler
 
 Fehler tragen Kennung, Modul, Art und Werte, aber keinen Satz für Menschen (`packages/core/src/errors.ts`). Den Satz

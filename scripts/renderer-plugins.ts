@@ -16,10 +16,18 @@ import { lingui } from "@lingui/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { UserConfig } from "vite-plus";
+import { reactDevtools } from "./react-devtools.ts";
 
 type Plugins = NonNullable<UserConfig["plugins"]>;
 
 export function rendererPlugins(): Plugins {
   // The plugins bring the types of plain Vite; at runtime they fit Vite+.
-  return [lingui({ macroTransform: true }), react(), babel({ presets: [reactCompilerPreset()] })] as unknown as Plugins;
+  return [
+    // Only with `vp dev` and `FELDSPUR_REACT_DEVTOOLS=1`, never in the build: `scripts/react-devtools.ts`. First, so
+    // its script runs before the Fast Refresh preamble of `react()` installs a hook of its own.
+    reactDevtools(),
+    lingui({ macroTransform: true }),
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+  ] as unknown as Plugins;
 }
