@@ -4,6 +4,12 @@
  */
 @layer app {
   .searchResults {
+    /* A hit's columns: the kind of place and its time of day, each as wide as its longest value. */
+    --kind-width: 4.5rem;
+    --clock-width: 4.25rem;
+    /* Room above and below a hit and the line below the list: less than a step of the grid, so more hits fit. */
+    --row-pad: 6px;
+
     min-block-size: 0;
     overflow-y: auto;
     padding-block-end: var(--space-2);
@@ -38,10 +44,10 @@
   /* One hit: what kind of place it is, its time of day, and the text with the query marked. */
   .hit {
     display: grid;
-    grid-template-columns: 4.5rem 4.25rem 1fr;
+    grid-template-columns: var(--kind-width) var(--clock-width) 1fr;
     align-items: baseline;
     column-gap: var(--space-3);
-    padding: 6px var(--space-4);
+    padding: var(--row-pad) var(--space-4);
     cursor: pointer;
 
     &[aria-selected="true"] {
@@ -84,6 +90,8 @@
   }
 
   .status {
+    --row-pad: 6px; /* the same as a hit's, see `.searchResults` */
+
     /* Nothing found: the sentence stands in the place of the list. */
     &[data-state="nothing"] {
       padding: var(--space-4) var(--space-5) var(--space-5);
@@ -98,15 +106,19 @@
     /* More hits than are listed: a quiet line below the list. */
     &[data-state="cut"] > [role="status"] {
       border-block-start: 1px solid var(--line);
-      padding: 6px var(--space-4);
+      padding: var(--row-pad) var(--space-4);
       color: var(--muted);
       font-size: var(--text-small);
     }
   }
 
   .searched {
-    max-inline-size: 46ch;
-    margin-block-start: 6px;
+    /* The words searched for, in a short line close below the sentence. */
+    --width: 46ch;
+    --gap: 6px;
+
+    max-inline-size: var(--width);
+    margin-block-start: var(--gap);
     color: var(--ink-2);
   }
 }

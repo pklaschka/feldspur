@@ -154,8 +154,8 @@ function CopyStatus(props: { copied: Copied }) {
     <p
       role="status"
       className={copied ? styles.copied : undefined}
-      data-failed={copied === "failed" ? "" : undefined}
-      data-visually-hidden={copied ? undefined : ""}
+      data-failed={copied === "failed" || undefined}
+      data-visually-hidden={!copied || undefined}
     >
       {copied === "table" && <Trans>Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen.</Trans>}
       {copied === "markdown" && <Trans>Als Markdown kopiert.</Trans>}
@@ -185,7 +185,7 @@ function MethodsTableView(props: { table: MethodsTable }) {
         {table.rows.map((row, at) => (
           <tr key={at}>
             {row.map((cell, column) => (
-              <td key={column} className={styles.cell} data-short={cell.length <= 24 ? "" : undefined}>
+              <td key={column} className={styles.cell} data-short={cell.length <= 24 || undefined}>
                 {cell}
               </td>
             ))}

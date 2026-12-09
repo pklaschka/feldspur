@@ -37,14 +37,14 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
       role="radiogroup"
       aria-label={props.label}
       data-size={props.size ?? "md"}
-      data-fill={props.fill ? "" : undefined}
+      data-fill={props.fill || undefined}
       className={cx(styles.segmented, props.className)}
     >
       {props.options.map((option) => (
         <label key={option.value} className={styles.segment}>
           <input
             type="radio"
-            data-visually-hidden=""
+            data-visually-hidden
             name={name}
             checked={option.value === props.value}
             disabled={option.disabled}

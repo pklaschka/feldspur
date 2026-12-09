@@ -66,7 +66,7 @@ export function ClockInput(props: ClockInputProps) {
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      data-seconds={seconds ? "" : undefined}
+      data-seconds={seconds || undefined}
       className={cx(FIELD_FRAME, styles.clockInput, className)}
       placeholder={
         seconds

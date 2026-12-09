@@ -95,10 +95,19 @@
   --space-8: calc(8 * var(--grid));
   /* Measures that recur. */
   --control-height: calc(8 * var(--grid)); /* a control in the open */
-  --control-height-small: calc(
-    var(--control-height) - var(--grid)
-  ); /* a control inside rows and bars: one step lower */
+  /* A control inside rows and bars: one step lower. */
+  --control-height-small: calc(var(--control-height) - var(--grid));
+  --head-line: calc(11 * var(--grid)); /* the line with the title of a page or a session, at the top of the frame */
   --measure: 68ch; /* longest line of explaining text */
+  --page-width: 90rem; /* widest the content of a page grows in a wide window; beyond it, it stays centred */
+  --underline-offset: 2px; /* how far below the letters a link's underline stands */
+  --target: calc(6 * var(--grid)); /* smallest area a pointer must hit to reach a control (WCAG 2.5.8) */
+  --icon-size: calc(4 * var(--grid)); /* an icon next to text, and the marks drawn like one */
+  /* The focus ring of every control: a line of this width, this far outside the edge. */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  /* How far a floating surface (dialog, toast) travels as it appears and leaves. */
+  --rise: calc(2 * var(--grid));
   /* Depth (DESIGN.md, “Elevation”): Hauch, Blatt, Schwebend. */
   --shadow-hint: 0 1px 2px rgb(var(--shadow) / 0.06);
   --shadow-sheet: 0 1px 3px rgb(var(--shadow) / 0.08), 0 1px 2px rgb(var(--shadow) / 0.05);

@@ -10,7 +10,9 @@
   }
 
   .explanation {
-    max-inline-size: 60ch;
+    --width: 60ch;
+
+    max-inline-size: var(--width);
     color: var(--ink-2);
   }
 

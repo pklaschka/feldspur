@@ -67,7 +67,7 @@ export function Resizer(props: ResizerProps) {
         aria-valuemin={min}
         aria-valuemax={max}
         tabIndex={0}
-        data-dragging={drag ? "" : undefined}
+        data-dragging={drag !== null || undefined}
         className={styles.handle}
         onPointerDown={onPointerDown}
         onPointerMove={(event) => drag && set(drag.width + direction * (event.clientX - drag.x))}

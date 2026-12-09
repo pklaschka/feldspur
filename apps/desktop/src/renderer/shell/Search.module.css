@@ -4,6 +4,9 @@
  */
 @layer app {
   .search {
+    /* The field is taller than a control in the open: it is the whole dialog. */
+    --field-height: 36px;
+
     display: flex;
     flex: none;
     align-items: center;
@@ -19,7 +22,7 @@
     & > input {
       flex: 1;
       min-inline-size: 0;
-      block-size: 36px;
+      block-size: var(--field-height);
       background-color: transparent;
       font-size: var(--text-title);
       outline: none;

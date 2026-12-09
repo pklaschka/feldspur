@@ -4,15 +4,19 @@
  */
 @layer app {
   .stage {
+    /* The stage is as wide as a building block needs, wider for whole pages. */
+    --width: 48rem;
+    --wide-width: 64rem;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    max-inline-size: 48rem;
+    max-inline-size: var(--width);
     margin-inline: auto;
     padding: var(--space-8);
 
     &[data-wide] {
-      max-inline-size: 64rem;
+      max-inline-size: var(--wide-width);
     }
   }
 
@@ -24,9 +28,13 @@
 
   /* A message on its own in the middle of the page. */
   .lone {
-    max-inline-size: 36rem;
+    /* As the app's message page: a short column with room above. */
+    --width: 36rem;
+    --room: 64px;
+
+    max-inline-size: var(--width);
     margin-inline: auto;
-    padding: 64px var(--space-6);
+    padding: var(--room) var(--space-6);
   }
 
   .row {
@@ -59,9 +67,12 @@
   }
 
   .split {
+    /* A small frame to show a side panel and its edge in. */
+    --height: 176px;
+
     display: flex;
     inline-size: 100%;
-    block-size: 176px;
+    block-size: var(--height);
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-control);
@@ -92,6 +103,9 @@
   }
 
   .tile {
+    /* The icon a tile shows, larger than beside text so its drawing can be judged. */
+    --shown-icon: 20px;
+
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -102,8 +116,8 @@
     background-color: var(--panel);
 
     & > svg {
-      inline-size: 20px;
-      block-size: 20px;
+      inline-size: var(--shown-icon);
+      block-size: var(--shown-icon);
     }
 
     & > span {

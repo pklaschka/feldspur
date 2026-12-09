@@ -12,8 +12,11 @@
   }
 
   .name {
+    /* The column of the names, so the values line up. */
+    --width: 9rem;
+
     flex: none;
-    inline-size: 9rem;
+    inline-size: var(--width);
   }
 
   .value {
