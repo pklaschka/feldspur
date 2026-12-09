@@ -6,7 +6,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
-import type { SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
