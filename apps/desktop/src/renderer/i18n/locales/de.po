@@ -277,6 +277,11 @@ msgstr "Alle Tasten: {roomName}"
 msgid "Alles auswählen"
 msgstr "Alles auswählen"
 
+#. Screen reader: answer to the key that jumps to the messages
+#: apps/desktop/src/renderer/shell/Messages.tsx
+msgid "Alles ruhig, keine Meldungen."
+msgstr "Alles ruhig, keine Meldungen."
+
 #. Button that saves the whole change log as a CSV file; a file dialog asks where
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Als CSV speichern…"
@@ -754,10 +759,6 @@ msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ab
 msgid "Diese Sicherung lässt sich nicht öffnen."
 msgstr "Diese Sicherung lässt sich nicht öffnen."
 
-#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
-msgid "Diese Stelle gibt es nicht."
-msgstr "Diese Stelle gibt es nicht."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diesen Rahmen gibt es nicht mehr."
 msgstr "Diesen Rahmen gibt es nicht mehr."
@@ -1220,6 +1221,11 @@ msgstr "hh:mm"
 msgid "hh:mm:ss"
 msgstr "hh:mm:ss"
 
+#. Heading when the address (session or room) does not exist; plays on the name “Feldspur” (field trail)
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
+msgid "Hier endet die Spur"
+msgstr "Hier endet die Spur"
+
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
@@ -1326,11 +1332,6 @@ msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann ste
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "Kein Projekt geöffnet."
-
-#. Screen reader: answer to the key that jumps to the messages
-#: apps/desktop/src/renderer/shell/Messages.tsx
-msgid "Keine Meldungen."
-msgstr "Keine Meldungen."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
@@ -1523,9 +1524,7 @@ msgstr "Neuer Einsatz…"
 msgid "Neues Projekt…"
 msgstr "Neues Projekt…"
 
-#. Heading when the address (session or room) does not exist
 #. Heading when the address names a session that does not exist
-#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 #: apps/desktop/src/renderer/shell/pages/SessionPage.tsx
 msgid "Nicht gefunden"
 msgstr "Nicht gefunden"
@@ -1565,8 +1564,8 @@ msgid "Noch kein Projekt geöffnet."
 msgstr "Noch kein Projekt geöffnet."
 
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
-msgid "Noch keine Änderungen."
-msgstr "Noch keine Änderungen."
+msgid "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
+msgstr "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
 
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
@@ -1958,6 +1957,11 @@ msgstr "Umschalt"
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr "Unbekannte Zeitzone „{given}“."
 
+#. Below the heading “Hier endet die Spur”: the address names no session and no room
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
+msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
+msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
+
 #. Dataset details: label of the creators
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Urheber*innen"
@@ -2195,9 +2199,19 @@ msgstr "Zuletzt geöffnet"
 msgid "Zum Inhalt springen"
 msgstr "Zum Inhalt springen"
 
+#. Link on the “not found” message when no page of the app is around it
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
+msgid "Zum Start"
+msgstr "Zum Start"
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Zur Ausgabe"
 msgstr "Zur Ausgabe"
+
+#. Link on the “not found” message inside an open project
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
+msgid "Zur Übersicht"
+msgstr "Zur Übersicht"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Zur Zeitachse"

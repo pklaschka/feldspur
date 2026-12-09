@@ -123,7 +123,7 @@ describe("UI shell", () => {
 
   it("says for an unknown room that the place does not exist, and keeps bar and header", async () => {
     const { host } = await open("/session/s1/basement");
-    expect(host.querySelector("main")?.textContent).toContain("Diese Stelle gibt es nicht.");
+    expect(host.querySelector("main")?.textContent).toContain("Hier endet die Spur");
     expect(head(host)?.querySelector("h1")?.textContent).toBe("Zoo, erster Tag");
     expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
   });
@@ -175,7 +175,7 @@ describe("UI shell", () => {
     // When: there is no message
     await press({ key: "M", code: "KeyM", ctrlKey: true, shiftKey: true });
     // Then: the key answers instead of seeming dead
-    expect(document.querySelector("[data-announcer]")?.textContent).toBe("Keine Meldungen.");
+    expect(document.querySelector("[data-announcer]")?.textContent).toBe("Alles ruhig, keine Meldungen.");
     // When: a message with “Rückgängig” is showing
     await act(async () => void showToast({ text: "Quelle entfernt.", action: { label: "Rückgängig", run: () => {} } }));
     await press({ key: "M", code: "KeyM", ctrlKey: true, shiftKey: true });
