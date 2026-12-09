@@ -19,6 +19,11 @@ export interface MenuActions {
   resetZoom(): void;
 }
 
+/**
+ * One entry sent by the UI as Electron's menu item.
+ *
+ * @returns `null` for an entry Electron shall not get: an unknown kind or a role outside `MENU_ROLES`.
+ */
 function entryOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstructorOptions | null {
   if (entry.kind === "separator") return { type: "separator" };
   if (entry.kind === "command")
