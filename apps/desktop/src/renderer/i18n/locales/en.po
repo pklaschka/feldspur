@@ -425,7 +425,7 @@ msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr ""
 
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
+msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 msgstr "On opening, on closing and every 30 minutes if something has changed. Also before every update to a new version of Feldspur."
 
 #. Dataset details: label of the description
@@ -2000,7 +2000,7 @@ msgstr "by hand"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "vor neuer Fassung"
+msgid "vor neuer Version"
 msgstr "before new version"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header

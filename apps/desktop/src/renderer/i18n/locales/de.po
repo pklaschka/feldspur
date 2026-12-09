@@ -425,8 +425,8 @@ msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
 
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
-msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
+msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
+msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 
 #. Dataset details: label of the description
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -2000,8 +2000,8 @@ msgstr "von Hand"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "vor neuer Fassung"
-msgstr "vor neuer Fassung"
+msgid "vor neuer Version"
+msgstr "vor neuer Version"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
