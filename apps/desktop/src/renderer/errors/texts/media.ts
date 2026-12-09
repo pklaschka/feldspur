@@ -64,7 +64,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund.`,
   }),
   "media/stills.stillUnreadable": ({ fileName }) => ({
-    title: msg`Aus ${fileName} ließ sich kein Standbild lesen.`,
+    title: msg({
+      comment: "{fileName}: file name of a video",
+      message: `Aus ${fileName} ließ sich kein Standbild lesen.`,
+    }),
   }),
   "media/transcript-import.noSegments": { title: msg`Im JSON wurden keine Segmente gefunden.` },
   "media/transcript-import.unknownFormat": {
@@ -75,7 +78,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg`Im Transkript wurden keine Zeilen mit Zeitangabe gefunden.`,
   },
   "media/write-check.fileOpenElsewhere": ({ file }) => ({
-    title: msg`„${file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA).`,
+    title: msg({
+      comment: "{file}: name of the file that is locked",
+      message: `„${file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA).`,
+    }),
     hint: msg`Bitte dort schließen und erneut ausgeben.`,
   }),
   "media/write-check.someFileOpenElsewhere": {
@@ -87,6 +93,6 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg({ comment: "{dir}: path of the folder", message: `Keine Schreibrechte im Ordner „${dir}“.` }),
   }),
   "media/write-check.isFolder": ({ file }) => ({
-    title: msg`„${file}“ ist ein Ordner, keine Datei.`,
+    title: msg({ comment: "{file}: the name given", message: `„${file}“ ist ein Ordner, keine Datei.` }),
   }),
 };

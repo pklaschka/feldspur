@@ -6,11 +6,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
 /** Room “Material” of a session; still a placeholder. */
-export function MaterialRoom(props: { sessionId: string }) {
+export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (
     <Placeholder heading="h2" title={t`Material`}>
-      <Trans>Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {props.sessionId}.</Trans>
+      <Trans comment="Placeholder of a room not built yet; {sessionId}: internal id of the session">
+        Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {sessionId}.
+      </Trans>
     </Placeholder>
   );
 }
