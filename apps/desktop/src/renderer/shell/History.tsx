@@ -16,7 +16,20 @@ import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { notifies, placeOfTarget } from "./history.ts";
 
-/** Mounted once in the frame; draws nothing itself. */
+/**
+ * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
+ * (`EDIT_COMMANDS.undo` and `.redo`, which the buttons in the header and the keys run) to the project's history, and
+ * shows the messages that belong to them:
+ *
+ * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”;
+ * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
+ * - when a step cannot be taken back right now: the reason.
+ *
+ * Mount it exactly once, inside the frame (`Frame.tsx`): it needs the router, the query client and the platform from
+ * context, and a second instance would show every message twice.
+ *
+ * @returns Nothing visible (`null`).
+ */
 export function History() {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
