@@ -95,6 +95,7 @@
   /* A control inside rows and bars: one step lower. */
   --control-height-small: calc(var(--control-height) - var(--grid));
   --measure: 68ch; /* longest line of explaining text */
+  --underline-offset: 2px; /* how far below the letters a link's underline stands */
   --target: calc(6 * var(--grid)); /* smallest area a pointer must hit to reach a control (WCAG 2.5.8) */
   --icon-size: calc(4 * var(--grid)); /* an icon next to text, and the marks drawn like one */
   /* The focus ring of every control: a line of this width, this far outside the edge. */
