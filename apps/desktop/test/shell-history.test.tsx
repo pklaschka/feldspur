@@ -167,10 +167,16 @@ describe("history without React", () => {
     kind        | room
     ${"line"}   | ${"transcription"}
     ${"note"}   | ${"transcription"}
-    ${"diary"}  | ${"transcription"}
     ${"source"} | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
     expect(placeOfTarget({ kind, sourceId: "a1" }, view)).toEqual({ room, search: { source: "a1" } });
+  });
+
+  it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
+    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, view)).toEqual({
+      room: "transcription",
+      search: { entry: "e1" },
+    });
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {
