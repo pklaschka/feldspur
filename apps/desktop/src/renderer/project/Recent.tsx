@@ -52,7 +52,12 @@ export function Recent(props: { onOpen: (path: string) => void }) {
     onSuccess: (rest, entry) => {
       client.setQueryData(recentProjectsQuery(platform).queryKey, rest);
       const { name } = entry;
-      announce(t`„${name}“ steht nicht mehr in der Liste. Die Datei bleibt.`);
+      announce(
+        t({
+          comment: "Announced after a project was taken off the recent list; {name}: name of the project",
+          message: `„${name}“ steht nicht mehr in der Liste. Die Datei bleibt.`,
+        }),
+      );
     },
     // The row stays; without a message the click would seem to have done nothing.
     onError: (error) => {

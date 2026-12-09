@@ -191,7 +191,9 @@ function KeyHints(props: { withHits: boolean }) {
         </>
       )}
       <span className="ml-auto">
-        <Trans>Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.</Trans>
+        <Trans comment="Search, at the foot of the dialog: how to search by time of day">
+          Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
+        </Trans>
       </span>
     </p>
   );

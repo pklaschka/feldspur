@@ -63,6 +63,7 @@ export function HitList(props: {
       {props.groups.map((group) => {
         const session = props.sessions.find((s) => s.id === group.sessionId);
         const headingId = `${props.id}-${group.sessionId}`;
+        const count = group.total;
         return (
           <div key={group.sessionId} role="group" aria-labelledby={headingId}>
             <div className="flex items-baseline gap-3 px-4 pt-3 pb-1 text-[13px]">
@@ -70,7 +71,7 @@ export function HitList(props: {
                 {session && formatDate(session.date, i18n.locale)} {session?.title}
               </span>
               <span className="flex-none text-muted">
-                <Plural value={group.total} one="# Treffer" other="# Treffer" />
+                <Plural value={count} one="# Treffer" other="# Treffer" />
               </span>
             </div>
             {listed
@@ -149,7 +150,7 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
         className={total > shown ? "border-t border-line px-4 py-1.5 text-[13px] text-muted" : "sr-only"}
       >
         {total > shown ? (
-          <Trans>
+          <Trans comment="Search: below a list that was cut off; {shown} hits are listed, {total} were found">
             Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
           </Trans>
         ) : (
@@ -164,17 +165,25 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
       <p role="status" className="font-serif text-lg font-semibold">
         {isClockQuery(query) ? (
           sessionCount === 1 ? (
-            <Trans>Um {query} Uhr liegt in diesem Einsatz kein Eintrag.</Trans>
+            <Trans comment="Search found nothing; {query} is the time of day that was typed, such as 10:15">
+              Um {query} Uhr liegt in diesem Einsatz kein Eintrag.
+            </Trans>
           ) : (
-            <Trans>Um {query} Uhr liegt in keinem Einsatz ein Eintrag.</Trans>
+            <Trans comment="Search over all sessions found nothing; {query} is the time of day that was typed, such as 10:15">
+              Um {query} Uhr liegt in keinem Einsatz ein Eintrag.
+            </Trans>
           )
         ) : (
-          <Trans>Nichts gefunden für „{short}“.</Trans>
+          <Trans comment="Search found nothing; {short} is what was typed, cut off after 40 characters">
+            Nichts gefunden für „{short}“.
+          </Trans>
         )}
       </p>
       <p className="mt-1.5 max-w-[46ch] text-ink-2">
         {sessionCount === 1 ? (
-          <Trans>Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes.</Trans>
+          <Trans comment="Search, below “nothing found”: what was searched">
+            Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes.
+          </Trans>
         ) : (
           <Plural
             value={sessionCount}

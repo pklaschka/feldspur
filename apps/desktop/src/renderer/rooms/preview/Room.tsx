@@ -7,11 +7,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
 /** Room “Vorschau” (preview) of a session; still a placeholder. */
-export function PreviewRoom(props: { sessionId: string }) {
+export function PreviewRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (
     <Placeholder heading="h2" title={t`Vorschau`}>
-      <Trans>Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {props.sessionId}.</Trans>
+      <Trans comment="Placeholder of a room not built yet; {sessionId}: internal id of the session">
+        Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}.
+      </Trans>
     </Placeholder>
   );
 }
