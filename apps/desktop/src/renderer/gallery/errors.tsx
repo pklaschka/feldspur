@@ -9,8 +9,15 @@ import { createQueryClient, fakePlatform, PlatformProvider } from "../platform/i
 import { Lone } from "./stage.tsx";
 import type { GalleryState } from "./states.tsx";
 
-/** An error as it arrives from the main process (`platform/bridge.ts`). */
-export function failure(code: string, kind: ErrorKind, params: WireError["params"] = FAILURE_PARAMS[code] ?? {}) {
+/**
+ * A made-up error for a gallery state, built exactly like an error the main process sends to the window
+ * (`fromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
+ *
+ * @param code The error's code, such as `main/state.cannotOpen`; it picks the text.
+ * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
+ * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
+ */
+export function failure(code: string, kind: ErrorKind, params: WireError["params"] = exampleParams(code)) {
   return fromWire({
     code,
     origin: code.split(".")[0]!,
@@ -57,12 +64,23 @@ function collected() {
   });
 }
 
-const FAILURE_PARAMS: Record<string, WireError["params"]> = {
+/** Example values for the texts of the codes whose text needs some; the gallery shows them filled in. */
+const FAILURE_PARAMS = {
   "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "Die Datei ist keine Projektdatei von Feldspur." },
   "main/session.dateFormat": { given: "12.3." },
-};
+} as const satisfies Record<string, WireError["params"]>;
 
-/** The message on its own, once per kind of error. */
+/** The example values for a code, or none. */
+function exampleParams(code: string): WireError["params"] {
+  const table: Readonly<Record<string, WireError["params"]>> = FAILURE_PARAMS;
+  return (Object.hasOwn(table, code) && table[code]) || {};
+}
+
+/**
+ * How a gallery state draws one error: the message (`ErrorNote`) alone on an otherwise empty page.
+ *
+ * @param error Builds the error to show; without it a single error from `failure(code, kind)`.
+ */
 function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
   return () => (
     <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
@@ -73,6 +91,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => failur
   );
 }
 
+/** One gallery state per kind of error, each with a code whose text is typical for that kind. */
 const KINDS: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
@@ -94,5 +113,8 @@ const COLLECTED_STATE: GalleryState = {
   render: note("main/ipc/sessions.filesSkipped", "outside", collected),
 };
 
-/** The states of the error messages. */
+/**
+ * The gallery states for error messages: one per kind of error (as `ErrorNote` shows it) and one for an error that
+ * collects several (for instance files that could not be read).
+ */
 export const ERROR_STATES: readonly GalleryState[] = [...KINDS, COLLECTED_STATE];
