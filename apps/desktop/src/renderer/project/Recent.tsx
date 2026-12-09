@@ -7,9 +7,10 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
+import { describeError } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
-import { announce, Icon, IconButton, Sheet } from "../ui/index.ts";
+import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
 
 /**
  * When a project was last opened, for display.
@@ -24,7 +25,9 @@ export function lastOpened(iso: string, locale: string, zone = Temporal.Now.time
     if (!at.toPlainDate().equals(Temporal.Now.plainDateISO(zone))) {
       return { today: false, text: formatDate(at.toPlainDate().toString(), locale) };
     }
-    return { today: true, text: at.toPlainTime().toLocaleString(locale, { hour: "2-digit", minute: "2-digit" }) };
+    // British English, as everywhere else in the UI: 14:02, not 02:02 PM.
+    const tag = locale === "en" ? "en-GB" : locale;
+    return { today: true, text: at.toPlainTime().toLocaleString(tag, { hour: "2-digit", minute: "2-digit" }) };
   } catch {
     return null;
   }
@@ -36,7 +39,7 @@ export function lastOpened(iso: string, locale: string, zone = Temporal.Now.time
  * @param props.onOpen Opens the project at this path.
  */
 export function Recent(props: { onOpen: (path: string) => void }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: recent } = useSuspenseQuery(recentProjectsQuery(platform));
@@ -47,6 +50,11 @@ export function Recent(props: { onOpen: (path: string) => void }) {
       client.setQueryData(recentProjectsQuery(platform).queryKey, rest);
       const { name } = entry;
       announce(t`„${name}“ steht nicht mehr in der Liste. Die Datei bleibt.`);
+    },
+    // The row stays; without a message the click would seem to have done nothing.
+    onError: (error) => {
+      const shown = describeError(error, i18n);
+      showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
     },
   });
   const onForget = (entry: RecentProject, index: number) => {
