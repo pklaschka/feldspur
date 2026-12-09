@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { DATASET, OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { sameDataset } from "../src/renderer/project/DatasetFields.tsx";
+import { isSameDataset } from "../src/renderer/project/DatasetFields.tsx";
 import type { ProjectOverview } from "../src/shared/api.ts";
 import { click, closeApps, leave, openApp, type } from "./shell-app.tsx";
 
@@ -29,8 +29,8 @@ const preview = () =>
 
 describe("comparing dataset details", () => {
   it("ignores blanks and empty fields", () => {
-    expect(sameDataset({ title: " Zoo ", access: "" }, { title: "Zoo" })).toBe(true);
-    expect(sameDataset({ title: "Zoo" }, { title: "Zoo", license: "CC0 1.0" })).toBe(false);
+    expect(isSameDataset({ title: " Zoo ", access: "" }, { title: "Zoo" })).toBe(true);
+    expect(isSameDataset({ title: "Zoo" }, { title: "Zoo", license: "CC0 1.0" })).toBe(false);
   });
 });
 
