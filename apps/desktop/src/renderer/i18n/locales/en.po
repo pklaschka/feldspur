@@ -1471,7 +1471,7 @@ msgstr ""
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
-msgstr "Sample text in the manual"
+msgstr "Sample text in the handbook"
 
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
