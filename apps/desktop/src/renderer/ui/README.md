@@ -78,6 +78,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   beantwortet werden muss.
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
+- **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
   Befehle nehmen `CommandMenuItem`. Keine Untermenüs.

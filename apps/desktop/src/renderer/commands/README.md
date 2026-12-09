@@ -48,4 +48,4 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
-- `useCommand.ts`: die Hooks für Komponenten
+- `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, für „Alle Tasten“)

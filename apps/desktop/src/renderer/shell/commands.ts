@@ -58,9 +58,37 @@ export const NAV_COMMANDS = defineCommands("app", {
   },
 });
 
+/** Help that is the same everywhere; all three stand in the help menu at the “?” of every header (`HelpMenu.tsx`). */
+export const HELP_COMMANDS = defineCommands("app", {
+  handbook: {
+    label: msg({
+      comment:
+        "Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser",
+      message: "Handbuch im Browser öffnen",
+    }),
+    keys: [],
+  },
+  keys: {
+    label: msg({
+      comment: "Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts",
+      message: "Alle Tasten",
+    }),
+    keys: ["F1"],
+    inInputs: true,
+  },
+  cite: {
+    label: msg({
+      comment: "Command, entry in the help menu and heading of the dialog with the citation for the app itself",
+      message: "Feldspur zitieren",
+    }),
+    keys: [],
+  },
+});
+
 /** All registered commands of the app. When a module registers commands, its list is added here. */
 export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(EDIT_COMMANDS),
   ...Object.values(ROOM_COMMANDS),
   ...Object.values(NAV_COMMANDS),
+  ...Object.values(HELP_COMMANDS),
 ];

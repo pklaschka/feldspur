@@ -93,3 +93,16 @@ export function useCommandInfo(command: Command): CommandInfo {
     run: () => void runCommand(command),
   };
 }
+
+/**
+ * Labels of all keys of a command on this system, as printed on the person's keyboard; for the “Alle Tasten” (all
+ * keys) sheet, which shows every key and not only the first.
+ *
+ * @returns One label per key, the one buttons show first; empty for a command without a key.
+ */
+export function useKeyLabels(command: Command): string[] {
+  const { i18n } = useLingui();
+  const layout = useSyncExternalStore(subscribeLayout, currentLayout);
+  const platform = currentPlatform();
+  return keysOn(command, platform).map((key) => keyLabel(key, platform, layout, i18n));
+}

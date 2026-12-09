@@ -147,6 +147,11 @@
   .ui-menu-item:disabled {
     color: var(--muted);
   }
+  .ui-menu-label {
+    padding: 4px 9px 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
   .ui-menu-separator {
     margin: 5px 4px;
     border: 0;

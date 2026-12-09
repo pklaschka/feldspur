@@ -59,7 +59,7 @@ describe("Dialog", () => {
       "Ein Einsatz ist ein Tag im Feld.",
     );
     // And: the control the content marked gets the attribute the browser looks for when opening
-    expect(host.querySelector("footer button")?.hasAttribute("autofocus")).toBe(true);
+    expect(host.querySelector("dialog button[autofocus]")?.hasAttribute("autofocus")).toBe(true);
   });
 
   it.each`
