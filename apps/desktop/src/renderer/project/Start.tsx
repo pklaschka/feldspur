@@ -21,7 +21,7 @@ const LINK = "rounded text-accent underline underline-offset-2 hover:no-underlin
 /**
  * The start page, shown while no project is open: what Feldspur is for in one sentence, the two ways in (“Neues
  * Projekt…” and “Projekt öffnen…”), the recently opened projects and, at the foot, the way out when a project does
- * not open (“Sicherung als Kopie öffnen…”, the manual). If opening a project just failed, the page says why. Takes no
+ * not open (“Sicherung als Kopie öffnen…”, the handbook). If opening a project just failed, the page says why. Takes no
  * props.
  */
 export function Start() {
