@@ -11,8 +11,8 @@ import { useQueries } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { useCallback, useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
-import type { ProjectInfo, SessionView } from "../../shared/api.ts";
+import { useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
+import type { ProjectInfo } from "../../shared/api.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
 import { indexSession, searchSessions, spotOf, type SearchWords } from "./search.ts";
@@ -83,31 +83,24 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   const [scope, setScope] = useState<Scope>(openId ? "session" : "all");
   // The open session first: what is nearest to the work at hand stands at the top.
   const all = props.project.sessions;
-  const sessions = useMemo(
-    () =>
-      scope === "session"
-        ? all.filter((s) => s.id === openId)
-        : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId)),
-    [all, scope, openId],
-  );
-  // One index per session. With a stable `combine`, TanStack Query keeps the same list as long as no view changes.
-  const toIndexes = useCallback(
-    (results: { data?: SessionView }[]) =>
-      results.map((result) => (result.data ? indexSession(result.data, words) : null)),
-    [words],
-  );
-  const indexes = useQueries({ queries: sessions.map((s) => sessionViewQuery(platform, s.id)), combine: toIndexes });
+  const sessions =
+    scope === "session"
+      ? all.filter((s) => s.id === openId)
+      : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId));
+  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
+  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
+  const indexes = useQueries({
+    queries: sessions.map((s) => sessionViewQuery(platform, s.id)),
+    combine: (results) => results.map((result) => (result.data ? indexSession(result.data, words) : null)),
+  });
   // Typing stays fluent in a long transcript: the list follows a moment later.
   const asked = useDeferredValue(query);
-  // Searched again only when the query, the sessions or their views change, not when the pointer marks another hit.
-  const { found, listed } = useMemo(() => {
-    const result = searchSessions(
-      sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
-      asked,
-      LIMIT,
-    );
-    return { found: result, listed: listHits(result.groups) };
-  }, [sessions, indexes, asked]);
+  const found = searchSessions(
+    sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
+    asked,
+    LIMIT,
+  );
+  const listed = listHits(found.groups);
 
   const pick = (entry: ListedHit | undefined, inPreview: boolean) => {
     if (!entry) return;
