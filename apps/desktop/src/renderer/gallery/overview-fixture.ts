@@ -1,0 +1,145 @@
+/**
+ * Sample key figures for the project overview in the gallery: the three sessions of `PROJECT`, one with a current
+ * output, one that still needs something, one without material.
+ */
+import { dayStart, type CalendarKind, type CalendarMark } from "@feldspur/media/field-calendar";
+import type { OverviewSession, ProjectOverview } from "../../shared/api.ts";
+import { CITATION, PROJECT } from "./fixtures.ts";
+
+type Span = [kind: CalendarKind, from: [number, number], to?: [number, number]];
+
+const HOUR = 3_600_000;
+
+/** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
+function marks(date: string, spans: readonly Span[]): CalendarMark[] {
+  const at = ([hours, minutes]: [number, number]) => dayStart(date) + hours * HOUR + minutes * 60_000;
+  return spans.map(([kind, from, to]) => ({ kind, fromMs: at(from), toMs: at(to ?? from) }));
+}
+
+/** One session's figures; `part` holds what differs from an empty session. */
+function figures(index: number, part: Partial<OverviewSession>): OverviewSession {
+  const session = PROJECT.sessions[index]!;
+  return {
+    sessionId: session.id,
+    title: session.title,
+    date: session.date,
+    place: index === 2 ? "Elefantenhaus" : session.place,
+    material: [],
+    sources: 0,
+    unsynced: 0,
+    output: {
+      base: "",
+      lines: 0,
+      context: 0,
+      durationMs: 0,
+      mode: "Echtzeit",
+      montageId: "",
+      montageVideoId: "",
+      video: true,
+      farFromDate: 0,
+    },
+    exported: "none",
+    exportedAt: null,
+    marks: [],
+    ...part,
+  };
+}
+
+const OUTPUT = { context: 0, mode: "Echtzeit", video: true, farFromDate: 0 };
+
+/** The overview as the main process counts it. */
+export const OVERVIEW: ProjectOverview = {
+  citation: CITATION,
+  dataset: {},
+  researchers: ["TA", "TB"],
+  sessions: [
+    figures(0, {
+      sources: 8,
+      material: [
+        {
+          kind: "video",
+          device: "Kamera Stativ",
+          files: 1,
+          durationMs: 10 * 60_000,
+          basis: { metadata: 1 },
+          correctionsMs: [],
+        },
+        {
+          kind: "audio",
+          device: "Rekorder",
+          files: 2,
+          durationMs: 100 * 60_000,
+          basis: { metadata: 2 },
+          correctionsMs: [],
+        },
+        { kind: "photo", device: "Telefon", files: 4, durationMs: 0, basis: { metadata: 4 }, correctionsMs: [] },
+        { kind: "diary", device: "", files: 1, entries: 3, durationMs: 0, basis: { manual: 1 }, correctionsMs: [] },
+      ],
+      output: {
+        ...OUTPUT,
+        base: "2026-09-14_Zoo-erster-Tag",
+        lines: 96,
+        durationMs: 78 * 60_000,
+        montageId: "FS-RBAV-DDHU-CP6G",
+        montageVideoId: "FS-RBAV-DDHU",
+      },
+      exported: "current",
+      exportedAt: "2026-09-20T15:02:00Z",
+      marks: marks("2026-09-14", [
+        ["audio", [10, 0], [10, 50]],
+        ["audio", [11, 20], [12, 10]],
+        ["video", [10, 20], [10, 30]],
+        ["photo", [10, 10]],
+        ["photo", [10, 45]],
+        ["photo", [11, 55]],
+        ["diary", [10, 56]],
+      ]),
+    }),
+    figures(1, {
+      sources: 23,
+      unsynced: 2,
+      material: [
+        {
+          kind: "video",
+          device: "Kamera Stativ",
+          files: 4,
+          durationMs: 76 * 60_000,
+          basis: { metadata: 4 },
+          correctionsMs: [-90_000],
+        },
+        {
+          kind: "audio",
+          device: "Rekorder",
+          files: 2,
+          durationMs: 184 * 60_000,
+          basis: { metadata: 2 },
+          correctionsMs: [],
+        },
+        { kind: "photo", device: "Telefon", files: 15, durationMs: 0, basis: { metadata: 15 }, correctionsMs: [] },
+      ],
+      output: {
+        ...OUTPUT,
+        base: "2026-09-15_Zoo-zweiter-Tag",
+        lines: 412,
+        durationMs: 225 * 60_000,
+        montageId: "FS-53SQ-KK2P-9RTA",
+        montageVideoId: "FS-53SQ-KK2P",
+      },
+      exported: "stale",
+      exportedAt: "2026-09-18T09:30:00Z",
+      marks: marks("2026-09-15", [
+        ["audio", [10, 2], [12, 31]],
+        ["audio", [13, 5], [13, 40]],
+        ["video", [10, 8], [10, 21]],
+        ["video", [10, 33], [10, 52]],
+        ["video", [11, 44], [12, 10]],
+        ["video", [13, 12], [13, 30]],
+        ["photo", [9, 57]],
+        ["photo", [10, 41]],
+        ["photo", [11, 50]],
+        ["photo", [13, 20]],
+      ]),
+    }),
+    figures(2, {}),
+  ],
+};

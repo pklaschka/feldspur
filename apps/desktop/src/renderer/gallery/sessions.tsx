@@ -23,6 +23,25 @@ export const SESSION_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "overview-by-place",
+    group: "project",
+    title: "Overview: grouped by place, one session without a tick, tables copied",
+    render: after(
+      [
+        { click: 'main [role="switch"]' },
+        { click: "main li:nth-of-type(3) input" },
+        { click: "main section:last-of-type header button:last-of-type" },
+      ],
+      app("/overview", { copyTable: async () => {} }),
+    ),
+  },
+  {
+    id: "overview-counting",
+    group: "project",
+    title: "Overview while the sessions are counted",
+    render: app("/overview", { projectOverview: () => new Promise(() => {}) }),
+  },
+  {
     id: "session-new",
     group: "project",
     title: "New session: a name is missing",

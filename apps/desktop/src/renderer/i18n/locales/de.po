@@ -48,6 +48,31 @@ msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
+#. placeholder {0}: group.sessions.length
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "{0, plural, one {# Einsatz} other {# Einsätze}}"
+msgstr "{0, plural, one {# Einsatz} other {# Einsätze}}"
+
+#. placeholder {0}: session.output.farFromDate
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{0, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
+msgstr "{0, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
+
+#. placeholder {0}: session.sources
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{0, plural, one {# Quelle} other {# Quellen}}"
+msgstr "{0, plural, one {# Quelle} other {# Quellen}}"
+
+#. placeholder {0}: session.unsynced
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{0, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
+msgstr "{0, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
+
+#. placeholder {0}: session.output.lines
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{0, plural, one {# Zeile} other {# Zeilen}}"
+msgstr "{0, plural, one {# Zeile} other {# Zeilen}}"
+
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
@@ -111,6 +136,11 @@ msgstr "{label} hat keine Tonspur."
 msgid "{label} hat keinen Ton."
 msgstr "{label} hat keinen Ton."
 
+#. Field calendar: name of the tick box of a session; {label}: its date and name
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{label} in die Kennwerte aufnehmen"
+msgstr "{label} in die Kennwerte aufnehmen"
+
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Tagebuchseite."
@@ -125,6 +155,16 @@ msgstr "{label} ist keine Ton- oder Videoaufnahme."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label}: Diese Datei ist nicht das Original."
 msgstr "{label}: Diese Datei ist nicht das Original."
+
+#. Field calendar: name of a session's track without any material, a button; {label}: its date and name. Must contain the visible text “Noch nichts auf der Zeitachse”.
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
+msgstr "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
+
+#. Field calendar: name of a session's track, which is a button; {label}: its date and name
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
+msgstr "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
 
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
@@ -175,6 +215,10 @@ msgstr "{tool} lässt sich nicht starten."
 msgid "{total, plural, one {# Treffer.} other {# Treffer.}}"
 msgstr "{total, plural, one {# Treffer.} other {# Treffer.}}"
 
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "{total, plural, one {zu # Einsatz} other {zu allen # Einsätzen}}"
+msgstr "{total, plural, one {zu # Einsatz} other {zu allen # Einsätzen}}"
+
 #. Screen reader: {typed} is the tag just entered
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{typed} hinzugefügt"
@@ -222,6 +266,25 @@ msgstr "Alle Tasten: {roomName}"
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Alles auswählen"
 msgstr "Alles auswählen"
+
+#. Field calendar: saves the calendar as an SVG file
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Als Grafik speichern…"
+msgstr "Als Grafik speichern…"
+
+#. Key figures: copies the tables as Markdown text
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Als Markdown kopieren"
+msgstr "Als Markdown kopieren"
+
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Als Markdown kopiert."
+msgstr "Als Markdown kopiert."
+
+#. Key figures: copies the tables so that a word processor pastes real tables
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Als Tabelle für Word kopieren"
+msgstr "Als Tabelle für Word kopieren"
 
 #. Labels of the keys Alt and Enter pressed together
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -284,6 +347,18 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
 msgstr "Ausgabe"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Ausgabe aktuell"
+msgstr "Ausgabe aktuell"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Ausgabe fehlt im Ordner"
+msgstr "Ausgabe fehlt im Ordner"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Ausgabe veraltet"
+msgstr "Ausgabe veraltet"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -480,10 +555,6 @@ msgstr "Der Datenträger ist voll."
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 
-#: apps/desktop/src/renderer/project/Overview.tsx
-msgid "Der Feldkalender und die Kennwerte für den Methodenteil entstehen hier als Nächstes."
-msgstr "Der Feldkalender und die Kennwerte für den Methodenteil entstehen hier als Nächstes."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
 msgstr "Der Rahmen ist zu klein."
@@ -521,6 +592,11 @@ msgstr "Die Datei bleibt deshalb unverändert ({reason})."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr "Die Datei gehört zu keinem Gerät."
+
+#. Overview: shown while the main process counts the sessions' key figures
+#: apps/desktop/src/renderer/project/Overview.tsx
+msgid "Die Einsätze werden gezählt …"
+msgstr "Die Einsätze werden gezählt …"
 
 #. {tool}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -681,6 +757,10 @@ msgstr "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sei
 msgid "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
 msgstr "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
 
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit."
+msgstr "Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit."
+
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen."
 msgstr "Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen."
@@ -753,11 +833,13 @@ msgid "Einsatzdaten…"
 msgstr "Einsatzdaten…"
 
 #. Caption above the list of sessions in the bar on the left
-#. Heading of the list of sessions on the project overview
-#: apps/desktop/src/renderer/project/Overview.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Einsätze"
 msgstr "Einsätze"
+
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
+msgstr "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -851,6 +933,11 @@ msgstr "Feld"
 msgid "Feld hinzufügen"
 msgstr "Feld hinzufügen"
 
+#. Heading of the field calendar on the project overview
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Feldkalender"
+msgstr "Feldkalender"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Feldspur ausblenden"
@@ -872,6 +959,10 @@ msgstr "Feldspur schlägt bei Zenodo nach …"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
 msgstr "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
+
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht."
+msgstr "Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht."
 
 #. Command, entry in the help menu and heading of the dialog with the citation for the app itself
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -897,6 +988,11 @@ msgstr "Fertig"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Format des Zitats"
 msgstr "Format des Zitats"
+
+#. Field calendar, legend: a kind of material
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Fotos"
+msgstr "Fotos"
 
 #. New session: placeholder in the field for the place
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -941,6 +1037,11 @@ msgstr "Geräte auf eine gemeinsame Zeit bringen"
 #: apps/desktop/src/renderer/project/SavedMark.tsx
 msgid "Gespeichert"
 msgstr "Gespeichert"
+
+#. Field calendar: after saving the graphic; {file}: its file name
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Gespeichert als {file}"
+msgstr "Gespeichert als {file}"
 
 #. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -1030,6 +1131,11 @@ msgstr "Im Einzelnen"
 msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "Im JSON wurden keine Segmente gefunden."
 
+#. Button: shows the saved file in the system's file manager
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Im Ordner zeigen"
+msgstr "Im Ordner zeigen"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
@@ -1066,6 +1172,10 @@ msgstr "In diesen Einsatz wird gerade eingesammelt."
 msgid "In diesen Einsatz wird schon eingesammelt."
 msgstr "In diesen Einsatz wird schon eingesammelt."
 
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
+msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "Kein Projekt geöffnet."
@@ -1088,6 +1198,11 @@ msgstr "Keine Schreibrechte im Ordner „{dir}“."
 msgid "Keine Seiten angegeben."
 msgstr "Keine Seiten angegeben."
 
+#. Heading of the key figures on the project overview
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Kennwerte für den Methodenteil"
+msgstr "Kennwerte für den Methodenteil"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
@@ -1105,6 +1220,10 @@ msgstr "Kopieren hat nicht geklappt"
 msgid "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
 msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
 
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."
+msgstr "Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."
+
 #. Confirmation next to the “Einzelheiten kopieren” (copy details) button
 #. Said after the citation went to the clipboard
 #. Screen reader: the details of an error are now in the clipboard
@@ -1112,6 +1231,10 @@ msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Kopiert"
 msgstr "Kopiert"
+
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
+msgstr "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
 
 #. Placeholder while a room or the project is loading
 #: apps/desktop/src/renderer/shell/Pending.tsx
@@ -1142,6 +1265,10 @@ msgstr "Lizenz"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
 msgstr "Material"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Material einsammeln"
+msgstr "Material einsammeln"
 
 #. Button in a message: opens the room “Material” of the open session
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
@@ -1181,9 +1308,19 @@ msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die No
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 
+#. Link below the key figures: opens the handbook's sample text for a methods section in the browser
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "Mustertext im Handbuch"
+msgstr "Mustertext im Handbuch"
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
+
+#. Field calendar: switch that groups the sessions by their place
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Nach Ort gruppieren"
+msgstr "Nach Ort gruppieren"
 
 #. {day}: a calendar day, already formatted
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -1230,6 +1367,7 @@ msgid "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
 msgstr "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
+#: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 
@@ -1251,9 +1389,21 @@ msgstr "Noch kein Einsatz"
 msgid "Noch kein Einsatz."
 msgstr "Noch kein Einsatz."
 
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Noch kein Material"
+msgstr "Noch kein Material"
+
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Noch kein Projekt geöffnet."
 msgstr "Noch kein Projekt geöffnet."
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "noch nicht ausgegeben"
+msgstr "noch nicht ausgegeben"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Noch nichts auf der Zeitachse"
+msgstr "Noch nichts auf der Zeitachse"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
@@ -1279,6 +1429,11 @@ msgstr "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
 msgid "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
 msgstr "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
+
+#. Field calendar: caption of the sessions without a place
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Ohne Ort"
+msgstr "Ohne Ort"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1417,7 +1572,9 @@ msgstr "Suchen"
 msgid "Suchen in"
 msgstr "Suchen in"
 
+#. Field calendar, legend: a kind of material
 #. Search: short name of a diary entry whose page is unknown
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
@@ -1430,6 +1587,11 @@ msgstr "Tagebuch reicht zurück"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
 msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
+
+#. Field calendar, legend: a kind of material
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Ton"
+msgstr "Ton"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ton und Video können kein Kontext sein."
@@ -1519,6 +1681,11 @@ msgstr "Version {version} steht noch nicht auf Zenodo."
 #: apps/desktop/src/renderer/errors/texts.ts
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
+
+#. Field calendar, legend: a kind of material
+#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+msgid "Video"
+msgstr "Video"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1649,6 +1816,11 @@ msgstr "Zenodo ist nicht erreichbar."
 msgid "Zitat kopieren"
 msgstr "Zitat kopieren"
 
+#. Key figures: how many sessions are ticked; {count} of {total}
+#: apps/desktop/src/renderer/project/Metrics.tsx
+msgid "zu {count} von {total} Einsätzen mit Häkchen"
+msgstr "zu {count} von {total} Einsätzen mit Häkchen"
+
 #. Command: moves keyboard focus to the short messages at the lower edge (toasts)
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
@@ -1663,3 +1835,11 @@ msgstr "Zuletzt geöffnet"
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Zum Inhalt springen"
 msgstr "Zum Inhalt springen"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Zur Ausgabe"
+msgstr "Zur Ausgabe"
+
+#: apps/desktop/src/renderer/project/CalendarRow.tsx
+msgid "Zur Zeitachse"
+msgstr "Zur Zeitachse"

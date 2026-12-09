@@ -8,6 +8,7 @@ export {
   citationQuery,
   createQueryClient,
   historyQuery,
+  projectOverviewQuery,
   projectQuery,
   recentProjectsQuery,
   sessionViewQuery,

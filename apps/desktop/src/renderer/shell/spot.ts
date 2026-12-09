@@ -10,6 +10,8 @@ export interface SpotSearch {
   source?: string;
   /** Point in the recording in ms, from the start of the file. */
   at?: number;
+  /** Clock time meant, in ms as the timeline counts it (local); the field calendar leads to one. */
+  clock?: number;
   /** Id of the diary entry meant. */
   entry?: string;
   /** Number of the episode meant. */
@@ -46,6 +48,7 @@ export function readSpot(search: Record<string, unknown>): SpotSearch {
   return {
     ...(typeof search.source === "string" ? { source: search.source } : undefined),
     ...(typeof search.at === "number" ? { at: search.at } : undefined),
+    ...(typeof search.clock === "number" ? { clock: search.clock } : undefined),
     ...(typeof search.entry === "string" ? { entry: search.entry } : undefined),
     ...(typeof search.episode === "number" ? { episode: search.episode } : undefined),
   };
