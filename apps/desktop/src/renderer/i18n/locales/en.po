@@ -1195,12 +1195,12 @@ msgstr "Applies to all times of this field session: timestamps in UTC are shown 
 msgid "Größe"
 msgstr "Size"
 
-#. Command and entry in the help menu: opens the manual (a web page) in the system's browser
-#. Link on the start page: opens the manual at “Erste Schritte” in the system's browser
+#. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
+#. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
 #: apps/desktop/src/renderer/project/Start.tsx
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Handbuch im Browser öffnen"
-msgstr "Open the manual in the browser"
+msgstr "Open the handbook in the browser"
 
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
@@ -1468,7 +1468,7 @@ msgstr "Contributors"
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr ""
 
-#. Link below the key figures: opens the manual's sample text for a methods section in the browser
+#. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
 msgstr "Sample text in the manual"

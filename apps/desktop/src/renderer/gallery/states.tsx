@@ -37,11 +37,11 @@ function searching(at: string, query: string, all = false): () => ReactNode {
   );
 }
 
-const HELP_BUTTON = 'header button[aria-haspopup="menu"]';
+const HELP_BUTTON_SELECTOR = 'header button[aria-haspopup="menu"]';
 
 /** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
 function helping(at: string, entry: string, more: readonly Step[] = [], calls: Partial<Platform> = {}) {
-  return after([{ click: HELP_BUTTON }, { click: `header [role="menu"] ${entry}` }, ...more], app(at, calls));
+  return after([{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more], app(at, calls));
 }
 
 const ROOM_TITLES = {
@@ -156,8 +156,8 @@ export const STATES: readonly GalleryState[] = [
   {
     id: "help-menu",
     group: "shell",
-    title: "Help menu: manual, all keys, language, citation",
-    render: after([{ click: HELP_BUTTON }], app(`/session/${SESSION_ID}/timeline`)),
+    title: "Help menu: handbook, all keys, language, citation",
+    render: after([{ click: HELP_BUTTON_SELECTOR }], app(`/session/${SESSION_ID}/timeline`)),
   },
   {
     id: "help-keys",
