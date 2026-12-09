@@ -179,7 +179,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
   Objekt mit `as const satisfies Record<string, …>`, jeder Eintrag trägt seinen eigenen Kommentar, der Typ ist
   `keyof typeof LISTE`. Gibt es schon eine Tabelle mit genau diesen Schlüsseln (Raum je Art, Text je Problem), ist sie
-  die Liste. So lässt sich jeder Wert einzeln erklären, und ein neuer Wert entsteht an einer Stelle. (#310)
+  die Liste; gibt es keine, ist die Liste `[…] as const` mit dem Typ `(typeof LISTE)[number]`. So lässt sich jeder Wert
+  einzeln erklären, und ein neuer Wert entsteht an einer Stelle. In der Oberfläche prüft das
+  `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)
 - **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
   Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
   vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar

@@ -257,6 +257,29 @@ const rules = {
     },
   },
 
+  "enum-from-list": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const sc = context.sourceCode ?? context.getSourceCode();
+      return {
+        TSTypeAliasDeclaration(node) {
+          const union = node.typeAnnotation;
+          if (union?.type !== "TSUnionType" || union.types.length < 2) return;
+          const text = (type) => type.type === "TSLiteralType" && typeof type.literal?.value === "string";
+          if (!union.types.every(text)) return;
+          const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
+          if (sc.getCommentsBefore(anchor).some((c) => reason(c, "union"))) return;
+          const name = node.id.name;
+          context.report({
+            node: node.id,
+            message: `${name} lists its values by hand. An enumeration comes from a list of values: a table that already has exactly these keys (\`as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), otherwise \`[…] as const\` with the type \`(typeof LIST)[number]\`. Each value then carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
+          });
+        },
+      };
+    },
+  },
+
   "css-module-classes": {
     meta: { type: "problem", schema: [] },
     create(context) {

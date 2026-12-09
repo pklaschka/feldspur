@@ -7,8 +7,16 @@
  * in happy-dom), one visually hidden live region at the end of the page stands in.
  */
 
+/** How urgent a message can be. */
+const PRIORITIES = [
+  /** Waits its turn behind what is being read. */
+  "normal",
+  /** Interrupts what is being read; for errors. */
+  "high",
+] as const;
+
 /** How urgent a message is: `high` interrupts what is being read (errors), the default waits its turn. */
-export type AnnouncePriority = "normal" | "high";
+export type AnnouncePriority = (typeof PRIORITIES)[number];
 
 type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: AnnouncePriority }) => void };
 

@@ -7,8 +7,24 @@ import styles from "./Badge.module.css";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
+/** The tones a badge can have; each has its colours in `Badge.module.css`. */
+const TONES = [
+  /** No judgement: a count, a kind. */
+  "plain",
+  /** Belongs to what is chosen or in focus. */
+  "accent",
+  /** Waits for a look or a decision. */
+  "warn",
+  /** Done, or as it should be. */
+  "good",
+  /** Failed or missing. */
+  "bad",
+  /** The dark mark of an anchor. */
+  "strong",
+] as const;
+
 /** Tone of a badge: what kind of state it marks. `strong` is the dark mark of an anchor. */
-export type BadgeTone = "plain" | "accent" | "warn" | "good" | "bad" | "strong";
+export type BadgeTone = (typeof TONES)[number];
 
 /** A small round label with a word or a count, optionally with an icon in front. */
 export function Badge(props: { tone?: BadgeTone; icon?: IconName; className?: string; children: ReactNode }) {

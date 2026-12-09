@@ -11,10 +11,18 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "./Button.tsx";
 import styles from "./Dialog.module.css";
 
-/** How a dialog may be left without one of its buttons. */
-type DialogDismiss = "any" | "esc" | "none";
+/** The ways a dialog may be left without one of its buttons, each with its value of the attribute `closedby`. */
+const CLOSED_BY = {
+  /** Esc or a click beside the dialog. */
+  any: "any",
+  /** Esc only, for forms a stray click should not lose. */
+  esc: "closerequest",
+  /** Only the buttons, for a step that must be answered. */
+  none: "none",
+} as const satisfies Record<string, string>;
 
-const CLOSED_BY = { any: "any", esc: "closerequest", none: "none" } as const;
+/** How a dialog may be left without one of its buttons. */
+type DialogDismiss = keyof typeof CLOSED_BY;
 
 /** Properties of `Dialog`. */
 export interface DialogProps {

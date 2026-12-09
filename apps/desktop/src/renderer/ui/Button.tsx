@@ -20,10 +20,30 @@ import { Tooltip, tooltipFor } from "./Tooltip.tsx";
  * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
  * for a button on the dark bar at the left.
  */
-type ButtonVariant = "default" | "primary" | "ghost" | "attention" | "rail";
+type ButtonVariant = (typeof VARIANTS)[number];
+
+const VARIANTS = [
+  /** A plain button on paper. */
+  "default",
+  /** The one action a view is about; once per view. */
+  "primary",
+  /** No border until hovered: for actions that stand back, in rows and bars. */
+  "ghost",
+  /** Something waits for a decision. */
+  "attention",
+  /** On the dark bar at the left. */
+  "rail",
+] as const;
 
 /** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
-type ButtonSize = "md" | "sm";
+type ButtonSize = (typeof SIZES)[number];
+
+const SIZES = [
+  /** 32 px, in the open. */
+  "md",
+  /** 28 px, inside rows and bars. */
+  "sm",
+] as const;
 
 /** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
 export interface ButtonProps extends ComponentProps<"button"> {

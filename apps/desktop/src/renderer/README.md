@@ -37,6 +37,9 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **CSS Modules** (`feldspur/css-module-classes`, dazu Stylelint mit `vp run lint:css`): Aussehen steht in
   `Name.module.css` neben `Name.tsx`, mit Werten aus `styles/tokens.css`. Jede im Code genannte Klasse gibt es, jede
   Klasse im Module wird benutzt. Schreibweise, Benennung und Ebenen: `styles/README.md`.
+- **Aufzählungen** (`feldspur/enum-from-list`): kein Typ, der seine Werte von Hand aufzählt (`"a" | "b"`). Er
+  kommt aus einer Werteliste (`keyof typeof TABELLE` oder `(typeof LISTE)[number]`), in der jeder Wert seinen
+  Kommentar hat. Ausnahme mit Begründung: `// union: <warum>`.
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt

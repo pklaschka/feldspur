@@ -10,8 +10,16 @@
 import { bug } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
+/** The operating systems by which keys can differ. */
+const KEY_PLATFORMS = [
+  /** macOS: Cmd where the others have Ctrl. */
+  "mac",
+  "windows",
+  "linux",
+] as const;
+
 /** Operating system by which keys can differ. */
-export type KeyPlatform = "mac" | "windows" | "linux";
+export type KeyPlatform = (typeof KEY_PLATFORMS)[number];
 
 /**
  * Where a command applies: `app` everywhere, otherwise the name of the module registering it (such as

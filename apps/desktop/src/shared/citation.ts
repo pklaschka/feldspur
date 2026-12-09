@@ -22,10 +22,18 @@ const SOFTWARE_TITLE = "Feldspur: Multimediale Feldaufzeichnungen auf einer geme
 export const SOFTWARE_LICENSE = "EUPL-1.2";
 const AUTHOR = { family: "Klaschka", given: "Zuri Nimca", initials: "Z. N." } as const;
 
-/** Formats in which the “Feldspur zitieren” (cite Feldspur) dialog offers the citation. */
-export type CitationFormat = "apa" | "bibtex" | "doi";
+/** Formats in which the “Feldspur zitieren” (cite Feldspur) dialog offers the citation, each with its label. */
+export const FORMAT_LABEL = {
+  /** A reference in APA style, as running text. */
+  apa: "APA",
+  /** An entry for a BibTeX file. */
+  bibtex: "BibTeX",
+  /** The address of the DOI alone. */
+  doi: "Nur DOI",
+} as const satisfies Record<string, string>;
 
-export const FORMAT_LABEL: Record<CitationFormat, string> = { apa: "APA", bibtex: "BibTeX", doi: "Nur DOI" };
+/** A format in which the citation is offered. */
+export type CitationFormat = keyof typeof FORMAT_LABEL;
 
 export const doiUrl = (doi: string) => `https://doi.org/${doi}`;
 
