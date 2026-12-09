@@ -6,17 +6,25 @@
  * change inserts its reply directly (`setProject`); Query keeps unchanged parts of the old view (structural sharing),
  * so only what really changed re-renders.
  */
-import { QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo } from "../../shared/api.ts";
+import { MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
+import type { ProjectInfo, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
+
+const HISTORY_KEY = ["history"] as const;
 
 /** One cache per window (and per test). */
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // Every change goes through a mutation, and every change may be a new undo step: afterwards the history is asked
+    // anew. It is the one thing that is refetched, because no reply carries it.
+    mutationCache: new MutationCache({
+      onSuccess: () => void client.invalidateQueries({ queryKey: HISTORY_KEY }),
+    }),
     defaultOptions: {
       queries: { staleTime: Infinity, gcTime: Infinity, retry: false, refetchOnWindowFocus: false },
     },
   });
+  return client;
 }
 
 const PROJECT_KEY = ["project"] as const;
@@ -46,4 +54,21 @@ export function recentProjectsQuery(platform: Platform) {
 /** Version and release date of the running app (and the DOI of this version once looked up). */
 export function citationQuery(platform: Platform) {
   return queryOptions({ queryKey: ["citation"], queryFn: () => platform.citationInfo() });
+}
+
+/**
+ * The steps undo and redo would hit next, as the main process labels them (`null`: none), and a counter that rises
+ * with every new step. The history belongs to the project, not to a session.
+ */
+export function historyQuery(platform: Platform) {
+  return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.historyState() });
+}
+
+/**
+ * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room).
+ *
+ * @param sessionId The session the view belongs to.
+ */
+export function setSessionView(client: QueryClient, sessionId: string, view: SessionView): void {
+  client.setQueryData(["session", sessionId, "view"], view);
 }

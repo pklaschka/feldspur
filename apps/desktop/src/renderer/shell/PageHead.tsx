@@ -3,17 +3,24 @@
  * redo, help). `PageHead` is the plain form for overview and project; a session's header with the rooms' tabs is
  * `SessionHead`.
  */
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { historyQuery, usePlatform } from "../platform/index.ts";
 import { CommandIconButton } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { HelpMenu } from "./HelpMenu.tsx";
 
-/** The tools at the right end of every header, in the same order everywhere. */
+/**
+ * The tools at the right end of every header, in the same order everywhere. Undo and redo name in their tooltip the
+ * step they would take back or do again; what they do is attached in `History.tsx`.
+ */
 export function HeadTools() {
+  const platform = usePlatform();
+  const { data: history } = useQuery(historyQuery(platform));
   return (
     <div className="ml-auto flex flex-none items-center gap-1.5">
-      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" />
-      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" />
+      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
+      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       <HelpMenu />
     </div>
   );

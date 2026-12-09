@@ -24,6 +24,7 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { projectQuery, type Platform } from "../platform/index.ts";
+import { readSpot } from "./history.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage } from "./pages/ProjectPage.tsx";
@@ -85,6 +86,8 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
+  // A spot inside the room, as “Zeigen” names it.
+  validateSearch: readSpot,
   component: RoomPage,
   errorComponent: RoomFailed,
 });

@@ -10,6 +10,8 @@ export interface ToastInput {
   text: string;
   /** One way to take it back or look at it. It must also exist elsewhere (“Rückgängig” has its key and menu entry). */
   action?: { label: string; run: () => void };
+  /** A second, lesser way on, next to `action`: “Zeigen” leads to the place the message is about. */
+  secondary?: { label: string; run: () => void };
   /** Stays until closed. Without it the message goes after a while, unless pointer or focus rest on it. */
   persistent?: boolean;
 }

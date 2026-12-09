@@ -33,7 +33,9 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = c
       manager.register(key as RegisterableHotkey, () => void runCommand(command), {
         platform,
         enabled: () => isActive(command),
-        ignoreInputs: command.inInputs ? false : "auto",
+        // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
+        // then undo a step of the project instead of the typing.
+        ignoreInputs: !command.inInputs,
       }),
     ),
   );

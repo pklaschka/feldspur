@@ -814,10 +814,17 @@ msgstr ""
 msgid "Räume"
 msgstr "Rooms"
 
+#. Button in a message: takes the step back
 #. Command: reverts the last change
 #: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/shell/History.tsx
 msgid "Rückgängig"
 msgstr "Undo"
+
+#. Message after undo; {label}: what the step did
+#: apps/desktop/src/renderer/shell/History.tsx
+msgid "Rückgängig gemacht: {label}"
+msgstr "Undone: {label}"
 
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
@@ -927,10 +934,22 @@ msgstr "On to Timeline"
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr ""
 
+#. Button in a message: does the undone step again
 #. Command: restores the reverted change (redo)
 #: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/shell/History.tsx
 msgid "Wiederholen"
 msgstr "Redo"
+
+#. Message after redo; {label}: what the step did
+#: apps/desktop/src/renderer/shell/History.tsx
+msgid "Wiederholt: {label}"
+msgstr "Redone: {label}"
+
+#. Button in a message: leads to the spot that changed
+#: apps/desktop/src/renderer/shell/History.tsx
+msgid "Zeigen"
+msgstr "Show"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/timeline/Room.tsx

@@ -83,6 +83,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo
   geben („Rückgängig“ hat Taste und Menüeintrag). Solange ein Dialog offen ist, warten Meldungen.
+  Mit `secondary` bekommt eine Meldung einen zweiten, nachrangigen Knopf („Zeigen“).
   `focusToasts()` setzt den Fokus auf den Knopf der neuesten Meldung und sagt, ob es eine gab; `shell` hängt daran
   die Taste, die in die Meldungen springt.
 

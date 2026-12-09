@@ -148,9 +148,16 @@ function Toasts() {
       action: { label: "Rückgängig", run: () => {} },
       persistent: true,
     });
+    const third = showToast({
+      text: "Rückgängig gemacht: Notiz gelöscht",
+      action: { label: "Wiederholen", run: () => {} },
+      secondary: { label: "Zeigen", run: () => {} },
+      persistent: true,
+    });
     return () => {
       first();
       second();
+      third();
     };
   }, []);
   return (

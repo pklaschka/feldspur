@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { Resizer } from "../ui/index.ts";
+import { History } from "./History.tsx";
 import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 
@@ -54,6 +55,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
         }
       />
       <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
+      <History />
     </div>
   );
 }

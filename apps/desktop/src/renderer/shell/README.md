@@ -20,6 +20,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `SessionHead.tsx` | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                       |
 | `PageHead.tsx`    | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe           |
 | `HelpMenu.tsx`    | Das Menü hinter „?“; bisher die Sprache                                                        |
+| `History.tsx`     | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                   |
+| `history.ts`      | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                         |
 | `Messages.tsx`    | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran          |
 | `place.ts`        | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste     |
 | `rooms.ts`        | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                |
@@ -42,4 +44,11 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Tasten:** `Strg+1` bis `Strg+5` Räume, `Strg+0` Übersicht, `Strg+Umschalt+M` springt in die Meldungen (oder sagt,
   dass es keine gibt).
 
-Rückgängig, Suche, Hilfe-Menü, Alle Tasten und Hinweise folgen in den nächsten PRs der Stufe 2 (#251).
+- **Rückgängig gilt fürs ganze Projekt.** Der Hauptprozess beschriftet die Schritte; die Knöpfe im Kopf nennen den
+  Schritt im Tooltip. Nach jeder Änderung (jeder Mutation) wird der Stand des Verlaufs neu gefragt. Schritte, die
+  eine frühere Nachfrage ersetzen (`history.ts`, `NOTIFY`), melden sich mit „Rückgängig“; nach Rückgängig sagt ein
+  Hinweis, was zurückgenommen wurde, mit „Wiederholen“ und, wenn die Stelle im offenen Einsatz liegt, „Zeigen“.
+  „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`. In Textfeldern bleibt
+  `Strg+Z` beim Feld.
+
+Suche, Hilfe-Menü und Alle Tasten folgen in den nächsten PRs der Stufe 2 (#251).
