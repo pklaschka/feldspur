@@ -61,9 +61,10 @@ export const NAV_COMMANDS = defineCommands("app", {
 
 /** Help that is the same everywhere; all three stand in the help menu at the “?” of every header (`HelpMenu.tsx`). */
 export const HELP_COMMANDS = defineCommands("app", {
-  manual: {
+  handbook: {
     label: msg({
-      comment: "Command and entry in the help menu: opens the manual (a web page) in the system's browser",
+      comment:
+        "Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser",
       message: "Handbuch im Browser öffnen",
     }),
     keys: [],
