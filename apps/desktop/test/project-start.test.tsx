@@ -101,7 +101,7 @@ describe("start page", () => {
     expect(history.location.pathname).toBe("/overview");
   });
 
-  it("opens the manual at the first steps", async () => {
+  it("opens the handbook at the first steps", async () => {
     const openCitationLink = vi.fn(async () => {});
     await openApp("/", null, { openCitationLink });
     await click(button("Handbuch im Browser öffnen"));

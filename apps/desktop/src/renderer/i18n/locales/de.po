@@ -1114,8 +1114,8 @@ msgstr "Gib dem Einsatz einen Namen."
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 
-#. Command and entry in the help menu: opens the manual (a web page) in the system's browser
-#. Link on the start page: opens the manual at “Erste Schritte” in the system's browser
+#. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
+#. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
 #: apps/desktop/src/renderer/project/Start.tsx
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Handbuch im Browser öffnen"
@@ -1379,7 +1379,7 @@ msgstr "Mitwirkende"
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 
-#. Link below the key figures: opens the manual's sample text for a methods section in the browser
+#. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
 msgstr "Mustertext im Handbuch"
