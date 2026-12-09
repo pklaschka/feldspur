@@ -12,7 +12,7 @@ import styles from "./stage.module.css";
 export function Stage(props: { title: string; wide?: boolean; children: ReactNode }) {
   return (
     <I18nRoot>
-      <main className={styles.stage} data-wide={props.wide ? "" : undefined}>
+      <main className={styles.stage} data-wide={props.wide || undefined}>
         <h1 className={styles.title}>{props.title}</h1>
         {props.children}
       </main>
@@ -37,7 +37,7 @@ export function Row(props: { label: string; column?: boolean; children: ReactNod
   return (
     <section className={styles.row}>
       <Caption as="h2">{props.label}</Caption>
-      <div className={styles.states} data-column={props.column ? "" : undefined}>
+      <div className={styles.states} data-column={props.column || undefined}>
         {props.children}
       </div>
     </section>
@@ -66,7 +66,7 @@ export function Column(props: { width?: keyof typeof COLUMN_WIDTH; end?: boolean
   return (
     <div
       className={styles.column}
-      data-end={props.end ? "" : undefined}
+      data-end={props.end || undefined}
       style={{ maxInlineSize: COLUMN_WIDTH[props.width ?? "full"] }}
     >
       {props.children}
@@ -91,11 +91,7 @@ export function Split(props: { children: ReactNode }) {
  */
 export function Pane(props: { width?: number; children: ReactNode }) {
   return (
-    <div
-      className={styles.pane}
-      data-rest={props.width === undefined ? "" : undefined}
-      style={{ inlineSize: props.width }}
-    >
+    <div className={styles.pane} data-rest={props.width === undefined || undefined} style={{ inlineSize: props.width }}>
       {props.children}
     </div>
   );

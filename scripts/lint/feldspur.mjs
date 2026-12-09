@@ -408,6 +408,35 @@ const rules = {
     },
   },
 
+  "data-flags": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const isEmpty = (node) => node?.type === "Literal" && node.value === "";
+      return {
+        JSXAttribute(node) {
+          const name = node.name.type === "JSXIdentifier" ? node.name.name : "";
+          if (!name.startsWith("data-")) return;
+          const value = node.value;
+          if (isEmpty(value))
+            context.report({
+              node,
+              message: `\`${name}=""\` for a state that is always on. Write the attribute bare (\`${name}\`); CSS asks for it with \`[${name}]\`.`,
+            });
+          const expression = value?.type === "JSXExpressionContainer" ? value.expression : null;
+          if (
+            expression?.type === "ConditionalExpression" &&
+            (isEmpty(expression.consequent) || isEmpty(expression.alternate))
+          )
+            context.report({
+              node,
+              message: `\`${name}={… ? "" : undefined}\` for a state that is on or off. Write \`${name}={on || undefined}\`: the attribute is there or not, CSS asks with \`[${name}]\`. A state with more than two values names its value (\`data-copy="failed"\`).`,
+            });
+        },
+      };
+    },
+  },
+
   "export-docs": {
     meta: { type: "suggestion", schema: [] },
     create(context) {

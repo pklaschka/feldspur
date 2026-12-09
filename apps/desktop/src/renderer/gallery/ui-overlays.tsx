@@ -48,7 +48,7 @@ function FormDialog() {
         }
       >
         <Field label="Titel">
-          <TextInput data-autofocus="" defaultValue="Wochenmarkt, zweiter Besuch" />
+          <TextInput data-autofocus defaultValue="Wochenmarkt, zweiter Besuch" />
         </Field>
         <Field label="Datum" hint="Tag, Monat, Jahr">
           <TextInput defaultValue="14.09.2026" />
@@ -75,7 +75,7 @@ function QuestionDialog() {
         description="Der Einsatz verschwindet mit 41 Dateien, 12 Notizen und seiner Mitschrift aus dem Projekt. Die Originale auf der Platte bleiben."
         actions={
           <>
-            <Button data-autofocus="" onClick={() => setOpen(false)}>
+            <Button data-autofocus onClick={() => setOpen(false)}>
               Behalten
             </Button>
             <Button variant="attention" onClick={() => setOpen(false)}>
@@ -103,7 +103,7 @@ function Menus() {
   return (
     <Stage title="Menü">
       <Row label="Opens on load; ↓ ↑ Home End and letters move, Esc and Tab close">
-        <span data-open-on-load="">
+        <span data-open-on-load>
           <MenuButton label="Projekt">
             <CommandMenuItem command={COMMANDS.undo} icon="undo" />
             <CommandMenuItem command={COMMANDS.redo} icon="redo" />

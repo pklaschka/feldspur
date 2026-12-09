@@ -46,7 +46,7 @@ describe("Dialog", () => {
       dismiss={dismiss}
       title="Neuer Einsatz"
       description="Ein Einsatz ist ein Tag im Feld."
-      actions={<Button data-autofocus="">Abbrechen</Button>}
+      actions={<Button data-autofocus>Abbrechen</Button>}
     />
   );
 

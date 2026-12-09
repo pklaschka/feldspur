@@ -11,10 +11,13 @@
   }
 
   .states {
+    /* The list of states at the left. */
+    --width: 18rem;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    inline-size: 18rem;
+    inline-size: var(--width);
     overflow: auto;
     border-inline-end: 1px solid var(--line);
     padding: var(--space-4);

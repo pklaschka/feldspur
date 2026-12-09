@@ -22,6 +22,10 @@
    * names its column (`grid-column: track`) and so finds its place in both layouts.
    */
   .days {
+    /* In a wide view: fixed columns for the day and for the figures beside the track. */
+    --day-width: 13rem;
+    --facts-width: 15rem;
+
     /* Where the pointer is, as a share of the axis; set by the script while a track is hovered (`data-hover`). */
     --at: 0%;
 
@@ -30,7 +34,7 @@
     column-gap: var(--space-3);
 
     @container (inline-size >= 50rem) {
-      grid-template-columns: [tick] auto [day] 13rem [track] minmax(0, 1fr) [facts] 15rem;
+      grid-template-columns: [tick] auto [day] var(--day-width) [track] minmax(0, 1fr) [facts] var(--facts-width);
     }
 
     /* Every entry spans the list; a row then takes the columns over (`.axis` here, `.calendarRow`). */
@@ -47,9 +51,12 @@
   }
 
   .hours {
+    /* One line of the hours' labels. */
+    --height: 16px;
+
     position: relative;
     grid-column: track;
-    block-size: 16px;
+    block-size: var(--height);
   }
 
   /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
@@ -71,9 +78,13 @@
 
   /* The clock time under the pointer; its text is set by the script. */
   .clock {
+    /* The label is one line this high and stands a little above the hours, over their labels. */
+    --line: 20px;
+    --lift: 2px;
+
     display: none;
     position: absolute;
-    inset-block-start: -2px;
+    inset-block-start: calc(-1 * var(--lift));
     inset-inline-start: var(--at);
     border-radius: var(--radius-row);
     padding-inline: var(--space-1);
@@ -82,7 +93,7 @@
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
-    line-height: 20px;
+    line-height: var(--line);
     translate: -50%;
 
     .days[data-hover] & {
