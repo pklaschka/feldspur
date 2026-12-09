@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useCommand } from "../commands/index.ts";
-import { describeError } from "../errors/index.ts";
+import { errorLine } from "../errors/index.ts";
 import { historyQuery, setProject, setSessionView, usePlatform } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
@@ -66,10 +66,7 @@ export function History() {
           : undefined,
       });
     },
-    onError: (error) => {
-      const shown = describeError(error, i18n);
-      showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
-    },
+    onError: (error) => showToast({ text: errorLine(error, i18n) }),
   });
   useCommand(EDIT_COMMANDS.undo, () => step.mutate(false), Boolean(history?.undo) && !step.isPending);
   useCommand(EDIT_COMMANDS.redo, () => step.mutate(true), Boolean(history?.redo) && !step.isPending);
