@@ -99,6 +99,13 @@
     var(--control-height) - var(--grid)
   ); /* a control inside rows and bars: one step lower */
   --measure: 68ch; /* longest line of explaining text */
+  --target: calc(6 * var(--grid)); /* smallest area a pointer must hit to reach a control (WCAG 2.5.8) */
+  --icon-size: calc(4 * var(--grid)); /* an icon next to text, and the marks drawn like one */
+  /* The focus ring of every control: a line of this width, this far outside the edge. */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  /* How far a floating surface (dialog, toast) travels as it appears and leaves. */
+  --rise: calc(2 * var(--grid));
   /* Depth (DESIGN.md, “Elevation”): Hauch, Blatt, Schwebend. */
   --shadow-hint: 0 1px 2px rgb(var(--shadow) / 0.06);
   --shadow-sheet: 0 1px 3px rgb(var(--shadow) / 0.08), 0 1px 2px rgb(var(--shadow) / 0.05);
