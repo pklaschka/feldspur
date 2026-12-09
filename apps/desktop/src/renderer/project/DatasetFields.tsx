@@ -9,7 +9,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { ACCESS_SUGGESTIONS, cleanDataset, keywordList, LICENSE_SUGGESTIONS } from "@feldspur/media/dataset";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../ui/index.ts";
 import { PeopleField } from "./PeopleField.tsx";
 
@@ -59,9 +59,11 @@ function Choices(props: {
   onChange: (text: string, complete: boolean) => void;
 }) {
   const current = props.value.trim();
+  const input = useRef<HTMLInputElement>(null);
   return (
     <Field layout="row" label={props.label} hint={props.hint}>
       <TextInput
+        ref={input}
         className={INHERITED}
         value={props.value}
         placeholder={props.placeholder}
@@ -75,10 +77,10 @@ function Choices(props: {
               key={option}
               size="sm"
               pressed={open ? undefined : current === option}
-              onClick={(event) => {
+              onClick={() => {
                 if (!open) return props.onChange(current === option ? "" : option, true);
                 props.onChange(option.slice(0, -1), false);
-                event.currentTarget.closest("div")?.parentElement?.querySelector("input")?.focus();
+                input.current?.focus();
               }}
             >
               {option}

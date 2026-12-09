@@ -5,13 +5,13 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { AppMenu, MenuEntry, MenuRole } from "../../shared/api.ts";
+import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts";
 import { acceleratorOf, keysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
 /** Names of what the system does itself; it has no texts in our languages for them. */
-const ROLE: Record<MenuRole, MessageDescriptor> = {
+const ROLE = {
   // lingui-set comment="Entry in the application menu (menu bar), named as usual on desktop systems"
   about: msg`Über Feldspur`,
   hide: msg`Feldspur ausblenden`,
@@ -29,8 +29,9 @@ const ROLE: Record<MenuRole, MessageDescriptor> = {
   minimize: msg`Minimieren`,
   close: msg`Fenster schließen`,
   // lingui-reset
-};
+} as const satisfies Record<MenuRole, MessageDescriptor>;
 
+/** Titles of the menus in the menu bar. */
 const TITLE = {
   // lingui-set comment="Title of a menu in the application menu (menu bar)"
   file: msg`Datei`,
@@ -39,10 +40,10 @@ const TITLE = {
   window: msg`Fenster`,
   help: msg`Hilfe`,
   // lingui-reset
-};
+} as const satisfies Record<string, MessageDescriptor>;
 
 /** In a text field, these two entries act on the typing, as their keys do there. */
-const TEXT_EDIT: Readonly<Record<string, "undo" | "redo">> = {
+const TEXT_EDIT: Readonly<Record<string, TextEdit>> = {
   [EDIT_COMMANDS.undo.id]: "undo",
   [EDIT_COMMANDS.redo.id]: "redo",
 };
@@ -139,7 +140,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
 }
 
 /** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
-export type MenuAction = { run: Command } | { edit: "undo" | "redo" };
+export type MenuAction = { run: Command } | { edit: TextEdit };
 
 /**
  * Decides what an entry chosen in the application menu does.

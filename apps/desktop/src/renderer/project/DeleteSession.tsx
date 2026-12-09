@@ -4,12 +4,10 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Dialog } from "../ui/index.ts";
 import { useSessions } from "./useSessions.ts";
-
-type Session = ProjectInfo["sessions"][number];
 
 /**
  * The dialog that asks before a session is deleted. It says what goes with the session (sources, time evidence,
@@ -20,7 +18,7 @@ type Session = ProjectInfo["sessions"][number];
  * @param props.onDeleted Called with the session's id once it is gone.
  */
 export function DeleteSession(props: {
-  session: Session | undefined;
+  session: ProjectSession | undefined;
   onClose: () => void;
   onDeleted: (sessionId: string) => void;
 }) {
