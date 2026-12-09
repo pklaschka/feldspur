@@ -69,7 +69,7 @@ release. Add a tool name to select part of the graph. For example, run
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
-## Entwickeln mit dem Vite-Server und den React DevTools
+## Entwickeln mit dem Vite-Server und den DevTools
 
 `vp run desktop` startet den fertigen Bau. Zum Entwickeln lädt das Fenster die Oberfläche stattdessen vom
 Vite-Server (Änderungen sofort sichtbar, Komponentennamen lesbar). Drei Terminals, die letzten beiden in
@@ -89,6 +89,11 @@ vp pack && FELDSPUR_DEV_URL=http://localhost:5173/ vp run start   # 3. Electron,
   gelockerte Content-Security-Policy (`ws://localhost:8097`) landen im Bau. Die Erweiterung aus dem Chrome Web Store
   lädt Feldspur bewusst nicht; als Manifest-V3-Erweiterung läuft sie in Electron nur teilweise.
 - Die Abzeichen „Memo ✨“ im Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- **TanStack DevTools** (Query, Router, Hotkeys) sind in jedem Entwicklungsbau dabei, ohne Schalter: Der Knopf liegt
+  unsichtbar in der Ecke unten rechts und erscheint, wenn der Zeiger darüber steht; Strg+~ öffnet sie ebenfalls. Sie
+  hängen in `shell/Devtools.tsx`; die Panels werden nur bei `import.meta.env.DEV` nachgeladen und fehlen im Bau und
+  in den Tests. Die Versionen der `@tanstack/*-devtools` passen genau zu Query, Router und Hotkeys; beim Anheben der
+  Bibliotheken mit anheben.
 
 ## Fehler
 

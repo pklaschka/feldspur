@@ -7,9 +7,12 @@
 import type { FeldspurApi } from "../shared/api.ts";
 
 declare global {
-  /** Set by Vite: `DEV` is true during development and in tests, false in the built app. */
+  /**
+   * Set by Vite: `DEV` is true during development and in tests, false in the built app. `MODE` is `"development"`,
+   * `"production"` or, in Vitest, `"test"`.
+   */
   interface ImportMeta {
-    readonly env: { readonly DEV: boolean };
+    readonly env: { readonly DEV: boolean; readonly MODE: string };
   }
 
   interface Window {
