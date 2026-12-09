@@ -15,7 +15,7 @@ import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api
 import { ErrorNote } from "../errors/index.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
-import { sameDataset } from "./DatasetFields.tsx";
+import { isSameDataset } from "./DatasetFields.tsx";
 import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
@@ -73,7 +73,7 @@ export function changes(draft: Draft, saved: Draft): SessionPatch | null {
   if (minutes !== null && minutes !== minutesOf(saved.lookback)) patch.diaryLookbackMin = minutes;
   const extra = extraRecord(draft.extra);
   if (JSON.stringify(extra) !== JSON.stringify(extraRecord(saved.extra))) patch.extra = extra;
-  if (!sameDataset(draft.dataset, saved.dataset)) patch.dataset = cleanDataset(draft.dataset);
+  if (!isSameDataset(draft.dataset, saved.dataset)) patch.dataset = cleanDataset(draft.dataset);
   return Object.keys(patch).length ? patch : null;
 }
 

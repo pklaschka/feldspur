@@ -7,7 +7,7 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import { useEffect, useRef, useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
 import { announce, Sheet } from "../ui/index.ts";
-import { DatasetFields, sameDataset } from "./DatasetFields.tsx";
+import { DatasetFields, isSameDataset } from "./DatasetFields.tsx";
 import { DatasetPreview } from "./DatasetPreview.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { useProjectDataset } from "./useProjectDataset.ts";
@@ -41,15 +41,15 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
   const seen = useRef(saved);
   const pending = save.isPending;
   useEffect(() => {
-    if (sameDataset(saved, seen.current)) return;
+    if (isSameDataset(saved, seen.current)) return;
     seen.current = saved;
     // Undo and redo change the project behind the form: the form follows. Its own saves leave the typing alone.
-    if (pending || sameDataset(saved, sent.current)) return;
+    if (pending || isSameDataset(saved, sent.current)) return;
     sent.current = saved;
     setDraft(saved);
   }, [saved, pending]);
   const store = (next: DatasetInfo) => {
-    if (sameDataset(next, sent.current)) return;
+    if (isSameDataset(next, sent.current)) return;
     sent.current = next;
     save.mutate(next, {
       onSuccess: () => announce(t(SAVED)),
