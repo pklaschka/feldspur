@@ -9,7 +9,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
@@ -20,7 +22,16 @@ import { roomOf } from "./spot.ts";
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
 const LIMIT = 60;
 
-type Scope = "session" | "all";
+/** Where the search looks, with the label of the choice next to the field. */
+const SCOPES = {
+  /** Only in the session that is open; chosen first inside a session. */
+  session: msg({ comment: "Search: only in the open session", message: "Dieser Einsatz" }),
+  /** In all sessions of the project, the open one first; the only choice outside a session. */
+  all: msg({ comment: "Search: in all sessions of the project", message: "Alle Einsätze" }),
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** Where the search looks: the keys of `SCOPES`. */
+type Scope = keyof typeof SCOPES;
 
 /** The search dialog. The caller holds `open`; the content starts fresh every time it opens. */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
@@ -39,29 +50,27 @@ export function Search(props: { project: ProjectInfo; open: boolean; onClose: ()
 }
 
 /**
- * The words the findable entries need, from the catalog. The same object until the language changes: `indexSession`
- * keeps a session's index for as long as it gets the same words.
+ * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
+ * session's index for as long as that language stays the same.
  */
 function useSearchWords(): SearchWords {
-  const { t } = useLingui();
-  return useMemo(
-    () => ({
-      untyped: t({
-        comment: "Search: in place of the text of a diary entry not typed yet",
-        message: "(noch nicht abgetippt)",
-      }),
-      done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-      diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
-      episode: (index) =>
-        t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+  const { t, i18n } = useLingui();
+  return {
+    language: i18n.locale,
+    untyped: t({
+      comment: "Search: in place of the text of a diary entry not typed yet",
+      message: "(noch nicht abgetippt)",
     }),
-    [t],
-  );
+    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
+    diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
+    episode: (index) =>
+      t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+  };
 }
 
 // long-function: field, scope, list and key hints share the query, the active hit and the list's id
 function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const platform = usePlatform();
   const navigate = useNavigate();
   const { sessionId: openId } = useParams({ strict: false });
@@ -76,11 +85,16 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
     scope === "session"
       ? all.filter((s) => s.id === openId)
       : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId));
-  const views = useQueries({ queries: sessions.map((s) => sessionViewQuery(platform, s.id)) });
+  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
+  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
+  const indexes = useQueries({
+    queries: sessions.map((s) => sessionViewQuery(platform, s.id)),
+    combine: (results) => results.map((result) => (result.data ? indexSession(result.data, words) : null)),
+  });
   // Typing stays fluent in a long transcript: the list follows a moment later.
   const asked = useDeferredValue(query);
   const found = searchSessions(
-    sessions.map((s, i) => ({ id: s.id, index: views[i]?.data ? indexSession(views[i].data, words) : null })),
+    sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
     asked,
     LIMIT,
   );
@@ -138,14 +152,11 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
           label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
           value={scope}
           onChange={(next) => start(() => setScope(next))}
-          options={[
-            {
-              value: "session",
-              label: t({ comment: "Search: only in the open session", message: "Dieser Einsatz" }),
-              disabled: !openId,
-            },
-            { value: "all", label: t({ comment: "Search: in all sessions of the project", message: "Alle Einsätze" }) },
-          ]}
+          options={(Object.keys(SCOPES) as Scope[]).map((value) => ({
+            value,
+            label: i18n._(SCOPES[value]),
+            disabled: value === "session" && !openId,
+          }))}
         />
         <Kbd>{t({ comment: "Label of the Escape key, as printed on the keyboard", message: "Esc" })}</Kbd>
       </search>
@@ -153,6 +164,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
         id={listId}
         label={t({ comment: "Name of the list of search results", message: "Treffer" })}
         groups={found.groups}
+        listed={listed}
         sessions={all}
         query={asked}
         active={active}
@@ -186,7 +198,9 @@ function KeyHints(props: { withHits: boolean }) {
         </>
       )}
       <span className="ml-auto">
-        <Trans>Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.</Trans>
+        <Trans comment="Search, at the foot of the dialog: how to search by time of day">
+          Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
+        </Trans>
       </span>
     </p>
   );
