@@ -29,6 +29,7 @@ import {
   type HistoryTarget,
   type SessionView,
   type TextEdit,
+  TEXT_EDITS,
 } from "../../shared/api.ts";
 import { changeLogCsv } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
@@ -198,7 +199,12 @@ export function registerProjectIpc(): void {
   });
   // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
   handle(IPC.setMenu, (_e, menus: AppMenu[]) => setAppMenu(menus));
-  handle(IPC.editText, (e, action: TextEdit) => (action === "redo" ? e.sender.redo() : e.sender.undo()));
+  // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
+  handle(IPC.editText, (e, action: TextEdit) => {
+    if (!Object.hasOwn(TEXT_EDITS, action)) return;
+    if (action === "redo") e.sender.redo();
+    else e.sender.undo();
+  });
   handle(IPC.createBackup, async () => {
     const s = requireStore();
     const dir = backupDir(s.path);
