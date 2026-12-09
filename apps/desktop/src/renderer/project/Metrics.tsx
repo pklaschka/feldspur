@@ -21,8 +21,17 @@ import {
 import { usePlatform } from "../platform/index.ts";
 import { Button, Sheet, Table } from "../ui/index.ts";
 
+/** The ways to copy the tables. */
+const COPY_FORMATS = {
+  /** HTML and text, so that a word processor pastes real tables. */
+  table: true,
+  /** Markdown text. */
+  markdown: true,
+} as const satisfies Record<string, true>;
+type CopyFormat = keyof typeof COPY_FORMATS;
+
 /** What was copied last, for the status line; `failed` when copying did not work. */
-type Copied = "table" | "markdown" | "failed" | null;
+type Copied = CopyFormat | "failed" | null;
 
 /**
  * The sheet “Kennwerte für den Methodenteil”.
@@ -46,7 +55,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
     released: citation.released,
     doi: citation.versionDoi?.doi ?? ALL_VERSIONS_DOI,
   });
-  const copy = (what: "table" | "markdown") =>
+  const copy = (what: CopyFormat) =>
     void (
       what === "table"
         ? platform.copyTable(methodsHtml(tables, software), methodsPlain(tables, software))
@@ -91,7 +100,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
 }
 
 /** The two ways to copy the tables. */
-function CopyButtons(props: { disabled: boolean; onCopy: (what: "table" | "markdown") => void }) {
+function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => void }) {
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <Button size="sm" disabled={props.disabled} onClick={() => props.onCopy("markdown")}>

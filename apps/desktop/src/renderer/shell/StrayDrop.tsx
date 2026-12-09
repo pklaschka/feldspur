@@ -7,10 +7,10 @@
  * pointer crosses.
  */
 import { useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { projectQuery, usePlatform } from "../platform/index.ts";
-import { useQuery } from "@tanstack/react-query";
 import { showToast } from "../ui/index.ts";
 
 const isFileDrag = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
