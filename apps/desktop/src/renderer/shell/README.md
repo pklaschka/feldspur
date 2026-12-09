@@ -19,7 +19,6 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog   |
 | `SessionHead.tsx`   | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                         |
 | `PageHead.tsx`      | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe             |
-| `HelpMenu.tsx`      | Das Menü hinter „?“; bisher die Sprache                                                          |
 | `History.tsx`       | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                     |
 | `history.ts`        | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                           |
 | `Search.tsx`        | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                          |
