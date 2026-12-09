@@ -39,14 +39,30 @@ export interface SearchWords {
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 
-/** Everything in a session that can be found, in the order of the time of day; entries without one come last. */
-// long-function: one loop per kind of entry, each a plain mapping; apart they would be five functions with one caller
-export function searchItems(view: SessionView, w: SearchWords): Hit[] {
-  const label = new Map(view.rows.map((row) => [row.id, row.label]));
-  const start = new Map(view.rows.map((row) => [row.id, row.startMs]));
-  const items: Hit[] = [];
-  for (const line of view.transcript) {
-    items.push({
+/** A findable entry together with what a query is compared against. */
+interface Entry {
+  hit: Hit;
+  /** Label, speaker, text and time of day in the form for comparing, folded once when the index is built. */
+  hay: string;
+}
+
+/**
+ * Everything in a session that can be found, in the order of the time of day; entries without one come last.
+ * Built by `indexSession`, searched by `search`.
+ */
+export type SearchIndex = readonly Entry[];
+
+/** What the finders share: the sources' short names and start times by id, and the words in the UI language. */
+interface Lookup {
+  label: ReadonlyMap<string, string>;
+  start: ReadonlyMap<string, number | null>;
+  words: SearchWords;
+}
+
+/** Per kind, how its entries are read out of a session's view. A new kind of spot needs its finder here. */
+const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => Hit[] } = {
+  line: (view, { label }) =>
+    view.transcript.map((line) => ({
       kind: "line",
       target: line.sourceId,
       atMs: line.atMs,
@@ -54,48 +70,83 @@ export function searchItems(view: SessionView, w: SearchWords): Hit[] {
       label: label.get(line.sourceId) ?? "?",
       speaker: line.speaker || undefined,
       text: line.text,
-    });
-  }
-  for (const note of view.notes) {
-    const from = start.get(note.sourceId);
-    items.push({
-      kind: "note",
-      target: note.sourceId,
-      atMs: note.fromMs ?? undefined,
-      clockMs: from == null ? null : from + (note.fromMs ?? 0),
-      label: label.get(note.sourceId) ?? "?",
-      text: note.done ? `${note.text} · ${w.done}` : note.text,
-    });
-  }
-  for (const entry of view.diary) {
-    const page = entry.regions[0];
-    items.push({
-      kind: "diary",
-      target: entry.id,
-      clockMs: entry.window?.toMs ?? null,
-      label: `${(page && label.get(page.sourceId)) ?? w.diary} · ${entry.number}`,
-      text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
-    });
-  }
-  for (const row of view.rows) {
-    items.push({
+    })),
+  note: (view, { label, start, words: w }) =>
+    view.notes.map((note) => {
+      const from = start.get(note.sourceId);
+      return {
+        kind: "note",
+        target: note.sourceId,
+        atMs: note.fromMs ?? undefined,
+        clockMs: from == null ? null : from + (note.fromMs ?? 0),
+        label: label.get(note.sourceId) ?? "?",
+        text: note.done ? `${note.text} · ${w.done}` : note.text,
+      };
+    }),
+  diary: (view, { label, words: w }) =>
+    view.diary.map((entry) => {
+      const page = entry.regions[0];
+      return {
+        kind: "diary",
+        target: entry.id,
+        clockMs: entry.window?.toMs ?? null,
+        label: `${(page && label.get(page.sourceId)) ?? w.diary} · ${entry.number}`,
+        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
+      };
+    }),
+  source: (view) =>
+    view.rows.map((row) => ({
       kind: "source",
       target: row.id,
       clockMs: row.startMs,
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName, row.basis].filter(Boolean).join(" · "),
-    });
-  }
-  for (const episode of view.episodes ?? []) {
-    items.push({
+    })),
+  episode: (view, { words: w }) =>
+    (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       target: String(episode.index),
       clockMs: episode.startMs,
       label: w.episode(episode.index),
       text: `${formatClock(episode.startMs)}–${formatClock(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
+    })),
+};
+
+/** The index last built for a view, with the words it was built with; gone as soon as the view is. */
+const BUILT = new WeakMap<SessionView, { words: SearchWords; index: SearchIndex }>();
+
+/**
+ * The index of one session: every findable entry with its text folded for comparing.
+ *
+ * Why a plain list in the renderer, searched from front to back: the session's view already holds every text there
+ * is to find, so searching needs no round trip to the main process and no second copy of the data that could go
+ * stale. Building costs one pass over the view and one sort, a keystroke then only compares strings; at the sizes
+ * projects have (a long session has a few thousand entries) that stays well below a frame. The index is kept per
+ * view, so it is built once when a session's data changes, not on every render or keystroke.
+ *
+ * Where this ends: the search over all sessions needs every session's view in the renderer. Should projects grow
+ * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
+ * to date on write), with this module reduced to asking it.
+ *
+ * @param w The words in the UI language; keep the same object between calls (the index is rebuilt when it changes).
+ */
+export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
+  const built = BUILT.get(view);
+  if (built?.words === w) return built.index;
+  const lookup: Lookup = {
+    label: new Map(view.rows.map((row) => [row.id, row.label])),
+    start: new Map(view.rows.map((row) => [row.id, row.startMs])),
+    words: w,
+  };
+  const index = Object.values(FIND)
+    .flatMap((find) => find(view, lookup))
+    .sort((a, b) => (a.clockMs ?? Infinity) - (b.clockMs ?? Infinity))
+    .map((hit) => {
+      const clock = hit.clockMs === null ? "" : formatClock(hit.clockMs);
+      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text} ${clock}`) };
     });
-  }
-  return items.sort((a, b) => (a.clockMs ?? Infinity) - (b.clockMs ?? Infinity));
+  BUILT.set(view, { words: w, index });
+  return index;
 }
 
 /**
@@ -103,17 +154,15 @@ export function searchItems(view: SessionView, w: SearchWords): Hit[] {
  *
  * @param limit At most this many hits are returned; `total` still counts all.
  */
-export function search(items: readonly Hit[], query: string, limit: number): { hits: Hit[]; total: number } {
+export function search(index: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
   const terms = words(query);
   if (!terms.length) return { hits: [], total: 0 };
   const hits: Hit[] = [];
   let total = 0;
-  for (const item of items) {
-    const clock = item.clockMs === null ? "" : formatClock(item.clockMs);
-    const hay = fold(`${item.label} ${item.speaker ?? ""} ${item.text} ${clock}`);
-    if (!terms.every((term) => hay.includes(term))) continue;
+  for (const entry of index) {
+    if (!terms.every((term) => entry.hay.includes(term))) continue;
     total++;
-    if (hits.length < limit) hits.push(item);
+    if (hits.length < limit) hits.push(entry.hit);
   }
   return { hits, total };
 }
@@ -161,12 +210,12 @@ export interface HitGroup {
 /**
  * Searches several sessions and keeps the hits apart by session, in the order given.
  *
- * @param sessions Per session its id and its findable entries (`searchItems`); `null` while its view is not there.
+ * @param sessions Per session its id and its index (`indexSession`); `null` while its view is not there.
  * @param limit At most this many hits in all; the sessions further down get what is left.
  * @returns The sessions with at least one match, and the number of all matches.
  */
 export function searchSessions(
-  sessions: readonly { id: string; items: readonly Hit[] | null }[],
+  sessions: readonly { id: string; index: SearchIndex | null }[],
   query: string,
   limit: number,
 ): { groups: HitGroup[]; total: number } {
@@ -174,8 +223,8 @@ export function searchSessions(
   let total = 0;
   let left = limit;
   for (const session of sessions) {
-    if (!session.items) continue;
-    const found = search(session.items, query, left);
+    if (!session.index) continue;
+    const found = search(session.index, query, left);
     if (!found.total) continue;
     total += found.total;
     left -= found.hits.length;
