@@ -29,10 +29,14 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   besser lesbar, sagt ein Kommentar das mit Begründung:
   - für die Datei, irgendwo in ihr: `// long-file: <warum sie am Stück lesbarer ist>`
   - für eine Funktion, direkt über ihr: `// long-function: <warum>`
-- **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles.css` (`DESIGN.md`).
+- **Farben** (`feldspur/no-raw-color`): keine Farbwerte im Code, nur die Variablen aus `styles/tokens.css`
+  (`DESIGN.md`).
 - **Bewegung** (`feldspur/no-raw-motion`): keine Dauern und Kurven als Einzelwert (`duration-150`), nur die
-  Variablen `--motion-*` und `--ease-*` aus `styles.css`. So bewegt sich jeder Baustein gleich, und „weniger
+  Variablen `--motion-*` und `--ease-*` aus `styles/tokens.css`. So bewegt sich jeder Baustein gleich, und „weniger
   Bewegung“ gilt an einer Stelle (`ui/README.md`).
+- **CSS Modules** (`feldspur/css-module-classes`, dazu Stylelint mit `vp run lint:css`): Aussehen steht in
+  `Name.module.css` neben `Name.tsx`, mit Werten aus `styles/tokens.css`. Jede im Code genannte Klasse gibt es, jede
+  Klasse im Module wird benutzt. Schreibweise, Benennung und Ebenen: `styles/README.md`.
 - **Text** (`feldspur/no-fixed-text`): jeder Text in einem Lingui-Makro, siehe `i18n/README.md`.
 - **Bibliotheken an ihrem Ort** (`feldspur/library-homes`): TanStack Hotkeys nur in `commands/binding.ts`, Zustand und
   Immer nur in `platform` und in den `store.ts` der Räume. So bleibt jede austauschbar, und kein Store bekommt

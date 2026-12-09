@@ -1,0 +1,64 @@
+/*
+ * The ground every view stands on: the page fills the window, the base type, headings in the serif, and the app's
+ * colours on what the browser draws itself (selection, scrollbar, caret, focus ring). Imported into the layer `base`.
+ */
+html,
+body,
+#root {
+  block-size: 100%;
+}
+
+html {
+  scrollbar-color: var(--line-2) transparent;
+  caret-color: var(--accent);
+  /* The browser's own checkboxes, sliders and progress bars in the app's terracotta. */
+  accent-color: var(--accent);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-reading);
+  letter-spacing: -0.005em;
+  /* Headings of several lines in lines of equal length. */
+  text-wrap: balance;
+}
+
+p {
+  /* Running text without a single word in the last line. */
+  text-wrap: pretty;
+}
+
+/* Selected text in full terracotta: `--accent-soft` is also the ground of the line being typed in the transcript,
+   selected text was invisible there (#147). Contrast to the ground at least 4.8:1, type on it at least 5.9:1. */
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Keys, times and short names are set in the UI face, not in a technical monospace (DESIGN.md, “Typography”). */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-ui);
+}

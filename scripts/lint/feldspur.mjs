@@ -10,7 +10,24 @@
  * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
  */
 
+import { readFileSync } from "node:fs";
+
 const RENDERER = "/apps/desktop/src/renderer/";
+
+/**
+ * The class names a stylesheet defines: every `.name` in a selector. Comments, strings and declarations are skipped,
+ * so a `0.5rem` or a file name in `url()` is not taken for a class.
+ */
+export function classesOf(css) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""');
+  const names = new Set();
+  // A selector is what stands between the end of the previous declaration or block and the next `{`.
+  for (const [, prelude] of bare.matchAll(/(?:^|[;{}])([^;{}]*)(?=\{)/g)) {
+    if (prelude.trimStart().startsWith("@")) continue;
+    for (const [, name] of prelude.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) names.add(name);
+  }
+  return names;
+}
 
 /**
  * What a module may import (besides itself). `shell` assembles everything; the state gallery (`gallery`)
@@ -209,7 +226,7 @@ const rules = {
         context.report({
           node,
           message:
-            "Colour value in code. Colours come only from the variables in styles.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs in styles.css.",
+            "Colour value in code. Colours come only from the variables in styles/tokens.css (DESIGN.md), so light and dark, contrasts and branding are right in one place. If no variable fits, a new one belongs there.",
         });
       };
       return {
@@ -230,12 +247,85 @@ const rules = {
         context.report({
           node,
           message:
-            "Duration or curve as a single value. Motion comes only from the variables in styles.css (`--motion-fast`, `--motion`, `--motion-slow`, `--motion-settle`, `--ease-out`, `--ease-in-out`), so that a dialog, a menu and a note move alike everywhere and “less motion” applies in one place. Write `duration-(--motion)` and `ease-(--ease-out)`; if no variable fits, a new one belongs in styles.css.",
+            "Duration or curve as a single value. Motion comes only from the variables in styles/tokens.css (`--motion-fast`, `--motion`, `--motion-slow`, `--motion-settle`, `--ease-out`, `--ease-in-out`), so that a dialog, a menu and a note move alike everywhere and “less motion” applies in one place. Write `duration-(--motion)` and `ease-(--ease-out)`; if no variable fits, a new one belongs there.",
         });
       };
       return {
         Literal: (node) => check(node, node.value),
         TemplateElement: (node) => check(node, node.value?.raw),
+      };
+    },
+  },
+
+  "css-module-classes": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const file = context.filename.replaceAll("\\", "/");
+      let importNode = null;
+      let classes = null;
+      const used = new Set();
+      return {
+        ImportDeclaration(node) {
+          const source = String(node.source.value);
+          if (!source.endsWith(".module.css")) return;
+          const own = `./${file
+            .split("/")
+            .pop()
+            .replace(/\.tsx?$/, "")}.module.css`;
+          const local = node.specifiers[0];
+          if (source !== own || node.specifiers.length !== 1 || local.type !== "ImportDefaultSpecifier") {
+            context.report({
+              node,
+              message: `A CSS Module belongs to exactly one file: \`Name.tsx\` imports \`import styles from "./Name.module.css"\` and nothing else does. That way the styles of a building block have one place and can change without a search through the app. Expected here: \`${own}\`.`,
+            });
+            return;
+          }
+          if (local.local.name !== "styles") {
+            context.report({
+              node: local,
+              message: "The classes of a CSS Module are imported as `styles`, so every file reads alike.",
+            });
+            return;
+          }
+          importNode = node;
+          try {
+            classes = classesOf(readFileSync(resolve(file, source), "utf8"));
+          } catch {
+            context.report({ node: node.source, message: `No such file: ${source}.` });
+          }
+        },
+        "MemberExpression[object.name='styles']"(node) {
+          if (!classes) return;
+          const name = node.computed
+            ? node.property.type === "Literal"
+              ? node.property.value
+              : null
+            : node.property.name;
+          if (typeof name !== "string") {
+            context.report({
+              node,
+              message:
+                "Class picked by a computed name. Name the class outright (`styles.row`) and say variants with an attribute (`data-variant`), so this rule can check that the class exists.",
+            });
+            return;
+          }
+          used.add(name);
+          if (!classes.has(name))
+            context.report({
+              node,
+              message: `\`.${name}\` is not defined in the CSS Module of this file. The element would silently stay unstyled.`,
+            });
+        },
+        "Program:exit"() {
+          if (!classes) return;
+          const unused = [...classes].filter((name) => !used.has(name));
+          if (unused.length)
+            context.report({
+              node: importNode,
+              message: `Defined in the CSS Module but used nowhere in this file: ${unused.map((name) => `.${name}`).join(", ")}. Styles nobody uses are removed with the code they belonged to.`,
+            });
+        },
       };
     },
   },

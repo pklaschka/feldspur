@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { boundaryProblem, moduleOf } from "./feldspur.mjs";
+import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
 
 const R = "/repo/apps/desktop/src/renderer";
 
@@ -49,6 +49,23 @@ describe("Module boundaries", () => {
   });
 });
 
+describe("Classes of a stylesheet", () => {
+  it("finds every class in a selector, nested ones too, and nothing in values, strings or comments", () => {
+    const css = `
+      /* .inComment */
+      @layer ui {
+        .button {
+          margin: 0.5rem;
+          background: url("icon.png");
+          &[data-size="sm.all"] { gap: .25rem; }
+          & .label:hover, &.pressed { color: red; }
+          @media (width > 30.5em) { .wide { inset: 0; } }
+        }
+      }`;
+    expect([...classesOf(css)].sort()).toEqual(["button", "label", "pressed", "wide"]);
+  });
+});
+
 describe("Run in Oxlint", () => {
   const plugin = join(dirname(fileURLToPath(import.meta.url)), "feldspur.mjs");
   const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -80,6 +97,11 @@ describe("Run in Oxlint", () => {
       "ui/german.ts": `// Wenn: something happens\n// When: it is fine\nexport const größe = 1;\nexport const size = 2;\n`,
       "ui/long.ts": `export function long() {\n${long(61)}\n}\n`,
       "ui/long-justified.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${long(61)}\n}\n`,
+      "ui/Styled.tsx": `import styles from "./Styled.module.css";\nexport const A = (p: { k: "a" }) => <p className={styles.styled}><b className={styles.missing} /><i className={styles[p.k]} /></p>;\n`,
+      "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
+      "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
+      "ui/Fine.module.css": `.fine {\n  margin: 0;\n}\n`,
+      "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
 ${big}`,
@@ -99,6 +121,7 @@ ${big}`,
       "no-raw-motion",
       "no-fixed-text",
       "library-homes",
+      "css-module-classes",
       "no-plain-error",
       "ipc-through-handle",
       "export-docs",
@@ -141,6 +164,9 @@ ${big}`,
     ${"store.ts"}          | ${"library-homes"}      | ${0}
     ${"state.tsx"}         | ${"module-boundaries"}  | ${0}
     ${"state.tsx"}         | ${"no-fixed-text"}      | ${0}
+    ${"Styled.tsx"}        | ${"css-module-classes"} | ${3}
+    ${"Fine.tsx"}          | ${"css-module-classes"} | ${0}
+    ${"Borrowed.tsx"}      | ${"css-module-classes"} | ${1}
     ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
     ${"error.ts"}          | ${"no-plain-error"}     | ${2}
     ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}

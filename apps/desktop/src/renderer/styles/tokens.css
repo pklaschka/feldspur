@@ -1,0 +1,147 @@
+/*
+ * The tokens: every value the design fixes, as a variable. Colours (light and dark), type, shape, space, recurring
+ * measures, depth and motion. This is the only file in which such values are written out; everything else names a
+ * variable from here (checked by Stylelint, see `stylelint.config.mjs`). The roles and their reasons: `DESIGN.md`.
+ */
+:root {
+  /* Colours. Field book: the work surface in light sage (the moss of the app icon), sheets of paper, the bar at the
+     left in the umber of the field marker. Accent terracotta. */
+  --bg: #e7ebe3;
+  --panel: #fcfbf7;
+  --panel-2: #f4f5ef;
+  --sunken: #dfe4da;
+  --ink: #26241f;
+  --ink-2: #47443c;
+  --muted: #5b5d53;
+  --line: #d7dccf;
+  --line-2: #bcc2b3;
+  --accent: #a4441f;
+  --accent-ink: #fffaf2;
+  --accent-soft: #f3e1d3;
+  --rail: #3a281d;
+  --rail-ink: #f5ecdf;
+  --rail-muted: #c9b7a2;
+  --rail-hover: #4a3427;
+  --rail-active: #5c3d2b;
+  --k-video: #3b5d85;
+  --k-audio: #44692f;
+  --k-photo: #7e4877;
+  --k-diary: #8e5524;
+  --k-other: #66675d;
+  --good: #44692f;
+  --warn: #8f5a07;
+  --bad: #a3302f;
+  --warn-soft: #f6e7c9;
+  --good-soft: #dde8d3;
+  --bad-soft: #f3dcd8;
+  /* Border of controls that are recognised by their border (field, checkbox, switch): at least 3:1 to the ground. */
+  --ctl: #7d8274;
+  --shadow: 30 32 24;
+  /* Motion: durations and curves of all building blocks (ui/README.md). */
+  --motion-fast: 100ms; /* hover, press, switch */
+  --motion: 150ms; /* menu, tooltip, toast: appear and leave */
+  --motion-slow: 240ms; /* dialog and whatever moves a surface */
+  --motion-settle: 1100ms; /* “settles”: the sage ground fades out (DESIGN.md, “Rückmeldung”) */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
+     test). */
+  --st-clock: #5f6b73;
+  --st-card: #6b7a80;
+  --st-episode: #1d2b33;
+  --st-start: #2a52be;
+  --st-photo: #8a4fbf;
+  --st-diary: #a8571f;
+  --st-sync: #107a5f;
+  /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. */
+  --font-ui: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-reading: "Source Serif 4 Variable", Charter, Georgia, serif;
+  --text-label: 12px; /* tags, legends, the smallest text there is */
+  --text-small: 13px; /* secondary text, small buttons, hints below a field */
+  --text-body: 14.5px; /* the app's base size */
+  --text-title: 16px; /* heading of a section inside a view */
+  --text-headline: 22px; /* heading of a view */
+  --text-display: 30px; /* the one large line on the start page */
+  --weight-normal: 400;
+  --weight-strong: 600;
+  --leading-body: 1.5;
+  --leading-tight: 1.25; /* headings */
+  /* Shape: three roundings by what is rounded (DESIGN.md, “Shapes”), and fully round for tags and dots. */
+  --radius-row: 4px; /* rows of a list, marks inside a text */
+  --radius-control: 8px; /* buttons, fields, menus */
+  --radius-surface: 12px; /* sheets of paper, dialogs */
+  --radius-round: 9999px;
+  /* Space: the 4 px grid. Paddings and gaps take these; a measure that belongs to one layout only may stay a
+     plain length next to its rule. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  /* Measures that recur. */
+  --control-height: 32px; /* a control in the open */
+  --control-height-small: 28px; /* a control inside rows and bars */
+  --measure: 68ch; /* longest line of explaining text */
+  /* Depth (DESIGN.md, “Elevation”): Hauch, Blatt, Schwebend. */
+  --shadow-hint: 0 1px 2px rgb(var(--shadow) / 0.06);
+  --shadow-sheet: 0 1px 3px rgb(var(--shadow) / 0.08), 0 1px 2px rgb(var(--shadow) / 0.05);
+  --shadow-floating: 0 10px 30px -8px rgb(var(--shadow) / 0.22), 0 4px 10px -4px rgb(var(--shadow) / 0.12);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* In the evening under the lamp: a warm dark, the bar a little deeper still. */
+    --bg: #1a1815;
+    --panel: #23201c;
+    --panel-2: #292520;
+    --sunken: #14120f;
+    --ink: #efe8dc;
+    --ink-2: #d0c6b6;
+    --muted: #a59a89;
+    --line: #37322b;
+    --line-2: #4a433a;
+    --accent: #e48f63;
+    --accent-ink: #26140a;
+    --accent-soft: #452b1d;
+    --rail: #110e0b;
+    --rail-ink: #efe6da;
+    --rail-muted: #a59683;
+    --rail-hover: #221b16;
+    --rail-active: #3a2619;
+    --k-video: #91b2da;
+    --k-audio: #a0c584;
+    --k-photo: #d5a0cb;
+    --k-diary: #dcaa72;
+    --k-other: #a59a89;
+    --good: #a0c584;
+    --warn: #e8b95e;
+    --bad: #f08d87;
+    --warn-soft: #3b2e15;
+    --good-soft: #27321f;
+    --bad-soft: #40211f;
+    --ctl: #8a7f6f;
+    --shadow: 0 0 0;
+    /* The same hues, lightened for the dark ground (contrast at least 7:1). */
+    --st-clock: #a9b2b7;
+    --st-card: #a3b0b5;
+    --st-episode: #efe8dc;
+    --st-start: #9fb6f2;
+    --st-photo: #cfa6ee;
+    --st-diary: #e8a672;
+    --st-sync: #79cfb2;
+    color-scheme: dark;
+  }
+}
+
+/* Less motion when the system asks for it: in this one place for all building blocks. Nothing slides or fades any
+   more, states change at once; what a movement meant to say is then said by the word next to it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion: 0ms;
+    --motion-slow: 0ms;
+    --motion-settle: 0ms;
+  }
+}

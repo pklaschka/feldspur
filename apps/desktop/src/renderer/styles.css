@@ -1,122 +1,29 @@
-/* Feldspur – Tailwind v4. Farben als Variablen, damit Hell/Dunkel nur die Variablen tauscht. */
-@import "tailwindcss";
+/*
+ * Entry of all styles. The app is moving from Tailwind to CSS Modules (stage 2.5 of the redesign): building blocks
+ * and pages bring their own `Name.module.css`; what is not moved yet still uses Tailwind's classes.
+ *
+ * The order of the layers decides who wins, whatever the order of the files: the reset below everything, then the
+ * ground, the building blocks (`ui`), the pages (`app`). `components` holds the old `ui.css`, `overlays.css` and
+ * `shell.css`, `theme` and `utilities` are Tailwind's; all three go when the move is done.
+ */
+@layer theme, reset, base, components, ui, app, utilities;
+
+/* Tailwind without its reset (“preflight”): ours is `styles/reset.css`. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 @import "@fontsource-variable/source-sans-3";
 @import "@fontsource-variable/source-sans-3/wght-italic.css";
 @import "@fontsource-variable/source-serif-4/opsz.css";
 @import "@fontsource-variable/source-serif-4/opsz-italic.css";
-/* What the building blocks in `ui` need beyond Tailwind classes (popover, anchor, transitions into the top layer). */
+@import "./styles/tokens.css";
+@import "./styles/reset.css" layer(reset);
+@import "./styles/base.css" layer(base);
+/* Not moved yet: what the building blocks in `ui` and the frame need beyond Tailwind classes. */
 @import "./ui/ui.css";
 @import "./ui/overlays.css";
-/* The frame: tabs of the rooms, focus on the dark bar. */
 @import "./shell/shell.css";
 
-:root {
-  /* Feldbuch: Arbeitsfläche in hellem Salbei (Moos aus dem App-Symbol), Blätter aus Papier,
-     die Leiste links in der Umbra des Feldmarkers. Akzent Terrakotta. */
-  --bg: #e7ebe3;
-  --panel: #fcfbf7;
-  --panel-2: #f4f5ef;
-  --sunken: #dfe4da;
-  --ink: #26241f;
-  --ink-2: #47443c;
-  --muted: #5b5d53;
-  --line: #d7dccf;
-  --line-2: #bcc2b3;
-  --accent: #a4441f;
-  --accent-ink: #fffaf2;
-  --accent-soft: #f3e1d3;
-  --rail: #3a281d;
-  --rail-ink: #f5ecdf;
-  --rail-muted: #c9b7a2;
-  --rail-hover: #4a3427;
-  --rail-active: #5c3d2b;
-  --k-video: #3b5d85;
-  --k-audio: #44692f;
-  --k-photo: #7e4877;
-  --k-diary: #8e5524;
-  --k-other: #66675d;
-  --good: #44692f;
-  --warn: #8f5a07;
-  --bad: #a3302f;
-  --warn-soft: #f6e7c9;
-  --good-soft: #dde8d3;
-  --bad-soft: #f3dcd8;
-  /* Border of controls that are recognised by their border (field, checkbox, switch): at least 3:1 to the ground. */
-  --ctl: #7d8274;
-  --shadow: 30 32 24;
-  /* Motion: durations and curves of all building blocks (ui/README.md). Only these variables, no single values in code. */
-  --motion-fast: 100ms; /* hover, press, switch */
-  --motion: 150ms; /* menu, tooltip, toast: appear and leave */
-  --motion-slow: 240ms; /* dialog and whatever moves a surface */
-  --motion-settle: 1100ms; /* “settles”: the sage ground fades out (DESIGN.md, “Rückmeldung”) */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  /* Einsatztranskript-Vorschau: genau die Farben aus dem .docx (packages/media/src/docx.ts, per Test abgeglichen). */
-  --st-clock: #5f6b73;
-  --st-card: #6b7a80;
-  --st-episode: #1d2b33;
-  --st-start: #2a52be;
-  --st-photo: #8a4fbf;
-  --st-diary: #a8571f;
-  --st-sync: #107a5f;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Abends unter der Lampe: warmes Dunkel, die Leiste noch etwas tiefer. */
-    --bg: #1a1815;
-    --panel: #23201c;
-    --panel-2: #292520;
-    --sunken: #14120f;
-    --ink: #efe8dc;
-    --ink-2: #d0c6b6;
-    --muted: #a59a89;
-    --line: #37322b;
-    --line-2: #4a433a;
-    --accent: #e48f63;
-    --accent-ink: #26140a;
-    --accent-soft: #452b1d;
-    --rail: #110e0b;
-    --rail-ink: #efe6da;
-    --rail-muted: #a59683;
-    --rail-hover: #221b16;
-    --rail-active: #3a2619;
-    --k-video: #91b2da;
-    --k-audio: #a0c584;
-    --k-photo: #d5a0cb;
-    --k-diary: #dcaa72;
-    --k-other: #a59a89;
-    --good: #a0c584;
-    --warn: #e8b95e;
-    --bad: #f08d87;
-    --warn-soft: #3b2e15;
-    --good-soft: #27321f;
-    --bad-soft: #40211f;
-    --ctl: #8a7f6f;
-    --shadow: 0 0 0;
-    /* Dieselben Farbtöne, aufgehellt für den dunklen Grund (Kontrast mindestens 7:1). */
-    --st-clock: #a9b2b7;
-    --st-card: #a3b0b5;
-    --st-episode: #efe8dc;
-    --st-start: #9fb6f2;
-    --st-photo: #cfa6ee;
-    --st-diary: #e8a672;
-    --st-sync: #79cfb2;
-    color-scheme: dark;
-  }
-}
-
-/* Less motion when the system asks for it: in this one place for all building blocks. Nothing slides or fades any
-   more, states change at once; what a movement meant to say is then said by the word next to it. */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion: 0ms;
-    --motion-slow: 0ms;
-    --motion-settle: 0ms;
-  }
-}
-
+/* Tailwind's names for the tokens, for as long as classes still use them. */
 @theme inline {
   --color-bg: var(--bg);
   --color-panel: var(--panel);
@@ -154,56 +61,16 @@
   --color-st-photo: var(--st-photo);
   --color-st-diary: var(--st-diary);
   --color-st-sync: var(--st-sync);
-  --font-sans: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Source Serif 4 Variable", Charter, Georgia, serif;
-  /* Zeiten und Kürzel: dieselbe Schrift mit gleich breiten Ziffern statt einer technischen Festbreitenschrift. */
-  --font-mono: "Source Sans 3 Variable", system-ui, sans-serif;
-  --shadow-xs: 0 1px 2px rgb(var(--shadow) / 0.06);
-  --shadow-sm: 0 1px 3px rgb(var(--shadow) / 0.08), 0 1px 2px rgb(var(--shadow) / 0.05);
-  --shadow-lg: 0 10px 30px -8px rgb(var(--shadow) / 0.22), 0 4px 10px -4px rgb(var(--shadow) / 0.12);
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-reading);
+  /* Times and short names: the same face with digits of equal width instead of a technical monospace. */
+  --font-mono: var(--font-ui);
+  --shadow-xs: var(--shadow-hint);
+  --shadow-sm: var(--shadow-sheet);
+  --shadow-lg: var(--shadow-floating);
 }
 
-@layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
-  }
-  body {
-    @apply bg-bg font-sans text-[14.5px] leading-[1.5] text-ink antialiased;
-  }
-  h1,
-  h2,
-  h3 {
-    @apply font-serif tracking-[-0.005em];
-    /* Mehrzeilige Überschriften in gleich langen Zeilen, Fließtext ohne einzelnes Wort in der letzten Zeile. */
-    text-wrap: balance;
-  }
-  p {
-    text-wrap: pretty;
-  }
-  /* Was der Browser sonst selbst zeichnet, trägt auch die Farben der App. */
-  /* Markierter Text in vollem Terrakotta: accent-soft war zugleich die Fläche der laufenden Mitschreib-Zeile,
-     ausgewählter Text war dort unsichtbar (#147). Kontrast zum Grund ≥ 4,8:1, Schrift darauf ≥ 5,9:1. */
-  ::selection {
-    @apply bg-accent text-accent-ink;
-  }
-  html {
-    scrollbar-color: var(--line-2) transparent;
-    caret-color: var(--accent);
-    /* Kästchen, Schieberegler und Fortschrittsbalken des Browsers im Terrakotta der App. */
-    accent-color: var(--accent);
-  }
-  ::placeholder {
-    color: var(--muted);
-    opacity: 1;
-  }
-  :focus-visible {
-    @apply outline-2 outline-offset-1 outline-accent;
-  }
-}
-
-/* Farbe je Quellenart: setzt --k, das text-k, bg-k/15 usw. lesen. */
+/* Colour per kind of source: sets --k, which text-k, bg-k/15 and so on read. */
 @layer utilities {
   .k-video {
     --k: var(--k-video);
@@ -229,7 +96,7 @@
   .no-scrollbar {
     scrollbar-width: none;
   }
-  /* Schraffur für Stille und Zwischenzeiten; Farbe über --hatch. */
+  /* Hatching for silence and the times in between; colour through --hatch. */
   .hatch {
     background-image: repeating-linear-gradient(135deg, var(--hatch, var(--line-2)) 0 3px, transparent 3px 7px);
   }
