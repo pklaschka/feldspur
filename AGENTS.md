@@ -196,6 +196,23 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Feste Tabellen sind `as const`**, wenn nötig mit `satisfies` an ihre Schlüssel gebunden
   (`as const satisfies Record<RoomId, string>`), statt von Hand auf `Record<string, string>` geweitet. So kennt der
   Typ die Einträge, und ein fehlender fällt beim Bauen auf. (#311)
+- **Ein Feld hat eine Bedeutung.** Hängt, was in einem Feld steht, von einem anderen Feld ab (`target` ist mal eine
+  Quelle, mal ein Eintrag, mal eine Episodennummer als Text), wird daraus ein nach diesem Feld unterschiedener Typ
+  (`{ kind: "diary"; entry } | { kind: "episode"; episode: number } | …`). Dann braucht niemand eine Umwandlung, und
+  der Typ prüft, was zusammengehört. (#310)
+- **Wer zusammenlegt, vergleicht die Werte.** Werden zwei Listen, Tabellen oder Funktionen zu einer (zwei `ROOM_OF`
+  zu einem), erst Eintrag für Eintrag vergleichen. Jede Abweichung ist eine Verhaltensänderung und steht unter „Nicht
+  offensichtlich“, sonst ändert sie sich still (das Tagebuch wechselte so von der Zeitachse in die Transkription).
+  (#310)
+- **Eine Live-Region bleibt stehen.** Ein Element mit `role="status"` oder `aria-live` wird immer gezeichnet, auch
+  leer; nur sein Text und sein Aussehen wechseln. Eine Region, die mitsamt Text neu eingesetzt wird, sagen
+  Screenreader oft nicht an. Ein Test kann prüfen, dass es nach dem Wechsel dasselbe Element ist. (#310)
+- **Aus dem Hauptprozess kommen Werte, keine Sätze.** Was die Oberfläche zeigt oder durchsucht, schickt der
+  Hauptprozess als Art, Zahl, Name oder Pfad, wie bei Fehlern; den Satz schreibt die Oberfläche in ihrer Sprache.
+  Ältere deutsche Sätze (`basis` in der Ansicht einer Quelle) nicht weiterverwenden, sondern beim Umbau ersetzen.
+  (#310)
+- **Ein Vorschlag im Review hält sich selbst an diese Datei.** Bevor ein Review etwas empfiehlt (etwa `useMemo` gegen
+  doppelte Arbeit), prüft es, ob hier etwas dazu steht (der React Compiler übernimmt das). (#310)
 
 ## Tests lesbar schreiben
 
@@ -275,6 +292,10 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Dafür die Objektform nehmen (`t({ comment, message })`, `msg({ comment, message })`, `<Trans comment="…">`), für einen
   Block gleichartiger Texte `// lingui-set comment="…"` und danach immer `// lingui-reset`.
 - Mengen mit `plural`/`<Plural>`, nie mit `count === 1 ? … : …`. `t` nie auf Modulebene, dort `msg`.
+- **Platzhalter haben Namen.** Steht in einem Makro ein Ausdruck (`value={group.total}`, `{props.name}`,
+  `${create.data}`), macht Lingui daraus `{0}`, und die Übersetzung sieht nicht, was hineinkommt. Den Wert vorher in
+  eine Variable mit sprechendem Namen legen (`const count = group.total`). Prüft `apps/desktop/test/i18n-catalog.test.ts`
+  am Katalog. (#310)
 - Werte in einem Text sind sprachneutral (Name, Zahl, Pfad, `hh:mm[:ss]`); ein fertiger deutscher Satz als Wert ist
   nur die begründete Ausnahme und steht dann im Kommentar.
 - `vp run i18n:check` (Teil von `vp run check`) läuft als `lingui check sync --clean` und schreibt nichts.
