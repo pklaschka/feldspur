@@ -23,6 +23,7 @@ sollen dasselbe Wort benutzen.
 | Widerspruch            | conflict                  |                     | zwischen Zeitbelegen                                              |
 | Lage                   | placement                 | `Placement`         | wo eine Quelle auf der Zeitachse liegt                            |
 | Zeitachse              | timeline                  |                     | auch Name des Raums                                               |
+| Handbuch               | handbook                  | `handbook`          | nicht „manual“: das heißt im Code „von Hand“                      |
 | Episode                | episode                   | `Episode`           |                                                                   |
 | Folgeaufnahme          | continuation              |                     |                                                                   |
 | Tagebuch               | field diary               |                     | kurz „diary“                                                      |
