@@ -112,13 +112,14 @@ moduleShapePlugin.rule.ruleName = moduleShapeRule;
 moduleShapePlugin.rule.messages = moduleShapeMessages;
 
 /**
- * A length written out (`12px`, `4.25rem`, `70vh`); the hairline `1px` and zero are not counted, nor are `em`, which
- * scale with the text (`letter-spacing: 0.01em`).
+ * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
+ * (`letter-spacing: 0.01em`); zero, the hairline and the whole window are let through by `mayStay`.
  */
 const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
 
-/** Whether a written length is one that may stay: zero, or the hairline of a border or a press. */
-const mayStay = (number, unit) => Number(number) === 0 || (number === "1" && unit === "px");
+/** Whether a written length may stay: zero, the hairline of a border or a press, or the whole window (`100vw`). */
+const mayStay = (number, unit) =>
+  Number(number) === 0 || (number === "1" && unit === "px") || (number === "100" && unit.startsWith("v"));
 
 const namedLengthsRule = "feldspur/named-lengths";
 const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
