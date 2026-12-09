@@ -24,6 +24,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
   const { data: recent = [] } = useQuery(recentProjectsQuery(platform));
+  const { name } = props.project;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
   const others = recent.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
@@ -58,7 +59,9 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
       >
         {error && <ErrorNote error={error} />}
         <p className="mt-3 text-ink-2">
-          <Trans>„{props.project.name}“ bleibt geöffnet.</Trans>
+          <Trans comment="After a project failed to open; {name}: the project that stays open">
+            „{name}“ bleibt geöffnet.
+          </Trans>
         </p>
       </Dialog>
     </div>

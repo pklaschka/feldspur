@@ -197,7 +197,10 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
       <Note
         tone="good"
         role={lookup.isSuccess ? "status" : undefined}
-        title={t`DOI von Version ${version} eingesetzt.`}
+        title={t({
+          comment: "Citation: the DOI of this version was filled in; {version}: such as 0.6.0",
+          message: `DOI von Version ${version} eingesetzt.`,
+        })}
         actions={
           <Button size="sm" onClick={() => void platform.openCitationLink(url)}>
             {t({
@@ -223,7 +226,14 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
     );
   if (lookup.data?.state === "missing")
     return (
-      <Note role="status" title={t`Version ${version} steht noch nicht auf Zenodo.`} actions={again}>
+      <Note
+        role="status"
+        title={t({
+          comment: "Citation: Zenodo has no record of this version yet; {version}: such as 0.6.0",
+          message: `Version ${version} steht noch nicht auf Zenodo.`,
+        })}
+        actions={again}
+      >
         {t`Nach dem Erscheinen einer Version dauert das einige Minuten.`} {stillRight}
       </Note>
     );
@@ -239,7 +249,10 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
         </Button>
       }
     >
-      {t`Genauer ist die DOI von Version ${version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen.`}
+      {t({
+        comment: "Citation: offer to look up the DOI of this version; {version}: such as 0.6.0",
+        message: `Genauer ist die DOI von Version ${version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen.`,
+      })}
     </Note>
   );
 }
