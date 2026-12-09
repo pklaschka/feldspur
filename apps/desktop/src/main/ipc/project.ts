@@ -87,7 +87,8 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
         // Without readable areas there is nothing to show.
       }
       const sid = regions[0]?.sourceId;
-      if (sid && known.has(sid)) return { kind: "diary", sourceId: sid };
+      const entryId = str(row.id);
+      if (sid && entryId && known.has(sid)) return { kind: "diary", entryId, sourceId: sid };
     }
   }
   // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).
