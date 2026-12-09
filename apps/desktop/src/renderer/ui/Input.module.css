@@ -1,0 +1,108 @@
+/*
+ * Fields (`Input.tsx`): one line of text, several lines, a choice from a list. All three share the frame `.input`;
+ * what differs hangs on the element (`textarea`, `select`). `ClockInput` and `TagInput` use the same frame.
+ */
+@layer ui {
+  .input {
+    /* Several lines: at least about two, at most a third of the window before it scrolls. */
+    --text-area-min: 3.75rem;
+    --text-area-max: 34vh;
+    /* The select's mark: two chevrons, one up and one down (a mask; its colour is the text's). */
+    --up-down-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9 4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E");
+
+    min-block-size: var(--control-height);
+    border: 1px solid var(--ctl);
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--panel);
+    color: var(--ink);
+    transition: border-color var(--motion-fast) var(--ease-out);
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    /* Also when the invalid control sits inside the frame (the tag field). */
+    &[aria-invalid="true"],
+    &:has([aria-invalid="true"]) {
+      border-color: var(--bad);
+    }
+
+    &:is(textarea) {
+      /* Grows with its content instead of scrolling inside two lines. */
+      field-sizing: content;
+      min-block-size: var(--text-area-min);
+      max-block-size: var(--text-area-max);
+      resize: vertical;
+      line-height: var(--leading-body);
+    }
+
+    /* Select: the browser's own control, drawn in the look of the app. */
+    &:is(select) {
+      appearance: base-select;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding-inline: var(--space-3) var(--space-2);
+
+      &::picker-icon {
+        content: "";
+        inline-size: var(--icon-size);
+        block-size: var(--icon-size);
+        margin-inline-start: auto;
+        background-color: currentColor;
+        mask: var(--up-down-chevrons) center / contain no-repeat;
+        opacity: 0.7;
+      }
+
+      /* The list of choices, in the top layer. */
+      &::picker(select) {
+        appearance: base-select;
+        margin-block: var(--space-1);
+        border: 1px solid var(--line-2);
+        border-radius: var(--radius-control);
+        padding: var(--space-1);
+        background-color: var(--panel);
+        color: var(--ink);
+        box-shadow: var(--shadow-floating);
+        opacity: 0;
+        transition:
+          opacity var(--motion) var(--ease-out),
+          display var(--motion),
+          overlay var(--motion);
+        transition-behavior: allow-discrete;
+      }
+
+      &:open::picker(select) {
+        opacity: 1;
+
+        @starting-style {
+          opacity: 0;
+        }
+      }
+
+      & option {
+        gap: var(--space-2);
+        border-radius: var(--radius-row);
+        padding: var(--space-1) var(--space-3);
+
+        &:is(:hover, :focus-visible) {
+          background-color: var(--panel-2);
+          outline: none;
+        }
+
+        &:focus-visible {
+          background-color: var(--accent-soft);
+        }
+
+        &:checked {
+          font-weight: var(--weight-strong);
+        }
+
+        &::checkmark {
+          color: var(--accent);
+        }
+      }
+    }
+  }
+}

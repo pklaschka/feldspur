@@ -217,7 +217,7 @@ describe("Tag field", () => {
     const sync = () => mounted!.update(render());
     return { host, input: host.querySelector("input")!, onChange, sync, tags: () => tags };
   }
-  const marks = (host: HTMLElement) => [...host.querySelectorAll(".ui-tag")].map((mark) => mark.textContent);
+  const marks = (host: HTMLElement) => [...host.querySelectorAll("span:has(> button)")].map((mark) => mark.textContent);
 
   it("counts what is being typed, and Enter turns it into a mark", async () => {
     const field = await tagField(["Markt"]);
@@ -266,7 +266,7 @@ describe("Tag field", () => {
     await field.sync();
     expect(field.tags()).toEqual(["Markt", "Stadtteil"]);
 
-    const remove = field.host.querySelector<HTMLButtonElement>(".ui-tag button")!;
+    const remove = field.host.querySelector<HTMLButtonElement>("span > button")!;
     expect(remove.getAttribute("aria-label")).toBe("Markt entfernen");
     await interact(() => remove.click());
     expect(field.tags()).toEqual(["Stadtteil"]);

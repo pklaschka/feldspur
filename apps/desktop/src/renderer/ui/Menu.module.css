@@ -1,0 +1,134 @@
+/*
+ * Menu (`Menu.tsx`): `popover="auto"` toggled by its button, which is its implicit anchor. In the top layer of the
+ * browser, so it needs no z-index.
+ */
+@layer ui {
+  .menu {
+    /* Width of the list: wide enough for a short entry, never wider than its longest sensible one or the window. */
+    --min-width: 13rem;
+    --max-width: 24rem;
+    --window-gap: 1rem; /* room left to the window's edge */
+    /* How far the list slides down as it opens (less than a dialog: it stays close to its button). */
+    --drop: 4px;
+    /* An entry's height, so entries with and without an icon line up. */
+    --item-height: 30px;
+    /* Room below the small heading of a group, less than a step of the grid. */
+    --label-gap: 2px;
+
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+    min-inline-size: var(--min-width);
+    max-inline-size: min(var(--max-width), calc(100vw - var(--window-gap)));
+    margin: var(--space-1) 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    padding: var(--space-1);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+    opacity: 0;
+    translate: 0 calc(-1 * var(--drop));
+    transition:
+      opacity var(--motion) var(--ease-out),
+      translate var(--motion) var(--ease-out),
+      display var(--motion),
+      overlay var(--motion);
+    transition-behavior: allow-discrete;
+
+    &[data-align="end"] {
+      position-area: block-end span-inline-start;
+    }
+
+    &:popover-open {
+      opacity: 1;
+      translate: 0 0;
+      /* Opening is quicker than going. */
+      transition-duration: var(--motion-fast);
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 calc(-1 * var(--drop));
+      }
+
+      /* The tooltip of an icon-only menu button would lie on the open list; the list says more than the name. */
+      & + [popover="hint"] {
+        display: none;
+      }
+    }
+  }
+
+  /* The name on the button of a menu: a long one (a project) is cut off instead of pushing the arrow out. */
+  .current {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-block-size: var(--item-height);
+    border-radius: var(--radius-row);
+    padding: var(--space-1) var(--space-2);
+    text-align: start;
+
+    /* Pointer and keyboard mark the same entry: hovering focuses it (Menu.tsx). */
+    &:focus {
+      background-color: var(--accent-soft);
+      outline: none;
+
+      @media (forced-colors: active) {
+        background-color: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+
+    &:disabled {
+      color: var(--muted);
+    }
+  }
+
+  /* A fixed slot keeps the texts aligned whether or not an entry has an icon. */
+  .slot {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    inline-size: var(--icon-size);
+  }
+
+  .text {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The small heading of a group of entries. */
+  .label {
+    padding: var(--space-1) var(--space-2) var(--label-gap);
+    color: var(--muted);
+    font-size: var(--text-label);
+  }
+
+  .separator {
+    margin: var(--space-1);
+    border: 0;
+    border-block-start: 1px solid var(--line);
+  }
+}

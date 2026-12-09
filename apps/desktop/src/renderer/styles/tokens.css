@@ -50,6 +50,9 @@
   --motion: 150ms; /* menu, tooltip, toast: appear and leave */
   --motion-slow: 240ms; /* dialog and whatever moves a surface */
   --motion-settle: 1100ms; /* “settles”: the sage ground fades out (DESIGN.md, “Rückmeldung”) */
+  /* A tooltip waits before it appears, so a pointer passing by shows nothing, and goes quickly. */
+  --delay-interest: 500ms;
+  --delay-leave: 100ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
@@ -107,6 +110,9 @@
   --shadow-hint: 0 1px 2px rgb(var(--shadow) / 0.06);
   --shadow-sheet: 0 1px 3px rgb(var(--shadow) / 0.08), 0 1px 2px rgb(var(--shadow) / 0.05);
   --shadow-floating: 0 10px 30px -8px rgb(var(--shadow) / 0.22), 0 4px 10px -4px rgb(var(--shadow) / 0.12);
+  --shadow-dialog: 0 24px 60px -12px rgb(var(--shadow) / 0.45), 0 6px 16px -6px rgb(var(--shadow) / 0.2);
+  /* What a dialog lays over the page behind it. */
+  --scrim: rgb(var(--shadow) / 0.32);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

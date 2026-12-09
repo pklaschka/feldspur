@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import styles from "./Switch.module.css";
 
 /** Properties of `Switch`. */
 export interface SwitchProps {
@@ -19,11 +20,11 @@ export interface SwitchProps {
 /** An on/off switch with its label. */
 export function Switch(props: SwitchProps) {
   return (
-    <label className={cx("inline-flex min-h-6 items-center gap-2", props.disabled && "text-muted", props.className)}>
+    <label className={cx(styles.switch, props.className)}>
       <input
         type="checkbox"
         role="switch"
-        className="ui-switch"
+        className={styles.track}
         checked={props.checked}
         disabled={props.disabled}
         onChange={(event) => props.onChange(event.target.checked)}

@@ -43,7 +43,7 @@ describe("help menu", () => {
       "Feldspur zitieren",
     ]);
     expect(document.querySelector('header [role="group"]')?.getAttribute("aria-labelledby")).toBe(
-      document.querySelector("header .ui-menu-label")?.id,
+      document.querySelector('header [role="group"] > :first-child')?.id,
     );
   });
 

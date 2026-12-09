@@ -16,6 +16,7 @@ import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
+import styles from "./Menu.module.css";
 
 /** Closes the menu an entry sits in. */
 const MenuContext = createContext<() => void>(() => {});
@@ -105,7 +106,7 @@ export function MenuButton(props: MenuButtonProps) {
       id={menuId}
       ref={menu}
       popover="auto"
-      className="ui-menu"
+      className={styles.menu}
       data-align={props.align ?? "start"}
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
@@ -127,8 +128,7 @@ export function MenuButton(props: MenuButtonProps) {
   return (
     <>
       <Button {...trigger} icon={props.icon} iconEnd="chevron">
-        {/* A long name (a project) is cut off inside the button instead of pushing the arrow out. */}
-        <span className="min-w-0 flex-1 truncate text-start">{props.label}</span>
+        <span className={styles.current}>{props.label}</span>
       </Button>
       {list}
     </>
@@ -162,7 +162,7 @@ export function MenuItem(props: MenuItemProps) {
       aria-keyshortcuts={props.ariaKeys}
       tabIndex={-1}
       disabled={props.disabled}
-      className="ui-menu-item"
+      className={styles.item}
       onClick={() => {
         close();
         props.onSelect();
@@ -171,10 +171,10 @@ export function MenuItem(props: MenuItemProps) {
       onPointerMove={(event) => event.currentTarget.focus({ preventScroll: true })}
     >
       {/* A fixed slot keeps the texts aligned whether or not an entry has an icon. */}
-      <span className="flex w-4 flex-none justify-center" aria-hidden="true">
+      <span className={styles.slot} aria-hidden="true">
         {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
       </span>
-      <span className="min-w-0 flex-1 truncate">{props.children}</span>
+      <span className={styles.text}>{props.children}</span>
       {props.keys && (
         // The key is told to screen readers by `aria-keyshortcuts`.
         <span aria-hidden="true">
@@ -204,7 +204,7 @@ export function MenuGroup(props: { label: string; children: ReactNode }) {
   const labelId = useId();
   return (
     <div role="group" aria-labelledby={labelId}>
-      <div id={labelId} className="ui-menu-label">
+      <div id={labelId} className={styles.label}>
         {props.label}
       </div>
       {props.children}
@@ -214,5 +214,5 @@ export function MenuGroup(props: { label: string; children: ReactNode }) {
 
 /** A line between groups of entries. */
 export function MenuSeparator() {
-  return <hr className="ui-menu-separator" />;
+  return <hr className={styles.separator} />;
 }

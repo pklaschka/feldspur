@@ -46,11 +46,11 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 - **Farben nur aus Variablen** (`styles/tokens.css`, `DESIGN.md`; Regel `feldspur/no-raw-color`).
 - **Bewegung nur aus Variablen** (Regel `feldspur/no-raw-motion`): `--motion-fast` (Überfahren, Drücken),
   `--motion` (Menü, Tooltip, Hinweis), `--motion-slow` (Dialog), `--motion-settle` („setzt sich“), dazu die Kurven
-  `--ease-out` und `--ease-in-out`. In Klassen: `duration-(--motion) ease-(--ease-out)`. Wünscht das System weniger
+  `--ease-out` und `--ease-in-out`. Wünscht das System weniger
   Bewegung, stehen alle Dauern in `styles/tokens.css` auf null: an dieser einen Stelle für alle Bausteine.
 - **Aussehen als CSS Module.** Neben `Name.tsx` liegt `Name.module.css` in `@layer ui`, mit semantisch benannten
-  Klassen und Werten aus `styles/tokens.css`; Regeln und Beispiel in `styles/README.md`, Muster ist `Button`. Die
-  übrigen Bausteine nutzen bis zu ihrem Umzug noch Tailwind-Klassen und `ui.css`/`overlays.css`.
+  Klassen und Werten aus `styles/tokens.css`; Regeln und Beispiel in `styles/README.md`. Kein Baustein in `ui`
+  nutzt mehr Tailwind-Klassen. Was ein Aufrufer als `className` mitgibt, landet am äußersten Element.
 - **Varianten als benannte Werte, nicht als Schalter:** `variant="primary"`, `tone="warn"`, nicht `isPrimary`. Für
   einen anderen Aufbau gibt es einen eigenen Baustein (`IconButton` neben `Button`).
 - **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui-*.tsx`), in allen Zuständen, die er kennt.
@@ -70,7 +70,7 @@ Wiederholt er nur den Namen (Knopf mit Zeichen allein), bleibt er für Screenrea
 
 ## Dialog, Menü, Meldung
 
-Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index` (`overlays.css`).
+Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index`.
 
 - **`Dialog`** ist ein `<dialog>`, geöffnet mit `showModal()`: Seite dahinter gesperrt, Fokus bleibt drin, Esc
   schließt, der Fokus kehrt zurück. Das alles macht der Browser. Wer ihn benutzt, hält `open` und setzt es in

@@ -3,12 +3,13 @@
  * something follows below, the lower edge fades out; at the end of the list it is sharp again. So nobody takes the
  * visible part for the whole (#166).
  *
- * The fading is CSS alone (`ui.css`): a mask driven by the scroll position of the list itself. A list that fits
+ * The fading is CSS alone (`ScrollList.module.css`): a mask driven by the scroll position of the list itself. A list that fits
  * without scrolling has no fading.
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { useOverflows } from "./overflow.ts";
+import styles from "./ScrollList.module.css";
 
 /** Properties of `ScrollList`. */
 export interface ScrollListProps {
@@ -28,13 +29,13 @@ export function ScrollList(props: ScrollListProps) {
   const [list, overflows] = useOverflows<HTMLDivElement>();
   return (
     // The frame carries the focus ring (`ui.css`); the list inside is what scrolls and fades.
-    <div className={cx("ui-scroll-frame", props.className)}>
+    <div className={cx(styles.scrollList, props.className)}>
       <div
         ref={list}
         role="group"
         aria-label={props.label}
         tabIndex={overflows ? 0 : undefined}
-        className="ui-scroll-list"
+        className={styles.list}
         style={{ maxBlockSize: props.maxHeight }}
       >
         {props.children}

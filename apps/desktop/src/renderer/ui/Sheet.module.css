@@ -1,0 +1,53 @@
+/*
+ * Sheet (`Sheet.tsx`; DESIGN.md, “Elevation”): a sheet of paper on the work surface. With `data-quiet` an
+ * explanatory box on the second paper tone, without a shadow.
+ */
+@layer ui {
+  .sheet {
+    /* The sentence below the heading: close to it, closer than a step of the grid. */
+    --description-gap: 2px;
+
+    border: 1px solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--panel);
+    box-shadow: var(--shadow-sheet);
+
+    &[data-quiet] {
+      background-color: var(--panel-2);
+      box-shadow: none;
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-block-end: var(--space-3);
+  }
+
+  .titles {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+
+  .description {
+    max-inline-size: var(--measure);
+    margin-block-start: var(--description-gap);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

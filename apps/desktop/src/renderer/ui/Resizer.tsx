@@ -8,6 +8,7 @@
  */
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cx } from "./cx.ts";
+import styles from "./Resizer.module.css";
 
 const STEP = 16;
 const LARGE_STEP = 64;
@@ -57,7 +58,7 @@ export function Resizer(props: ResizerProps) {
   };
 
   return (
-    <div className={cx("relative w-0 flex-none self-stretch", props.className)}>
+    <div className={cx(styles.resizer, props.className)}>
       <div
         role="separator"
         aria-orientation="vertical"
@@ -67,7 +68,7 @@ export function Resizer(props: ResizerProps) {
         aria-valuemax={max}
         tabIndex={0}
         data-dragging={drag !== null || undefined}
-        className="ui-resizer"
+        className={styles.handle}
         onPointerDown={onPointerDown}
         onPointerMove={(event) => drag && set(drag.width + direction * (event.clientX - drag.x))}
         onPointerUp={() => setDrag(null)}

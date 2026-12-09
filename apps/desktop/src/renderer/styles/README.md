@@ -3,9 +3,9 @@
 Wie die Oberfläche aussieht: die Werte des Designs als Variablen, der Grund, auf dem alles steht, und die Regeln, nach
 denen Bausteine und Seiten ihr eigenes CSS schreiben.
 
-**Stand:** Die Oberfläche zieht von Tailwind auf CSS Modules um (Stufe 2.5 des Redesigns). `Button` ist das Muster.
-Was noch nicht umgezogen ist, nutzt weiter Tailwind-Klassen sowie `ui/ui.css`, `ui/overlays.css` und
-`shell/shell.css`. Neues entsteht als CSS Module.
+**Stand:** Die Oberfläche zieht von Tailwind auf CSS Modules um (Stufe 2.5 des Redesigns). Die Bausteine in `ui`
+sind umgezogen. Rahmen, Projektseiten und Räume nutzen noch Tailwind-Klassen und `shell/shell.css`. Neues entsteht
+als CSS Module.
 
 | Datei           | Inhalt                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------- |
@@ -75,6 +75,11 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
   Queries, `light-dark()`, `color-mix()`, relative Farben, `:has()`, `@scope`, Anker-Positionierung, `popover`,
   `@starting-style`. Logische Eigenschaften (`inline-size`, `padding-inline`) statt `width` und `padding-left`.
 - **Keine Hilfsklassen.** Kein `.flex`, kein `.mt2`. Wiederkehrendes Layout wird ein Baustein in `ui`.
+- **Nur für Screenreader:** `data-visually-hidden` an einem beliebigen Element (Regel in `base.css`). Das ist die
+  eine Regel, die keinem Baustein gehört.
+- **Ein Aussehen, zwei Bausteine:** Teilen sich Bausteine in `ui` einen Rahmen, exportiert der eine die Klasse als
+  benannte Konstante (`FIELD_FRAME` aus `Input.tsx`), statt die Regeln zu kopieren. Der zweite setzt in seinem Module
+  nur, was der Rahmen offen lässt, damit die Reihenfolge der Dateien nichts entscheidet.
 - **Kommentare wie im übrigen Code:** englisch, und sie sagen, warum eine Regel so ist, wenn man es nicht sieht.
 
 Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht ein umgezogener Baustein sie durch;

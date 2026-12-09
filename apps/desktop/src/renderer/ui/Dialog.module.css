@@ -1,0 +1,129 @@
+/*
+ * Dialog (`Dialog.tsx`): `<dialog>` opened with `showModal()`, so it lies in the top layer of the browser and needs
+ * no z-index. `display` and `overlay` are in the transition so that going is seen too (Modern Web Guidance,
+ * “animate-to-from-top-layer”).
+ */
+@layer ui {
+  .dialog {
+    /* Room the dialog leaves to the window's edges, so it never touches them. */
+    --edge: 3rem;
+    /* The bare dialog (one control, such as the search): how high it may grow and how far down it starts. */
+    --bare-height: 70vh;
+    --bare-top: 12vh;
+
+    --size: 32rem;
+
+    flex-direction: column;
+    inline-size: min(var(--size), calc(100vw - var(--edge)));
+    max-block-size: calc(100vh - var(--edge));
+    /* The reset takes the margin that centres a dialog. */
+    margin: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: 0;
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-dialog);
+    /* Scrolling at the end of the dialog must not move the page behind it. */
+    overscroll-behavior: contain;
+    opacity: 0;
+    translate: 0 var(--rise);
+    transition:
+      opacity var(--motion-slow) var(--ease-out),
+      translate var(--motion-slow) var(--ease-out),
+      display var(--motion-slow),
+      overlay var(--motion-slow);
+    transition-behavior: allow-discrete;
+
+    &[data-size="sm"] {
+      --size: 26rem;
+    }
+
+    &[data-size="lg"] {
+      --size: 46rem;
+    }
+
+    /* One control, such as the search: in the upper part of the window, so its list can grow downwards. */
+    &[data-bare] {
+      max-block-size: var(--bare-height);
+      margin-block-start: var(--bare-top);
+      overflow: hidden;
+    }
+
+    /*
+     * Only `display` depends on being open (on the closed dialog it would show it). The direction stands in the rule
+     * above: while the dialog goes, `open` is already gone but it is still drawn, and it must keep its layout.
+     */
+    &[open] {
+      display: flex;
+      opacity: 1;
+      translate: 0 0;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 var(--rise);
+      }
+    }
+
+    &::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: transparent;
+      transition:
+        background-color var(--motion-slow) var(--ease-out),
+        display var(--motion-slow),
+        overlay var(--motion-slow);
+      transition-behavior: allow-discrete;
+    }
+
+    &[open]::backdrop {
+      background-color: var(--scrim);
+
+      @starting-style {
+        background-color: transparent;
+      }
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-1);
+
+    /* The cross sits in the corner, its icon in line with the content below. */
+    & > button {
+      margin-inline-end: calc(-1 * var(--space-2));
+    }
+  }
+
+  .title {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+
+  /* The content scrolls, heading and buttons stay. */
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--space-1) var(--space-5) var(--space-2);
+  }
+
+  .description {
+    color: var(--ink-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+  }
+}

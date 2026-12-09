@@ -1,0 +1,52 @@
+/*
+ * Badges (`Badge.tsx`; DESIGN.md, “Chips”): a small round label. The tone (`data-tone`) colours it; the word inside
+ * says what it means.
+ */
+@layer ui {
+  .badge {
+    /* The badge is one line of text this high. */
+    --line: 20px;
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    border-radius: var(--radius-round);
+    padding-inline: var(--space-2);
+    font-size: var(--text-label);
+    line-height: var(--line);
+    white-space: nowrap;
+
+    &[data-tone="plain"] {
+      background-color: var(--sunken);
+      color: var(--ink-2);
+    }
+
+    &[data-tone="accent"] {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    &[data-tone="warn"] {
+      background-color: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    &[data-tone="good"] {
+      background-color: var(--good-soft);
+      color: var(--good);
+    }
+
+    &[data-tone="bad"] {
+      background-color: var(--bad-soft);
+      color: var(--bad);
+    }
+
+    /* The dark mark of an anchor. */
+    &[data-tone="strong"] {
+      background-color: var(--ink);
+      color: var(--panel);
+      font-weight: var(--weight-strong);
+    }
+  }
+}

@@ -1,0 +1,78 @@
+/*
+ * Switch (`Switch.tsx`): `<input type="checkbox" role="switch">` drawn as a track with a thumb. `.switch` is the label
+ * around it.
+ */
+@layer ui {
+  .switch {
+    /* The track and the thumb inside it, with this much room around the thumb; on, the thumb travels to the other
+       end. */
+    --track-width: 34px;
+    --track-height: 20px;
+    --thumb-room: 2px;
+    --thumb: calc(var(--track-height) - 2 * var(--thumb-room));
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+
+    &:has(:disabled) {
+      color: var(--muted);
+    }
+  }
+
+  .track {
+    appearance: none;
+    flex: none;
+    inline-size: var(--track-width);
+    block-size: var(--track-height);
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-round);
+    padding: var(--thumb-room);
+    background-color: var(--ctl);
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    /* The thumb. */
+    &::before {
+      content: "";
+      display: block;
+      inline-size: var(--thumb);
+      block-size: var(--thumb);
+      border-radius: var(--radius-round);
+      background-color: var(--panel);
+      box-shadow: var(--shadow-hint);
+      transition: translate var(--motion-fast) var(--ease-out);
+    }
+
+    &:checked {
+      background-color: var(--accent);
+
+      &::before {
+        translate: calc(var(--track-width) - var(--thumb) - 2 * var(--thumb-room)) 0;
+      }
+    }
+
+    &:focus-visible {
+      outline-offset: var(--focus-offset);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    /* Windows high contrast removes backgrounds: a border keeps track and thumb visible. */
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
+      padding: 1px;
+
+      &::before {
+        background-color: ButtonText;
+      }
+
+      &:checked {
+        background-color: Highlight;
+      }
+    }
+  }
+}

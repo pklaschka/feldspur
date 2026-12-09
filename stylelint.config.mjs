@@ -4,7 +4,7 @@
  * in `styles/tokens.css` only, classes are named in camelCase after what they are, a module stands in its layer.
  * The rules and their reasons: `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
  *
- * Not checked yet: `ui/ui.css`, `ui/overlays.css` and `shell/shell.css`, which go when their building blocks move.
+ * Not checked yet: `shell/shell.css`, which goes when the frame moves.
  */
 import feldspur from "./scripts/lint/stylelint-feldspur.mjs";
 

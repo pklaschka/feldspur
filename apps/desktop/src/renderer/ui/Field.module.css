@@ -1,0 +1,58 @@
+/*
+ * Field (`Field.tsx`): a label, its control, and below it the error and the hint. Stacked by default; with
+ * `data-layout="row"` the label stands to the left in a fixed column, as in the forms of “Projekt und Datensatz”.
+ */
+@layer ui {
+  .field {
+    /* In a row: the column of the labels, and how far a label moves down to stand on the control's first line. */
+    --label-width: 10.25rem;
+    --label-drop: 5px;
+    /* How far the error's icon moves down to stand on the first line of its text. */
+    --icon-drop: 3px;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+
+    &[data-layout="row"] {
+      display: grid;
+      grid-template-columns: var(--label-width) minmax(0, 1fr);
+      gap: 0 var(--space-4);
+
+      /* On the first line of the control beside it. */
+      & > .label {
+        padding-block-start: var(--label-drop);
+      }
+    }
+  }
+
+  .label {
+    color: var(--ink-2);
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--bad);
+    font-size: var(--text-small);
+
+    /* The icon: on the first line of the text. */
+    & > svg {
+      margin-block-start: var(--icon-drop);
+    }
+  }
+
+  .hint {
+    max-inline-size: var(--measure);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

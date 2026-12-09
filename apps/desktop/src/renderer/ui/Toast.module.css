@@ -1,0 +1,87 @@
+/*
+ * Messages after an action (`Toast.tsx`): one `popover="manual"` at the lower edge (`.region`) that holds the
+ * messages (`.toast`). Dark on every ground, so a message stands apart from the page it lies on.
+ */
+@layer ui {
+  .region {
+    /* The messages are at most this wide, and keep this much room to the window's edges. */
+    --max-width: 40rem;
+    --edge: 2rem;
+    /* The underline of a word that is a button stands a little below the letters. */
+    --underline-offset: 3px;
+
+    inset: auto 0 var(--space-6);
+    inline-size: fit-content;
+    max-inline-size: min(var(--max-width), calc(100vw - var(--edge)));
+    margin-inline: auto;
+    border: 0;
+    padding: 0;
+    background-color: transparent;
+    overflow: visible;
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    background-color: var(--ink);
+    color: var(--panel);
+    box-shadow: var(--shadow-floating);
+    transition-property: opacity, translate;
+    transition-duration: var(--motion);
+    transition-timing-function: var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--rise);
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+
+    & > button {
+      flex: none;
+      min-block-size: var(--control-height-small);
+      border-radius: var(--radius-row);
+      transition: background-color var(--motion-fast) var(--ease-out);
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--panel) 16%, transparent);
+      }
+
+      /* The ring in the colour of the text: the accent would be lost on the dark message. */
+      &:focus-visible {
+        outline-color: var(--panel);
+      }
+    }
+  }
+
+  .text {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* “Rückgängig” and the like: a word that is a button. */
+  .action {
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-strong);
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-height-small);
+  }
+}

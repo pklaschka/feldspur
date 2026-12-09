@@ -62,3 +62,18 @@ samp,
 pre {
   font-family: var(--font-ui);
 }
+
+/*
+ * There for screen readers, not for the eye: the heading of a view that needs none, the caption of a table that the
+ * page already names. The one rule that is no building block's own, because any element may need it.
+ */
+[data-visually-hidden] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
