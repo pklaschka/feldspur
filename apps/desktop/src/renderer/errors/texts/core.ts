@@ -11,7 +11,11 @@ export const CORE_TEXTS: ErrorTexts<CoreErrors> = {
   },
   "core/db.schemaTooNew": ({ found, supported }) => ({
     title: msg`Die Projektdatei stammt aus einer neueren Feldspur-Version.`,
-    hint: msg`Sie hat Schema ${found}, diese Version liest bis Schema ${supported}.`,
+    hint: msg({
+      comment:
+        "Project file too new; {found}: schema number of the file, {supported}: highest number this version reads",
+      message: `Sie hat Schema ${found}, diese Version liest bis Schema ${supported}.`,
+    }),
   }),
   "core/db.migrationBackupFailed": ({ reason }) => ({
     title: msg`Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, vorher ließ sich aber keine Sicherung anlegen.`,

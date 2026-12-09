@@ -49,13 +49,7 @@ export function ChangeLog() {
         >
           <div className="grid gap-3">
             {failed && <ErrorNote error={failed} />}
-            <p role="status" className="text-[0.86rem] text-good empty:hidden">
-              {save.data && (
-                <Trans comment="Status after the change log was saved; {0}: path of the file">
-                  Gespeichert: {save.data}
-                </Trans>
-              )}
-            </p>
+            <SavedStatus path={save.data} />
             {steps?.length === 0 && (
               <p className="text-muted">
                 <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
@@ -170,5 +164,20 @@ function Change(props: { change: ChangeEntry }) {
         </dl>
       )}
     </li>
+  );
+}
+
+/**
+ * Says where the change log was saved, as a status for screen readers; stays in place, empty, before that.
+ *
+ * @param props.path The file written; `undefined` while nothing was saved, `null` when saving was cancelled.
+ */
+function SavedStatus({ path }: { path: string | null | undefined }) {
+  return (
+    <p role="status" className="text-[0.86rem] text-good empty:hidden">
+      {path && (
+        <Trans comment="Status after the change log was saved; {path}: path of the file">Gespeichert: {path}</Trans>
+      )}
+    </p>
   );
 }
