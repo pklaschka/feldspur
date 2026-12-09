@@ -8,12 +8,15 @@
   }
 
   .columns {
+    /* Beside the content, in a wide view: the column of the aside. */
+    --aside-width: 20rem;
+
     display: grid;
     align-items: start;
     gap: var(--space-4);
 
     @container (inline-size >= 62rem) {
-      grid-template-columns: minmax(0, 1fr) 20rem;
+      grid-template-columns: minmax(0, 1fr) var(--aside-width);
     }
   }
 

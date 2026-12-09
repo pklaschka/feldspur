@@ -200,7 +200,7 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
             ? formatDate(props.draft.date, i18n.locale)
             : t({ comment: "Preview: stands where the date will be", message: "Datum" })}
         </span>
-        <span className={styles.name} data-pending={title ? undefined : ""}>
+        <span className={styles.name} data-pending={!title || undefined}>
           {title || t({ comment: "Preview: stands where the session's name will be", message: "Name" })}
         </span>
         <span className={styles.place}>

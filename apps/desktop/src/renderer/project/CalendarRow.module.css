@@ -39,10 +39,13 @@
 
   /* A button over the whole width of the axis. */
   .track {
+    /* Tall enough for the four lanes of signs (`LANE_TOP` in `CalendarRow.tsx` places them within it). */
+    --height: 50px;
+
     position: relative;
     grid-column: track;
     inline-size: 100%;
-    block-size: 50px;
+    block-size: var(--height);
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-row);
@@ -113,8 +116,15 @@
    * colour only supports it. In a track the sign is placed by the script; in the legend it stands in the text line.
    */
   .sign {
+    /* The shapes: a bar this thick, a diamond (a square turned), a stroke; in the legend a bar this long. */
+    --bar: 6px;
+    --diamond: 7px;
+    --stroke-width: 2px;
+    --stroke-height: 9px;
+    --legend-bar: 16px;
+
     position: absolute;
-    block-size: 6px;
+    block-size: var(--bar);
     border-radius: var(--radius-round);
     background-color: var(--k-audio);
 
@@ -123,16 +133,16 @@
     }
 
     &[data-kind="photo"] {
-      inline-size: 7px;
-      block-size: 7px;
+      inline-size: var(--diamond);
+      block-size: var(--diamond);
       border-radius: 0;
       background-color: var(--k-photo);
       rotate: 45deg;
     }
 
     &[data-kind="diary"] {
-      inline-size: 2px;
-      block-size: 9px;
+      inline-size: var(--stroke-width);
+      block-size: var(--stroke-height);
       border-radius: 0;
       background-color: var(--k-diary);
     }
@@ -142,7 +152,7 @@
       position: static;
 
       &:is([data-kind="audio"], [data-kind="video"]) {
-        inline-size: 16px;
+        inline-size: var(--legend-bar);
       }
     }
   }

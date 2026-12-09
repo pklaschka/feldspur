@@ -49,7 +49,7 @@ export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; 
       aria-hidden="true"
       className={styles.sign}
       data-kind={kind}
-      data-legend={props.legend ? "" : undefined}
+      data-legend={props.legend || undefined}
       style={props.style}
     />
   );
@@ -156,7 +156,7 @@ function Track(props: RowProps & { label: string }) {
         <span key={tick} aria-hidden="true" className={styles.hour} style={{ left: `${position(axis, tick)}%` }} />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
-      <span className={styles.marks} data-skipped={chosen ? undefined : ""}>
+      <span className={styles.marks} data-skipped={!chosen || undefined}>
         <Marks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (

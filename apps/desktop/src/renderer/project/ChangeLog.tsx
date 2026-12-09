@@ -108,7 +108,7 @@ function Step(props: { step: ChangeStep }) {
           <Icon name="chevron" />
           <span className={styles.at}>{formatDateTime(step.at, i18n.locale, true)}</span>
           {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-          <span className={styles.label} data-derived={step.label ? undefined : ""}>
+          <span className={styles.label} data-derived={!step.label || undefined}>
             {stepLabel(step)}
           </span>
           <span className={styles.count}>
