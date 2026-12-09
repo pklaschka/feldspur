@@ -1,0 +1,64 @@
+/*
+ * Tag field (`TagInput.tsx`): the tags and the input share one frame, which looks like any other field (the frame of
+ * `Input.tsx`). `.tagInput` lays out what stands inside it.
+ */
+@layer ui {
+  .tagInput {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    cursor: text;
+
+    /* The frame carries the ring of the input inside it. */
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    & input {
+      flex: 1;
+      min-inline-size: 6rem;
+      border: 0;
+      padding: 0 var(--space-1);
+      background-color: transparent;
+      outline: none;
+    }
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-round);
+    padding-inline-start: var(--space-2);
+    background-color: var(--panel-2);
+    font-size: var(--text-small);
+    line-height: 24px;
+
+    /* The cross that removes the tag. */
+    & > button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: 24px;
+      block-size: 24px;
+      margin-inline-start: 2px;
+      border-radius: var(--radius-round);
+      color: var(--muted);
+
+      &:hover {
+        background-color: var(--sunken);
+        color: var(--ink);
+      }
+    }
+  }
+
+  /* A long tag is cut off instead of widening the field. */
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

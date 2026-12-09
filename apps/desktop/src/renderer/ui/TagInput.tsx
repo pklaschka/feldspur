@@ -8,6 +8,9 @@ import { useRef, useState } from "react";
 import { announce } from "./announce.ts";
 import { useFieldAttributes } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import styles from "./TagInput.module.css";
+import { cx } from "./cx.ts";
+import { FIELD_FRAME } from "./Input.tsx";
 
 /** Splits typed or pasted text at commas, semicolons and line breaks into clean entries without doubles. */
 function splitTags(text: string, existing: readonly string[] = []): string[] {
@@ -34,14 +37,14 @@ export interface TagInputProps {
 function Tag({ tag, onRemove }: { tag: string; onRemove: () => void }) {
   const { t } = useLingui();
   return (
-    <span className="ui-tag">
-      <span className="truncate">{tag}</span>
+    <span className={styles.tag}>
+      <span className={styles.text}>{tag}</span>
       <button
         type="button"
         aria-label={t({ comment: "Button on a tag; {tag} is its text", message: `${tag} entfernen` })}
         onClick={onRemove}
       >
-        <Icon name="close" className="size-3" />
+        <Icon name="close" />
       </button>
     </span>
   );
@@ -89,7 +92,7 @@ export function TagInput(props: TagInputProps) {
   return (
     // The frame looks like an input; a click into its empty part puts the caret into the field inside.
     <div
-      className="ui-input ui-tag-input"
+      className={cx(FIELD_FRAME, styles.tagInput)}
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();

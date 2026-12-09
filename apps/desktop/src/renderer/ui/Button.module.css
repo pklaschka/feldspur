@@ -116,4 +116,14 @@
       border-color: var(--accent);
     }
   }
+
+  /* In the tooltip of an icon-only button, after its name: what the action would hit, and its key. */
+  .detail {
+    margin-inline-start: var(--space-2);
+    opacity: 0.8;
+  }
+
+  .keys {
+    margin-inline-start: var(--space-2);
+  }
 }

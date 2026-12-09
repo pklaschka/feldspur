@@ -9,7 +9,7 @@ export { ClockInput } from "./ClockInput.tsx";
 export { Dialog } from "./Dialog.tsx";
 export { Field } from "./Field.tsx";
 export { Icon, ICON_NAMES } from "./Icon.tsx";
-export { Select, TextArea, TextInput } from "./inputs.tsx";
+export { Select, TextArea, TextInput } from "./Input.tsx";
 export { Kbd } from "./Kbd.tsx";
 export { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "./Menu.tsx";
 export { Note } from "./Note.tsx";

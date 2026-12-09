@@ -218,7 +218,7 @@ describe("Messages after an action", () => {
     expect(document.querySelector("[data-announcer]")?.textContent).toBe("Notiz gelöscht. Aktion verfügbar");
 
     // When: “Rückgängig” is pressed, then the action runs and the message goes
-    await interact(() => host.querySelector<HTMLButtonElement>(".ui-toast-action")!.click());
+    await interact(() => host.querySelector<HTMLButtonElement>("[data-toast] button")!.click());
     expect(undo).toHaveBeenCalledOnce();
     expect(texts(host)).toEqual([]);
   });

@@ -3,7 +3,7 @@
  * and pages bring their own `Name.module.css`; what is not moved yet still uses Tailwind's classes.
  *
  * The order of the layers decides who wins, whatever the order of the files: the reset below everything, then the
- * ground, the building blocks (`ui`), the pages (`app`). `components` holds the old `ui.css`, `overlays.css` and
+ * ground, the building blocks (`ui`), the pages (`app`). `components` holds the old
  * `shell.css`, `theme` and `utilities` are Tailwind's; all three go when the move is done.
  */
 @layer theme, reset, base, components, ui, app, utilities;
@@ -18,9 +18,7 @@
 @import "./styles/tokens.css";
 @import "./styles/reset.css" layer(reset);
 @import "./styles/base.css" layer(base);
-/* Not moved yet: what the building blocks in `ui` and the frame need beyond Tailwind classes. */
-@import "./ui/ui.css";
-@import "./ui/overlays.css";
+/* Not moved yet: what the frame needs beyond Tailwind classes. */
 @import "./shell/shell.css";
 
 /* Tailwind's names for the tokens, for as long as classes still use them. */

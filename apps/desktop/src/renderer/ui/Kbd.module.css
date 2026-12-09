@@ -1,0 +1,15 @@
+/* A key as printed on the keyboard (`Kbd.tsx`): a quiet box in the UI face. */
+@layer ui {
+  .kbd {
+    display: inline-block;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-1);
+    background-color: var(--panel-2);
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-label);
+    line-height: 17px;
+    white-space: nowrap;
+  }
+}

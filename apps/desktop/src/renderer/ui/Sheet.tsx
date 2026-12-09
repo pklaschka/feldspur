@@ -4,6 +4,7 @@
  */
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx.ts";
+import styles from "./Sheet.module.css";
 
 /** Properties of `Sheet`. */
 export interface SheetProps {
@@ -25,23 +26,20 @@ export function Sheet(props: SheetProps) {
   return (
     <section
       aria-labelledby={props.heading ? headingId : undefined}
-      className={cx(
-        "rounded-xl border border-line px-5 py-4",
-        props.quiet ? "bg-panel-2" : "bg-panel shadow-sm",
-        props.className,
-      )}
+      data-quiet={props.quiet ? "" : undefined}
+      className={cx(styles.sheet, props.className)}
     >
       {(props.heading || props.actions) && (
-        <header className="mb-3 flex items-start gap-3">
-          <div className="min-w-0 flex-1">
+        <header className={styles.head}>
+          <div className={styles.titles}>
             {props.heading && (
-              <h2 id={headingId} className="text-[1.05rem] leading-snug font-semibold">
+              <h2 id={headingId} className={styles.heading}>
                 {props.heading}
               </h2>
             )}
-            {props.description && <p className="mt-0.5 max-w-[68ch] text-[0.86rem] text-ink-2">{props.description}</p>}
+            {props.description && <p className={styles.description}>{props.description}</p>}
           </div>
-          {props.actions && <div className="flex flex-none items-center gap-2">{props.actions}</div>}
+          {props.actions && <div className={styles.actions}>{props.actions}</div>}
         </header>
       )}
       {props.children}

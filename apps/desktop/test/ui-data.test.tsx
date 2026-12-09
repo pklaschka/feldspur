@@ -41,7 +41,7 @@ describe("Table", () => {
     const region = host.querySelector<HTMLElement>("[role=region]")!;
     expect(region.hasAttribute("tabindex")).toBe(false);
     expect(document.getElementById(region.getAttribute("aria-labelledby")!)?.textContent).toBe("Dateien vom Zoom H5");
-    expect(host.querySelector("caption")?.className).toBe("sr-only");
+    expect(host.querySelector("caption")?.hasAttribute("data-visually-hidden")).toBe(true);
   });
 });
 
@@ -151,10 +151,10 @@ describe("“Settles”", () => {
   it("not when a place first appears, but every time its value changes", async () => {
     const host = await show(<Saved count={0} />);
     const place = host.querySelector("p")!;
-    expect(place.classList.contains("ui-settle")).toBe(false);
+    expect(/settle/.test(place.className)).toBe(false);
     await mounted!.update(<Saved count={0} />);
-    expect(place.classList.contains("ui-settle")).toBe(false);
+    expect(/settle/.test(place.className)).toBe(false);
     await mounted!.update(<Saved count={1} />);
-    expect(place.classList.contains("ui-settle")).toBe(true);
+    expect(/settle/.test(place.className)).toBe(true);
   });
 });

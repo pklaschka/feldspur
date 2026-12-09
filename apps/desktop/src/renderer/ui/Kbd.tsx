@@ -4,17 +4,9 @@
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
+import styles from "./Kbd.module.css";
 
 /** Shows a key or key combination, such as next to a menu entry or in a tooltip. */
 export function Kbd(props: { children: ReactNode; className?: string }) {
-  return (
-    <kbd
-      className={cx(
-        "inline-block rounded border border-line-2 bg-panel-2 px-[5px] font-sans text-xs leading-[17px] whitespace-nowrap text-muted",
-        props.className,
-      )}
-    >
-      {props.children}
-    </kbd>
-  );
+  return <kbd className={cx(styles.kbd, props.className)}>{props.children}</kbd>;
 }

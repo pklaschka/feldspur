@@ -110,8 +110,8 @@ export function IconButton(props: IconButtonProps) {
       {popup}
       <Tooltip id={tooltipId}>
         {label}
-        {detail && <span className="ml-1.5 opacity-80">{detail}</span>}
-        {keys && <Kbd className="ml-2">{keys}</Kbd>}
+        {detail && <span className={styles.detail}>{detail}</span>}
+        {keys && <Kbd className={styles.keys}>{keys}</Kbd>}
       </Tooltip>
     </>
   );

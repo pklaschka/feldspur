@@ -4,6 +4,8 @@
  * around it carries the name (`IconButton`).
  */
 import type { ReactNode } from "react";
+import { cx } from "./cx.ts";
+import styles from "./Icon.module.css";
 
 const PATHS = {
   video: (
@@ -154,7 +156,7 @@ export function Icon(props: { name: IconName; className?: string }) {
       strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`size-4 flex-none ${props.className ?? ""}`}
+      className={cx(styles.icon, props.className)}
     >
       {PATHS[props.name]}
     </svg>

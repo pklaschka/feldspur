@@ -1,0 +1,127 @@
+/*
+ * Segmented choice (`Segmented.tsx`): radio buttons as a connected row. `.segmented` is the frame, each choice a
+ * `.segment` (the label around its radio button, which itself is not drawn).
+ */
+@layer ui {
+  .segmented {
+    /* The rounding inside the frame: that of the frame, less its border. */
+    --inner: calc(var(--radius-control) - 1px);
+
+    display: inline-flex;
+    flex: none;
+    block-size: var(--control-height);
+    /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
+    border: 1px solid light-dark(var(--line-2), var(--ctl));
+    border-radius: var(--radius-control);
+    background-color: var(--panel);
+    font-size: var(--text-small);
+
+    &[data-size="sm"] {
+      block-size: var(--control-height-small);
+    }
+
+    /* The full width, all choices equally wide. */
+    &[data-fill] {
+      display: flex;
+      flex: initial;
+      inline-size: 100%;
+
+      & > .segment {
+        flex: 1;
+      }
+    }
+  }
+
+  .segment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+    /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then lie over it. */
+    box-shadow: -1px 0 0 var(--line-2);
+    white-space: nowrap;
+    transition-property: background-color, color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+
+    /* The outer segments follow the round corners of the frame, less its border. */
+    &:first-child {
+      border-start-start-radius: var(--inner);
+      border-end-start-radius: var(--inner);
+      box-shadow: none;
+    }
+
+    &:last-child {
+      border-start-end-radius: var(--inner);
+      border-end-end-radius: var(--inner);
+    }
+
+    &:hover:not(:has(:disabled, :checked)) {
+      background-color: var(--panel-2);
+    }
+
+    /*
+     * Not by colour alone: the chosen segment is semibold and carries a ring. The ring lies on the frame and on the
+     * lines to both neighbours, so there is one line around the segment, round where the frame is round.
+     */
+    &:has(:checked) {
+      position: relative;
+      z-index: 1;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: var(--weight-strong);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    /* Muted but still readable: a choice that is not available says so by its colour and by not answering. */
+    &:has(:disabled) {
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    @media (forced-colors: active) {
+      /* Shadows are not drawn in forced colours; the line between segments becomes a border. */
+      &:not(:first-child) {
+        border-inline-start: 1px solid CanvasText;
+      }
+
+      &:has(:checked) {
+        background-color: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  /* The label reserves the width of its semibold form, so choosing does not shift the row. */
+  .label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+
+    &::after {
+      content: attr(data-text);
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+      font-weight: var(--weight-strong);
+    }
+  }
+
+  .count {
+    border-radius: var(--radius-round);
+    padding-inline: var(--space-2);
+    background-color: var(--warn-soft);
+    color: var(--warn);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+}

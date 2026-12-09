@@ -1,0 +1,156 @@
+/*
+ * Checkbox and radio buttons (`Checkbox.tsx`): native controls drawn by hand. `.checkbox` is the label with its box,
+ * `.radioGroup` the group of choices, each an `.option` with its `.dot`.
+ */
+@layer ui {
+  .checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 24px;
+
+    /* A locked box is disabled too, but its label stays as readable as that of a chosen one. */
+    &:has(:disabled:not([data-locked])) {
+      color: var(--muted);
+    }
+  }
+
+  .box,
+  .dot {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-content: center;
+    inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    border: 1.5px solid var(--ctl);
+    background-color: var(--panel);
+    transition-property: background-color, border-color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:focus-visible {
+      outline-offset: 2px;
+    }
+  }
+
+  .box {
+    border-radius: var(--radius-row);
+
+    /* The tick. */
+    &::before {
+      content: "";
+      inline-size: 12px;
+      block-size: 12px;
+      background-color: var(--accent-ink);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      scale: 0;
+      transition: scale var(--motion-fast) var(--ease-out);
+    }
+
+    &:checked {
+      border-color: var(--accent);
+      background-color: var(--accent);
+
+      &::before {
+        scale: 1;
+      }
+    }
+
+    &:disabled:not([data-locked]) {
+      opacity: 0.5;
+    }
+
+    /* Always on: a lock on a quiet ground instead of a tick in the accent. */
+    &[data-locked] {
+      border-color: var(--muted);
+      background-color: var(--muted);
+
+      &::before {
+        background-color: var(--panel);
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E");
+      }
+    }
+
+    @media (forced-colors: active) {
+      &:checked,
+      &[data-locked] {
+        background-color: Highlight;
+      }
+
+      &::before {
+        background-color: HighlightText;
+      }
+    }
+  }
+
+  .radioGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+
+    & > legend {
+      margin-block-end: var(--space-2);
+      color: var(--ink-2);
+    }
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-block-size: 24px;
+
+    &:has(:disabled) {
+      color: var(--muted);
+    }
+  }
+
+  .dot {
+    /* Sits on the first line of a label that may run over several. */
+    margin-block-start: 3px;
+    border-radius: var(--radius-round);
+
+    &::before {
+      content: "";
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: var(--radius-round);
+      background-color: var(--accent);
+      scale: 0;
+      transition: scale var(--motion-fast) var(--ease-out);
+    }
+
+    &:checked {
+      border-color: var(--accent);
+
+      &::before {
+        scale: 1;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    @media (forced-colors: active) {
+      &::before {
+        background-color: Highlight;
+      }
+    }
+  }
+
+  .text {
+    min-inline-size: 0;
+  }
+
+  /* The sentence below a choice on what it means. */
+  .description {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

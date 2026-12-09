@@ -1,0 +1,71 @@
+/*
+ * Switch (`Switch.tsx`): `<input type="checkbox" role="switch">` drawn as a track with a thumb. `.switch` is the label
+ * around it.
+ */
+@layer ui {
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 24px;
+
+    &:has(:disabled) {
+      color: var(--muted);
+    }
+  }
+
+  .track {
+    appearance: none;
+    flex: none;
+    inline-size: 34px;
+    block-size: 20px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-round);
+    padding: 2px;
+    background-color: var(--ctl);
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    /* The thumb. */
+    &::before {
+      content: "";
+      display: block;
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: var(--radius-round);
+      background-color: var(--panel);
+      box-shadow: var(--shadow-hint);
+      transition: translate var(--motion-fast) var(--ease-out);
+    }
+
+    &:checked {
+      background-color: var(--accent);
+
+      &::before {
+        translate: 14px 0;
+      }
+    }
+
+    &:focus-visible {
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    /* Windows high contrast removes backgrounds: a border keeps track and thumb visible. */
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
+      padding: 1px;
+
+      &::before {
+        background-color: ButtonText;
+      }
+
+      &:checked {
+        background-color: Highlight;
+      }
+    }
+  }
+}

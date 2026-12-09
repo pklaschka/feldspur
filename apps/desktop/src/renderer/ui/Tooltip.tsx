@@ -7,6 +7,7 @@
  * Only for what can be missed: a tooltip is no place for something a person needs in order to act.
  */
 import type { ReactNode } from "react";
+import styles from "./Tooltip.module.css";
 
 /**
  * Attributes for the control a tooltip belongs to: `<button {...tooltipFor(id)}>`. `describes` is set when the tooltip
@@ -31,7 +32,7 @@ export function Tooltip(props: { id: string; describes?: boolean; children: Reac
       popover="hint"
       role={props.describes ? "tooltip" : undefined}
       aria-hidden={props.describes ? undefined : true}
-      className="ui-tooltip"
+      className={styles.tooltip}
     >
       {props.children}
     </span>

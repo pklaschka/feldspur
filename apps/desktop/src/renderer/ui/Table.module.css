@@ -1,0 +1,73 @@
+/*
+ * Table (`Table.tsx`): a `<table>` whose head stays in view. `.table` is the box around it, which scrolls when the
+ * table is higher or wider than its place; rows and cells are the table's own elements.
+ */
+@layer ui {
+  .table {
+    max-inline-size: 100%;
+    overflow: auto;
+
+    & > table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    & caption {
+      padding-block-end: var(--space-2);
+      color: var(--ink-2);
+      text-align: start;
+    }
+
+    & :is(th, td) {
+      border-block-end: 1px solid var(--line);
+      padding: var(--space-2) var(--space-3);
+      text-align: start;
+      vertical-align: baseline;
+
+      &[data-align="end"] {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    /* Lower rows for long lists. */
+    & > table[data-dense] :is(th, td) {
+      padding-block: var(--space-1);
+    }
+
+    & thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      /* Covers the rows that scroll beneath it. */
+      background-color: var(--panel);
+      color: var(--muted);
+      font-size: var(--text-small);
+      font-weight: var(--weight-strong);
+      white-space: nowrap;
+    }
+
+    & tbody th {
+      font-weight: var(--weight-strong);
+    }
+
+    & tbody tr {
+      transition: background-color var(--motion-fast) var(--ease-out);
+
+      &:last-child > * {
+        border-block-end: 0;
+      }
+
+      &[aria-current="true"] {
+        background-color: var(--accent-soft);
+
+        @media (forced-colors: active) {
+          background-color: Highlight;
+          color: HighlightText;
+          forced-color-adjust: none;
+        }
+      }
+    }
+  }
+}

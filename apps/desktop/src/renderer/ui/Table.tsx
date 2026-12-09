@@ -13,6 +13,7 @@
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 import { useOverflows } from "./overflow.ts";
+import styles from "./Table.module.css";
 
 /** Properties of `Table`. */
 export interface TableProps {
@@ -37,12 +38,12 @@ export function Table(props: TableProps) {
   return (
     <div
       ref={wrap}
-      className={cx("ui-table-wrap", props.className)}
+      className={cx(styles.table, props.className)}
       style={scrolls ? { maxBlockSize: props.maxHeight } : undefined}
       {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: overflows ? 0 : undefined } : undefined)}
     >
-      <table className="ui-table" data-dense={props.dense ? "" : undefined}>
-        <caption id={captionId} className={props.captionHidden ? "sr-only" : undefined}>
+      <table data-dense={props.dense ? "" : undefined}>
+        <caption id={captionId} data-visually-hidden={props.captionHidden ? "" : undefined}>
           {props.caption}
         </caption>
         {props.children}

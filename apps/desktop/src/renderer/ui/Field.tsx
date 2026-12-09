@@ -11,6 +11,7 @@
 import { createContext, use, useEffect, useId, useRef, type ReactNode } from "react";
 import { announce } from "./announce.ts";
 import { cx } from "./cx.ts";
+import styles from "./Field.module.css";
 import { Icon } from "./Icon.tsx";
 
 interface FieldConnection {
@@ -83,24 +84,21 @@ export function Field(props: FieldProps) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") || undefined;
-  const row = props.layout === "row";
   return (
-    <div
-      className={cx(row ? "grid grid-cols-[10.25rem_minmax(0,1fr)] gap-x-4" : "flex flex-col gap-1", props.className)}
-    >
-      <label htmlFor={id} className={cx("text-ink-2", row && "pt-[5px]")}>
+    <div data-layout={props.layout ?? "stack"} className={cx(styles.field, props.className)}>
+      <label htmlFor={id} className={styles.label}>
         {props.label}
       </label>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className={styles.control}>
         <FieldContext value={{ id, describedBy, invalid: Boolean(props.error) }}>{props.children}</FieldContext>
         {props.error && (
-          <p id={errorId} ref={errorElement} className="flex items-start gap-1.5 text-[0.86rem] text-bad">
-            <Icon name="warning" className="mt-[3px] size-3.5" />
+          <p id={errorId} ref={errorElement} className={styles.error}>
+            <Icon name="warning" />
             <span>{props.error}</span>
           </p>
         )}
         {props.hint && (
-          <p id={hintId} className="max-w-[68ch] text-[0.86rem] text-muted">
+          <p id={hintId} className={styles.hint}>
             {props.hint}
           </p>
         )}

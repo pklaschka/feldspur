@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { announce } from "./announce.ts";
 import { Icon } from "./Icon.tsx";
 import { currentToasts, dismissToast, subscribeToasts, type ToastEntry } from "./toasts.ts";
+import styles from "./Toast.module.css";
 
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
 const STAY_MS = 8000;
@@ -35,7 +36,7 @@ const dialogOpen = () => document.querySelector("dialog[open]") !== null;
  * @returns Whether there was a message to go to.
  */
 export function focusToasts(): boolean {
-  const newest = [...document.querySelectorAll<HTMLElement>(".ui-toasts [data-toast]")].at(-1);
+  const newest = [...document.querySelectorAll<HTMLElement>("[data-toast]")].at(-1);
   const target = newest?.querySelector("button");
   target?.focus();
   return target !== null && target !== undefined;
@@ -83,7 +84,7 @@ export function ToastRegion() {
       role="region"
       aria-label={t({ comment: "Name of the area in which short messages appear", message: "Meldungen" })}
       popover="manual"
-      className="ui-toasts"
+      className={styles.region}
       onFocus={(event) => {
         const from = event.relatedTarget;
         if (from instanceof HTMLElement && !event.currentTarget.contains(from)) cameFrom.current = from;
@@ -110,19 +111,19 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
   return (
     <div
       data-toast={toast.id}
-      className="ui-toast"
+      className={styles.toast}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <span id={textId} className="min-w-0 flex-1">
+      <span id={textId} className={styles.text}>
         {toast.text}
       </span>
       {toast.action && (
         <button
           type="button"
-          className="ui-toast-action"
+          className={styles.action}
           onClick={() => {
             toast.action?.run();
             onClose();
@@ -134,7 +135,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       {toast.secondary && (
         <button
           type="button"
-          className="ui-toast-action"
+          className={styles.action}
           onClick={() => {
             toast.secondary?.run();
             onClose();
@@ -145,7 +146,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       )}
       <button
         type="button"
-        className="ui-toast-close"
+        className={styles.close}
         aria-label={t({ comment: "Button with a cross on a short message", message: "Meldung schließen" })}
         // With several messages open, says which one this cross closes.
         aria-describedby={textId}

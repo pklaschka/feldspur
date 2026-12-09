@@ -1,0 +1,42 @@
+/*
+ * Scrolling list (`ScrollList.tsx`): the lower edge fades while more follows. `.scrollList` is the frame, `.list`
+ * inside it is what scrolls.
+ */
+@layer ui {
+  /*
+   * The focus ring stands on the frame, not on the list: the mask of the list would cut a ring away, and a list that
+   * the keyboard scrolls must show where focus is.
+   */
+  .scrollList:has(> .list:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-row);
+  }
+
+  .list {
+    outline: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Driven by the list's own scroll position; a list that does not scroll has no timeline and so no fading. */
+    mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--scroll-fade)), transparent);
+    animation: fade linear both;
+    animation-timeline: scroll(self);
+  }
+
+  @property --scroll-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes fade {
+    0%,
+    92% {
+      --scroll-fade: 1.75rem;
+    }
+
+    100% {
+      --scroll-fade: 0px;
+    }
+  }
+}

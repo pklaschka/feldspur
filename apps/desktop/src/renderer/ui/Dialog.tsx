@@ -9,6 +9,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "./Button.tsx";
+import styles from "./Dialog.module.css";
 
 /** How a dialog may be left without one of its buttons. */
 type DialogDismiss = "any" | "esc" | "none";
@@ -71,13 +72,13 @@ export function Dialog(props: DialogProps) {
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-size={size}
       data-bare={props.bare || undefined}
-      className="ui-dialog"
+      className={styles.dialog}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >
       {props.bare ? (
         <>
-          <h1 id={titleId} className="sr-only">
+          <h1 id={titleId} data-visually-hidden="">
             {props.title}
           </h1>
           {props.children}
@@ -101,29 +102,28 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
   return (
     <>
       {/* Plain boxes, not header and footer: outside a section those would be the page's banner and footer. */}
-      <div className="flex items-start gap-3 px-5 pt-4 pb-1">
-        <h1 id={titleId} className="min-w-0 flex-1 text-[1.15rem] leading-snug font-semibold">
+      <div className={styles.head}>
+        <h1 id={titleId} className={styles.title}>
           {props.title}
         </h1>
         {dismiss !== "none" && (
           <IconButton
             icon="close"
             size="sm"
-            className="-mr-2"
             label={t({ comment: "Button with a cross in the corner of a dialog", message: "Schließen" })}
             onClick={props.onLeave}
           />
         )}
       </div>
-      <div className="ui-dialog-body">
+      <div className={styles.body}>
         {props.description && (
-          <p id={descriptionId} className="text-ink-2">
+          <p id={descriptionId} className={styles.description}>
             {props.description}
           </p>
         )}
         {props.children}
       </div>
-      {props.actions && <div className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-4">{props.actions}</div>}
+      {props.actions && <div className={styles.actions}>{props.actions}</div>}
     </>
   );
 }

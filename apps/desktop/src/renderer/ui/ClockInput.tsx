@@ -9,8 +9,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef } from "react";
 import { clockLength, maskClock, normalizeClock, stepClock } from "./clock.ts";
+import styles from "./ClockInput.module.css";
 import { cx } from "./cx.ts";
 import { useFieldAttributes } from "./Field.tsx";
+import { FIELD_FRAME } from "./Input.tsx";
 
 /** Properties of `ClockInput`. */
 export interface ClockInputProps {
@@ -64,7 +66,8 @@ export function ClockInput(props: ClockInputProps) {
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      className={cx("ui-input font-mono", seconds ? "w-[5.75rem]" : "w-[4.25rem]", className)}
+      data-seconds={seconds ? "" : undefined}
+      className={cx(FIELD_FRAME, styles.clockInput, className)}
       placeholder={
         seconds
           ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })

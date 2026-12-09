@@ -1,0 +1,21 @@
+/* Placeholder (`Placeholder.tsx`): a heading and a sentence where a view has nothing to show yet. */
+@layer ui {
+  .placeholder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    padding: 64px var(--space-6);
+  }
+
+  .title {
+    color: var(--ink);
+    font-size: var(--text-headline);
+    line-height: var(--leading-tight);
+  }
+
+  .text {
+    color: var(--ink-2);
+  }
+}

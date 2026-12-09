@@ -1,0 +1,47 @@
+/*
+ * Tooltip (`Tooltip.tsx`): `popover="hint"`, opened by `interestfor`. It is in the top layer of the browser and
+ * positions itself at the control that showed interest (its implicit anchor).
+ */
+@layer ui {
+  .tooltip {
+    position-area: block-end;
+    position-try-fallbacks:
+      flip-block,
+      block-end span-inline-end,
+      block-end span-inline-start;
+    inset: auto;
+    margin: var(--space-2) 0;
+    max-inline-size: 22rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--ink);
+    color: var(--panel);
+    font-size: var(--text-small);
+    line-height: 1.4;
+    box-shadow: var(--shadow-floating);
+    /* Half a second before it appears, so a pointer passing by shows nothing. */
+    interest-delay: var(--delay-interest) var(--delay-leave);
+    opacity: 0;
+    transition:
+      opacity var(--motion) var(--ease-out),
+      display var(--motion),
+      overlay var(--motion);
+    transition-behavior: allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    /* A key inside the dark tooltip is drawn light. */
+    & kbd {
+      border-color: color-mix(in oklab, var(--panel) 40%, transparent);
+      background-color: transparent;
+      color: inherit;
+    }
+  }
+}

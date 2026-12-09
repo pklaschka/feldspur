@@ -1,0 +1,16 @@
+/*
+ * “Settles” (`settle.ts`): something has taken its place. The place lies sage green for a moment and then fades back
+ * to the background it has by itself, such as that of a chosen row; hence no end state.
+ */
+@layer ui {
+  .settle {
+    animation: settle var(--motion-settle) var(--ease-out);
+  }
+
+  @keyframes settle {
+    0%,
+    35% {
+      background-color: var(--good-soft);
+    }
+  }
+}

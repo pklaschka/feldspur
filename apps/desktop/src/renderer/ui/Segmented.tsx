@@ -5,6 +5,7 @@
  */
 import { useId } from "react";
 import { cx } from "./cx.ts";
+import styles from "./Segmented.module.css";
 
 /** One choice of a `Segmented` row. */
 interface SegmentedOption<T extends string> {
@@ -35,27 +36,24 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
     <div
       role="radiogroup"
       aria-label={props.label}
-      className={cx(
-        "rounded-lg border border-line-2 bg-panel dark:border-ctl",
-        props.fill ? "flex w-full" : "inline-flex flex-none",
-        props.size === "sm" ? "h-7 text-[13px]" : "h-8 text-[13.5px]",
-        props.className,
-      )}
+      data-size={props.size ?? "md"}
+      data-fill={props.fill ? "" : undefined}
+      className={cx(styles.segmented, props.className)}
     >
       {props.options.map((option) => (
-        <label key={option.value} className={cx("ui-segment", props.fill && "flex-1")}>
+        <label key={option.value} className={styles.segment}>
           <input
             type="radio"
-            className="sr-only"
+            data-visually-hidden=""
             name={name}
             checked={option.value === props.value}
             disabled={option.disabled}
             onChange={() => props.onChange(option.value)}
           />
-          <span className="ui-segment-label" data-text={option.label}>
+          <span className={styles.label} data-text={option.label}>
             {option.label}
           </span>
-          {option.count !== undefined && <span className="ui-segment-count">{option.count}</span>}
+          {option.count !== undefined && <span className={styles.count}>{option.count}</span>}
         </label>
       ))}
     </div>

@@ -1,0 +1,41 @@
+/*
+ * Resizer (`Resizer.tsx`): the edge of a side panel that can be dragged. `.resizer` takes no width between the panel
+ * and its neighbour; the `.handle` inside it is wider than the line it shows, so it is easy to grab.
+ */
+@layer ui {
+  .resizer {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    inline-size: 0;
+  }
+
+  .handle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -6px;
+    z-index: 2;
+    inline-size: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+
+    /* The line that shows while the handle is hovered, focused or dragged. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 5px;
+      inline-size: 2px;
+      transition: background-color var(--motion-fast) var(--ease-out);
+    }
+
+    &:is(:hover, :focus-visible, [data-dragging])::before {
+      background-color: var(--accent);
+
+      @media (forced-colors: active) {
+        background-color: Highlight;
+      }
+    }
+  }
+}

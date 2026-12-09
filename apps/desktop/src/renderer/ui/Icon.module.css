@@ -1,0 +1,8 @@
+/* Line icons (`Icon.tsx`): one size wherever they stand, that of a line of text. */
+@layer ui {
+  .icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+}
