@@ -937,9 +937,8 @@ msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Vers
 msgid "Geräte auf eine gemeinsame Zeit bringen"
 msgstr "Geräte auf eine gemeinsame Zeit bringen"
 
-#. Announced after details were saved
-#. Status at the foot of a dialog that saves by itself
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#. Status after a form saved by itself; shown next to it and announced
+#: apps/desktop/src/renderer/project/SavedMark.tsx
 msgid "Gespeichert"
 msgstr "Gespeichert"
 
