@@ -241,6 +241,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Kommentare mit.
 - Pull Requests: Titel auf Deutsch und für Nutzer*innen verständlich, denn daraus entsteht das Changelog. Genau ein
   Changelog-Label setzen (prüft `.github/workflows/changelog-label.yml`, Rubriken in `.github/release.yml`).
+- PR-Beschreibungen zeigen, was sich in Worten schwer fassen lässt, als Diagramm: Abläufe, Datenfluss, Zustände,
+  Aufbau von Modulen oder ein Stapel von PRs als Mermaid-Block (` ```mermaid `, GitHub zeichnet ihn). Ein Diagramm
+  ersetzt keine Begründung, es ergänzt sie; wo es nichts zeigt, was der Text nicht schon sagt, fehlt es.
 - Labels (Namen mit Emoji, genau so schreiben). Art (Feature/Bug/Task), Priorität und Aufwand stehen in den
   Issue-Feldern von GitHub, Duplikate über den Schließgrund, nicht in Labels.
   - Changelog (an PRs, an Issues als Vorschau der Rubrik): `✨ neu`, `📈 verbessert`, `🐛 behoben`, `📖 doku`,
