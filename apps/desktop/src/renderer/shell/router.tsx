@@ -8,66 +8,29 @@
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.
  *
+ * This file only says which address leads to which page and what is fetched beforehand. What a page shows is in
+ * `pages/`, one file per address; what belongs to the project itself is in the module `project`.
+ *
  * Electron loads the UI as a file (`loadFile`), which is why the address sits after the `#` (hash history). Tests pass
  * an in-memory history (`createMemoryHistory`).
  */
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   createHashHistory,
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  Navigate,
-  Outlet,
   redirect,
-  useNavigate,
-  useParams,
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { ErrorNote } from "../errors/index.ts";
-import { formatDate } from "../i18n/index.ts";
-import { projectQuery, resetRoomStores, type Platform } from "../platform/index.ts";
-import { Overview, ProjectSettings, Start, useProject } from "../project/index.ts";
-import { Placeholder } from "../ui/index.ts";
-import { Frame, Page } from "./Frame.tsx";
-import { Messages } from "./Messages.tsx";
-import { PageHead } from "./PageHead.tsx";
+import { projectQuery, type Platform } from "../platform/index.ts";
+import { FramePage } from "./pages/FramePage.tsx";
+import { OverviewPage } from "./pages/OverviewPage.tsx";
+import { ProjectPage } from "./pages/ProjectPage.tsx";
+import { Failed, NotFoundPage, PendingPage, Root } from "./pages/Root.tsx";
+import { RoomFailed, RoomPage, SessionPage } from "./pages/SessionPage.tsx";
+import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
-import { startPlace } from "./place.ts";
-import { roomById } from "./rooms.ts";
-import { SessionHead } from "./SessionHead.tsx";
-
-/**
- * Message in the main area when the address names a session or room that does not exist. Inside the frame the header
- * already carries the `h1`.
- */
-function NotFound(props: { heading?: "h1" | "h2" }) {
-  const { t } = useLingui();
-  return (
-    <Placeholder
-      heading={props.heading}
-      title={t({
-        comment: "Heading when the address (session or room) does not exist",
-        message: "Nicht gefunden",
-      })}
-    >
-      <Trans>Diese Stelle gibt es nicht.</Trans>
-    </Placeholder>
-  );
-}
-
-// Outside the frame the whole window is the main region (`main`). Inside it `Page` provides header and main region,
-// which is why `Pending` and `NotFound` carry none themselves.
-/** The loading indicator while the project is not there yet: no frame yet, so the whole window is the main area. */
-function PendingPage() {
-  return (
-    <main>
-      <Pending />
-    </main>
-  );
-}
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -91,157 +54,23 @@ const WITH_PROJECT = {
 };
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: () => (
-    <>
-      <Outlet />
-      <Messages />
-    </>
-  ),
-  errorComponent: function Failed({ error }) {
-    const { t } = useLingui();
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="sr-only">
-          {t({
-            comment: "Heading of the page that appears instead of the app when it could not load",
-            message: "Fehler",
-          })}
-        </h1>
-        <ErrorNote error={error} />
-      </main>
-    );
-  },
-  notFoundComponent: () => (
-    <main>
-      <NotFound />
-    </main>
-  ),
+  component: Root,
+  errorComponent: Failed,
+  notFoundComponent: NotFoundPage,
 });
 
-const startRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/",
-  ...WITH_PROJECT,
-  component: function StartPage() {
-    const { project } = useProject();
-    // With a project open there is nothing to choose here: on to where work stopped.
-    if (project) return <Navigate {...startPlace(project)} replace />;
-    return (
-      <main>
-        <Start />
-      </main>
-    );
-  },
-});
+const startRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", ...WITH_PROJECT, component: StartPage });
 
-const frameRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  id: "frame",
-  ...WITH_PROJECT,
-  component: function Framed() {
-    const { project } = useProject();
-    const navigate = useNavigate();
-    const path = project?.path;
-    // The project file the address on screen belongs to. After a switch the address still names a place in the old
-    // project; until it has moved on to the new project's start, the frame shows the bar alone.
-    const [settled, setSettled] = useState(path);
-    useEffect(() => {
-      if (settled === path) return;
-      void navigate({ to: "/" }).then(() => setSettled(path));
-    }, [navigate, path, settled]);
-    if (!project) return <Navigate to="/" replace />;
-    return <Frame project={project}>{settled === path && <Outlet />}</Frame>;
-  },
-});
+const frameRoute = createRoute({ getParentRoute: () => rootRoute, id: "frame", ...WITH_PROJECT, component: FramePage });
 
-const overviewRoute = createRoute({
-  getParentRoute: () => frameRoute,
-  path: "/overview",
-  component: function OverviewPage() {
-    const { i18n, t } = useLingui();
-    const { project } = useProject();
-    if (!project) return null;
-    const days = project.sessions.map((s) => s.date).toSorted();
-    const first = formatDate(days[0] ?? "", i18n.locale);
-    const last = formatDate(days.at(-1) ?? "", i18n.locale);
-    const count = days.length;
-    return (
-      <Page
-        label={t({ comment: "Name of the main area of the project overview", message: "Übersicht" })}
-        head={
-          <PageHead
-            title={project.name}
-            detail={
-              count > 0 && (
-                <>
-                  <Plural value={count} one="# Einsatz" other="# Einsätze" />
-                  {" · "}
-                  {first === last ? (
-                    first
-                  ) : (
-                    <Trans comment="Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
-                      {first} bis {last}
-                    </Trans>
-                  )}
-                </>
-              )
-            }
-          />
-        }
-      >
-        <Overview />
-      </Page>
-    );
-  },
-});
+const overviewRoute = createRoute({ getParentRoute: () => frameRoute, path: "/overview", component: OverviewPage });
 
-const projectRoute = createRoute({
-  getParentRoute: () => frameRoute,
-  path: "/project",
-  component: function ProjectPage() {
-    const { t } = useLingui();
-    const { project } = useProject();
-    const title = t({
-      comment: "Heading of the page with the project's settings and the details of the dataset",
-      message: "Projekt und Datensatz",
-    });
-    return (
-      <Page label={title} head={<PageHead title={title} detail={project?.path} />}>
-        <ProjectSettings />
-      </Page>
-    );
-  },
-});
+const projectRoute = createRoute({ getParentRoute: () => frameRoute, path: "/project", component: ProjectPage });
 
 const sessionRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: "/session/$sessionId",
-  component: function SessionPage() {
-    const { i18n, t } = useLingui();
-    const { sessionId } = sessionRoute.useParams();
-    const { room = "" } = useParams({ strict: false });
-    const { project } = useProject();
-    // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
-    useEffect(() => resetRoomStores, [sessionId]);
-    const session = project?.sessions.find((s) => s.id === sessionId);
-    const notFound = t({
-      comment: "Heading when the address names a session that does not exist",
-      message: "Nicht gefunden",
-    });
-    if (!session) {
-      return (
-        <Page label={notFound} head={<PageHead title={notFound} />}>
-          <NotFound heading="h2" />
-        </Page>
-      );
-    }
-    const open = roomById(room);
-    return (
-      <Page label={open ? i18n._(open.label) : notFound} head={<SessionHead session={session} room={room} />}>
-        <Outlet />
-      </Page>
-    );
-  },
+  component: SessionPage,
 });
 
 // A session without a room in the address opens the first room.
@@ -253,21 +82,11 @@ const sessionIndexRoute = createRoute({
   },
 });
 
-// An unknown room and an error inside a room leave bar and header standing: the message appears where the room
-// would otherwise be.
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  component: function Room() {
-    const { sessionId, room } = roomRoute.useParams();
-    const Component = roomById(room)?.Component;
-    return Component ? <Component sessionId={sessionId} /> : <NotFound heading="h2" />;
-  },
-  errorComponent: ({ error }) => (
-    <div className="mx-auto max-w-xl px-6 py-16">
-      <ErrorNote error={error} />
-    </div>
-  ),
+  component: RoomPage,
+  errorComponent: RoomFailed,
 });
 
 const routeTree = rootRoute.addChildren([
