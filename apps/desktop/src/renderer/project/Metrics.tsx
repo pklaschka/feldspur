@@ -99,7 +99,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   );
 }
 
-/** The two ways to copy the tables. */
+/** The two buttons above the key figures that copy both tables: as Markdown text, or as tables for a word processor. */
 function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => void }) {
   return (
     <div className="flex flex-wrap justify-end gap-2">
