@@ -66,7 +66,7 @@ describe("backups", () => {
       "30.11.2026, 14:02automatisch4,2 MBAls Kopie öffnen…",
       "30.11.2026, 13:31automatisch4,2 MBAls Kopie öffnen…",
       "29.11.2026, 18:40von Hand4,1 MBAls Kopie öffnen…",
-      "29.11.2026, 09:12vor neuer Fassung3,9 MBAls Kopie öffnen…",
+      "29.11.2026, 09:12vor neuer Version3,9 MBAls Kopie öffnen…",
     ]);
     expect(main().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
     expect(main().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");

@@ -430,8 +430,8 @@ msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
 
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
-msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Fassung."
+msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
+msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 
 #. Dataset details: label of the description
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -892,10 +892,8 @@ msgstr "Einsatz löschen"
 
 #. Button in the session's details: asks whether to delete the session
 #. Command and menu entry: asks whether to remove the session from the project
-#. Entry in a session's menu: asks whether to delete it
 #: apps/desktop/src/renderer/project/commands.ts
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
-#: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Einsatz löschen…"
 msgstr "Einsatz löschen…"
 
@@ -910,9 +908,7 @@ msgid "Einsatzdaten"
 msgstr "Einsatzdaten"
 
 #. Command, button and menu entry: opens the dialog with a session's date, place and time zone
-#. Entry in a session's menu: opens its details
 #: apps/desktop/src/renderer/project/commands.ts
-#: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Einsatzdaten…"
 msgstr "Einsatzdaten…"
 
@@ -1155,12 +1151,8 @@ msgstr "Geräte auf eine gemeinsame Zeit bringen"
 msgid "Gesichert: {0}"
 msgstr "Gesichert: {0}"
 
-#. Announced after details were saved
-#. Announced after details were saved
-#. Status at the foot of a dialog that saves by itself
-#. Status next to a form that saves by itself
-#: apps/desktop/src/renderer/project/DatasetPage.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#. Status after a form saved by itself; shown next to it and announced
+#: apps/desktop/src/renderer/project/SavedMark.tsx
 msgid "Gespeichert"
 msgstr "Gespeichert"
 
@@ -2012,8 +2004,8 @@ msgstr "von Hand"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "vor neuer Fassung"
-msgstr "vor neuer Fassung"
+msgid "vor neuer Version"
+msgstr "vor neuer Version"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
