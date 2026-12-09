@@ -78,7 +78,7 @@ msgstr "{0, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 msgid "{0, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{0, plural, one {# Zeile} other {# Zeilen}}"
 
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
 
@@ -108,7 +108,7 @@ msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
 
 #. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{first} bis {last}"
 msgstr "{first} bis {last}"
 
@@ -687,7 +687,7 @@ msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ab
 msgid "Diese Sicherung lässt sich nicht öffnen."
 msgstr "Diese Sicherung lässt sich nicht öffnen."
 
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Diese Stelle gibt es nicht."
 msgstr "Diese Stelle gibt es nicht."
 
@@ -921,7 +921,7 @@ msgid "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch all
 msgstr "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente."
 
 #. Heading of the page that appears instead of the app when it could not load
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/pages/Root.tsx
 msgid "Fehler"
 msgstr "Fehler"
 
@@ -1360,7 +1360,8 @@ msgstr "Neues Projekt…"
 
 #. Heading when the address (session or room) does not exist
 #. Heading when the address names a session that does not exist
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/pages/NotFound.tsx
+#: apps/desktop/src/renderer/shell/pages/SessionPage.tsx
 msgid "Nicht gefunden"
 msgstr "Nicht gefunden"
 
@@ -1468,8 +1469,8 @@ msgstr "Projekt öffnen…"
 
 #. Entry at the foot of the bar: settings of the project and details of the dataset
 #. Heading of the page with the project's settings and the details of the dataset
+#: apps/desktop/src/renderer/shell/pages/ProjectPage.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
-#: apps/desktop/src/renderer/shell/router.tsx
 msgid "Projekt und Datensatz"
 msgstr "Projekt und Datensatz"
 
@@ -1631,7 +1632,7 @@ msgstr "Überall"
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
-#: apps/desktop/src/renderer/shell/router.tsx
+#: apps/desktop/src/renderer/shell/pages/OverviewPage.tsx
 msgid "Übersicht"
 msgstr "Übersicht"
 
