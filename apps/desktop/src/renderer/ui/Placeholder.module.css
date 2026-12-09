@@ -1,12 +1,16 @@
 /* Placeholder (`Placeholder.tsx`): a heading and a sentence where a view has nothing to show yet. */
 @layer ui {
   .placeholder {
+    /* A short column with generous room above and below: the empty view stays calm. */
+    --width: 36rem;
+    --room: 64px;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    max-inline-size: 36rem;
+    max-inline-size: var(--width);
     margin-inline: auto;
-    padding: 64px var(--space-6);
+    padding: var(--room) var(--space-6);
   }
 
   .title {

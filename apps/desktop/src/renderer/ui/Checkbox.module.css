@@ -3,11 +3,24 @@
  * `.radioGroup` the group of choices, each an `.option` with its `.dot`.
  */
 @layer ui {
+  /* Both blocks draw the same kind of mark; measures and shapes are set once for both. */
+  .checkbox,
+  .radioGroup {
+    /* Measures of box and dot, and the shapes drawn inside them (masks: the colour comes from the background). */
+    --box: 18px; /* box and dot */
+    --stroke: 1.5px; /* their border, a little stronger than a hairline so that it reads as a control */
+    --tick: 12px; /* the tick in the box */
+    --pip: 8px; /* the filled middle of a chosen dot */
+    --first-line: 3px; /* moves the dot down onto the first line of its label */
+    --tick-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E");
+    --lock-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E");
+  }
+
   .checkbox {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    min-block-size: 24px;
+    min-block-size: var(--target);
 
     /* A locked box is disabled too, but its label stays as readable as that of a chosen one. */
     &:has(:disabled:not([data-locked])) {
@@ -21,17 +34,17 @@
     display: grid;
     flex: none;
     place-content: center;
-    inline-size: 18px;
-    block-size: 18px;
+    inline-size: var(--box);
+    block-size: var(--box);
     margin: 0;
-    border: 1.5px solid var(--ctl);
+    border: var(--stroke) solid var(--ctl);
     background-color: var(--panel);
     transition-property: background-color, border-color;
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
 
     &:focus-visible {
-      outline-offset: 2px;
+      outline-offset: var(--focus-offset);
     }
   }
 
@@ -41,11 +54,10 @@
     /* The tick. */
     &::before {
       content: "";
-      inline-size: 12px;
-      block-size: 12px;
+      inline-size: var(--tick);
+      block-size: var(--tick);
       background-color: var(--accent-ink);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
-        center / contain no-repeat;
+      mask: var(--tick-shape) center / contain no-repeat;
       scale: 0;
       transition: scale var(--motion-fast) var(--ease-out);
     }
@@ -70,7 +82,7 @@
 
       &::before {
         background-color: var(--panel);
-        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E");
+        mask-image: var(--lock-shape);
       }
     }
 
@@ -102,7 +114,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    min-block-size: 24px;
+    min-block-size: var(--target);
 
     &:has(:disabled) {
       color: var(--muted);
@@ -111,13 +123,13 @@
 
   .dot {
     /* Sits on the first line of a label that may run over several. */
-    margin-block-start: 3px;
+    margin-block-start: var(--first-line);
     border-radius: var(--radius-round);
 
     &::before {
       content: "";
-      inline-size: 8px;
-      block-size: 8px;
+      inline-size: var(--pip);
+      block-size: var(--pip);
       border-radius: var(--radius-round);
       background-color: var(--accent);
       scale: 0;
