@@ -4,6 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import iconUrl from "../../../../../packaging/icon.svg?url";
+import { handbookAt } from "../../shared/handbook.ts";
 import { useCommand } from "../commands/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { APP_NAME } from "../i18n/index.ts";
@@ -14,7 +15,7 @@ import { Recent } from "./Recent.tsx";
 import { useProject } from "./useProject.ts";
 
 /** Where the handbook begins for someone who has no project yet. */
-const HANDBOOK_FIRST_STEPS = "https://purl.archive.org/feldspur#sec-erste-schritte";
+const HANDBOOK_FIRST_STEPS = handbookAt("sec-erste-schritte");
 
 const LINK = "rounded text-accent underline underline-offset-2 hover:no-underline";
 
