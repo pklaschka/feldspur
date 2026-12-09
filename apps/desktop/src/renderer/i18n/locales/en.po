@@ -39,14 +39,13 @@ msgstr ""
 msgid "(noch nicht abgetippt)"
 msgstr "(not typed yet)"
 
-#. placeholder {0}: group.total
-#: apps/desktop/src/renderer/shell/SearchResults.tsx
-msgid "{0, plural, one {# Treffer} other {# Treffer}}"
-msgstr "{0, plural, one {# hit} other {# hits}}"
-
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# field session} other {# field sessions}}"
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "{count, plural, one {# Treffer} other {# Treffer}}"
+msgstr "{count, plural, one {# hit} other {# hits}}"
 
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -588,6 +587,7 @@ msgstr ""
 msgid "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
 msgstr "To cite a spot from your field session, use the output and its montage ID."
 
+#. Search, at the foot of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "A time of day such as 10:15 shows everything in that minute."
@@ -643,6 +643,7 @@ msgstr "Look up again"
 msgid "Erschienen"
 msgstr "Released"
 
+#. Search: below a list that was cut off; {shown} hits are listed, {total} were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
 msgstr "First {shown} of {total} hits. Narrow the search, for example with a time of day."
@@ -720,6 +721,7 @@ msgstr ""
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetches the list of versions from zenodo.org. Nothing from your project is sent."
 
+#. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
 msgstr "Searched the transcription, notes, diary, sources and episodes of this field session."
@@ -937,6 +939,7 @@ msgstr ""
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr ""
 
+#. Search found nothing; {short} is what was typed, cut off after 40 characters
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Nichts gefunden für „{short}“."
 msgstr "Nothing found for “{short}”."
@@ -1113,10 +1116,12 @@ msgstr "Everywhere"
 msgid "Übersicht"
 msgstr "Overview"
 
+#. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
 msgstr "There is no entry at {query} in this field session."
 
+#. Search over all sessions found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "There is no entry at {query} in any field session."
