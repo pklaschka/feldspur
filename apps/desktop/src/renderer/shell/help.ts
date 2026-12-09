@@ -1,28 +1,37 @@
 /**
- * What the help menu needs to know without React: where the manual opens for the place at hand, and how the commands
- * are sorted on the “Alle Tasten” (all keys) sheet.
+ * What the help menu needs to know without React: where the handbook (= „Handbuch“, the guide for people who use
+ * Feldspur) opens for the place at hand, and how the commands are sorted on the “Alle Tasten” (all keys) sheet.
  */
 import type { Command } from "../commands/index.ts";
+import type { RoomId } from "./rooms.ts";
 
-/** Permanent address of the manual. */
-const MANUAL = "https://purl.archive.org/feldspur";
+/** Permanent address of the handbook. */
+const HANDBOOK = "https://purl.archive.org/feldspur";
 
-/** Section of the manual that describes the work in a room; the manual still names the steps as v0.5.0 did. */
-const SECTION: Readonly<Record<string, string>> = {
+/** Anchor of the handbook's beginning; where it opens outside a room. */
+const START = "sec-handbuch";
+
+/**
+ * Per room, the anchor of the handbook's section that describes the work there. The handbook still names the steps
+ * as v0.5.0 did.
+ */
+const SECTION = {
   material: "sec-einsammeln",
   timeline: "sec-abgleichen",
   transcription: "sec-mitschreiben",
   preview: "sec-ansehen",
   output: "sec-ausgeben",
-};
+} as const satisfies Record<RoomId, string>;
 
 /**
- * Address at which the manual opens: at the section for the open room, otherwise at its beginning.
+ * Address at which the handbook opens: at the section for the open room, otherwise at its beginning.
  *
- * @param room Id of the open room from the address (`rooms.ts`); `undefined` outside a session.
+ * @param room Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
+ *   leads to the beginning as well.
  */
-export function manualUrl(room: string | undefined): string {
-  return `${MANUAL}#${(room && SECTION[room]) ?? "sec-handbuch"}`;
+export function handbookUrl(room: string | undefined): string {
+  const known = room !== undefined && Object.hasOwn(SECTION, room);
+  return `${HANDBOOK}#${known ? SECTION[room as RoomId] : START}`;
 }
 
 /** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */

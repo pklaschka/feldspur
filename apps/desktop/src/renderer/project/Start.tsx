@@ -13,15 +13,15 @@ import { PROJECT_COMMANDS } from "./commands.ts";
 import { Recent } from "./Recent.tsx";
 import { useProject } from "./useProject.ts";
 
-/** Where the manual begins for someone who has no project yet. */
-const MANUAL_FIRST_STEPS = "https://purl.archive.org/feldspur#sec-erste-schritte";
+/** Where the handbook begins for someone who has no project yet. */
+const HANDBOOK_FIRST_STEPS = "https://purl.archive.org/feldspur#sec-erste-schritte";
 
 const LINK = "rounded text-accent underline underline-offset-2 hover:no-underline";
 
 /**
  * The start page, shown while no project is open: what Feldspur is for in one sentence, the two ways in (“Neues
  * Projekt…” and “Projekt öffnen…”), the recently opened projects and, at the foot, the way out when a project does
- * not open (“Sicherung als Kopie öffnen…”, the manual). If opening a project just failed, the page says why. Takes no
+ * not open (“Sicherung als Kopie öffnen…”, the handbook). If opening a project just failed, the page says why. Takes no
  * props.
  */
 export function Start() {
@@ -57,9 +57,9 @@ export function Start() {
             {t(PROJECT_COMMANDS.openBackup.label)}
           </button>
           <span aria-hidden> · </span>
-          <button type="button" className={LINK} onClick={() => void platform.openCitationLink(MANUAL_FIRST_STEPS)}>
+          <button type="button" className={LINK} onClick={() => void platform.openCitationLink(HANDBOOK_FIRST_STEPS)}>
             {t({
-              comment: "Link on the start page: opens the manual at “Erste Schritte” in the system's browser",
+              comment: "Link on the start page: opens the handbook at “Erste Schritte” in the system's browser",
               message: "Handbuch im Browser öffnen",
             })}
           </button>
