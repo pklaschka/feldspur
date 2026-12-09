@@ -11,7 +11,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
@@ -50,24 +50,22 @@ export function Search(props: { project: ProjectInfo; open: boolean; onClose: ()
 }
 
 /**
- * The words the findable entries need, from the catalog. The same object until the language changes: `indexSession`
- * keeps a session's index for as long as it gets the same words.
+ * The words the findable entries need, from the catalog, with the language they are in: `indexSession` keeps a
+ * session's index for as long as that language stays the same.
  */
 function useSearchWords(): SearchWords {
-  const { t } = useLingui();
-  return useMemo(
-    () => ({
-      untyped: t({
-        comment: "Search: in place of the text of a diary entry not typed yet",
-        message: "(noch nicht abgetippt)",
-      }),
-      done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-      diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
-      episode: (index) =>
-        t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+  const { t, i18n } = useLingui();
+  return {
+    language: i18n.locale,
+    untyped: t({
+      comment: "Search: in place of the text of a diary entry not typed yet",
+      message: "(noch nicht abgetippt)",
     }),
-    [t],
-  );
+    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
+    diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
+    episode: (index) =>
+      t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+  };
 }
 
 // long-function: field, scope, list and key hints share the query, the active hit and the list's id

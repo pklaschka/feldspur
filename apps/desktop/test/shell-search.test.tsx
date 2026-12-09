@@ -12,6 +12,7 @@ import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
 const h = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
 const WORDS = {
+  language: "de",
   untyped: "(noch nicht abgetippt)",
   done: "erledigt",
   diary: "Tagebuch",
@@ -132,9 +133,9 @@ describe("what a search finds", () => {
     expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
-  it("builds the index of a view once and again when the words change", () => {
-    expect(indexSession(view, WORDS)).toBe(items);
-    expect(indexSession(view, { ...WORDS })).not.toBe(items);
+  it("builds the index of a view once and again when the language changes", () => {
+    expect(indexSession(view, { ...WORDS })).toBe(items);
+    expect(indexSession(view, { ...WORDS, language: "en" })).not.toBe(items);
   });
 
   it("counts all hits, even if only the first are returned", () => {

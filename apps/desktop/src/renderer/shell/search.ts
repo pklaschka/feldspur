@@ -42,6 +42,8 @@ type HitOf<K extends SpotKind> = Extract<Hit, { kind: K }>;
 
 /** The few words the entries need in the UI language; the dialog passes them from the catalog. */
 export interface SearchWords {
+  /** The language these words are in; the index is rebuilt when it changes. */
+  language: string;
   /** In place of the text of a diary entry that has none yet. */
   untyped: string;
   /** Appended to a work note that is ticked off. */
@@ -139,7 +141,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
 };
 
 /** The index last built for a view, with the words it was built with; gone as soon as the view is. */
-const BUILT = new WeakMap<SessionView, { words: SearchWords; index: SearchIndex }>();
+const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
  * The index of one session: every findable entry with its text folded for comparing.
@@ -154,11 +156,11 @@ const BUILT = new WeakMap<SessionView, { words: SearchWords; index: SearchIndex 
  * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
  * to date on write), with this module reduced to asking it.
  *
- * @param w The words in the UI language; keep the same object between calls (the index is rebuilt when it changes).
+ * @param w The words in the UI language; the index of a view is kept until its `language` changes.
  */
 export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
   const built = BUILT.get(view);
-  if (built?.words === w) return built.index;
+  if (built?.language === w.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
     start: new Map(view.rows.map((row) => [row.id, row.startMs])),
@@ -172,7 +174,7 @@ export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
       const to = hit.untilMs === undefined || from === null ? from : formatClock(hit.untilMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
-  BUILT.set(view, { words: w, index });
+  BUILT.set(view, { language: w.language, index });
   return index;
 }
 
