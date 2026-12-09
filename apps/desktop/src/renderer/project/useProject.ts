@@ -8,8 +8,9 @@ import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../p
 /**
  * The open project and the ways to switch it.
  *
- * @returns `project` (null while none is open), the actions `open` and `create` (each with the system's file dialog),
- *   `openRecent` for a path from “Zuletzt geöffnet”, the last `error` of any of them and `dismissError` to clear it.
+ * @returns `project` (null while none is open), the actions `open`, `create` and `openBackup` (each with the system's
+ *   file dialog; a backup is copied first and the copy opened), `openRecent` for a path from “Zuletzt geöffnet”, the
+ *   last `error` of any of them and `dismissError` to clear it.
  */
 export function useProject() {
   const platform = usePlatform();
@@ -25,16 +26,19 @@ export function useProject() {
   const open = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
   const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
+  const backup = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
   return {
     project,
     open: () => open.mutate(),
     create: () => create.mutate(),
     openRecent: (path: string) => recent.mutate(path),
-    error: open.error ?? create.error ?? recent.error,
+    openBackup: () => backup.mutate(),
+    error: open.error ?? create.error ?? recent.error ?? backup.error,
     dismissError: () => {
       open.reset();
       create.reset();
       recent.reset();
+      backup.reset();
     },
   };
 }

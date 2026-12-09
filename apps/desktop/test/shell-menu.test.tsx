@@ -57,6 +57,7 @@ describe("menus built from the commands", () => {
     const mac = appMenus(i18n, "mac", new Set());
     expect(mac.map((menu) => [menu.label, menu.role])).toEqual([
       ["Feldspur", "appMenu"],
+      ["Datei", undefined],
       ["Bearbeiten", "editMenu"],
       ["Ansicht", undefined],
       ["Fenster", "windowMenu"],
@@ -68,6 +69,9 @@ describe("menus built from the commands", () => {
     expect(roles(mac[0])).toContain("about");
     expect(roles(mac.at(-1))).not.toContain("about");
     expect(roles(appMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
+    // And quitting belongs to the app's menu on the Mac, to “Datei” (file) elsewhere
+    expect(roles(mac[1])).not.toContain("quit");
+    expect(roles(appMenus(i18n, "windows", new Set())[0])).toContain("quit");
   });
 
   it("offers every registered command, each once", () => {

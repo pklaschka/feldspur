@@ -5,6 +5,7 @@
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands, type Command } from "../commands/index.ts";
+import { PROJECT_COMMANDS } from "../project/index.ts";
 import { ROOMS } from "./rooms.ts";
 
 /**
@@ -91,4 +92,5 @@ export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(ROOM_COMMANDS),
   ...Object.values(NAV_COMMANDS),
   ...Object.values(HELP_COMMANDS),
+  ...Object.values(PROJECT_COMMANDS),
 ];

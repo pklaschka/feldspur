@@ -23,7 +23,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { projectQuery, type Platform } from "../platform/index.ts";
+import { projectQuery, recentProjectsQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage } from "./pages/ProjectPage.tsx";
@@ -60,7 +60,20 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFoundPage,
 });
 
-const startRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", ...WITH_PROJECT, component: StartPage });
+const startRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  ...WITH_PROJECT,
+  // The start page lists the recent projects; fetched here for the same reason as the project.
+  loader: async ({ context }) => {
+    const [project] = await Promise.all([
+      context.queryClient.ensureQueryData(projectQuery(context.platform)),
+      context.queryClient.ensureQueryData(recentProjectsQuery(context.platform)),
+    ]);
+    return project;
+  },
+  component: StartPage,
+});
 
 const frameRoute = createRoute({ getParentRoute: () => rootRoute, id: "frame", ...WITH_PROJECT, component: FramePage });
 

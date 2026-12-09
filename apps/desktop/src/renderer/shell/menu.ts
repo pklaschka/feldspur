@@ -7,6 +7,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts";
 import { acceleratorOf, keysOn, type Command, type KeyPlatform } from "../commands/index.ts";
+import { PROJECT_COMMANDS } from "../project/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
 /** Names of what the system does itself; it has no texts in our languages for them. */
@@ -59,7 +60,7 @@ const LINE: MenuEntry = { kind: "separator" };
  * Builds the application menu in the UI language.
  *
  * @param i18n Translates the names.
- * @param platform The system; the Mac has the app's own menu in front and no “Datei” (file) menu yet.
+ * @param platform The system; the Mac has the app's own menu in front, which also holds “Beenden” (quit).
  * @param active Ids of the commands that currently apply; the others are greyed out.
  */
 // long-function: one list per menu, read top to bottom like the menu bar itself
@@ -77,15 +78,24 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
     };
   };
   const mac = platform === "mac";
-  const first: AppMenu = mac
-    ? {
-        label: "Feldspur",
-        role: "appMenu",
-        entries: [role("about"), LINE, role("hide"), role("hideOthers"), role("unhide"), LINE, role("quit")],
-      }
-    : { label: i18n._(TITLE.file), entries: [role("quit")] };
+  const file = [
+    command(PROJECT_COMMANDS.newProject),
+    command(PROJECT_COMMANDS.openProject),
+    LINE,
+    command(PROJECT_COMMANDS.openBackup),
+  ];
   return [
-    first,
+    ...(mac
+      ? [
+          {
+            label: "Feldspur",
+            role: "appMenu" as const,
+            entries: [role("about"), LINE, role("hide"), role("hideOthers"), role("unhide"), LINE, role("quit")],
+          },
+        ]
+      : []),
+    // On the Mac, quitting belongs to the app's own menu.
+    { label: i18n._(TITLE.file), entries: mac ? file : [...file, LINE, role("quit")] },
     {
       label: i18n._(TITLE.edit),
       role: "editMenu",

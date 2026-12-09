@@ -131,7 +131,9 @@ describe("message after a step that replaces asking beforehand", () => {
       undo,
     });
     now = after;
-    await click([...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent === "Projekt öffnen…"));
+    await click(
+      [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.startsWith("Projekt öffnen…")),
+    );
     return { host, undo };
   }
 

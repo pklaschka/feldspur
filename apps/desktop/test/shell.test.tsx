@@ -37,7 +37,7 @@ describe("UI shell", () => {
 
   it("shows the two ways in without a project, and no bar", async () => {
     const { host } = await open("/", null);
-    expect(texts(host, "button")).toEqual(["Projekt öffnen…", "Neues Projekt…"]);
+    expect(texts(host, "main button").slice(0, 2)).toEqual(["Neues Projekt…", "Projekt öffnen…"]);
     expect(host.querySelector("nav")).toBeNull();
   });
 
@@ -196,7 +196,7 @@ describe("UI shell", () => {
       openRecent: async () => other,
     });
     const menu = host.querySelector('nav[aria-label="Projekt"] [role="menu"]')!;
-    expect(texts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…", "Neues Projekt…"]);
+    expect(texts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…Strg+O", "Neues Projekt…"]);
     // When: someone picks the other project
     await act(async () => {
       menu.querySelector<HTMLElement>('[role="menuitem"]')!.click();
@@ -213,7 +213,9 @@ describe("UI shell", () => {
     const { host } = await open("/overview", project, {
       openProject: () => Promise.reject(new Error("kaputt")),
     });
-    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent === "Projekt öffnen…")!;
+    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((b) =>
+      b.textContent.startsWith("Projekt öffnen…"),
+    )!;
     await act(async () => {
       (entry as HTMLElement).click();
       await settle();

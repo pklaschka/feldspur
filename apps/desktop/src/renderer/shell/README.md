@@ -32,6 +32,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `help.ts`           | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                           |
 | `menu.ts`           | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                  |
 | `NativeMenu.tsx`    | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel) |
+| `StrayDrop.tsx`     | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören         |
 | `Messages.tsx`      | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran            |
 | `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste       |
 | `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                  |

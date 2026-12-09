@@ -7,8 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
-import { useProject } from "../project/index.ts";
-import { Button, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
+import { PROJECT_COMMANDS, useProject } from "../project/index.ts";
+import { useCommand } from "../commands/index.ts";
+import { Button, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
 
 /** More recent projects than this make the menu a list to read through; the start page shows all of them. */
 const MOST_RECENT = 5;
@@ -19,6 +20,8 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
   const { data: recent = [] } = useQuery(recentProjectsQuery(platform));
+  useCommand(PROJECT_COMMANDS.openProject, open);
+  useCommand(PROJECT_COMMANDS.newProject, create);
   const others = recent.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
   return (
     <div className="mx-3 mb-3.5 grid gap-1">
@@ -32,12 +35,8 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
           </MenuItem>
         ))}
         {others.length > 0 && <MenuSeparator />}
-        <MenuItem icon="folder" onSelect={open}>
-          <Trans comment="Menu entry: opens the system's file dialog to choose a project file">Projekt öffnen…</Trans>
-        </MenuItem>
-        <MenuItem icon="plus" onSelect={create}>
-          <Trans comment="Menu entry: opens the system's save dialog for a new project file">Neues Projekt…</Trans>
-        </MenuItem>
+        <CommandMenuItem icon="folder" command={PROJECT_COMMANDS.openProject} />
+        <CommandMenuItem icon="plus" command={PROJECT_COMMANDS.newProject} />
       </MenuButton>
       <Dialog
         open={error !== null}

@@ -6,16 +6,20 @@
 import { useLingui } from "@lingui/react/macro";
 import { Outlet } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
+import { Help } from "../Help.tsx";
 import { Messages } from "../Messages.tsx";
 import { Pending } from "../Pending.tsx";
+import { StrayDrop } from "../StrayDrop.tsx";
 import { NotFound } from "./NotFound.tsx";
 
-/** The open route and, once for the whole window, the short messages. */
+/** The open route and, once for the whole window: the short messages, the help dialogs and the catch for stray drops. */
 export function Root() {
   return (
     <>
       <Outlet />
       <Messages />
+      <Help />
+      <StrayDrop />
     </>
   );
 }

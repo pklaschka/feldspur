@@ -1,0 +1,77 @@
+/**
+ * Files dropped where nothing takes them: Chromium would otherwise open the file in place of the app, and nothing
+ * visible would happen. Instead the pointer shows “not here”, and a message says where files belong.
+ *
+ * An element with `data-dropzone` takes files itself (the collecting area in the room “Material”, from stage 3 of the
+ * implementation plan); everything else in the window is guarded here. One message per drag, not one per element the
+ * pointer crosses.
+ */
+import { useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { useEffect, useEffectEvent } from "react";
+import { projectQuery, usePlatform } from "../platform/index.ts";
+import { showToast } from "../ui/index.ts";
+
+/** An element that takes dropped files itself. */
+const DROPZONE_SELECTOR = "[data-dropzone]";
+
+const isFileDrag = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+const inDropZone = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(DROPZONE_SELECTOR) !== null;
+
+/**
+ * Guards the window against stray files.
+ *
+ * @param target Where the drag events are caught: the document, or a test's own element.
+ * @param onStray Called once per drag that enters the window outside a drop zone.
+ * @returns The function that removes the guard.
+ */
+export function guardStrayDrops(target: EventTarget, onStray: () => void): () => void {
+  let told = false;
+  const handle = (event: Event) => {
+    const drag = event as DragEvent;
+    if (!isFileDrag(drag)) return;
+    // The drag ends with a drop or by leaving the window (then nothing is entered next).
+    const over = drag.type === "drop" || (drag.type === "dragleave" && drag.relatedTarget === null);
+    if (drag.type !== "dragleave" && !inDropZone(drag.target)) {
+      drag.preventDefault();
+      if (drag.dataTransfer && drag.type !== "drop") drag.dataTransfer.dropEffect = "none";
+      if (!told) onStray();
+      told = true;
+    }
+    if (over) told = false;
+  };
+  const types = ["dragenter", "dragover", "dragleave", "drop"] as const;
+  for (const type of types) target.addEventListener(type, handle);
+  return () => {
+    for (const type of types) target.removeEventListener(type, handle);
+  };
+}
+
+/** Mounted once at the root; draws nothing itself. */
+export function StrayDrop() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const navigate = useNavigate();
+  const { sessionId, room } = useParams({ strict: false });
+  const { data: project } = useQuery(projectQuery(platform));
+  const tell = useEffectEvent(() => {
+    if (!project)
+      return showToast({ text: t`Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein.` });
+    const text = t`Dateien sammelst du in einem Einsatz ein, im Raum „Material“.`;
+    if (!sessionId || room === "material") return showToast({ text });
+    showToast({
+      text,
+      action: {
+        label: t({
+          comment: "Button in a message: opens the room “Material” of the open session",
+          message: "Material öffnen",
+        }),
+        run: () => void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: "material" } }),
+      },
+    });
+  });
+  useEffect(() => guardStrayDrops(document, tell), []);
+  return null;
+}

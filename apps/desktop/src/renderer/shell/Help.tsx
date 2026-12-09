@@ -1,6 +1,6 @@
 /**
  * What the help menu opens: the “Alle Tasten” (all keys) sheet, the dialog “Feldspur zitieren” (cite Feldspur) and the
- * handbook. Mounted once in the frame, so the commands apply on every page and the dialogs outlive the menu that opened
+ * handbook. Mounted once at the root, so the commands apply on every page, the start page included, and the dialogs outlive the menu that opened
  * them.
  */
 import { useParams } from "@tanstack/react-router";
