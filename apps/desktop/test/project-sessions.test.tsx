@@ -12,7 +12,7 @@ import { timeZones, utcOffset } from "../src/renderer/project/timeZones.ts";
 import { addedSession } from "../src/renderer/project/useSessions.ts";
 import { notifies } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle, toasts } from "./shell-app.tsx";
 
 const session = (id: string, title: string, date: string, place = "") => ({
   id,
@@ -147,6 +147,18 @@ describe("new session", () => {
     expect(openDialog()).toBeNull();
   });
 
+  it("creates the session once, however often the button is pressed while the call is on its way", async () => {
+    let finish: (project: ProjectInfo) => void = () => {};
+    const createSession = vi.fn(() => new Promise<ProjectInfo>((resolve) => (finish = resolve)));
+    await openApp("/overview", PROJECT, { createSession });
+    await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
+    await type(field("Name"), "Otter");
+    await click(dialogButton("Einsatz anlegen"));
+    await click(dialogButton("Einsatz anlegen"));
+    expect(createSession).toHaveBeenCalledTimes(1);
+    await act(async () => finish(projectWith(S1, S2, session("s3", "Otter", "2026-10-01"))));
+  });
+
   it("shows the form for the first session in a project without one, next to a preview and the five rooms", async () => {
     const createSession = vi.fn(async () => projectWith(S1));
     const { history } = await openApp("/overview", projectWith(), { createSession });
@@ -207,6 +219,16 @@ describe("renaming a session", () => {
     await key(document.querySelector("header input")!, "Enter");
     expect(updateSession).not.toHaveBeenCalled();
     expect(document.querySelector("header h1")?.textContent).toBe("Zoo, erster Tag");
+  });
+
+  it("says so when the new name cannot be saved, and keeps the old one", async () => {
+    const updateSession = vi.fn(() => Promise.reject(new Error("locked")));
+    await openApp("/session/s1/material", PROJECT, { updateSession, getSession: async () => viewOf(S1) });
+    await press({ key: "F2", code: "F2" });
+    await type(document.querySelector<HTMLInputElement>("header input")!, "Otter");
+    await key(document.querySelector("header input")!, "Enter");
+    expect(document.querySelector("header h1")?.textContent).toBe("Zoo, erster Tag");
+    expect(toasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
   });
 
   it("opens another session first when its menu in the bar asks to rename it", async () => {
