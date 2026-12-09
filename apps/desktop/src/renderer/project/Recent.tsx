@@ -14,13 +14,16 @@ import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
 import styles from "./Recent.module.css";
 
 /**
- * When a project was last opened, for display.
+ * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
+ * recent projects shows with it when each was last opened.
  *
  * @param iso Point in time as ISO text with offset, as the main process stores it.
+ * @param locale UI language (`i18n.locale`).
+ * @param zone Time zone that decides what “today” is; the computer's own unless a test sets one.
  * @returns `today` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if `iso`
  *   cannot be read.
  */
-export function lastOpened(iso: string, locale: string, zone = Temporal.Now.timeZoneId()) {
+export function timeOrDayOf(iso: string, locale: string, zone = Temporal.Now.timeZoneId()) {
   try {
     const at = Temporal.Instant.from(iso).toZonedDateTimeISO(zone);
     if (!at.toPlainDate().equals(Temporal.Now.plainDateISO(zone))) {
@@ -94,7 +97,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
 function Row(props: { entry: RecentProject; onOpen: () => void; onForget: () => void }) {
   const { i18n, t } = useLingui();
   const { name, folder, missing, openedAt } = props.entry;
-  const opened = lastOpened(openedAt, i18n.locale);
+  const opened = timeOrDayOf(openedAt, i18n.locale);
   const time = opened?.text ?? "";
   const when = missing
     ? t({ comment: "Recent projects: this project's file is no longer where it was", message: "Datei nicht gefunden" })
