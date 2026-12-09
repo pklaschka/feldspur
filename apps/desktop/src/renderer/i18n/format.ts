@@ -4,6 +4,16 @@
  */
 
 /**
+ * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
+ * and times read 14:02, not 02:02 PM.
+ *
+ * @param locale UI language (`i18n.locale`).
+ */
+export function intlLocale(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
+/**
  * A calendar day for display: “14.09.2026” in German, “14 Sept 2026” in English.
  *
  * @param isoDate Calendar day as ISO text, “2026-09-14”.
@@ -12,8 +22,8 @@
  */
 export function formatDate(isoDate: string, locale: string): string {
   try {
-    // British English: day before month, as in German, and the month as a word so the order cannot be misread.
-    return Temporal.PlainDate.from(isoDate).toLocaleString(locale === "en" ? "en-GB" : locale, {
+    // In English the month as a word, so the order cannot be misread.
+    return Temporal.PlainDate.from(isoDate).toLocaleString(intlLocale(locale), {
       day: "2-digit",
       month: locale === "de" ? "2-digit" : "short",
       year: "numeric",
@@ -22,9 +32,6 @@ export function formatDate(isoDate: string, locale: string): string {
     return isoDate;
   }
 }
-
-/** British English: day before month, as in German. */
-const tag = (locale: string) => (locale === "en" ? "en-GB" : locale);
 
 /**
  * A moment for display, in the computer's own time: “29.11.2026, 18:40” in German.
@@ -39,7 +46,7 @@ export function formatDateTime(iso: string, locale: string, seconds = false): st
     const local = /Z|[+-]\d\d:?\d\d$/.test(iso)
       ? Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDateTime()
       : Temporal.PlainDateTime.from(iso);
-    return local.toLocaleString(tag(locale), {
+    return local.toLocaleString(intlLocale(locale), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -60,5 +67,7 @@ export function formatDateTime(iso: string, locale: string, seconds = false): st
  */
 export function formatBytes(bytes: number, locale: string): string {
   const [unit, size] = bytes >= 1e9 ? ["gigabyte", 1e9] : bytes >= 1e6 ? ["megabyte", 1e6] : ["kilobyte", 1e3];
-  return new Intl.NumberFormat(tag(locale), { style: "unit", unit, maximumFractionDigits: 1 }).format(bytes / size);
+  return new Intl.NumberFormat(intlLocale(locale), { style: "unit", unit, maximumFractionDigits: 1 }).format(
+    bytes / size,
+  );
 }
