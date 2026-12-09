@@ -43,10 +43,16 @@ const TITLE = {
 } as const satisfies Record<string, MessageDescriptor>;
 
 /** In a text field, these two entries act on the typing, as their keys do there. */
-const TEXT_EDIT: Readonly<Record<string, TextEdit>> = {
+const TEXT_EDIT = {
   [EDIT_COMMANDS.undo.id]: "undo",
   [EDIT_COMMANDS.redo.id]: "redo",
-};
+} as const satisfies Record<string, TextEdit>;
+
+/** What the command with this id does to the typing in a text field; `undefined` for every other command. */
+function textEditOf(id: string): TextEdit | undefined {
+  const table: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
+  return Object.hasOwn(table, id) ? table[id] : undefined;
+}
 
 const LINE: MenuEntry = { kind: "separator" };
 
@@ -68,7 +74,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
       label: i18n._(item.label),
       accelerator: key ? acceleratorOf(key) : undefined,
       // Undo and redo always have the typing in a text field to act on.
-      enabled: active.has(item.id) || item.id in TEXT_EDIT,
+      enabled: active.has(item.id) || textEditOf(item.id) !== undefined,
     };
   };
   const mac = platform === "mac";
@@ -153,6 +159,6 @@ export function menuAction(id: string, focused: Element | null): MenuAction | nu
   const command = ALL_COMMANDS.find((item) => item.id === id);
   if (!command) return null;
   const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
-  const edit = TEXT_EDIT[id];
+  const edit = textEditOf(id);
   return edit && typing ? { edit } : { run: command };
 }
