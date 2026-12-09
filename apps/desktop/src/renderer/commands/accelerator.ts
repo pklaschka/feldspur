@@ -4,7 +4,7 @@
  */
 
 /** Keys given by position (`KeyboardEvent.code`) that are no letter or digit, as the menu writes them. */
-const PUNCTUATION: Readonly<Record<string, string>> = {
+const PUNCTUATION = {
   Comma: ",",
   Period: ".",
   Semicolon: ";",
@@ -13,16 +13,16 @@ const PUNCTUATION: Readonly<Record<string, string>> = {
   Minus: "-",
   Equal: "=",
   Backquote: "`",
-};
+} as const satisfies Record<string, string>;
 
 /** Named keys the menu calls differently. */
-const NAMED: Readonly<Record<string, string>> = {
+const NAMED = {
   Escape: "Esc",
   ArrowUp: "Up",
   ArrowDown: "Down",
   ArrowLeft: "Left",
   ArrowRight: "Right",
-};
+} as const satisfies Record<string, string>;
 
 /**
  * Translates a key from a command's registration into the menu's notation.
@@ -35,6 +35,14 @@ export function acceleratorOf(key: string): string {
   const parts = key.split("+");
   const last = parts.pop() ?? "";
   const position = /^\[(?:Key|Digit)?(.+)\]$/.exec(last)?.[1];
-  const name = position ? (PUNCTUATION[position] ?? position) : (NAMED[last] ?? last);
+  const name = position ? (lookup(PUNCTUATION, position) ?? position) : (lookup(NAMED, last) ?? last);
   return [...parts.map((part) => (part === "Mod" ? "CmdOrCtrl" : part)), name].join("+");
+}
+
+/**
+ * The entry of a fixed table for a key that may not be in it. `Object.hasOwn`, so a key like `constructor` finds
+ * nothing instead of what every object inherits.
+ */
+function lookup(table: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
 }
