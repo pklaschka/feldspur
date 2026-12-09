@@ -26,15 +26,16 @@ export const CALENDAR_ROW = "col-span-full grid grid-cols-subgrid items-center g
 export const CALENDAR_TRACK = "col-start-2 @[50rem]:col-start-3";
 const FACTS = "col-start-2 @[50rem]:col-start-4";
 
-const KIND_COLOR: Record<CalendarKind, string> = {
+/** Colour of each kind's sign (theme colours `k-*`). */
+const KIND_COLOR = {
   audio: "bg-k-audio",
   video: "bg-k-video",
   photo: "bg-k-photo",
   diary: "bg-k-diary",
-};
+} as const satisfies Record<CalendarKind, string>;
 
 /** Lanes inside a track from top to bottom, in the order of the legend. */
-const LANE_TOP: Record<CalendarKind, number> = { audio: 6, video: 16, photo: 26, diary: 36 };
+const LANE_TOP = { audio: 6, video: 16, photo: 26, diary: 36 } as const satisfies Record<CalendarKind, number>;
 
 /**
  * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
@@ -61,7 +62,8 @@ export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; 
 export function CalendarRow(props: RowProps) {
   const { i18n, t } = useLingui();
   const { session, chosen } = props;
-  const label = `${formatDate(session.date, i18n.locale)} ${session.title}`;
+  const date = formatDate(session.date, i18n.locale);
+  const label = `${date} ${session.title}`;
   return (
     <li className={`${CALENDAR_ROW} border-t border-line py-2`}>
       <Checkbox checked={chosen} onChange={props.onToggle}>
@@ -79,7 +81,7 @@ export function CalendarRow(props: RowProps) {
       >
         <span className="block font-semibold wrap-anywhere">{session.title}</span>
         <span className="block text-[13px] text-muted tabular-nums">
-          {formatDate(session.date, i18n.locale)}
+          {date}
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
