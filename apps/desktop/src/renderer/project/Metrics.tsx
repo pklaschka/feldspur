@@ -116,7 +116,7 @@ function Figures(props: { tables: readonly MethodsTable[] | null; software: stri
   );
 }
 
-/** The two ways to copy the tables. */
+/** The two buttons above the key figures that copy both tables: as Markdown text, or as tables for a word processor. */
 function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => void }) {
   return (
     <div className={styles.copy}>
