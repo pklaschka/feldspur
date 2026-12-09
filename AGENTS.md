@@ -152,6 +152,37 @@ warten.
 `ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export.ts`) und, falls sie das
 Ergebnis ändert, den Fingerabdruck nachziehen.
 
+## Aus Reviews gelernt
+
+Was Zuri in einem Review anmerkt, gilt selten nur für die eine Stelle. Wer ein Review einarbeitet, sucht dieselbe
+Sache im ganzen Stapel, behebt sie dort mit und trägt die verallgemeinerte Regel im selben PR hier ein. Lässt sie sich
+maschinell prüfen, wird sie zusätzlich eine Lint-Regel (`scripts/lint/feldspur.mjs`). Jedes Review, auch das eigene
+vor dem Öffnen eines PRs, geht diese Liste durch:
+
+- **Dateien, die nur zusammensetzen, bleiben dünn.** Ein Router nennt Adressen und Seiten, eine `index.ts` nennt
+  Exporte. Was zu einer Seite gehört (Daten lesen, Parameter deuten, Texte), steht bei der Seite; was zum Projekt
+  gehört, in `project`. (#308)
+- **Nicht Offensichtliches begründen.** Entfernt oder ersetzt ein PR etwas, dessen Zweck man kennen muss (ein
+  `<Suspense>`, eine Prüfung, eine Abhängigkeit), steht der Grund im PR unter „Nicht offensichtlich“ und, wenn er
+  dauerhaft gilt, als Kommentar am Code. (#308)
+- **Keine Zeichenkette an zwei Stellen.** Was zwei Dateien gleich schreiben müssen (Namen von Schritten, Kennungen,
+  Schlüssel), ist eine exportierte Konstante an einem Ort, den beide einbinden dürfen (`shared/`, wenn Hauptprozess
+  und Oberfläche sie brauchen). (#309)
+- **Der Kommentar an einer Komponente steht für sich.** Siehe „Oberfläche in Modulen“. (#309)
+- **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
+  wie `null`, Grenzen. (#303)
+- **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
+  Objekt mit `as const satisfies Record<string, …>`, jeder Eintrag trägt seinen eigenen Kommentar, der Typ ist
+  `keyof typeof LISTE`. Gibt es schon eine Tabelle mit genau diesen Schlüsseln (Raum je Art, Text je Problem), ist sie
+  die Liste. So lässt sich jeder Wert einzeln erklären, und ein neuer Wert entsteht an einer Stelle. (#310)
+- **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
+  Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
+  vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar
+  sagen, warum es so ist, bis wohin es trägt und wohin es danach gehört. „Reicht für unsere Größen“ ohne Zahl und
+  Ausweg genügt nicht. (#310)
+- **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
+  `data`, `items`): der Name nennt die Sache. (Stufe 2.5)
+
 ## Tests lesbar schreiben
 
 Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und keine weitere Testbibliothek
