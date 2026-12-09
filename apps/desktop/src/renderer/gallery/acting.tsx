@@ -1,0 +1,59 @@
+/**
+ * The whole app as a state of the gallery: at one address, with a stand-in instead of the main process, and, for a
+ * state that only appears after an action, the steps that lead to it.
+ */
+import { createMemoryHistory } from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+import { fakePlatform, type Platform } from "../platform/index.ts";
+import { App } from "../shell/index.ts";
+import { CITATION, PROJECT, RECENT, VIEW } from "./fixtures.ts";
+
+/** What the main process answers in every state unless the state says otherwise. */
+const REPLIES: Partial<Platform> = {
+  currentProject: async () => PROJECT,
+  recentProjects: async () => [...RECENT],
+  citationInfo: async () => CITATION,
+  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  setMenu: async () => {},
+  onMenuCommand: () => () => {},
+  getSession: async () => VIEW,
+};
+
+/** The whole app at one address, with the replies the main process would give in this state. */
+export function app(at: string, calls: Partial<Platform> = {}): () => ReactNode {
+  return () => (
+    <App platform={fakePlatform({ ...REPLIES, ...calls })} history={createMemoryHistory({ initialEntries: [at] })} />
+  );
+}
+
+/** One step towards a state that only appears after an action: a click, text typed into a field, or leaving one. */
+export type Step = { click: string } | { type: string; into: string } | { leave: string };
+
+/**
+ * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
+ * as its element (a CSS selector) is there.
+ */
+export function after(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
+  function Acted() {
+    useEffect(() => {
+      let next = 0;
+      const timer = setInterval(() => {
+        const step = steps[next];
+        if (!step) return clearInterval(timer);
+        const target = document.querySelector<HTMLElement>(
+          "click" in step ? step.click : "leave" in step ? step.leave : step.into,
+        );
+        if (!target) return;
+        next++;
+        if ("click" in step) return target.click();
+        if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+        // React only notices a value that was set the way typing sets it.
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(target, step.type);
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+      }, 20);
+      return () => clearInterval(timer);
+    }, []);
+    return render();
+  }
+  return () => <Acted />;
+}

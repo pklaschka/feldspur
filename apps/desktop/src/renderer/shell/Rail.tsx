@@ -11,6 +11,7 @@ import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../commands/index.ts";
 import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { citationQuery, usePlatform } from "../platform/index.ts";
+import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
@@ -33,6 +34,7 @@ const CAPTION = "px-5 pt-4 pb-1.5 font-sans text-xs font-semibold tracking-[0.06
 export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNode; onOverview: () => void }) {
   const { t } = useLingui();
   const overview = useCommandInfo(NAV_COMMANDS.overview);
+  const add = useCommandInfo(SESSION_COMMANDS.newSession);
   useCommand(NAV_COMMANDS.overview, props.onOverview);
   return (
     <nav
@@ -53,6 +55,10 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           <Trans comment="Caption above the list of sessions in the bar on the left">Einsätze</Trans>
         </h2>
         <SessionList sessions={props.project.sessions} />
+        <button type="button" className={`${LINK} text-start text-rail-muted`} onClick={add.run}>
+          <Icon name="plus" />
+          {add.label}
+        </button>
         <div className="mt-auto border-t border-rail-muted/25 pt-2 pb-2.5">
           <Link to="/project" className={LINK}>
             <Icon name="settings" />
@@ -84,18 +90,25 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   return (
     <ul className="min-h-0 flex-initial overflow-y-auto pb-2">
       {props.sessions.map((session) => (
-        <li key={session.id}>
+        <li key={session.id} className="group relative">
           <Link
             to="/session/$sessionId/$room"
             params={{ sessionId: session.id, room }}
             aria-current={open.sessionId === session.id ? "page" : undefined}
-            className={LINK}
+            className={`${LINK} pr-9`}
           >
             <span className="grid min-w-0 leading-tight">
               <span className="text-xs font-normal text-rail-muted">{formatDate(session.date, i18n.locale)}</span>
               <span className="truncate">{session.title}</span>
             </span>
           </Link>
+          {/* Shown on the row in use (pointer, keyboard focus, open menu); always there for the keyboard. */}
+          <span className="absolute inset-y-0 right-3 flex items-center">
+            <SessionMenu
+              session={session}
+              className="border-transparent opacity-0 transition-opacity duration-(--motion-fast) ease-(--ease-out) group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+            />
+          </span>
         </li>
       ))}
     </ul>

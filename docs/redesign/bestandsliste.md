@@ -51,7 +51,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 
 | ✓   | Feinheit                                                                                                    | Heute                               | Neu                                                       |
 | --- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------- |
-| [ ] | Erster Einsatz: Vorschau der Kopfzeile beim Tippen und die Schritte als Ausblick (#196)                     | `app/start.tsx`                     | `project`, Leerzustand eines Projekts                     |
+| [x] | Erster Einsatz: Vorschau der Kopfzeile beim Tippen und die Schritte als Ausblick (#196)                     | `app/start.tsx`                     | `project`, Leerzustand eines Projekts                     |
 | [x] | Zuletzt geöffnete Projekte auf dem Start, einzelne lassen sich vergessen                                    | `Recent.tsx`                        | `project`                                                 |
 | [ ] | Sicherungen: neueste oben, als eigenständige Kopie öffnen, das Projekt wird nie überschrieben               | `Backups.tsx`                       | `project`                                                 |
 | [ ] | Änderungsprotokoll mit Werten vorher und nachher, als CSV speicherbar                                       | `ChangeLog.tsx`                     | `project`                                                 |
@@ -64,8 +64,8 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Schlagworte als Marken: Enter oder Komma schließt ab, Rücktaste im leeren Feld nimmt die letzte             | `dataset/KeywordField.tsx`          | `ui` (Feld für Marken), genutzt in `project`              |
 | [ ] | Personen mit ORCID je Zeile, Zeilen ohne Namen fallen weg                                                   | `dataset/PeopleField.tsx`           | `project`                                                 |
 | [ ] | Vorschau zeigt, was nur für diesen Einsatz gilt                                                             | `dataset/DatasetPreview.tsx`        | `project`                                                 |
-| [ ] | Einsatz löschen mit Nachfrage; danach Hinweis mit Rückgängig                                                | `SessionDetails.tsx`, `history.tsx` | `project`                                                 |
-| [ ] | Zeitzone aus allen Zonen des Systems wählbar                                                                | `timeZones.ts`                      | `project`                                                 |
+| [x] | Einsatz löschen mit Nachfrage; danach Hinweis mit Rückgängig                                                | `SessionDetails.tsx`, `history.tsx` | `project`                                                 |
+| [x] | Zeitzone aus allen Zonen des Systems wählbar                                                                | `timeZones.ts`                      | `project`                                                 |
 
 ## Material (`rooms/material`, Stufe 3)
 

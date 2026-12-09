@@ -23,6 +23,16 @@ export interface ShownError {
   parts: { title: string; hint: string | null; code: string }[];
 }
 
+/**
+ * The error as one line for a short message (toast): what is wrong and, if there is one, what can be done.
+ *
+ * @param error Whatever a `catch` or a failed call delivers, as for `describeError`.
+ */
+export function errorLine(error: unknown, i18n: I18n): string {
+  const { title, hint } = describeError(error, i18n);
+  return hint ? `${title} ${hint}` : title;
+}
+
 /** Kinds for which the details help someone who gets the error reported. */
 const WITH_DETAILS: ReadonlySet<ErrorKind> = new Set(["bug", "outside"]);
 

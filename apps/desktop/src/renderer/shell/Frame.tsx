@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
+import { SessionDeskProvider } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
@@ -29,40 +30,45 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
     [router, props.project],
   );
   return (
-    <div className="flex h-screen bg-bg text-ink">
-      <button
-        type="button"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-panel focus:px-3 focus:py-1.5 focus:shadow-lg"
-        onClick={() => document.getElementById(MAIN_ID)?.focus()}
-      >
-        {t({
-          comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
-          message: "Zum Inhalt springen",
-        })}
-      </button>
-      <Rail
-        project={props.project}
-        width={railWidth}
-        onOverview={() => void navigate({ to: "/overview" })}
-        edge={
-          <Resizer
-            label={t({ comment: "Name of the handle that resizes the bar on the left", message: "Breite der Leiste" })}
-            panel="start"
-            value={railWidth}
-            min={RAIL_WIDTH.min}
-            max={RAIL_WIDTH.max}
-            initial={RAIL_WIDTH.initial}
-            onChange={(width) => {
-              setRailWidth(width);
-              storeRailWidth(width);
-            }}
-          />
-        }
-      />
-      <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
-      <History />
-      <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
-    </div>
+    <SessionDeskProvider project={props.project}>
+      <div className="flex h-screen bg-bg text-ink">
+        <button
+          type="button"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-panel focus:px-3 focus:py-1.5 focus:shadow-lg"
+          onClick={() => document.getElementById(MAIN_ID)?.focus()}
+        >
+          {t({
+            comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
+            message: "Zum Inhalt springen",
+          })}
+        </button>
+        <Rail
+          project={props.project}
+          width={railWidth}
+          onOverview={() => void navigate({ to: "/overview" })}
+          edge={
+            <Resizer
+              label={t({
+                comment: "Name of the handle that resizes the bar on the left",
+                message: "Breite der Leiste",
+              })}
+              panel="start"
+              value={railWidth}
+              min={RAIL_WIDTH.min}
+              max={RAIL_WIDTH.max}
+              initial={RAIL_WIDTH.initial}
+              onChange={(width) => {
+                setRailWidth(width);
+                storeRailWidth(width);
+              }}
+            />
+          }
+        />
+        <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
+        <History />
+        <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
+      </div>
+    </SessionDeskProvider>
   );
 }
 

@@ -3,11 +3,9 @@
  * stay comparable. If a room is added that needs more (sources, transcript), the collection grows here, not in the
  * states.
  */
-import type { CitationInfo, ProjectInfo, RecentProject, SessionView } from "../../shared/api.ts";
+import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
 
-type Session = ProjectInfo["sessions"][number];
-
-const session = (id: string, title: string, date: string): Session => ({
+const session = (id: string, title: string, date: string): ProjectSession => ({
   id,
   title,
   date,
@@ -59,6 +57,8 @@ const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + mi
  * rooms extend this as they are built.
  */
 export const VIEW = {
+  session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
+  diaryLookbackMin: 15,
   rows: [
     {
       id: "a1",

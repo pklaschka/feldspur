@@ -18,35 +18,58 @@ export interface RoomEntry {
   label: MessageDescriptor;
   /** Text of the button in the room before, which leads on to this one; the first room has none. */
   onward?: MessageDescriptor;
+  /** Half a sentence on what happens in the room; the outlook of an empty project lists the five. */
+  what: MessageDescriptor;
   Component: ComponentType<{ sessionId: string }>;
 }
 
 /** The five rooms in the order of the header; the position also determines the digit key. */
 export const ROOMS = [
   // lingui-set comment="Name of one of the five rooms (work steps) of a session, on its tab in the header"
-  { id: "material", label: msg`Material`, Component: MaterialRoom },
+  {
+    id: "material",
+    label: msg`Material`,
+    what: msg({
+      comment: "Half a sentence after a room's name on what happens there",
+      message: "Dateien des Tages einsammeln",
+    }),
+    Component: MaterialRoom,
+  },
   {
     id: "timeline",
     label: msg`Zeitachse`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Zeitachse" }),
+    what: msg({
+      comment: "Half a sentence after a room's name on what happens there",
+      message: "Geräte auf eine gemeinsame Zeit bringen",
+    }),
     Component: TimelineRoom,
   },
   {
     id: "transcription",
     label: msg`Transkription`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Transkription" }),
+    what: msg({ comment: "Half a sentence after a room's name on what happens there", message: "Aufnahmen abtippen" }),
     Component: TranscriptionRoom,
   },
   {
     id: "preview",
     label: msg`Vorschau`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Vorschau" }),
+    what: msg({
+      comment: "Half a sentence after a room's name on what happens there",
+      message: "das Ergebnis abspielen, bevor es ausgegeben wird",
+    }),
     Component: PreviewRoom,
   },
   {
     id: "output",
     label: msg`Ausgabe`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Ausgabe" }),
+    what: msg({
+      comment: "Half a sentence after a room's name on what happens there",
+      message: "Einsatztranskript und Montagevideo erstellen",
+    }),
     Component: OutputRoom,
   },
   // lingui-reset

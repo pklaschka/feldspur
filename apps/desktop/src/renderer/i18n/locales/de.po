@@ -141,6 +141,11 @@ msgstr "{reason}."
 msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
 msgstr "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
 
+#. Extra fields: button that removes one field; {shownName}: the field's name
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "{shownName} entfernen"
+msgstr "{shownName} entfernen"
+
 #. Button on a tag; {tag} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{tag} entfernen"
@@ -175,7 +180,11 @@ msgstr "{total, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{typed} hinzugefügt"
 msgstr "{typed} hinzugefügt"
 
+#. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops the running lookup on Zenodo
+#: apps/desktop/src/renderer/project/DeleteSession.tsx
+#: apps/desktop/src/renderer/project/NewSession.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
@@ -228,6 +237,11 @@ msgstr "An dieser Stelle läuft keine Aufnahme."
 msgid "Andere ausblenden"
 msgstr "Andere ausblenden"
 
+#. Button: restores the details as they were when the dialog was opened
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Änderungen verwerfen"
+msgstr "Änderungen verwerfen"
+
 #. Heading of a placeholder
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 msgid "Angaben zum Datensatz"
@@ -255,6 +269,11 @@ msgstr "Auf der Seite stehen datierte Einträge."
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
+
+#. Half a sentence after a room's name on what happens there
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Aufnahmen abtippen"
+msgstr "Aufnahmen abtippen"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
@@ -350,9 +369,18 @@ msgstr "Bitte warten, dann löschen."
 msgid "Breite der Leiste"
 msgstr "Breite der Leiste"
 
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Danach führen fünf Räume durch den Einsatz"
+msgstr "Danach führen fünf Räume durch den Einsatz"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das ergäbe einen Kreis von Folgeaufnahmen."
 msgstr "Das ergäbe einen Kreis von Folgeaufnahmen."
+
+#. Half a sentence after a room's name on what happens there
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "das Ergebnis abspielen, bevor es ausgegeben wird"
+msgstr "das Ergebnis abspielen, bevor es ausgegeben wird"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
@@ -417,9 +445,22 @@ msgstr "Datei"
 msgid "Datei nicht gefunden"
 msgstr "Datei nicht gefunden"
 
+#. Half a sentence after a room's name on what happens there
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Dateien des Tages einsammeln"
+msgstr "Dateien des Tages einsammeln"
+
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
+
+#. New session: label of the field for the day in the field
+#. Preview: stands where the date will be
+#. Session details: label of the field for the day in the field
+#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Datum"
+msgstr "Datum"
 
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -434,6 +475,14 @@ msgstr "Dem Muster „{pattern}“ fehlt {need}."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Der Datenträger ist voll."
 msgstr "Der Datenträger ist voll."
+
+#: apps/desktop/src/renderer/project/DeleteSession.tsx
+msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
+msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
+
+#: apps/desktop/src/renderer/project/Overview.tsx
+msgid "Der Feldkalender und die Kennwerte für den Methodenteil entstehen hier als Nächstes."
+msgstr "Der Feldkalender und die Kennwerte für den Methodenteil entstehen hier als Nächstes."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -616,6 +665,18 @@ msgstr "Ein Anker verbindet zwei verschiedene Aufnahmen."
 msgid "Ein Bild kann nicht Teil von sich selbst sein."
 msgstr "Ein Bild kann nicht Teil von sich selbst sein."
 
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Ein Einsatz braucht einen Namen."
+msgstr "Ein Einsatz braucht einen Namen."
+
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Ein Einsatz ist ein Tag im Feld. Alles hier kannst du später ändern."
+msgstr "Ein Einsatz ist ein Tag im Feld. Alles hier kannst du später ändern."
+
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein."
+msgstr "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
 msgstr "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
@@ -654,10 +715,54 @@ msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgid "Einfügen"
 msgstr "Einfügen"
 
+#. Heading of the question before deleting a session; {title}: its name
+#: apps/desktop/src/renderer/project/DeleteSession.tsx
+msgid "Einsatz „{title}“ löschen?"
+msgstr "Einsatz „{title}“ löschen?"
+
+#. Button that creates the session from the form
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Einsatz anlegen"
+msgstr "Einsatz anlegen"
+
+#. Button that confirms deleting the session
+#: apps/desktop/src/renderer/project/DeleteSession.tsx
+msgid "Einsatz löschen"
+msgstr "Einsatz löschen"
+
+#. Button in the session's details: asks whether to delete the session
+#. Command and menu entry: asks whether to remove the session from the project
+#: apps/desktop/src/renderer/project/commands.ts
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Einsatz löschen…"
+msgstr "Einsatz löschen…"
+
+#. Command and menu entry: turns the open session's name in the header into a text field
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Einsatz umbenennen"
+msgstr "Einsatz umbenennen"
+
+#. Heading of the dialog with a session's details
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Einsatzdaten"
+msgstr "Einsatzdaten"
+
+#. Command, button and menu entry: opens the dialog with a session's date, place and time zone
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Einsatzdaten…"
+msgstr "Einsatzdaten…"
+
 #. Caption above the list of sessions in the bar on the left
+#. Heading of the list of sessions on the project overview
+#: apps/desktop/src/renderer/project/Overview.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Einsätze"
 msgstr "Einsätze"
+
+#. Half a sentence after a room's name on what happens there
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Einsatztranskript und Montagevideo erstellen"
+msgstr "Einsatztranskript und Montagevideo erstellen"
 
 #. Expandable row below an error message: technical details of the error
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
@@ -735,10 +840,16 @@ msgstr "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch al
 msgid "Fehler"
 msgstr "Fehler"
 
-#. Heading of a placeholder
-#: apps/desktop/src/renderer/project/Overview.tsx
-msgid "Feldkalender und Kennwerte"
-msgstr "Feldkalender und Kennwerte"
+#. Extra fields: name of the input for a field's name
+#. Extra fields: stands for a field without a name yet
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "Feld"
+msgstr "Feld"
+
+#. Extra fields: button that adds an empty field
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "Feld hinzufügen"
+msgstr "Feld hinzufügen"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -777,10 +888,28 @@ msgstr "Fenster"
 msgid "Fenster schließen"
 msgstr "Fenster schließen"
 
+#. Button that closes a dialog whose changes are already saved
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Fertig"
+msgstr "Fertig"
+
 #. Name of the choice between citation formats
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Format des Zitats"
 msgstr "Format des Zitats"
+
+#. New session: placeholder in the field for the place
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "freiwillig"
+msgstr "freiwillig"
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Freiwillig. Steht im Kopf des Einsatztranskripts."
+msgstr "Freiwillig. Steht im Kopf des Einsatztranskripts."
+
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
+msgstr "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
 
 #. {needed}, {free}: sizes with unit, e.g. “12,4 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -803,6 +932,16 @@ msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 
+#. Half a sentence after a room's name on what happens there
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Geräte auf eine gemeinsame Zeit bringen"
+msgstr "Geräte auf eine gemeinsame Zeit bringen"
+
+#. Status after a form saved by itself; shown next to it and announced
+#: apps/desktop/src/renderer/project/SavedMark.tsx
+msgid "Gespeichert"
+msgstr "Gespeichert"
+
 #. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
@@ -811,6 +950,14 @@ msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gesucht unter {path}."
 msgstr "Gesucht unter {path}."
+
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Gib dem Einsatz einen Namen."
+msgstr "Gib dem Einsatz einen Namen."
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
+msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
@@ -841,10 +988,6 @@ msgstr "hh:mm:ss"
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 msgid "Hier entstehen: Angaben zum Datensatz, Sicherungen, Änderungsprotokoll und Originaldateien."
 msgstr "Hier entstehen: Angaben zum Datensatz, Sicherungen, Änderungsprotokoll und Originaldateien."
-
-#: apps/desktop/src/renderer/project/Overview.tsx
-msgid "Hier entsteht die Übersicht: der Feldkalender und die Kennwerte für den Methodenteil."
-msgstr "Hier entsteht die Übersicht: der Feldkalender und die Kennwerte für den Methodenteil."
 
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
@@ -1005,6 +1148,11 @@ msgstr "Material"
 msgid "Material öffnen"
 msgstr "Material öffnen"
 
+#. Name of the button with three dots next to a session in the bar; {title}: the session's name
+#: apps/desktop/src/renderer/project/SessionName.tsx
+msgid "Mehr zu „{title}“"
+msgstr "Mehr zu „{title}“"
+
 #. Button with a cross on a short message
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldung schließen"
@@ -1020,6 +1168,15 @@ msgstr "Meldungen"
 msgid "Minimieren"
 msgstr "Minimieren"
 
+#. Unit after the field for the number of minutes
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Minuten"
+msgstr "Minuten"
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
+msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
@@ -1032,6 +1189,29 @@ msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 msgstr "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+
+#. New session: label of the field for its name
+#. Preview: stands where the session's name will be
+#. Session details: label of the field for the name
+#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Name"
+msgstr "Name"
+
+#. Name of the text field that replaces the session's name in the header while renaming
+#: apps/desktop/src/renderer/project/SessionName.tsx
+msgid "Name des Einsatzes"
+msgstr "Name des Einsatzes"
+
+#. Heading of the dialog that creates a session
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Neuer Einsatz"
+msgstr "Neuer Einsatz"
+
+#. Command, button and menu entry: opens the dialog that creates a session (one day in the field)
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Neuer Einsatz…"
+msgstr "Neuer Einsatz…"
 
 #. Command, button and menu entry: opens the system's save dialog for a new project file
 #: apps/desktop/src/renderer/project/commands.ts
@@ -1057,6 +1237,15 @@ msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Nichts gefunden für „{short}“."
 msgstr "Nichts gefunden für „{short}“."
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
+msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
+
+#. Heading on the overview of a project without sessions
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "Noch kein Einsatz"
+msgstr "Noch kein Einsatz"
 
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Noch kein Einsatz."
@@ -1095,6 +1284,14 @@ msgstr "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Originalgröße"
 msgstr "Originalgröße"
+
+#. New session: label of the field for the place
+#. Preview: stands where the place will be
+#. Session details: label of the field for the place
+#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Ort"
+msgstr "Ort"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -1178,6 +1375,15 @@ msgstr "Sicherung als Kopie öffnen…"
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 
+#. Heading of the preview next to the form for the first session
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "So steht der Einsatz dann oben"
+msgstr "So steht der Einsatz dann oben"
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
+msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
+
 #. Heading in the help menu above the choice of the UI language
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
 msgid "Sprache"
@@ -1216,6 +1422,11 @@ msgstr "Suchen in"
 msgid "Tagebuch"
 msgstr "Tagebuch"
 
+#. Session details: label of the field for how many minutes a diary entry reaches back
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Tagebuch reicht zurück"
+msgstr "Tagebuch reicht zurück"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
 msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
@@ -1223,6 +1434,15 @@ msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
+
+#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Trag den Tag ein, an dem du im Feld warst."
+msgstr "Trag den Tag ein, an dem du im Feld warst."
+
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Trag eine Zahl von 0 bis 1440 Minuten ein."
+msgstr "Trag eine Zahl von 0 bis 1440 Minuten ein."
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
@@ -1261,6 +1481,11 @@ msgstr "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
+
+#. Entry in a session's menu: renames the session
+#: apps/desktop/src/renderer/project/SessionName.tsx
+msgid "Umbenennen"
+msgstr "Umbenennen"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -1344,9 +1569,19 @@ msgstr "Weiter zur Vorschau"
 msgid "Weiter zur Zeitachse"
 msgstr "Weiter zur Zeitachse"
 
+#. Session details: caption of the group of free extra fields
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "Weitere Angaben"
+msgstr "Weitere Angaben"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
+
+#. Extra fields: name of the input for a field's value; {shownName}: the field's name
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "Wert für {shownName}"
+msgstr "Wert für {shownName}"
 
 #. Button in a message: does the undone step again
 #. Command: restores the reverted change (redo)
@@ -1365,6 +1600,16 @@ msgstr "Wiederholt: {label}"
 msgid "Wort, Name oder Uhrzeit"
 msgstr "Wort, Name oder Uhrzeit"
 
+#. Extra fields: example for a field's name
+#: apps/desktop/src/renderer/project/ExtraFields.tsx
+msgid "z. B. DOI"
+msgstr "z. B. DOI"
+
+#. New session: example in the empty field for the name
+#: apps/desktop/src/renderer/project/NewSession.tsx
+msgid "z. B. Wochenmarkt Südstadt"
+msgstr "z. B. Wochenmarkt Südstadt"
+
 #. Button in a message: leads to the spot that changed
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
@@ -1380,6 +1625,11 @@ msgstr "zeigt sie in der Vorschau"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse"
 msgstr "Zeitachse"
+
+#. Session details: label of the choice of time zone
+#: apps/desktop/src/renderer/project/SessionDetails.tsx
+msgid "Zeitzone"
+msgstr "Zeitzone"
 
 #. {status}: HTTP-Statuscode
 #: apps/desktop/src/renderer/errors/texts/main.ts

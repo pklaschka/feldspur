@@ -38,15 +38,14 @@ try {
     await page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: "Übersicht" }).waitFor();
   });
 
-  await step("A session leads into the first room", async () => {
-    // The form for a new session comes in stage 2; until then the test creates it via the bridge.
-    const project = await page.evaluate(() =>
-      window.feldspur.createSession({ title: "Testmarkt", date: "2026-09-14", place: "" }),
-    );
-    sessionId = project.sessions[0]!.id;
-    await page.reload();
-    await page.getByRole("link", { name: "Testmarkt" }).click();
+  await step("The first session is created on the overview and opens in the first room", async () => {
+    // Given: a project without sessions shows the form
+    await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
+    await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
+    await page.getByRole("button", { name: "Einsatz anlegen" }).click();
     await page.getByRole("heading", { name: "Material" }).waitFor();
+    sessionId = /session\/([^/]+)\//.exec(page.url())?.[1] ?? "";
+    await page.getByRole("heading", { name: "Testmarkt", level: 1 }).waitFor();
   });
 
   await step("The bar switches through all five rooms, back leads to the previous one", async () => {
@@ -115,6 +114,36 @@ try {
     });
     await page.getByRole("dialog", { name: "Alle Tasten" }).waitFor();
     await page.keyboard.press("Escape");
+  });
+
+  await step("A session is renamed, its details save by themselves, and deleting it can be undone", async () => {
+    // When: F2 turns the name into a field
+    await page.keyboard.press("F2");
+    await page.getByRole("textbox", { name: "Name des Einsatzes" }).fill("Wochenmarkt");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "Wochenmarkt", level: 1 }).waitFor();
+
+    // When: the place is entered in the details and the field is left
+    await page.getByRole("button", { name: "Einsatzdaten…" }).click();
+    const details = page.getByRole("dialog", { name: "Einsatzdaten" });
+    await details.getByRole("textbox", { name: "Ort" }).fill("Marktplatz");
+    await page.keyboard.press("Tab");
+    await details.getByText("Gespeichert").waitFor();
+    await details.getByRole("button", { name: "Fertig" }).click();
+    await page.getByRole("banner").getByText("Marktplatz").waitFor();
+
+    // When: the session is deleted through its menu in the bar
+    const bar = page.getByRole("navigation", { name: "Projekt" });
+    await bar.getByRole("button", { name: "Mehr zu „Wochenmarkt“" }).click();
+    await bar.getByRole("menuitem", { name: "Einsatz löschen…" }).click();
+    await page
+      .getByRole("dialog", { name: "Einsatz „Wochenmarkt“ löschen?" })
+      .getByRole("button", { name: "Einsatz löschen" })
+      .click();
+    // Then: the overview, empty again, and a message with the way back
+    await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
+    await page.getByRole("button", { name: "Rückgängig", exact: true }).last().click();
+    await bar.getByRole("link", { name: "Wochenmarkt" }).waitFor();
   });
 
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });

@@ -133,7 +133,7 @@ export function registerSessionsIpc(): void {
     updateSessionDetails(s, sessionId, patch);
     return { view: buildSessionView(s, sessionId), project: projectInfo()! };
   });
-  undoable(IPC.deleteSession, "Einsatz gelöscht", (_e, sessionId: string) => {
+  undoable(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_e, sessionId: string) => {
     const s = requireStore();
     if (importing.has(sessionId)) throw E.deleteWhileImport();
     if (exportingSession() === sessionId) throw E.deleteWhileExport();

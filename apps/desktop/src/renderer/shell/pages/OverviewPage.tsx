@@ -3,10 +3,11 @@ import { useLingui } from "@lingui/react/macro";
 import { Overview, SessionSpan, useProject } from "../../project/index.ts";
 import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
+import { ROOMS } from "../rooms.ts";
 
 /** Header and content of the project overview. */
 export function OverviewPage() {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const { project } = useProject();
   if (!project) return null;
   return (
@@ -14,7 +15,7 @@ export function OverviewPage() {
       label={t({ comment: "Name of the main area of the project overview", message: "Übersicht" })}
       head={<PageHead title={project.name} detail={<SessionSpan sessions={project.sessions} />} />}
     >
-      <Overview />
+      <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), what: i18n._(room.what) }))} />
     </Page>
   );
 }

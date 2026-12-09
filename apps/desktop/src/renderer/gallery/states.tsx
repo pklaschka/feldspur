@@ -3,13 +3,13 @@
  * instead of the main process (`fakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
  * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
-import { createMemoryHistory } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
-import { fakePlatform, type Platform } from "../platform/index.ts";
-import { App } from "../shell/index.ts";
+import type { ReactNode } from "react";
+import type { Platform } from "../platform/index.ts";
+import { after, app, type Step } from "./acting.tsx";
 import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, failure } from "./errors.tsx";
-import { CITATION, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
@@ -23,53 +23,6 @@ export interface GalleryState {
   group: string;
   title: string;
   render: () => ReactNode;
-}
-
-/** What the main process answers in every state unless the state says otherwise. */
-const REPLIES: Partial<Platform> = {
-  currentProject: async () => PROJECT,
-  recentProjects: async () => [...RECENT],
-  citationInfo: async () => CITATION,
-  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
-  setMenu: async () => {},
-  onMenuCommand: () => () => {},
-  getSession: async () => VIEW,
-};
-
-/** The whole app at one address, with the replies the main process would give in this state. */
-function app(at: string, calls: Partial<Platform> = {}): () => ReactNode {
-  return () => (
-    <App platform={fakePlatform({ ...REPLIES, ...calls })} history={createMemoryHistory({ initialEntries: [at] })} />
-  );
-}
-
-/** One step towards a state that only appears after an action: a click, or text typed into a field. */
-type Step = { click: string } | { type: string; into: string };
-
-/**
- * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
- * as its element (a CSS selector) is there.
- */
-function after(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
-  function Acted() {
-    useEffect(() => {
-      let next = 0;
-      const timer = setInterval(() => {
-        const step = steps[next];
-        if (!step) return clearInterval(timer);
-        const target = document.querySelector<HTMLElement>("click" in step ? step.click : step.into);
-        if (!target) return;
-        next++;
-        if ("click" in step) return target.click();
-        // React only notices a value that was set the way typing sets it.
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(target, step.type);
-        target.dispatchEvent(new Event("input", { bubbles: true }));
-      }, 20);
-      return () => clearInterval(timer);
-    }, []);
-    return render();
-  }
-  return () => <Acted />;
 }
 
 /** The search, opened with its button in the header and asked for `query`. */
@@ -242,6 +195,7 @@ export const STATES: readonly GalleryState[] = [
       lookupCitationDoi: async () => ({ state: "offline" }),
     }),
   },
+  ...SESSION_STATES,
   {
     id: "session-unknown",
     group: "shell",

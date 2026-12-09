@@ -13,6 +13,7 @@
  * addition after a colon (“Lage bestätigt: F-003”); the name is the part before it.
  */
 export const NOTIFYING_STEP = {
+  sessionDeleted: "Einsatz gelöscht",
   sourceRemoved: "Quelle entfernt",
   evidenceReread: "Zeitbelege neu gelesen",
   checksCleared: "Bestätigungen entfernt",

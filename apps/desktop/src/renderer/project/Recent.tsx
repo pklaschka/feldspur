@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
-import { describeError } from "../errors/index.ts";
+import { errorLine } from "../errors/index.ts";
 import { formatDate, intlLocale } from "../i18n/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
@@ -57,10 +57,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
       announce(t`„${name}“ steht nicht mehr in der Liste. Die Datei bleibt.`);
     },
     // The row stays; without a message the click would seem to have done nothing.
-    onError: (error) => {
-      const shown = describeError(error, i18n);
-      showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
-    },
+    onError: (error) => showToast({ text: errorLine(error, i18n) }),
   });
   const onForget = (entry: RecentProject, index: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.

@@ -1,6 +1,8 @@
 /**
- * Commands that switch the project. They apply on the start page and, with a project open, through the project menu in
- * the bar; whoever shows the result (and a failure) attaches them.
+ * Commands that switch the project, and commands for its sessions. The first apply on the start page and, with a
+ * project open, through the project menu in the bar; whoever shows the result (and a failure) attaches them. The
+ * session commands are attached by `SessionDesk.tsx`: creating one applies in every open project, the other three act
+ * on the open session.
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../commands/index.ts";
@@ -27,6 +29,39 @@ export const PROJECT_COMMANDS = defineCommands("app", {
       comment:
         "Command, link and menu entry: lets the user choose a backup file, which is then copied and opened as a project of its own",
       message: "Sicherung als Kopie öffnen…",
+    }),
+    keys: [],
+  },
+});
+
+/** Create a session; edit, rename and delete the open one. */
+export const SESSION_COMMANDS = defineCommands("app", {
+  newSession: {
+    label: msg({
+      comment: "Command, button and menu entry: opens the dialog that creates a session (one day in the field)",
+      message: "Neuer Einsatz…",
+    }),
+    keys: ["Mod+Shift+N"],
+    inInputs: true,
+  },
+  sessionDetails: {
+    label: msg({
+      comment: "Command, button and menu entry: opens the dialog with a session's date, place and time zone",
+      message: "Einsatzdaten…",
+    }),
+    keys: [],
+  },
+  renameSession: {
+    label: msg({
+      comment: "Command and menu entry: turns the open session's name in the header into a text field",
+      message: "Einsatz umbenennen",
+    }),
+    keys: ["F2"],
+  },
+  deleteSession: {
+    label: msg({
+      comment: "Command and menu entry: asks whether to remove the session from the project",
+      message: "Einsatz löschen…",
     }),
     keys: [],
   },
