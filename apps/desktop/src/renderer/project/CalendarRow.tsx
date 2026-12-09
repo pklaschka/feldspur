@@ -214,24 +214,26 @@ function Facts(props: { session: OverviewSession }) {
       </>
     );
   }
-  const open = session.unsynced > 0 || session.output.farFromDate > 0;
+  const { sources, unsynced } = session;
+  const { lines, farFromDate } = session.output;
+  const open = unsynced > 0 || farFromDate > 0;
   return (
     <>
       <p className={styles.counted}>
-        <Plural value={session.sources} one="# Quelle" other="# Quellen" />
+        <Plural value={sources} one="# Quelle" other="# Quellen" />
         {" · "}
-        <Plural value={session.output.lines} one="# Zeile" other="# Zeilen" />
+        <Plural value={lines} one="# Zeile" other="# Zeilen" />
       </p>
       <div className={styles.states}>
-        {session.unsynced > 0 && (
+        {unsynced > 0 && (
           <Badge tone="warn">
-            <Plural value={session.unsynced} one="# Uhr ohne Abgleich" other="# Uhren ohne Abgleich" />
+            <Plural value={unsynced} one="# Uhr ohne Abgleich" other="# Uhren ohne Abgleich" />
           </Badge>
         )}
         {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
-        {session.output.farFromDate > 0 && (
+        {farFromDate > 0 && (
           <Badge tone="warn">
-            <Plural value={session.output.farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
+            <Plural value={farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
           </Badge>
         )}
         {open && (
