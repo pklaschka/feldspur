@@ -3,6 +3,7 @@
  * output, one that still needs something, one without material.
  */
 import { dayStart, type CalendarKind, type CalendarMark } from "@feldspur/media/field-calendar";
+import type { DatasetInfo } from "@feldspur/core/model";
 import type { OverviewSession, ProjectOverview } from "../../shared/api.ts";
 import { CITATION, PROJECT } from "./fixtures.ts";
 
@@ -47,11 +48,21 @@ function figures(index: number, part: Partial<OverviewSession>): OverviewSession
 
 const OUTPUT = { context: 0, mode: "Echtzeit", video: true, farFromDate: 0 };
 
+/** Dataset details of a project that has filled them in. */
+export const DATASET: DatasetInfo = {
+  title: "Zoobesuche: Begegnungen am Gehege",
+  creators: "Testperson A, 0000-0002-1825-0097",
+  description: "Teilnehmende Beobachtung an drei Tagen im Zoo, September 2026.",
+  keywords: "Zoo, Besuch, Ethnografie",
+  license: "CC BY-NC-ND 4.0",
+  partOf: "Dissertationsprojekt, https://doi.org/10.1234/beispiel",
+};
+
 /** The overview as the main process counts it. */
 export const OVERVIEW: ProjectOverview = {
   citation: CITATION,
-  dataset: {},
-  researchers: ["TA", "TB"],
+  dataset: DATASET,
+  researchers: ["Testperson A", "Testperson B"],
   sessions: [
     figures(0, {
       sources: 8,

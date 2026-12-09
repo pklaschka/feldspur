@@ -224,6 +224,11 @@ msgstr "{total, plural, one {zu # Einsatz} other {zu allen # Einsätzen}}"
 msgid "{typed} hinzugefügt"
 msgstr "{typed} hinzugefügt"
 
+#. People of a dataset: button; {who}: the person's name
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "{who} entfernen"
+msgstr "{who} entfernen"
+
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button: stops the running lookup on Zenodo
@@ -291,6 +296,11 @@ msgstr "Als Tabelle für Word kopieren"
 msgid "Alt Enter"
 msgstr "Alt Enter"
 
+#. People of a dataset: in front of the suggested names
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "An den Geräten:"
+msgstr "An den Geräten:"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr "An dieser Stelle läuft keine Aufnahme."
@@ -305,8 +315,10 @@ msgstr "Andere ausblenden"
 msgid "Änderungen verwerfen"
 msgstr "Änderungen verwerfen"
 
-#. Heading of a placeholder
+#. Heading of the form with the dataset details of a project
+#. Session details: heading of the part with the dataset details
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Angaben zum Datensatz"
 msgstr "Angaben zum Datensatz"
 
@@ -373,6 +385,11 @@ msgstr "Bearbeiten"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
+
+#. Dataset details: label of the description
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Beschreibung"
+msgstr "Beschreibung"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
@@ -641,6 +658,10 @@ msgstr "Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, v
 msgid "Die Projektdatei stammt aus einer neueren Feldspur-Version."
 msgstr "Die Projektdatei stammt aus einer neueren Feldspur-Version."
 
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil."
+msgstr "Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Quelle liegt noch nicht auf der Zeitachse."
 msgstr "Die Quelle liegt noch nicht auf der Zeitachse."
@@ -777,6 +798,10 @@ msgstr "Eine Datei ist noch in einem anderen Programm geöffnet (z. B. Word, Exc
 msgid "Eine Episode kann nur Strecken mit Aufnahme umfassen."
 msgstr "Eine Episode kann nur Strecken mit Aufnahme umfassen."
 
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
+msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr "Eine Sicherung kann die Projektdatei nicht ersetzen."
@@ -794,6 +819,10 @@ msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Einfügen"
 msgstr "Einfügen"
+
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
+msgstr "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
 
 #. Heading of the question before deleting a session; {title}: its name
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -865,6 +894,10 @@ msgstr "Ende"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"
 msgstr "Enter"
+
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Enter oder Komma schließt ein Schlagwort ab."
+msgstr "Enter oder Komma schließt ein Schlagwort ab."
 
 #. Name of a key as printed on the keyboard
 #. Name of a key as printed on the keyboard
@@ -989,6 +1022,11 @@ msgstr "Fertig"
 msgid "Format des Zitats"
 msgstr "Format des Zitats"
 
+#. People of a dataset: name of the group of suggested names
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Forschende an den Geräten"
+msgstr "Forschende an den Geräten"
+
 #. Field calendar, legend: a kind of material
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Fotos"
@@ -1012,6 +1050,11 @@ msgstr "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer.
 msgid "Für die Originale fehlt Platz: Sie brauchen {needed}, frei sind {free}."
 msgstr "Für die Originale fehlt Platz: Sie brauchen {needed}, frei sind {free}."
 
+#. Session details: button that opens the dataset fields for this session
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
+msgid "Für diesen Einsatz ändern"
+msgstr "Für diesen Einsatz ändern"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Für diesen Einsatz läuft gerade eine Ausgabe."
 msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
@@ -1019,6 +1062,11 @@ msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
 msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
+
+#. Dataset details: label of what the dataset is part of
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Gehört zu"
+msgstr "Gehört zu"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
@@ -1086,10 +1134,6 @@ msgstr "hh:mm"
 msgid "hh:mm:ss"
 msgstr "hh:mm:ss"
 
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
-msgid "Hier entstehen: Angaben zum Datensatz, Sicherungen, Änderungsprotokoll und Originaldateien."
-msgstr "Hier entstehen: Angaben zum Datensatz, Sicherungen, Änderungsprotokoll und Originaldateien."
-
 #. placeholder {0}: props.sessionId
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {0}."
@@ -1136,6 +1180,10 @@ msgstr "Im JSON wurden keine Segmente gefunden."
 msgid "Im Ordner zeigen"
 msgstr "Im Ordner zeigen"
 
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
+msgid "Im Projekt ist noch nichts eingetragen."
+msgstr "Im Projekt ist noch nichts eingetragen."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
@@ -1171,6 +1219,11 @@ msgstr "In diesen Einsatz wird gerade eingesammelt."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird schon eingesammelt."
 msgstr "In diesen Einsatz wird schon eingesammelt."
+
+#. Dataset details: heading of the group about the content
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Inhalt"
+msgstr "Inhalt"
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -1255,7 +1308,14 @@ msgstr "Leertaste"
 msgid "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 msgstr "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 
+#. Session details: button that copies the project's people into the session
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Liste des Projekts übernehmen"
+msgstr "Liste des Projekts übernehmen"
+
 #. Citation dialog: label of the software licence
+#. Dataset details: label of the licence
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Lizenz"
 msgstr "Lizenz"
@@ -1304,6 +1364,11 @@ msgstr "Minuten"
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 
+#. Dataset details: label of the contributors
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Mitwirkende"
+msgstr "Mitwirkende"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
@@ -1339,6 +1404,15 @@ msgstr "Name"
 #: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Name des Einsatzes"
 msgstr "Name des Einsatzes"
+
+#. Dataset details: in front of the suggested title
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Name des Projekts:"
+msgstr "Name des Projekts:"
+
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Name oder Adresse der Lizenz."
+msgstr "Name oder Adresse der Lizenz."
 
 #. Heading of the dialog that creates a session
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -1397,6 +1471,10 @@ msgstr "Noch kein Material"
 msgid "Noch kein Projekt geöffnet."
 msgstr "Noch kein Projekt geöffnet."
 
+#: apps/desktop/src/renderer/project/DatasetPreview.tsx
+msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
+msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "noch nicht ausgegeben"
 msgstr "noch nicht ausgegeben"
@@ -1408,6 +1486,11 @@ msgstr "Noch nichts auf der Zeitachse"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+
+#. Dataset preview: marks a line that holds for this session only
+#: apps/desktop/src/renderer/project/DatasetPreview.tsx
+msgid "nur dieser Einsatz"
+msgstr "nur dieser Einsatz"
 
 #. Citation format: nothing but the DOI link
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -1422,6 +1505,15 @@ msgstr "Nur Fotos und Tagebuchseiten lassen sich umstellen."
 msgid "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
+msgid "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt."
+msgstr "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt."
+
+#. Dataset details: heading of the group about licence and access
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Nutzung"
+msgstr "Nutzung"
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 msgstr "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
@@ -1430,10 +1522,18 @@ msgstr "Öffne den Einsatz noch einmal, dann stimmt die Ansicht wieder."
 msgid "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
 msgstr "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein."
 
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
+msgstr "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
+
 #. Field calendar: caption of the sessions without a place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Ohne Ort"
 msgstr "Ohne Ort"
+
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
+msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1447,6 +1547,31 @@ msgstr "Originalgröße"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Ort"
 msgstr "Ort"
+
+#. People of a dataset: stands for a person without a name yet
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Person {number}"
+msgstr "Person {number}"
+
+#. People of a dataset: name of the input
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Person {number}: Name"
+msgstr "Person {number}: Name"
+
+#. People of a dataset: name of the input for the ORCID iD
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Person {number}: ORCID iD"
+msgstr "Person {number}: ORCID iD"
+
+#. People of a dataset: button that adds an empty row
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Person hinzufügen"
+msgstr "Person hinzufügen"
+
+#. Dataset details: heading of the group about people
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Personen"
+msgstr "Personen"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -1471,6 +1596,10 @@ msgstr "Projekt öffnen…"
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Projekt und Datensatz"
 msgstr "Projekt und Datensatz"
+
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Projekt, Studie oder Sammlung, gern mit DOI."
+msgstr "Projekt, Studie oder Sammlung, gern mit DOI."
 
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Prüfe die Internetverbindung oder versuche es später noch einmal."
@@ -1505,6 +1634,11 @@ msgstr "Rückgängig"
 msgid "Rückgängig gemacht: {label}"
 msgstr "Rückgängig gemacht: {label}"
 
+#. Dataset details: label of the keywords
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Schlagworte"
+msgstr "Schlagworte"
+
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
@@ -1535,9 +1669,23 @@ msgstr "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgid "So steht der Einsatz dann oben"
 msgstr "So steht der Einsatz dann oben"
 
+#. Heading of the preview of the dataset details
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "So steht es im Kopf der Ausgabe"
+msgstr "So steht es im Kopf der Ausgabe"
+
+#. Session details: heading of the preview of project and session together
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
+msgid "So steht es in der Ausgabe dieses Einsatzes"
+msgstr "So steht es in der Ausgabe dieses Einsatzes"
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
+
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
+msgstr "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 
 #. Heading in the help menu above the choice of the UI language
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
@@ -1587,6 +1735,11 @@ msgstr "Tagebuch reicht zurück"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
 msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
+
+#. Dataset details: label of the title of the dataset
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Titel des Datensatzes"
+msgstr "Titel des Datensatzes"
 
 #. Field calendar, legend: a kind of material
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -1659,6 +1812,11 @@ msgstr "Umschalt"
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr "Unbekannte Zeitzone „{given}“."
 
+#. Dataset details: label of the creators
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Urheber*innen"
+msgstr "Urheber*innen"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Vergrößern"
@@ -1716,6 +1874,14 @@ msgstr "wählen"
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."
+msgstr "Was zu sehen und zu hören ist, wo und wozu es entstand."
+
+#: apps/desktop/src/renderer/project/DatasetPreview.tsx
+msgid "Weder im Projekt noch hier ist etwas eingetragen."
+msgstr "Weder im Projekt noch hier ist etwas eingetragen."
+
 #. Button in the header: leads on to the next room
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Weiter zur Ausgabe"
@@ -1745,10 +1911,28 @@ msgstr "Weitere Angaben"
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Wer beigetragen hat, ohne Urheber*in zu sein."
+msgstr "Wer beigetragen hat, ohne Urheber*in zu sein."
+
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
+msgstr "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
+
 #. Extra fields: name of the input for a field's value; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Wert für {shownName}"
 msgstr "Wert für {shownName}"
+
+#. Session details: {fromProject}: the project's dataset details in one line
+#: apps/desktop/src/renderer/project/SessionDataset.tsx
+msgid "Wie im Projekt: {fromProject}"
+msgstr "Wie im Projekt: {fromProject}"
+
+#. Session details: the people entered for the whole project apply; {inheritedNames}: names
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Wie im Projekt: {inheritedNames}"
+msgstr "Wie im Projekt: {inheritedNames}"
 
 #. Button in a message: does the undone step again
 #. Command: restores the reverted change (redo)
@@ -1825,6 +2009,15 @@ msgstr "zu {count} von {total} Einsätzen mit Häkchen"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
 msgstr "Zu den Meldungen springen"
+
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "Zu dieser ORCID iD fehlt der Name."
+msgstr "Zu dieser ORCID iD fehlt der Name."
+
+#. Dataset details: label of who may access the data
+#: apps/desktop/src/renderer/project/DatasetFields.tsx
+msgid "Zugang"
+msgstr "Zugang"
 
 #. Heading above the list of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx

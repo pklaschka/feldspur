@@ -12,7 +12,7 @@ import { timeZones, utcOffset } from "../src/renderer/project/timeZones.ts";
 import { addedSession } from "../src/renderer/project/useSessions.ts";
 import { notifies } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, settle, toasts } from "./shell-app.tsx";
+import { click, closeApps, leave, openApp, press, settle, toasts, type } from "./shell-app.tsx";
 
 const session = (id: string, title: string, date: string, place = "") => ({
   id,
@@ -44,22 +44,6 @@ const field = (label: string) => {
 };
 const errors = () => [...document.querySelectorAll('[id$="-error"]')].map((e) => e.textContent);
 
-/** Types into a field the way React sees it. */
-async function type(input: HTMLInputElement | HTMLSelectElement, text: string) {
-  const proto = input instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-  await act(async () => {
-    input.focus();
-    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(input, text);
-    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
-    await settle();
-  });
-}
-async function leave(input: HTMLElement) {
-  await act(async () => {
-    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    await settle();
-  });
-}
 async function key(target: Element, name: string) {
   await act(async () => {
     target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
@@ -68,7 +52,15 @@ async function key(target: Element, name: string) {
 }
 
 describe("what is saved from the session's details", () => {
-  const saved = { title: "Zoo", date: "2026-09-14", place: "", timeZone: "Europe/Berlin", lookback: "30", extra: [] };
+  const saved = {
+    title: "Zoo",
+    date: "2026-09-14",
+    place: "",
+    timeZone: "Europe/Berlin",
+    lookback: "30",
+    extra: [],
+    dataset: {},
+  };
 
   it("names only the fields that changed, trimmed", () => {
     expect(changes(saved, saved)).toBeNull();
@@ -103,6 +95,13 @@ describe("what is saved from the session's details", () => {
     ).toEqual({ extra: { DOI: "10.1234/zoo" } });
     expect(changes({ ...saved, extra: [["", ""]] }, saved)).toBeNull();
     expect(extraRecord([["Projekt", "A 12"]])).toEqual({ Projekt: "A 12" });
+  });
+
+  it("saves the session's own dataset details as a whole, without empty fields", () => {
+    const own = { ...saved, dataset: { license: " CC0 1.0 ", access: "  " } };
+    expect(changes(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
+    expect(changes({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
+    expect(changes(saved, own)).toEqual({ dataset: {} });
   });
 });
 

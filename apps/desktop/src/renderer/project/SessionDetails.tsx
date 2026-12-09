@@ -1,19 +1,24 @@
 /**
- * The dialog “Einsatzdaten”: name, date, place and time zone of a session, how far a diary entry reaches back, and
- * free extra fields for the source citation (a DOI, a project number).
+ * The dialog “Einsatzdaten”: name, date, place and time zone of a session, how far a diary entry reaches back, free
+ * extra fields for the source citation (a DOI, a project number), and what the dataset details say for this session
+ * only (`SessionDataset.tsx`).
  *
  * Nothing waits for a “Speichern” button: a field is saved when it is left, and the foot says so. “Änderungen
  * verwerfen” restores what was there when the dialog opened. Every save is one step of the history.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
+import type { DatasetInfo } from "@feldspur/core/model";
+import { cleanDataset } from "@feldspur/media/dataset";
 import { useRef, useState } from "react";
 import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
+import { isSameDataset } from "./DatasetFields.tsx";
 import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
+import { SessionDataset } from "./SessionDataset.tsx";
 import { timeZones, utcOffset } from "./timeZones.ts";
 import { useSessions } from "./useSessions.ts";
 
@@ -25,6 +30,8 @@ interface Draft {
   timeZone: string;
   lookback: string;
   extra: ExtraPair[];
+  /** Dataset details that hold for this session only; an empty field counts as in the project. */
+  dataset: DatasetInfo;
 }
 
 /** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
@@ -37,6 +44,7 @@ function draftOf(view: SessionView): Draft {
     timeZone: session.timeZone,
     lookback: String(view.diaryLookbackMin),
     extra: Object.entries(session.extra),
+    dataset: session.dataset,
   };
 }
 
@@ -65,6 +73,7 @@ export function changes(draft: Draft, saved: Draft): SessionPatch | null {
   if (minutes !== null && minutes !== minutesOf(saved.lookback)) patch.diaryLookbackMin = minutes;
   const extra = extraRecord(draft.extra);
   if (JSON.stringify(extra) !== JSON.stringify(extraRecord(saved.extra))) patch.extra = extra;
+  if (!isSameDataset(draft.dataset, saved.dataset)) patch.dataset = cleanDataset(draft.dataset);
   return Object.keys(patch).length ? patch : null;
 }
 
@@ -247,6 +256,15 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
           pairs={draft.extra}
           onChange={(extra, complete) => {
             const next = { ...draft, extra };
+            setDraft(next);
+            if (complete) save(next);
+          }}
+        />
+        <SessionDataset
+          value={draft.dataset}
+          saved={update.isSuccess && !update.isPending ? update.submittedAt : 0}
+          onChange={(dataset, complete) => {
+            const next = { ...draft, dataset };
             setDraft(next);
             if (complete) save(next);
           }}

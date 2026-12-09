@@ -60,10 +60,10 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Übersicht: Feldkalender je Tag, gruppierbar nach Ort (Wahl gemerkt), Grafik speicherbar                     | `Overview.tsx`, `overview/`         | `project`                                                 |
 | [x] | Kennwerte als Tabellen zum Kopieren in den Methodenteil (HTML, Text, Markdown)                              | `overview/Metrics.tsx`              | `project`                                                 |
 | [ ] | Suche über alle Einsätze, ein Treffer öffnet den Einsatz an der Stelle (#207)                               | `overview/ProjectSearch.tsx`        | `shell`, dieselbe Suche mit weiterem Umfang               |
-| [ ] | Angaben zum Datensatz: nach dem Speichern liegt die Vorschau kurz salbeigrün hinterlegt, dazu „Gespeichert“ | `dataset/`, `styles.css`            | `project`; die Bewegung „setzt sich“ als Variable in `ui` |
+| [x] | Angaben zum Datensatz: nach dem Speichern liegt die Vorschau kurz salbeigrün hinterlegt, dazu „Gespeichert“ | `dataset/`, `styles.css`            | `project`; die Bewegung „setzt sich“ als Variable in `ui` |
 | [x] | Schlagworte als Marken: Enter oder Komma schließt ab, Rücktaste im leeren Feld nimmt die letzte             | `dataset/KeywordField.tsx`          | `ui` (Feld für Marken), genutzt in `project`              |
-| [ ] | Personen mit ORCID je Zeile, Zeilen ohne Namen fallen weg                                                   | `dataset/PeopleField.tsx`           | `project`                                                 |
-| [ ] | Vorschau zeigt, was nur für diesen Einsatz gilt                                                             | `dataset/DatasetPreview.tsx`        | `project`                                                 |
+| [x] | Personen mit ORCID je Zeile, Zeilen ohne Namen fallen weg                                                   | `dataset/PeopleField.tsx`           | `project`                                                 |
+| [x] | Vorschau zeigt, was nur für diesen Einsatz gilt                                                             | `dataset/DatasetPreview.tsx`        | `project`                                                 |
 | [x] | Einsatz löschen mit Nachfrage; danach Hinweis mit Rückgängig                                                | `SessionDetails.tsx`, `history.tsx` | `project`                                                 |
 | [x] | Zeitzone aus allen Zonen des Systems wählbar                                                                | `timeZones.ts`                      | `project`                                                 |
 

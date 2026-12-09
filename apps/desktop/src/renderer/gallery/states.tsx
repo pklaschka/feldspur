@@ -100,7 +100,6 @@ export const STATES: readonly GalleryState[] = [
     title: "Overview of a project without sessions",
     render: app("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
   },
-  { id: "project-settings", group: "project", title: "“Projekt und Datensatz”", render: app("/project") },
   {
     id: "project-open-failed",
     group: "shell",

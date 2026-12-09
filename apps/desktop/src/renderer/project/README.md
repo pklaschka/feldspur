@@ -41,5 +41,17 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-`ProjectSettings` ist noch ein Platzhalter. Vor dem Bau den Abschnitt „Start, Übersicht, Projekt und Datensatz“ in
-`docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.
+**Projekt und Datensatz** (`ProjectSettings.tsx`): die Angaben zum Datensatz fürs ganze Projekt (#206), daneben die
+Vorschau, wie sie im Kopf jeder Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort;
+jede Speicherung ist ein Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.
+
+- `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
+  steht in `packages/media/src/dataset.ts`.
+- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD. Gespeichert wird ein Text mit einer Person je Zeile.
+- `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`datasetLines`), im Wortlaut der Ausgabe.
+- `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
+  kursiv, was aus dem Projekt gilt.
+
+Sicherungen und Änderungsprotokoll folgen als weitere Teile dieser Seite. Forschende, Vorgaben für die Ausgabe und
+Originaldateien aus dem Entwurf kommen mit den Stufen, in denen ihre Räume entstehen. Vor dem Bau den Abschnitt
+„Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.

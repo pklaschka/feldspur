@@ -119,3 +119,27 @@ export async function click(element: Element | null | undefined): Promise<void> 
 
 /** The messages showing at the lower edge, as text with the names of their buttons. */
 export const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+
+/** Types into a field the way React sees it. */
+export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, text: string) {
+  const proto =
+    input instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : input instanceof HTMLTextAreaElement
+        ? HTMLTextAreaElement.prototype
+        : HTMLInputElement.prototype;
+  await act(async () => {
+    input.focus();
+    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(input, text);
+    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+    await settle();
+  });
+}
+
+/** Leaves a field: what waits for that (saving, tidying up, an error) happens. */
+export async function leave(input: HTMLElement) {
+  await act(async () => {
+    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await settle();
+  });
+}

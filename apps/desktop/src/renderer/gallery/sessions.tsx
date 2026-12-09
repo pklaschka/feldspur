@@ -2,8 +2,10 @@
  * States of the gallery for sessions as a whole: the overview with and without sessions, the dialog that creates
  * one, its details, renaming in the header, the session's menu in the bar and the question before deleting.
  */
+import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
-import { PROJECT, SESSION_ID } from "./fixtures.ts";
+import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { OVERVIEW } from "./overview-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -11,8 +13,53 @@ const ROOM = `/session/${SESSION_ID}/material`;
 const SESSION_MENU = 'nav li button[aria-haspopup="menu"]';
 const menuEntry = (position: number) => `nav li [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 
+/** The session with a licence and keywords of its own. */
+const OWN_DATASET = {
+  ...VIEW,
+  session: { ...VIEW.session, dataset: { license: "Alle Rechte vorbehalten", keywords: "Zoo, Elefantenhaus" } },
+};
+
+/** A stand-in that keeps the dataset details it is given, as the project does. */
+function keepingDataset(): Partial<Platform> {
+  let stored = OVERVIEW.dataset;
+  return {
+    projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+    setProjectDataset: async (dataset) => (stored = dataset),
+  };
+}
+
+/** “Projekt und Datensatz” with its form, from the first visit to a form that has just saved. */
+const DATASET_STATES: readonly GalleryState[] = [
+  {
+    id: "project-settings",
+    group: "project",
+    title: "“Projekt und Datensatz”: dataset details",
+    render: app("/project"),
+  },
+  {
+    id: "project-settings-empty",
+    group: "project",
+    title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
+    render: app("/project", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+  },
+  {
+    id: "project-settings-saved",
+    group: "project",
+    title: "“Projekt und Datensatz”: a choice just saved, an ORCID iD that does not fit",
+    render: after(
+      [
+        { type: "0000-0002-1825-009", into: 'main input[placeholder^="0000"]' },
+        { leave: 'main input[placeholder^="0000"]' },
+        { click: 'main [role="group"] button[aria-pressed="false"]' },
+      ],
+      () => app("/project", keepingDataset())(),
+    ),
+  },
+];
+
 /** The states, in the order in which the work meets them. */
 export const SESSION_STATES: readonly GalleryState[] = [
+  ...DATASET_STATES,
   {
     id: "overview-first-session",
     group: "project",
@@ -73,6 +120,15 @@ export const SESSION_STATES: readonly GalleryState[] = [
         { leave: "dialog[open] input" },
       ],
       app(ROOM),
+    ),
+  },
+  {
+    id: "session-details-dataset",
+    group: "project",
+    title: "Session details: dataset details that hold for this session only",
+    render: after(
+      [{ click: SESSION_MENU }, { click: menuEntry(1) }],
+      app(ROOM, { getSession: async () => OWN_DATASET }),
     ),
   },
   {
