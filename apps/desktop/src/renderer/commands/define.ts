@@ -14,9 +14,9 @@ import type { MessageDescriptor } from "@lingui/core";
 const KEY_PLATFORMS = [
   /** macOS: Cmd where the others have Ctrl. */
   "mac",
-  /** Windows: Ctrl, plus keys customary only there (such as Ctrl Y for “Redo”). */
+  /** Windows: Ctrl; may add keys customary only there (such as Ctrl Y for “Redo”). */
   "windows",
-  /** Linux desktops: Ctrl, like Windows, without Windows' extra keys. */
+  /** Linux desktops: Ctrl, like Windows; extra keys are set apart from Windows'. */
   "linux",
 ] as const;
 
