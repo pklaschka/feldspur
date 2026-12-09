@@ -2,6 +2,7 @@
  * A session's name in the header and in the bar's session menu: the heading that turns into a text field for renaming
  * (F2), and the menu with what can be done to a session as a whole.
  */
+import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
@@ -13,6 +14,12 @@ import { useSessionDesk } from "./SessionDesk.tsx";
 import { useSessions } from "./useSessions.ts";
 
 type Session = ProjectInfo["sessions"][number];
+
+/** Says in a message why a call failed. */
+function tellFailure(error: Error, i18n: I18n): void {
+  const shown = describeError(error, i18n);
+  showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
+}
 
 /**
  * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
@@ -37,13 +44,8 @@ export function SessionName(props: { session: Session }) {
     if (title && title !== session.title) {
       update.mutate(
         { sessionId: session.id, patch: { title } },
-        {
-          // The field is gone and the old name is back; without a message the new one would seem lost.
-          onError: (error) => {
-            const shown = describeError(error, i18n);
-            showToast({ text: shown.hint ? `${shown.title} ${shown.hint}` : shown.title });
-          },
-        },
+        // The field is gone and the old name is back; without a message the new one would seem lost.
+        { onError: (error) => tellFailure(error, i18n) },
       );
     }
     desk.stopRenaming();
