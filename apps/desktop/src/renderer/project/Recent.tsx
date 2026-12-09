@@ -8,10 +8,13 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
 import { errorLine } from "../errors/index.ts";
-import { formatDate } from "../i18n/index.ts";
+import { formatDate, intlLocale } from "../i18n/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
 import styles from "./Recent.module.css";
+
+/** Each row's main element (button, or the row itself when the file is gone); focus moves between them. */
+const ROW_SELECTOR = "[data-row]";
 
 /**
  * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
@@ -29,9 +32,8 @@ export function timeOrDayOf(iso: string, locale: string, zone = Temporal.Now.tim
     if (!at.toPlainDate().equals(Temporal.Now.plainDateISO(zone))) {
       return { today: false, text: formatDate(at.toPlainDate().toString(), locale) };
     }
-    // British English, as everywhere else in the UI: 14:02, not 02:02 PM.
-    const tag = locale === "en" ? "en-GB" : locale;
-    return { today: true, text: at.toPlainTime().toLocaleString(tag, { hour: "2-digit", minute: "2-digit" }) };
+    const time = at.toPlainTime().toLocaleString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+    return { today: true, text: time };
   } catch {
     return null;
   }
@@ -63,7 +65,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   });
   const onForget = (entry: RecentProject, index: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.
-    const rows = [...(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
     (rows[index + 1] ?? rows[index - 1] ?? list.current)?.focus();
     forget.mutate(entry);
   };
