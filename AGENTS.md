@@ -239,6 +239,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (#310)
 - **Ein Vorschlag im Review hält sich selbst an diese Datei.** Bevor ein Review etwas empfiehlt (etwa `useMemo` gegen
   doppelte Arbeit), prüft es, ob hier etwas dazu steht (der React Compiler übernimmt das). (#310)
+- **Eigene Inhalte haben einen Pfad, Suchparameter tragen den Zustand einer Ansicht.** Ein Reiter, ein Teil einer
+  Seite oder ein Raum ist eine verschachtelte Route (`/project/log` unter `/project` mit `<Outlet>`), keine
+  `?part=log`. Hinter das `?` gehört, was dieselbe Ansicht einstellt: eine markierte Stelle, ein Filter, eine
+  Sortierung (`?source=…&at=…` im Raum). (#317)
 
 ## Tests lesbar schreiben
 
