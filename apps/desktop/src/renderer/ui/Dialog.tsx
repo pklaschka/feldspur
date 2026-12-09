@@ -37,7 +37,7 @@ export interface DialogProps {
   /**
    * For a dialog that is one control, such as the search: no visible heading, no cross, no padding, and it sits in
    * the upper part of the window so its list can grow downwards. The content brings its own layout; `title` still
-   * names the dialog.
+   * names the dialog. `description`, `actions` and the cross are not shown.
    */
   bare?: boolean;
   children?: ReactNode;
@@ -68,7 +68,7 @@ export function Dialog(props: DialogProps) {
       ref={dialog}
       closedby={CLOSED_BY[dismiss]}
       aria-labelledby={titleId}
-      aria-describedby={props.description ? descriptionId : undefined}
+      aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-size={size}
       data-bare={props.bare || undefined}
       className="ui-dialog"

@@ -97,6 +97,34 @@ describe("what a search finds", () => {
     expect(search(items, "marktplatz", 60).hits.map((x) => x.kind)).toEqual(["source"]);
   });
 
+  it.each`
+    query         | clock           | found    | scenario
+    ${"10:15"}    | ${[11, 10, 15]} | ${false} | ${"the same digits as minute and second"}
+    ${"1:10"}     | ${[11, 10, 0]}  | ${false} | ${"an hour that only ends in the same digit"}
+    ${"9:05"}     | ${[19, 5, 0]}   | ${false} | ${"an hour ten hours later"}
+    ${"9:05"}     | ${[9, 5, 59]}   | ${true}  | ${"the last second of the minute, hour typed with one digit"}
+    ${"09:05:30"} | ${[9, 5, 30]}   | ${true}  | ${"the very second"}
+    ${"09:05:30"} | ${[9, 5, 31]}   | ${false} | ${"the next second"}
+  `("a time of day “$query” finds a line at $clock: $found ($scenario)", ({ query, clock, found }) => {
+    const [hh, mm, ss] = clock as [number, number, number];
+    const index = indexSession(
+      {
+        ...view,
+        notes: [],
+        diary: [],
+        episodes: [],
+        transcript: [{ ...view.transcript[0]!, clockMs: h(hh, mm) + ss * 1000 }],
+      },
+      WORDS,
+    );
+    expect(search(index, query, 60).total).toBe(found ? 1 : 0);
+  });
+
+  it("finds an episode by any minute it runs through, and a time of day written in a text", () => {
+    expect(search(items, "10:15", 60).hits.map((x) => x.kind)).toEqual(["episode"]);
+    expect(search(lines("Treffpunkt um 23:59 am Tor"), "23:59", 60).total).toBe(1);
+  });
+
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
     expect(note).toMatchObject({ kind: "note", clockMs: h(10, 2) });
@@ -263,6 +291,18 @@ describe("search dialog", () => {
       at === "/overview" ? "Episoden aller 2 Einsätze." : "Episoden dieses Einsatzes.",
     );
     expect(field.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps one status region while the result changes, so a screen reader hears “nothing found” too", async () => {
+    const { dialog, type } = await open("/session/s2/material");
+    // Given: the status says how many hits there are
+    await type("brunnen");
+    const status = dialog.querySelector('[role="status"]');
+    // When: the query no longer finds anything
+    await type("brunnenx");
+    // Then: the same element now says so
+    expect(dialog.querySelector('[role="status"]')).toBe(status);
+    expect(status?.textContent).toBe("Nichts gefunden für „brunnenx“.");
   });
 
   it("starts fresh every time it opens", async () => {

@@ -9,8 +9,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useCallback, useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
+import type { ProjectInfo, SessionView } from "../../shared/api.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
 import { indexSession, searchSessions, spotOf, type SearchWords } from "./search.ts";
@@ -20,7 +22,16 @@ import { roomOf } from "./spot.ts";
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
 const LIMIT = 60;
 
-type Scope = "session" | "all";
+/** Where the search looks, with the label of the choice next to the field. */
+const SCOPES = {
+  /** Only in the session that is open; chosen first inside a session. */
+  session: msg({ comment: "Search: only in the open session", message: "Dieser Einsatz" }),
+  /** In all sessions of the project, the open one first; the only choice outside a session. */
+  all: msg({ comment: "Search: in all sessions of the project", message: "Alle Einsätze" }),
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** Where the search looks: the keys of `SCOPES`. */
+type Scope = keyof typeof SCOPES;
 
 /** The search dialog. The caller holds `open`; the content starts fresh every time it opens. */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
@@ -61,7 +72,7 @@ function useSearchWords(): SearchWords {
 
 // long-function: field, scope, list and key hints share the query, the active hit and the list's id
 function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const platform = usePlatform();
   const navigate = useNavigate();
   const { sessionId: openId } = useParams({ strict: false });
@@ -72,19 +83,31 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   const [scope, setScope] = useState<Scope>(openId ? "session" : "all");
   // The open session first: what is nearest to the work at hand stands at the top.
   const all = props.project.sessions;
-  const sessions =
-    scope === "session"
-      ? all.filter((s) => s.id === openId)
-      : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId));
-  const views = useQueries({ queries: sessions.map((s) => sessionViewQuery(platform, s.id)) });
+  const sessions = useMemo(
+    () =>
+      scope === "session"
+        ? all.filter((s) => s.id === openId)
+        : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId)),
+    [all, scope, openId],
+  );
+  // One index per session. With a stable `combine`, TanStack Query keeps the same list as long as no view changes.
+  const toIndexes = useCallback(
+    (results: { data?: SessionView }[]) =>
+      results.map((result) => (result.data ? indexSession(result.data, words) : null)),
+    [words],
+  );
+  const indexes = useQueries({ queries: sessions.map((s) => sessionViewQuery(platform, s.id)), combine: toIndexes });
   // Typing stays fluent in a long transcript: the list follows a moment later.
   const asked = useDeferredValue(query);
-  const found = searchSessions(
-    sessions.map((s, i) => ({ id: s.id, index: views[i]?.data ? indexSession(views[i].data, words) : null })),
-    asked,
-    LIMIT,
-  );
-  const listed = listHits(found.groups);
+  // Searched again only when the query, the sessions or their views change, not when the pointer marks another hit.
+  const { found, listed } = useMemo(() => {
+    const result = searchSessions(
+      sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
+      asked,
+      LIMIT,
+    );
+    return { found: result, listed: listHits(result.groups) };
+  }, [sessions, indexes, asked]);
 
   const pick = (entry: ListedHit | undefined, inPreview: boolean) => {
     if (!entry) return;
@@ -138,14 +161,11 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
           label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
           value={scope}
           onChange={(next) => start(() => setScope(next))}
-          options={[
-            {
-              value: "session",
-              label: t({ comment: "Search: only in the open session", message: "Dieser Einsatz" }),
-              disabled: !openId,
-            },
-            { value: "all", label: t({ comment: "Search: in all sessions of the project", message: "Alle Einsätze" }) },
-          ]}
+          options={(Object.keys(SCOPES) as Scope[]).map((value) => ({
+            value,
+            label: i18n._(SCOPES[value]),
+            disabled: value === "session" && !openId,
+          }))}
         />
         <Kbd>{t({ comment: "Label of the Escape key, as printed on the keyboard", message: "Esc" })}</Kbd>
       </search>
@@ -153,6 +173,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
         id={listId}
         label={t({ comment: "Name of the list of search results", message: "Treffer" })}
         groups={found.groups}
+        listed={listed}
         sessions={all}
         query={asked}
         active={active}
@@ -186,7 +207,9 @@ function KeyHints(props: { withHits: boolean }) {
         </>
       )}
       <span className="ml-auto">
-        <Trans>Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.</Trans>
+        <Trans comment="Search, at the foot of the dialog: how to search by time of day">
+          Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
+        </Trans>
       </span>
     </p>
   );
