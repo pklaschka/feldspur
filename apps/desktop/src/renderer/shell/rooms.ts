@@ -52,6 +52,9 @@ export const ROOMS = [
   // lingui-reset
 ] as const satisfies readonly RoomEntry[];
 
+/** Id of one of the five rooms, as it stands in the address. */
+export type RoomId = (typeof ROOMS)[number]["id"];
+
 /** The room for an id from the address; unknown ids give `undefined`. */
 export function roomById(id: string): RoomEntry | undefined {
   return ROOMS.find((r) => r.id === id);
