@@ -9,11 +9,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
+import { useDeferredValue, useId, useMemo, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { searchItems, searchSessions, spotOf, type SearchWords } from "./search.ts";
+import { indexSession, searchSessions, spotOf, type SearchWords } from "./search.ts";
 import { HitList, listHits, optionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
 import { roomOf } from "./spot.ts";
 
@@ -43,19 +43,25 @@ export function Search(props: { project: ProjectInfo; open: boolean; onClose: ()
   );
 }
 
-/** The words the findable entries need, from the catalog. */
+/**
+ * The words the findable entries need, from the catalog. The same object until the language changes: `indexSession`
+ * keeps a session's index for as long as it gets the same words.
+ */
 function useSearchWords(): SearchWords {
   const { t } = useLingui();
-  return {
-    untyped: t({
-      comment: "Search: in place of the text of a diary entry not typed yet",
-      message: "(noch nicht abgetippt)",
+  return useMemo(
+    () => ({
+      untyped: t({
+        comment: "Search: in place of the text of a diary entry not typed yet",
+        message: "(noch nicht abgetippt)",
+      }),
+      done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
+      diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
+      episode: (index) =>
+        t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
     }),
-    done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-    diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
-    episode: (index) =>
-      t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
-  };
+    [t],
+  );
 }
 
 // long-function: field, scope, list and key hints share the query, the active hit and the list's id
@@ -79,7 +85,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   // Typing stays fluent in a long transcript: the list follows a moment later.
   const asked = useDeferredValue(query);
   const found = searchSessions(
-    sessions.map((s, i) => ({ id: s.id, items: views[i]?.data ? searchItems(views[i].data, words) : null })),
+    sessions.map((s, i) => ({ id: s.id, index: views[i]?.data ? indexSession(views[i].data, words) : null })),
     asked,
     LIMIT,
   );
