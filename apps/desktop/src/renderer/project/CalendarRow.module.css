@@ -1,0 +1,144 @@
+/*
+ * One session's row in the field calendar (`CalendarRow.tsx`): tick, day, track and facts. The columns and their
+ * names (`track`, `facts`) come from the list (`FieldCalendar.module.css`). `.sign` is the mark of one kind of
+ * material, in a track and in the legend.
+ */
+@layer app {
+  .calendarRow {
+    border-block-start: 1px solid var(--line);
+    padding-block: var(--space-2);
+  }
+
+  /* Day and name of the session lead into it; a link, but set as a heading of the row and not as a text link. */
+  .session {
+    min-inline-size: 0;
+    border-radius: var(--radius-row);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .title {
+    display: block;
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .day {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A button over the whole width of the axis. */
+  .track {
+    position: relative;
+    grid-column: track;
+    inline-size: 100%;
+    block-size: 50px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+  }
+
+  /* The line of a full hour. */
+  .hour {
+    position: absolute;
+    inset-block: 0;
+    inline-size: 1px;
+    background-color: var(--line);
+  }
+
+  .marks {
+    position: absolute;
+    inset: 0;
+
+    /* The session does not count in the key figures: only the marks fade, text keeps its contrast. */
+    &[data-skipped] {
+      opacity: 0.4;
+    }
+  }
+
+  .nothing {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /*
+   * The line under the pointer (`data-pointer`). It runs through all tracks at once, so the list shows and places it
+   * (`FieldCalendar.module.css`); here is only how it looks.
+   */
+  .pointer {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    inline-size: 1px;
+    background-color: var(--ink);
+    pointer-events: none;
+  }
+
+  .facts {
+    display: grid;
+    grid-column: facts;
+    gap: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .counted {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /*
+   * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
+   * colour only supports it. In a track the sign is placed by the script; in the legend it stands in the text line.
+   */
+  .sign {
+    position: absolute;
+    block-size: 6px;
+    border-radius: var(--radius-round);
+    background-color: var(--k-audio);
+
+    &[data-kind="video"] {
+      background-color: var(--k-video);
+    }
+
+    &[data-kind="photo"] {
+      inline-size: 7px;
+      block-size: 7px;
+      border-radius: 0;
+      background-color: var(--k-photo);
+      rotate: 45deg;
+    }
+
+    &[data-kind="diary"] {
+      inline-size: 2px;
+      block-size: 9px;
+      border-radius: 0;
+      background-color: var(--k-diary);
+    }
+
+    &[data-legend] {
+      display: inline-block;
+      position: static;
+
+      &:is([data-kind="audio"], [data-kind="video"]) {
+        inline-size: 16px;
+      }
+    }
+  }
+}

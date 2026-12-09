@@ -1,0 +1,26 @@
+/*
+ * The name of the open session in the header (`SessionName.tsx`): a heading, or while renaming a text field of the
+ * same size in its place.
+ */
+@layer app {
+  .sessionName {
+    min-inline-size: 0;
+    overflow: hidden;
+    outline: none;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .renaming {
+    flex: 1;
+    min-inline-size: 12rem;
+    max-inline-size: 32rem;
+    block-size: 36px;
+    font-family: var(--font-reading);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+  }
+}

@@ -1,0 +1,37 @@
+/*
+ * The dialog “Einsatzdaten” (`SessionDetails.tsx`): a form whose labels stand in a column at the left, and in its
+ * foot the way to delete the session, set apart from the buttons that close the dialog.
+ */
+@layer app {
+  .sessionDetails {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  /* At the far left, away from “Fertig”, and in the colour of what cannot be taken back lightly. */
+  .delete {
+    margin-inline-end: auto;
+    color: var(--bad);
+  }
+
+  .saved {
+    align-self: center;
+  }
+
+  .date {
+    inline-size: 10.5rem;
+  }
+
+  /* A number of minutes with its unit behind it. */
+  .minutes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    & > input {
+      inline-size: 5rem;
+    }
+  }
+}

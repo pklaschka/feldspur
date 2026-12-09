@@ -1,0 +1,131 @@
+/*
+ * Creating a session (`NewSession.tsx`): the form, as it stands in the dialog “Neuer Einsatz” and on the overview of
+ * a project without sessions (`.firstSession`), where a preview beside it shows how the session will stand in the
+ * header.
+ */
+@layer app {
+  .newSession {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  /* Date and place share a line: the date needs little room, the place takes the rest. */
+  .dayAndPlace {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .firstSession {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-8) 40px;
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-6);
+  }
+
+  .start {
+    inline-size: 100%;
+    max-inline-size: 28rem;
+
+    & > h2 {
+      font-size: var(--text-headline);
+      font-weight: var(--weight-strong);
+      line-height: var(--leading-tight);
+    }
+
+    & > p {
+      margin-block-start: var(--space-1);
+      color: var(--ink-2);
+    }
+
+    & > form {
+      margin-block-start: var(--space-5);
+    }
+  }
+
+  .preview {
+    flex: 1;
+    min-inline-size: min(100%, 22rem);
+    max-inline-size: 34rem;
+  }
+
+  /* Says what the preview is, and steps back behind it: not a heading in weight or face. */
+  .previewHeading {
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-small);
+    font-weight: var(--weight-normal);
+  }
+
+  /* The line as the header of a session sets it: date, name, place. */
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .date {
+    color: var(--muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-body);
+    font-style: italic;
+  }
+
+  .name {
+    min-inline-size: 0;
+    font-family: var(--font-reading);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+    overflow-wrap: break-word;
+
+    /* Nothing typed yet: the word that says what will stand here, paler than what is typed. */
+    &[data-pending] {
+      color: var(--muted);
+    }
+  }
+
+  .place {
+    color: var(--muted);
+  }
+
+  .ahead {
+    margin-block-start: var(--space-5);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .rooms {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+
+    & > li {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+  }
+
+  .number {
+    flex: none;
+    inline-size: 16px;
+    color: var(--muted);
+    font-family: var(--font-reading);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .room {
+    font-weight: var(--weight-strong);
+  }
+
+  .what {
+    color: var(--ink-2);
+  }
+}

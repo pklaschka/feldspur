@@ -10,6 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { Backups } from "./Backups.tsx";
 import { ChangeLog } from "./ChangeLog.tsx";
 import { DatasetPart } from "./DatasetPage.tsx";
+import styles from "./ProjectSettings.module.css";
 
 /** The parts of the page in the order of their tabs, each with its name. The source of `ProjectPart`. */
 const PART_LABEL = {
@@ -35,11 +36,6 @@ export function readProjectPart(search: Record<string, unknown>): { part?: Proje
   return part && part !== FIRST_PART ? { part } : {};
 }
 
-const TAB =
-  "rounded-lg px-3 py-1.5 text-ink-2 transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-sunken " +
-  "aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-ink " +
-  "aria-[current=page]:shadow-xs";
-
 /**
  * The content of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open: the dataset
  * details (the default), the backups or the change log. The tabs are links, so each part has its own address
@@ -51,10 +47,10 @@ export function ProjectSettings(props: { part?: ProjectPart }) {
   const { t, i18n } = useLingui();
   const part = props.part ?? FIRST_PART;
   return (
-    <div className="mx-auto grid max-w-[90rem] gap-4 px-6 py-5">
+    <div className={styles.projectSettings}>
       <nav
         aria-label={t({ comment: "Name of the navigation between the parts of the page", message: "Teile der Seite" })}
-        className="flex flex-wrap gap-1"
+        className={styles.tabs}
       >
         {PARTS.map((id) => (
           <Link
@@ -63,7 +59,7 @@ export function ProjectSettings(props: { part?: ProjectPart }) {
             search={id === FIRST_PART ? {} : { part: id }}
             // The link marks itself (`aria-current`) when the address is exactly its own, part included.
             activeOptions={{ exact: true, includeSearch: true }}
-            className={TAB}
+            className={styles.tab}
           >
             {i18n._(PART_LABEL[id])}
           </Link>

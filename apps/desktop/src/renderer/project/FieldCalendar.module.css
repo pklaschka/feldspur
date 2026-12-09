@@ -1,0 +1,151 @@
+/*
+ * The field calendar of the overview (`FieldCalendar.tsx`): a list of sessions, each with a track on one shared clock
+ * axis. The list sets the columns and names them; every row takes them over, so the hours above line up with every
+ * track. The parts of a row are in `CalendarRow.module.css`.
+ */
+@layer app {
+  /* The sheet measures itself: the columns below depend on its width, not on the window's. */
+  .fieldCalendar {
+    container-type: inline-size;
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /*
+   * Columns: tick, day, track, facts. Where the sheet is narrow, track and facts stand below the day. A part of a row
+   * names its column (`grid-column: track`) and so finds its place in both layouts.
+   */
+  .days {
+    /* Where the pointer is, as a share of the axis; set by the script while a track is hovered (`data-hover`). */
+    --at: 0%;
+
+    display: grid;
+    grid-template-columns: [tick] auto [day track facts] minmax(0, 1fr);
+    column-gap: var(--space-3);
+
+    @container (inline-size >= 50rem) {
+      grid-template-columns: [tick] auto [day] 13rem [track] minmax(0, 1fr) [facts] 15rem;
+    }
+
+    /* Every row spans the list and uses its columns. */
+    & > li {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      align-items: center;
+      row-gap: var(--space-1);
+    }
+  }
+
+  /* The row with the hours above the tracks. */
+  .axis {
+    padding-block-end: var(--space-1);
+  }
+
+  .hours {
+    position: relative;
+    grid-column: track;
+    block-size: 16px;
+  }
+
+  /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
+  .hour {
+    position: absolute;
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    translate: -50%;
+
+    &[data-edge="start"] {
+      translate: none;
+    }
+
+    &[data-edge="end"] {
+      translate: -100%;
+    }
+  }
+
+  /* The clock time under the pointer; its text is set by the script. */
+  .clock {
+    display: none;
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-start: var(--at);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-1);
+    background-color: var(--ink);
+    color: var(--panel);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-strong);
+    line-height: 20px;
+    translate: -50%;
+
+    .days[data-hover] & {
+      display: block;
+    }
+  }
+
+  /* The line under the pointer in every track (`CalendarRow.tsx`), at the same place as the clock time above. */
+  .days [data-pointer] {
+    inset-inline-start: var(--at);
+  }
+
+  .days[data-hover] [data-pointer] {
+    display: block;
+  }
+
+  /* Caption of the sessions at one place, when the calendar is grouped. */
+  .place {
+    border-block-start: 1px solid var(--line-2);
+    padding-block: var(--space-3) var(--space-1);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
+  .count {
+    margin-inline-start: var(--space-2);
+    color: var(--muted);
+    font-weight: var(--weight-normal);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin-block-start: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .kind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .rule {
+    margin-inline-start: auto;
+  }
+
+  /* Says where the graphic was saved, with the button that shows the file. */
+  .saved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    margin-block-end: var(--space-2);
+    font-size: var(--text-small);
+
+    & > span {
+      color: var(--good);
+    }
+  }
+}

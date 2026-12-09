@@ -92,10 +92,10 @@ describe("field calendar", () => {
     expect(track.getAttribute("aria-label")).toBe(
       "14.09.2026 Zoo, erster Tag: Zeitachse an der angeklickten Uhrzeit öffnen",
     );
-    expect(track.querySelectorAll(".bg-k-audio")).toHaveLength(2);
-    expect(track.querySelectorAll(".bg-k-video")).toHaveLength(1);
-    expect(track.querySelectorAll(".bg-k-photo")).toHaveLength(3);
-    expect(track.querySelectorAll(".bg-k-diary")).toHaveLength(1);
+    expect(track.querySelectorAll('[data-kind="audio"]')).toHaveLength(2);
+    expect(track.querySelectorAll('[data-kind="video"]')).toHaveLength(1);
+    expect(track.querySelectorAll('[data-kind="photo"]')).toHaveLength(3);
+    expect(track.querySelectorAll('[data-kind="diary"]')).toHaveLength(1);
   });
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {

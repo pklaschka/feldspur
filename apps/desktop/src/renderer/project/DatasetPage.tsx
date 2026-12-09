@@ -12,6 +12,7 @@ import { DatasetPreview } from "./DatasetPreview.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { useProjectDataset } from "./useProjectDataset.ts";
 import { useProject } from "./useProject.ts";
+import { WithAside } from "./WithAside.tsx";
 
 /**
  * The part “Angaben zum Datensatz” of “Projekt und Datensatz”: the form with the dataset details for the whole
@@ -64,47 +65,43 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
   };
   const arrived = save.isSuccess && !save.isPending;
   return (
-    <div className="@container">
-      <div className="grid items-start gap-4 @[62rem]:grid-cols-[minmax(0,1fr)_20rem]">
+    <WithAside
+      aside={
         <Sheet
+          quiet
           heading={
-            <Trans comment="Heading of the form with the dataset details of a project">Angaben zum Datensatz</Trans>
+            <Trans comment="Heading of the preview of the dataset details">So steht es im Kopf der Ausgabe</Trans>
           }
-          description={
-            <Trans>
-              Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den
-              Metadaten.
-            </Trans>
-          }
-          actions={<SavedMark count={save.submittedAt} shown={arrived} />}
         >
-          <div onBlur={() => store(draft)}>
-            <DatasetFields
-              value={draft}
-              onChange={(next, complete) => {
-                setDraft(next);
-                if (complete) store(next);
-              }}
-              researchers={props.researchers}
-              titleSuggestion={props.projectName}
-            />
-          </div>
-          {save.error && <ErrorNote error={save.error} />}
+          <DatasetPreview value={draft} settled={arrived ? save.submittedAt : 0} />
         </Sheet>
-        <aside className="grid gap-3">
-          <Sheet
-            quiet
-            heading={
-              <Trans comment="Heading of the preview of the dataset details">So steht es im Kopf der Ausgabe</Trans>
-            }
-          >
-            <DatasetPreview value={draft} settled={arrived ? save.submittedAt : 0} />
-          </Sheet>
-          <p className="px-1 text-[0.86rem] text-muted">
-            <Trans>Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein.</Trans>
-          </p>
-        </aside>
-      </div>
-    </div>
+      }
+      note={<Trans>Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein.</Trans>}
+    >
+      <Sheet
+        heading={
+          <Trans comment="Heading of the form with the dataset details of a project">Angaben zum Datensatz</Trans>
+        }
+        description={
+          <Trans>
+            Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten.
+          </Trans>
+        }
+        actions={<SavedMark count={save.submittedAt} shown={arrived} />}
+      >
+        <div onBlur={() => store(draft)}>
+          <DatasetFields
+            value={draft}
+            onChange={(next, complete) => {
+              setDraft(next);
+              if (complete) store(next);
+            }}
+            researchers={props.researchers}
+            titleSuggestion={props.projectName}
+          />
+        </div>
+        {save.error && <ErrorNote error={save.error} />}
+      </Sheet>
+    </WithAside>
   );
 }

@@ -15,6 +15,8 @@ import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
 import { changeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, Sheet } from "../ui/index.ts";
+import { WithAside } from "./WithAside.tsx";
+import styles from "./ChangeLog.module.css";
 
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the open project, newest first,
@@ -29,79 +31,74 @@ export function ChangeLog() {
   const steps = log.data?.pages.flat();
   const failed = log.error ?? save.error;
   return (
-    <div className="@container">
-      <div className="grid items-start gap-4 @[62rem]:grid-cols-[minmax(0,1fr)_20rem]">
-        <Sheet
-          heading={<Trans comment="Heading of the change log of a project">Änderungsprotokoll</Trans>}
-          description={
-            <Trans>
-              Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe
-              mit.
+    <WithAside
+      aside={<WhatFor />}
+      note={<Trans>Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen.</Trans>}
+    >
+      <Sheet
+        heading={<Trans comment="Heading of the change log of a project">Änderungsprotokoll</Trans>}
+        description={
+          <Trans>
+            Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe
+            mit.
+          </Trans>
+        }
+        actions={
+          <Button disabled={save.isPending} onClick={() => save.mutate()}>
+            <Trans comment="Button that saves the whole change log as a CSV file; a file dialog asks where">
+              Als CSV speichern…
             </Trans>
-          }
-          actions={
-            <Button disabled={save.isPending} onClick={() => save.mutate()}>
-              <Trans comment="Button that saves the whole change log as a CSV file; a file dialog asks where">
-                Als CSV speichern…
+          </Button>
+        }
+      >
+        <div className={styles.changeLog}>
+          {failed && <ErrorNote error={failed} />}
+          <p role="status" className={styles.saved}>
+            {save.data && (
+              <Trans comment="Status after the change log was saved; {0}: path of the file">
+                Gespeichert: {save.data}
               </Trans>
-            </Button>
-          }
-        >
-          <div className="grid gap-3">
-            {failed && <ErrorNote error={failed} />}
-            <p role="status" className="text-[0.86rem] text-good empty:hidden">
-              {save.data && (
-                <Trans comment="Status after the change log was saved; {0}: path of the file">
-                  Gespeichert: {save.data}
-                </Trans>
-              )}
+            )}
+          </p>
+          {steps?.length === 0 && (
+            <p className={styles.none}>
+              <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
             </p>
-            {steps?.length === 0 && (
-              <p className="text-muted">
-                <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
-              </p>
-            )}
-            {steps && steps.length > 0 && (
-              <ol className="border-t border-line">
-                {steps.map((step) => (
-                  <Step key={step.step} step={step} />
-                ))}
-              </ol>
-            )}
-            {log.hasNextPage && (
-              <div>
-                <Button size="sm" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
-                  <Trans comment="Button below the change log that loads older steps">Frühere Einträge zeigen</Trans>
-                </Button>
-              </div>
-            )}
-          </div>
-        </Sheet>
-        <WhatFor />
-      </div>
-    </div>
+          )}
+          {steps && steps.length > 0 && (
+            <ol className={styles.steps}>
+              {steps.map((step) => (
+                <Step key={step.step} step={step} />
+              ))}
+            </ol>
+          )}
+          {log.hasNextPage && (
+            <div>
+              <Button size="sm" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
+                <Trans comment="Button below the change log that loads older steps">Frühere Einträge zeigen</Trans>
+              </Button>
+            </div>
+          )}
+        </div>
+      </Sheet>
+    </WithAside>
   );
 }
 
-/** The note beside the list: what the log is for, and what it is not. */
+/** The box beside the list: what the log is for. */
 function WhatFor() {
   return (
-    <aside className="grid gap-3">
-      <Sheet
-        quiet
-        heading={<Trans comment="Heading of the note on what the change log is for">Wozu das Protokoll</Trans>}
-      >
-        <p className="text-[0.9rem]">
-          <Trans>
-            Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert,
-            welcher Widerspruch wie entschieden wurde.
-          </Trans>
-        </p>
-      </Sheet>
-      <p className="px-1 text-[0.86rem] text-muted">
-        <Trans>Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen.</Trans>
+    <Sheet
+      quiet
+      heading={<Trans comment="Heading of the note on what the change log is for">Wozu das Protokoll</Trans>}
+    >
+      <p>
+        <Trans>
+          Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert,
+          welcher Widerspruch wie entschieden wurde.
+        </Trans>
       </p>
-    </aside>
+    </Sheet>
   );
 }
 
@@ -111,25 +108,20 @@ function Step(props: { step: ChangeStep }) {
   const { step } = props;
   const count = step.changes.length;
   return (
-    <li className="border-b border-line">
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-baseline gap-3 rounded-md px-1 py-2 hover:bg-sunken [&::-webkit-details-marker]:hidden">
-          <Icon
-            name="chevron"
-            className="size-3.5 flex-none self-center -rotate-90 text-muted transition-transform duration-(--motion-fast) group-open:rotate-0"
-          />
-          <span className="w-[10.5rem] flex-none text-[0.86rem] text-muted tabular-nums">
-            {formatDateTime(step.at, i18n.locale, true)}
-          </span>
+    <li>
+      <details>
+        <summary className={styles.step}>
+          <Icon name="chevron" />
+          <span className={styles.at}>{formatDateTime(step.at, i18n.locale, true)}</span>
           {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-          <span className={`min-w-0 flex-1 wrap-anywhere ${step.label ? "" : "text-ink-2 italic"}`}>
+          <span className={styles.label} data-derived={step.label ? undefined : ""}>
             {stepLabel(step)}
           </span>
-          <span className="flex-none text-[0.86rem] text-muted">
+          <span className={styles.count}>
             <Plural value={count} one="# Änderung" other="# Änderungen" />
           </span>
         </summary>
-        <ul className="grid gap-2.5 pt-1 pr-1 pb-3 pl-[2.1rem] text-[0.9rem]">
+        <ul className={styles.changes}>
           {step.changes.map((change, index) => (
             // A step may change the same row twice; the position tells the entries apart.
             <Change key={index} change={change} />
@@ -146,23 +138,23 @@ function Change(props: { change: ChangeEntry }) {
   const fields = fieldChanges(change);
   return (
     <li>
-      <div className="font-semibold">
+      <div className={styles.row}>
         {TABLE_LABEL[change.table] ?? change.table} {OP_LABEL[change.op]}
-        <span className="ml-2 font-normal text-muted">#{change.rowKey}</span>
+        <span className={styles.key}>#{change.rowKey}</span>
       </div>
       {fields.length > 0 && (
-        <dl className="mt-0.5 grid grid-cols-[9rem_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+        <dl className={styles.fields}>
           {fields.map((field) => {
             // A field that was empty before has nothing to cross out.
             const was = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
             const is = change.op !== "delete";
             return (
-              <div key={field.field} className="col-span-full grid grid-cols-subgrid">
-                <dt className="wrap-anywhere text-muted">{FIELD_LABEL[field.field] ?? field.field}</dt>
-                <dd className="wrap-anywhere">
-                  {was && <del className="text-ink-2 decoration-muted">{showValue(field.before, 80, field.field)}</del>}
+              <div key={field.field}>
+                <dt>{FIELD_LABEL[field.field] ?? field.field}</dt>
+                <dd>
+                  {was && <del>{showValue(field.before, 80, field.field)}</del>}
                   {was && is && " → "}
-                  {is && <ins className="no-underline">{showValue(field.after, 80, field.field)}</ins>}
+                  {is && <ins>{showValue(field.after, 80, field.field)}</ins>}
                 </dd>
               </div>
             );

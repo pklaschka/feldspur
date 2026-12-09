@@ -189,7 +189,7 @@ describe("renaming a session", () => {
     await press({ key: "F2", code: "F2" });
     const input = document.querySelector<HTMLInputElement>('header input[aria-label="Name des Einsatzes"]')!;
     expect(input.value).toBe("Zoo, erster Tag");
-    expect(document.querySelector("header h1")?.className).toBe("sr-only");
+    expect(document.querySelector("header h1")?.hasAttribute("data-visually-hidden")).toBe(true);
     await type(input, " Otter ");
     await key(input, "Enter");
     expect(updateSession).toHaveBeenCalledWith("s1", { title: "Otter" });

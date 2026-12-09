@@ -11,28 +11,7 @@ import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { Badge, Checkbox } from "../ui/index.ts";
 import { clockAt, position, type Axis } from "./calendar.ts";
-
-/**
- * Columns of the calendar, set on the list: tick, day, track, facts. In a narrow window track and facts stand below
- * the day. Every row takes the list's columns over (`CALENDAR_ROW`), so the hours above line up with every track.
- */
-export const CALENDAR_COLUMNS =
-  "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 @[50rem]:grid-cols-[auto_13rem_minmax(0,1fr)_15rem]";
-
-/** A row of the calendar: spans the list and uses its columns. */
-export const CALENDAR_ROW = "col-span-full grid grid-cols-subgrid items-center gap-y-1.5";
-
-/** Where the track and the facts go in the grid, wide and narrow. */
-export const CALENDAR_TRACK = "col-start-2 @[50rem]:col-start-3";
-const FACTS = "col-start-2 @[50rem]:col-start-4";
-
-/** Colour of each kind's sign (theme colours `k-*`). */
-const KIND_COLOR = {
-  audio: "bg-k-audio",
-  video: "bg-k-video",
-  photo: "bg-k-photo",
-  diary: "bg-k-diary",
-} as const satisfies Record<CalendarKind, string>;
+import styles from "./CalendarRow.module.css";
 
 /** Lanes inside a track from top to bottom, in the order of the legend. */
 const LANE_TOP = { audio: 6, video: 16, photo: 26, diary: 36 } as const satisfies Record<CalendarKind, number>;
@@ -45,12 +24,12 @@ const LANE_TOP = { audio: 6, video: 16, photo: 26, diary: 36 } as const satisfie
  */
 export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; style?: CSSProperties }) {
   const { kind } = props;
-  const bar = props.legend ? "h-[6px] w-4 rounded-full" : "h-[6px] rounded-full";
-  const shape = kind === "photo" ? "size-[7px] rotate-45" : kind === "diary" ? "h-[9px] w-[2px]" : bar;
   return (
     <span
       aria-hidden="true"
-      className={`${props.legend ? "inline-block" : "absolute"} ${shape} ${KIND_COLOR[kind]}`}
+      className={styles.sign}
+      data-kind={kind}
+      data-legend={props.legend ? "" : undefined}
       style={props.style}
     />
   );
@@ -67,9 +46,9 @@ export function CalendarRow(props: RowProps) {
   const date = formatDate(session.date, i18n.locale);
   const label = `${date} ${session.title}`;
   return (
-    <li className={`${CALENDAR_ROW} border-t border-line py-2`}>
+    <li className={styles.calendarRow}>
       <Checkbox checked={chosen} onChange={props.onToggle}>
-        <span className="sr-only">
+        <span data-visually-hidden>
           {t({
             comment: "Field calendar: name of the tick box of a session; {label}: its date and name",
             message: `${label} in die Kennwerte aufnehmen`,
@@ -79,16 +58,16 @@ export function CalendarRow(props: RowProps) {
       <Link
         to="/session/$sessionId/$room"
         params={{ sessionId: session.sessionId, room: "material" }}
-        className="min-w-0 rounded-md hover:underline"
+        className={styles.session}
       >
-        <span className="block font-semibold wrap-anywhere">{session.title}</span>
-        <span className="block text-[13px] text-muted tabular-nums">
+        <span className={styles.title}>{session.title}</span>
+        <span className={styles.day}>
           {date}
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
       <Track {...props} label={label} />
-      <div className={`${FACTS} grid gap-1`}>
+      <div className={styles.facts}>
         <Facts session={session} />
       </div>
     </li>
@@ -123,7 +102,7 @@ function Track(props: RowProps & { label: string }) {
   return (
     <button
       type="button"
-      className={`relative ${CALENDAR_TRACK} h-[50px] w-full overflow-hidden rounded-md border border-line bg-panel-2`}
+      className={styles.track}
       // A click made with the keyboard has no place in the track (`detail` 0).
       onClick={(event) => props.onOpenAt(clockAt(session, axis, event.detail === 0 ? null : shareOf(event)))}
       onMouseMove={(event) => props.onHover(shareOf(event))}
@@ -142,26 +121,18 @@ function Track(props: RowProps & { label: string }) {
       }
     >
       {axis.ticks.map((tick) => (
-        <span
-          key={tick}
-          aria-hidden="true"
-          className="absolute inset-y-0 w-px bg-line"
-          style={{ left: `${position(axis, tick)}%` }}
-        />
+        <span key={tick} aria-hidden="true" className={styles.hour} style={{ left: `${position(axis, tick)}%` }} />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
-      <span className={`absolute inset-0 ${chosen ? "" : "opacity-40"}`}>
+      <span className={styles.marks} data-skipped={chosen ? undefined : ""}>
         <Marks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (
-        <span className="absolute inset-0 grid place-items-center text-[13px] text-muted">
+        <span className={styles.nothing}>
           <Trans>Noch nichts auf der Zeitachse</Trans>
         </span>
       )}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-(--at) hidden w-px bg-ink group-data-hover/days:block"
-      />
+      <span aria-hidden="true" data-pointer className={styles.pointer} />
     </button>
   );
 }
@@ -183,8 +154,6 @@ function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   });
 }
 
-const FACT_LINK = "text-[13px] text-accent underline underline-offset-2 hover:no-underline";
-
 /** What was counted, as text, and the states as badges with the room that deals with each. */
 function Facts(props: { session: OverviewSession }) {
   const { session } = props;
@@ -193,11 +162,11 @@ function Facts(props: { session: OverviewSession }) {
   if (session.sources === 0) {
     return (
       <>
-        <p className="text-[13px] text-ink-2">
+        <p className={styles.counted}>
           <Trans>Noch kein Material</Trans>
         </p>
         <p>
-          <Link {...to("material")} className={FACT_LINK}>
+          <Link {...to("material")}>
             <Trans>Material einsammeln</Trans>
           </Link>
         </p>
@@ -207,12 +176,12 @@ function Facts(props: { session: OverviewSession }) {
   const open = session.unsynced > 0 || session.output.farFromDate > 0;
   return (
     <>
-      <p className="text-[13px] text-ink-2 tabular-nums">
+      <p className={styles.counted}>
         <Plural value={session.sources} one="# Quelle" other="# Quellen" />
         {" · "}
         <Plural value={session.output.lines} one="# Zeile" other="# Zeilen" />
       </p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className={styles.states}>
         {session.unsynced > 0 && (
           <Badge tone="warn">
             <Plural value={session.unsynced} one="# Uhr ohne Abgleich" other="# Uhren ohne Abgleich" />
@@ -225,13 +194,13 @@ function Facts(props: { session: OverviewSession }) {
           </Badge>
         )}
         {open && (
-          <Link {...to("timeline")} className={FACT_LINK}>
+          <Link {...to("timeline")}>
             <Trans>Zur Zeitachse</Trans>
           </Link>
         )}
         <ExportState session={session} />
         {session.exported !== "current" && session.output.durationMs > 0 && (
-          <Link {...to("output")} className={FACT_LINK}>
+          <Link {...to("output")}>
             <Trans>Zur Ausgabe</Trans>
           </Link>
         )}

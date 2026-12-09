@@ -1,0 +1,64 @@
+/*
+ * The start page (`Start.tsx`): one column in the middle of the window with the name of the app, the two ways in, the
+ * recent projects and a line of help at the foot.
+ */
+@layer app {
+  .start {
+    display: grid;
+    place-items: center;
+    min-block-size: 100vb;
+    padding: var(--space-8) var(--space-6);
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    inline-size: 100%;
+    max-inline-size: 720px;
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+
+    & > img {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+
+    & > h1 {
+      font-family: var(--font-reading);
+      font-size: var(--text-display);
+      font-weight: var(--weight-strong);
+      line-height: var(--leading-tight);
+    }
+  }
+
+  .purpose {
+    max-inline-size: 56ch;
+    margin-block-start: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-title);
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* The two ways in are the largest buttons of the app: nothing else is to do here. */
+  .way {
+    block-size: 38px;
+    padding-inline: var(--space-4);
+  }
+
+  .help {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

@@ -7,7 +7,8 @@ export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.t
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
 export { ClockInput } from "./ClockInput.tsx";
 export { Dialog } from "./Dialog.tsx";
-export { Field } from "./Field.tsx";
+export { cx } from "./cx.ts";
+export { Field, FieldGroup } from "./Field.tsx";
 export { Icon, ICON_NAMES } from "./Icon.tsx";
 export { Select, TextArea, TextInput } from "./Input.tsx";
 export { Kbd } from "./Kbd.tsx";
@@ -17,6 +18,7 @@ export { useOverflows } from "./overflow.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { Placeholder } from "./Placeholder.tsx";
 export { Caption } from "./Caption.tsx";
+export { LinkButton } from "./LinkButton.tsx";
 export { Resizer } from "./Resizer.tsx";
 export { ScrollList } from "./ScrollList.tsx";
 export { Segmented } from "./Segmented.tsx";

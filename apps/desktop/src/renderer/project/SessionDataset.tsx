@@ -12,6 +12,7 @@ import { Button } from "../ui/index.ts";
 import { DatasetFields } from "./DatasetFields.tsx";
 import { DatasetPreview } from "./DatasetPreview.tsx";
 import { useProjectDataset } from "./useProjectDataset.ts";
+import styles from "./SessionDataset.module.css";
 
 /**
  * The part “Angaben zum Datensatz” of the dialog “Einsatzdaten”: what this session says differently from the
@@ -37,14 +38,14 @@ export function SessionDataset(props: {
     .map(([label, text]) => `${label}: ${text}`)
     .join(" · ");
   return (
-    <section className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line pt-3.5">
-      <h2 className="font-semibold">
+    <section className={styles.sessionDataset}>
+      <h2>
         <Trans comment="Session details: heading of the part with the dataset details">Angaben zum Datensatz</Trans>
       </h2>
       {open ? (
         <>
           <DatasetFields value={props.value} project={project} onChange={props.onChange} />
-          <h3 className="mt-2 font-semibold">
+          <h3>
             <Trans comment="Session details: heading of the preview of project and session together">
               So steht es in der Ausgabe dieses Einsatzes
             </Trans>
@@ -53,8 +54,8 @@ export function SessionDataset(props: {
         </>
       ) : (
         <>
-          <div className="flex items-start gap-3">
-            <p className="min-w-0 flex-1 wrap-anywhere">
+          <div className={styles.asProject}>
+            <p>
               {fromProject ? (
                 <Trans comment="Session details: {fromProject}: the project's dataset details in one line">
                   Wie im Projekt: {fromProject}
@@ -63,13 +64,13 @@ export function SessionDataset(props: {
                 <Trans>Im Projekt ist noch nichts eingetragen.</Trans>
               )}
             </p>
-            <Button size="sm" className="flex-none" onClick={() => setOpen(true)}>
+            <Button size="sm" onClick={() => setOpen(true)}>
               <Trans comment="Session details: button that opens the dataset fields for this session">
                 Für diesen Einsatz ändern
               </Trans>
             </Button>
           </div>
-          <p className="text-[0.86rem] text-muted">
+          <p className={styles.hint}>
             <Trans>Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt.</Trans>
           </p>
         </>

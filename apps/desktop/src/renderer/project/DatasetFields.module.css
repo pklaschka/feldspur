@@ -1,0 +1,43 @@
+/*
+ * The fields that describe a dataset (`DatasetFields.tsx`), in groups with a heading each. Used for the project and,
+ * in the dialog “Einsatzdaten”, for one session.
+ */
+@layer app {
+  .datasetFields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .group {
+    display: grid;
+    gap: var(--space-3);
+
+    & > h3 {
+      font-weight: var(--weight-strong);
+    }
+
+    /* Room above the heading of every group but the first. */
+    & + & > h3 {
+      margin-block-start: var(--space-2);
+    }
+  }
+
+  /* What applies from the project stands in an empty field in italics, so it does not read as an entry. */
+  .inherited::placeholder {
+    font-style: italic;
+  }
+
+  /* Buttons below a field that enter a value: the choices of a field, a suggested title. */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .lead {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

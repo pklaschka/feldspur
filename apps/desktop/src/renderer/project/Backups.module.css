@@ -1,0 +1,49 @@
+/*
+ * The part “Sicherungen” (`Backups.tsx`): messages, below them the sheet with the list of backups and beside it the
+ * box that says how Feldspur backs up.
+ */
+@layer app {
+  .backups {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .list {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Says where the backup just written lies; takes no room while it says nothing. */
+  .written {
+    color: var(--good);
+    font-size: var(--text-small);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .none {
+    color: var(--muted);
+  }
+
+  .when {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .how {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .last {
+    color: var(--muted);
+  }
+
+  /* The folder with the backups: a path, which may break anywhere. */
+  .folder {
+    color: var(--muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+}

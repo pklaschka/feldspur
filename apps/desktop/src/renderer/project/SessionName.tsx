@@ -11,6 +11,7 @@ import { MenuButton, MenuItem, MenuSeparator, showToast, TextInput } from "../ui
 import { SESSION_COMMANDS } from "./commands.ts";
 import { useSessionDesk } from "./SessionDesk.tsx";
 import { useSessions } from "./useSessions.ts";
+import styles from "./SessionName.module.css";
 
 /**
  * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
@@ -50,7 +51,7 @@ export function SessionName(props: { session: ProjectSession }) {
   };
   if (!editing) {
     return (
-      <h1 ref={heading} tabIndex={-1} className="min-w-0 truncate text-[22px] leading-tight font-semibold outline-none">
+      <h1 ref={heading} tabIndex={-1} className={styles.sessionName}>
         {session.title}
       </h1>
     );
@@ -58,14 +59,14 @@ export function SessionName(props: { session: ProjectSession }) {
   return (
     <>
       {/* The page keeps its heading while the name is a field. */}
-      <h1 className="sr-only">{session.title}</h1>
+      <h1 data-visually-hidden>{session.title}</h1>
       <TextInput
         autoFocus
         aria-label={t({
           comment: "Name of the text field that replaces the session's name in the header while renaming",
           message: "Name des Einsatzes",
         })}
-        className="h-9 max-w-[32rem] min-w-[12rem] flex-1 font-serif text-[20px] font-semibold"
+        className={styles.renaming}
         defaultValue={session.title}
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={onKeyDown}

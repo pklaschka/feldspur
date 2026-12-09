@@ -1,0 +1,37 @@
+/*
+ * The page “Projekt und Datensatz” (`ProjectSettings.tsx`): a row of tabs and below it the part that is open. The tabs
+ * are links; the open one carries `aria-current`.
+ */
+@layer app {
+  .projectSettings {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .tab {
+    border-radius: var(--radius-control);
+    padding: 6px var(--space-3);
+    color: var(--ink-2);
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    &:hover {
+      background-color: var(--sunken);
+    }
+
+    &[aria-current="page"] {
+      background-color: var(--panel);
+      box-shadow: var(--shadow-hint);
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+    }
+  }
+}

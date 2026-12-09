@@ -1,0 +1,21 @@
+/* The overview of a project (`Overview.tsx`): the field calendar and below it the key figures, one below the other. */
+@layer app {
+  .overview {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .failed {
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-6);
+  }
+
+  .loading {
+    padding: var(--space-5) var(--space-6);
+    color: var(--muted);
+  }
+}

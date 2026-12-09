@@ -7,6 +7,7 @@ import { defineCommands, useCommand } from "../commands/index.ts";
 import {
   Badge,
   Caption,
+  LinkButton,
   Button,
   CommandButton,
   CommandIconButton,
@@ -152,6 +153,9 @@ function Badges() {
         <Kbd>Leertaste</Kbd>
         <Kbd>⇧⌘Z</Kbd>
         <Kbd>F1</Kbd>
+      </Row>
+      <Row label="LinkButton">
+        <LinkButton>Handbuch im Browser öffnen</LinkButton>
       </Row>
       <Row label="Caption">
         <Caption>Einsätze</Caption>

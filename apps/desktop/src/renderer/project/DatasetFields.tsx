@@ -12,6 +12,7 @@ import { ACCESS_SUGGESTIONS, cleanDataset, keywordList, LICENSE_SUGGESTIONS } fr
 import { useRef, type ReactNode } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../ui/index.ts";
 import { PeopleField } from "./PeopleField.tsx";
+import styles from "./DatasetFields.module.css";
 
 type Key = keyof DatasetInfo;
 
@@ -33,14 +34,11 @@ export interface DatasetFieldsProps {
   titleSuggestion?: string;
 }
 
-/** What applies from the project stands in an empty field in italics, so it does not read as an entry. */
-const INHERITED = "placeholder:italic";
-
 /** Heading of a group with its fields. */
 function Group(props: { title: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-3.5">
-      <h3 className="mt-2 font-semibold first:mt-0">{props.title}</h3>
+    <section className={styles.group}>
+      <h3>{props.title}</h3>
       {props.children}
     </section>
   );
@@ -64,12 +62,12 @@ function Choices(props: {
     <Field layout="row" label={props.label} hint={props.hint}>
       <TextInput
         ref={input}
-        className={INHERITED}
+        className={styles.inherited}
         value={props.value}
         placeholder={props.placeholder}
         onChange={(event) => props.onChange(event.target.value, false)}
       />
-      <div role="group" aria-label={props.label} className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={props.label} className={styles.choices}>
         {props.options.map((option) => {
           const open = option.endsWith("…");
           return (
@@ -105,7 +103,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
   const set = (key: Key, text: string, complete = false) => props.onChange({ ...value, [key]: text }, complete);
   const titleSuggestion = !value.title?.trim() && !inherited.title ? props.titleSuggestion : undefined;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+    <div className={styles.datasetFields}>
       <Group title={<Trans comment="Dataset details: heading of the group about the content">Inhalt</Trans>}>
         <Field
           layout="row"
@@ -113,14 +111,14 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={props.project ? undefined : <Trans>Ohne Titel heißt jede Ausgabe nach Einsatz und Datum.</Trans>}
         >
           <TextInput
-            className={INHERITED}
+            className={styles.inherited}
             value={value.title ?? ""}
             placeholder={inherited.title}
             onChange={(event) => set("title", event.target.value)}
           />
           {titleSuggestion && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[0.86rem] text-muted">
+            <div className={styles.choices}>
+              <span className={styles.lead}>
                 <Trans comment="Dataset details: in front of the suggested title">Name des Projekts:</Trans>
               </span>
               <Button size="sm" onClick={() => set("title", titleSuggestion, true)}>
@@ -135,7 +133,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Was zu sehen und zu hören ist, wo und wozu es entstand.</Trans>}
         >
           <TextArea
-            className={INHERITED}
+            className={styles.inherited}
             rows={3}
             value={value.description ?? ""}
             placeholder={inherited.description}
@@ -159,7 +157,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Projekt, Studie oder Sammlung, gern mit DOI.</Trans>}
         >
           <TextInput
-            className={INHERITED}
+            className={styles.inherited}
             value={value.partOf ?? ""}
             placeholder={inherited.partOf}
             onChange={(event) => set("partOf", event.target.value)}

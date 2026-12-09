@@ -11,6 +11,7 @@ import { errorLine } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
+import styles from "./Recent.module.css";
 
 /**
  * When a project was last opened, for display.
@@ -67,15 +68,15 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   if (recent.length === 0) {
     return (
       <Sheet heading={t`Noch kein Projekt geöffnet.`}>
-        <p className="max-w-[60ch] text-ink-2">
+        <p className={styles.explanation}>
           {t`Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen.`}
         </p>
       </Sheet>
     );
   }
   return (
-    <Sheet heading={heading} className="px-3 pb-2">
-      <ul ref={list} tabIndex={-1} aria-label={heading} className="outline-none">
+    <Sheet heading={heading} className={styles.recent}>
+      <ul ref={list} tabIndex={-1} aria-label={heading} className={styles.list}>
         {recent.map((entry, index) => (
           <Row
             key={entry.path}
@@ -102,26 +103,27 @@ function Row(props: { entry: RecentProject; onOpen: () => void; onForget: () => 
       : time;
   const body = (
     <>
-      <Icon name="file" className="flex-none text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className={`block truncate ${missing ? "text-muted" : "font-semibold"}`}>{name}</span>
+      <Icon name="file" />
+      <span className={styles.names}>
+        <span className={styles.name} data-missing={missing || undefined}>
+          {name}
+        </span>
         {/* Cut on the left: projects of the same name differ at the end of their folder's path. */}
-        <span dir="rtl" className="block truncate text-left text-[13px] text-muted">
+        <span dir="rtl" className={styles.folder}>
           <bdi dir="ltr">{folder}</bdi>
         </span>
       </span>
-      <span className="flex-none text-[13px] text-muted tabular-nums">{when}</span>
+      <span className={styles.when}>{when}</span>
     </>
   );
-  const row = "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left";
   return (
-    <li className="flex items-center gap-1 border-t border-line first:border-t-0">
+    <li className={styles.entry}>
       {missing ? (
-        <div data-row tabIndex={-1} className={row}>
+        <div data-row tabIndex={-1} className={styles.row}>
           {body}
         </div>
       ) : (
-        <button type="button" data-row className={`${row} hover:bg-sunken`} onClick={props.onOpen}>
+        <button type="button" data-row className={styles.row} onClick={props.onOpen}>
           {body}
         </button>
       )}

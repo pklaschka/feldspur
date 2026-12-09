@@ -1,0 +1,34 @@
+/*
+ * How the dataset details will stand in the head of an output (`DatasetPreview.tsx`): a list of names and values,
+ * the title in the reading face as in the output itself.
+ */
+@layer app {
+  .none {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Padded and pulled out by the same amount, so the colour of “settles” has a margin around the text. */
+  .datasetPreview {
+    display: grid;
+    gap: var(--space-1);
+    margin-inline: calc(-1 * var(--space-1));
+    border-radius: var(--radius-row);
+    padding: var(--space-1);
+
+    & dt {
+      color: var(--muted);
+      font-size: var(--text-label);
+    }
+
+    & dd {
+      overflow-wrap: anywhere;
+
+      &[data-title] {
+        font-family: var(--font-reading);
+        font-size: var(--text-title);
+        font-weight: var(--weight-strong);
+      }
+    }
+  }
+}

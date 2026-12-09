@@ -21,6 +21,7 @@ import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
 import { timeZones, utcOffset } from "./timeZones.ts";
 import { useSessions } from "./useSessions.ts";
+import styles from "./SessionDetails.module.css";
 
 /** What the form holds while it is open. Texts as typed; `changes` turns them into what is saved. */
 interface Draft {
@@ -160,7 +161,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
         <>
           <Button
             variant="ghost"
-            className="mr-auto text-bad!"
+            className={styles.delete}
             tooltip={<Trans>Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.</Trans>}
             onClick={() => props.onDelete(sessionId)}
           >
@@ -168,7 +169,11 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
               Einsatz löschen…
             </Trans>
           </Button>
-          <SavedMark count={update.submittedAt} shown={update.isSuccess && !update.isPending} className="self-center" />
+          <SavedMark
+            count={update.submittedAt}
+            shown={update.isSuccess && !update.isPending}
+            className={styles.saved}
+          />
           <Button variant="ghost" disabled={!dirty || update.isPending} onClick={discard}>
             <Trans comment="Button: restores the details as they were when the dialog was opened">
               Änderungen verwerfen
@@ -180,7 +185,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
         </>
       }
     >
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3.5" onBlur={() => save()}>
+      <div className={styles.sessionDetails} onBlur={() => save()}>
         <Field
           layout="row"
           label={t({ comment: "Session details: label of the field for the name", message: "Name" })}
@@ -201,7 +206,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
         >
           <TextInput
             type="date"
-            className="w-[10.5rem]"
+            className={styles.date}
             value={draft.date}
             onChange={(event) => change({ date: event.target.value })}
           />
@@ -245,10 +250,9 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
           }
           hint={<Trans>So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht.</Trans>}
         >
-          <span className="flex items-center gap-2">
+          <span className={styles.minutes}>
             <TextInput
               inputMode="decimal"
-              className="w-20"
               value={draft.lookback}
               onChange={(event) => change({ lookback: event.target.value })}
             />
