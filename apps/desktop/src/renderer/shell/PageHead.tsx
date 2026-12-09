@@ -3,11 +3,12 @@
  * redo, help). `PageHead` is the plain form for overview and project; a session's header with the rooms' tabs is
  * `SessionHead`.
  */
-import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { historyQuery, usePlatform } from "../platform/index.ts";
 import { useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { useParams } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useCommandInfo } from "../commands/index.ts";
+import { historyQuery, usePlatform } from "../platform/index.ts";
 import { Button, CommandIconButton, Kbd } from "../ui/index.ts";
 import { EDIT_COMMANDS, NAV_COMMANDS } from "./commands.ts";
 import { HelpMenu } from "./HelpMenu.tsx";
@@ -15,11 +16,12 @@ import { HelpMenu } from "./HelpMenu.tsx";
 /**
  * The tools at the right end of every header, in the same order everywhere. Undo and redo name in their tooltip the
  * step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
- *
- * @param props.inSession Inside a session the search button is just “Suchen”; outside it says that it searches all.
+ * Inside a session the search button is just “Suchen”; outside one it says that it searches all sessions.
  */
-export function HeadTools(props: { inSession?: boolean }) {
+export function HeadTools() {
   const { t } = useLingui();
+  // Read from the address like the search itself (`Search.tsx`), so both agree on whether a session is open.
+  const { sessionId } = useParams({ strict: false });
   const platform = usePlatform();
   const { data: history } = useQuery(historyQuery(platform));
   const search = useCommandInfo(NAV_COMMANDS.search);
@@ -27,7 +29,7 @@ export function HeadTools(props: { inSession?: boolean }) {
     <div className="ml-auto flex flex-none items-center gap-1.5">
       {/* The key is part of the button, not a tooltip: the search is the one tool people look for by its key. */}
       <Button size="sm" icon="search" className="mr-1" onClick={search.run} aria-keyshortcuts={search.ariaKeys}>
-        {props.inSession
+        {sessionId
           ? search.label
           : t({
               comment: "Button in the header outside a session: opens the search over all sessions",

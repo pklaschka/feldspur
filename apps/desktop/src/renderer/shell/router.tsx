@@ -25,7 +25,6 @@ import {
 import type { QueryClient } from "@tanstack/react-query";
 import { readProjectPart } from "../project/index.ts";
 import { projectQuery, recentProjectsQuery, type Platform } from "../platform/index.ts";
-
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage } from "./pages/ProjectPage.tsx";

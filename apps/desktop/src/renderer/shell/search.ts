@@ -7,15 +7,12 @@ import { formatClock } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
-/** Something that can be found, and at the same time a hit. */
-export interface Hit {
-  kind: SpotKind;
-  /** What the hit points at: a source (line, note, source), a diary entry or the number of an episode. */
-  target: string;
-  /** Point in the recording (transcript line, note at a point), in ms from the start of the file. */
-  atMs?: number;
+/** What every hit has, whatever it points at. */
+interface HitBase {
   /** Time of day for sorting and display (session's local time, ms); `null` without a place on the timeline. */
   clockMs: number | null;
+  /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
+  untilMs?: number;
   /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */
   label: string;
   /** Who speaks (transcript lines only); searched and shown in front of the text. */
@@ -23,8 +20,30 @@ export interface Hit {
   text: string;
 }
 
+/** Per kind of spot, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
+interface PointsAt {
+  /** The source of the line and the point in it, in ms from the start of the file. */
+  line: { source: string; atMs: number };
+  /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
+  note: { source: string; atMs?: number };
+  /** The diary entry itself, so that its page and its text can be found. */
+  diary: { entry: string };
+  /** The source as a whole. */
+  source: { source: string };
+  /** The number of the episode. */
+  episode: { episode: number };
+}
+
+/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
+export type Hit = { [K in SpotKind]: HitBase & { kind: K } & PointsAt[K] }[SpotKind];
+
+/** A hit of one kind. */
+type HitOf<K extends SpotKind> = Extract<Hit, { kind: K }>;
+
 /** The few words the entries need in the UI language; the dialog passes them from the catalog. */
 export interface SearchWords {
+  /** The language these words are in; the index is rebuilt when it changes. */
+  language: string;
   /** In place of the text of a diary entry that has none yet. */
   untyped: string;
   /** Appended to a work note that is ticked off. */
@@ -42,8 +61,15 @@ const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 /** A findable entry together with what a query is compared against. */
 interface Entry {
   hit: Hit;
-  /** Label, speaker, text and time of day in the form for comparing, folded once when the index is built. */
+  /** Label, speaker and text in the form for comparing, folded once when the index is built. */
   hay: string;
+  /**
+   * Time of day the entry covers, as “hh:mm:ss” (compares like the time itself); `null` without a place on the
+   * timeline. An episode covers its whole span, everything else one moment (`from` equals `to`). Compared as text,
+   * so a span past midnight is found only up to midnight.
+   */
+  from: string | null;
+  to: string | null;
 }
 
 /**
@@ -60,11 +86,11 @@ interface Lookup {
 }
 
 /** Per kind, how its entries are read out of a session's view. A new kind of spot needs its finder here. */
-const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => Hit[] } = {
+const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[] } = {
   line: (view, { label }) =>
     view.transcript.map((line) => ({
       kind: "line",
-      target: line.sourceId,
+      source: line.sourceId,
       atMs: line.atMs,
       clockMs: line.clockMs,
       label: label.get(line.sourceId) ?? "?",
@@ -76,7 +102,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => Hit[] } = 
       const from = start.get(note.sourceId);
       return {
         kind: "note",
-        target: note.sourceId,
+        source: note.sourceId,
         atMs: note.fromMs ?? undefined,
         clockMs: from == null ? null : from + (note.fromMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
@@ -88,32 +114,34 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => Hit[] } = 
       const page = entry.regions[0];
       return {
         kind: "diary",
-        target: entry.id,
+        entry: entry.id,
         clockMs: entry.window?.toMs ?? null,
         label: `${(page && label.get(page.sourceId)) ?? w.diary} · ${entry.number}`,
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
       };
     }),
+  // Not `row.basis`: the main process still writes it as a German sentence, which would be found in every language.
   source: (view) =>
     view.rows.map((row) => ({
       kind: "source",
-      target: row.id,
+      source: row.id,
       clockMs: row.startMs,
       label: row.label,
-      text: [row.fileName, row.deviceLabel, row.personName, row.basis].filter(Boolean).join(" · "),
+      text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
   episode: (view, { words: w }) =>
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
-      target: String(episode.index),
+      episode: episode.index,
       clockMs: episode.startMs,
+      untilMs: episode.endMs,
       label: w.episode(episode.index),
       text: `${formatClock(episode.startMs)}–${formatClock(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
 
 /** The index last built for a view, with the words it was built with; gone as soon as the view is. */
-const BUILT = new WeakMap<SessionView, { words: SearchWords; index: SearchIndex }>();
+const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
  * The index of one session: every findable entry with its text folded for comparing.
@@ -128,24 +156,25 @@ const BUILT = new WeakMap<SessionView, { words: SearchWords; index: SearchIndex 
  * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
  * to date on write), with this module reduced to asking it.
  *
- * @param w The words in the UI language; keep the same object between calls (the index is rebuilt when it changes).
+ * @param w The words in the UI language; the index of a view is kept until its `language` changes.
  */
 export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
   const built = BUILT.get(view);
-  if (built?.words === w) return built.index;
+  if (built?.language === w.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
     start: new Map(view.rows.map((row) => [row.id, row.startMs])),
     words: w,
   };
   const index = Object.values(FIND)
-    .flatMap((find) => find(view, lookup))
+    .flatMap((find): Hit[] => find(view, lookup))
     .sort((a, b) => (a.clockMs ?? Infinity) - (b.clockMs ?? Infinity))
     .map((hit) => {
-      const clock = hit.clockMs === null ? "" : formatClock(hit.clockMs);
-      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text} ${clock}`) };
+      const from = hit.clockMs === null ? null : formatClock(hit.clockMs);
+      const to = hit.untilMs === undefined || from === null ? from : formatClock(hit.untilMs);
+      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
-  BUILT.set(view, { words: w, index });
+  BUILT.set(view, { language: w.language, index });
   return index;
 }
 
@@ -160,11 +189,35 @@ export function search(index: SearchIndex, query: string, limit: number): { hits
   const hits: Hit[] = [];
   let total = 0;
   for (const entry of index) {
-    if (!terms.every((term) => entry.hay.includes(term))) continue;
+    if (!terms.every((term) => matches(entry, term))) continue;
     total++;
     if (hits.length < limit) hits.push(entry.hit);
   }
   return { hits, total };
+}
+
+/** A time of day as people type it: hours with one or two digits, minutes, optionally seconds. */
+const CLOCK = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+
+/**
+ * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
+ * second, and an episode that runs through it; it is also found where it is written in a text.
+ */
+function matches(entry: Entry, term: string): boolean {
+  if (entry.hay.includes(term)) return true;
+  const span = clockSpan(term);
+  return span !== null && entry.from !== null && entry.from <= span.to && entry.to! >= span.from;
+}
+
+/** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
+function clockSpan(term: string): { from: string; to: string } | null {
+  const parts = CLOCK.exec(term);
+  if (!parts) return null;
+  const [, hours, minutes, seconds] = parts;
+  const minute = `${hours!.padStart(2, "0")}:${minutes}`;
+  return seconds
+    ? { from: `${minute}:${seconds}`, to: `${minute}:${seconds}` }
+    : { from: `${minute}:00`, to: `${minute}:59` };
 }
 
 /** Splits a text into pieces, those that match the query marked (for display). */
@@ -189,14 +242,15 @@ export function highlight(text: string, query: string): { text: string; hit: boo
 
 /** Whether the query is a time of day (“10:15”, “9:05:30”); then “nothing found” is worded for a time. */
 export function isClockQuery(query: string): boolean {
-  return /^\d{1,2}:\d{2}(:\d{2})?$/.test(query.trim());
+  return CLOCK.test(query.trim());
 }
 
 /** The spot a hit points at, as the address of its room carries it. */
 export function spotOf(hit: Hit): SpotSearch {
-  if (hit.kind === "diary") return { entry: hit.target };
-  if (hit.kind === "episode") return { episode: Number(hit.target) };
-  return hit.atMs === undefined ? { source: hit.target } : { source: hit.target, at: hit.atMs };
+  if (hit.kind === "diary") return { entry: hit.entry };
+  if (hit.kind === "episode") return { episode: hit.episode };
+  const at = hit.kind === "source" ? undefined : hit.atMs;
+  return at === undefined ? { source: hit.source } : { source: hit.source, at };
 }
 
 /** The hits of one session. */
