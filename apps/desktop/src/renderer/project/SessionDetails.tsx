@@ -14,9 +14,10 @@ import { useRef, useState } from "react";
 import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
-import { announce, Button, Dialog, Field, Icon, Select, TextInput, useSettle } from "../ui/index.ts";
+import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
 import { sameDataset } from "./DatasetFields.tsx";
 import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
+import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
 import { timeZones, utcOffset } from "./timeZones.ts";
 import { useSessions } from "./useSessions.ts";
@@ -132,7 +133,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
     update.mutate(
       { sessionId, patch },
       {
-        onSuccess: () => announce(t({ comment: "Announced after details were saved", message: "Gespeichert" })),
+        onSuccess: () => announce(t(SAVED)),
       },
     );
   };
@@ -164,7 +165,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
               Einsatz löschen…
             </Trans>
           </Button>
-          <Saved count={update.submittedAt} shown={update.isSuccess && !update.isPending} />
+          <SavedMark count={update.submittedAt} shown={update.isSuccess && !update.isPending} className="self-center" />
           <Button variant="ghost" disabled={!dirty || update.isPending} onClick={discard}>
             <Trans comment="Button: restores the details as they were when the dialog was opened">
               Änderungen verwerfen
@@ -271,25 +272,5 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
         {update.error && <ErrorNote error={update.error} />}
       </div>
     </Dialog>
-  );
-}
-
-/**
- * The word “Gespeichert” at the foot; it settles anew with every save.
- *
- * @param props.count Changes with every save (the time it was sent).
- * @param props.shown Whether the last save has arrived.
- */
-function Saved(props: { count: number; shown: boolean }) {
-  const element = useSettle<HTMLSpanElement>(props.shown ? props.count : 0);
-  return (
-    <span ref={element} className="flex items-center gap-1 self-center rounded-md px-1.5 text-[13px] text-good">
-      {props.shown && (
-        <>
-          <Icon name="check" className="size-3.5" />
-          <Trans comment="Status at the foot of a dialog that saves by itself">Gespeichert</Trans>
-        </>
-      )}
-    </span>
   );
 }

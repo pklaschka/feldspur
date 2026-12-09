@@ -1081,12 +1081,8 @@ msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetch
 msgid "Geräte auf eine gemeinsame Zeit bringen"
 msgstr "bring the devices to one common time"
 
-#. Announced after details were saved
-#. Announced after details were saved
-#. Status at the foot of a dialog that saves by itself
-#. Status next to a form that saves by itself
-#: apps/desktop/src/renderer/project/ProjectSettings.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#. Status after a form saved by itself; shown next to it and announced
+#: apps/desktop/src/renderer/project/SavedMark.tsx
 msgid "Gespeichert"
 msgstr "Saved"
 
