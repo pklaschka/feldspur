@@ -47,7 +47,7 @@ export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInf
       {lines.map((line) => (
         <div key={line.key}>
           <dt>{line.label}</dt>
-          <dd data-title={line.key === "title" ? "" : undefined}>
+          <dd data-title={line.key === "title" || undefined}>
             {line.text}
             {line.onlyHere && (
               <>

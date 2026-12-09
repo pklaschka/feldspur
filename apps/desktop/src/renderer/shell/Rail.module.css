@@ -4,6 +4,13 @@
  */
 @layer app {
   .rail {
+    /* The mark of the app at the top, and the room above and below an entry: less than a step of the grid, so many
+       sessions fit. */
+    --brand: 24px;
+    --entry-pad: 6px;
+    /* Room at the end of a session's row, for its menu button. */
+    --menu-room: 36px;
+
     display: flex;
     flex: none;
     min-block-size: 0;
@@ -33,8 +40,8 @@
     font-weight: var(--weight-strong);
 
     & > img {
-      inline-size: 24px;
-      block-size: 24px;
+      inline-size: var(--brand);
+      block-size: var(--brand);
     }
   }
 
@@ -45,7 +52,7 @@
     gap: var(--space-2);
     margin: 1px var(--space-2);
     border-radius: var(--radius-control);
-    padding: 6px var(--space-3);
+    padding: var(--entry-pad) var(--space-3);
     color: var(--rail-ink);
     text-align: start;
     transition: background-color var(--motion-fast) var(--ease-out);
@@ -66,7 +73,7 @@
   }
 
   .caption {
-    padding: var(--space-4) var(--space-5) 6px;
+    padding: var(--space-4) var(--space-5) var(--entry-pad);
     color: var(--rail-muted);
   }
 
@@ -88,7 +95,7 @@
 
     /* Room for the menu of the session at the end of its row. */
     & .entry {
-      padding-inline-end: 36px;
+      padding-inline-end: var(--menu-room);
     }
   }
 
@@ -138,7 +145,7 @@
   }
 
   .version {
-    padding: 6px var(--space-5) 0;
+    padding: var(--entry-pad) var(--space-5) 0;
     color: var(--rail-muted);
     font-size: var(--text-label);
   }

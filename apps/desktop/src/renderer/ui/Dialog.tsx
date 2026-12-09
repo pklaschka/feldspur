@@ -86,7 +86,7 @@ export function Dialog(props: DialogProps) {
     >
       {props.bare ? (
         <>
-          <h1 id={titleId} data-visually-hidden="">
+          <h1 id={titleId} data-visually-hidden>
             {props.title}
           </h1>
           {props.children}

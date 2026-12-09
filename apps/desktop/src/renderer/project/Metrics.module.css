@@ -16,7 +16,10 @@
 
   /* The sentence that names Feldspur and its version, as it goes into the methods section. */
   .software {
-    max-inline-size: 75ch;
+    /* A line of the sentence on the software, a little longer than explaining text: it holds names and a DOI. */
+    --width: 75ch;
+
+    max-inline-size: var(--width);
     color: var(--ink-2);
     font-size: var(--text-small);
     overflow-wrap: anywhere;
@@ -53,7 +56,10 @@
   }
 
   .foot {
-    max-inline-size: 78ch;
+    /* The note below the figures. */
+    --width: 78ch;
+
+    max-inline-size: var(--width);
     margin-block-start: var(--space-4);
     border-block-start: 1px solid var(--line);
     padding-block-start: var(--space-3);

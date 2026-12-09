@@ -6,7 +6,7 @@
   .projectSettings {
     display: grid;
     gap: var(--space-4);
-    max-inline-size: 90rem;
+    max-inline-size: var(--page-width);
     margin-inline: auto;
     padding: var(--space-5) var(--space-6);
   }
@@ -18,8 +18,11 @@
   }
 
   .tab {
+    /* A tab is lower than a button: the row of tabs is a navigation, not a set of actions. */
+    --pad-block: 6px;
+
     border-radius: var(--radius-control);
-    padding: 6px var(--space-3);
+    padding: var(--pad-block) var(--space-3);
     color: var(--ink-2);
     transition: background-color var(--motion-fast) var(--ease-out);
 

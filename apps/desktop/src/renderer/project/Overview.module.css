@@ -3,13 +3,16 @@
   .overview {
     display: grid;
     gap: var(--space-4);
-    max-inline-size: 90rem;
+    max-inline-size: var(--page-width);
     margin-inline: auto;
     padding: var(--space-5) var(--space-6);
   }
 
   .failed {
-    max-inline-size: 36rem;
+    /* A short column for the message. */
+    --width: 36rem;
+
+    max-inline-size: var(--width);
     margin-inline: auto;
     padding: var(--space-8) var(--space-6);
   }

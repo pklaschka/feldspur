@@ -92,6 +92,7 @@ export default defineConfig({
           "feldspur/library-homes": "error",
           "feldspur/css-module-classes": "error",
           "feldspur/enum-from-list": "error",
+          "feldspur/data-flags": "error",
           "feldspur/export-docs": "error",
         },
       },

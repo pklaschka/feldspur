@@ -239,6 +239,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (#310)
 - **Ein Vorschlag im Review hält sich selbst an diese Datei.** Bevor ein Review etwas empfiehlt (etwa `useMemo` gegen
   doppelte Arbeit), prüft es, ob hier etwas dazu steht (der React Compiler übernimmt das). (#310)
+- **Keine magischen Zahlen im CSS, keine Krücken im JSX.** Ein Maß hat einen Namen: als Token in `tokens.css` oder,
+  wenn nur ein Baustein es kennt, als Variable oben in seiner Hauptklasse (`feldspur/named-lengths`). Ein Zustand an
+  einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
+  `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
+  `apps/desktop/src/renderer/styles/README.md`. (#324)
 
 ## Tests lesbar schreiben
 

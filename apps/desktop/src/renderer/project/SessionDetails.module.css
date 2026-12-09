@@ -21,17 +21,23 @@
   }
 
   .date {
-    inline-size: 10.5rem;
+    /* As wide as a date in the field. */
+    --width: 10.5rem;
+
+    inline-size: var(--width);
   }
 
   /* A number of minutes with its unit behind it. */
   .minutes {
+    /* Room for three digits. */
+    --width: 5rem;
+
     display: flex;
     align-items: center;
     gap: var(--space-2);
 
     & > input {
-      inline-size: 5rem;
+      inline-size: var(--width);
     }
   }
 }
