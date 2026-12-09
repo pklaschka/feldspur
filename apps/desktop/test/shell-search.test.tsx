@@ -6,7 +6,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { highlight, search, searchItems, searchSessions, spotOf } from "../src/renderer/shell/search.ts";
+import { highlight, indexSession, search, searchSessions, spotOf } from "../src/renderer/shell/search.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -50,9 +50,22 @@ const view = {
   episodes: [{ index: 1, startMs: h(10, 0), endMs: h(10, 30), sourceLabels: ["A-01"] }],
 } as unknown as SessionView;
 
+/** The index of a session whose transcript has exactly these lines. */
+const lines = (...texts: string[]) =>
+  indexSession(
+    {
+      ...view,
+      notes: [],
+      diary: [],
+      episodes: [],
+      transcript: texts.map((text) => ({ ...view.transcript[0]!, text })),
+    },
+    WORDS,
+  );
+
 describe("what a search finds", () => {
   // Given: a recording with two transcript lines, a note, a diary entry and an episode
-  const items = searchItems(view, WORDS);
+  const items = indexSession(view, WORDS);
 
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
@@ -91,22 +104,24 @@ describe("what a search finds", () => {
     expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
+  it("builds the index of a view once and again when the words change", () => {
+    expect(indexSession(view, WORDS)).toBe(items);
+    expect(indexSession(view, { ...WORDS })).not.toBe(items);
+  });
+
   it("counts all hits, even if only the first are returned", () => {
-    const many = Array.from({ length: 5 }, (_, i) => ({ ...items[0]!, text: `Eintrag ${i}` }));
+    const many = lines(...Array.from({ length: 5 }, (_, i) => `Eintrag ${i}`));
     expect(search(many, "eintrag", 3)).toMatchObject({ total: 5, hits: { length: 3 } });
   });
 
   it("keeps the hits of several sessions apart and shares the limit between them", () => {
-    const one = [
-      { ...items[0]!, text: "Brunnen eins" },
-      { ...items[0]!, text: "Brunnen zwei" },
-    ];
+    const one = lines("Brunnen eins", "Brunnen zwei");
     const found = searchSessions(
       [
-        { id: "s1", items: one },
-        { id: "s2", items: null },
-        { id: "s3", items: [{ ...items[0]!, text: "kein Treffer" }] },
-        { id: "s4", items: one },
+        { id: "s1", index: one },
+        { id: "s2", index: null },
+        { id: "s3", index: lines("kein Treffer") },
+        { id: "s4", index: one },
       ],
       "brunnen",
       3,
