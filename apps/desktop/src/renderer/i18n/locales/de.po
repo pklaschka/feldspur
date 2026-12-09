@@ -48,14 +48,13 @@ msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
-#. placeholder {0}: group.total
-#: apps/desktop/src/renderer/shell/SearchResults.tsx
-msgid "{0, plural, one {# Treffer} other {# Treffer}}"
-msgstr "{0, plural, one {# Treffer} other {# Treffer}}"
-
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
+
+#: apps/desktop/src/renderer/shell/SearchResults.tsx
+msgid "{count, plural, one {# Treffer} other {# Treffer}}"
+msgstr "{count, plural, one {# Treffer} other {# Treffer}}"
 
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -645,6 +644,7 @@ msgstr "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgid "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
 msgstr "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
 
+#. Search, at the foot of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
@@ -705,6 +705,7 @@ msgstr "Erneut nachschlagen"
 msgid "Erschienen"
 msgstr "Erschienen"
 
+#. Search: below a list that was cut off; {shown} hits are listed, {total} were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
 msgstr "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
@@ -802,6 +803,7 @@ msgstr "Gelesene Zeitbelege lassen sich nur abschalten."
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 
+#. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
 msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
@@ -1051,6 +1053,7 @@ msgstr "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 
+#. Search found nothing; {short} is what was typed, cut off after 40 characters
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Nichts gefunden für „{short}“."
 msgstr "Nichts gefunden für „{short}“."
@@ -1249,10 +1252,12 @@ msgstr "Überall"
 msgid "Übersicht"
 msgstr "Übersicht"
 
+#. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
 msgstr "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
 
+#. Search over all sessions found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."

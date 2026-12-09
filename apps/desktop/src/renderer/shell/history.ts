@@ -38,8 +38,9 @@ export interface ShownPlace {
  */
 export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
   if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
-  return {
-    room: roomOf(target.kind),
-    search: target.atMs === undefined ? { source: target.sourceId } : { source: target.sourceId, at: target.atMs },
-  };
+  const room = roomOf(target.kind);
+  // The diary entry itself, in the same form as the search names it (`spotOf` in `search.ts`).
+  if (target.kind === "diary") return { room, search: { entry: target.entryId } };
+  const { sourceId: source, atMs: at } = target;
+  return { room, search: at === undefined ? { source } : { source, at } };
 }
