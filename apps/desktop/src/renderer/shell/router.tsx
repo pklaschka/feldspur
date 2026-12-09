@@ -23,6 +23,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
+import { readProjectPart } from "../project/index.ts";
 import { projectQuery, recentProjectsQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -79,7 +80,12 @@ const frameRoute = createRoute({ getParentRoute: () => rootRoute, id: "frame", .
 
 const overviewRoute = createRoute({ getParentRoute: () => frameRoute, path: "/overview", component: OverviewPage });
 
-const projectRoute = createRoute({ getParentRoute: () => frameRoute, path: "/project", component: ProjectPage });
+const projectRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: "/project",
+  validateSearch: readProjectPart,
+  component: ProjectPage,
+});
 
 const sessionRoute = createRoute({
   getParentRoute: () => frameRoute,

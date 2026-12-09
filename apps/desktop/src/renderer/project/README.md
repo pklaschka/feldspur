@@ -41,9 +41,17 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): die Angaben zum Datensatz fürs ganze Projekt (#206), daneben die
-Vorschau, wie sie im Kopf jeder Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort;
-jede Speicherung ist ein Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.
+**Projekt und Datensatz** (`ProjectSettings.tsx`): drei Teile, die die Adresse nennt (`/project?part=backups`).
+
+- **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
+  Öffnen neu gefragt, weil Feldspur von selbst sichert.
+- **Änderungsprotokoll** (`ChangeLog.tsx`): jeder Schritt mit den Werten vorher und nachher, seitenweise geladen, als
+  CSV speicherbar. Sein Schlüssel im Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung
+  aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
+  „Englisch“.
+- **Angaben zum Datensatz** (`DatasetPage.tsx`, #206): fürs ganze Projekt, daneben die Vorschau, wie sie im Kopf jeder
+  Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort; jede Speicherung ist ein
+  Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.
 
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
@@ -52,6 +60,6 @@ jede Speicherung ist ein Schritt für Rückgängig, und das Formular folgt, wenn
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
   kursiv, was aus dem Projekt gilt.
 
-Sicherungen und Änderungsprotokoll folgen als weitere Teile dieser Seite. Forschende, Vorgaben für die Ausgabe und
+Forschende, Vorgaben für die Ausgabe und
 Originaldateien aus dem Entwurf kommen mit den Stufen, in denen ihre Räume entstehen. Vor dem Bau den Abschnitt
 „Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.

@@ -6,6 +6,7 @@ import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
+import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -57,9 +58,55 @@ const DATASET_STATES: readonly GalleryState[] = [
   },
 ];
 
+/** The parts “Sicherungen” and “Änderungsprotokoll” of “Projekt und Datensatz”. */
+const PROJECT_PARTS: readonly GalleryState[] = [
+  {
+    id: "project-backups",
+    group: "project",
+    title: "“Projekt und Datensatz”: backups",
+    render: app("/project?part=backups", { backups: async () => BACKUPS }),
+  },
+  {
+    id: "project-backups-failed",
+    group: "project",
+    title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",
+    render: app("/project?part=backups", {
+      backups: async () => ({
+        ...BACKUPS,
+        backups: [],
+        lastAutomaticAt: null,
+        lastError: {
+          code: "main/backup.autoBackupFailed",
+          origin: "main/backup",
+          kind: "outside",
+          params: {},
+          message: "main/backup.autoBackupFailed {}",
+          cause: { name: "Error", message: "ENOSPC: no space left on device", code: "ENOSPC" },
+        },
+      }),
+    }),
+  },
+  {
+    id: "project-log",
+    group: "project",
+    title: "“Projekt und Datensatz”: change log, one step opened",
+    render: after(
+      [{ click: "main ol li:nth-of-type(2) summary" }],
+      app("/project?part=log", { changeLog: async () => CHANGE_LOG }),
+    ),
+  },
+  {
+    id: "project-log-empty",
+    group: "project",
+    title: "“Projekt und Datensatz”: change log of a new project",
+    render: app("/project?part=log", { changeLog: async () => [] }),
+  },
+];
+
 /** The states, in the order in which the work meets them. */
 export const SESSION_STATES: readonly GalleryState[] = [
   ...DATASET_STATES,
+  ...PROJECT_PARTS,
   {
     id: "overview-first-session",
     group: "project",

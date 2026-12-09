@@ -176,6 +176,17 @@ try {
     }
   });
 
+  await step("The change log lists what was just done, the backups say where they lie", async () => {
+    const parts = page.getByRole("navigation", { name: "Teile der Seite" });
+    await parts.getByRole("link", { name: "Änderungsprotokoll" }).click();
+    const log = page.getByRole("region", { name: "Änderungsprotokoll" });
+    // Then: the newest step opens and shows a changed row with its area
+    await log.getByRole("listitem").first().locator("summary").click();
+    await log.getByText("Projekt geändert").first().waitFor();
+    await parts.getByRole("link", { name: "Sicherungen" }).click();
+    await page.getByRole("region", { name: "So sichert Feldspur" }).getByText("Test-Sicherungen").waitFor();
+  });
+
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
   if (logs.length) throw new Error("Errors in the UI console");
   console.log("Rauchtest ok");
