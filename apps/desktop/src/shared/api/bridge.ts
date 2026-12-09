@@ -33,6 +33,8 @@ import type {
 } from "./output.ts";
 import type {
   BackupOverview,
+  AppMenu,
+  TextEdit,
   CitationInfo,
   CitationLookup,
   ExportCard,
@@ -88,6 +90,15 @@ export interface ProjectApi {
   copyTable(html: string, text: string): Promise<void>;
   /** Open an address at doi.org or zenodo.org in the browser. */
   openCitationLink(url: string): Promise<void>;
+  /**
+   * Sets the application menu (the menu bar of the window, on the Mac of the screen). The UI builds it from its
+   * commands in its language and sends it again whenever a command starts or stops applying.
+   */
+  setMenu(menus: AppMenu[]): Promise<void>;
+  /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
+  onMenuCommand(cb: (id: string) => void): () => void;
+  /** Takes back or restores typing in the focused text field, as the field's own undo does. */
+  editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */
   currentProject(): Promise<ProjectInfo | null>;
   createSession(input: NewSessionInput): Promise<ProjectInfo>;

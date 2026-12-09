@@ -1,0 +1,112 @@
+/**
+ * The application menu in the main process (`apps/desktop/src/main/menu.ts`): what the UI sends becomes Electron's
+ * menu, and choosing an entry reports the command back.
+ */
+import { describe, expect, it, vi } from "vite-plus/test";
+import type { AppMenu } from "../src/shared/api.ts";
+
+const built = vi.hoisted(() => ({ template: [] as unknown[], sent: [] as unknown[][], zoom: [] as number[] }));
+
+vi.mock("electron", () => ({
+  app: { isPackaged: true },
+  Menu: {
+    buildFromTemplate: (template: unknown[]) => template,
+    setApplicationMenu: (menu: unknown[]) => (built.template = menu),
+  },
+}));
+vi.mock("../src/main/state.ts", () => ({
+  mainWindow: () => ({
+    webContents: {
+      send: (...args: unknown[]) => built.sent.push(args),
+      setZoomLevel: (level: number) => built.zoom.push(level),
+    },
+  }),
+}));
+
+const { menuTemplate, setAppMenu } = await import("../src/main/menu.ts");
+
+type Item = {
+  label?: string;
+  role?: string;
+  type?: string;
+  accelerator?: string;
+  enabled?: boolean;
+  click?: () => void;
+};
+const items = (template: unknown[], menu = 0) => (template[menu] as { submenu: Item[] }).submenu;
+
+const MENUS: AppMenu[] = [
+  {
+    label: "Bearbeiten",
+    role: "editMenu",
+    entries: [
+      { kind: "command", id: "app.undo", label: "Rückgängig", accelerator: "CmdOrCtrl+Z", enabled: true },
+      { kind: "command", id: "app.cite", label: "Feldspur zitieren", enabled: false },
+      { kind: "separator" },
+      { kind: "role", role: "copy", label: "Kopieren" },
+      { kind: "role", role: "resetZoom", label: "Originalgröße" },
+    ],
+  },
+];
+
+describe("application menu", () => {
+  const actions = { runCommand: vi.fn(), resetZoom: vi.fn() };
+
+  it("shows a command with its key and state, but leaves the key to the window", () => {
+    const [undo, cite] = items(menuTemplate(MENUS, actions, false));
+    expect(undo).toMatchObject({
+      label: "Rückgängig",
+      accelerator: "CmdOrCtrl+Z",
+      registerAccelerator: false,
+      enabled: true,
+    });
+    expect(cite).toMatchObject({ label: "Feldspur zitieren", accelerator: undefined, enabled: false });
+  });
+
+  it("choosing a command reports its id", () => {
+    items(menuTemplate(MENUS, actions, false))[0]!.click?.();
+    expect(actions.runCommand).toHaveBeenCalledWith("app.undo");
+  });
+
+  it("hands roles to the system under the UI's name", () => {
+    const [, , line, copy] = items(menuTemplate(MENUS, actions, false));
+    expect(line).toEqual({ type: "separator" });
+    expect(copy).toEqual({ role: "copy", label: "Kopieren" });
+  });
+
+  it("resets the zoom itself, without the key that opens the overview", () => {
+    const reset = items(menuTemplate(MENUS, actions, false))[4]!;
+    expect(reset.role).toBeUndefined();
+    expect(reset.accelerator).toBeUndefined();
+    reset.click?.();
+    expect(actions.resetZoom).toHaveBeenCalledOnce();
+  });
+
+  it("drops what it does not know: the window's message is not trusted", () => {
+    const strange = [
+      {
+        label: "X",
+        role: "fileMenu",
+        entries: [{ kind: "role", role: "toggleDevTools", label: "Tools" }, { kind: "other" }],
+      },
+    ] as unknown as AppMenu[];
+    const [menu] = menuTemplate(strange, actions, false) as { role?: string; submenu: Item[] }[];
+    expect(menu?.role).toBeUndefined();
+    expect(menu?.submenu).toEqual([]);
+  });
+
+  it("adds reload and developer tools only outside the packaged app", () => {
+    expect(menuTemplate(MENUS, actions, false)).toHaveLength(1);
+    const development = menuTemplate(MENUS, actions, true).at(-1) as { submenu: Item[] };
+    expect(development.submenu.map((item) => item.role)).toEqual(["reload", "toggleDevTools"]);
+  });
+
+  it("sets the menu and sends the chosen command and the zoom to the window", () => {
+    setAppMenu(MENUS);
+    const [undo, , , , reset] = items(built.template);
+    undo!.click?.();
+    reset!.click?.();
+    expect(built.sent).toEqual([["menu:command", "app.undo"]]);
+    expect(built.zoom).toEqual([0]);
+  });
+});

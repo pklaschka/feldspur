@@ -22,8 +22,17 @@ import {
 import { fieldCalendarSvg, projectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo, ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
-import { IPC, type HistoryResult, type HistoryTarget, type SessionView } from "../../shared/api.ts";
+import {
+  IPC,
+  type AppMenu,
+  type HistoryResult,
+  type HistoryTarget,
+  type SessionView,
+  type TextEdit,
+  TEXT_EDITS,
+} from "../../shared/api.ts";
 import { changeLogCsv } from "../changelog.ts";
+import { setAppMenu } from "../menu.ts";
 import { exportRunning, projectOverview } from "../export.ts";
 import { buildSessionView } from "../view.ts";
 import { undoable } from "./undoable.ts";
@@ -187,6 +196,14 @@ export function registerProjectIpc(): void {
   );
   handle(IPC.openCitationLink, async (_e, url: string) => {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
+  });
+  // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
+  handle(IPC.setMenu, (_e, menus: AppMenu[]) => setAppMenu(menus));
+  // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
+  handle(IPC.editText, (e, action: TextEdit) => {
+    if (!Object.hasOwn(TEXT_EDITS, action)) return;
+    if (action === "redo") e.sender.redo();
+    else e.sender.undo();
   });
   handle(IPC.createBackup, async () => {
     const s = requireStore();

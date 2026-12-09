@@ -106,3 +106,17 @@ export function useKeyLabels(command: Command): string[] {
   const platform = currentPlatform();
   return keysOn(command, platform).map((key) => keyLabel(key, platform, layout, i18n));
 }
+
+/**
+ * Which of the commands currently apply; for something that shows many commands at once, such as the application menu.
+ *
+ * @returns The ids of the applying commands, joined with `|`: a text, so that it only changes when the set does.
+ */
+export function useActiveIds(commands: readonly Command[]): string {
+  return useSyncExternalStore(subscribeActive, () =>
+    commands
+      .filter(isActive)
+      .map((command) => command.id)
+      .join("|"),
+  );
+}

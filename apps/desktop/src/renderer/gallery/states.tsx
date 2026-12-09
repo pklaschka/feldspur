@@ -5,12 +5,10 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
-import { ErrorNote } from "../errors/index.ts";
-import { I18nRoot } from "../i18n/index.ts";
-import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../platform/index.ts";
+import { fakePlatform, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { Placeholder } from "../ui/index.ts";
+import { ERROR_STATES, failure } from "./errors.tsx";
 import { CITATION, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
@@ -33,6 +31,8 @@ const REPLIES: Partial<Platform> = {
   recentProjects: async () => [...RECENT],
   citationInfo: async () => CITATION,
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  setMenu: async () => {},
+  onMenuCommand: () => () => {},
   getSession: async () => VIEW,
 };
 
@@ -91,94 +91,6 @@ function helping(at: string, entry: string, more: readonly Step[] = [], calls: P
   return after([{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more], app(at, calls));
 }
 
-/** An error as it arrives from the main process (`platform/bridge.ts`). */
-function failure(code: string, kind: ErrorKind, params: WireError["params"] = FAILURE_PARAMS[code] ?? {}) {
-  return fromWire({
-    code,
-    origin: code.split(".")[0]!,
-    kind,
-    params,
-    message: `${code} ${JSON.stringify(params)}`,
-    stack: "FeldspurError: Beispiel\n    at openStore (state.ts:115)\n    at handle (ipc/handle.ts:20)",
-    cause: kind === "outside" || kind === "bug" ? EXAMPLE_CAUSE : undefined,
-    channel: "project:open",
-  });
-}
-
-/** Cause chain with two links, as it arises for instance when opening a foreign file. */
-const EXAMPLE_CAUSE = {
-  name: "SqliteError",
-  message: "file is not a database",
-  code: "SQLITE_NOTADB",
-  stack: "SqliteError: file is not a database\n    at Database.prepare (better-sqlite3)",
-  cause: { name: "Error", message: "EIO: i/o error, read", code: "EIO" },
-};
-
-/** An aggregate error after collecting: three of 40 files could not be read, each with its own cause. */
-function collected() {
-  const part = (fileName: string, code: string, message: string): WireError => ({
-    code: "media/import.fileUnreadable",
-    origin: "media/import",
-    kind: "outside",
-    params: { fileName },
-    message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
-    cause: { name: "Error", message: `${code}: ${message}`, code },
-  });
-  return fromWire({
-    code: "main/ipc/sessions.filesSkipped",
-    origin: "main/ipc/sessions",
-    kind: "outside",
-    params: { count: 3, total: 40 },
-    message: 'main/ipc/sessions.filesSkipped {"count":3,"total":40} [3 Einzelfehler]',
-    channel: "session:import",
-    errors: [
-      part("ZOOM0007.WAV", "EACCES", "permission denied"),
-      part("PXL_20261114_101530.mp4", "EIO", "i/o error, read"),
-      part("Tagebuch-S12.jpg", "ENOENT", "no such file or directory"),
-    ],
-  });
-}
-
-const FAILURE_PARAMS: Record<string, WireError["params"]> = {
-  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "Die Datei ist keine Projektdatei von Feldspur." },
-  "main/session.dateFormat": { given: "12.3." },
-};
-
-/** The message on its own, once per kind of error. */
-function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
-  return () => (
-    <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
-      <I18nRoot>
-        <main className="mx-auto max-w-xl px-6 py-16">
-          <h1 className="sr-only">Meldung</h1>
-          <ErrorNote error={error()} />
-        </main>
-      </I18nRoot>
-    </PlatformProvider>
-  );
-}
-
-const ERROR_STATES: readonly GalleryState[] = [
-  ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
-  ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
-  ["state", "Does not fit the current state (state)", "main/edits.placementChanged", "state"] as const,
-  ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
-  ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
-  ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,
-].map(([id, title, code, kind]): GalleryState => ({
-  id: `error-${id}`,
-  group: "errors",
-  title,
-  render: note(code, kind),
-}));
-
-const COLLECTED_STATE: GalleryState = {
-  id: "error-aggregate",
-  group: "errors",
-  title: "Aggregate error with single errors",
-  render: note("main/ipc/sessions.filesSkipped", "outside", collected),
-};
-
 const ROOM_TITLES = {
   material: "Material",
   timeline: "Zeitachse",
@@ -204,7 +116,6 @@ export const STATES: readonly GalleryState[] = [
   ...UI_OVERLAYS,
   ...UI_DATA,
   ...ERROR_STATES,
-  COLLECTED_STATE,
   {
     id: "start-without-project",
     group: "project",

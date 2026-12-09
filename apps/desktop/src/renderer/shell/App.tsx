@@ -8,6 +8,7 @@ import { bindKeys } from "../commands/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, PlatformProvider, type Platform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
+import { NativeMenu } from "./NativeMenu.tsx";
 import { createAppRouter } from "./router.tsx";
 
 /** The whole UI; `platform` is the outward interface, `history` the router's history (tests: in memory). */
@@ -20,6 +21,7 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
   return (
     <I18nRoot>
       <PlatformProvider platform={props.platform} queryClient={queryClient}>
+        <NativeMenu />
         <RouterProvider router={router} />
       </PlatformProvider>
     </I18nRoot>
