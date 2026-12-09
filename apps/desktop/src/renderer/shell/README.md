@@ -12,7 +12,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 | Datei               | Was                                                                                            |
 | ------------------- | ---------------------------------------------------------------------------------------------- |
-| `router.tsx`        | Die Adressen und was hinter ihnen steht. Lädt das Projekt, bevor gezeichnet wird               |
+| `router.tsx`        | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                |
+| `pages/`            | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden     |
 | `Frame.tsx`         | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite           |
 | `Rail.tsx`          | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version        |
 | `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog |
@@ -32,6 +33,9 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Regeln
 
+- **`router.tsx` setzt nur zusammen.** Was eine Seite zeigt, steht in `pages/`. Eine Seite verbindet Kopf und
+  Hauptbereich mit dem Inhalt aus `project` oder einem Raum; was über das Projekt selbst etwas sagt (etwa die Zeile
+  „3 Einsätze · 14.09. bis 21.09.“), gehört nach `project`.
 - **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse; `aria-current="page"`
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
