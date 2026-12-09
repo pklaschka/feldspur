@@ -26,7 +26,7 @@ interface Draft {
   extra: ExtraPair[];
 }
 
-/** The fields as the project has them. */
+/** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
 function draftOf(view: SessionView): Draft {
   const { session } = view;
   return {
