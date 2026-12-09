@@ -9,7 +9,7 @@ import { Placeholder } from "../../ui/index.ts";
 export function OutputRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Ausgabe`}>
+    <Placeholder heading="h2" title={t`Ausgabe`}>
       <Trans>Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {props.sessionId}.</Trans>
     </Placeholder>
   );

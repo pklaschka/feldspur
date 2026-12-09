@@ -10,7 +10,7 @@ import { Placeholder } from "../../ui/index.ts";
 export function TimelineRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Zeitachse`}>
+    <Placeholder heading="h2" title={t`Zeitachse`}>
       <Trans>
         Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {props.sessionId}.
       </Trans>

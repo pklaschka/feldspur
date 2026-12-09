@@ -9,7 +9,7 @@ import { Placeholder } from "../../ui/index.ts";
 export function MaterialRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Material`}>
+    <Placeholder heading="h2" title={t`Material`}>
       <Trans>Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {props.sessionId}.</Trans>
     </Placeholder>
   );

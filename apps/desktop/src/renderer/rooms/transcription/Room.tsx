@@ -10,7 +10,7 @@ import { Placeholder } from "../../ui/index.ts";
 export function TranscriptionRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Transkription`}>
+    <Placeholder heading="h2" title={t`Transkription`}>
       <Trans>Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {props.sessionId}.</Trans>
     </Placeholder>
   );

@@ -1,0 +1,23 @@
+/**
+ * Small settings of the UI in `localStorage` (width of the bar, the place last open per project). All of it is
+ * convenience only: without storage (blocked, full, damaged) the defaults apply and a choice lasts until restart.
+ * Nothing of this belongs in the project file: the settings are for this machine, not for the project.
+ */
+
+/** Reads a remembered setting; `null` when there is none or storage is out of reach. */
+export function readStored(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers a setting on this machine; without storage the choice lasts until restart. */
+export function writeStored(key: string, value: string): void {
+  try {
+    globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // without storage the choice lasts until restart
+  }
+}

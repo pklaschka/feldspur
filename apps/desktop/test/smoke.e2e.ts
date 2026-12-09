@@ -1,6 +1,6 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
- * start, session, the five rooms, back. Grows with every room that is built.
+ * overview, session, the five rooms, back. Grows with every room that is built.
  *
  *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
@@ -34,7 +34,8 @@ try {
 
   await step("The shell starts with the project from the command line", async () => {
     await page.getByRole("heading", { name: "Test" }).waitFor();
-    await page.getByRole("button", { name: "Projekt öffnen…" }).waitFor();
+    // Then: the overview of the project, with the bar next to it
+    await page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: "Übersicht" }).waitFor();
   });
 
   await step("A session leads into the first room", async () => {
@@ -69,7 +70,8 @@ try {
   });
 
   await step("The language switches without reloading and stays chosen after reloading", async () => {
-    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("button", { name: "Hilfe" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "English" }).click();
     await page.getByRole("heading", { name: "Preview" }).waitFor();
     await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
     await page.reload();
@@ -77,7 +79,8 @@ try {
     if (process.env.FELDSPUR_SCREENSHOT) {
       await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-en.png") });
     }
-    await page.getByRole("button", { name: "Deutsch" }).click();
+    await page.getByRole("button", { name: "Help" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Deutsch" }).click();
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 

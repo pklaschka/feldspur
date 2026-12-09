@@ -3,7 +3,7 @@
  * stay comparable. If a room is added that needs more (sources, transcript), the collection grows here, not in the
  * states.
  */
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { CitationInfo, ProjectInfo, RecentProject } from "../../shared/api.ts";
 
 type Session = ProjectInfo["sessions"][number];
 
@@ -32,3 +32,22 @@ export const PROJECT: ProjectInfo = {
     session("session-3", "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang", "2026-09-21"),
   ],
 };
+
+const recent = (name: string, missing = false): RecentProject => ({
+  path: `/Beispiel/${name}.feldspur`,
+  name,
+  openedAt: "2026-09-21T16:40:00Z",
+  folder: "~/Forschung",
+  missing,
+});
+
+/** Recently opened projects: the open one first, two others and one whose file is gone. */
+export const RECENT: readonly RecentProject[] = [
+  recent("Zoo"),
+  recent("Otter-Test"),
+  recent("Lehrforschung Sommersemester"),
+  recent("Verschwunden", true),
+];
+
+/** The running app as the bar's foot names it. */
+export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };

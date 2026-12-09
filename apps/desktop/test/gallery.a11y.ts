@@ -55,6 +55,8 @@ try {
         // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the
         // placeholder.
         if (id === "start-error") await page.getByRole("alert").waitFor();
+        // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.
+        if (id === "start-loading") await page.locator("main").waitFor();
         await page.waitForTimeout(150);
         await page.evaluate(axeSource);
         const violations = await page.evaluate(async () => {

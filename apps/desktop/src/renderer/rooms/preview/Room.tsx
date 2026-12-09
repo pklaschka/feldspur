@@ -10,7 +10,7 @@ import { Placeholder } from "../../ui/index.ts";
 export function PreviewRoom(props: { sessionId: string }) {
   const { t } = useLingui();
   return (
-    <Placeholder title={t`Vorschau`}>
+    <Placeholder heading="h2" title={t`Vorschau`}>
       <Trans>Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {props.sessionId}.</Trans>
     </Placeholder>
   );

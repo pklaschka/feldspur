@@ -28,6 +28,19 @@ function subscribeDialogs(listener: () => void): () => void {
 const NONE: readonly ToastEntry[] = [];
 const dialogOpen = () => document.querySelector("dialog[open]") !== null;
 
+/**
+ * Moves focus into the messages, to the first button of the newest one, so a keyboard or screen reader user reaches
+ * “Rückgängig” without tabbing through the page. Closing the message returns focus to where it came from.
+ *
+ * @returns Whether there was a message to go to.
+ */
+export function focusToasts(): boolean {
+  const newest = [...document.querySelectorAll<HTMLElement>(".ui-toasts [data-toast]")].at(-1);
+  const target = newest?.querySelector("button");
+  target?.focus();
+  return target !== null && target !== undefined;
+}
+
 /** The place for messages. Mounted once, at the end of the app. */
 export function ToastRegion() {
   const { t } = useLingui();
