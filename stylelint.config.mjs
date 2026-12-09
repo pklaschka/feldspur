@@ -58,6 +58,7 @@ export default {
           { message: "Class names are camelCase, so code reads `styles.hitList`. States and variants are attributes." },
         ],
         "feldspur/module-shape": true,
+        "feldspur/named-lengths": true,
       },
     },
   ],
