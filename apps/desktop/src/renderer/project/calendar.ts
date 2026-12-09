@@ -1,6 +1,10 @@
 /**
  * Arithmetic for the field calendar: days, groups by place, position and clock time on the axis. Without UI; the axis
  * itself and the saved graphic come from `packages/media/src/field-calendar.ts`.
+ *
+ * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (local ms since
+ * 1970). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
+ * may be negative (the evening before) or above 24 h (the night after). `dayStart(date)` converts between the two.
  */
 import { calendarAxis, dayStart, hourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
 import type { OverviewSession } from "../../shared/api.ts";
@@ -27,18 +31,29 @@ export function placeGroups(sessions: readonly OverviewSession[]): { place: stri
     .map(([place, list]) => ({ place, sessions: list }));
 }
 
-/** The calendar's axis: clock times as ms since midnight (`fromMs`, `toMs`) and the ticks of the full hours. */
+/**
+ * The calendar's axis, shared by all rows: its first and last clock time (`fromMs`, `toMs`, ms since midnight, on full
+ * hours) and the clock times that get a line and a label (`ticks`: every hour, or every second or third on a wide
+ * axis).
+ */
 export type Axis = ReturnType<typeof calendarAxis>;
 
 /**
- * “10:42” for a time of day in ms since midnight; past midnight “+1 02:15”, as on the axis.
+ * “10:42” for a clock time; past midnight “+1 02:15”, before it “-1 23:30”, as on the axis. Shown above the pointer.
+ *
+ * @param ms Clock time in ms since midnight of the session's date.
  */
 export function clockLabel(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   return `${hourLabel(Math.floor(minutes / 60) * 3_600_000)}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
 }
 
-/** Position of a time of day (ms since midnight) on the axis, in percent of its width. */
+/**
+ * Place of a clock time on the axis, in percent of its width: 0 at `axis.fromMs`, 100 at `axis.toMs`. On an axis
+ * from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the tracks and for the hours above them.
+ *
+ * @param ms Clock time in ms since midnight of the session's date.
+ */
 export function position(axis: Axis, ms: number): number {
   return ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * 100;
 }
