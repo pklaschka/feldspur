@@ -1,6 +1,6 @@
 /**
  * What the help menu opens: the “Alle Tasten” (all keys) sheet, the dialog “Feldspur zitieren” (cite Feldspur) and the
- * manual. Mounted once at the root, so the commands apply on every page, the start page included, and the dialogs outlive the menu that opened
+ * handbook. Mounted once at the root, so the commands apply on every page, the start page included, and the dialogs outlive the menu that opened
  * them.
  */
 import { useParams } from "@tanstack/react-router";
@@ -9,7 +9,7 @@ import { useCommand } from "../commands/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Citation } from "./Citation.tsx";
 import { HELP_COMMANDS } from "./commands.ts";
-import { manualUrl } from "./help.ts";
+import { handbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 
 /**
@@ -24,8 +24,8 @@ export function Help() {
   const [open, setOpen] = useState<"keys" | "cite" | null>(null);
   useCommand(HELP_COMMANDS.keys, () => setOpen("keys"));
   useCommand(HELP_COMMANDS.cite, () => setOpen("cite"));
-  // The main process only opens addresses of the manual, of doi.org and of Zenodo.
-  useCommand(HELP_COMMANDS.manual, () => void platform.openCitationLink(manualUrl(room)));
+  // The main process only opens addresses of the handbook, of doi.org and of Zenodo.
+  useCommand(HELP_COMMANDS.handbook, () => void platform.openCitationLink(handbookUrl(room)));
   return (
     <>
       <KeySheet open={open === "keys"} onClose={() => setOpen(null)} />

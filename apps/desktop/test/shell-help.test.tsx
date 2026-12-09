@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Help that is the same everywhere (`apps/desktop/src/renderer/shell`): the help menu at the “?”, the “Alle Tasten”
- * (all keys) sheet, the manual and the dialog “Feldspur zitieren” (cite Feldspur).
+ * (all keys) sheet, the handbook and the dialog “Feldspur zitieren” (cite Feldspur).
  */
 import { msg } from "@lingui/core/macro";
 import { act } from "react";
@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { defineCommands } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
-import { keySections, manualUrl } from "../src/renderer/shell/help.ts";
+import { keySections, handbookUrl } from "../src/renderer/shell/help.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -33,7 +33,7 @@ const button = (name: string) =>
   [...(openDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === name);
 
 describe("help menu", () => {
-  it("offers the manual, all keys, the language and the citation, in this order", async () => {
+  it("offers the handbook, all keys, the language and the citation, in this order", async () => {
     await openApp("/overview", PROJECT);
     expect(helpItems()).toEqual([
       "Handbuch im Browser öffnen",
@@ -56,11 +56,11 @@ describe("help menu", () => {
     ${"preview"}       | ${"https://purl.archive.org/feldspur#sec-ansehen"}
     ${"output"}        | ${"https://purl.archive.org/feldspur#sec-ausgeben"}
     ${"unknown"}       | ${"https://purl.archive.org/feldspur#sec-handbuch"}
-  `("the manual opens at $address in room $room", ({ room, address }) => {
-    expect(manualUrl(room)).toBe(address);
+  `("the handbook opens at $address in room $room", ({ room, address }) => {
+    expect(handbookUrl(room)).toBe(address);
   });
 
-  it("opens the manual at the section of the open room", async () => {
+  it("opens the handbook at the section of the open room", async () => {
     const openCitationLink = vi.fn(async () => {});
     await openApp("/session/s1/timeline", PROJECT, { openCitationLink });
     await click(helpItem("Handbuch"));
