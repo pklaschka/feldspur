@@ -14,7 +14,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-block-size: 44px;
+    min-block-size: var(--head-line);
   }
 
   .date {
@@ -43,6 +43,9 @@
   }
 
   .tabs {
+    /* The underline of the open tab: stronger than a border, so it reads as “here”. */
+    --underline: 2.5px;
+
     position: relative;
     display: flex;
     gap: var(--space-1);
@@ -55,18 +58,22 @@
       inset-block-end: 0;
       inset-inline-start: anchor(self-start);
       inset-inline-end: anchor(self-end);
-      border-block-end: 2.5px solid var(--accent);
+      border-block-end: var(--underline) solid var(--accent);
       transition: inset var(--motion) var(--ease-out);
     }
   }
 
   .tab {
+    /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
+    --pad-min: 8px;
+    --pad-max: 14px;
+    --pad-share: 1.1vw;
+
     position: relative;
     display: grid;
     border-start-start-radius: var(--radius-control);
     border-start-end-radius: var(--radius-control);
-    /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
-    padding: var(--space-2) clamp(8px, 1.1vw, 14px);
+    padding: var(--space-2) clamp(var(--pad-min), var(--pad-share), var(--pad-max));
     color: var(--ink-2);
     font-size: var(--text-body);
     white-space: nowrap;

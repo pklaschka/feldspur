@@ -31,11 +31,15 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 /* HitList.module.css */
 @layer app {
   .hitList {
+    /* Measures only this block knows, named at the top of its rule. */
+    --mark: 18px;
+
     display: grid;
     gap: var(--space-2);
 
     & .row {
       border-radius: var(--radius-row);
+      min-block-size: var(--mark);
 
       &[aria-selected="true"] {
         background-color: var(--accent-soft);
@@ -54,10 +58,19 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **camelCase**, damit im Code `styles.hitList` steht.
 - **Eine Klasse je Element.** Varianten und Zustände sind Attribute: `data-variant="primary"`, `aria-current`,
   `aria-pressed`, `:disabled`. So hat das, was Hilfstechnik hört, und das, was das Auge sieht, eine Quelle.
+- **Zustände im JSX ohne `=""`.** Ein Zustand, der an oder aus ist, steht als `data-dense={props.dense || undefined}`
+  am Element: Das Attribut ist da oder fehlt, CSS fragt `[data-dense]`. (Ohne `|| undefined` schriebe React bei
+  `false` den Text `"false"`, und `[data-dense]` träfe trotzdem.) Ein Zustand, der immer gilt, steht nackt
+  (`data-visually-hidden`). Hat ein Zustand mehr als zwei Werte, trägt das Attribut den Wert (`data-copy="failed"`).
 - **Alles in seiner Ebene:** `@layer ui` für Bausteine in `ui`, `@layer app` für alles andere.
 - **Werte kommen aus `tokens.css`.** Farben, Schriftgrößen, Rundungen, Dauern und Kurven stehen nirgends sonst
-  ausgeschrieben. Abstände nehmen das Raster (`--space-*`); ein Maß, das nur zu diesem einen Layout gehört, darf als
-  Länge an seiner Regel stehen. Fehlt ein Wert, kommt er als neue Variable nach `tokens.css`.
+  ausgeschrieben. Abstände nehmen das Raster (`--space-*`). Fehlt ein Wert, den das Design festlegt, kommt er als
+  neue Variable nach `tokens.css`.
+- **Jedes Maß hat einen Namen.** Ein Maß, das nur dieser Baustein kennt (die Größe eines Häkchens, die Breite einer
+  Spalte), wird keine globale Variable, aber auch keine nackte Zahl: Es steht als Variable oben in der Hauptklasse
+  (`--mark: 18px;`) und wird darunter mit `var(--mark)` benutzt. So sieht man, wofür die Zahl steht und welche Maße
+  zusammengehören. Ausgeschrieben bleiben nur `0`, die Haarlinie `1px`, das ganze Fenster (`100vw`) und `em`, die mit
+  der Schrift wachsen.
 - **Modernes CSS zuerst.** Die Umgebung ist Electron, es gibt keine Rückfalllösungen: Nesting, `@layer`, Container
   Queries, `light-dark()`, `color-mix()`, relative Farben, `:has()`, `@scope`, Anker-Positionierung, `popover`,
   `@starting-style`. Logische Eigenschaften (`inline-size`, `padding-inline`) statt `width` und `padding-left`.
@@ -77,10 +90,11 @@ Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht e
 - **Stylelint** (`vp run lint:css`, Teil von `vp run check`; `stylelint.config.mjs`): keine ausgeschriebenen Farben,
   Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu zwei eigene Regeln
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
-  in der Datei selbst) und `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, keine zwei Klassen an einem
-  Element).
+  in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, keine zwei Klassen an einem
+  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `1px`, `100vw`/`100vh` und `em`).
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
+  `feldspur/data-flags` meldet `data-x=""` und `data-x={… ? "" : undefined}`.
 - **Zustandsgalerie:** `FELDSPUR_GALLERY_SHOTS=<Ordner> vp run gallery` legt von jedem Zustand ein Bild ab. Wer
   einen Baustein umzieht, vergleicht vorher und nachher. Dialoge unterscheiden sich von Lauf zu Lauf (Übergang),
   alles andere muss gleich sein oder im PR als gewollte Änderung gezeigt werden.

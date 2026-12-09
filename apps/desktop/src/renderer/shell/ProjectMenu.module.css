@@ -7,7 +7,10 @@
   }
 
   .caption {
-    padding-inline: 2px;
+    /* In line with the button's text below it, which stands in by its border. */
+    --pad: 2px;
+
+    padding-inline: var(--pad);
     color: var(--rail-muted);
   }
 

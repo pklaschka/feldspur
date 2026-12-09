@@ -101,6 +101,7 @@ describe("Run in Oxlint", () => {
       "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
       "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/Fine.module.css": `.fine {\n  margin: 0;\n}\n`,
+      "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
@@ -122,6 +123,7 @@ ${big}`,
       "no-fixed-text",
       "library-homes",
       "css-module-classes",
+      "data-flags",
       "no-plain-error",
       "ipc-through-handle",
       "export-docs",
@@ -167,6 +169,7 @@ ${big}`,
     ${"Styled.tsx"}        | ${"css-module-classes"} | ${3}
     ${"Fine.tsx"}          | ${"css-module-classes"} | ${0}
     ${"Borrowed.tsx"}      | ${"css-module-classes"} | ${1}
+    ${"Flags.tsx"}         | ${"data-flags"}         | ${2}
     ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
     ${"error.ts"}          | ${"no-plain-error"}     | ${2}
     ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}
