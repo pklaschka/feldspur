@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "test": "vp test run",
-    "check": "vp check && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip && vp run i18n:check",
+    "check": "vp check && vp run lint:css && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip && vp run i18n:check",
+    "lint:css": "stylelint \"apps/desktop/src/renderer/styles/*.css\" \"apps/desktop/src/renderer/**/*.module.css\"",
     "knip": "knip",
     "fix": "vp check --fix",
     "probe": "vpx scripts/probe-folder.ts",
@@ -33,6 +34,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "knip": "^6.48.0",
+    "stylelint": "^18.2.0",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },

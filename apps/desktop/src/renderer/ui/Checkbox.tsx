@@ -27,7 +27,7 @@ export function Checkbox(props: CheckboxProps) {
       <input
         type="checkbox"
         className="ui-checkbox"
-        data-locked={props.locked ? "" : undefined}
+        data-locked={props.locked || undefined}
         checked={props.locked ? true : props.checked}
         disabled={props.disabled || props.locked}
         onChange={(event) => props.onChange(event.target.checked)}

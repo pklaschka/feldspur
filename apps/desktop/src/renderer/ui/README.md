@@ -43,13 +43,14 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
   `focusgroup` und das Attribut `switch`; dort steht die Tastatur bzw. das Aussehen im Baustein. Radix ist nicht
   eingebunden.
 - **Farbe nie allein.** Ein Zustand hat neben der Farbe ein Wort, ein Zeichen oder eine Form.
-- **Farben nur aus Variablen** (`styles.css`, `DESIGN.md`; Regel `feldspur/no-raw-color`).
+- **Farben nur aus Variablen** (`styles/tokens.css`, `DESIGN.md`; Regel `feldspur/no-raw-color`).
 - **Bewegung nur aus Variablen** (Regel `feldspur/no-raw-motion`): `--motion-fast` (Überfahren, Drücken),
   `--motion` (Menü, Tooltip, Hinweis), `--motion-slow` (Dialog), `--motion-settle` („setzt sich“), dazu die Kurven
   `--ease-out` und `--ease-in-out`. In Klassen: `duration-(--motion) ease-(--ease-out)`. Wünscht das System weniger
-  Bewegung, stehen alle Dauern in `styles.css` auf null: an dieser einen Stelle für alle Bausteine.
-- **Tailwind im Baustein, CSS nur, wo Klassen nicht reichen.** `ui.css` hält, was von Hand gezeichnet ist (Schalter)
-  oder in der obersten Ebene liegt (Tooltip mit Anker und Übergang).
+  Bewegung, stehen alle Dauern in `styles/tokens.css` auf null: an dieser einen Stelle für alle Bausteine.
+- **Aussehen als CSS Module.** Neben `Name.tsx` liegt `Name.module.css` in `@layer ui`, mit semantisch benannten
+  Klassen und Werten aus `styles/tokens.css`; Regeln und Beispiel in `styles/README.md`, Muster ist `Button`. Die
+  übrigen Bausteine nutzen bis zu ihrem Umzug noch Tailwind-Klassen und `ui.css`/`overlays.css`.
 - **Varianten als benannte Werte, nicht als Schalter:** `variant="primary"`, `tone="warn"`, nicht `isPrimary`. Für
   einen anderen Aufbau gibt es einen eigenen Baustein (`IconButton` neben `Button`).
 - **Jeder Baustein steht in der Zustandsgalerie** (`gallery/ui-*.tsx`), in allen Zuständen, die er kennt.

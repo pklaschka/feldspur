@@ -90,6 +90,8 @@ export default defineConfig({
           "feldspur/no-raw-motion": "error",
           "feldspur/no-fixed-text": "error",
           "feldspur/library-homes": "error",
+          "feldspur/css-module-classes": "error",
+          "feldspur/data-flags": "error",
           "feldspur/export-docs": "error",
         },
       },

@@ -41,7 +41,7 @@ export function Table(props: TableProps) {
       style={scrolls ? { maxBlockSize: props.maxHeight } : undefined}
       {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: overflows ? 0 : undefined } : undefined)}
     >
-      <table className="ui-table" data-dense={props.dense ? "" : undefined}>
+      <table className="ui-table" data-dense={props.dense || undefined}>
         <caption id={captionId} className={props.captionHidden ? "sr-only" : undefined}>
           {props.caption}
         </caption>

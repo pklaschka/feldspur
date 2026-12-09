@@ -1,0 +1,119 @@
+/*
+ * Buttons (`Button.tsx`; DESIGN.md, “Buttons”). One class for every button; how much it stands out, how tall it is
+ * and whether it is square come from attributes the component sets (`data-variant`, `data-size`, `data-shape`), its
+ * states from what the element itself says (`:disabled`, `aria-pressed`, `aria-expanded`).
+ */
+@layer ui {
+  .button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    block-size: var(--control-height);
+    padding-inline: var(--space-3);
+    border-width: 1px;
+    border-radius: var(--radius-control);
+    white-space: nowrap;
+    user-select: none;
+    transition-property: background-color, border-color, color, filter;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:disabled {
+      opacity: 0.4;
+    }
+
+    /* Pressed down by a pixel: the button answers before anything else happens. */
+    &:active:not(:disabled) {
+      translate: 0 1px;
+    }
+
+    /* ---- Height ---- */
+
+    &[data-size="sm"] {
+      block-size: var(--control-height-small);
+      padding-inline: var(--space-2);
+      font-size: var(--text-small);
+    }
+
+    /* Icon only: as wide as it is tall. */
+    &[data-shape="square"] {
+      inline-size: var(--control-height);
+      padding-inline: 0;
+
+      &[data-size="sm"] {
+        inline-size: var(--control-height-small);
+      }
+    }
+
+    /* ---- How much it stands out ---- */
+
+    &[data-variant="default"] {
+      /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
+      border-color: light-dark(var(--line-2), var(--ctl));
+      background-color: var(--panel);
+      color: var(--ink);
+      box-shadow: var(--shadow-hint);
+
+      &:hover:where(:not(:disabled)) {
+        background-color: var(--panel-2);
+      }
+    }
+
+    /* Once per view: the step that leads on. */
+    &[data-variant="primary"] {
+      border-color: var(--accent);
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: var(--weight-strong);
+
+      &:hover:where(:not(:disabled)) {
+        filter: brightness(1.1);
+      }
+    }
+
+    &[data-variant="ghost"] {
+      border-color: transparent;
+      color: var(--ink-2);
+
+      &:hover:where(:not(:disabled)) {
+        background-color: var(--sunken);
+      }
+    }
+
+    /* Something waits for a decision. */
+    &[data-variant="attention"] {
+      border-color: color-mix(in oklab, var(--warn) 40%, transparent);
+      background-color: var(--warn-soft);
+      color: var(--warn);
+      font-weight: var(--weight-strong);
+
+      &:hover:where(:not(:disabled)) {
+        filter: brightness(1.03);
+      }
+    }
+
+    /* On the dark bar at the left. */
+    &[data-variant="rail"] {
+      border-color: color-mix(in oklab, var(--rail-muted) 70%, transparent);
+      color: var(--rail-ink);
+
+      &:hover:where(:not(:disabled)),
+      &[aria-expanded="true"] {
+        background-color: var(--rail-hover);
+      }
+    }
+
+    /* A mode that is on: the button stays pressed. */
+    &:is([data-variant="default"], [data-variant="ghost"])[aria-pressed="true"] {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: var(--weight-strong);
+    }
+
+    &[data-variant="default"][aria-pressed="true"] {
+      border-color: var(--accent);
+    }
+  }
+}

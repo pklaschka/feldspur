@@ -13,6 +13,16 @@ declare module "*?url" {
  */
 declare module "*.css";
 
+/**
+ * CSS Modules (`Name.module.css` next to `Name.tsx`): the import yields the file's class names, each mapped to the
+ * unique name Vite gives it in the document. That a name used in code exists in the file is checked by the lint
+ * rule `feldspur/css-module-classes`, not by this type.
+ */
+declare module "*.module.css" {
+  const classes: Readonly<Record<string, string>>;
+  export default classes;
+}
+
 /** Lingui catalogs: the Vite plugin turns the `.po` file into its messages on import. */
 declare module "*.po" {
   import type { Messages } from "@lingui/core";

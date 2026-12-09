@@ -5,9 +5,12 @@
  * - `IconButton`: icon only; the name is required and also appears as a tooltip.
  * - `CommandButton`, `CommandIconButton`: take name, key and whether they currently apply from a command
  *   (`commands`), so button and key always do the same.
+ *
+ * What they look like is in `Button.module.css`.
  */
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { useCommandInfo, type Command } from "../commands/index.ts";
+import styles from "./Button.module.css";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
@@ -21,30 +24,6 @@ type ButtonVariant = "default" | "primary" | "ghost" | "attention" | "rail";
 
 /** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
 type ButtonSize = "md" | "sm";
-
-const BASE =
-  "inline-flex flex-none items-center justify-center gap-[7px] border whitespace-nowrap select-none " +
-  "transition-[background-color,border-color,color,filter] duration-(--motion-fast) ease-(--ease-out) " +
-  "disabled:opacity-40 not-disabled:active:translate-y-px";
-
-const VARIANT: Record<ButtonVariant, string> = {
-  default:
-    "border-line-2 bg-panel text-ink shadow-xs not-disabled:hover:bg-panel-2 dark:not-aria-pressed:border-ctl " +
-    "aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent",
-  primary: "border-accent bg-accent font-semibold text-accent-ink not-disabled:hover:brightness-110",
-  ghost:
-    "border-transparent text-ink-2 not-disabled:hover:bg-sunken " +
-    "aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent",
-  attention: "border-warn/40 bg-warn-soft font-semibold text-warn not-disabled:hover:brightness-[1.03]",
-  rail: "border-rail-muted/70 text-rail-ink not-disabled:hover:bg-rail-hover aria-expanded:bg-rail-hover",
-};
-
-const SIZE: Record<ButtonSize, string> = {
-  md: "h-8 rounded-lg px-3",
-  sm: "h-7 rounded-md px-[9px] text-[13px]",
-};
-
-const SQUARE: Record<ButtonSize, string> = { md: "size-8 rounded-lg", sm: "size-7 rounded-md" };
 
 /** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
 export interface ButtonProps extends ComponentProps<"button"> {
@@ -71,7 +50,9 @@ export function Button(props: ButtonProps) {
         aria-pressed={pressed}
         {...(tooltip ? tooltipFor(tooltipId, true) : undefined)}
         {...rest}
-        className={cx(BASE, VARIANT[variant], SIZE[size], className)}
+        data-variant={variant}
+        data-size={size}
+        className={cx(styles.button, className)}
       >
         {icon && <Icon name={icon} />}
         {children}
@@ -119,7 +100,10 @@ export function IconButton(props: IconButtonProps) {
         // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
         {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
-        className={cx(BASE, VARIANT[variant], SQUARE[size], className)}
+        data-variant={variant}
+        data-size={size}
+        data-shape="square"
+        className={cx(styles.button, className)}
       >
         <Icon name={icon} />
       </button>
