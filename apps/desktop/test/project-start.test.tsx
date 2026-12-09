@@ -77,6 +77,14 @@ describe("start page", () => {
     expect(document.activeElement?.hasAttribute("data-row")).toBe(true);
   });
 
+  it("says so when an entry cannot be taken off, and keeps it", async () => {
+    const forgetRecent = vi.fn(() => Promise.reject(new Error("read-only")));
+    await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
+    await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
+    expect(rows()).toHaveLength(3);
+    expect(toasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
+  });
+
   it("Ctrl+O opens the file dialog, and a failure is said on the page", async () => {
     const openProject = vi.fn(() => Promise.reject(new Error("kaputt")));
     await openApp("/", null, { openProject });
@@ -108,7 +116,7 @@ describe("start page", () => {
 });
 
 describe("when a project was last opened", () => {
-  it("is the time of day for today and the calendar day otherwise", () => {
+  it("is the time of day for today and the calendar day otherwise, in English as a 24-hour clock", () => {
     const now = Temporal.Now.instant();
     expect(lastOpened(now.toString(), "de", "UTC")).toEqual({
       today: true,
@@ -118,6 +126,7 @@ describe("when a project was last opened", () => {
     // Late in the evening in UTC is already the next day in Tokyo
     expect(lastOpened("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
     expect(lastOpened("gestern", "de")).toBeNull();
+    expect(lastOpened(now.toString(), "en", "UTC")?.text).toMatch(/^\d\d:\d\d$/);
   });
 });
 
