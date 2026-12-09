@@ -19,14 +19,16 @@ describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
 
   it.each`
-    address                   | place                  | scenario
-    ${"/overview"}            | ${{ to: "/overview" }} | ${"the overview"}
-    ${"/project"}             | ${{ to: "/project" }}  | ${"the project's settings"}
-    ${"/session/s1/timeline"} | ${session("timeline")} | ${"a room of a session"}
-    ${"/session/s9/timeline"} | ${null}                | ${"a session that is not in the project"}
-    ${"/session/s1/basement"} | ${null}                | ${"a room that does not exist"}
-    ${"/session/s1"}          | ${null}                | ${"a session without a room"}
-    ${"/"}                    | ${null}                | ${"the start"}
+    address                   | place                     | scenario
+    ${"/overview"}            | ${{ to: "/overview" }}    | ${"the overview"}
+    ${"/project/log"}         | ${{ to: "/project/log" }} | ${"a part of the project's settings"}
+    ${"/project/attic"}       | ${null}                   | ${"a part that does not exist"}
+    ${"/project/log/extra"}   | ${null}                   | ${"an address below a part"}
+    ${"/session/s1/timeline"} | ${session("timeline")}    | ${"a room of a session"}
+    ${"/session/s9/timeline"} | ${null}                   | ${"a session that is not in the project"}
+    ${"/session/s1/basement"} | ${null}                   | ${"a room that does not exist"}
+    ${"/session/s1"}          | ${null}                   | ${"a session without a room"}
+    ${"/"}                    | ${null}                   | ${"the start"}
   `("reads “$address” as $scenario", ({ address, place }) => {
     expect(placeOf(address, project)).toEqual(place);
   });
@@ -52,7 +54,7 @@ describe("place remembered per project", () => {
   });
 
   it("remembers each project's place on its own", () => {
-    rememberPlace(project, "/project");
+    rememberPlace(project, "/project/dataset");
     expect(startPlace({ ...project, path: "/tmp/Otter.feldspur" })).toEqual({ to: "/overview" });
   });
 });

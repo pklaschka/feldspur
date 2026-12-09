@@ -1,20 +1,22 @@
 /**
- * “Projekt und Datensatz”: what belongs to the project as a whole, in parts that the address names (`?part=`): the
- * dataset details, the backups and the change log. Further parts of the design (researchers, defaults for the export,
- * original files) come with the stages in which their rooms are built.
+ * “Projekt und Datensatz”: what belongs to the project as a whole, in parts with an address each (`/project/dataset`,
+ * `/project/backups`, `/project/log`): the dataset details, the backups and the change log. The router hangs the parts
+ * below `/project`; this file draws the tabs and leaves the place below them to the part that is open. Further parts of
+ * the design (researchers, defaults for the export, original files) come with the stages in which their rooms are
+ * built.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Link } from "@tanstack/react-router";
-import { Backups } from "./Backups.tsx";
-import { ChangeLog } from "./ChangeLog.tsx";
-import { DatasetPart } from "./DatasetPage.tsx";
+import { Link, Outlet } from "@tanstack/react-router";
 import styles from "./ProjectSettings.module.css";
 
-/** The parts of the page in the order of their tabs, each with its name. The source of `ProjectPart`. */
+/**
+ * The parts of the page in the order of their tabs, each with its name. The keys are the last segment of the part's
+ * address; the router has one route per key, and a key without one fails the type check of the tab's link.
+ */
 const PART_LABEL = {
-  /** The details that describe the dataset; the part that opens without a name in the address. */
+  /** The details that describe the dataset; the part that `/project` itself leads to. */
   dataset: msg({ comment: "Part of “Projekt und Datensatz”", message: "Angaben zum Datensatz" }),
   /** The backups of the project. */
   backups: msg({ comment: "Part of “Projekt und Datensatz”", message: "Sicherungen" }),
@@ -25,27 +27,19 @@ const PART_LABEL = {
 /** A part of the page: the keys of `PART_LABEL`. */
 export type ProjectPart = keyof typeof PART_LABEL;
 
-/** The part that opens when the address names none. */
-const FIRST_PART: ProjectPart = "dataset";
-
 const PARTS = Object.keys(PART_LABEL) as ProjectPart[];
 
-/** Reads the part out of the raw values after the `?`; anything else is the first part. */
-export function readProjectPart(search: Record<string, unknown>): { part?: ProjectPart } {
-  const part = PARTS.find((id) => id === search.part);
-  return part && part !== FIRST_PART ? { part } : {};
+/** Whether a segment of an address names a part of the page (such as `log` in `/project/log`). */
+export function isProjectPart(segment: string): segment is ProjectPart {
+  return Object.hasOwn(PART_LABEL, segment);
 }
 
 /**
- * The content of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open: the dataset
- * details (the default), the backups or the change log. The tabs are links, so each part has its own address
- * (`/project?part=backups`).
- *
- * @param props.part The part the address names; without one the dataset details.
+ * The frame of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open (the child route
+ * of `/project`). The tabs are links to the parts' addresses; the open one carries `aria-current`.
  */
-export function ProjectSettings(props: { part?: ProjectPart }) {
+export function ProjectSettings() {
   const { t, i18n } = useLingui();
-  const part = props.part ?? FIRST_PART;
   return (
     <div className={styles.projectSettings}>
       <nav
@@ -53,21 +47,12 @@ export function ProjectSettings(props: { part?: ProjectPart }) {
         className={styles.tabs}
       >
         {PARTS.map((id) => (
-          <Link
-            key={id}
-            to="/project"
-            search={id === FIRST_PART ? {} : { part: id }}
-            // The link marks itself (`aria-current`) when the address is exactly its own, part included.
-            activeOptions={{ exact: true, includeSearch: true }}
-            className={styles.tab}
-          >
+          <Link key={id} to={`/project/${id}` as const} className={styles.tab}>
             {i18n._(PART_LABEL[id])}
           </Link>
         ))}
       </nav>
-      {part === "dataset" && <DatasetPart />}
-      {part === "backups" && <Backups />}
-      {part === "log" && <ChangeLog />}
+      <Outlet />
     </div>
   );
 }
