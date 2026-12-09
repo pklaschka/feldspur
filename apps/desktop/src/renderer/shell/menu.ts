@@ -113,7 +113,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
       label: i18n._(TITLE.help),
       role: "help",
       entries: [
-        command(HELP_COMMANDS.manual),
+        command(HELP_COMMANDS.handbook),
         command(HELP_COMMANDS.keys),
         LINE,
         command(HELP_COMMANDS.cite),
