@@ -34,12 +34,17 @@ export interface DialogProps {
   dismiss?: DialogDismiss;
   /** Width: `sm` for a question, `md` for a form, `lg` for something to look through. */
   size?: "sm" | "md" | "lg";
+  /**
+   * For a dialog that is one control, such as the search: no visible heading, no cross, no padding, and it sits in
+   * the upper part of the window so its list can grow downwards. The content brings its own layout; `title` still
+   * names the dialog. `description`, `actions` and the cross are not shown.
+   */
+  bare?: boolean;
   children?: ReactNode;
 }
 
 /** A modal dialog with heading, content and buttons. */
 export function Dialog(props: DialogProps) {
-  const { t } = useLingui();
   const { open, onClose, dismiss = "any", size = "md" } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -63,12 +68,38 @@ export function Dialog(props: DialogProps) {
       ref={dialog}
       closedby={CLOSED_BY[dismiss]}
       aria-labelledby={titleId}
-      aria-describedby={props.description ? descriptionId : undefined}
+      aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-size={size}
+      data-bare={props.bare || undefined}
       className="ui-dialog"
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >
+      {props.bare ? (
+        <>
+          <h1 id={titleId} className="sr-only">
+            {props.title}
+          </h1>
+          {props.children}
+        </>
+      ) : (
+        <Framed
+          {...props}
+          titleId={titleId}
+          descriptionId={descriptionId}
+          onLeave={() => dialog.current?.requestClose()}
+        />
+      )}
+    </dialog>
+  );
+}
+
+/** Heading with the cross, the scrolling content and the buttons: what every dialog but a bare one has. */
+function Framed(props: DialogProps & { titleId: string; descriptionId: string; onLeave: () => void }) {
+  const { t } = useLingui();
+  const { titleId, descriptionId, dismiss = "any" } = props;
+  return (
+    <>
       <header className="flex items-start gap-3 px-5 pt-4 pb-1">
         <h1 id={titleId} className="min-w-0 flex-1 text-[1.15rem] leading-snug font-semibold">
           {props.title}
@@ -79,7 +110,7 @@ export function Dialog(props: DialogProps) {
             size="sm"
             className="-mr-2"
             label={t({ comment: "Button with a cross in the corner of a dialog", message: "Schließen" })}
-            onClick={() => dialog.current?.requestClose()}
+            onClick={props.onLeave}
           />
         )}
       </header>
@@ -92,6 +123,6 @@ export function Dialog(props: DialogProps) {
         {props.children}
       </div>
       {props.actions && <footer className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-4">{props.actions}</footer>}
-    </dialog>
+    </>
   );
 }

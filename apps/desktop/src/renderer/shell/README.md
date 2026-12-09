@@ -10,22 +10,26 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Aufbau
 
-| Datei             | Was                                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `router.tsx`      | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                |
-| `pages/`          | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden     |
-| `Frame.tsx`       | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite           |
-| `Rail.tsx`        | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version        |
-| `ProjectMenu.tsx` | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog |
-| `SessionHead.tsx` | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                       |
-| `PageHead.tsx`    | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe           |
-| `HelpMenu.tsx`    | Das Menü hinter „?“; bisher die Sprache                                                        |
-| `History.tsx`     | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                   |
-| `history.ts`      | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                         |
-| `Messages.tsx`    | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran          |
-| `place.ts`        | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste     |
-| `rooms.ts`        | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                |
-| `commands.ts`     | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                      |
+| Datei               | Was                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `router.tsx`        | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                |
+| `pages/`            | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden     |
+| `Frame.tsx`         | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite           |
+| `Rail.tsx`          | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version        |
+| `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog |
+| `SessionHead.tsx`   | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                       |
+| `PageHead.tsx`      | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe           |
+| `HelpMenu.tsx`      | Das Menü hinter „?“; bisher die Sprache                                                        |
+| `History.tsx`       | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                   |
+| `history.ts`        | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                         |
+| `Search.tsx`        | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                        |
+| `SearchResults.tsx` | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                   |
+| `search.ts`         | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                   |
+| `spot.ts`           | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                   |
+| `Messages.tsx`      | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran          |
+| `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste     |
+| `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                |
+| `commands.ts`       | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                      |
 
 ## Regeln
 
@@ -51,4 +55,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`. In Textfeldern bleibt
   `Strg+Z` beim Feld.
 
-Suche, Hilfe-Menü und Alle Tasten folgen in den nächsten PRs der Stufe 2 (#251).
+- **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
+  Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
+  Einsätze“ lädt die Ansichten der übrigen Einsätze erst dann. Der Fokus bleibt im Feld (`combobox` mit
+  `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
+  daran arbeitet (`spot.ts`), Alt+Enter in die Vorschau.
+
+Hilfe-Menü und Alle Tasten folgen in den nächsten PRs der Stufe 2 (#251).

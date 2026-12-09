@@ -70,5 +70,12 @@ export function historyQuery(platform: Platform) {
  * @param sessionId The session the view belongs to.
  */
 export function setSessionView(client: QueryClient, sessionId: string, view: SessionView): void {
-  client.setQueryData(["session", sessionId, "view"], view);
+  client.setQueryData(sessionViewKey(sessionId), view);
+}
+
+const sessionViewKey = (sessionId: string) => ["session", sessionId, "view"] as const;
+
+/** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
+export function sessionViewQuery(platform: Platform, sessionId: string) {
+  return queryOptions({ queryKey: sessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
 }

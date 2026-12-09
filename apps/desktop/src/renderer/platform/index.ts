@@ -10,6 +10,7 @@ export {
   historyQuery,
   projectQuery,
   recentProjectsQuery,
+  sessionViewQuery,
   setProject,
   setSessionView,
 } from "./queries.ts";

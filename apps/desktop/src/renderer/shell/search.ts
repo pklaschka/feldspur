@@ -1,0 +1,288 @@
+/**
+ * The search itself, without React: what of a session can be found (transcript, notes, diary, sources, episodes) and
+ * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
+ * Searching ignores case and accents; several words must all occur. The dialog is `Search.tsx`.
+ */
+import { formatClock } from "@feldspur/core/time";
+import type { SessionView } from "../../shared/api.ts";
+import type { SpotKind, SpotSearch } from "./spot.ts";
+
+/** What every hit has, whatever it points at. */
+interface HitBase {
+  /** Time of day for sorting and display (session's local time, ms); `null` without a place on the timeline. */
+  clockMs: number | null;
+  /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
+  untilMs?: number;
+  /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */
+  label: string;
+  /** Who speaks (transcript lines only); searched and shown in front of the text. */
+  speaker?: string;
+  text: string;
+}
+
+/** Per kind of spot, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
+interface PointsAt {
+  /** The source of the line and the point in it, in ms from the start of the file. */
+  line: { source: string; atMs: number };
+  /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
+  note: { source: string; atMs?: number };
+  /** The diary entry itself, so that its page and its text can be found. */
+  diary: { entry: string };
+  /** The source as a whole. */
+  source: { source: string };
+  /** The number of the episode. */
+  episode: { episode: number };
+}
+
+/** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
+export type Hit = { [K in SpotKind]: HitBase & { kind: K } & PointsAt[K] }[SpotKind];
+
+/** A hit of one kind. */
+type HitOf<K extends SpotKind> = Extract<Hit, { kind: K }>;
+
+/** The few words the entries need in the UI language; the dialog passes them from the catalog. */
+export interface SearchWords {
+  /** The language these words are in; the index is rebuilt when it changes. */
+  language: string;
+  /** In place of the text of a diary entry that has none yet. */
+  untyped: string;
+  /** Appended to a work note that is ticked off. */
+  done: string;
+  /** Short name of an episode. */
+  episode: (index: number) => string;
+  /** Short name of a diary entry whose page is unknown. */
+  diary: string;
+}
+
+/** Form for comparing: without accents, lower case, ß as ss. */
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+
+/** A findable entry together with what a query is compared against. */
+interface Entry {
+  hit: Hit;
+  /** Label, speaker and text in the form for comparing, folded once when the index is built. */
+  hay: string;
+  /**
+   * Time of day the entry covers, as “hh:mm:ss” (compares like the time itself); `null` without a place on the
+   * timeline. An episode covers its whole span, everything else one moment (`from` equals `to`). Compared as text,
+   * so a span past midnight is found only up to midnight.
+   */
+  from: string | null;
+  to: string | null;
+}
+
+/**
+ * Everything in a session that can be found, in the order of the time of day; entries without one come last.
+ * Built by `indexSession`, searched by `search`.
+ */
+export type SearchIndex = readonly Entry[];
+
+/** What the finders share: the sources' short names and start times by id, and the words in the UI language. */
+interface Lookup {
+  label: ReadonlyMap<string, string>;
+  start: ReadonlyMap<string, number | null>;
+  words: SearchWords;
+}
+
+/** Per kind, how its entries are read out of a session's view. A new kind of spot needs its finder here. */
+const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[] } = {
+  line: (view, { label }) =>
+    view.transcript.map((line) => ({
+      kind: "line",
+      source: line.sourceId,
+      atMs: line.atMs,
+      clockMs: line.clockMs,
+      label: label.get(line.sourceId) ?? "?",
+      speaker: line.speaker || undefined,
+      text: line.text,
+    })),
+  note: (view, { label, start, words: w }) =>
+    view.notes.map((note) => {
+      const from = start.get(note.sourceId);
+      return {
+        kind: "note",
+        source: note.sourceId,
+        atMs: note.fromMs ?? undefined,
+        clockMs: from == null ? null : from + (note.fromMs ?? 0),
+        label: label.get(note.sourceId) ?? "?",
+        text: note.done ? `${note.text} · ${w.done}` : note.text,
+      };
+    }),
+  diary: (view, { label, words: w }) =>
+    view.diary.map((entry) => {
+      const page = entry.regions[0];
+      return {
+        kind: "diary",
+        entry: entry.id,
+        clockMs: entry.window?.toMs ?? null,
+        label: `${(page && label.get(page.sourceId)) ?? w.diary} · ${entry.number}`,
+        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
+      };
+    }),
+  // Not `row.basis`: the main process still writes it as a German sentence, which would be found in every language.
+  source: (view) =>
+    view.rows.map((row) => ({
+      kind: "source",
+      source: row.id,
+      clockMs: row.startMs,
+      label: row.label,
+      text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
+    })),
+  episode: (view, { words: w }) =>
+    (view.episodes ?? []).map((episode) => ({
+      kind: "episode",
+      episode: episode.index,
+      clockMs: episode.startMs,
+      untilMs: episode.endMs,
+      label: w.episode(episode.index),
+      text: `${formatClock(episode.startMs)}–${formatClock(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
+    })),
+};
+
+/** The index last built for a view, with the words it was built with; gone as soon as the view is. */
+const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
+
+/**
+ * The index of one session: every findable entry with its text folded for comparing.
+ *
+ * Why a plain list in the renderer, searched from front to back: the session's view already holds every text there
+ * is to find, so searching needs no round trip to the main process and no second copy of the data that could go
+ * stale. Building costs one pass over the view and one sort, a keystroke then only compares strings; at the sizes
+ * projects have (a long session has a few thousand entries) that stays well below a frame. The index is kept per
+ * view, so it is built once when a session's data changes, not on every render or keystroke.
+ *
+ * Where this ends: the search over all sessions needs every session's view in the renderer. Should projects grow
+ * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
+ * to date on write), with this module reduced to asking it.
+ *
+ * @param w The words in the UI language; the index of a view is kept until its `language` changes.
+ */
+export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
+  const built = BUILT.get(view);
+  if (built?.language === w.language) return built.index;
+  const lookup: Lookup = {
+    label: new Map(view.rows.map((row) => [row.id, row.label])),
+    start: new Map(view.rows.map((row) => [row.id, row.startMs])),
+    words: w,
+  };
+  const index = Object.values(FIND)
+    .flatMap((find): Hit[] => find(view, lookup))
+    .sort((a, b) => (a.clockMs ?? Infinity) - (b.clockMs ?? Infinity))
+    .map((hit) => {
+      const from = hit.clockMs === null ? null : formatClock(hit.clockMs);
+      const to = hit.untilMs === undefined || from === null ? from : formatClock(hit.untilMs);
+      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
+    });
+  BUILT.set(view, { language: w.language, index });
+  return index;
+}
+
+/**
+ * The entries that match a query. A time of day such as “10:15” also finds everything in that minute.
+ *
+ * @param limit At most this many hits are returned; `total` still counts all.
+ */
+export function search(index: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
+  const terms = words(query);
+  if (!terms.length) return { hits: [], total: 0 };
+  const hits: Hit[] = [];
+  let total = 0;
+  for (const entry of index) {
+    if (!terms.every((term) => matches(entry, term))) continue;
+    total++;
+    if (hits.length < limit) hits.push(entry.hit);
+  }
+  return { hits, total };
+}
+
+/** A time of day as people type it: hours with one or two digits, minutes, optionally seconds. */
+const CLOCK = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+
+/**
+ * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
+ * second, and an episode that runs through it; it is also found where it is written in a text.
+ */
+function matches(entry: Entry, term: string): boolean {
+  if (entry.hay.includes(term)) return true;
+  const span = clockSpan(term);
+  return span !== null && entry.from !== null && entry.from <= span.to && entry.to! >= span.from;
+}
+
+/** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
+function clockSpan(term: string): { from: string; to: string } | null {
+  const parts = CLOCK.exec(term);
+  if (!parts) return null;
+  const [, hours, minutes, seconds] = parts;
+  const minute = `${hours!.padStart(2, "0")}:${minutes}`;
+  return seconds
+    ? { from: `${minute}:${seconds}`, to: `${minute}:${seconds}` }
+    : { from: `${minute}:00`, to: `${minute}:59` };
+}
+
+/** Splits a text into pieces, those that match the query marked (for display). */
+export function highlight(text: string, query: string): { text: string; hit: boolean }[] {
+  const terms = words(query);
+  if (!terms.length) return [{ text, hit: false }];
+  const folded = fold(text);
+  // Folding can change the length (ß becomes ss); then the positions no longer fit and nothing is marked.
+  if (folded.length !== text.length) return [{ text, hit: false }];
+  const mark = Array.from({ length: text.length }, () => false);
+  for (const term of terms) {
+    for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1)) mark.fill(true, i, i + term.length);
+  }
+  const parts: { text: string; hit: boolean }[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = parts.at(-1);
+    if (last && last.hit === mark[i]) last.text += text[i];
+    else parts.push({ text: text[i]!, hit: mark[i]! });
+  }
+  return parts;
+}
+
+/** Whether the query is a time of day (“10:15”, “9:05:30”); then “nothing found” is worded for a time. */
+export function isClockQuery(query: string): boolean {
+  return CLOCK.test(query.trim());
+}
+
+/** The spot a hit points at, as the address of its room carries it. */
+export function spotOf(hit: Hit): SpotSearch {
+  if (hit.kind === "diary") return { entry: hit.entry };
+  if (hit.kind === "episode") return { episode: hit.episode };
+  const at = hit.kind === "source" ? undefined : hit.atMs;
+  return at === undefined ? { source: hit.source } : { source: hit.source, at };
+}
+
+/** The hits of one session. */
+export interface HitGroup {
+  sessionId: string;
+  hits: Hit[];
+  /** All matches in this session, also those beyond the limit. */
+  total: number;
+}
+
+/**
+ * Searches several sessions and keeps the hits apart by session, in the order given.
+ *
+ * @param sessions Per session its id and its index (`indexSession`); `null` while its view is not there.
+ * @param limit At most this many hits in all; the sessions further down get what is left.
+ * @returns The sessions with at least one match, and the number of all matches.
+ */
+export function searchSessions(
+  sessions: readonly { id: string; index: SearchIndex | null }[],
+  query: string,
+  limit: number,
+): { groups: HitGroup[]; total: number } {
+  const groups: HitGroup[] = [];
+  let total = 0;
+  let left = limit;
+  for (const session of sessions) {
+    if (!session.index) continue;
+    const found = search(session.index, query, left);
+    if (!found.total) continue;
+    total += found.total;
+    left -= found.hits.length;
+    groups.push({ sessionId: session.id, hits: found.hits, total: found.total });
+  }
+  return { groups, total };
+}

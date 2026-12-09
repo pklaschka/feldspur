@@ -13,6 +13,7 @@ export { Select, TextArea, TextInput } from "./inputs.tsx";
 export { Kbd } from "./Kbd.tsx";
 export { CommandMenuItem, MenuButton, MenuItem, MenuSeparator } from "./Menu.tsx";
 export { Note } from "./Note.tsx";
+export { useOverflows } from "./overflow.ts";
 export { Placeholder } from "./Placeholder.tsx";
 export { Resizer } from "./Resizer.tsx";
 export { ScrollList } from "./ScrollList.tsx";

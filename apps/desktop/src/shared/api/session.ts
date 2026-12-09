@@ -95,12 +95,20 @@ interface ImportOutcome {
 }
 
 /** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
-export interface HistoryTarget {
-  kind: "line" | "note" | "diary" | "source";
-  sourceId: string;
-  /** Point in the file (transcript, note). */
-  atMs?: number;
-}
+export type HistoryTarget =
+  | {
+      kind: "line" | "note" | "source";
+      sourceId: string;
+      /** Point in the file (transcript, note). */
+      atMs?: number;
+    }
+  | {
+      kind: "diary";
+      /** The diary entry; “Zeigen” leads to it like the search does. */
+      entryId: string;
+      /** The scan its first area is on; only shown when this source belongs to the open session. */
+      sourceId: string;
+    };
 
 /** Reply to undo/redo. */
 export interface HistoryResult {

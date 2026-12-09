@@ -6,10 +6,13 @@ import { useLingui } from "@lingui/react/macro";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
+import { useCommand } from "../commands/index.ts";
 import { Resizer } from "../ui/index.ts";
+import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
 import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
 import { Rail } from "./Rail.tsx";
+import { Search } from "./Search.tsx";
 
 /** The bar with the project and, next to it, what the open route shows (`children`: a `Page`). */
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
@@ -17,6 +20,8 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const navigate = useNavigate();
   const router = useRouter();
   const [railWidth, setRailWidth] = useState(storedRailWidth);
+  const [searching, setSearching] = useState(false);
+  useCommand(NAV_COMMANDS.search, () => setSearching(true));
   // Reopening the project leads back to where work stopped. Remembered when a navigation has arrived, not on every
   // render: right after a switch of project the address still names a place in the old one.
   useEffect(
@@ -56,6 +61,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
       />
       <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
       <History />
+      <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
     </div>
   );
 }

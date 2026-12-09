@@ -9,6 +9,7 @@
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { RoomId } from "./rooms.ts";
+import { roomOf, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
@@ -22,30 +23,11 @@ export function notifies(label: string): boolean {
   return NOTIFY.has(label.split(":")[0]!);
 }
 
-/** Where a step changed something: a room of the open session and the spot in it, as the address carries it. */
+/** Where a step changed something: a room of the open session and the spot in it. */
 export interface ShownPlace {
   room: RoomId;
-  search: { source: string; at?: number };
+  search: SpotSearch;
 }
-
-/**
- * Reads the spot out of the raw values after the `?` of a room's address: a source and, in a recording or note, the
- * time in it. Whatever does not fit is dropped.
- */
-export function readSpot(search: Record<string, unknown>): Partial<ShownPlace["search"]> {
-  return {
-    ...(typeof search.source === "string" ? { source: search.source } : undefined),
-    ...(typeof search.at === "number" ? { at: search.at } : undefined),
-  };
-}
-
-/** The room in which each kind of change is looked at. */
-const ROOM_OF: Record<HistoryTarget["kind"], RoomId> = {
-  line: "transcription",
-  note: "transcription",
-  diary: "timeline",
-  source: "material",
-};
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
@@ -56,8 +38,9 @@ const ROOM_OF: Record<HistoryTarget["kind"], RoomId> = {
  */
 export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
   if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
-  return {
-    room: ROOM_OF[target.kind],
-    search: target.atMs === undefined ? { source: target.sourceId } : { source: target.sourceId, at: target.atMs },
-  };
+  const room = roomOf(target.kind);
+  // The diary entry itself, in the same form as the search names it (`spotOf` in `search.ts`).
+  if (target.kind === "diary") return { room, search: { entry: target.entryId } };
+  const { sourceId: source, atMs: at } = target;
+  return { room, search: at === undefined ? { source } : { source, at } };
 }

@@ -24,7 +24,6 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { projectQuery, type Platform } from "../platform/index.ts";
-import { readSpot } from "./history.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage } from "./pages/ProjectPage.tsx";
@@ -32,6 +31,7 @@ import { Failed, NotFoundPage, PendingPage, Root } from "./pages/Root.tsx";
 import { RoomFailed, RoomPage, SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
+import { readSpot } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -86,7 +86,7 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  // A spot inside the room, as “Zeigen” names it.
+  // A spot inside the room, as “Zeigen” and the search name it.
   validateSearch: readSpot,
   component: RoomPage,
   errorComponent: RoomFailed,

@@ -12,7 +12,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `createQueryClient()`, `projectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `historyQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
-  Mutation neu gefragt, weil keine Antwort es mitbringt. `setSessionView()` setzt die Ansicht eines Einsatzes ein.
+  Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.

@@ -37,6 +37,11 @@
   .ui-dialog[data-size="lg"] {
     --ui-dialog-size: 46rem;
   }
+  .ui-dialog[data-bare] {
+    margin-block-start: 12vh;
+    max-block-size: 70vh;
+    overflow: hidden;
+  }
   /*
    * Only `display` depends on being open (on the closed dialog it would show it). The direction stands in the rule
    * above: while the dialog goes, `open` is already gone but it is still drawn, and it must keep its layout.
