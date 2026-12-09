@@ -109,7 +109,7 @@ function CopyButtons(props: { disabled: boolean; onCopy: (what: "table" | "markd
   );
 }
 
-/** What the numbers are, and the way to the manual's sample text. */
+/** What the numbers are, and the way to the handbook's sample text. */
 function Foot() {
   const platform = usePlatform();
   return (
@@ -120,7 +120,7 @@ function Foot() {
         className="text-accent underline underline-offset-2 hover:no-underline"
         onClick={() => void platform.openCitationLink(METHODS_HANDBOOK_URL)}
       >
-        <Trans comment="Link below the key figures: opens the manual's sample text for a methods section in the browser">
+        <Trans comment="Link below the key figures: opens the handbook's sample text for a methods section in the browser">
           Mustertext im Handbuch
         </Trans>
       </button>
