@@ -113,7 +113,9 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   `apps/desktop/src/renderer/gallery/states.tsx` ein. `vp run gallery` (in `apps/desktop`) prüft jeden Zustand mit
   axe, hell und dunkel, deutsch und englisch; die CI führt das aus.
 - Jeder Export der Oberfläche trägt direkt darüber einen Doku-Kommentar (`/** … */`, Regel `feldspur/export-docs`):
-  ein Satz, was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue.
+  was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue. Der Kommentar an einer Komponente muss für sich
+  stehen, denn der Editor zeigt beim Benutzen nur ihn: was sie zeigt, was sie tut, und was man wissen muss, um sie
+  einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
@@ -149,6 +151,44 @@ warten.
 **Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
 `ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export.ts`) und, falls sie das
 Ergebnis ändert, den Fingerabdruck nachziehen.
+
+## Aus Reviews gelernt
+
+Was Zuri in einem Review anmerkt, gilt selten nur für die eine Stelle. Wer ein Review einarbeitet, sucht dieselbe
+Sache im ganzen Stapel, behebt sie dort mit und trägt die verallgemeinerte Regel im selben PR hier ein. Lässt sie sich
+maschinell prüfen, wird sie zusätzlich eine Lint-Regel (`scripts/lint/feldspur.mjs`). Jedes Review, auch das eigene
+vor dem Öffnen eines PRs, geht diese Liste durch:
+
+- **Dateien, die nur zusammensetzen, bleiben dünn.** Ein Router nennt Adressen und Seiten, eine `index.ts` nennt
+  Exporte. Was zu einer Seite gehört (Daten lesen, Parameter deuten, Texte), steht bei der Seite; was zum Projekt
+  gehört, in `project`. (#308)
+- **Nicht Offensichtliches begründen.** Entfernt oder ersetzt ein PR etwas, dessen Zweck man kennen muss (ein
+  `<Suspense>`, eine Prüfung, eine Abhängigkeit), steht der Grund im PR unter „Nicht offensichtlich“ und, wenn er
+  dauerhaft gilt, als Kommentar am Code. (#308)
+- **Keine Zeichenkette an zwei Stellen.** Was zwei Dateien gleich schreiben müssen (Namen von Schritten, Kennungen,
+  Schlüssel), ist eine exportierte Konstante an einem Ort, den beide einbinden dürfen (`shared/`, wenn Hauptprozess
+  und Oberfläche sie brauchen). (#309)
+- **Der Kommentar an einer Komponente steht für sich.** Siehe „Oberfläche in Modulen“. (#309)
+- **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
+  wie `null`, Grenzen. (#304)
+- **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
+  Objekt mit `as const satisfies Record<string, …>`, jeder Eintrag trägt seinen eigenen Kommentar, der Typ ist
+  `keyof typeof LISTE`. Gibt es schon eine Tabelle mit genau diesen Schlüsseln (Raum je Art, Text je Problem), ist sie
+  die Liste. So lässt sich jeder Wert einzeln erklären, und ein neuer Wert entsteht an einer Stelle. (#310)
+- **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
+  Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
+  vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar
+  sagen, warum es so ist, bis wohin es trägt und wohin es danach gehört. „Reicht für unsere Größen“ ohne Zahl und
+  Ausweg genügt nicht. (#310)
+- **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
+  `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
+  Element, das er findet. (#311, Stufe 2.5)
+- **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
+  zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
+  (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
+- **Feste Tabellen sind `as const`**, wenn nötig mit `satisfies` an ihre Schlüssel gebunden
+  (`as const satisfies Record<RoomId, string>`), statt von Hand auf `Record<string, string>` geweitet. So kennt der
+  Typ die Einträge, und ein fehlender fällt beim Bauen auf. (#311)
 
 ## Tests lesbar schreiben
 

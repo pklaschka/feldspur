@@ -11,7 +11,10 @@ import { HELP_COMMANDS } from "./commands.ts";
 // Each language is named in its own language, so it can be found even by someone who cannot read the one shown.
 const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
-/** Menu button “Hilfe” with handbook, keys, language and citation. */
+/**
+ * The “?” button at the right end of every header and its menu: the handbook, the sheet with all keys, the language of
+ * the UI and how to cite Feldspur. The menu only lists the entries; what they do is attached once in `Help`.
+ */
 export function HelpMenu() {
   const { i18n, t } = useLingui();
   return (

@@ -41,7 +41,9 @@ const TAB =
   "aria-[current=page]:shadow-xs";
 
 /**
- * The page with its parts.
+ * The content of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open: the dataset
+ * details (the default), the backups or the change log. The tabs are links, so each part has its own address
+ * (`/project?part=backups`).
  *
  * @param props.part The part the address names; without one the dataset details.
  */

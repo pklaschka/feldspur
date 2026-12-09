@@ -79,8 +79,10 @@ export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; 
 }
 
 /**
- * One session as a row of the field calendar: tick, day (a link into the session), track and facts. Must stand in the
- * list of `FieldCalendar`, whose columns it takes over.
+ * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
+ * figures, its day and name (a link into the session), the track that shows what was recorded when on the shared
+ * clock axis, and the counted facts with the state of the output. A click into the track opens the session's timeline
+ * at that time of day. Must stand in the list of `FieldCalendar`, whose columns it takes over.
  *
  * @param props See `RowProps`.
  */

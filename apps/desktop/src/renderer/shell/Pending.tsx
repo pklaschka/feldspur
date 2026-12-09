@@ -6,7 +6,10 @@ import { Trans } from "@lingui/react/macro";
 import { APP_NAME } from "../i18n/index.ts";
 import { Placeholder } from "../ui/index.ts";
 
-/** Placeholder while data from the main process has not arrived yet. */
+/**
+ * The loading indicator (“Lädt …”) shown in place of a page or room while its data from the main process has not
+ * arrived yet. The router shows it only when an answer takes noticeably long, so a fast start does not flash it.
+ */
 export function Pending() {
   return (
     <Placeholder title={APP_NAME}>

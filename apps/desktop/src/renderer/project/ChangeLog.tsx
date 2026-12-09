@@ -16,7 +16,12 @@ import { formatDateTime } from "../i18n/index.ts";
 import { changeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, Sheet } from "../ui/index.ts";
 
-/** The part with the list of steps and the button that saves the log as CSV. */
+/**
+ * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the open project, newest first,
+ * each with its time, what was done and the values before and after, and a button that saves the whole log as CSV. It
+ * is for looking things up only: nothing is taken back here, that stays with undo and the backups. Takes no props: it
+ * reads the log of the open project itself.
+ */
 export function ChangeLog() {
   const platform = usePlatform();
   const log = useInfiniteQuery(changeLogQuery(platform));

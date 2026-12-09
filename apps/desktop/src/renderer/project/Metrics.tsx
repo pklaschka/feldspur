@@ -34,7 +34,10 @@ type CopyFormat = keyof typeof COPY_FORMATS;
 type Copied = CopyFormat | "failed" | null;
 
 /**
- * The sheet “Kennwerte für den Methodenteil”.
+ * The sheet “Kennwerte für den Methodenteil” on the overview: two tables over the sessions that have a tick in the
+ * field calendar, made to be copied into the methods section of a paper. The first says what went in (sources,
+ * durations), the second what Feldspur outputs from it. Buttons copy them as tables for a word processor or as
+ * Markdown. Without a ticked session the sheet says how to choose one.
  *
  * @param props.total Number of all sessions of the project.
  * @param props.chosen The sessions with a tick, by date.

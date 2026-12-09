@@ -28,7 +28,9 @@ export function listHits(groups: readonly HitGroup[]): ListedHit[] {
 export const optionId = (listId: string, index: number) => `${listId}-${index}`;
 
 /**
- * The list of hits. Focus stays in the field; the active hit is only marked and scrolled into view.
+ * The list of hits below the search field, grouped by session with the open session first, or the line that says that
+ * nothing was found. Focus never moves into the list: it stays in the field, and the active hit is only marked and
+ * scrolled into view.
  *
  * @param props.listed The hits of `groups`, numbered by `listHits`.
  * @param props.active Place of the active hit, as counted by `listHits`.

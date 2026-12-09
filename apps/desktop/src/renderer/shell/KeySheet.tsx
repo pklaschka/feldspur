@@ -11,7 +11,11 @@ import { ALL_COMMANDS, HELP_COMMANDS } from "./commands.ts";
 import { keySections, type KeySection } from "./help.ts";
 import { roomById } from "./rooms.ts";
 
-/** The sheet with all keys as a dialog; the caller holds whether it is open. */
+/**
+ * The dialog “Alle Tasten” (F1): every command that has a key, with the key as it is on this keyboard. The commands
+ * of the open room come first, then those that apply everywhere. The list is read from the command registry, so it
+ * cannot contradict what the keys do. The caller holds whether it is open.
+ */
 export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const { room: roomId } = useParams({ strict: false });

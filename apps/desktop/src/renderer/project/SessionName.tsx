@@ -77,7 +77,9 @@ export function SessionName(props: { session: ProjectSession }) {
 }
 
 /**
- * The menu of a session in the bar: its details, renaming and deleting.
+ * The menu on a session's row in the bar on the left (“Mehr zu …”): opens the session's details (“Einsatzdaten…”),
+ * renames it or deletes it. The menu only says what is wanted; the dialogs belong to the session desk
+ * (`SessionDeskProvider`).
  *
  * @param props.className Classes for the button, which the bar shows only on the row in use.
  */

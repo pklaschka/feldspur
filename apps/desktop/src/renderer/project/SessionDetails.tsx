@@ -78,7 +78,10 @@ export function changes(draft: Draft, saved: Draft): SessionPatch | null {
 }
 
 /**
- * The dialog.
+ * The dialog “Einsatzdaten” for one session: its name, date, place and time zone, how far back a diary entry reaches,
+ * free extra fields for the source citation, and the dataset details that hold for this session only. There is no
+ * “Speichern” button: a field is saved when it is left, each save is one undo step, and “Änderungen verwerfen”
+ * restores what was there when the dialog opened.
  *
  * @param props.session The session to edit; `undefined` keeps the dialog closed.
  * @param props.onDelete Called with the session's id when “Einsatz löschen…” is chosen; the caller asks.

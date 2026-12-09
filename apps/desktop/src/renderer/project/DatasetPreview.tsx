@@ -10,7 +10,10 @@ import { cleanDataset, DATASET_FIELDS, datasetLines } from "@feldspur/media/data
 import { Badge, useSettle } from "../ui/index.ts";
 
 /**
- * The lines of the preview.
+ * Preview of the dataset details as they will stand in the head of the session transcript and the viewer: the same
+ * lines the export writes, in the export's wording. Shown next to the dataset form of the project and in a session's
+ * details; there it shows project and session together and marks the lines that hold for this session only. After a
+ * save the lines are tinted for a moment, as a sign that the entry arrived.
  *
  * @param props.value The details in the form, saved or not.
  * @param props.project In a session's details: the project's details the session's lie on top of.

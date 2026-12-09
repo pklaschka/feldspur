@@ -14,7 +14,11 @@ import { Button, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSeparator } 
 /** More recent projects than this make the menu a list to read through; the start page shows all of them. */
 const MOST_RECENT = 5;
 
-/** Button with the name of the open project and the menu that switches it. */
+/**
+ * The button at the top of the bar with the name of the open project, and its menu: switch to a recently opened
+ * project, open another file or create a new project. If a project cannot be opened, a dialog says why and the open
+ * project stays.
+ */
 export function ProjectMenu(props: { project: ProjectInfo }) {
   const { t } = useLingui();
   const platform = usePlatform();

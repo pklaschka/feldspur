@@ -14,7 +14,10 @@ import { DatasetPreview } from "./DatasetPreview.tsx";
 import { useProjectDataset } from "./useProjectDataset.ts";
 
 /**
- * The part “Angaben zum Datensatz” of the dialog.
+ * The part “Angaben zum Datensatz” of the dialog “Einsatzdaten”: what this session says differently from the
+ * project's dataset details. It starts as one line that names what applies from the project; “Für diesen Einsatz
+ * ändern” opens the fields, in which an empty field means “as in the project”. Below the fields a preview shows
+ * project and session together, as they will stand in this session's export.
  *
  * @param props.value The session's own details as typed.
  * @param props.saved Changes with every save of the session; lets the preview settle.

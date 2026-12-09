@@ -49,7 +49,12 @@ export function guardStrayDrops(target: EventTarget, onStray: () => void): () =>
   };
 }
 
-/** Mounted once at the root; draws nothing itself. */
+/**
+ * Catches files that are dropped where nothing takes them, anywhere in the window. Without it Chromium would open the
+ * dropped file in place of the app. Instead the pointer shows “not here” while dragging, and one message per drag
+ * says where files belong (in a session, in the room “Material”). Elements marked `data-dropzone` keep taking files
+ * themselves. Draws nothing; mount it exactly once at the root.
+ */
 export function StrayDrop() {
   const { t } = useLingui();
   const platform = usePlatform();

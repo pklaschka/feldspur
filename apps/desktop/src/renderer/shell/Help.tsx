@@ -12,7 +12,12 @@ import { HELP_COMMANDS } from "./commands.ts";
 import { handbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 
-/** Attaches the help commands and draws the dialog that is open, if any. */
+/**
+ * Makes the three help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
+ * room), “Alle Tasten” (F1) and “Feldspur zitieren”. It draws the key sheet or the citation dialog while one of them
+ * is open, otherwise nothing. Mount it exactly once at the root, so the commands also apply on the start page and the
+ * dialogs stay open when the help menu that opened them closes.
+ */
 export function Help() {
   const platform = usePlatform();
   const { room } = useParams({ strict: false });

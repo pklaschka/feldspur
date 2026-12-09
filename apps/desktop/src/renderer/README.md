@@ -39,7 +39,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   Setter von außen.
 - **Doku-Kommentar an jedem Export** (`feldspur/export-docs`): direkt über `export …` steht ein Satz in
   `/** … */`, was der Export ist oder tut. Der Kopf der Datei ersetzt ihn nicht, denn der Editor zeigt beim Benutzen
-  nur den Kommentar am Export.
+  nur den Kommentar am Export. Bei einer Komponente muss er deshalb für sich verständlich sein: was sie zeigt, was sie
+  tut, und was man wissen muss, um sie einzusetzen. Der Kopf der Datei darf mehr Zusammenhang tragen.
 - **Fehler** (`feldspur/no-plain-error`, gilt für den ganzen Code der App): kein `throw new Error("Satz")`. Fehler
   tragen Kennung und Modul, den Text für Menschen hält `errors` (`errors/README.md`).
 - **React Compiler** (`react-compiler/*`): die Regeln aus `eslint-plugin-react-hooks`, siehe `AGENTS.md`.

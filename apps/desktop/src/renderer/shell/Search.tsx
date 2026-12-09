@@ -33,7 +33,12 @@ const SCOPES = {
 /** Where the search looks: the keys of `SCOPES`. */
 type Scope = keyof typeof SCOPES;
 
-/** The search dialog. The caller holds `open`; the content starts fresh every time it opens. */
+/**
+ * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes,
+ * in the open session or in all sessions, with the hits listed below it. ↑ ↓ choose a hit while focus stays in the
+ * field, Enter leads to the spot in the room where it is worked on, Alt+Enter shows it in the preview. The caller
+ * holds `open`; the field starts empty every time the dialog opens.
+ */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   return (
