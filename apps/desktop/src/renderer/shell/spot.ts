@@ -4,9 +4,6 @@
  */
 import type { RoomId } from "./rooms.ts";
 
-/** What can be pointed at: a transcript line, a work note, a diary entry, a source, an episode. */
-export type SpotKind = "line" | "note" | "diary" | "source" | "episode";
-
 /** The part of a room's address after the `?`. All optional: a room without a spot simply opens. */
 export interface SpotSearch {
   /** Id of the source meant (recording, photo, scan). */
@@ -19,14 +16,25 @@ export interface SpotSearch {
   episode?: number;
 }
 
-/** The room in which each kind is looked at and worked on. */
-const ROOM_OF: Record<SpotKind, RoomId> = {
+/**
+ * Everything that can be pointed at, each with the room in which it is looked at and worked on. This list is the
+ * source of `SpotKind`: a new kind is added here.
+ */
+const ROOM_OF = {
+  /** A line of a transcript. */
   line: "transcription",
+  /** A work note on a source, at a point in a recording or on the source as a whole. */
   note: "transcription",
+  /** An entry of the field diary. */
   diary: "transcription",
+  /** A source: a recording, a photo, a scan. */
   source: "material",
+  /** An episode on the timeline. */
   episode: "timeline",
-};
+} as const satisfies Record<string, RoomId>;
+
+/** What can be pointed at: the keys of `ROOM_OF` (transcript line, work note, diary entry, source, episode). */
+export type SpotKind = keyof typeof ROOM_OF;
 
 /** Id of the room in which something of this kind is looked at. */
 export function roomOf(kind: SpotKind): RoomId {
