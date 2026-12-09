@@ -76,7 +76,11 @@ function exampleParams(code: string): WireError["params"] {
   return (Object.hasOwn(table, code) && table[code]) || {};
 }
 
-/** The message on its own, once per kind of error. */
+/**
+ * How a gallery state draws one error: the message (`ErrorNote`) alone on an otherwise empty page.
+ *
+ * @param error Builds the error to show; without it a single error from `failure(code, kind)`.
+ */
 function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
   return () => (
     <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
@@ -90,6 +94,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => failur
   );
 }
 
+/** One gallery state per kind of error, each with a code whose text is typical for that kind. */
 const KINDS: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
