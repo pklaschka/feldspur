@@ -59,7 +59,7 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Source Sans 3 Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "13.2px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   zeit:
@@ -233,9 +233,9 @@ Software-Oberfläche.
 
 ### Hierarchy
 
-Die App kennt sechs Schriftgrößen und keine dazwischen: 12, 13,2, 14,5, 16, 22 und 30 px (nur die Zeile auf der
-Startseite). Sie folgen zwei Verhältnissen ab der Grundgröße 14,5 px: Text und Beschriftungen in kleinen Schritten
-(×1,1), Überschriften in großen (×1,375). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
+Die App kennt sechs Schriftgrößen und keine dazwischen: 12, 13, 14,5, 16, 22 und 30 px (nur die Zeile auf der
+Startseite). Sie folgen zwei Verhältnissen ab der Grundgröße 14,5 px, auf halbe Pixel gerundet: Text und
+Beschriftungen in kleinen Schritten (×1,1), Überschriften in großen (×1,375). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
 dieses Dokuments; die Oberfläche schreibt ihr Aussehen in CSS Modules und nimmt die Werte von dort.
 
 - **Headline** (Source Serif 4, 600, 22 px, eng): Überschrift einer Ansicht. Alle Überschriften in der App in
@@ -243,7 +243,7 @@ dieses Dokuments; die Oberfläche schreibt ihr Aussehen in CSS Modules und nimmt
 - **Title** (Source Sans 3, 600, 16 px): Abschnittsüberschrift innerhalb einer Ansicht.
 - **Body** (Source Sans 3, 400, 14,5px, Zeilenhöhe 1,5): Grundschrift der App. Erklärtext höchstens 68 Zeichen
   breit.
-- **Label** (Source Sans 3, 13,2 px; Etiketten 12 px): Nebentext, kleine Knöpfe, Legenden. Nie kleiner als 11px.
+- **Label** (Source Sans 3, 13 px; Etiketten 12 px): Nebentext, kleine Knöpfe, Legenden. Nie kleiner als 11px.
 - **Zeit** (Source Sans 3, Tabellenziffern): Uhrzeiten, Dauern, Kurzzeichen wie `V-03`, Montage-ID.
 - **Lesetext** (Source Serif 4, 17px, Zeilenhöhe 1,6, 68 Zeichen): Fließtext des Handbuchs. Bedienelemente und
   Tasten darin in Source Sans 3.

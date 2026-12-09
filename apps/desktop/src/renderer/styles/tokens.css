@@ -33,10 +33,11 @@
   --ink-2: oklch(38.7% 0.014 var(--hue-paper));
   --rail: oklch(29.5% 0.033 var(--hue-umber));
   --ink: oklch(26.1% 0.01 var(--hue-paper));
-  /* The full colours: each set for its role and its contrast, so written out. */
+  /* The full colours: each set for its role and its contrast, so written out. Two roles that happen to share a value
+     (sound and “good”) stay two values: neither follows from the other. */
   --accent: #a4441f;
   --k-video: #3b5d85;
-  --k-audio: var(--good);
+  --k-audio: #44692f;
   --k-photo: #7e4877;
   --k-diary: #8e5524;
   --good: #44692f;
@@ -79,17 +80,24 @@
   --st-diary: #a8571f;
   --st-sync: #107a5f;
   /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
-     size: small steps for running text and labels, large steps for headings (12, 13.2, 14.5, 16, 22, 30 px). */
+     size, small steps for running text and labels, large steps for headings, each rounded to half a pixel: 12, 13,
+     14.5, 16, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
   --font-ui: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4 Variable", Charter, Georgia, serif;
   --text-step: 1.1;
   --heading-step: 1.375;
+  --text-grid: 0.5px;
   --text-body: 14.5px; /* the app's base size */
-  --text-label: calc(var(--text-body) / pow(var(--text-step), 2)); /* tags, legends, the smallest text there is */
-  --text-small: calc(var(--text-body) / var(--text-step)); /* secondary text, small buttons, hints below a field */
-  --text-title: calc(var(--text-body) * var(--text-step)); /* heading of a section inside a view */
-  --text-headline: calc(var(--text-title) * var(--heading-step)); /* heading of a view */
-  --text-display: calc(var(--text-headline) * var(--heading-step)); /* the one large line on the start page */
+  /* tags, legends, the smallest text there is */
+  --text-label: round(calc(var(--text-body) / pow(var(--text-step), 2)), var(--text-grid));
+  /* secondary text, small buttons, hints below a field */
+  --text-small: round(calc(var(--text-body) / var(--text-step)), var(--text-grid));
+  /* heading of a section inside a view */
+  --text-title: round(calc(var(--text-body) * var(--text-step)), var(--text-grid));
+  /* heading of a view */
+  --text-headline: round(calc(var(--text-body) * var(--text-step) * var(--heading-step)), var(--text-grid));
+  /* the one large line on the start page */
+  --text-display: round(calc(var(--text-body) * var(--text-step) * pow(var(--heading-step), 2)), var(--text-grid));
   --weight-normal: 400;
   --weight-strong: 600;
   --leading-body: 1.5;
@@ -129,8 +137,8 @@
     /* In the evening under the lamp: a warm dark, the bar a little deeper still. All neutrals on the paper hue. The
        full colours are tuned by hand for their contrast on this ground (DESIGN.md, “Colors”), so none is computed from
        its light counterpart. */
-    --rail-ink: oklch(92.9% 0.019 var(--hue-paper));
     --ink: oklch(93.3% 0.018 var(--hue-paper));
+    --rail-ink: oklch(92.9% 0.019 var(--hue-paper));
     --ink-2: oklch(83% 0.025 var(--hue-paper));
     --muted: oklch(69.1% 0.027 var(--hue-paper));
     --rail-muted: oklch(68.1% 0.032 var(--hue-paper));
@@ -145,9 +153,10 @@
     --accent: #e48f63;
     --accent-ink: #26140a;
     --k-video: #91b2da;
+    --k-audio: #a0c584;
     --k-photo: #d5a0cb;
     --k-diary: #dcaa72;
-    --k-other: var(--muted);
+    --k-other: oklch(69.1% 0.027 var(--hue-paper));
     --good: #a0c584;
     --warn: #e8b95e;
     --bad: #f08d87;
