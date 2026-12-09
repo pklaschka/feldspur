@@ -33,18 +33,16 @@
       grid-template-columns: [tick] auto [day] 13rem [track] minmax(0, 1fr) [facts] 15rem;
     }
 
-    /* Every row spans the list and uses its columns. */
+    /* Every entry spans the list; a row then takes the columns over (`.axis` here, `.calendarRow`). */
     & > li {
-      display: grid;
-      grid-template-columns: subgrid;
       grid-column: 1 / -1;
-      align-items: center;
-      row-gap: var(--space-1);
     }
   }
 
   /* The row with the hours above the tracks. */
   .axis {
+    display: grid;
+    grid-template-columns: subgrid;
     padding-block-end: var(--space-1);
   }
 

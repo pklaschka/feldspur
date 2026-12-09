@@ -4,7 +4,12 @@
  * material, in a track and in the legend.
  */
 @layer app {
+  /* Uses the columns of the list it spans. */
   .calendarRow {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    row-gap: var(--space-1);
     border-block-start: 1px solid var(--line);
     padding-block: var(--space-2);
   }
