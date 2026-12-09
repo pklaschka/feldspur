@@ -7,11 +7,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
 /** Room “Transkription” (transcription) of a session; still a placeholder. */
-export function TranscriptionRoom(props: { sessionId: string }) {
+export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (
     <Placeholder heading="h2" title={t`Transkription`}>
-      <Trans>Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {props.sessionId}.</Trans>
+      <Trans comment="Placeholder of a room not built yet; {sessionId}: internal id of the session">
+        Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}.
+      </Trans>
     </Placeholder>
   );
 }
