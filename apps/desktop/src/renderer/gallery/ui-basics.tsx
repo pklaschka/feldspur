@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { defineCommands, useCommand } from "../commands/index.ts";
 import {
   Badge,
+  Caption,
   Button,
   CommandButton,
   CommandIconButton,
@@ -151,6 +152,10 @@ function Badges() {
         <Kbd>Leertaste</Kbd>
         <Kbd>⇧⌘Z</Kbd>
         <Kbd>F1</Kbd>
+      </Row>
+      <Row label="Caption">
+        <Caption>Einsätze</Caption>
+        <Caption>Erschienen</Caption>
       </Row>
     </Stage>
   );
@@ -302,7 +307,7 @@ function Icons() {
 export const UI_BASICS: readonly GalleryState[] = [
   { id: "ui-button", group: "ui", title: "Button", render: () => <Buttons /> },
   { id: "ui-tooltip", group: "ui", title: "Tooltip, open", render: () => <OpenTooltip /> },
-  { id: "ui-badge", group: "ui", title: "Badge and key", render: () => <Badges /> },
+  { id: "ui-badge", group: "ui", title: "Badge, key and caption", render: () => <Badges /> },
   { id: "ui-sheet", group: "ui", title: "Sheet", render: () => <Sheets /> },
   { id: "ui-note", group: "ui", title: "Note in place", render: () => <Notes /> },
   { id: "ui-switch", group: "ui", title: "Switch and segmented choice", render: () => <Switches /> },
