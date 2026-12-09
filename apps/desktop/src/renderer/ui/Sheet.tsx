@@ -26,7 +26,7 @@ export function Sheet(props: SheetProps) {
   return (
     <section
       aria-labelledby={props.heading ? headingId : undefined}
-      data-quiet={props.quiet ? "" : undefined}
+      data-quiet={props.quiet || undefined}
       className={cx(styles.sheet, props.className)}
     >
       {(props.heading || props.actions) && (

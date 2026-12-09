@@ -8,8 +8,8 @@
    * the keyboard scrolls must show where focus is.
    */
   .scrollList:has(> .list:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
     border-radius: var(--radius-row);
   }
 

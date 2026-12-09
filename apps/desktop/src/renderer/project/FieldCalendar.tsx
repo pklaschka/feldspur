@@ -179,7 +179,7 @@ function Saved(props: { path: string | null }) {
   const { path } = props;
   const file = path?.split(/[\\/]/).pop() ?? "";
   return (
-    <p role="status" className={path ? styles.saved : undefined} data-visually-hidden={path ? undefined : ""}>
+    <p role="status" className={path ? styles.saved : undefined} data-visually-hidden={!path || undefined}>
       {path && (
         <>
           <span>

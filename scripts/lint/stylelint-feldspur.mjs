@@ -6,6 +6,8 @@
  * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css` or one the file sets itself.
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
  *   repeats that name as a prefix, and no element needs two classes.
+ * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
+ *   sets at the top of its rule; only the hairline `1px` and zero stay written out.
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -109,4 +111,43 @@ const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root,
 moduleShapePlugin.rule.ruleName = moduleShapeRule;
 moduleShapePlugin.rule.messages = moduleShapeMessages;
 
-export default [knownTokensPlugin, moduleShapePlugin];
+/**
+ * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
+ * (`letter-spacing: 0.01em`); zero, the hairline and the whole window are let through by `mayStay`.
+ */
+const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
+
+/** Whether a written length may stay: zero, the hairline of a border or a press, or the whole window (`100vw`). */
+const mayStay = (number, unit) =>
+  Number(number) === 0 || (number === "1" && unit === "px") || (number === "100" && unit.startsWith("v"));
+
+const namedLengthsRule = "feldspur/named-lengths";
+const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
+  raw: (length) =>
+    `\`${length}\` written out. A measure gets a name that says what it is: a token from styles/tokens.css if the ` +
+    `design fixes it, otherwise a variable at the top of this module's rule (\`--thumb: 16px;\`), so a reader sees ` +
+    `what the number stands for and which measures belong together.`,
+});
+
+/** Reports lengths written out in a CSS Module's declarations; setting a named variable is where they belong. */
+const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (root, result) => {
+  const file = root.source?.input.file;
+  if (!on || !file?.endsWith(".module.css")) return;
+  root.walkDecls((decl) => {
+    if (decl.prop.startsWith("--")) return;
+    if (decl.parent?.type === "atrule" && decl.parent.name === "property") return;
+    for (const [length, number, unit] of decl.value.matchAll(LENGTH)) {
+      if (mayStay(number, unit)) continue;
+      stylelint.utils.report({
+        result,
+        ruleName: namedLengthsRule,
+        node: decl,
+        message: namedLengthsMessages.raw(length),
+      });
+    }
+  });
+});
+namedLengthsPlugin.rule.ruleName = namedLengthsRule;
+namedLengthsPlugin.rule.messages = namedLengthsMessages;
+
+export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin];

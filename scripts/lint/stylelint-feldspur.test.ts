@@ -36,8 +36,8 @@ describe("Rules for stylesheets", () => {
     ${"a colour written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: #a4441f; } }"}                                          | ${["color-no-hex"]}
     ${"a colour function"}                   | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: rgb(1 2 3); } }"}                                       | ${["function-disallowed-list"]}
     ${"mixing two tokens is fine"}           | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: color-mix(in oklab, var(--ink) 40%, transparent); } }"} | ${[]}
-    ${"a font size written out"}             | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { font-size: 13px; } }"}                                         | ${["declaration-property-value-disallowed-list"]}
-    ${"a rounding written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border-radius: 6px; } }"}                                      | ${["declaration-property-value-disallowed-list"]}
+    ${"a font size written out"}             | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { font-size: 13px; } }"}                                         | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}
+    ${"a rounding written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border-radius: 6px; } }"}                                      | ${["declaration-property-value-disallowed-list", "feldspur/named-lengths"]}
     ${"a duration written out"}              | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { transition: color 150ms; } }"}                                 | ${["declaration-property-value-disallowed-list"]}
     ${"a variable nobody declares"}          | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { color: var(--ikn); } }"}                                       | ${["feldspur/known-tokens"]}
     ${"a variable the file sets itself"}     | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --gap: 1ch; gap: var(--gap); } }"}                             | ${[]}
@@ -47,6 +47,9 @@ describe("Rules for stylesheets", () => {
     ${"a part that repeats the module name"} | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; } .tabLabel { margin: 0; } }"}                      | ${["feldspur/module-shape"]}
     ${"a class not in camelCase"}            | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; } .is-active { margin: 0; } }"}                     | ${["selector-class-pattern"]}
     ${"two classes on one element"}          | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; &.active { margin: 0; } } }"}                       | ${["feldspur/module-shape"]}
+    ${"a length written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { inline-size: 18px; } }"}                                       | ${["feldspur/named-lengths"]}
+    ${"a length with a name"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --box: 18px; inline-size: var(--box); } }"}                    | ${[]}
+    ${"a hairline and zero may stay"}        | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border: 1px solid var(--line); margin: 0px; } }"}              | ${[]}
     ${"the tokens may write values out"}     | ${"styles/tokens.css"}    | ${":root { --accent: #a4441f; --text-body: 14.5px; --motion: 150ms; }"}              | ${[]}
   `("$scenario", async ({ file, code, rules }) => {
     expect(await fired(file, code)).toEqual(rules);

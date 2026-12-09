@@ -10,7 +10,10 @@
 
   /* The project's people apply: said where the first row would stand, on the line of the label. */
   .inherited {
-    padding-block-start: 5px;
+    /* Moves the sentence down onto the line of the label beside it. */
+    --label-drop: 5px;
+
+    padding-block-start: var(--label-drop);
     color: var(--muted);
     font-style: italic;
   }
@@ -48,18 +51,23 @@
 
   /* Wide enough for the sixteen digits with their hyphens; digits of equal width, so the groups line up. */
   .orcid {
+    --width: 11.5rem;
+
     flex: none;
-    inline-size: 11.5rem;
+    inline-size: var(--width);
     font-variant-numeric: tabular-nums;
   }
 
   /* Stands where the button to remove would be, so the one row of an empty list is as wide as the others. */
   .noButton {
     flex: none;
-    inline-size: 28px;
+    inline-size: var(--control-height-small); /* the small square button it stands in for */
   }
 
   .problem {
+    /* How far the icon moves down to stand on the first line of the text. */
+    --icon-drop: 3px;
+
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
@@ -74,7 +82,7 @@
 
     /* The icon: on the first line of the text. */
     & > svg {
-      margin-block-start: 3px;
+      margin-block-start: var(--icon-drop);
     }
   }
 }

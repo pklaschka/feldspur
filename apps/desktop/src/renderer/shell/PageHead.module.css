@@ -4,12 +4,15 @@
  */
 @layer app {
   .pageHead {
+    /* As tall as the header of a session without its tabs (title line, padding, border), so the frame does not jump
+       between pages. */
+    --height: calc(var(--head-line) + 2 * var(--space-3) + 1px);
+
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-3);
-    /* As tall as the header of a session without its tabs, so the frame does not jump between pages. */
-    min-block-size: 69px;
+    min-block-size: var(--height);
     border-block-end: 1px solid var(--line);
     padding: var(--space-3) var(--space-6);
     background-color: var(--panel);
