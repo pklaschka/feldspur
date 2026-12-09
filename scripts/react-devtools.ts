@@ -1,7 +1,7 @@
 /**
- * Connects the UI to the standalone React DevTools (`vpx react-devtools`) while developing with `vp dev`. Opt-in with
- * `FELDSPUR_REACT_DEVTOOLS=1`, because without a running DevTools window the renderer would try to reconnect and log a
- * failed WebSocket every few seconds.
+ * Connects the UI to the standalone React DevTools (`npx react-devtools@8`, see AGENTS.md) while developing with
+ * `vp dev`. Opt-in with `FELDSPUR_REACT_DEVTOOLS=1`, because without a running DevTools window the renderer would try
+ * to reconnect and log a failed WebSocket every few seconds.
  *
  * Only for the dev server (`apply: "serve"`): `vp build` never sees this plugin, so neither the backend of the
  * DevTools nor the loosened Content Security Policy can end up in the shipped app.
