@@ -23,8 +23,11 @@
     }
   }
 
-  /* What applies from the project stands in an empty field in italics, so it does not read as an entry. */
-  .inherited::placeholder {
+  /*
+   * A text field that, while empty, shows the project's entry as its placeholder (in a session's details): the grey
+   * text stands in italics, so it does not read as something typed into this session.
+   */
+  .projectPlaceholder::placeholder {
     font-style: italic;
   }
 

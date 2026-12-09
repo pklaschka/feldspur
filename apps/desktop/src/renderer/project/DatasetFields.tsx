@@ -17,7 +17,7 @@ import styles from "./DatasetFields.module.css";
 type Key = keyof DatasetInfo;
 
 /** Whether two sets of details say the same once blanks and empty fields are gone. */
-export function sameDataset(a: DatasetInfo, b: DatasetInfo): boolean {
+export function isSameDataset(a: DatasetInfo, b: DatasetInfo): boolean {
   return JSON.stringify(cleanDataset(a)) === JSON.stringify(cleanDataset(b));
 }
 
@@ -62,7 +62,7 @@ function Choices(props: {
     <Field layout="row" label={props.label} hint={props.hint}>
       <TextInput
         ref={input}
-        className={styles.inherited}
+        className={styles.projectPlaceholder}
         value={props.value}
         placeholder={props.placeholder}
         onChange={(event) => props.onChange(event.target.value, false)}
@@ -111,7 +111,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={props.project ? undefined : <Trans>Ohne Titel heißt jede Ausgabe nach Einsatz und Datum.</Trans>}
         >
           <TextInput
-            className={styles.inherited}
+            className={styles.projectPlaceholder}
             value={value.title ?? ""}
             placeholder={inherited.title}
             onChange={(event) => set("title", event.target.value)}
@@ -133,7 +133,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Was zu sehen und zu hören ist, wo und wozu es entstand.</Trans>}
         >
           <TextArea
-            className={styles.inherited}
+            className={styles.projectPlaceholder}
             rows={3}
             value={value.description ?? ""}
             placeholder={inherited.description}
@@ -157,7 +157,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Projekt, Studie oder Sammlung, gern mit DOI.</Trans>}
         >
           <TextInput
-            className={styles.inherited}
+            className={styles.projectPlaceholder}
             value={value.partOf ?? ""}
             placeholder={inherited.partOf}
             onChange={(event) => set("partOf", event.target.value)}
