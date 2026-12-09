@@ -40,6 +40,7 @@ import {
 import { buildSessionView } from "../view.ts";
 import { unreachableForAnalysis } from "../originals.ts";
 import { analyzing, currentStore, requireStore, stillOpen, whileOpen } from "../state.ts";
+import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { undoableView } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
 
@@ -157,18 +158,20 @@ export function registerSyncIpc(): void {
     stillOpen(s);
     // First check whether anything changes: an empty step in the history helps nobody.
     const changed = rereadChanges(s, device.sessionId, read)
-      ? s.history.record(`Zeitbelege neu gelesen: ${device.label}`, () => applyReread(s, device.sessionId, read))
+      ? s.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
+          applyReread(s, device.sessionId, read),
+        )
       : 0;
     return { view: buildSessionView(s, device.sessionId), changed, missing };
   });
   undoableView(
     IPC.clearDeviceChecks,
-    (s, deviceId: string) => `Bestätigungen entfernt: ${s.getDevice(deviceId).label}`,
+    (s, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${s.getDevice(deviceId).label}`,
     (s, deviceId: string) => clearDeviceChecks(s, deviceId),
   );
 
   // Anchors: accept or discard suggestions from the analysis.
-  undoableView(IPC.confirmAnchor, "Vorschlag übernommen", (s, anchorId: string) => {
+  undoableView(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (s, anchorId: string) => {
     const a = s.getAnchor(anchorId);
     s.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
@@ -182,7 +185,7 @@ export function registerSyncIpc(): void {
     IPC.confirmAnchors,
     (s, sessionId: string, anchorIds: string[]) => {
       const n = proposalsToConfirm(s, sessionId, anchorIds).length;
-      return n === 1 ? "Vorschlag übernommen" : `${n} Vorschläge übernommen`;
+      return n === 1 ? NOTIFYING_STEP.proposalConfirmed : `${n} Vorschläge übernommen`;
     },
     (s, sessionId: string, anchorIds: string[]) => {
       confirmAnchors(s, sessionId, anchorIds);
@@ -190,7 +193,7 @@ export function registerSyncIpc(): void {
     },
   );
 
-  undoableView(IPC.rejectAnchor, "Anker entfernt", (s, anchorId: string) => {
+  undoableView(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (s, anchorId: string) => {
     const a = s.getAnchor(anchorId);
     s.deleteAnchor(anchorId);
     return a.sessionId;
@@ -199,7 +202,7 @@ export function registerSyncIpc(): void {
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
   undoableView(
     IPC.confirmPlacement,
-    (s, sourceId: string, _startMs: number) => `Lage bestätigt: ${s.getSource(sourceId).label}`,
+    (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
     (s, sourceId: string, startMs: number) => confirmPlacement(s, sourceId, startMs),
   );
   undoableView(
@@ -213,7 +216,7 @@ export function registerSyncIpc(): void {
       const again = s
         .listEvidence(s.getSource(input.sourceId).sessionId)
         .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
-      return `Widerspruch ${again ? "neu " : ""}entschieden: ${src}, ${what}`;
+      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${src}, ${what}`;
     },
     (s, input: DecideInput) => decidePlacement(s, input),
   );
@@ -222,7 +225,7 @@ export function registerSyncIpc(): void {
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => {
       const first = input.sourceIds[0] ? s.getSource(input.sourceIds[0]) : null;
       const dev = first?.deviceId ? ` von ${s.getDevice(first.deviceId).label}` : "";
-      return `Widersprüche entschieden: ${input.sourceIds.length} Dateien${dev}, ${kindHolds(input.kind)}`;
+      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${dev}, ${kindHolds(input.kind)}`;
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
@@ -241,14 +244,16 @@ export function registerSyncIpc(): void {
     IPC.removeEvidence,
     (s, evidenceId: string) => {
       const l = evidenceLabel(s, evidenceId);
-      return l.checked ? `Entscheidung zurückgenommen: ${l.source}` : `Zeitbeleg gelöscht: ${l.source}, ${l.kind}`;
+      return l.checked
+        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${l.source}`
+        : `${NOTIFYING_STEP.evidenceDeleted}: ${l.source}, ${l.kind}`;
     },
     (s, evidenceId: string) => removeEvidence(s, evidenceId),
   );
 
   // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  undoableView(IPC.addAnchor, "Anker gesetzt", (s, input: AnchorInput) => addManualAnchor(s, input));
-  undoableView(IPC.replaceAnchor, "Anker geändert", (s, anchorId: string, input: AnchorInput) =>
+  undoableView(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
+  undoableView(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
     replaceAnchor(s, anchorId, input),
   );
   handle(
