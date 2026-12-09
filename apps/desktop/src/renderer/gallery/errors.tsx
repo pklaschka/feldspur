@@ -111,5 +111,8 @@ const COLLECTED_STATE: GalleryState = {
   render: note("main/ipc/sessions.filesSkipped", "outside", collected),
 };
 
-/** The states of the error messages. */
+/**
+ * The gallery states for error messages: one per kind of error (as `ErrorNote` shows it) and one for an error that
+ * collects several (for instance files that could not be read).
+ */
 export const ERROR_STATES: readonly GalleryState[] = [...KINDS, COLLECTED_STATE];
