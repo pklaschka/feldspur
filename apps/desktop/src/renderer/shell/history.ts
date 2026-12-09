@@ -3,30 +3,15 @@
  *
  * The history itself lives in the project file (`packages/core/src/db/history.ts`) and belongs to the whole project,
  * not to a session. The UI knows only the label of the top step in each direction and a counter. The main process
- * assigns the labels when a call registers with `undoable(…)` (`apps/desktop/src/main/ipc/`); they are German
- * sentences so far (keys instead of sentences come with the stage “Englisch”), and `NOTIFY` must match them literally.
+ * assigns the labels when a call registers with `undoable(…)` (`apps/desktop/src/main/ipc/`). The names of the steps
+ * that announce themselves are shared with it (`shared/steps.ts`).
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
+import { NOTIFYING_STEP } from "../../shared/steps.ts";
+import type { RoomId } from "./rooms.ts";
 
-/** Steps after which a message with “Rückgängig” appears: the message replaces asking beforehand. */
-const NOTIFY: ReadonlySet<string> = new Set([
-  "Quelle entfernt",
-  "Zeitbelege neu gelesen",
-  "Bestätigungen entfernt",
-  "Anker entfernt",
-  "Anker gesetzt",
-  "Anker geändert",
-  "Vorschlag übernommen",
-  "Lage bestätigt",
-  "Zeitbeleg gelöscht",
-  "Tagebucheintrag gelöscht",
-  "Notiz gelöscht",
-  "Geräte zusammengeführt",
-  "Widerspruch entschieden",
-  "Widerspruch neu entschieden",
-  "Widersprüche entschieden",
-  "Entscheidung zurückgenommen",
-]);
+/** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
+const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
 
 /**
  * Whether a new step with this label shows a message.
@@ -39,7 +24,7 @@ export function notifies(label: string): boolean {
 
 /** Where a step changed something: a room of the open session and the spot in it, as the address carries it. */
 export interface ShownPlace {
-  room: string;
+  room: RoomId;
   search: { source: string; at?: number };
 }
 
@@ -55,7 +40,7 @@ export function readSpot(search: Record<string, unknown>): Partial<ShownPlace["s
 }
 
 /** The room in which each kind of change is looked at. */
-const ROOM_OF: Record<HistoryTarget["kind"], string> = {
+const ROOM_OF: Record<HistoryTarget["kind"], RoomId> = {
   line: "transcription",
   note: "transcription",
   diary: "timeline",
