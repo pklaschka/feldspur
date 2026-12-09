@@ -1,12 +1,16 @@
 /* Clock field (`ClockInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field. */
 @layer ui {
   .clockInput {
-    inline-size: 4.25rem;
+    /* As wide as the time it holds, frame included: hh:mm, or hh:mm:ss with seconds. */
+    --minutes-width: 4.25rem;
+    --seconds-width: 5.75rem;
+
+    inline-size: var(--minutes-width);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
 
     &[data-seconds] {
-      inline-size: 5.75rem;
+      inline-size: var(--seconds-width);
     }
   }
 }

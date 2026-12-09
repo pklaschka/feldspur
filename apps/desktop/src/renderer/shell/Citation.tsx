@@ -76,7 +76,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
       actions={
         <>
           {/* Always there, so screen readers announce the message; only the text changes. */}
-          <span role="status" data-failed={copied === "failed" ? "" : undefined} className={styles.copied}>
+          <span role="status" data-failed={copied === "failed" || undefined} className={styles.copied}>
             {copied === "ok" && t({ comment: "Said after the citation went to the clipboard", message: "Kopiert" })}
             {copied === "failed" && t`Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.`}
           </span>
@@ -145,7 +145,7 @@ function Facts(props: { info: CitationInfo }) {
  */
 function CitationText(props: { format: CitationFormat; input: CitationInput; exact: boolean }) {
   return (
-    <p data-citation data-format={props.format} data-exact={props.exact ? "" : undefined} className={styles.text}>
+    <p data-citation data-format={props.format} data-exact={props.exact || undefined} className={styles.text}>
       {citationParts(props.format, props.input).map((part) =>
         part.doi ? (
           <mark key={part.text}>{part.text}</mark>

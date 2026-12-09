@@ -12,12 +12,15 @@
 
   /* First stop of the Tab key; seen only while it has focus. */
   .skip {
+    /* The link is a little lower than a button: it floats over the bar and must not cover its first entry. */
+    --pad-block: 6px;
+
     position: absolute;
     inset-block-start: var(--space-2);
     inset-inline-start: var(--space-2);
     z-index: 10;
     border-radius: var(--radius-control);
-    padding: 6px var(--space-3);
+    padding: var(--pad-block) var(--space-3);
     background-color: var(--panel);
     box-shadow: var(--shadow-floating);
 

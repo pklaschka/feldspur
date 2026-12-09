@@ -144,7 +144,7 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
   return (
     <div data-state={nothing ? "nothing" : cut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
-      <p role="status" data-visually-hidden={nothing || cut ? undefined : ""}>
+      <p role="status" data-visually-hidden={!(nothing || cut) || undefined}>
         {!query ? null : nothing ? (
           <NothingFound query={query} sessionCount={sessionCount} />
         ) : cut ? (

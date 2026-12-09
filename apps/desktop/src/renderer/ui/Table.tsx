@@ -42,8 +42,8 @@ export function Table(props: TableProps) {
       style={scrolls ? { maxBlockSize: props.maxHeight } : undefined}
       {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: overflows ? 0 : undefined } : undefined)}
     >
-      <table data-dense={props.dense ? "" : undefined}>
-        <caption id={captionId} data-visually-hidden={props.captionHidden ? "" : undefined}>
+      <table data-dense={props.dense || undefined}>
+        <caption id={captionId} data-visually-hidden={props.captionHidden || undefined}>
           {props.caption}
         </caption>
         {props.children}
