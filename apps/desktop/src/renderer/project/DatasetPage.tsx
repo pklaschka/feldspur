@@ -6,10 +6,11 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { useEffect, useRef, useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
-import { announce, Icon, Sheet, useSettle } from "../ui/index.ts";
+import { announce, Sheet } from "../ui/index.ts";
 import { DatasetFields, sameDataset } from "./DatasetFields.tsx";
 import { DatasetPreview } from "./DatasetPreview.tsx";
-import { useProjectDataset } from "./useDataset.ts";
+import { SAVED, SavedMark } from "./SavedMark.tsx";
+import { useProjectDataset } from "./useProjectDataset.ts";
 import { useProject } from "./useProject.ts";
 
 /** The part “Angaben zum Datensatz” of “Projekt und Datensatz”. */
@@ -51,7 +52,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
     if (sameDataset(next, sent.current)) return;
     sent.current = next;
     save.mutate(next, {
-      onSuccess: () => announce(t({ comment: "Announced after details were saved", message: "Gespeichert" })),
+      onSuccess: () => announce(t(SAVED)),
       // What was typed stays in the form, next to the message; the next change tries again.
       onError: () => void (sent.current = saved),
     });
@@ -70,7 +71,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
               Metadaten.
             </Trans>
           }
-          actions={<Saved count={save.submittedAt} shown={arrived} />}
+          actions={<SavedMark count={save.submittedAt} shown={arrived} />}
         >
           <div onBlur={() => store(draft)}>
             <DatasetFields
@@ -100,25 +101,5 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
         </aside>
       </div>
     </div>
-  );
-}
-
-/**
- * The word “Gespeichert” next to the heading; it settles anew with every save.
- *
- * @param props.count Changes with every save (the time it was sent).
- * @param props.shown Whether the last save has arrived.
- */
-function Saved(props: { count: number; shown: boolean }) {
-  const element = useSettle<HTMLSpanElement>(props.shown ? props.count : 0);
-  return (
-    <span ref={element} className="flex items-center gap-1 rounded-md px-1.5 text-[13px] text-good">
-      {props.shown && (
-        <>
-          <Icon name="check" className="size-3.5" />
-          <Trans comment="Status next to a form that saves by itself">Gespeichert</Trans>
-        </>
-      )}
-    </span>
   );
 }
