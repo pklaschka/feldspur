@@ -109,8 +109,8 @@ export function Field(props: FieldProps) {
 
 /**
  * Several controls under one label, where `Field` holds exactly one: the people of a dataset, a list of free fields.
- * Laid out like a `Field`, so both stand in the same columns of a form; for a screen reader it is a group named by the
- * label, and every control inside needs a name of its own (`aria-label`).
+ * Laid out like a `Field`, so both stand in the same columns of a form. It is a `<fieldset>` named by its `<legend>`,
+ * the elements HTML has for exactly this; every control inside needs a name of its own (`aria-label`).
  *
  * @param props.hint Lasting help below the controls; read out as the description of the group.
  * @param props.layout As for `Field`: `row` puts the label to the left in a fixed column.
@@ -122,20 +122,14 @@ export function FieldGroup(props: {
   className?: string;
   children: ReactNode;
 }) {
-  const id = useId();
-  const labelId = `${id}-label`;
-  const hintId = `${id}-hint`;
+  const hintId = `${useId()}-hint`;
   return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
+    <fieldset
       aria-describedby={props.hint ? hintId : undefined}
       data-layout={props.layout ?? "stack"}
       className={cx(styles.field, props.className)}
     >
-      <div id={labelId} className={styles.label}>
-        {props.label}
-      </div>
+      <legend className={styles.label}>{props.label}</legend>
       <div className={styles.control}>
         {props.children}
         {props.hint && (
@@ -144,6 +138,6 @@ export function FieldGroup(props: {
           </p>
         )}
       </div>
-    </div>
+    </fieldset>
   );
 }
