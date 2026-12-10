@@ -5,7 +5,7 @@
 @layer app {
   .sessionHead {
     flex: none;
-    border-block-end: 1px solid var(--line);
+    border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-6) 0;
     background-color: var(--panel);
   }

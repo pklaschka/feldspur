@@ -39,7 +39,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   Klasse im Module wird benutzt. Schreibweise, Benennung und Ebenen: `styles/README.md`.
 - **Aufzählungen** (`feldspur/enum-from-list`): kein Typ, der seine Werte von Hand aufzählt (`"a" | "b"`). Er
   kommt aus einer Tabelle (`{ … } as const satisfies Record<string, …>`, Typ `keyof typeof TABELLE`), in der jeder
-  Wert seinen Kommentar hat und als Wert trägt, was der Code zu ihm braucht (`true`, wenn nur CSS ihn liest). Auch
+  Wert seinen Kommentar hat und als Wert trägt, was der Code zu ihm braucht (die Klasse der Variante, wenn nur CSS ihn liest). Auch
   `(typeof LISTE)[number]` aus einem Array meldet die Regel. Ausnahme mit Begründung: `// union: <warum>`.
 - **Eine Komponente je Datei** (vom Review geprüft): Eine exportierte Komponente, die man für sich einsetzt, hat ihre
   eigene `Name.tsx` mit `Name.module.css`. Zusammen bleiben nur Teile, die es allein nicht gibt (`Menu` mit

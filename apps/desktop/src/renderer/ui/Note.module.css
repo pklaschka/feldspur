@@ -1,6 +1,6 @@
 /*
  * Note (`Note.tsx`): a box inside the page with an icon, a text and, where it helps, the next step. The tone
- * (`data-tone`) colours ground, border and icon.
+ * (`.warn`, `.bad`, `.good` beside `.note`) colours ground, border and icon.
  */
 @layer ui {
   .note {
@@ -12,7 +12,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
-    border: 1px solid color-mix(in oklab, var(--tone) 35%, transparent);
+    border: var(--hairline) solid color-mix(in oklab, var(--tone) 35%, transparent);
     border-radius: var(--radius-control);
     padding: var(--space-2) var(--space-3);
     background-color: var(--accent-soft);
@@ -24,19 +24,19 @@
       color: var(--tone);
     }
 
-    &[data-tone="warn"] {
+    &.warn {
       --tone: var(--warn);
 
       background-color: var(--warn-soft);
     }
 
-    &[data-tone="bad"] {
+    &.bad {
       --tone: var(--bad);
 
       background-color: var(--bad-soft);
     }
 
-    &[data-tone="good"] {
+    &.good {
       --tone: var(--good);
 
       background-color: var(--good-soft);

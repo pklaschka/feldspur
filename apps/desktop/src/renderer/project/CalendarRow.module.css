@@ -10,7 +10,7 @@
     grid-template-columns: subgrid;
     align-items: center;
     row-gap: var(--space-1);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
     padding-block: var(--space-2);
   }
 
@@ -47,7 +47,7 @@
     inline-size: 100%;
     block-size: var(--height);
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
     background-color: var(--panel-2);
   }
@@ -60,7 +60,7 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: var(--tick);
-    inline-size: 1px;
+    inline-size: var(--hairline);
     background-color: var(--line);
   }
 
@@ -91,7 +91,7 @@
     display: none;
     position: absolute;
     inset-block: 0;
-    inline-size: 1px;
+    inline-size: var(--hairline);
     background-color: var(--ink);
     pointer-events: none;
   }
