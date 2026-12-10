@@ -11,7 +11,7 @@
     --up-down-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9 4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E");
 
     min-block-size: var(--control-height);
-    border: 1px solid var(--ctl);
+    border: var(--hairline) solid var(--ctl);
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);
     background-color: var(--panel);
@@ -59,7 +59,7 @@
       &::picker(select) {
         appearance: base-select;
         margin-block: var(--space-1);
-        border: 1px solid var(--line-2);
+        border: var(--hairline) solid var(--line-2);
         border-radius: var(--radius-control);
         padding: var(--space-1);
         background-color: var(--panel);
