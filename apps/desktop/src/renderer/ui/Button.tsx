@@ -20,30 +20,32 @@ import { Tooltip, tooltipFor } from "./Tooltip.tsx";
  * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
  * for a button on the dark bar at the left.
  */
-type ButtonVariant = (typeof VARIANTS)[number];
+type ButtonVariant = keyof typeof VARIANTS;
 
-const VARIANTS = [
+/** The looks of a button, set as `data-variant`; what goes with each is in `Button.module.css`. */
+const VARIANTS = {
   /** A plain button on paper. */
-  "default",
+  default: true,
   /** The one action a view is about; once per view. */
-  "primary",
+  primary: true,
   /** No border until hovered: for actions that stand back, in rows and bars. */
-  "ghost",
+  ghost: true,
   /** Something waits for a decision. */
-  "attention",
+  attention: true,
   /** On the dark bar at the left. */
-  "rail",
-] as const;
+  rail: true,
+} as const satisfies Record<string, true>;
 
 /** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
-type ButtonSize = (typeof SIZES)[number];
+type ButtonSize = keyof typeof SIZES;
 
-const SIZES = [
+/** The heights of a button, set as `data-size`; what goes with each is in `Button.module.css`. */
+const SIZES = {
   /** 32 px, in the open. */
-  "md",
+  md: true,
   /** 28 px, inside rows and bars. */
-  "sm",
-] as const;
+  sm: true,
+} as const satisfies Record<string, true>;
 
 /** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
 export interface ButtonProps extends ComponentProps<"button"> {

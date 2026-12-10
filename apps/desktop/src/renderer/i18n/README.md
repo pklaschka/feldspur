@@ -3,7 +3,7 @@
 **Wofür:** Die Sprache der Oberfläche. Deutsch ist die Quelle, Englisch die Übersetzung. Die Bibliothek ist Lingui
 (entschieden am 02.12.2026 nach einem Vergleich mit Paraglide).
 
-**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `Locale`,
+**Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, und `formatDate` für einen Kalendertag in der Sprache der Oberfläche.
 
 ## Text schreiben
