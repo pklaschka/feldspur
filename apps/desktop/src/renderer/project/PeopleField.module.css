@@ -5,6 +5,9 @@
 @layer app {
   .peopleField {
     display: grid;
+    /* One column that may shrink: left to itself, the column would be as wide as a row's fields want to be and push
+       a narrow form (the session's details) into scrolling sideways. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 
