@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { BACKUPS, CHANGE_LOG } from "../src/renderer/gallery/project-fixture.ts";
 import { formatBytes, formatDateTime, setLocale } from "../src/renderer/i18n/index.ts";
-import { readProjectPart } from "../src/renderer/project/ProjectSettings.tsx";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
@@ -40,16 +39,16 @@ describe("moments and sizes", () => {
 });
 
 describe("the parts of “Projekt und Datensatz”", () => {
-  it("reads the part from the address and falls back to the first", () => {
-    expect(readProjectPart({ part: "log" })).toEqual({ part: "log" });
-    expect(readProjectPart({ part: "anything" })).toEqual({});
+  it("opens the dataset details when the address names no part", async () => {
+    const { history } = await openApp("/project", PROJECT);
+    expect(history.location.pathname).toBe("/project/dataset");
+    expect(parts()).toEqual(["Angaben zum Datensatz*", "Sicherungen", "Änderungsprotokoll"]);
   });
 
   it("marks the part that is shown and leads to the others", async () => {
-    const { history } = await openApp("/project", PROJECT, { backups: async () => BACKUPS });
-    expect(parts()).toEqual(["Angaben zum Datensatz*", "Sicherungen", "Änderungsprotokoll"]);
-    await click(main().querySelector('nav a[href*="backups"]'));
-    expect(history.location.search).toBe("?part=backups");
+    const { history } = await openApp("/project/dataset", PROJECT, { backups: async () => BACKUPS });
+    await click(main().querySelector('nav a[href$="/project/backups"]'));
+    expect(history.location.pathname).toBe("/project/backups");
     expect(parts()).toEqual(["Angaben zum Datensatz", "Sicherungen*", "Änderungsprotokoll"]);
     expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
@@ -57,7 +56,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
 
 describe("backups", () => {
   const open = (calls: Parameters<typeof openApp>[2] = {}) =>
-    openApp("/project?part=backups", PROJECT, { backups: async () => BACKUPS, ...calls });
+    openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
   const rows = () => [...main().querySelectorAll("tbody tr")].map((row) => row.textContent);
 
   it("lists them newest first with reason and size, and says how Feldspur backs up", async () => {
@@ -133,7 +132,7 @@ describe("backups", () => {
 
 describe("change log", () => {
   const open = (calls: Parameters<typeof openApp>[2] = {}) =>
-    openApp("/project?part=log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
+    openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
   const steps = () => [...main().querySelectorAll("ol > li")];
 
   it("lists the steps newest first and names those without a label after what they changed", async () => {

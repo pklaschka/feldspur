@@ -52,11 +52,8 @@ export function CalendarRow(props: RowProps) {
           })}
         </span>
       </Checkbox>
-      <Link
-        to="/session/$sessionId/$room"
-        params={{ sessionId: session.sessionId, room: "material" }}
-        className={styles.session}
-      >
+      {/* The session without a room: the router opens its first room. */}
+      <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <span className={styles.title}>{session.title}</span>
         <span className={styles.day}>
           {date}

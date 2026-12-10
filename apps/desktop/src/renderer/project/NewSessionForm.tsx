@@ -38,7 +38,8 @@ export function useNewSession(onDone?: () => void) {
         onSuccess: (after) => {
           const sessionId = addedSession(project, after);
           onDone?.();
-          if (sessionId) void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: "material" } });
+          // The session's address without a room: the router opens its first room.
+          if (sessionId) void navigate({ to: "/session/$sessionId", params: { sessionId } });
         },
       },
     );

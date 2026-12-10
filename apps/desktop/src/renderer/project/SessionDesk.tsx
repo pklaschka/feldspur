@@ -65,7 +65,12 @@ export function SessionDeskProvider(props: { project: ProjectInfo; children: Rea
     rename: (sessionId) => {
       setRenaming(sessionId);
       if (sessionId !== openId) {
-        void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: room ?? "material" } });
+        // Stays in the open room; from outside a session, the router opens the first room.
+        void navigate(
+          room
+            ? { to: "/session/$sessionId/$room", params: { sessionId, room } }
+            : { to: "/session/$sessionId", params: { sessionId } },
+        );
       }
     },
     renaming,

@@ -1,7 +1,10 @@
 /** Door of the `project` module: start, overview, project and dataset. See `README.md`. */
 export { PROJECT_COMMANDS, SESSION_COMMANDS } from "./commands.ts";
 export { Overview } from "./Overview.tsx";
-export { ProjectSettings, readProjectPart } from "./ProjectSettings.tsx";
+export { Backups } from "./Backups.tsx";
+export { ChangeLog } from "./ChangeLog.tsx";
+export { DatasetPart } from "./DatasetPage.tsx";
+export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
 export { SessionDeskProvider } from "./SessionDesk.tsx";
 export { SessionMenu } from "./SessionMenu.tsx";
 export { SessionName } from "./SessionName.tsx";

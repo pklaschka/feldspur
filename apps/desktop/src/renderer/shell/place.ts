@@ -5,12 +5,13 @@
  */
 import type { ProjectInfo } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
+import { isProjectPart, type ProjectPart } from "../project/index.ts";
 import { roomById } from "./rooms.ts";
 
 /** A place inside an open project, in the shape the router's `navigate` and `Link` take. */
 export type Place =
   | { to: "/overview" }
-  | { to: "/project" }
+  | { to: `/project/${ProjectPart}` }
   | { to: "/session/$sessionId/$room"; params: { sessionId: string; room: string } };
 
 const placeKey = (projectPath: string) => `feldspur.place:${projectPath}`;
@@ -18,14 +19,20 @@ const placeKey = (projectPath: string) => `feldspur.place:${projectPath}`;
 /**
  * Reads the place out of an address inside the frame.
  *
- * @param pathname Path of the address, such as `/session/s1/timeline`.
+ * @param pathname Path of the address, such as `/session/s1/timeline` or `/project/log`.
  * @param project The open project; a session that is not (or no longer) in it gives no place.
  * @returns The place, or `null` if the address names none that exists.
  */
 export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   if (pathname === "/overview") return { to: "/overview" };
-  if (pathname === "/project") return { to: "/project" };
-  const [, section, sessionId, room] = pathname.split("/");
+  const segments = pathname.split("/").slice(1);
+  if (segments[0] === "project") {
+    // A place remembered before the parts had their own addresses.
+    if (segments.length === 1) return { to: "/project/dataset" };
+    const [, part, ...rest] = segments;
+    return part !== undefined && isProjectPart(part) && rest.length === 0 ? { to: `/project/${part}` } : null;
+  }
+  const [section, sessionId, room] = segments;
   if (section !== "session" || !sessionId || !room) return null;
   if (!project.sessions.some((s) => s.id === sessionId) || !roomById(room)) return null;
   return { to: "/session/$sessionId/$room", params: { sessionId, room } };

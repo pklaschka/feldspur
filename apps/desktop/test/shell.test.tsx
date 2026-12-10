@@ -128,6 +128,13 @@ describe("UI shell", () => {
     expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
   });
 
+  it("says for an unknown part of “Projekt und Datensatz” that the place does not exist, and keeps bar and tabs", async () => {
+    const { host } = await open("/project/attic");
+    expect(host.querySelector("main")?.textContent).toContain("Hier endet die Spur");
+    expect(host.querySelector('main nav a[href$="/project/dataset"]')).not.toBeNull();
+    expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
+  });
+
   it("says for an unknown session that the place does not exist, and keeps the bar", async () => {
     const { host } = await open("/session/gone/material");
     expect(head(host)?.querySelector("h1")?.textContent).toBe("Nicht gefunden");

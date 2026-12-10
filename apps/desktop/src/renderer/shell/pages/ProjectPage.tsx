@@ -1,26 +1,29 @@
 /**
- * The page at `/project`: “Projekt und Datensatz”, with the path of the project file in the header and the
- * part the address names.
+ * The page at `/project`: “Projekt und Datensatz”, with the path of the project file in the header; below it the tabs
+ * and the part the address names (`/project/<part>`).
  */
 import { useLingui } from "@lingui/react/macro";
-import { useSearch } from "@tanstack/react-router";
 import { ProjectSettings, useProject } from "../../project/index.ts";
 import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
+import { NotFound } from "./NotFound.tsx";
 
 /** Header and content of “Projekt und Datensatz”. */
 export function ProjectPage() {
   const { t } = useLingui();
   const { project } = useProject();
-  // Which part is open stands in the address (`?part=…`), read by the route.
-  const { part } = useSearch({ strict: false });
   const title = t({
     comment: "Heading of the page with the project's settings and the details of the dataset",
     message: "Projekt und Datensatz",
   });
   return (
     <Page label={title} head={<PageHead title={title} detail={project?.path} />}>
-      <ProjectSettings part={part} />
+      <ProjectSettings />
     </Page>
   );
+}
+
+/** An address below `/project` that names no part: the message stands where the part would be, below the tabs. */
+export function ProjectPartNotFound() {
+  return <NotFound inFrame />;
 }

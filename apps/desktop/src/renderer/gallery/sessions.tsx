@@ -35,13 +35,13 @@ const DATASET_STATES: readonly GalleryState[] = [
     id: "project-settings",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: app("/project"),
+    render: app("/project/dataset"),
   },
   {
     id: "project-settings-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
-    render: app("/project", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+    render: app("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
   },
   {
     id: "project-settings-saved",
@@ -53,7 +53,7 @@ const DATASET_STATES: readonly GalleryState[] = [
         { leave: 'main input[placeholder^="0000"]' },
         { click: 'main [role="group"] button[aria-pressed="false"]' },
       ],
-      () => app("/project", keepingDataset())(),
+      () => app("/project/dataset", keepingDataset())(),
     ),
   },
 ];
@@ -64,13 +64,13 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     id: "project-backups",
     group: "project",
     title: "“Projekt und Datensatz”: backups",
-    render: app("/project?part=backups", { backups: async () => BACKUPS }),
+    render: app("/project/backups", { backups: async () => BACKUPS }),
   },
   {
     id: "project-backups-failed",
     group: "project",
     title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",
-    render: app("/project?part=backups", {
+    render: app("/project/backups", {
       backups: async () => ({
         ...BACKUPS,
         backups: [],
@@ -92,14 +92,14 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     title: "“Projekt und Datensatz”: change log, one step opened",
     render: after(
       [{ click: "main ol li:nth-of-type(2) summary" }],
-      app("/project?part=log", { changeLog: async () => CHANGE_LOG }),
+      app("/project/log", { changeLog: async () => CHANGE_LOG }),
     ),
   },
   {
     id: "project-log-empty",
     group: "project",
     title: "“Projekt und Datensatz”: change log of a new project",
-    render: app("/project?part=log", { changeLog: async () => [] }),
+    render: app("/project/log", { changeLog: async () => [] }),
   },
 ];
 
