@@ -39,7 +39,7 @@
       overlay var(--motion);
     transition-behavior: allow-discrete;
 
-    &[data-align="end"] {
+    &.end {
       position-area: block-end span-inline-start;
     }
 

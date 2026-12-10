@@ -118,7 +118,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
 - Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Hilfsklassen: die Datei ist der
   Block, die äußerste Klasse heißt wie der Baustein (`.button`, nie `.root`), Teile nach ihrer Rolle, camelCase, eine
-  Klasse je Element, Varianten und Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
+  Klasse je Element plus höchstens eine Variante aus der Tabelle der Komponente (`primary: styles.primary`), Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
   (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
@@ -180,7 +180,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Objekt mit `as const satisfies Record<string, …>`, jeder Eintrag trägt seinen eigenen Kommentar, der Typ ist
   `keyof typeof LISTE`. Gibt es schon eine Tabelle mit genau diesen Schlüsseln (Raum je Art, Text je Problem), ist sie
   die Liste. Sonst trägt jeder Eintrag als Wert, was der Code zu ihm braucht (das Attribut `closedby`, `aria-live`,
-  den Namen einer Sprache); braucht er nichts, weil nur CSS den Wert liest, ist der Wert `true`. Kein Array nur für
+  den Namen einer Sprache); liest nur CSS den Wert, ist es die Klasse der Variante (`primary: styles.primary`). Kein Array nur für
   den Typ (`(typeof LISTE)[number]`): es sagt über seine Werte nichts als ihre Namen (#328). So lässt sich jeder Wert
   einzeln erklären, und ein neuer Wert entsteht an einer Stelle. In der Oberfläche prüft das
   `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)

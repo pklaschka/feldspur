@@ -16,6 +16,7 @@ import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
+import { cx } from "./cx.ts";
 import styles from "./Menu.module.css";
 
 /** Closes the menu an entry sits in. */
@@ -36,6 +37,14 @@ function targetOf(key: string, items: HTMLElement[], current: number): HTMLEleme
   return order.find((item) => item.textContent.trim().toLocaleLowerCase().startsWith(key.toLocaleLowerCase()));
 }
 
+/** Edges of its button a menu's list can line up with, each with its class in `Menu.module.css`. */
+const ALIGNS = {
+  /** The list starts where the button starts: the place of `.menu` itself. */
+  start: undefined,
+  /** The list ends where the button ends, for a button at the right edge of the window. */
+  end: styles.end,
+} as const satisfies Record<string, string | undefined>;
+
 /** Properties of `MenuButton`. */
 export interface MenuButtonProps {
   /** Name of the button; with `iconOnly` it is read by screen readers and shown as a tooltip. */
@@ -46,7 +55,7 @@ export interface MenuButtonProps {
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
   /** Edge of the button the list lines up with; `end` for a button at the right edge of the window. */
-  align?: "start" | "end";
+  align?: keyof typeof ALIGNS;
   disabled?: boolean;
   /** Classes for the button, such as its width in a narrow bar. */
   className?: string;
@@ -106,8 +115,7 @@ export function MenuButton(props: MenuButtonProps) {
       id={menuId}
       ref={menu}
       popover="auto"
-      className={styles.menu}
-      data-align={props.align ?? "start"}
+      className={cx(styles.menu, ALIGNS[props.align ?? "start"])}
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
       onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}

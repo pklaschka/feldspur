@@ -35,11 +35,11 @@
       overlay var(--motion-slow);
     transition-behavior: allow-discrete;
 
-    &[data-size="sm"] {
+    &.small {
       --size: 26rem;
     }
 
-    &[data-size="lg"] {
+    &.large {
       --size: 46rem;
     }
 
