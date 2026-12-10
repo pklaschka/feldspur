@@ -22,7 +22,11 @@
   }
 
   .bar {
+    /* The width the person dragged the bar to; set by the script. */
+    --width: auto;
+
     display: flex;
+    inline-size: var(--width);
     flex: none;
     flex-direction: column;
     min-block-size: 0;

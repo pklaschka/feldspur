@@ -14,6 +14,10 @@
   }
 
   .list {
+    /* How tall the list may grow before it scrolls; set by the script (`maxHeight`). */
+    --max-height: none;
+
+    max-block-size: var(--max-height);
     outline: none;
     overflow-y: auto;
     overscroll-behavior: contain;

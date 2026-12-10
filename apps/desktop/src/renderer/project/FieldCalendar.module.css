@@ -61,7 +61,11 @@
 
   /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
   .hour {
+    /* Where the hour stands, as a share of the axis; set by the script. */
+    --tick: 0%;
+
     position: absolute;
+    inset-inline-start: var(--tick);
     color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
