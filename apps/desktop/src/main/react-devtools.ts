@@ -7,12 +7,20 @@
  * (`neverBundle` in `vite.config.ts`), so the packaged app neither contains nor calls it.
  */
 
-/** Loads the extension; without network on the first start, development goes on without it. */
+import { session } from "electron";
+
+/**
+ * Loads the extension; without network on the first start, development goes on without it.
+ *
+ * Resolves only once the extension's service worker runs: the worker registers the script that announces React to the
+ * panel, and a page loaded before that shows “this page doesn't have React” until it is reloaded.
+ */
 export async function loadReactDevtools(): Promise<void> {
   try {
     const { installExtension, REACT_DEVELOPER_TOOLS } = await import("electron-devtools-installer");
     // The installer still calls `session.loadExtension`, which Electron reports as deprecated; harmless.
     const extension = await installExtension(REACT_DEVELOPER_TOOLS);
+    await session.defaultSession.serviceWorkers.startWorkerForScope(extension.url);
     console.info(`React DevTools ${extension.version} loaded`);
   } catch (error) {
     console.warn("React DevTools not loaded:", error);
