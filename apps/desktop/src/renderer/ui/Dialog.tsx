@@ -4,7 +4,9 @@
  * keeps focus inside, closes on Esc and returns focus to where it was. Nothing of that is rebuilt here.
  *
  * Where focus lands on opening is said by the content: the control with `data-autofocus` gets it (the first field of a
- * form, the safe answer of a question that deletes something). Without one, the browser takes the first control.
+ * form, the safe answer of a question that deletes something). Without one, the heading takes it, not the first
+ * control: that would be the cross, whose tooltip would then stand open as if it were the answer. (`autofocus` on the
+ * `<dialog>` itself would say the same, but Chromium still hands focus on to the first control.)
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -76,12 +78,14 @@ export function Dialog(props: DialogProps) {
     if (!element) return;
     if (open && !element.open) {
       // React focuses `autoFocus` itself when mounting; the dialog looks for the attribute when it opens.
-      for (const target of element.querySelectorAll("[data-autofocus]")) target.setAttribute("autofocus", "");
+      const chosen = element.querySelectorAll("[data-autofocus]");
+      for (const target of chosen) target.setAttribute("autofocus", "");
+      document.getElementById(titleId)?.toggleAttribute("autofocus", chosen.length === 0);
       element.showModal();
     } else if (!open && element.open) {
       element.close();
     }
-  }, [open]);
+  }, [open, titleId]);
 
   return (
     <dialog
@@ -96,7 +100,7 @@ export function Dialog(props: DialogProps) {
     >
       {props.bare ? (
         <>
-          <h1 id={titleId} data-visually-hidden>
+          <h1 id={titleId} tabIndex={-1} data-visually-hidden>
             {props.title}
           </h1>
           {props.children}
@@ -121,7 +125,8 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
     <>
       {/* Plain boxes, not header and footer: outside a section those would be the page's banner and footer. */}
       <div className={styles.head}>
-        <h1 id={titleId} className={styles.title}>
+        {/* Focusable only from code: where focus starts when the content marks no control. */}
+        <h1 id={titleId} tabIndex={-1} className={styles.title}>
           {props.title}
         </h1>
         {dismiss !== "none" && (

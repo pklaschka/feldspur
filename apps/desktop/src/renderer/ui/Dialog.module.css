@@ -103,6 +103,11 @@
     font-size: var(--text-title);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
+
+    /* Focus rests here only as the start for Tab (`Dialog.tsx`); a ring would make the heading look like a control. */
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   /* The content scrolls, heading and buttons stay. */
