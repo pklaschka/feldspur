@@ -59,7 +59,8 @@
   /* States of the bar: one and two steps lighter than the bar, a little more coloured when chosen. */
   --rail-step: 0.05;
   --rail-tint: 0.02;
-  --rail-hover: oklch(from var(--rail) calc(l + var(--rail-step)) calc(c + 0.006) h);
+  --rail-hover-tint: 0.006;
+  --rail-hover: oklch(from var(--rail) calc(l + var(--rail-step)) calc(c + var(--rail-hover-tint)) h);
   --rail-active: oklch(from var(--rail) calc(l + 2 * var(--rail-step)) calc(c + var(--rail-tint)) h);
   --shadow: 30 32 24;
   /* Motion: durations and curves of all building blocks (ui/README.md). */
