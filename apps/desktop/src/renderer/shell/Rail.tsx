@@ -15,7 +15,7 @@ import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { Caption, cssVars, Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
-import { roomById } from "./rooms.ts";
+import { FIRST_ROOM, roomById } from "./rooms.ts";
 import styles from "./Rail.module.css";
 
 /**
@@ -75,7 +75,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const open = useParams({ strict: false });
   // Switching the session keeps the room: whoever compares clocks across days stays at the clocks.
-  const room = open.room && roomById(open.room) ? open.room : "material";
+  const room = open.room && roomById(open.room) ? open.room : FIRST_ROOM;
   if (!props.sessions.length) {
     return (
       <p className={styles.none}>

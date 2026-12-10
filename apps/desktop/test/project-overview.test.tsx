@@ -83,7 +83,7 @@ describe("field calendar", () => {
       ),
     ]);
     const links = [...rows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["/session/session-2/material", "/session/session-2/timeline", "/session/session-2/output"]);
+    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline", "/session/session-2/output"]);
   });
 
   it("draws the marks of a day into its track", async () => {
