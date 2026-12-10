@@ -19,7 +19,7 @@ setzt `SessionDeskProvider` um das offene Projekt; Leiste, Kopf und Übersicht s
 sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION_COMMANDS`: neuer Einsatz mit
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
-- **Neuer Einsatz** (`NewSession.tsx`): Name, Datum, Ort. Im leeren Projekt steht das Formular direkt in der Übersicht,
+- **Neuer Einsatz** (`NewSession.tsx` mit dem Formular aus `NewSessionForm.tsx`, im leeren Projekt `FirstSession.tsx`): Name, Datum, Ort. Im leeren Projekt steht das Formular direkt in der Übersicht,
   daneben die Vorschau der Kopfzeile und die fünf Räume als Ausblick (#196). Danach öffnet sich der Einsatz im Material.
 - **Einsatzdaten** (`SessionDetails.tsx`, `ExtraFields.tsx`, `timeZones.ts`): Ein Feld wird gespeichert, wenn man es
   verlässt; der Fuß sagt „Gespeichert“. „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
@@ -34,7 +34,7 @@ Projekt ohne Einsatz.
 
 **Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`projectOverviewQuery`).
 
-- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
+- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
   (`?clock=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.

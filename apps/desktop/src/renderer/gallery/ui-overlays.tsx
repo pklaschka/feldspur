@@ -17,7 +17,7 @@ import {
   TextInput,
   ToastRegion,
 } from "../ui/index.ts";
-import { Column, Row, Spacer, Stage } from "./stage.tsx";
+import { Column, Row, Spacer, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
