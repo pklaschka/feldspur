@@ -10,6 +10,8 @@
 :root {
   /* The grid every length of space, shape and controls is a step of (DESIGN.md, “Layout”). */
   --grid: 4px;
+  /* The thinnest line there is: borders and dividers. Named so that calculations can count it in. */
+  --hairline: 1px;
   /* Colours. Field book: the work surface in light sage (the moss of the app icon), sheets of paper, the bar at the
      left in the umber of the field marker. Accent terracotta. The soft grounds (`--*-soft`) and the shades of the bar
      are tuned by hand: a `color-mix()` of the full colour with the paper misses them by several steps per channel,
