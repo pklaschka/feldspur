@@ -69,6 +69,30 @@ release. Add a tool name to select part of the graph. For example, run
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.ts`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
+## Entwickeln mit dem Vite-Server und den DevTools
+
+`vp run desktop` startet den fertigen Bau. Zum Entwickeln gibt es ein Kommando im Wurzelordner:
+
+```sh
+vp run dev
+```
+
+- `scripts/dev.ts` baut Haupt- und Preload-Prozess, startet den Vite-Server und öffnet Electron dagegen
+  (`FELDSPUR_DEV_URL`). Änderungen an der Oberfläche erscheinen sofort, Komponentennamen bleiben lesbar. Nach
+  Änderungen am Hauptprozess neu starten. Fenster schließen oder Strg+C beendet auch den Server.
+- **React DevTools** sind dabei von selbst da: als Reiter „Components“ und „Profiler“ in den DevTools des Fensters
+  (Menü „Development“). `src/main/react-devtools.ts` lädt dafür die Browser-Erweiterung über
+  `electron-devtools-installer`: beim ersten Start aus dem Chrome Web Store (braucht einmal Netz), danach aus dem
+  Ordner `extensions/` der Benutzerdaten. Im gepackten Programm fehlt beides. Die Abzeichen „Memo ✨“ im
+  Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- Die Zustandsgalerie läuft am selben Server im Browser (`http://localhost:5173/gallery.html`), dort mit der
+  Erweiterung des Browsers.
+- **TanStack DevTools** (Query, Router, Hotkeys) sind in jedem Entwicklungsbau dabei, ohne Schalter: Der Knopf liegt
+  unsichtbar in der Ecke unten rechts und erscheint, wenn der Zeiger darüber steht; Strg+~ öffnet sie ebenfalls. Sie
+  hängen in `shell/Devtools.tsx`; die Panels werden nur bei `import.meta.env.DEV` nachgeladen und fehlen im Bau und
+  in den Tests. Die Versionen der `@tanstack/*-devtools` passen genau zu Query, Router und Hotkeys; beim Anheben der
+  Bibliotheken mit anheben.
+
 ## Fehler
 
 Fehler tragen Kennung, Modul, Art und Werte, aber keinen Satz für Menschen (`packages/core/src/errors.ts`). Den Satz

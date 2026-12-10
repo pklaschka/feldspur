@@ -29,11 +29,16 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@tanstack/react-devtools": "0.10.15",
+    "@tanstack/react-hotkeys-devtools": "0.14.25",
+    "@tanstack/react-query-devtools": "5.108.4",
+    "@tanstack/react-router-devtools": "1.167.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "axe-core": "4.14.1",
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0",
+    "electron-devtools-installer": "4.0.0",
     "happy-dom": "21.0.4",
     "playwright-core": "^1.65.2"
   }

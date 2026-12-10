@@ -37,6 +37,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste       |
 | `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                  |
 | `commands.ts`       | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                        |
+| `Devtools.tsx`      | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                        |
 
 ## Regeln
 
