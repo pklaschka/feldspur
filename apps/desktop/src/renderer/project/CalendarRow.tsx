@@ -20,39 +20,14 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { ofDay, type CalendarKind } from "@feldspur/media/field-calendar";
+import { ofDay } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { Badge, Checkbox, cssVars } from "../ui/index.ts";
+import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { clockAt, position, type Axis } from "./calendar.ts";
 import styles from "./CalendarRow.module.css";
-
-/** A share of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
-const percent = (share: number | undefined) => (share === undefined ? undefined : `${share}%`);
-
-/**
- * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
- * kinds apart, the colour only supports it. In the track the stylesheet places the sign: in the lane of its kind, at
- * the share of the axis that `from` and `to` name (`--from`, `--to` in `CalendarRow.module.css`).
- *
- * @param props.legend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at a
- *   place in the track.
- * @param props.from Where the sign starts, as a percentage of the axis. Left out in the legend.
- * @param props.to Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary entry).
- */
-export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; from?: number; to?: number }) {
-  const { kind } = props;
-  return (
-    <span
-      aria-hidden="true"
-      className={styles.sign}
-      data-kind={kind}
-      data-legend={props.legend || undefined}
-      style={cssVars({ from: percent(props.from), to: percent(props.to) })}
-    />
-  );
-}
 
 /**
  * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
@@ -176,7 +151,7 @@ function Track(props: RowProps & { label: string }) {
 /**
  * The marks of a session at their places in the track. A bar (audio, video) runs from the share of the axis where it
  * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
- * centring are the stylesheet's (`.sign`).
+ * centring are decided in `CalendarMarkSign.module.css`.
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;

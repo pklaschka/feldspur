@@ -506,7 +506,7 @@ msgstr "Bitte warten, dann löschen."
 msgid "Breite der Leiste"
 msgstr "Breite der Leiste"
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
 
@@ -594,7 +594,8 @@ msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 #. New session: label of the field for the day in the field
 #. Preview: stands where the date will be
 #. Session details: label of the field for the day in the field
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Datum"
 msgstr "Datum"
@@ -817,7 +818,7 @@ msgstr "Ein Einsatz braucht einen Namen."
 msgid "Ein Einsatz ist ein Tag im Feld. Alles hier kannst du später ändern."
 msgstr "Ein Einsatz ist ein Tag im Feld. Alles hier kannst du später ändern."
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein."
 msgstr "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein."
 
@@ -881,7 +882,7 @@ msgid "Einsatz „{title}“ löschen?"
 msgstr "Einsatz „{title}“ löschen?"
 
 #. Button that creates the session from the form
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "Einsatz anlegen"
 msgstr "Einsatz anlegen"
 
@@ -1092,7 +1093,7 @@ msgid "Fotos"
 msgstr "Fotos"
 
 #. New session: placeholder in the field for the place
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "freiwillig"
 msgstr "freiwillig"
 
@@ -1176,7 +1177,7 @@ msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses
 msgid "Gesucht unter {path}."
 msgstr "Gesucht unter {path}."
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "Gib dem Einsatz einen Namen."
 msgstr "Gib dem Einsatz einen Namen."
 
@@ -1425,7 +1426,7 @@ msgid "Material öffnen"
 msgstr "Material öffnen"
 
 #. Name of the button with three dots next to a session in the bar; {title}: the session's name
-#: apps/desktop/src/renderer/project/SessionName.tsx
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Mehr zu „{title}“"
 msgstr "Mehr zu „{title}“"
 
@@ -1484,7 +1485,8 @@ msgstr "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht 
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
 #. Session details: label of the field for the name
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Name"
 msgstr "Name"
@@ -1542,7 +1544,7 @@ msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie si
 msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 
 #. Heading on the overview of a project without sessions
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Noch kein Einsatz"
 msgstr "Noch kein Einsatz"
 
@@ -1648,7 +1650,8 @@ msgstr "Originalgröße"
 #. New session: label of the field for the place
 #. Preview: stands where the place will be
 #. Session details: label of the field for the place
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Ort"
 msgstr "Ort"
@@ -1798,7 +1801,7 @@ msgid "So sichert Feldspur"
 msgstr "So sichert Feldspur"
 
 #. Heading of the preview next to the form for the first session
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "So steht der Einsatz dann oben"
 msgstr "So steht der Einsatz dann oben"
 
@@ -1893,7 +1896,7 @@ msgstr "Ton"
 msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Trag den Tag ein, an dem du im Feld warst."
@@ -1941,7 +1944,7 @@ msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 
 #. Entry in a session's menu: renames the session
-#: apps/desktop/src/renderer/project/SessionName.tsx
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Umbenennen"
 msgstr "Umbenennen"
 
@@ -2121,7 +2124,7 @@ msgid "z. B. DOI"
 msgstr "z. B. DOI"
 
 #. New session: example in the empty field for the name
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "z. B. Wochenmarkt Südstadt"
 msgstr "z. B. Wochenmarkt Südstadt"
 

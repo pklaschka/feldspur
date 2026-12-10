@@ -1,0 +1,7 @@
+/* A line of text with room around its words, so the colour it takes while it settles has an edge. */
+@layer app {
+  .place {
+    border-radius: var(--radius-row);
+    padding: var(--space-1) var(--space-2);
+  }
+}

@@ -16,7 +16,7 @@ import { CommandButton } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
 import { FieldCalendar } from "./FieldCalendar.tsx";
 import { Metrics } from "./Metrics.tsx";
-import { FirstSession, type RoomOutlook } from "./NewSession.tsx";
+import { FirstSession, type RoomOutlook } from "./FirstSession.tsx";
 import { useProject } from "./useProject.ts";
 import styles from "./Overview.module.css";
 

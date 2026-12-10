@@ -1,0 +1,27 @@
+/*
+ * The page of one building block in the gallery: a centred column with a title above the rows of states, as wide as
+ * a building block needs, wider for whole pages.
+ */
+@layer app {
+  .stage {
+    --width: 48rem;
+    --wide-width: 64rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    max-inline-size: var(--width);
+    margin-inline: auto;
+    padding: var(--space-8);
+
+    &[data-wide] {
+      max-inline-size: var(--wide-width);
+    }
+  }
+
+  .title {
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+}
