@@ -66,7 +66,7 @@ release. Add a tool name to select part of the graph. For example, run
   vermerken. Erscheint auf stderr, in der nicht gepackten App von selbst; `FELDSPUR_LOG=1` schaltet es überall ein
   (auch in Tests und in der installierten App, aus dem Terminal gestartet), `FELDSPUR_LOG=0` ab.
 - Vor dem Commit: `vp run check` und `vp run test` (`check` enthält zusätzlich die Typprüfung der App und knip).
-- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
+- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.ts`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
 ## Fehler
@@ -116,12 +116,11 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   was er ist oder tut. Im übrigen Code gilt dasselbe für alles Neue. Der Kommentar an einer Komponente muss für sich
   stehen, denn der Editor zeigt beim Benutzen nur ihn: was sie zeigt, was sie tut, und was man wissen muss, um sie
   einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
-- Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Tailwind-Klassen: die Datei ist der
+- Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Hilfsklassen: die Datei ist der
   Block, die äußerste Klasse heißt wie der Baustein (`.button`, nie `.root`), Teile nach ihrer Rolle, camelCase, eine
   Klasse je Element, Varianten und Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
-  (`vp run lint:css`) und `feldspur/css-module-classes`. Der Umzug von Tailwind läuft (Stufe 2.5); Neues entsteht
-  als CSS Module, Bestehendes zieht mit seinem Baustein um.
+  (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
   vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
@@ -220,6 +219,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
+- **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
+  Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
+  schreibt, zieht sie heraus. (#327)
 
 ## Tests lesbar schreiben
 

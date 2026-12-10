@@ -1,16 +1,12 @@
 /*
- * Entry of all styles. The app is moving from Tailwind to CSS Modules (stage 2.5 of the redesign): building blocks
- * and pages bring their own `Name.module.css`; what is not moved yet still uses Tailwind's classes.
+ * Entry of all styles. Every building block and page brings its own `Name.module.css`; here are only the fonts, the
+ * tokens and the ground they stand on (`styles/README.md`).
  *
  * The order of the layers decides who wins, whatever the order of the files: the reset below everything, then the
- * ground, the building blocks (`ui`), the pages (`app`). `theme` and `utilities` are
- * Tailwind's and go when the move is done.
+ * ground, the building blocks (`ui`), the pages (`app`).
  */
-@layer theme, reset, base, ui, app, utilities;
+@layer reset, base, ui, app;
 
-/* Tailwind without its reset (“preflight”): ours is `styles/reset.css`. */
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
 @import "@fontsource-variable/source-sans-3";
 @import "@fontsource-variable/source-sans-3/wght-italic.css";
 @import "@fontsource-variable/source-serif-4/opsz.css";
@@ -18,82 +14,3 @@
 @import "./styles/tokens.css";
 @import "./styles/reset.css" layer(reset);
 @import "./styles/base.css" layer(base);
-
-/* Tailwind's names for the tokens, for as long as classes still use them. */
-@theme inline {
-  --color-bg: var(--bg);
-  --color-panel: var(--panel);
-  --color-panel-2: var(--panel-2);
-  --color-sunken: var(--sunken);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-line-2: var(--line-2);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-soft: var(--accent-soft);
-  --color-good: var(--good);
-  --color-warn: var(--warn);
-  --color-bad: var(--bad);
-  --color-warn-soft: var(--warn-soft);
-  --color-good-soft: var(--good-soft);
-  --color-bad-soft: var(--bad-soft);
-  --color-ctl: var(--ctl);
-  --color-rail: var(--rail);
-  --color-rail-ink: var(--rail-ink);
-  --color-rail-muted: var(--rail-muted);
-  --color-rail-hover: var(--rail-hover);
-  --color-rail-active: var(--rail-active);
-  --color-k: var(--k);
-  --color-k-video: var(--k-video);
-  --color-k-audio: var(--k-audio);
-  --color-k-photo: var(--k-photo);
-  --color-k-diary: var(--k-diary);
-  --color-st-clock: var(--st-clock);
-  --color-st-card: var(--st-card);
-  --color-st-episode: var(--st-episode);
-  --color-st-start: var(--st-start);
-  --color-st-photo: var(--st-photo);
-  --color-st-diary: var(--st-diary);
-  --color-st-sync: var(--st-sync);
-  --font-sans: var(--font-ui);
-  --font-serif: var(--font-reading);
-  /* Times and short names: the same face with digits of equal width instead of a technical monospace. */
-  --font-mono: var(--font-ui);
-  --shadow-xs: var(--shadow-hint);
-  --shadow-sm: var(--shadow-sheet);
-  --shadow-lg: var(--shadow-floating);
-}
-
-/* Colour per kind of source: sets --k, which text-k, bg-k/15 and so on read. */
-@layer utilities {
-  .k-video {
-    --k: var(--k-video);
-  }
-  .k-audio {
-    --k: var(--k-audio);
-  }
-  .k-photo {
-    --k: var(--k-photo);
-  }
-  .k-diary {
-    --k: var(--k-diary);
-  }
-  .k-note,
-  .k-gps,
-  .k-other {
-    --k: var(--k-other);
-  }
-  .font-mono {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
-  }
-  .no-scrollbar {
-    scrollbar-width: none;
-  }
-  /* Hatching for silence and the times in between; colour through --hatch. */
-  .hatch {
-    background-image: repeating-linear-gradient(135deg, var(--hatch, var(--line-2)) 0 3px, transparent 3px 7px);
-  }
-}

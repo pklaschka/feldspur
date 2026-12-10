@@ -5,8 +5,8 @@
 import type { ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
-import { I18nRoot } from "../i18n/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider } from "../platform/index.ts";
+import { Lone } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 /**
@@ -84,12 +84,9 @@ function exampleParams(code: string): WireError["params"] {
 function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
   return () => (
     <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
-      <I18nRoot>
-        <main className="mx-auto max-w-xl px-6 py-16">
-          <h1 className="sr-only">Meldung</h1>
-          <ErrorNote error={error()} />
-        </main>
-      </I18nRoot>
+      <Lone>
+        <ErrorNote error={error()} />
+      </Lone>
     </PlatformProvider>
   );
 }

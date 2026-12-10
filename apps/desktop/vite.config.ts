@@ -3,7 +3,6 @@
  * (`src/main/main.ts`, `src/preload/preload.ts`) to `out/main`. Electron loads both from there (see `createWindow` in
  * `apps/desktop/src/main/main.ts`).
  */
-import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
 import { defineConfig, type UserConfig } from "vite-plus";
 import { rendererPlugins } from "../../scripts/renderer-plugins.ts";
@@ -42,9 +41,8 @@ const shared: PackConfig = {
 export const renderer = {
   root: "src/renderer",
   base: "./",
-  // Tailwind brings the plugin types of plain Vite; at runtime they fit Vite+.
   // Lingui and the React Compiler: `scripts/renderer-plugins.ts`.
-  plugins: [tailwindcss() as unknown as NonNullable<UserConfig["plugins"]>[number], ...rendererPlugins()],
+  plugins: rendererPlugins(),
   build: {
     outDir: "../../out/renderer",
     emptyOutDir: true,

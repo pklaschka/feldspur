@@ -1,0 +1,68 @@
+/*
+ * Overview of the state gallery (`Index.tsx`): at the left the list of all states, beside it the chosen one in a
+ * frame of its own.
+ */
+@layer app {
+  .index {
+    display: flex;
+    block-size: 100vb;
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  .states {
+    /* The list of states at the left. */
+    --width: 18rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: var(--width);
+    overflow: auto;
+    border-inline-end: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+
+    & h1 {
+      font-family: var(--font-reading);
+      font-size: var(--text-title);
+    }
+
+    & h2 {
+      color: var(--ink-2);
+    }
+  }
+
+  .language {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    & > select {
+      border: var(--hairline) solid var(--line);
+      border-radius: var(--radius-row);
+      padding-inline: var(--space-1);
+    }
+  }
+
+  .state {
+    inline-size: 100%;
+    border-radius: var(--radius-row);
+    padding: var(--space-1) var(--space-2);
+    text-align: start;
+
+    &[aria-pressed="true"] {
+      background-color: var(--rail);
+      color: var(--rail-ink);
+    }
+  }
+
+  .shown {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+
+    & > iframe {
+      flex: 1;
+    }
+  }
+}

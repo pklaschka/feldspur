@@ -240,14 +240,14 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      // Tailwind classes with a number (`duration-150`, `delay-75`, `ease-[cubic-bezier(…)]`) or a time in a style.
-      const MOTION = /\b(?:duration|delay)-(?:\d|\[)|\bease-\[|\b\d+(?:\.\d+)?m?s\b(?=[^"'`]*(?:ease|linear|cubic))/;
+      // A time next to a curve (`opacity 150ms ease`) or a curve written out, in an inline style or an animation.
+      const MOTION = /\b\d+(?:\.\d+)?m?s\b(?=[^"'`]*(?:ease|linear|cubic))|\bcubic-bezier\(/;
       const check = (node, text) => {
         if (typeof text !== "string" || !MOTION.test(text)) return;
         context.report({
           node,
           message:
-            "Duration or curve as a single value. Motion comes only from the variables in styles/tokens.css (`--motion-fast`, `--motion`, `--motion-slow`, `--motion-settle`, `--ease-out`, `--ease-in-out`), so that a dialog, a menu and a note move alike everywhere and “less motion” applies in one place. Write `duration-(--motion)` and `ease-(--ease-out)`; if no variable fits, a new one belongs there.",
+            "Duration or curve as a single value. Motion comes only from the variables in styles/tokens.css (`--motion-fast`, `--motion`, `--motion-slow`, `--motion-settle`, `--ease-out`, `--ease-in-out`), so that a dialog, a menu and a note move alike everywhere and “less motion” applies in one place. Write `var(--motion)` and `var(--ease-out)`; if no variable fits, a new one belongs there.",
         });
       };
       return {
@@ -316,6 +316,15 @@ const rules = {
               node,
               message: `\`.${name}\` is not defined in the CSS Module of this file. The element would silently stay unstyled.`,
             });
+        },
+        "JSXAttribute[name.name='className']"(node) {
+          const value = node.value?.type === "JSXExpressionContainer" ? node.value.expression : node.value;
+          if (value?.type !== "Literal" && value?.type !== "TemplateLiteral") return;
+          context.report({
+            node,
+            message:
+              "Class written out as text. Classes come from the CSS Module of this file (`className={styles.row}`), so every class has a definition this rule can check; a variant or state is an attribute (`data-variant`).",
+          });
         },
         "Program:exit"() {
           if (!classes) return;

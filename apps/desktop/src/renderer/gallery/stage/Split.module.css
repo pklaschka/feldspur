@@ -1,0 +1,32 @@
+/*
+ * A small frame split into panes side by side, standing for a page with a side panel: one pane of fixed width, the
+ * other takes the rest. Shows a side panel and its edge (`Resizer`) without a whole page around them.
+ */
+@layer app {
+  .split {
+    --height: 176px;
+
+    display: flex;
+    inline-size: 100%;
+    block-size: var(--height);
+    overflow: hidden;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    background-color: var(--panel);
+  }
+
+  .pane {
+    --width: auto;
+
+    flex: none;
+    inline-size: var(--width);
+    padding: var(--space-3);
+
+    &[data-rest] {
+      flex: 1;
+      min-inline-size: 0;
+      border-inline-start: var(--hairline) solid var(--line);
+      color: var(--ink-2);
+    }
+  }
+}

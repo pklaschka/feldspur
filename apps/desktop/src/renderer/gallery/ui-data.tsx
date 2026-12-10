@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Badge, Button, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
-import { Row, Stage } from "./stage.tsx";
+import { Column, Pane, Place, Row, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 const DEVICES = [
@@ -79,25 +79,29 @@ function Lists() {
   return (
     <Stage title="Rollende Liste">
       <Row label="More follows: the lower edge fades" column>
-        <Sheet className="w-full">
-          <ScrollList label="Gefundene Dateien" maxHeight="12rem">
-            <ul className="flex flex-col gap-1">
-              {files.map((file) => (
-                <li key={file}>{file}</li>
-              ))}
-            </ul>
-          </ScrollList>
-        </Sheet>
+        <Column>
+          <Sheet>
+            <ScrollList label="Gefundene Dateien" maxHeight="12rem">
+              <ul>
+                {files.map((file) => (
+                  <li key={file}>{file}</li>
+                ))}
+              </ul>
+            </ScrollList>
+          </Sheet>
+        </Column>
       </Row>
       <Row label="Fits without scrolling: no fading" column>
-        <Sheet className="w-full">
-          <ScrollList label="Gefundene Notizen" maxHeight="12rem">
-            <ul className="flex flex-col gap-1">
-              <li>Tagebuch-S12.jpg</li>
-              <li>Tagebuch-S13.jpg</li>
-            </ul>
-          </ScrollList>
-        </Sheet>
+        <Column>
+          <Sheet>
+            <ScrollList label="Gefundene Notizen" maxHeight="12rem">
+              <ul>
+                <li>Tagebuch-S12.jpg</li>
+                <li>Tagebuch-S13.jpg</li>
+              </ul>
+            </ScrollList>
+          </Sheet>
+        </Column>
       </Row>
     </Stage>
   );
@@ -110,10 +114,8 @@ function Panels() {
   return (
     <Stage title="Griff zum Ziehen und „setzt sich“" wide>
       <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
-        <div className="flex h-44 w-full overflow-hidden rounded-lg border border-line bg-panel">
-          <div className="flex-none p-3" style={{ inlineSize: width }}>
-            Einsätze ({width} px)
-          </div>
+        <Split>
+          <Pane width={width}>Einsätze ({width} px)</Pane>
           <Resizer
             label="Breite der Einsatzliste"
             panel="start"
@@ -122,16 +124,13 @@ function Panels() {
             max={420}
             initial={240}
             onChange={setWidth}
-            className="border-l border-line"
           />
-          <div className="min-w-0 flex-1 p-3 text-ink-2">Arbeitsfläche</div>
-        </div>
+          <Pane>Arbeitsfläche</Pane>
+        </Split>
       </Row>
       <Row label="Settles: the place lies sage green for a moment after “Speichern”">
         <Button onClick={() => setSaved(saved + 1)}>Speichern</Button>
-        <p ref={settled} className="rounded-md px-2 py-1">
-          Wochenmarkt, zweiter Besuch · 14.09.2026
-        </p>
+        <Place ref={settled}>Wochenmarkt, zweiter Besuch · 14.09.2026</Place>
       </Row>
     </Stage>
   );

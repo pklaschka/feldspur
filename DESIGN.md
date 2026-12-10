@@ -43,13 +43,13 @@ colors:
 typography:
   headline:
     fontFamily: "Source Serif 4 Variable, Charter, Georgia, serif"
-    fontSize: "1.4rem"
+    fontSize: "22px"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "-0.005em"
   title:
     fontFamily: "Source Sans 3 Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "1rem"
+    fontSize: "16px"
     fontWeight: 600
     lineHeight: 1.5
   body:
@@ -59,7 +59,7 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Source Sans 3 Variable, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "0.86rem"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   zeit:
@@ -229,12 +229,16 @@ Software-Oberfläche.
 
 ### Hierarchy
 
-- **Headline** (Source Serif 4, 600, 1,4rem, eng): Überschrift einer Ansicht. Alle Überschriften in der App in
+Die App kennt sechs Schriftgrößen und keine dazwischen: 12, 13, 14,5, 16, 22 und 30 px (nur die Zeile auf der
+Startseite). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
+dieses Dokuments; die Oberfläche schreibt ihr Aussehen in CSS Modules und nimmt die Werte von dort.
+
+- **Headline** (Source Serif 4, 600, 22 px, eng): Überschrift einer Ansicht. Alle Überschriften in der App in
   Serif, ausgeglichen umbrochen.
-- **Title** (Source Sans 3, 600, 1rem): Abschnittsüberschrift innerhalb einer Ansicht.
+- **Title** (Source Sans 3, 600, 16 px): Abschnittsüberschrift innerhalb einer Ansicht.
 - **Body** (Source Sans 3, 400, 14,5px, Zeilenhöhe 1,5): Grundschrift der App. Erklärtext höchstens 68 Zeichen
   breit.
-- **Label** (Source Sans 3, 0,86rem; Etiketten 0,8rem): Nebentext, kleine Knöpfe, Legenden. Nie kleiner als 11px.
+- **Label** (Source Sans 3, 13 px; Etiketten 12 px): Nebentext, kleine Knöpfe, Legenden. Nie kleiner als 11px.
 - **Zeit** (Source Sans 3, Tabellenziffern): Uhrzeiten, Dauern, Kurzzeichen wie `V-03`, Montage-ID.
 - **Lesetext** (Source Serif 4, 17px, Zeilenhöhe 1,6, 68 Zeichen): Fließtext des Handbuchs. Bedienelemente und
   Tasten darin in Source Sans 3.
@@ -307,7 +311,7 @@ Ruhig und eindeutig: ein Hauptknopf sagt, wie es weitergeht, alles andere tritt 
 
 ### Chips
 
-- **Etikett:** rund, 0,8rem, für Zählungen und Zustände („3 zu prüfen“). Töne: schlicht (Mulde), Akzent (sanftes
+- **Etikett:** rund, 12 px, für Zählungen und Zustände („3 zu prüfen“). Töne: schlicht (Mulde), Akzent (sanftes
   Terrakotta), Achtung, Gut.
 - **Quellenzeichen:** rundes Symbol der Quellenart in ihrer Farbe auf 14 % derselben Farbe, 22 oder 26 px.
 

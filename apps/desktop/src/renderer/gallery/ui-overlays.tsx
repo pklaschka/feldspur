@@ -17,7 +17,7 @@ import {
   TextInput,
   ToastRegion,
 } from "../ui/index.ts";
-import { Row, Stage } from "./stage.tsx";
+import { Column, Row, Spacer, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -124,16 +124,16 @@ function Menus() {
           </MenuButton>
         </span>
       </Row>
-      <div className="h-64" />
+      <Spacer height={256} />
       <Row label="Icon only, at the right edge: the list lines up with the end of the button">
-        <div className="flex w-full justify-end">
+        <Column end>
           <MenuButton iconOnly label="Weitere Aktionen" align="end">
             <MenuItem icon="pen" onSelect={() => {}}>
               Umbenennen …
             </MenuItem>
             <MenuItem onSelect={() => {}}>Aus dem Einsatz entfernen</MenuItem>
           </MenuButton>
-        </div>
+        </Column>
       </Row>
     </Stage>
   );
