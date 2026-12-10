@@ -1,12 +1,21 @@
 // Sucht ungenutzte Dateien, Exporte und Abhängigkeiten (`vp run knip`, Teil von `vp run check`).
-{
-  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "workspaces": {
+// TypeScript instead of JSON because CSS needs a compiler of its own (see `compilers`).
+import type { KnipConfig } from "knip";
+
+/** Reads a stylesheet's `@import`s as imports, so knip sees which packages and files CSS uses. */
+function cssImports(text: string): string {
+  return [...text.matchAll(/@import\s+(?:url\()?["']([^"']+)["']/g)].map((match) => `import "${match[1]}";`).join("\n");
+}
+
+const config: KnipConfig = {
+  workspaces: {
     ".": {
-      "entry": ["scripts/*.{ts,mjs}", "scripts/lint/*.{ts,mjs}", "handbuch/*.ts"],
-      "project": ["scripts/**/*.{ts,mjs}", "handbuch/**/*.ts"],
+      entry: ["scripts/*.{ts,mjs}", "scripts/lint/*.{ts,mjs}", "handbuch/*.ts"],
+      // Every workspace lists `css`, even without stylesheets: knip wants each workspace to name the compiled
+      // extensions, and a stylesheet added later is checked right away.
+      project: ["scripts/**/*.{ts,mjs,css}", "handbuch/**/*.{ts,css}"],
       // Die Paketskripte laufen im Wurzelordner, ihre Werkzeuge gehören zur App (apps/desktop).
-      "ignoreDependencies": [
+      ignoreDependencies: [
         "better-sqlite3",
         "electron",
         "electron-builder",
@@ -16,34 +25,35 @@
     },
     "apps/desktop": {
       // Die Zustandsgalerie hat einen eigenen Einstieg (gallery.html) und Build (vite.gallery.config.ts).
-      "entry": [
+      entry: [
         "src/main/main.ts",
         "src/preload/preload.ts",
         "src/renderer/gallery/main.tsx",
         "vite.gallery.config.ts",
         "test/**/*.{ts,tsx,cjs}",
       ],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"],
+      project: ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"],
       // Umbau der Oberfläche (#251): Texte und Typen in `src/shared`, die nur die alte Oberfläche nutzte, bleiben
       // für die neue liegen. Mit Stufe 10 wieder streichen; was dann noch ungenutzt ist, fliegt raus.
-      "ignoreIssues": { "src/shared/**": ["exports", "types"] },
-      "ignoreDependencies": [
+      ignoreIssues: { "src/shared/**": ["exports", "types"] },
+      ignoreDependencies: [
         // Wird über @feldspur/core gebündelt; die App braucht es selbst für die native Bibliothek im Paket.
         "better-sqlite3",
         // Ruft scripts/package-desktop.mjs auf.
         "electron-builder",
         // Lädt apps/desktop/test/gallery.a11y.ts als Quelltext (require.resolve) und setzt es in die Seite ein.
         "axe-core",
-        // Eingebunden per `@import` in src/renderer/styles.css; knip liest kein CSS.
-        "@fontsource-variable/source-sans-3",
-        "@fontsource-variable/source-serif-4",
       ],
     },
     "packages/*": {
-      "entry": ["test/**/*.ts"],
-      "project": ["src/**/*.ts", "test/**/*.ts"],
+      entry: ["test/**/*.ts"],
+      project: ["src/**/*.{ts,css}", "test/**/*.ts"],
     },
   },
   // Kommen vom System bzw. aus CI, nicht aus npm.
-  "ignoreBinaries": ["ffmpeg", "ffprobe", "quarto"],
-}
+  ignoreBinaries: ["ffmpeg", "ffprobe", "quarto"],
+  // Until Tailwind left (Stufe 2.5) its plugin compiled CSS for knip; without it, knip reads CSS only through this.
+  compilers: { css: cssImports },
+};
+
+export default config;

@@ -506,7 +506,7 @@ msgstr ""
 msgid "Breite der Leiste"
 msgstr "Width of the sidebar"
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Then five rooms lead through the field session"
 
@@ -594,7 +594,8 @@ msgstr "You collect files in a field session, in the room “Material”."
 #. New session: label of the field for the day in the field
 #. Preview: stands where the date will be
 #. Session details: label of the field for the day in the field
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Datum"
 msgstr "Date"
@@ -817,7 +818,7 @@ msgstr "A field session needs a name."
 msgid "Ein Einsatz ist ein Tag im Feld. Alles hier kannst du später ändern."
 msgstr "A field session is one day in the field. You can change everything here later."
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein."
 msgstr "A field session is one day in the field. Create the first one, then collect its material."
 
@@ -881,7 +882,7 @@ msgid "Einsatz „{title}“ löschen?"
 msgstr "Delete field session “{title}”?"
 
 #. Button that creates the session from the form
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "Einsatz anlegen"
 msgstr "Create field session"
 
@@ -1092,7 +1093,7 @@ msgid "Fotos"
 msgstr "Photos"
 
 #. New session: placeholder in the field for the place
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "freiwillig"
 msgstr "optional"
 
@@ -1176,7 +1177,7 @@ msgstr "Searched the transcription, notes, diary, sources and episodes of this f
 msgid "Gesucht unter {path}."
 msgstr ""
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "Gib dem Einsatz einen Namen."
 msgstr "Give the field session a name."
 
@@ -1425,7 +1426,7 @@ msgid "Material öffnen"
 msgstr "Open Material"
 
 #. Name of the button with three dots next to a session in the bar; {title}: the session's name
-#: apps/desktop/src/renderer/project/SessionName.tsx
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Mehr zu „{title}“"
 msgstr "More for “{title}”"
 
@@ -1484,7 +1485,8 @@ msgstr "Looked up on {day}. Feldspur remembers it and does not ask Zenodo again.
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
 #. Session details: label of the field for the name
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Name"
 msgstr "Name"
@@ -1542,7 +1544,7 @@ msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie si
 msgstr "Removes the field session from the project. The original files stay where they are."
 
 #. Heading on the overview of a project without sessions
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Noch kein Einsatz"
 msgstr "No field session yet"
 
@@ -1648,7 +1650,8 @@ msgstr "Actual Size"
 #. New session: label of the field for the place
 #. Preview: stands where the place will be
 #. Session details: label of the field for the place
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Ort"
 msgstr "Place"
@@ -1798,7 +1801,7 @@ msgid "So sichert Feldspur"
 msgstr "How Feldspur backs up"
 
 #. Heading of the preview next to the form for the first session
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "So steht der Einsatz dann oben"
 msgstr "This is how the field session will appear at the top"
 
@@ -1893,7 +1896,7 @@ msgstr "Audio"
 msgid "Ton und Video können kein Kontext sein."
 msgstr ""
 
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Enter the day you were in the field."
@@ -1941,7 +1944,7 @@ msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "There is no entry at {query} in any field session."
 
 #. Entry in a session's menu: renames the session
-#: apps/desktop/src/renderer/project/SessionName.tsx
+#: apps/desktop/src/renderer/project/SessionMenu.tsx
 msgid "Umbenennen"
 msgstr "Rename"
 
@@ -2121,7 +2124,7 @@ msgid "z. B. DOI"
 msgstr "e.g. DOI"
 
 #. New session: example in the empty field for the name
-#: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "z. B. Wochenmarkt Südstadt"
 msgstr "e.g. Southside weekly market"
 

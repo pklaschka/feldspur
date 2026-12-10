@@ -1,0 +1,11 @@
+/* A page with one message on its own, placed like the app's message page: a short column with room above. */
+@layer app {
+  .lone {
+    --width: 36rem;
+    --room: 64px;
+
+    max-inline-size: var(--width);
+    margin-inline: auto;
+    padding: var(--room) var(--space-6);
+  }
+}

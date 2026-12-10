@@ -1,0 +1,8 @@
+/* Empty room of the height the caller gives (`--height`). */
+@layer app {
+  .spacer {
+    --height: 0;
+
+    block-size: var(--height);
+  }
+}

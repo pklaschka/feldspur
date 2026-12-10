@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Checkbox, ClockInput, Field, RadioGroup, Select, Sheet, TagInput, TextArea, TextInput } from "../ui/index.ts";
-import { Column, Row, Stage } from "./stage.tsx";
+import { Column, Row, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 function TextFields() {

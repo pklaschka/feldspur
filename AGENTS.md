@@ -66,7 +66,7 @@ release. Add a tool name to select part of the graph. For example, run
   vermerken. Erscheint auf stderr, in der nicht gepackten App von selbst; `FELDSPUR_LOG=1` schaltet es überall ein
   (auch in Tests und in der installierten App, aus dem Terminal gestartet), `FELDSPUR_LOG=0` ab.
 - Vor dem Commit: `vp run check` und `vp run test` (`check` enthält zusätzlich die Typprüfung der App und knip).
-- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
+- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.ts`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
 ## Entwickeln mit dem Vite-Server und den DevTools
@@ -251,6 +251,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
+- **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
+  Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
+  schreibt, zieht sie heraus. (#327)
 
 ## Tests lesbar schreiben
 
