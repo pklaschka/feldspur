@@ -202,6 +202,10 @@ Eine Palette aus Feld und Schreibtisch: Salbei, Papier, Tinte, Umbra, dazu Terra
   Handbuchs, Fußleisten in Grafiken.
 - **Creme, Sand, Papiergrund, Hilfslinie** (`grafik-*`): der wärmere Grund der Erzählfläche.
 
+In der App sind die Neutralfarben eine Helligkeitsleiter auf drei Farbtönen (Salbei, Papier, Umbra), die sanften
+Flächen und die Zustände der Leiste werden aus ihrer vollen Farbe berechnet (`tokens.css`). Die Hex-Werte oben sind
+die Markenfarben für Handbuch, Grafiken und Folien; die App trifft sie bis auf einen Farbabstand unter ΔE 1 (OKLab).
+
 ### Named Rules
 
 **Die Ein-Akzent-Regel.** Terrakotta ist die einzige kräftige Farbe. Je Ansicht gibt es einen Hauptknopf in
@@ -230,7 +234,8 @@ Software-Oberfläche.
 ### Hierarchy
 
 Die App kennt sechs Schriftgrößen und keine dazwischen: 12, 13, 14,5, 16, 22 und 30 px (nur die Zeile auf der
-Startseite). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
+Startseite). Sie folgen zwei Verhältnissen ab der Grundgröße 14,5 px, auf halbe Pixel gerundet: Text und
+Beschriftungen in kleinen Schritten (×1,1), Überschriften in großen (×1,375). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
 dieses Dokuments; die Oberfläche schreibt ihr Aussehen in CSS Modules und nimmt die Werte von dort.
 
 - **Headline** (Source Serif 4, 600, 22 px, eng): Überschrift einer Ansicht. Alle Überschriften in der App in
