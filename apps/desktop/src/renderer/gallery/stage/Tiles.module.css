@@ -1,0 +1,36 @@
+/*
+ * A grid of small tiles, each with one thing (an icon) and its name below it: for a set of things that are judged by
+ * looking at them side by side.
+ */
+@layer app {
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--space-3);
+  }
+
+  .tile {
+    /* The icon a tile shows, larger than beside text so its drawing can be judged. */
+    --shown-icon: 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    padding-block: var(--space-3);
+    background-color: var(--panel);
+
+    /* The thing comes from the caller and carries no class of ours. */
+    & > svg {
+      inline-size: var(--shown-icon);
+      block-size: var(--shown-icon);
+    }
+  }
+
+  .name {
+    color: var(--ink-2);
+    font-size: var(--text-label);
+  }
+}

@@ -1,0 +1,16 @@
+/* Things below one another, as a form sets its fields; at most as wide as the caller says (`--width`). */
+@layer app {
+  .column {
+    --width: none;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: 100%;
+    max-inline-size: var(--width);
+
+    &[data-end] {
+      align-items: flex-end;
+    }
+  }
+}

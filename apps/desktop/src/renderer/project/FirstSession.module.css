@@ -1,25 +1,8 @@
 /*
- * Creating a session (`NewSession.tsx`): the form, as it stands in the dialog “Neuer Einsatz” and on the overview of
- * a project without sessions (`.firstSession`), where a preview beside it shows how the session will stand in the
- * header.
+ * The overview of a project without sessions (`FirstSession.tsx`): the form for the first session, and beside it a
+ * preview of how the session will stand in the header.
  */
 @layer app {
-  .newSession {
-    display: grid;
-    gap: var(--space-3);
-    margin-block-start: var(--space-3);
-  }
-
-  /* Date and place share a line: the date needs little room, the place takes the rest. */
-  .dayAndPlace {
-    /* The column of the date, as wide as a date in the field. */
-    --day-width: 10.5rem;
-
-    display: grid;
-    grid-template-columns: var(--day-width) minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
   .firstSession {
     /* The form and its preview side by side up to this width, this far apart; below, the preview goes under the
        form. */

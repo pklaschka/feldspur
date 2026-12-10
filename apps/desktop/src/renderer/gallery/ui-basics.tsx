@@ -22,7 +22,7 @@ import {
   Tooltip,
   tooltipFor,
 } from "../ui/index.ts";
-import { Column, Row, Stage, Tile, Tiles } from "./stage.tsx";
+import { Column, Row, Stage, Tile, Tiles } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.

@@ -26,7 +26,8 @@ import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
 import { Button, cssVars, Sheet, Switch } from "../ui/index.ts";
 import { calendarDays, clockLabel, placeGroups, position, type Axis } from "./calendar.ts";
-import { CalendarMarkSign, CalendarRow } from "./CalendarRow.tsx";
+import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
+import { CalendarRow } from "./CalendarRow.tsx";
 import styles from "./FieldCalendar.module.css";
 
 /** Where this computer remembers whether the calendar is grouped by place (`"1"` or `"0"`). */

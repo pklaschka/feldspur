@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider } from "../platform/index.ts";
-import { Lone } from "./stage.tsx";
+import { Lone } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 /**
