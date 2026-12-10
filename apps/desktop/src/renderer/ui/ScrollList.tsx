@@ -7,6 +7,7 @@
  * without scrolling has no fading.
  */
 import type { ReactNode } from "react";
+import { cssVars } from "./cssVars.ts";
 import { cx } from "./cx.ts";
 import { useOverflows } from "./overflow.ts";
 import styles from "./ScrollList.module.css";
@@ -36,7 +37,7 @@ export function ScrollList(props: ScrollListProps) {
         aria-label={props.label}
         tabIndex={overflows ? 0 : undefined}
         className={styles.list}
-        style={{ maxBlockSize: props.maxHeight }}
+        style={cssVars({ "max-height": props.maxHeight })}
       >
         {props.children}
       </div>

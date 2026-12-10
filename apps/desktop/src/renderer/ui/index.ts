@@ -7,6 +7,7 @@ export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.t
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
 export { ClockInput } from "./ClockInput.tsx";
 export { Dialog } from "./Dialog.tsx";
+export { cssVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";
 export { Field, FieldGroup } from "./Field.tsx";
 export { Icon, ICON_NAMES } from "./Icon.tsx";

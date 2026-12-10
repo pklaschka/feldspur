@@ -13,6 +13,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    /* A fieldset (`FieldGroup`) is by default at least as wide as its content; in a form it must be able to shrink. */
+    min-inline-size: 0;
 
     &[data-layout="row"] {
       display: grid;
@@ -28,6 +30,15 @@
 
   .label {
     color: var(--ink-2);
+
+    /*
+     * The legend of a group of controls (`FieldGroup`): a browser draws a legend into the upper border of its
+     * fieldset, outside any layout. A floated legend is not drawn that way; it becomes an ordinary child, so it takes
+     * the label's place in the column or the row like a `<label>` does. The float itself moves nothing.
+     */
+    &:is(legend) {
+      float: inline-start;
+    }
   }
 
   .control {

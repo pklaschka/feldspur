@@ -19,7 +19,7 @@ import {
   type MethodsTable,
 } from "../../shared/methods-table.ts";
 import { usePlatform } from "../platform/index.ts";
-import { Button, LinkButton, Sheet, Table } from "../ui/index.ts";
+import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
 import styles from "./Metrics.module.css";
 
 /** The ways to copy the tables. */
@@ -86,32 +86,31 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
       actions={<CopyButtons disabled={count === 0} onCopy={copy} />}
     >
       <CopyStatus copied={status} />
-      <Figures tables={count === 0 ? null : tables} software={software} />
+      {count === 0 ? <NoFigures /> : <Figures tables={tables} software={software} />}
       <Foot />
     </Sheet>
   );
 }
 
-/**
- * The tables with the sentence that names the software, or what to do while no session is ticked.
- *
- * @param props.tables `null` while no session counts: there is nothing to put into tables.
- */
-function Figures(props: { tables: readonly MethodsTable[] | null; software: string }) {
+/** The tables of key figures with, below them, the sentence that names the software. */
+function Figures(props: { tables: readonly MethodsTable[]; software: string }) {
   return (
     <div className={styles.metrics}>
-      {props.tables ? (
-        <>
-          {props.tables.map((table) => (
-            <MethodsTableView key={table.caption} table={table} />
-          ))}
-          <p className={styles.software}>{props.software}</p>
-        </>
-      ) : (
-        <p className={styles.none}>
-          <Trans>Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte.</Trans>
-        </p>
-      )}
+      {props.tables.map((table) => (
+        <MethodsTableView key={table.caption} table={table} />
+      ))}
+      <p className={styles.software}>{props.software}</p>
+    </div>
+  );
+}
+
+/** Stands in the place of the key figures while no session is ticked, and says what to do. */
+function NoFigures() {
+  return (
+    <div className={styles.metrics}>
+      <p className={styles.none}>
+        <Trans>Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte.</Trans>
+      </p>
     </div>
   );
 }
@@ -153,7 +152,7 @@ function CopyStatus(props: { copied: Copied }) {
   return (
     <p
       role="status"
-      className={copied ? styles.copied : undefined}
+      className={cx(copied && styles.copied)}
       data-failed={copied === "failed" || undefined}
       data-visually-hidden={!copied || undefined}
     >

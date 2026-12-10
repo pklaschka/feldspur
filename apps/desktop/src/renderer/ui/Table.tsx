@@ -11,6 +11,7 @@
  * The app does not get narrower than its smallest window, so there is no stacked layout for small screens.
  */
 import { useId, type ReactNode } from "react";
+import { cssVars } from "./cssVars.ts";
 import { cx } from "./cx.ts";
 import { useOverflows } from "./overflow.ts";
 import styles from "./Table.module.css";
@@ -39,7 +40,7 @@ export function Table(props: TableProps) {
     <div
       ref={wrap}
       className={cx(styles.table, props.className)}
-      style={scrolls ? { maxBlockSize: props.maxHeight } : undefined}
+      style={cssVars({ "max-height": props.maxHeight })}
       {...(scrolls ? { role: "region", "aria-labelledby": captionId, tabIndex: overflows ? 0 : undefined } : undefined)}
     >
       <table data-dense={props.dense || undefined}>

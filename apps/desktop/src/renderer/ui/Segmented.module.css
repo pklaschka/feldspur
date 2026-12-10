@@ -8,7 +8,7 @@
     --count-line: 18px;
 
     /* The rounding inside the frame: that of the frame, less its border. */
-    --inner: calc(var(--radius-control) - 1px);
+    --inner: calc(var(--radius-control) - var(--hairline));
 
     display: inline-flex;
     flex: none;
