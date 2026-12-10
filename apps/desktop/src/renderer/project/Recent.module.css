@@ -1,0 +1,90 @@
+/*
+ * The recently opened projects on the start page (`Recent.tsx`): a sheet with one row per project. The row is one
+ * large button; the small button that takes it off the list stands beside it.
+ */
+@layer app {
+  /* The rows bring their own inset, so the sheet gives up some of its padding. */
+  .recent {
+    padding-inline: var(--space-3);
+    padding-block-end: var(--space-2);
+  }
+
+  .explanation {
+    --width: 60ch;
+
+    max-inline-size: var(--width);
+    color: var(--ink-2);
+  }
+
+  .list {
+    outline: none;
+  }
+
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+
+    & + & {
+      border-block-start: var(--hairline) solid var(--line);
+    }
+  }
+
+  .row {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    border-radius: var(--radius-control);
+    padding: var(--space-2);
+    text-align: start;
+
+    /* The icon of a file. */
+    & > svg {
+      flex: none;
+      color: var(--muted);
+    }
+
+    &:is(button):hover {
+      background-color: var(--sunken);
+    }
+  }
+
+  .names {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .name {
+    display: block;
+    overflow: hidden;
+    font-weight: var(--weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    /* A project whose file is gone. */
+    &[data-missing] {
+      color: var(--muted);
+      font-weight: var(--weight-normal);
+    }
+  }
+
+  /* `dir="rtl"` in the markup cuts the path on the left; the text itself still starts at the left. */
+  .folder {
+    display: block;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .when {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+}

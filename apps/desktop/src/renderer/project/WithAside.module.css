@@ -1,0 +1,33 @@
+/*
+ * A main sheet with a narrow explaining column beside it (`WithAside.tsx`). The block measures itself: only where it
+ * is wide enough do the two stand side by side.
+ */
+@layer app {
+  .withAside {
+    container-type: inline-size;
+  }
+
+  .columns {
+    /* Beside the content, in a wide view: the column of the aside. */
+    --aside-width: 20rem;
+
+    display: grid;
+    align-items: start;
+    gap: var(--space-4);
+
+    @container (inline-size >= 62rem) {
+      grid-template-columns: minmax(0, 1fr) var(--aside-width);
+    }
+  }
+
+  .aside {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .note {
+    padding-inline: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

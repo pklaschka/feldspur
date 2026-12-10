@@ -1,0 +1,91 @@
+/*
+ * The people of a dataset (`PeopleField.tsx`): one row per person with name and ORCID iD, below the rows the buttons
+ * that add someone.
+ */
+@layer app {
+  .peopleField {
+    display: grid;
+    /* One column that may shrink: left to itself, the column would be as wide as a row's fields want to be and push
+       a narrow form (the session's details) into scrolling sideways. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  /* The project's people apply: said where the first row would stand, on the line of the label. */
+  .inherited {
+    /* Moves the sentence down onto the line of the label beside it. */
+    --label-drop: 5px;
+
+    padding-block-start: var(--label-drop);
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .lead {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .name {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Wide enough for the sixteen digits with their hyphens; digits of equal width, so the groups line up. */
+  .orcid {
+    --width: 11.5rem;
+
+    flex: none;
+    inline-size: var(--width);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Stands where the button to remove would be, so the one row of an empty list is as wide as the others. */
+  .noButton {
+    flex: none;
+    inline-size: var(--control-height-small); /* the small square button it stands in for */
+  }
+
+  .problem {
+    /* How far the icon moves down to stand on the first line of the text. */
+    --icon-drop: 3px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+    color: var(--bad);
+    font-size: var(--text-small);
+
+    /* A check digit that does not fit is a hint, not an error: the iD is still taken over. */
+    &[data-problem="checksum"] {
+      color: var(--warn);
+    }
+
+    /* The icon: on the first line of the text. */
+    & > svg {
+      margin-block-start: var(--icon-drop);
+    }
+  }
+}

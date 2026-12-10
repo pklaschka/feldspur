@@ -3,7 +3,7 @@
  * (when was recorded, how long, where are gaps); on request grouped by place. A tick per session decides what counts
  * in the key figures (`Metrics.tsx`) and in the graphic, which the main process saves as SVG (`saveFieldCalendar`).
  *
- * **Structure:** a list (`<ul>`) whose grid sets the columns for all rows (`CALENDAR_COLUMNS` in `CalendarRow.tsx`).
+ * **Structure:** a list (`<ul>`) whose grid sets the columns for all rows (`.days` in `FieldCalendar.module.css`).
  * Its first item is the row of hours above the tracks (`AxisRow`), then per place a caption (only when grouped) and
  * one `CalendarRow` per session. Below the list the legend of the kinds.
  *
@@ -24,9 +24,10 @@ import { useRef, useState } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
-import { Button, Sheet, Switch } from "../ui/index.ts";
+import { Button, cssVars, Sheet, Switch } from "../ui/index.ts";
 import { calendarDays, clockLabel, placeGroups, position, type Axis } from "./calendar.ts";
-import { CALENDAR_COLUMNS, CALENDAR_ROW, CALENDAR_TRACK, CalendarMarkSign, CalendarRow } from "./CalendarRow.tsx";
+import { CalendarMarkSign, CalendarRow } from "./CalendarRow.tsx";
+import styles from "./FieldCalendar.module.css";
 
 /** Where this computer remembers whether the calendar is grouped by place (`"1"` or `"0"`). */
 const BY_PLACE_KEY = "feldspur.overview-by-place";
@@ -84,11 +85,11 @@ export function FieldCalendar(props: {
   };
   return (
     <Sheet
-      className="@container"
+      className={styles.fieldCalendar}
       heading={t({ comment: "Heading of the field calendar on the project overview", message: "Feldkalender" })}
       description={<Trans>Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit.</Trans>}
       actions={
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        <div className={styles.tools}>
           <Switch
             checked={byPlace}
             onChange={(on) => {
@@ -106,7 +107,7 @@ export function FieldCalendar(props: {
     >
       {save.error && <ErrorNote error={save.error} />}
       <Saved path={save.data ?? null} />
-      <ul ref={days} className={`group/days ${CALENDAR_COLUMNS}`}>
+      <ul ref={days} className={styles.days}>
         <AxisRow axis={axis} />
         {groups.map((group) => [
           group.place !== null && (
@@ -125,14 +126,14 @@ export function FieldCalendar(props: {
           )),
         ])}
       </ul>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+      <p className={styles.legend}>
         {CALENDAR_KINDS.map((kind) => (
-          <span key={kind} className="inline-flex items-center gap-1.5">
+          <span key={kind} className={styles.kind}>
             <CalendarMarkSign kind={kind} legend />
             {i18n._(KIND_LABEL[kind])}
           </span>
         ))}
-        <span className="ml-auto">
+        <span className={styles.rule}>
           <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
         </span>
       </p>
@@ -149,22 +150,19 @@ export function FieldCalendar(props: {
 function AxisRow(props: { axis: Axis }) {
   const { axis } = props;
   return (
-    <li aria-hidden="true" className={`${CALENDAR_ROW} pb-1`}>
-      <div className={`relative ${CALENDAR_TRACK} h-4`}>
+    <li aria-hidden="true" className={styles.axis}>
+      <div className={styles.hours}>
         {axis.ticks.map((tick) => {
           const at = position(axis, tick);
           // At the edges flush with the track, so the hour does not stick out of the sheet.
-          const shift = at <= 0 ? "" : at >= 100 ? "-translate-x-full" : "-translate-x-1/2";
+          const edge = at <= 0 ? "start" : at >= 100 ? "end" : undefined;
           return (
-            <span key={tick} className={`absolute text-xs text-muted tabular-nums ${shift}`} style={{ left: `${at}%` }}>
+            <span key={tick} className={styles.hour} data-edge={edge} style={cssVars({ tick: `${at}%` })}>
               {hourLabel(tick)}:00
             </span>
           );
         })}
-        <span
-          data-clock
-          className="absolute -top-0.5 left-(--at) hidden -translate-x-1/2 rounded-sm bg-ink px-1.5 text-xs leading-5 font-semibold text-panel tabular-nums group-data-hover/days:block"
-        />
+        <span data-clock className={styles.clock} />
       </div>
     </li>
   );
@@ -181,10 +179,10 @@ function Saved(props: { path: string | null }) {
   const { path } = props;
   const file = path?.split(/[\\/]/).pop() ?? "";
   return (
-    <p role="status" className={path ? "mb-2 flex flex-wrap items-center gap-x-3 text-[13px]" : "sr-only"}>
+    <p role="status" className={path ? styles.saved : undefined} data-visually-hidden={!path || undefined}>
       {path && (
         <>
-          <span className="text-good">
+          <span>
             <Trans comment="Field calendar: after saving the graphic; {file}: its file name">
               Gespeichert als {file}
             </Trans>
@@ -201,9 +199,9 @@ function Saved(props: { path: string | null }) {
 /** Caption above the sessions at one place, with how many there are; an empty place is “Ohne Ort”. */
 function PlaceHeading({ place, count }: { place: string; count: number }) {
   return (
-    <li className="col-span-full border-t border-line-2 pt-3 pb-1 text-[13px] font-semibold">
+    <li className={styles.place}>
       {place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
-      <span className="ml-2 font-normal text-muted">
+      <span className={styles.count}>
         <Plural
           comment="Field calendar: number of sessions at this place"
           value={count}

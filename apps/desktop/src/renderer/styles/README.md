@@ -72,6 +72,14 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
   zusammengehören. Ausgeschrieben bleiben nur `0`, das ganze Fenster (`100vw`) und `em`, die mit der Schrift
   wachsen. Auch ein Pixel hat einen Namen: eine Linie ist `var(--hairline)`, jeder andere sagt, wofür er da ist
   (`--press: 1px` für den gedrückten Knopf).
+- **Gerechnet wird nur mit Namen.** In `calc()`, `clamp()`, `min()` und `max()` steht keine nackte Länge, auch
+  nicht in einer Variablen, die rechnet. So sieht man an jeder Rechnung, woraus sie besteht.
+- **Inline-Stile setzen nur Variablen.** Was erst zur Laufzeit feststeht (eine Lage in Prozent, eine Breite aus den
+  Einstellungen), gibt der Code mit `style={cssVars({ width: props.width })}` (`ui/cssVars.ts`) als `--width` weiter.
+  Das Module legt einen Vorgabewert fest und benutzt die Variable (`--width: auto; inline-size: var(--width);`); fehlt
+  der Wert, bleibt die Vorgabe. Eigenschaften wie `left` oder `maxHeight` stehen nie im `style`.
+- **Das Element sagt, was es ist.** Eine Gruppe von Feldern ist ein `<fieldset>` mit `<legend>`, nicht
+  `div[role=group]`; ein `div` bleibt für reines Layout.
 - **Modernes CSS zuerst.** Die Umgebung ist Electron, es gibt keine Rückfalllösungen: Nesting, `@layer`, Container
   Queries, `light-dark()`, `color-mix()`, relative Farben, `:has()`, `@scope`, Anker-Positionierung, `popover`,
   `@starting-style`. Logische Eigenschaften (`inline-size`, `padding-inline`) statt `width` und `padding-left`.
@@ -92,7 +100,7 @@ Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht e
   Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu zwei eigene Regeln
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
   in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, keine zwei Klassen an einem
-  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`).
+  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine).
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
   `feldspur/data-flags` meldet `data-x=""` und `data-x={… ? "" : undefined}`.

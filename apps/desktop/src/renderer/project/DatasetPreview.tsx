@@ -8,6 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset, DATASET_FIELDS, datasetLines } from "@feldspur/media/dataset";
 import { Badge, useSettle } from "../ui/index.ts";
+import styles from "./DatasetPreview.module.css";
 
 /**
  * Preview of the dataset details as they will stand in the head of the session transcript and the viewer: the same
@@ -30,7 +31,7 @@ export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInf
   });
   if (lines.length === 0) {
     return (
-      <p className="text-[0.86rem] text-muted">
+      <p className={styles.none}>
         {props.project ? (
           <Trans>Weder im Projekt noch hier ist etwas eingetragen.</Trans>
         ) : (
@@ -42,11 +43,11 @@ export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInf
     );
   }
   return (
-    <dl ref={list} className="-mx-1.5 grid gap-1.5 rounded-md px-1.5 py-1 text-[0.9rem]">
+    <dl ref={list} className={styles.datasetPreview}>
       {lines.map((line) => (
         <div key={line.key}>
-          <dt className="text-[0.8rem] text-muted">{line.label}</dt>
-          <dd className={`wrap-anywhere ${line.key === "title" ? "font-serif text-[1rem] font-semibold" : ""}`}>
+          <dt>{line.label}</dt>
+          <dd data-title={line.key === "title" || undefined}>
             {line.text}
             {line.onlyHere && (
               <>

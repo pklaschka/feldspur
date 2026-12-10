@@ -1,0 +1,26 @@
+/* The free extra fields of a session (`ExtraFields.tsx`): one row per field with its name, its value and a button. */
+@layer app {
+  .extraFields {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .pair {
+    display: flex;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .name {
+    /* The column of the names, so the values line up. */
+    --width: 9rem;
+
+    flex: none;
+    inline-size: var(--width);
+  }
+
+  .value {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

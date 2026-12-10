@@ -234,7 +234,9 @@ describe("UI shell", () => {
     // When: the handle is moved with the keyboard
     await act(async () => handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })));
     // Then: the bar is at its narrowest, and that is remembered
-    expect(host.querySelector<HTMLElement>('nav[aria-label="Projekt"] > div')?.style.inlineSize).toBe("176px");
+    expect(host.querySelector<HTMLElement>('nav[aria-label="Projekt"] > div')?.style.getPropertyValue("--width")).toBe(
+      "176px",
+    );
     expect(localStorage.getItem("feldspur.railWidth")).toBe("176");
   });
 

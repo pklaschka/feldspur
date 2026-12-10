@@ -106,3 +106,38 @@ export function Field(props: FieldProps) {
     </div>
   );
 }
+
+/**
+ * Several controls under one label, where `Field` holds exactly one: the people of a dataset, a list of free fields.
+ * Laid out like a `Field`, so both stand in the same columns of a form. It is a `<fieldset>` named by its `<legend>`,
+ * the elements HTML has for exactly this; every control inside needs a name of its own (`aria-label`).
+ *
+ * @param props.hint Lasting help below the controls; read out as the description of the group.
+ * @param props.layout As for `Field`: `row` puts the label to the left in a fixed column.
+ */
+export function FieldGroup(props: {
+  label: ReactNode;
+  hint?: ReactNode;
+  layout?: FieldProps["layout"];
+  className?: string;
+  children: ReactNode;
+}) {
+  const hintId = `${useId()}-hint`;
+  return (
+    <fieldset
+      aria-describedby={props.hint ? hintId : undefined}
+      data-layout={props.layout ?? "stack"}
+      className={cx(styles.field, props.className)}
+    >
+      <legend className={styles.label}>{props.label}</legend>
+      <div className={styles.control}>
+        {props.children}
+        {props.hint && (
+          <p id={hintId} className={styles.hint}>
+            {props.hint}
+          </p>
+        )}
+      </div>
+    </fieldset>
+  );
+}

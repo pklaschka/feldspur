@@ -19,7 +19,8 @@ import {
   type MethodsTable,
 } from "../../shared/methods-table.ts";
 import { usePlatform } from "../platform/index.ts";
-import { Button, Sheet, Table } from "../ui/index.ts";
+import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
+import styles from "./Metrics.module.css";
 
 /** The ways to copy the tables. */
 const COPY_FORMATS = {
@@ -85,27 +86,39 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
       actions={<CopyButtons disabled={count === 0} onCopy={copy} />}
     >
       <CopyStatus copied={status} />
-      {count === 0 ? (
-        <p className="text-ink-2">
-          <Trans>Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte.</Trans>
-        </p>
-      ) : (
-        <div className="grid gap-5 select-text">
-          {tables.map((table) => (
-            <MethodsTableView key={table.caption} table={table} />
-          ))}
-          <p className="max-w-[75ch] text-[13px] text-ink-2 wrap-anywhere">{software}</p>
-        </div>
-      )}
+      {count === 0 ? <NoFigures /> : <Figures tables={tables} software={software} />}
       <Foot />
     </Sheet>
+  );
+}
+
+/** The tables of key figures with, below them, the sentence that names the software. */
+function Figures(props: { tables: readonly MethodsTable[]; software: string }) {
+  return (
+    <div className={styles.metrics}>
+      {props.tables.map((table) => (
+        <MethodsTableView key={table.caption} table={table} />
+      ))}
+      <p className={styles.software}>{props.software}</p>
+    </div>
+  );
+}
+
+/** Stands in the place of the key figures while no session is ticked, and says what to do. */
+function NoFigures() {
+  return (
+    <div className={styles.metrics}>
+      <p className={styles.none}>
+        <Trans>Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte.</Trans>
+      </p>
+    </div>
   );
 }
 
 /** The two buttons above the key figures that copy both tables: as Markdown text, or as tables for a word processor. */
 function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => void }) {
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className={styles.copy}>
       <Button size="sm" disabled={props.disabled} onClick={() => props.onCopy("markdown")}>
         <Trans comment="Key figures: copies the tables as Markdown text">Als Markdown kopieren</Trans>
       </Button>
@@ -122,17 +135,13 @@ function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => v
 function Foot() {
   const platform = usePlatform();
   return (
-    <p className="mt-4 max-w-[78ch] border-t border-line pt-3 text-[13px] text-muted">
+    <p className={styles.foot}>
       <Trans>Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht.</Trans>{" "}
-      <button
-        type="button"
-        className="text-accent underline underline-offset-2 hover:no-underline"
-        onClick={() => void platform.openCitationLink(METHODS_HANDBOOK_URL)}
-      >
+      <LinkButton onClick={() => void platform.openCitationLink(METHODS_HANDBOOK_URL)}>
         <Trans comment="Link below the key figures: opens the handbook's sample text for a methods section in the browser">
           Mustertext im Handbuch
         </Trans>
-      </button>
+      </LinkButton>
     </p>
   );
 }
@@ -143,7 +152,9 @@ function CopyStatus(props: { copied: Copied }) {
   return (
     <p
       role="status"
-      className={copied ? `mb-2 text-[13px] ${copied === "failed" ? "text-bad" : "text-good"}` : "sr-only"}
+      className={cx(copied && styles.copied)}
+      data-failed={copied === "failed" || undefined}
+      data-visually-hidden={!copied || undefined}
     >
       {copied === "table" && <Trans>Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen.</Trans>}
       {copied === "markdown" && <Trans>Als Markdown kopiert.</Trans>}
@@ -173,7 +184,7 @@ function MethodsTableView(props: { table: MethodsTable }) {
         {table.rows.map((row, at) => (
           <tr key={at}>
             {row.map((cell, column) => (
-              <td key={column} className={cell.length <= 24 ? "whitespace-nowrap" : "wrap-break-word"}>
+              <td key={column} className={styles.cell} data-short={cell.length <= 24 || undefined}>
                 {cell}
               </td>
             ))}
@@ -181,7 +192,7 @@ function MethodsTableView(props: { table: MethodsTable }) {
         ))}
         {table.rows.length === 0 && (
           <tr>
-            <td colSpan={table.head.length} className="text-muted">
+            <td colSpan={table.head.length} className={styles.empty}>
               <Trans>Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.</Trans>
             </td>
           </tr>

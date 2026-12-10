@@ -1,0 +1,144 @@
+/*
+ * The part “Änderungsprotokoll” (`ChangeLog.tsx`): a list of steps, newest first. A step is a line (`.step`) that
+ * opens to show its changes (`.changes`); a change names its row and lists the fields with the value before and
+ * after (`.fields`).
+ */
+@layer app {
+  .changeLog {
+    /* The moment of a step, as wide as its longest form (date and time). */
+    --at-width: 10.5rem;
+    /* A change's fields: the column of their names, and rows a little apart, closer than a step of the grid. */
+    --field-name-width: 9rem;
+    --field-gap: 2px;
+
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Says where the saved file lies; takes no room while it says nothing. */
+  .saved {
+    color: var(--good);
+    font-size: var(--text-small);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .none {
+    color: var(--muted);
+  }
+
+  .steps {
+    border-block-start: var(--hairline) solid var(--line);
+
+    & > li {
+      border-block-end: var(--hairline) solid var(--line);
+    }
+  }
+
+  .step {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    border-radius: var(--radius-row);
+    padding: var(--space-2) var(--space-1);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background-color: var(--sunken);
+    }
+
+    /* The chevron: points to the right while the step is closed, down once it is open. */
+    & > svg {
+      flex: none;
+      align-self: center;
+      color: var(--muted);
+      rotate: -90deg;
+      transition: rotate var(--motion-fast);
+    }
+
+    details[open] > & > svg {
+      rotate: 0deg;
+    }
+  }
+
+  .at {
+    flex: none;
+    inline-size: var(--at-width);
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    /* A step named after what it changed, because it has no label of its own. */
+    &[data-derived] {
+      color: var(--ink-2);
+      font-style: italic;
+    }
+  }
+
+  .count {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Indented to the text of the line above, past chevron and gap. */
+  .changes {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-3) var(--space-8);
+  }
+
+  .row {
+    font-weight: var(--weight-strong);
+  }
+
+  .key {
+    margin-inline-start: var(--space-2);
+    color: var(--muted);
+    font-weight: var(--weight-normal);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: var(--field-name-width) minmax(0, 1fr);
+    gap: var(--field-gap) var(--space-3);
+    margin-block-start: var(--field-gap);
+
+    & > div {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+    }
+
+    & dt {
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    & dd {
+      overflow-wrap: anywhere;
+    }
+
+    & del {
+      color: var(--ink-2);
+      text-decoration-color: var(--muted);
+    }
+
+    & ins {
+      text-decoration: none;
+    }
+  }
+}

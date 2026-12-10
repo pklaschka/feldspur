@@ -125,9 +125,11 @@ describe("“Projekt und Datensatz”", () => {
     onTestFinished(() => void delete (document as unknown as { ariaNotify?: unknown }).ariaNotify);
     await type(named("Person 1: Name"), "Jo Muster");
     await type(named("Person 1: ORCID iD"), "0000-0002");
-    expect(scope().querySelector(".text-bad")).toBeNull();
+    expect(scope().querySelector('[data-problem]:not([data-problem="checksum"])')).toBeNull();
     await leave(named("Person 1: ORCID iD"));
-    expect(scope().querySelector(".text-bad")?.textContent).toContain("16 Zeichen in vier Blöcken");
+    expect(scope().querySelector('[data-problem]:not([data-problem="checksum"])')?.textContent).toContain(
+      "16 Zeichen in vier Blöcken",
+    );
     // The sentence only appears once the row is left, so it is also said aloud.
     expect(notify.mock.calls.map((call) => call[0])).toContainEqual(expect.stringContaining("16 Zeichen"));
     expect(named("Person 1: ORCID iD").getAttribute("aria-invalid")).toBe("true");
@@ -135,7 +137,7 @@ describe("“Projekt und Datensatz”", () => {
     // A wrong check digit is a hint: the iD is taken over all the same.
     await type(named("Person 1: ORCID iD"), "0000-0002-1825-0098");
     await leave(named("Person 1: ORCID iD"));
-    expect(scope().querySelector(".text-warn")?.textContent).toContain("Prüfziffer");
+    expect(scope().querySelector('[data-problem="checksum"]')?.textContent).toContain("Prüfziffer");
     expect(save).toHaveBeenLastCalledWith({ creators: "Jo Muster, 0000-0002-1825-0098" });
   });
 

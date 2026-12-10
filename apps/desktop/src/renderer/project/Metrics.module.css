@@ -1,0 +1,69 @@
+/*
+ * The key figures for a methods section (`Metrics.tsx`): tables that can be marked and copied, a line that says what
+ * was copied, and at the foot what the numbers are.
+ */
+@layer app {
+  .none {
+    color: var(--ink-2);
+  }
+
+  /* The tables may be marked with the mouse: copying by hand is the way out when the buttons fail. */
+  .metrics {
+    display: grid;
+    gap: var(--space-5);
+    user-select: text;
+  }
+
+  /* The sentence that names Feldspur and its version, as it goes into the methods section. */
+  .software {
+    /* A line of the sentence on the software, a little longer than explaining text: it holds names and a DOI. */
+    --width: 75ch;
+
+    max-inline-size: var(--width);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .copy {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .copied {
+    margin-block-end: var(--space-2);
+    color: var(--good);
+    font-size: var(--text-small);
+
+    &[data-failed] {
+      color: var(--bad);
+    }
+  }
+
+  /* A short value stays on one line, a long one breaks. */
+  .cell {
+    overflow-wrap: break-word;
+
+    &[data-short] {
+      white-space: nowrap;
+    }
+  }
+
+  .empty {
+    color: var(--muted);
+  }
+
+  .foot {
+    /* The note below the figures. */
+    --width: 78ch;
+
+    max-inline-size: var(--width);
+    margin-block-start: var(--space-4);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block-start: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

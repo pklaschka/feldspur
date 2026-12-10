@@ -1,0 +1,190 @@
+/*
+ * One session's row in the field calendar (`CalendarRow.tsx`): tick, day, track and facts. The columns and their
+ * names (`track`, `facts`) come from the list (`FieldCalendar.module.css`). `.sign` is the mark of one kind of
+ * material, in a track and in the legend.
+ */
+@layer app {
+  /* Uses the columns of the list it spans. */
+  .calendarRow {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    row-gap: var(--space-1);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+  }
+
+  /* Day and name of the session lead into it; a link, but set as a heading of the row and not as a text link. */
+  .session {
+    min-inline-size: 0;
+    border-radius: var(--radius-row);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .title {
+    display: block;
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .day {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A button over the whole width of the axis. */
+  .track {
+    /* Tall enough for the four lanes of signs (`.sign` places them within it). */
+    --height: 50px;
+
+    position: relative;
+    grid-column: track;
+    inline-size: 100%;
+    block-size: var(--height);
+    overflow: hidden;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+  }
+
+  /* The line of a full hour. */
+  .hour {
+    /* Where the hour stands, as a share of the axis; set by the script. */
+    --tick: 0%;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--tick);
+    inline-size: var(--hairline);
+    background-color: var(--line);
+  }
+
+  .marks {
+    position: absolute;
+    inset: 0;
+
+    /* The session does not count in the key figures: only the marks fade, text keeps its contrast. */
+    &[data-skipped] {
+      opacity: 0.4;
+    }
+  }
+
+  .nothing {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /*
+   * The line under the pointer (`data-pointer`). It runs through all tracks at once, so the list shows and places it
+   * (`FieldCalendar.module.css`); here is only how it looks.
+   */
+  .pointer {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    inline-size: var(--hairline);
+    background-color: var(--ink);
+    pointer-events: none;
+  }
+
+  .facts {
+    display: grid;
+    grid-column: facts;
+    gap: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .counted {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /*
+   * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
+   * colour only supports it. In a track the script only says where on the axis a sign belongs (`--from`, `--to`); lane,
+   * least width and centring are decided here. In the legend the sign stands in the text line.
+   */
+  .sign {
+    /* Where on the axis, as shares of the track; set by the script. Without them a sign is a point at the start. */
+    --from: 0%;
+    --to: var(--from);
+    /* The lanes, from top to bottom in the order of the legend, so the kinds never cover each other: the first starts
+       this far below the track's upper edge, each next one a step lower. `--lane` counts them from 0. */
+    --lane: 0;
+    --lane-first: 6px;
+    --lane-step: 10px;
+    --top: calc(var(--lane-first) + var(--lane) * var(--lane-step));
+    /* The shapes: a bar this thick and at least this long (so a short recording stays visible), a diamond (a square
+       turned), a stroke; in the legend a bar this long. */
+    --bar: 6px;
+    --bar-min: 3px;
+    --diamond: 7px;
+    --stroke-width: 2px;
+    --stroke-height: 9px;
+    --legend-bar: 16px;
+
+    position: absolute;
+    inset-block-start: var(--top);
+    inset-inline-start: var(--from);
+    inline-size: max(var(--bar-min), var(--to) - var(--from));
+    block-size: var(--bar);
+    border-radius: var(--radius-round);
+    background-color: var(--k-audio);
+
+    &[data-kind="video"] {
+      --lane: 1;
+
+      background-color: var(--k-video);
+    }
+
+    /* A point in time is centred on its place: it starts half its own width earlier. */
+    &[data-kind="photo"] {
+      --lane: 2;
+
+      inset-inline-start: calc(var(--from) - var(--diamond) / 2);
+      inline-size: var(--diamond);
+      block-size: var(--diamond);
+      border-radius: 0;
+      background-color: var(--k-photo);
+      rotate: 45deg;
+    }
+
+    &[data-kind="diary"] {
+      --lane: 3;
+      /* The stroke is taller than its lane and starts this much higher, so it sits in the lane's middle. */
+      --raise: var(--hairline);
+
+      inset-block-start: calc(var(--top) - var(--raise));
+      inset-inline-start: calc(var(--from) - var(--stroke-width) / 2);
+      inline-size: var(--stroke-width);
+      block-size: var(--stroke-height);
+      border-radius: 0;
+      background-color: var(--k-diary);
+    }
+
+    &[data-legend] {
+      display: inline-block;
+      position: static;
+
+      &:is([data-kind="audio"], [data-kind="video"]) {
+        inline-size: var(--legend-bar);
+      }
+    }
+  }
+}

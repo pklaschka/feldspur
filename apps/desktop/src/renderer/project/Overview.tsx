@@ -18,6 +18,7 @@ import { FieldCalendar } from "./FieldCalendar.tsx";
 import { Metrics } from "./Metrics.tsx";
 import { FirstSession, type RoomOutlook } from "./NewSession.tsx";
 import { useProject } from "./useProject.ts";
+import styles from "./Overview.module.css";
 
 /**
  * The overview of the open project, the page at `/overview`: the field calendar with all sessions on one clock axis
@@ -37,14 +38,14 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
   if (!project.sessions.length) return <FirstSession rooms={props.rooms} />;
   if (overview.error) {
     return (
-      <div className="mx-auto max-w-xl px-6 py-10">
+      <div className={styles.failed}>
         <ErrorNote error={overview.error} />
       </div>
     );
   }
   if (!overview.data) {
     return (
-      <p role="status" className="px-6 py-5 text-muted">
+      <p role="status" className={styles.loading}>
         <Trans comment="Overview: shown while the main process counts the sessions' key figures">
           Die Einsätze werden gezählt …
         </Trans>
@@ -53,7 +54,7 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
   }
   const sessions = overview.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
   return (
-    <div className="mx-auto grid max-w-[90rem] gap-4 px-6 py-5">
+    <div className={styles.overview}>
       <FieldCalendar
         sessions={sessions}
         skipped={skipped}

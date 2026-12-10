@@ -14,66 +14,42 @@
  * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
  * same marks with the same arithmetic.
  *
- * **Columns:** the list (`FieldCalendar`) sets the grid (`CALENDAR_COLUMNS`); every row spans it and takes its
- * columns over as a subgrid (`CALENDAR_ROW`). That keeps the hours above in line with every track.
+ * **Columns:** the list (`.days` in `FieldCalendar.module.css`) sets the grid with named lines (`tick`, `day`,
+ * `track`, `facts`); every row spans it and takes its columns over as a subgrid (`CalendarRow.module.css`). That keeps
+ * the hours above in line with every track. Below 50rem track and facts stand under the day.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { ofDay, type CalendarKind } from "@feldspur/media/field-calendar";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Badge, Checkbox } from "../ui/index.ts";
+import { Badge, Checkbox, cssVars } from "../ui/index.ts";
 import { clockAt, position, type Axis } from "./calendar.ts";
+import styles from "./CalendarRow.module.css";
 
-/**
- * Columns of the calendar, set on the list: tick (as wide as it needs), day (13rem), track (the rest), facts (15rem).
- * Below a width of 50rem there are only two columns, the tick and the rest: track and facts then stand under the day
- * in the second column. Every row takes the list's columns over (`CALENDAR_ROW`), so the hours above line up with
- * every track.
- */
-export const CALENDAR_COLUMNS =
-  "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 @[50rem]:grid-cols-[auto_13rem_minmax(0,1fr)_15rem]";
-
-/** A row of the calendar: spans the list and uses its columns. */
-export const CALENDAR_ROW = "col-span-full grid grid-cols-subgrid items-center gap-y-1.5";
-
-/** The track's column: the third when wide, the second (under the day) when narrow. Also used for the hours above. */
-export const CALENDAR_TRACK = "col-start-2 @[50rem]:col-start-3";
-/** The facts' column: the fourth when wide, the second (under the track) when narrow. */
-const FACTS = "col-start-2 @[50rem]:col-start-4";
-
-/** Colour of each kind's sign (theme colours `k-*`). */
-const KIND_COLOR = {
-  audio: "bg-k-audio",
-  video: "bg-k-video",
-  photo: "bg-k-photo",
-  diary: "bg-k-diary",
-} as const satisfies Record<CalendarKind, string>;
-
-/**
- * The lane of each kind: distance in px from the top of the 50 px high track to the top of the sign. From top to
- * bottom in the order of the legend, so the kinds never cover each other.
- */
-const LANE_TOP = { audio: 6, video: 16, photo: 26, diary: 36 } as const satisfies Record<CalendarKind, number>;
+/** A share of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
+const percent = (share: number | undefined) => (share === undefined ? undefined : `${share}%`);
 
 /**
  * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
- * kinds apart, the colour only supports it. In the track the sign is placed absolutely by `style` (see `Marks`).
+ * kinds apart, the colour only supports it. In the track the stylesheet places the sign: in the lane of its kind, at
+ * the share of the axis that `from` and `to` name (`--from`, `--to` in `CalendarRow.module.css`).
  *
  * @param props.legend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at a
  *   place in the track.
- * @param props.style Place and size in the track: `left`, `top` and, for a bar, `width`.
+ * @param props.from Where the sign starts, as a percentage of the axis. Left out in the legend.
+ * @param props.to Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary entry).
  */
-export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; style?: CSSProperties }) {
+export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; from?: number; to?: number }) {
   const { kind } = props;
-  const bar = props.legend ? "h-[6px] w-4 rounded-full" : "h-[6px] rounded-full";
-  const shape = kind === "photo" ? "size-[7px] rotate-45" : kind === "diary" ? "h-[9px] w-[2px]" : bar;
   return (
     <span
       aria-hidden="true"
-      className={`${props.legend ? "inline-block" : "absolute"} ${shape} ${KIND_COLOR[kind]}`}
-      style={props.style}
+      className={styles.sign}
+      data-kind={kind}
+      data-legend={props.legend || undefined}
+      style={cssVars({ from: percent(props.from), to: percent(props.to) })}
     />
   );
 }
@@ -92,9 +68,9 @@ export function CalendarRow(props: RowProps) {
   const date = formatDate(session.date, i18n.locale);
   const label = `${date} ${session.title}`;
   return (
-    <li className={`${CALENDAR_ROW} border-t border-line py-2`}>
+    <li className={styles.calendarRow}>
       <Checkbox checked={chosen} onChange={props.onToggle}>
-        <span className="sr-only">
+        <span data-visually-hidden>
           {t({
             comment: "Field calendar: name of the tick box of a session; {label}: its date and name",
             message: `${label} in die Kennwerte aufnehmen`,
@@ -104,16 +80,16 @@ export function CalendarRow(props: RowProps) {
       <Link
         to="/session/$sessionId/$room"
         params={{ sessionId: session.sessionId, room: "material" }}
-        className="min-w-0 rounded-md hover:underline"
+        className={styles.session}
       >
-        <span className="block font-semibold wrap-anywhere">{session.title}</span>
-        <span className="block text-[13px] text-muted tabular-nums">
+        <span className={styles.title}>{session.title}</span>
+        <span className={styles.day}>
           {date}
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
       <Track {...props} label={label} />
-      <div className={`${FACTS} grid gap-1`}>
+      <div className={styles.facts}>
         <Facts session={session} />
       </div>
     </li>
@@ -157,7 +133,7 @@ function Track(props: RowProps & { label: string }) {
   return (
     <button
       type="button"
-      className={`relative ${CALENDAR_TRACK} h-[50px] w-full overflow-hidden rounded-md border border-line bg-panel-2`}
+      className={styles.track}
       // A click made with the keyboard has no place in the track (`detail` 0).
       onClick={(event) => props.onOpenAt(clockAt(session, axis, event.detail === 0 ? null : shareOf(event)))}
       onMouseMove={(event) => props.onHover(shareOf(event))}
@@ -179,50 +155,39 @@ function Track(props: RowProps & { label: string }) {
         <span
           key={tick}
           aria-hidden="true"
-          className="absolute inset-y-0 w-px bg-line"
-          style={{ left: `${position(axis, tick)}%` }}
+          className={styles.hour}
+          style={cssVars({ tick: `${position(axis, tick)}%` })}
         />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
-      <span className={`absolute inset-0 ${chosen ? "" : "opacity-40"}`}>
+      <span className={styles.marks} data-skipped={!chosen || undefined}>
         <Marks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (
-        <span className="absolute inset-0 grid place-items-center text-[13px] text-muted">
+        <span className={styles.nothing}>
           <Trans>Noch nichts auf der Zeitachse</Trans>
         </span>
       )}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-(--at) hidden w-px bg-ink group-data-hover/days:block"
-      />
+      <span aria-hidden="true" data-pointer className={styles.pointer} />
     </button>
   );
 }
 
 /**
- * The marks of a session at their places in the track. A bar runs from the percentage of its start to that of its end,
- * at least 3 px wide so a short recording stays visible. A point stands centred on its percentage: the left edge moves
- * back by half the sign's width (photo 7 px, diary 2 px).
+ * The marks of a session at their places in the track. A bar (audio, video) runs from the share of the axis where it
+ * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
+ * centring are the stylesheet's (`.sign`).
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((mark, index) => {
     const from = position(axis, ofDay(session.date, mark.fromMs));
-    const to = position(axis, ofDay(session.date, mark.toMs));
-    const top = LANE_TOP[mark.kind];
-    const style =
-      mark.kind === "audio" || mark.kind === "video"
-        ? { left: `${from}%`, width: `max(3px, ${to - from}%)`, top }
-        : // A point in time: centred on its place; the diary's stroke is taller than its lane and starts 1 px higher.
-          { left: `calc(${from}% - ${mark.kind === "photo" ? 3.5 : 1}px)`, top: top - (mark.kind === "diary" ? 1 : 0) };
+    const lasts = mark.kind === "audio" || mark.kind === "video";
+    const to = lasts ? position(axis, ofDay(session.date, mark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
-    return <CalendarMarkSign key={index} kind={mark.kind} style={style} />;
+    return <CalendarMarkSign key={index} kind={mark.kind} from={from} to={to} />;
   });
 }
-
-/** A link among the facts that leads to the room where a state is dealt with. */
-const FACT_LINK = "text-[13px] text-accent underline underline-offset-2 hover:no-underline";
 
 /**
  * The facts of a session: how many sources and lines of output it has, then badges for what needs attention (clocks
@@ -237,11 +202,11 @@ function Facts(props: { session: OverviewSession }) {
   if (session.sources === 0) {
     return (
       <>
-        <p className="text-[13px] text-ink-2">
+        <p className={styles.counted}>
           <Trans>Noch kein Material</Trans>
         </p>
         <p>
-          <Link {...to("material")} className={FACT_LINK}>
+          <Link {...to("material")}>
             <Trans>Material einsammeln</Trans>
           </Link>
         </p>
@@ -253,31 +218,31 @@ function Facts(props: { session: OverviewSession }) {
   const open = unsynced > 0 || farFromDate > 0;
   return (
     <>
-      <p className="text-[13px] text-ink-2 tabular-nums">
+      <p className={styles.counted}>
         <Plural value={sources} one="# Quelle" other="# Quellen" />
         {" · "}
         <Plural value={lines} one="# Zeile" other="# Zeilen" />
       </p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {session.unsynced > 0 && (
+      <div className={styles.states}>
+        {unsynced > 0 && (
           <Badge tone="warn">
             <Plural value={unsynced} one="# Uhr ohne Abgleich" other="# Uhren ohne Abgleich" />
           </Badge>
         )}
         {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
-        {session.output.farFromDate > 0 && (
+        {farFromDate > 0 && (
           <Badge tone="warn">
             <Plural value={farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
           </Badge>
         )}
         {open && (
-          <Link {...to("timeline")} className={FACT_LINK}>
+          <Link {...to("timeline")}>
             <Trans>Zur Zeitachse</Trans>
           </Link>
         )}
         <ExportState session={session} />
         {session.exported !== "current" && session.output.durationMs > 0 && (
-          <Link {...to("output")} className={FACT_LINK}>
+          <Link {...to("output")}>
             <Trans>Zur Ausgabe</Trans>
           </Link>
         )}

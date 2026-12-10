@@ -4,7 +4,11 @@
  */
 @layer ui {
   .table {
+    /* How tall the table may grow before it scrolls inside itself; set by the script (`maxHeight`). */
+    --max-height: none;
+
     max-inline-size: 100%;
+    max-block-size: var(--max-height);
     overflow: auto;
 
     & > table {

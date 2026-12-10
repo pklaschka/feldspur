@@ -217,6 +217,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
   `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
   `apps/desktop/src/renderer/styles/README.md`. (#324)
+- **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+  `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
+  `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 
 ## Tests lesbar schreiben
 

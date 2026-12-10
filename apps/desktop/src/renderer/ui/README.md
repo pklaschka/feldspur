@@ -14,6 +14,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                       |
 | Tooltip                 | `Tooltip`, `tooltipFor`                                      | Kurze Klarstellung beim Überfahren oder Fokussieren                                 |
 | Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                       |
+| Knopf im Fließtext      | `LinkButton`                                                 | Handlung mitten im Satz, sieht aus wie ein Link („Handbuch“)                        |
 | Rubrik                  | `Caption`                                                    | Kleine Zeile in Großbuchstaben über einer Gruppe („Einsätze“)                       |
 | Meldung statt Ansicht   | `MessagePage`                                                | Steht allein im Hauptbereich: Fehler, Adresse ohne Ziel                             |
 | Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                              |
@@ -27,7 +28,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt    |
 | Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück      |
 | „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat              |
-| Feld                    | `Field`, `TextInput`, `TextArea`, `Select`                   | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
+| Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
 | Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
@@ -110,6 +111,10 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 `aria-invalid`); die Eingabeelemente holen sich das selbst, niemand reicht Kennungen durch. Der Fehler steht als
 Satz unter dem Feld und erscheint erst, wenn die Eingabe abgeschlossen ist, nicht bei jedem Tastendruck. Ohne
 `Field` braucht ein Eingabeelement ein `aria-label`.
+
+`FieldGroup` ist dasselbe für mehrere Eingabeelemente unter einer Beschriftung (die Personen eines Datensatzes):
+gleiche Spalten wie `Field`, für Screenreader eine Gruppe mit Namen. Jedes Eingabeelement darin bekommt ein eigenes
+`aria-label`.
 
 `Select` ist das Auswahlfeld des Browsers mit `appearance: base-select`: Tastatur, Suche durch Tippen und Lage der
 Liste bleiben beim Browser, nur das Aussehen kommt von hier.

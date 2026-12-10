@@ -13,6 +13,7 @@ import { Button, Dialog, Field, Sheet, TextInput } from "../ui/index.ts";
 import { today } from "./timeZones.ts";
 import { useProject } from "./useProject.ts";
 import { addedSession, useSessions } from "./useSessions.ts";
+import styles from "./NewSession.module.css";
 
 /**
  * The form's state and what sending it does.
@@ -73,7 +74,7 @@ function Fields(props: { form: ReturnType<typeof useNewSession> }) {
           onChange={(event) => change({ title: event.target.value })}
         />
       </Field>
-      <div className="grid grid-cols-[10.5rem_minmax(0,1fr)] gap-3">
+      <div className={styles.dayAndPlace}>
         <Field
           label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}
           error={checked && !draft.date && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
@@ -132,7 +133,7 @@ function CreateButton(props: { form?: string; disabled?: boolean }) {
 function DialogForm(props: { id: string; onDone: () => void }) {
   const form = useNewSession(props.onDone);
   return (
-    <form id={props.id} noValidate className="mt-3 grid gap-3.5" onSubmit={form.submit}>
+    <form id={props.id} noValidate className={styles.newSession} onSubmit={form.submit}>
       <Fields form={form} />
     </form>
   );
@@ -154,15 +155,15 @@ export interface RoomOutlook {
 export function FirstSession(props: { rooms: readonly RoomOutlook[] }) {
   const form = useNewSession();
   return (
-    <div className="mx-auto flex max-w-[64rem] flex-wrap items-start gap-x-10 gap-y-8 px-6 py-10">
-      <div className="w-full max-w-[28rem]">
-        <h2 className="text-[22px] leading-tight font-semibold">
+    <div className={styles.firstSession}>
+      <div className={styles.start}>
+        <h2>
           <Trans comment="Heading on the overview of a project without sessions">Noch kein Einsatz</Trans>
         </h2>
-        <p className="mt-1 text-ink-2">
+        <p>
           <Trans>Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sein Material ein.</Trans>
         </p>
-        <form noValidate className="mt-5 grid gap-3.5" onSubmit={form.submit}>
+        <form noValidate className={styles.newSession} onSubmit={form.submit}>
           <Fields form={form} />
           <div>
             <CreateButton disabled={form.pending} />
@@ -182,42 +183,40 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
   const { i18n, t } = useLingui();
   const title = props.draft.title.trim();
   const place = props.draft.place.trim();
-  // A field still empty shows what will stand there, paler than what is already typed.
-  const pale = "text-muted";
   return (
     <Sheet
-      className="max-w-[34rem] min-w-[min(100%,22rem)] flex-1"
+      className={styles.preview}
       heading={
-        <span className="font-sans text-[13px] font-normal text-muted">
+        <span className={styles.previewHeading}>
           <Trans comment="Heading of the preview next to the form for the first session">
             So steht der Einsatz dann oben
           </Trans>
         </span>
       }
     >
-      <div aria-hidden="true" className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-serif text-[15px] text-muted italic">
+      <div aria-hidden="true" className={styles.line}>
+        <span className={styles.date}>
           {props.draft.date
             ? formatDate(props.draft.date, i18n.locale)
             : t({ comment: "Preview: stands where the date will be", message: "Datum" })}
         </span>
-        <span className={`min-w-0 font-serif text-[22px] leading-tight font-semibold break-words ${title ? "" : pale}`}>
+        <span className={styles.name} data-pending={!title || undefined}>
           {title || t({ comment: "Preview: stands where the session's name will be", message: "Name" })}
         </span>
-        <span className="text-muted">
+        <span className={styles.place}>
           {place || t({ comment: "Preview: stands where the place will be", message: "Ort" })}
         </span>
       </div>
-      <p className="mt-5 text-[13px] text-muted">
+      <p className={styles.ahead}>
         <Trans>Danach führen fünf Räume durch den Einsatz</Trans>
       </p>
-      <ol className="mt-2 grid gap-2">
+      <ol className={styles.rooms}>
         {props.rooms.map((room, index) => (
-          <li key={room.name} className="flex items-baseline gap-2.5">
-            <span className="w-4 flex-none text-end font-serif text-muted tabular-nums">{index + 1}</span>
+          <li key={room.name}>
+            <span className={styles.number}>{index + 1}</span>
             <span>
-              <span className="font-semibold">{room.name}</span>
-              <span className="text-ink-2"> · {room.what}</span>
+              <span className={styles.room}>{room.name}</span>
+              <span className={styles.what}> · {room.what}</span>
             </span>
           </li>
         ))}

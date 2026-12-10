@@ -1,0 +1,12 @@
+/* The word “Gespeichert” with a tick (`SavedMark.tsx`); padded, so the colour of “settles” has a margin around it. */
+@layer app {
+  .savedMark {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-1);
+    color: var(--good);
+    font-size: var(--text-small);
+  }
+}

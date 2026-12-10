@@ -1,0 +1,13 @@
+/* LinkButton (`LinkButton.tsx`): a button in running text that looks like the links around it (`base.css`). */
+@layer ui {
+  .linkButton {
+    border-radius: var(--radius-row);
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset); /* as the links around it */
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+}

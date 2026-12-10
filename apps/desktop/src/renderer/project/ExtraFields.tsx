@@ -3,8 +3,8 @@
  * and its value. They are kept as a list of pairs while typing, so the order and half-typed names stay put.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
-import { Button, IconButton, TextInput } from "../ui/index.ts";
+import { Button, FieldGroup, IconButton, TextInput } from "../ui/index.ts";
+import styles from "./ExtraFields.module.css";
 
 /** A field's name and its value, as typed. */
 export type ExtraPair = [name: string, value: string];
@@ -30,7 +30,6 @@ export function ExtraFields(props: {
   onChange: (pairs: ExtraPair[], complete: boolean) => void;
 }) {
   const { t } = useLingui();
-  const labelId = useId();
   const { pairs } = props;
   const set = (index: number, pair: ExtraPair) =>
     props.onChange(
@@ -38,26 +37,27 @@ export function ExtraFields(props: {
       false,
     );
   return (
-    <div role="group" aria-labelledby={labelId} className="grid grid-cols-[10.25rem_minmax(0,1fr)] gap-x-4">
-      <div id={labelId} className="pt-[5px] text-ink-2">
-        <Trans comment="Session details: caption of the group of free extra fields">Weitere Angaben</Trans>
-      </div>
-      <div className="grid min-w-0 gap-2">
+    <FieldGroup
+      layout="row"
+      label={<Trans comment="Session details: caption of the group of free extra fields">Weitere Angaben</Trans>}
+      hint={<Trans>Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer.</Trans>}
+    >
+      <div className={styles.extraFields}>
         {pairs.map(([name, value], index) => {
           const shownName =
             name.trim() || t({ comment: "Extra fields: stands for a field without a name yet", message: "Feld" });
           return (
             // The position is the row's identity: a name is typed letter by letter and may repeat.
-            <div key={index} className="flex min-w-0 gap-2">
+            <div key={index} className={styles.pair}>
               <TextInput
-                className="w-36 flex-none"
+                className={styles.name}
                 aria-label={t({ comment: "Extra fields: name of the input for a field's name", message: "Feld" })}
                 placeholder={t({ comment: "Extra fields: example for a field's name", message: "z. B. DOI" })}
                 value={name}
                 onChange={(event) => set(index, [event.target.value, value])}
               />
               <TextInput
-                className="min-w-0 flex-1"
+                className={styles.value}
                 aria-label={t({
                   comment: "Extra fields: name of the input for a field's value; {shownName}: the field's name",
                   message: `Wert für ${shownName}`,
@@ -88,10 +88,7 @@ export function ExtraFields(props: {
             <Trans comment="Extra fields: button that adds an empty field">Feld hinzufügen</Trans>
           </Button>
         </div>
-        <p className="text-[0.86rem] text-muted">
-          <Trans>Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer.</Trans>
-        </p>
       </div>
-    </div>
+    </FieldGroup>
   );
 }

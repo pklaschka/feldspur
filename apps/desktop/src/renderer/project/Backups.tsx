@@ -15,6 +15,8 @@ import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { backupsQuery, recentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Sheet, Table } from "../ui/index.ts";
+import { WithAside } from "./WithAside.tsx";
+import styles from "./Backups.module.css";
 
 /** The list of backups and the calls that make one and open one as a copy. */
 function useBackups() {
@@ -49,11 +51,14 @@ export function Backups() {
   const created = create.data;
   const failed = error ?? create.error ?? openCopy.error;
   return (
-    <div className="@container grid gap-4">
+    <div className={styles.backups}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
       {failed && <ErrorNote error={failed} />}
       {overview?.lastError && <ErrorNote error={fromWire(overview.lastError)} />}
-      <div className="grid items-start gap-4 @[62rem]:grid-cols-[minmax(0,1fr)_20rem]">
+      <WithAside
+        aside={overview && <HowItWorks overview={overview} />}
+        note={<Trans>Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben.</Trans>}
+      >
         <Sheet
           heading={<Trans comment="Heading of the list of backups of a project">Sicherungen</Trans>}
           description={
@@ -65,8 +70,8 @@ export function Backups() {
             </Button>
           }
         >
-          <div className="grid gap-3">
-            <p role="status" className="text-[0.86rem] text-good empty:hidden">
+          <div className={styles.list}>
+            <p role="status" className={styles.written}>
               {created && (
                 <Trans comment="Status after a backup was written; {created}: path of the file">
                   Gesichert: {created}
@@ -83,8 +88,7 @@ export function Backups() {
             </div>
           </div>
         </Sheet>
-        {overview && <HowItWorks overview={overview} />}
-      </div>
+      </WithAside>
     </div>
   );
 }
@@ -94,7 +98,7 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
   const { t } = useLingui();
   if (props.overview.backups.length === 0) {
     return (
-      <p className="text-muted">
+      <p className={styles.none}>
         <Trans>Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit.</Trans>
       </p>
     );
@@ -116,7 +120,7 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
             <Trans comment="Backups: column with the size of the file">Größe</Trans>
           </th>
           <th>
-            <span className="sr-only">
+            <span data-visually-hidden>
               <Trans comment="Backups: column with the button per row, for screen readers">Öffnen</Trans>
             </span>
           </th>
@@ -151,7 +155,7 @@ function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
   const when = formatDateTime(backup.createdAt, i18n.locale);
   return (
     <tr>
-      <th scope="row" className="tabular-nums">
+      <th scope="row" className={styles.when}>
         {when}
       </th>
       <td>
@@ -174,7 +178,7 @@ function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
   );
 }
 
-/** The note beside the list: when Feldspur backs up, how many stay, and where they lie. */
+/** The box beside the list: when Feldspur backs up, how many stay, and where they lie. */
 function HowItWorks(props: { overview: BackupOverview }) {
   const platform = usePlatform();
   const { i18n } = useLingui();
@@ -182,36 +186,31 @@ function HowItWorks(props: { overview: BackupOverview }) {
   const keep = overview.keepAutomatic;
   const last = overview.lastAutomaticAt && formatDateTime(overview.lastAutomaticAt, i18n.locale);
   return (
-    <aside className="grid gap-3">
-      <Sheet quiet heading={<Trans comment="Heading of the note on how backups work">So sichert Feldspur</Trans>}>
-        <div className="grid gap-2 text-[0.9rem]">
-          <p>
-            <Trans>
-              Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder
-              Umstellung auf eine neue Feldspur-Version.
-            </Trans>
+    <Sheet quiet heading={<Trans comment="Heading of the note on how backups work">So sichert Feldspur</Trans>}>
+      <div className={styles.how}>
+        <p>
+          <Trans>
+            Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung
+            auf eine neue Feldspur-Version.
+          </Trans>
+        </p>
+        <p>
+          <Trans comment="Backups: {keep} is how many automatic backups are kept">
+            Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer.
+          </Trans>
+        </p>
+        {last && (
+          <p className={styles.last}>
+            <Trans comment="Backups: {last}: date and time">Zuletzt automatisch gesichert: {last}</Trans>
           </p>
-          <p>
-            <Trans comment="Backups: {keep} is how many automatic backups are kept">
-              Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer.
-            </Trans>
-          </p>
-          {last && (
-            <p className="text-muted">
-              <Trans comment="Backups: {last}: date and time">Zuletzt automatisch gesichert: {last}</Trans>
-            </p>
-          )}
-          <p className="text-[0.86rem] wrap-anywhere text-muted">{overview.dir}</p>
-          <div>
-            <Button size="sm" icon="folder" onClick={() => void platform.showBackupFolder()}>
-              <Trans comment="Button that shows the folder with the backups in the file manager">Ordner zeigen</Trans>
-            </Button>
-          </div>
+        )}
+        <p className={styles.folder}>{overview.dir}</p>
+        <div>
+          <Button size="sm" icon="folder" onClick={() => void platform.showBackupFolder()}>
+            <Trans comment="Button that shows the folder with the backups in the file manager">Ordner zeigen</Trans>
+          </Button>
         </div>
-      </Sheet>
-      <p className="px-1 text-[0.86rem] text-muted">
-        <Trans>Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben.</Trans>
-      </p>
-    </aside>
+      </div>
+    </Sheet>
   );
 }

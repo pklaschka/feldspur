@@ -11,7 +11,8 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatPeople, normalizeOrcid, orcidChecksumOk, parsePeople } from "@feldspur/media/dataset";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { announce, Button, Icon, IconButton, TextInput } from "../ui/index.ts";
+import { announce, Button, FieldGroup, Icon, IconButton, TextInput } from "../ui/index.ts";
+import styles from "./PeopleField.module.css";
 
 /** A row as typed; the iD is brought into the usual notation only when the row is left. */
 interface Row {
@@ -111,7 +112,6 @@ function usePeopleRows(props: PeopleFieldProps) {
 // long-function: adding, removing and tidying rows share the list and the place focus goes to next
 export function PeopleField(props: PeopleFieldProps) {
   const { t } = useLingui();
-  const id = useId();
   const { rows, group, update, focusLater } = usePeopleRows(props);
   // The row being typed in: its message waits until the row is left.
   const [active, setActive] = useState<number | null>(null);
@@ -162,21 +162,11 @@ export function PeopleField(props: PeopleFieldProps) {
   };
   const open = (props.suggestions ?? []).filter((name) => !shown.some((row) => row.name.trim() === name));
   const nothing = rows.every(isBlank);
-  const hintId = `${id}-hint`;
   return (
-    <div
-      ref={group}
-      role="group"
-      aria-labelledby={`${id}-label`}
-      aria-describedby={props.hint ? hintId : undefined}
-      className="grid grid-cols-[10.25rem_minmax(0,1fr)] gap-x-4"
-    >
-      <div id={`${id}-label`} className="pt-[5px] text-ink-2">
-        {props.label}
-      </div>
-      <div className="grid min-w-0 gap-2">
+    <FieldGroup layout="row" label={props.label} hint={props.hint ?? (nothing && !inheritedNames && props.emptyHint)}>
+      <div ref={group} className={styles.peopleField}>
         {nothing && inheritedNames && (
-          <p className="pt-[5px] text-muted italic">
+          <p className={styles.inherited}>
             <Trans comment="Session details: the people entered for the whole project apply; {inheritedNames}: names">
               Wie im Projekt: {inheritedNames}
             </Trans>
@@ -200,7 +190,7 @@ export function PeopleField(props: PeopleFieldProps) {
             onRemove={() => remove(index)}
           />
         ))}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <div className={styles.add}>
           <Button size="sm" icon="plus" data-add onClick={() => add()}>
             <Trans comment="People of a dataset: button that adds an empty row">Person hinzufügen</Trans>
           </Button>
@@ -225,9 +215,9 @@ export function PeopleField(props: PeopleFieldProps) {
                 comment: "People of a dataset: name of the group of suggested names",
                 message: "Forschende an den Geräten",
               })}
-              className="flex flex-wrap items-center gap-1.5"
+              className={styles.suggestions}
             >
-              <span className="text-[0.86rem] text-muted">
+              <span className={styles.lead}>
                 <Trans comment="People of a dataset: in front of the suggested names">An den Geräten:</Trans>
               </span>
               {open.map((name) => (
@@ -238,16 +228,8 @@ export function PeopleField(props: PeopleFieldProps) {
             </span>
           )}
         </div>
-        {props.hint && (
-          <p id={hintId} className="max-w-[68ch] text-[0.86rem] text-muted">
-            {props.hint}
-          </p>
-        )}
-        {nothing && !inheritedNames && props.emptyHint && (
-          <p className="max-w-[68ch] text-[0.86rem] text-muted">{props.emptyHint}</p>
-        )}
       </div>
-    </div>
+    </FieldGroup>
   );
 }
 
@@ -286,9 +268,9 @@ function PersonRow(props: {
         if (left) announce(i18n._(PROBLEM_TEXT[left]));
       }}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className={styles.person}>
         <TextInput
-          className="min-w-0 flex-1"
+          className={styles.name}
           aria-label={t({ comment: "People of a dataset: name of the input", message: `Person ${number}: Name` })}
           aria-invalid={atName || undefined}
           aria-describedby={atName ? problemId : undefined}
@@ -298,7 +280,7 @@ function PersonRow(props: {
           onKeyDown={props.onKeyDown}
         />
         <TextInput
-          className="w-[11.5rem] flex-none font-mono"
+          className={styles.orcid}
           aria-label={t({
             comment: "People of a dataset: name of the input for the ORCID iD",
             message: `Person ${number}: ORCID iD`,
@@ -321,7 +303,7 @@ function PersonRow(props: {
             onClick={props.onRemove}
           />
         ) : (
-          <span className="w-7 flex-none" />
+          <span className={styles.noButton} />
         )}
       </div>
       {problem && <ProblemText id={problemId} problem={problem} />}
@@ -334,11 +316,8 @@ function ProblemText(props: { id: string; problem: Problem }) {
   const { i18n } = useLingui();
   const { problem } = props;
   return (
-    <p
-      id={props.id}
-      className={`mt-1 flex items-start gap-1.5 text-[0.86rem] ${problem === "checksum" ? "text-warn" : "text-bad"}`}
-    >
-      <Icon name="warning" className="mt-[3px] size-3.5" />
+    <p id={props.id} className={styles.problem} data-problem={problem}>
+      <Icon name="warning" />
       <span>{i18n._(PROBLEM_TEXT[problem])}</span>
     </p>
   );
