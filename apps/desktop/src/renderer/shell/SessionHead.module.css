@@ -35,10 +35,15 @@
   }
 
   .rooms {
+    /* Always as tall as the row with “Weiter zu …” (a button and the room below it), so the last room, which has no
+       button, does not make the header jump. */
+    --height: calc(var(--control-height) + var(--space-2));
+
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     column-gap: var(--space-3);
+    min-block-size: var(--height);
     margin-block-start: var(--space-2);
   }
 

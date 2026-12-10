@@ -60,6 +60,13 @@ describe("Dialog", () => {
     );
     // And: the control the content marked gets the attribute the browser looks for when opening
     expect(host.querySelector("dialog button[autofocus]")?.hasAttribute("autofocus")).toBe(true);
+    expect(host.querySelector("dialog h1")?.hasAttribute("autofocus")).toBe(false);
+  });
+
+  it("starts focus on its heading when the content marks no control, so the cross does not open its tooltip", async () => {
+    const host = await show(<Dialog open onClose={() => {}} title="Alle Tastenkürzel" />);
+    expect(host.querySelector("dialog h1")?.hasAttribute("autofocus")).toBe(true);
+    expect(host.querySelectorAll("dialog [autofocus]")).toHaveLength(1);
   });
 
   it.each`
