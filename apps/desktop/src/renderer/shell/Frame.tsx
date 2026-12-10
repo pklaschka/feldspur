@@ -14,6 +14,7 @@ import { History } from "./History.tsx";
 import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
+import styles from "./Frame.module.css";
 
 /**
  * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
@@ -36,12 +37,8 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   );
   return (
     <SessionDeskProvider project={props.project}>
-      <div className="flex h-screen bg-bg text-ink">
-        <button
-          type="button"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-panel focus:px-3 focus:py-1.5 focus:shadow-lg"
-          onClick={() => document.getElementById(MAIN_ID)?.focus()}
-        >
+      <div className={styles.frame}>
+        <button type="button" className={styles.skip} onClick={() => document.getElementById(MAIN_ID)?.focus()}>
           {t({
             comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
             message: "Zum Inhalt springen",
@@ -69,7 +66,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
             />
           }
         />
-        <div className="flex min-w-0 flex-1 flex-col">{props.children}</div>
+        <div className={styles.page}>{props.children}</div>
         <History />
         <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
       </div>
@@ -96,13 +93,7 @@ export function Page(props: { head: ReactNode; label: string; children: ReactNod
   return (
     <>
       {props.head}
-      <main
-        ref={main}
-        id={MAIN_ID}
-        tabIndex={-1}
-        aria-label={props.label}
-        className="min-h-0 flex-1 overflow-auto outline-none"
-      >
+      <main ref={main} id={MAIN_ID} tabIndex={-1} aria-label={props.label} className={styles.main}>
         {props.children}
       </main>
     </>

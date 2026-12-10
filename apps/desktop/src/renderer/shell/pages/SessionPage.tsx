@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { ErrorNote } from "../../errors/index.ts";
 import { resetRoomStores } from "../../platform/index.ts";
 import { useProject } from "../../project/index.ts";
+import { MessagePage } from "../../ui/index.ts";
 import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
 import { roomById } from "../rooms.ts";
@@ -52,8 +53,8 @@ export function RoomPage() {
 /** An error inside a room, shown in the room's place. */
 export function RoomFailed(props: { error: unknown }) {
   return (
-    <div className="mx-auto max-w-xl px-6 py-16">
+    <MessagePage>
       <ErrorNote error={props.error} />
-    </div>
+    </MessagePage>
   );
 }

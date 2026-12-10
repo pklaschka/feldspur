@@ -4,7 +4,7 @@ Wie die Oberfläche aussieht: die Werte des Designs als Variablen, der Grund, au
 denen Bausteine und Seiten ihr eigenes CSS schreiben.
 
 **Stand:** Die Oberfläche zieht von Tailwind auf CSS Modules um (Stufe 2.5 des Redesigns). Die Bausteine in `ui`
-sind umgezogen. Rahmen, Projektseiten und Räume nutzen noch Tailwind-Klassen und `shell/shell.css`. Neues entsteht
+sind umgezogen, ebenso Rahmen (`shell`), Projektseiten (`project`) und Fehlermeldungen (`errors`). Neues entsteht
 als CSS Module.
 
 | Datei           | Inhalt                                                                                       |
@@ -16,10 +16,10 @@ als CSS Module.
 
 ## Ebenen
 
-`@layer theme, reset, base, components, ui, app, utilities;`
+`@layer theme, reset, base, ui, app, utilities;`
 
 Wer gewinnt, entscheidet die Ebene, nicht die Spezifität und nicht die Reihenfolge der Dateien: Eine Seite (`app`)
-ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. `theme`, `components` und `utilities` gehören Tailwind
+ändert einen Baustein (`ui`), ohne ihren Selektor aufzublasen. `theme` und `utilities` gehören Tailwind
 und dem alten CSS und fallen mit dem Umzug weg. Die Reihenfolge gilt nur, wenn `styles.css` vor jedem CSS Module
 geladen ist; deshalb steht sein Import in `main.tsx` und `gallery/main.tsx` ganz oben (ein Test prüft das).
 
@@ -69,8 +69,9 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **Jedes Maß hat einen Namen.** Ein Maß, das nur dieser Baustein kennt (die Größe eines Häkchens, die Breite einer
   Spalte), wird keine globale Variable, aber auch keine nackte Zahl: Es steht als Variable oben in der Hauptklasse
   (`--mark: 18px;`) und wird darunter mit `var(--mark)` benutzt. So sieht man, wofür die Zahl steht und welche Maße
-  zusammengehören. Ausgeschrieben bleiben nur `0`, die Haarlinie `1px`, das ganze Fenster (`100vw`) und `em`, die mit
-  der Schrift wachsen.
+  zusammengehören. Ausgeschrieben bleiben nur `0`, das ganze Fenster (`100vw`) und `em`, die mit der Schrift
+  wachsen. Auch ein Pixel hat einen Namen: eine Linie ist `var(--hairline)`, jeder andere sagt, wofür er da ist
+  (`--press: 1px` für den gedrückten Knopf).
 - **Modernes CSS zuerst.** Die Umgebung ist Electron, es gibt keine Rückfalllösungen: Nesting, `@layer`, Container
   Queries, `light-dark()`, `color-mix()`, relative Farben, `:has()`, `@scope`, Anker-Positionierung, `popover`,
   `@starting-style`. Logische Eigenschaften (`inline-size`, `padding-inline`) statt `width` und `padding-left`.
@@ -91,7 +92,7 @@ Solange Aufrufer noch Tailwind-Klassen mitgeben (`className="w-full"`), reicht e
   Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu zwei eigene Regeln
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
   in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, keine zwei Klassen an einem
-  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `1px`, `100vw`/`100vh` und `em`).
+  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`).
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
   `feldspur/data-flags` meldet `data-x=""` und `data-x={… ? "" : undefined}`.

@@ -12,17 +12,11 @@ import { useCommand, useCommandInfo } from "../commands/index.ts";
 import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { citationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
-import { Icon } from "../ui/index.ts";
+import { Caption, Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
 import { roomById } from "./rooms.ts";
-
-const LINK =
-  "mx-2 my-px flex items-center gap-2 rounded-[7px] px-3 py-1.5 text-rail-ink " +
-  "transition-colors duration-(--motion-fast) ease-(--ease-out) hover:bg-rail-hover " +
-  "aria-[current=page]:bg-rail-active aria-[current=page]:font-semibold";
-
-const CAPTION = "px-5 pt-4 pb-1.5 font-sans text-xs font-semibold tracking-[0.06em] text-rail-muted uppercase";
+import styles from "./Rail.module.css";
 
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
@@ -41,28 +35,28 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
   return (
     <nav
       aria-label={t({ comment: "Name of the bar on the left: project, overview, sessions", message: "Projekt" })}
-      className="shell-rail flex min-h-0 flex-none"
+      className={styles.rail}
     >
-      <div style={{ width: props.width }} className="flex min-h-0 flex-none flex-col bg-rail text-rail-ink">
-        <div className="flex items-center gap-[9px] px-4 pt-4 pb-3 font-serif text-lg font-semibold">
-          <img src={iconUrl} alt="" className="size-6" />
+      <div style={{ inlineSize: props.width }} className={styles.bar}>
+        <div className={styles.brand}>
+          <img src={iconUrl} alt="" />
           {APP_NAME}
         </div>
         <ProjectMenu project={props.project} />
-        <Link to="/overview" className={LINK} aria-keyshortcuts={overview.ariaKeys}>
+        <Link to="/overview" className={styles.entry} aria-keyshortcuts={overview.ariaKeys}>
           <Icon name="calendar" />
           {overview.label}
         </Link>
-        <h2 className={CAPTION}>
+        <Caption as="h2" className={styles.caption}>
           <Trans comment="Caption above the list of sessions in the bar on the left">Einsätze</Trans>
-        </h2>
+        </Caption>
         <SessionList sessions={props.project.sessions} />
-        <button type="button" className={`${LINK} text-start text-rail-muted`} onClick={add.run}>
+        <button type="button" className={styles.entry} onClick={add.run}>
           <Icon name="plus" />
           {add.label}
         </button>
-        <div className="mt-auto border-t border-rail-muted/25 pt-2 pb-2.5">
-          <Link to="/project" className={LINK}>
+        <div className={styles.foot}>
+          <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
             <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">
               Projekt und Datensatz
@@ -84,32 +78,28 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const room = open.room && roomById(open.room) ? open.room : "material";
   if (!props.sessions.length) {
     return (
-      <p className="px-5 text-[13.5px] text-rail-muted">
+      <p className={styles.none}>
         <Trans>Noch kein Einsatz.</Trans>
       </p>
     );
   }
   return (
-    <ul className="min-h-0 flex-initial overflow-y-auto pb-2">
+    <ul className={styles.sessions}>
       {props.sessions.map((session) => (
-        <li key={session.id} className="group relative">
+        <li key={session.id}>
           <Link
             to="/session/$sessionId/$room"
             params={{ sessionId: session.id, room }}
             aria-current={open.sessionId === session.id ? "page" : undefined}
-            className={`${LINK} pr-9`}
+            className={styles.entry}
           >
-            <span className="grid min-w-0 leading-tight">
-              <span className="text-xs font-normal text-rail-muted">{formatDate(session.date, i18n.locale)}</span>
-              <span className="truncate">{session.title}</span>
+            <span className={styles.session}>
+              <span className={styles.date}>{formatDate(session.date, i18n.locale)}</span>
+              <span>{session.title}</span>
             </span>
           </Link>
-          {/* Shown on the row in use (pointer, keyboard focus, open menu); always there for the keyboard. */}
-          <span className="absolute inset-y-0 right-3 flex items-center">
-            <SessionMenu
-              session={session}
-              className="border-transparent opacity-0 transition-opacity duration-(--motion-fast) ease-(--ease-out) group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
-            />
+          <span className={styles.menu}>
+            <SessionMenu session={session} className={styles.more} />
           </span>
         </li>
       ))}
@@ -123,7 +113,7 @@ function Version(): ReactNode {
   const { data } = useQuery(citationQuery(platform));
   if (!data) return null;
   return (
-    <p className="px-5 pt-1.5 text-xs text-rail-muted">
+    <p className={styles.version}>
       {APP_NAME} {data.version}
     </p>
   );

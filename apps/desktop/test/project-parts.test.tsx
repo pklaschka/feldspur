@@ -81,7 +81,7 @@ describe("backups", () => {
     await open({ openBackupCopy });
     await click(main().querySelectorAll("tbody button")[2]);
     expect(openBackupCopy).toHaveBeenCalledWith(BACKUPS.backups[2]!.path);
-    expect(document.querySelector(".shell-rail")?.textContent).toContain("Zoo_Stand");
+    expect(document.querySelector("nav")?.textContent).toContain("Zoo_Stand");
   });
 
   it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {

@@ -14,6 +14,7 @@ import { Button, CommandButton, Kbd, Tooltip, tooltipFor } from "../ui/index.ts"
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeadTools } from "./PageHead.tsx";
 import { roomAfter, ROOMS } from "./rooms.ts";
+import styles from "./SessionHead.module.css";
 
 /**
  * The header of a session's pages: the session's date, name and place with the button for its details, the tools that
@@ -28,18 +29,18 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const { session } = props;
   const next = roomAfter(props.room);
   return (
-    <header className="flex-none border-b border-line bg-panel px-6 pt-3">
-      <div className="flex min-h-11 items-center gap-3">
-        <p className="flex-none font-serif text-[15px] text-muted italic">{formatDate(session.date, i18n.locale)}</p>
+    <header className={styles.sessionHead}>
+      <div className={styles.line}>
+        <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>
         <SessionName session={session} />
-        {session.place && <p className="min-w-0 flex-initial truncate text-muted">{session.place}</p>}
+        {session.place && <p className={styles.place}>{session.place}</p>}
         <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />
         <HeadTools />
       </div>
-      <div className="mt-2 flex flex-wrap items-end gap-x-3">
+      <div className={styles.rooms}>
         <nav
           aria-label={t({ comment: "Name of the row of tabs with the five rooms of a session", message: "Räume" })}
-          className="shell-tabs"
+          className={styles.tabs}
         >
           {ROOMS.map((room) => (
             <RoomTab key={room.id} sessionId={session.id} room={room.id} command={ROOM_COMMANDS[`room.${room.id}`]!} />
@@ -47,7 +48,7 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
         </nav>
         {next?.onward && (
           <Button
-            className="mb-2 ml-auto"
+            className={styles.onward}
             iconEnd="arrow"
             onClick={() =>
               void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: next.id } })
@@ -75,7 +76,7 @@ function RoomTab(props: { sessionId: string; room: string; command: Command }) {
         {...(info.keys ? tooltipFor(tooltipId) : undefined)}
         aria-keyshortcuts={info.ariaKeys}
         data-label={info.label}
-        className="shell-tab"
+        className={styles.tab}
       >
         <span>{info.label}</span>
       </Link>

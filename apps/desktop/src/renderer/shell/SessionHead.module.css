@@ -1,0 +1,113 @@
+/*
+ * Header of a session (`SessionHead.tsx`): date, name and place, below them the tabs of the five rooms, whose
+ * underline glides from one tab to the next (Modern Web Guidance, “anchor-positioning-tab-underline”).
+ */
+@layer app {
+  .sessionHead {
+    flex: none;
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-6) 0;
+    background-color: var(--panel);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--head-line);
+  }
+
+  .date {
+    flex: none;
+    color: var(--muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-body);
+    font-style: italic;
+  }
+
+  .place {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rooms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: var(--space-3);
+    margin-block-start: var(--space-2);
+  }
+
+  .tabs {
+    /* The underline of the open tab: stronger than a border, so it reads as “here”. */
+    --underline: 2.5px;
+
+    position: relative;
+    display: flex;
+    gap: var(--space-1);
+
+    /* The underline: a border, not a background, so forced colours keep it. */
+    &::after {
+      content: "";
+      position: absolute;
+      position-anchor: --open-tab;
+      inset-block-end: 0;
+      inset-inline-start: anchor(self-start);
+      inset-inline-end: anchor(self-end);
+      border-block-end: var(--underline) solid var(--accent);
+      transition: inset var(--motion) var(--ease-out);
+    }
+  }
+
+  .tab {
+    /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
+    --pad-min: 8px;
+    --pad-max: 14px;
+    --pad-share: 1.1vw;
+
+    position: relative;
+    display: grid;
+    border-start-start-radius: var(--radius-control);
+    border-start-end-radius: var(--radius-control);
+    padding: var(--space-2) clamp(var(--pad-min), var(--pad-share), var(--pad-max));
+    color: var(--ink-2);
+    font-size: var(--text-body);
+    white-space: nowrap;
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    /*
+     * The open room's tab is bold. An invisible bold copy of the name holds that width for every tab, so the row does
+     * not shift when the room changes.
+     */
+    &::before {
+      content: attr(data-label);
+      grid-area: 1 / 1;
+      visibility: hidden;
+      font-weight: var(--weight-strong);
+    }
+
+    & > span {
+      grid-area: 1 / 1;
+    }
+
+    &:hover {
+      background-color: var(--panel-2);
+    }
+
+    &[aria-current="page"] {
+      anchor-name: --open-tab;
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+    }
+  }
+
+  /* “Weiter zu …”: at the right, on the line of the tabs. */
+  .onward {
+    margin-block-end: var(--space-2);
+    margin-inline-start: auto;
+  }
+}

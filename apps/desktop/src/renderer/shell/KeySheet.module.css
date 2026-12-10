@@ -1,0 +1,42 @@
+/* “Alle Tasten” (`KeySheet.tsx`): every command with its keys, in groups; keys in a fixed column, names beside. */
+@layer app {
+  .keySheet {
+    /* Rows stand close, and the keys take a column wide enough for the longest combination. */
+    --row-pad: 3px;
+    --keys-width: 12rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .heading {
+    margin-block-end: var(--space-1);
+  }
+
+  .row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--row-pad);
+
+    & > dt {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      inline-size: var(--keys-width);
+    }
+
+    & > dd {
+      min-inline-size: 0;
+    }
+  }
+
+  .foot {
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block-start: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

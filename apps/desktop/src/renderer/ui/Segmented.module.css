@@ -8,13 +8,13 @@
     --count-line: 18px;
 
     /* The rounding inside the frame: that of the frame, less its border. */
-    --inner: calc(var(--radius-control) - 1px);
+    --inner: calc(var(--radius-control) - var(--hairline));
 
     display: inline-flex;
     flex: none;
     block-size: var(--control-height);
     /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
-    border: 1px solid light-dark(var(--line-2), var(--ctl));
+    border: var(--hairline) solid light-dark(var(--line-2), var(--ctl));
     border-radius: var(--radius-control);
     background-color: var(--panel);
     font-size: var(--text-small);
@@ -42,7 +42,7 @@
     gap: var(--space-2);
     padding-inline: var(--space-3);
     /* The line to the neighbour is a shadow, not a border: the ring of the chosen segment can then lie over it. */
-    box-shadow: -1px 0 0 var(--line-2);
+    box-shadow: calc(-1 * var(--hairline)) 0 0 var(--line-2);
     white-space: nowrap;
     transition-property: background-color, color;
     transition-duration: var(--motion-fast);
@@ -74,7 +74,7 @@
       background-color: var(--accent-soft);
       color: var(--accent);
       font-weight: var(--weight-strong);
-      box-shadow: 0 0 0 1px var(--accent);
+      box-shadow: 0 0 0 var(--hairline) var(--accent);
     }
 
     /* Muted but still readable: a choice that is not available says so by its colour and by not answering. */
@@ -91,7 +91,7 @@
     @media (forced-colors: active) {
       /* Shadows are not drawn in forced colours; the line between segments becomes a border. */
       &:not(:first-child) {
-        border-inline-start: 1px solid CanvasText;
+        border-inline-start: var(--hairline) solid CanvasText;
       }
 
       &:has(:checked) {

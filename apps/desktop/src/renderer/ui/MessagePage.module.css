@@ -1,7 +1,7 @@
-/* Placeholder (`Placeholder.tsx`): a heading and a sentence where a view has nothing to show yet. */
+/* Message page (`MessagePage.tsx`): a narrow column in the middle, well below the upper edge. */
 @layer ui {
-  .placeholder {
-    /* A short column with generous room above and below: the empty view stays calm. */
+  .messagePage {
+    /* A short column with generous room above and below: the message stays calm. */
     --width: 36rem;
     --room: 64px;
 
@@ -11,15 +11,12 @@
     max-inline-size: var(--width);
     margin-inline: auto;
     padding: var(--room) var(--space-6);
+    color: var(--ink-2);
   }
 
   .title {
     color: var(--ink);
     font-size: var(--text-headline);
     line-height: var(--leading-tight);
-  }
-
-  .text {
-    color: var(--ink-2);
   }
 }

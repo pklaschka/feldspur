@@ -14,6 +14,8 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                       |
 | Tooltip                 | `Tooltip`, `tooltipFor`                                      | Kurze Klarstellung beim Überfahren oder Fokussieren                                 |
 | Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                       |
+| Rubrik                  | `Caption`                                                    | Kleine Zeile in Großbuchstaben über einer Gruppe („Einsätze“)                       |
+| Meldung statt Ansicht   | `MessagePage`                                                | Steht allein im Hauptbereich: Fehler, Adresse ohne Ziel                             |
 | Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                              |
 | Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                        |
 | Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe |

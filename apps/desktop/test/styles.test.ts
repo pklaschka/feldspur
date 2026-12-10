@@ -20,6 +20,6 @@ describe("order of the layers", () => {
   });
 
   it("names all layers in the first statement of the stylesheet", () => {
-    expect(code(read("styles.css")).trimStart()).toMatch(/^@layer theme, reset, base, components, ui, app, utilities;/);
+    expect(code(read("styles.css")).trimStart()).toMatch(/^@layer theme, reset, base, ui, app, utilities;/);
   });
 });

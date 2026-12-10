@@ -6,10 +6,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useParams } from "@tanstack/react-router";
 import { useKeyLabels, type Command } from "../commands/index.ts";
-import { Dialog, Kbd } from "../ui/index.ts";
+import { Caption, Dialog, Kbd } from "../ui/index.ts";
 import { ALL_COMMANDS, HELP_COMMANDS } from "./commands.ts";
 import { keySections, type KeySection } from "./help.ts";
 import { roomById } from "./rooms.ts";
+import styles from "./KeySheet.module.css";
 
 /**
  * The dialog “Alle Tasten” (F1): every command that has a key, with the key as it is on this keyboard. The commands
@@ -36,11 +37,11 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
           : t(HELP_COMMANDS.keys.label)
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className={styles.keySheet}>
         {sections.map((section) => (
           <Section key={section.id} section={section} />
         ))}
-        <p className="border-t border-line pt-3 text-[13px] text-muted">
+        <p className={styles.foot}>
           <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
             Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente.
           </Trans>
@@ -59,7 +60,9 @@ function Section(props: { section: KeySection }) {
       : t({ comment: "Heading on the sheet with all keys: keys that work everywhere in the app", message: "Überall" });
   return (
     <section aria-label={title}>
-      <h2 className="mb-1 text-xs font-semibold tracking-wider text-muted uppercase">{title}</h2>
+      <Caption as="h2" className={styles.heading}>
+        {title}
+      </Caption>
       <dl>
         {props.section.commands.map((command) => (
           <KeyRow key={command.id} command={command} />
@@ -74,13 +77,13 @@ function KeyRow(props: { command: Command }) {
   const { t } = useLingui();
   const keys = useKeyLabels(props.command);
   return (
-    <div className="flex items-baseline gap-3 py-[3px]">
-      <dt className="flex w-48 flex-none flex-wrap gap-1.5">
+    <div className={styles.row}>
+      <dt>
         {keys.map((key) => (
           <Kbd key={key}>{key}</Kbd>
         ))}
       </dt>
-      <dd className="min-w-0">{t(props.command.label)}</dd>
+      <dd>{t(props.command.label)}</dd>
     </div>
   );
 }

@@ -3,8 +3,6 @@
  * move from Tailwind to CSS Modules (stage 2.5 of the redesign) lays down: values the design fixes are written out
  * in `styles/tokens.css` only, classes are named in camelCase after what they are, a module stands in its layer.
  * The rules and their reasons: `apps/desktop/src/renderer/README.md`; the own rules: `scripts/lint/stylelint-feldspur.mjs`.
- *
- * Not checked yet: `shell/shell.css`, which goes when the frame moves.
  */
 import feldspur from "./scripts/lint/stylelint-feldspur.mjs";
 

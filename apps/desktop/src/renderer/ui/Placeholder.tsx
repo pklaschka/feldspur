@@ -3,16 +3,18 @@
  * time of the rebuild (#251); the building block disappears with stage 10.
  */
 import type { ReactNode } from "react";
-import styles from "./Placeholder.module.css";
+import { MessagePage } from "./MessagePage.tsx";
 
-/** Title and one sentence for an area that does not exist yet. */
+/**
+ * Title and one sentence for an area that does not exist yet.
+ *
+ * @param props.heading Level of the title: inside the frame the header already carries the page's `h1`, the
+ *   placeholder then steps down to `h2`.
+ */
 export function Placeholder(props: { title: string; heading?: "h1" | "h2"; children: ReactNode }) {
-  // Inside the frame the header already carries the page's `h1`; the placeholder then steps down a level.
-  const Heading = props.heading ?? "h1";
   return (
-    <section className={styles.placeholder}>
-      <Heading className={styles.title}>{props.title}</Heading>
-      <p className={styles.text}>{props.children}</p>
-    </section>
+    <MessagePage as="section" title={props.title} heading={props.heading}>
+      <p>{props.children}</p>
+    </MessagePage>
   );
 }

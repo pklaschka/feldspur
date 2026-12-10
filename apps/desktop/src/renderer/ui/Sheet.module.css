@@ -7,7 +7,7 @@
     /* The sentence below the heading: close to it, closer than a step of the grid. */
     --description-gap: 2px;
 
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
     padding: var(--space-4) var(--space-5);
     background-color: var(--panel);

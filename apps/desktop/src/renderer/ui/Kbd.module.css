@@ -6,7 +6,7 @@
     --line: 17px;
 
     display: inline-block;
-    border: 1px solid var(--line-2);
+    border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
     padding-inline: var(--space-1);
     background-color: var(--panel-2);

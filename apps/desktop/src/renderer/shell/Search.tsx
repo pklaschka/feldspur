@@ -18,6 +18,7 @@ import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
 import { indexSession, searchSessions, spotOf, type SearchWords } from "./search.ts";
 import { HitList, listHits, optionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
 import { roomOf } from "./spot.ts";
+import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
 const LIMIT = 60;
@@ -133,8 +134,8 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
 
   return (
     <>
-      <search className="flex flex-none items-center gap-3 border-b border-line px-4 py-2.5">
-        <Icon name="search" className="flex-none text-muted" />
+      <search className={styles.search}>
+        <Icon name="search" />
         <input
           data-autofocus
           role="combobox"
@@ -143,7 +144,6 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={listed.length ? optionId(listId, active) : undefined}
-          className="h-9 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
           placeholder={t({
             comment: "Placeholder of the search field: what can be found",
             message: "Wort, Name oder Uhrzeit",
@@ -186,7 +186,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
 function KeyHints(props: { withHits: boolean }) {
   const { t } = useLingui();
   return (
-    <p className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-panel-2 px-4 py-2 text-[13px] text-muted">
+    <p className={styles.keys}>
       {props.withHits && (
         <>
           <span>
@@ -202,7 +202,7 @@ function KeyHints(props: { withHits: boolean }) {
           </span>
         </>
       )}
-      <span className="ml-auto">
+      <span className={styles.clockHint}>
         <Trans comment="Search, at the foot of the dialog: how to search by time of day">
           Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
         </Trans>
