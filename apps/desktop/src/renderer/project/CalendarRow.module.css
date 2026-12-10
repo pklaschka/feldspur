@@ -1,7 +1,7 @@
 /*
  * One session's row in the field calendar (`CalendarRow.tsx`): tick, day, track and facts. The columns and their
- * names (`track`, `facts`) come from the list (`FieldCalendar.module.css`). `.sign` is the mark of one kind of
- * material, in a track and in the legend.
+ * names (`track`, `facts`) come from the list (`FieldCalendar.module.css`). The marks in a track are
+ * `CalendarMarkSign`s.
  */
 @layer app {
   /* Uses the columns of the list it spans. */
@@ -10,7 +10,7 @@
     grid-template-columns: subgrid;
     align-items: center;
     row-gap: var(--space-1);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
     padding-block: var(--space-2);
   }
 
@@ -39,21 +39,28 @@
 
   /* A button over the whole width of the axis. */
   .track {
+    /* Tall enough for the four lanes of signs (`CalendarMarkSign.module.css` places them within it). */
+    --height: 50px;
+
     position: relative;
     grid-column: track;
     inline-size: 100%;
-    block-size: 50px;
+    block-size: var(--height);
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
     background-color: var(--panel-2);
   }
 
   /* The line of a full hour. */
   .hour {
+    /* Where the hour stands, as a share of the axis; set by the script. */
+    --tick: 0%;
+
     position: absolute;
     inset-block: 0;
-    inline-size: 1px;
+    inset-inline-start: var(--tick);
+    inline-size: var(--hairline);
     background-color: var(--line);
   }
 
@@ -84,7 +91,7 @@
     display: none;
     position: absolute;
     inset-block: 0;
-    inline-size: 1px;
+    inline-size: var(--hairline);
     background-color: var(--ink);
     pointer-events: none;
   }
@@ -106,44 +113,5 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
-  }
-
-  /*
-   * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
-   * colour only supports it. In a track the sign is placed by the script; in the legend it stands in the text line.
-   */
-  .sign {
-    position: absolute;
-    block-size: 6px;
-    border-radius: var(--radius-round);
-    background-color: var(--k-audio);
-
-    &[data-kind="video"] {
-      background-color: var(--k-video);
-    }
-
-    &[data-kind="photo"] {
-      inline-size: 7px;
-      block-size: 7px;
-      border-radius: 0;
-      background-color: var(--k-photo);
-      rotate: 45deg;
-    }
-
-    &[data-kind="diary"] {
-      inline-size: 2px;
-      block-size: 9px;
-      border-radius: 0;
-      background-color: var(--k-diary);
-    }
-
-    &[data-legend] {
-      display: inline-block;
-      position: static;
-
-      &:is([data-kind="audio"], [data-kind="video"]) {
-        inline-size: 16px;
-      }
-    }
   }
 }

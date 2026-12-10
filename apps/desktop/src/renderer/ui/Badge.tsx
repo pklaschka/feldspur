@@ -7,29 +7,29 @@ import styles from "./Badge.module.css";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
-/** The tones a badge can have; each has its colours in `Badge.module.css`. */
-const TONES = [
+/** The tones a badge can have, each with its class in `Badge.module.css`, set beside `.badge`. */
+const TONES = {
   /** No judgement: a count, a kind. */
-  "plain",
+  plain: styles.plain,
   /** Belongs to what is chosen or in focus. */
-  "accent",
+  accent: styles.accent,
   /** Waits for a look or a decision. */
-  "warn",
+  warn: styles.warn,
   /** Done, or as it should be. */
-  "good",
+  good: styles.good,
   /** Failed or missing. */
-  "bad",
+  bad: styles.bad,
   /** The dark mark of an anchor. */
-  "strong",
-] as const;
+  strong: styles.strong,
+} as const satisfies Record<string, string>;
 
 /** Tone of a badge: what kind of state it marks. `strong` is the dark mark of an anchor. */
-export type BadgeTone = (typeof TONES)[number];
+export type BadgeTone = keyof typeof TONES;
 
 /** A small round label with a word or a count, optionally with an icon in front. */
 export function Badge(props: { tone?: BadgeTone; icon?: IconName; className?: string; children: ReactNode }) {
   return (
-    <span data-tone={props.tone ?? "plain"} className={cx(styles.badge, props.className)}>
+    <span className={cx(styles.badge, TONES[props.tone ?? "plain"], props.className)}>
       {props.icon && <Icon name={props.icon} />}
       {props.children}
     </span>

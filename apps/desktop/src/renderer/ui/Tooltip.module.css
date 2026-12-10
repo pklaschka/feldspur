@@ -4,6 +4,9 @@
  */
 @layer ui {
   .tooltip {
+    /* A tooltip wraps rather than running across the window. */
+    --max-width: 22rem;
+
     position-area: block-end;
     position-try-fallbacks:
       flip-block,
@@ -11,7 +14,7 @@
       block-end span-inline-start;
     inset: auto;
     margin: var(--space-2) 0;
-    max-inline-size: 22rem;
+    max-inline-size: var(--max-width);
     border: 0;
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);

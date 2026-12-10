@@ -12,19 +12,25 @@
 
   /* First stop of the Tab key; seen only while it has focus. */
   .skip {
+    /* The link is a little lower than a button: it floats over the bar and must not cover its first entry. */
+    --pad-block: 6px;
+
     position: absolute;
     inset-block-start: var(--space-2);
     inset-inline-start: var(--space-2);
     z-index: 10;
     border-radius: var(--radius-control);
-    padding: 6px var(--space-3);
+    padding: var(--pad-block) var(--space-3);
     background-color: var(--panel);
     box-shadow: var(--shadow-floating);
 
+    /* Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read. */
     &:not(:focus) {
-      inline-size: 1px;
-      block-size: 1px;
-      margin: -1px;
+      --speck: 1px;
+
+      inline-size: var(--speck);
+      block-size: var(--speck);
+      margin: calc(-1 * var(--speck));
       padding: 0;
       overflow: hidden;
       clip-path: inset(50%);

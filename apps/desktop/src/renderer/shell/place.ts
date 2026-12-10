@@ -27,6 +27,8 @@ export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   if (pathname === "/overview") return { to: "/overview" };
   const segments = pathname.split("/").slice(1);
   if (segments[0] === "project") {
+    // A place remembered before the parts had their own addresses.
+    if (segments.length === 1) return { to: "/project/dataset" };
     const [, part, ...rest] = segments;
     return part !== undefined && isProjectPart(part) && rest.length === 0 ? { to: `/project/${part}` } : null;
   }

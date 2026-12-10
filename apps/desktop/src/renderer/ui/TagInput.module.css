@@ -4,6 +4,12 @@
  */
 @layer ui {
   .tagInput {
+    /* The input keeps room for a short word even when tags fill the line. */
+    --input-min: 6rem;
+    /* A tag is one line this high; its cross is a square of the same size, a little apart from the word. */
+    --tag-line: 24px;
+    --cross-gap: 2px;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -12,13 +18,13 @@
 
     /* The frame carries the ring of the input inside it. */
     &:has(input:focus-visible) {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: calc(var(--focus-offset) / 2);
     }
 
     & input {
       flex: 1;
-      min-inline-size: 6rem;
+      min-inline-size: var(--input-min);
       border: 0;
       padding: 0 var(--space-1);
       background-color: transparent;
@@ -30,21 +36,21 @@
     display: inline-flex;
     align-items: center;
     max-inline-size: 100%;
-    border: 1px solid var(--line-2);
+    border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-round);
     padding-inline-start: var(--space-2);
     background-color: var(--panel-2);
     font-size: var(--text-small);
-    line-height: 24px;
+    line-height: var(--tag-line);
 
     /* The cross that removes the tag. */
     & > button {
       display: grid;
       flex: none;
       place-items: center;
-      inline-size: 24px;
-      block-size: 24px;
-      margin-inline-start: 2px;
+      inline-size: var(--tag-line);
+      block-size: var(--tag-line);
+      margin-inline-start: var(--cross-gap);
       border-radius: var(--radius-round);
       color: var(--muted);
 

@@ -5,7 +5,10 @@
  *
  * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css` or one the file sets itself.
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
- *   repeats that name as a prefix, and no element needs two classes.
+ *   repeats that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
+ * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
+ *   sets at the top of its rule; only zero and the whole window stay written out, and a calculation combines names
+ *   only.
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -75,13 +78,13 @@ const moduleShapeMessages = stylelint.utils.ruleMessages(moduleShapeRule, {
     `\`.${name}\` repeats the name of its module. The file already says which block this is: name the part after ` +
     `its role (\`.${name.charAt(main.length).toLowerCase()}${name.slice(main.length + 1)}\`).`,
   compound: () =>
-    "Two classes on one element. A class says what the element is; a variant or state is an attribute " +
-    "(`data-variant`, `aria-current`, `:disabled`), so what assistive technology hears and what the eye sees " +
-    "have one source.",
+    "Two classes joined outside a variant. A class says what the element is; the one second class an element may " +
+    "carry is a variant from the component's table (`primary: styles.primary`), written nested as `&.primary` " +
+    "inside the class it varies. A state is an attribute (`aria-current`, `:disabled`, `[data-open]`).",
 });
 
-/** A class joined to another class or to the nesting selector: `.a.b`, `&.b`. */
-const COMPOUND = /(?:&|\.[\w-]+)\.[_a-zA-Z]/;
+/** Two classes written out together (`.a.b`); a variant nested as `&.b` is fine. */
+const COMPOUND = /\.[\w-]+\.[_a-zA-Z]/;
 
 /** Checks layer, main class, prefixes and compound classes of a `*.module.css`. */
 const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root, result) => {
@@ -109,4 +112,50 @@ const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root,
 moduleShapePlugin.rule.ruleName = moduleShapeRule;
 moduleShapePlugin.rule.messages = moduleShapeMessages;
 
-export default [knownTokensPlugin, moduleShapePlugin];
+/**
+ * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
+ * (`letter-spacing: 0.01em`); zero and the whole window are let through by `mayStay`.
+ */
+const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
+
+/**
+ * Whether a written length may stay: zero or the whole window (`100vw`). A pixel is no exception: a line is
+ * `var(--hairline)`, any other pixel says what it is for (`--press: 1px`).
+ */
+const mayStay = (number, unit) => Number(number) === 0 || (number === "100" && unit.startsWith("v"));
+
+const namedLengthsRule = "feldspur/named-lengths";
+const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
+  raw: (length) =>
+    `\`${length}\` written out. A measure gets a name that says what it is: a token from styles/tokens.css if the ` +
+    `design fixes it, otherwise a variable at the top of this module's rule (\`--thumb: 16px;\`), so a reader sees ` +
+    `what the number stands for and which measures belong together.`,
+  computed: (length) =>
+    `\`${length}\` inside a calculation. A value written out is a plain declaration with a name ` +
+    `(\`--border: var(--hairline);\`, \`--gap: 6px;\`); a calculation then combines names only, so it reads as what ` +
+    `it means (\`calc(var(--head-line) + var(--border))\`).`,
+});
+
+/** A value that computes: there a length is a name, so the calculation reads as what it means. */
+const COMPUTES = /\b(calc|clamp|min|max)\(/;
+
+/** Reports lengths written out in a CSS Module's declarations; setting a named variable is where they belong. */
+const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (root, result) => {
+  const file = root.source?.input.file;
+  if (!on || !file?.endsWith(".module.css")) return;
+  root.walkDecls((decl) => {
+    if (decl.parent?.type === "atrule" && decl.parent.name === "property") return;
+    const computes = COMPUTES.test(decl.value);
+    // Setting a variable is where a written length belongs, unless the variable is itself computed.
+    if (decl.prop.startsWith("--") && !computes) return;
+    for (const [length, number, unit] of decl.value.matchAll(LENGTH)) {
+      if (mayStay(number, unit)) continue;
+      const message = computes ? namedLengthsMessages.computed(length) : namedLengthsMessages.raw(length);
+      stylelint.utils.report({ result, ruleName: namedLengthsRule, node: decl, message });
+    }
+  });
+});
+namedLengthsPlugin.rule.ruleName = namedLengthsRule;
+namedLengthsPlugin.rule.messages = namedLengthsMessages;
+
+export default [knownTokensPlugin, moduleShapePlugin, namedLengthsPlugin];

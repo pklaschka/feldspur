@@ -66,29 +66,27 @@ release. Add a tool name to select part of the graph. For example, run
   vermerken. Erscheint auf stderr, in der nicht gepackten App von selbst; `FELDSPUR_LOG=1` schaltet es überall ein
   (auch in Tests und in der installierten App, aus dem Terminal gestartet), `FELDSPUR_LOG=0` ab.
 - Vor dem Commit: `vp run check` und `vp run test` (`check` enthält zusätzlich die Typprüfung der App und knip).
-- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.jsonc`) meldet ungenutzte Exporte,
+- `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.ts`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
 ## Entwickeln mit dem Vite-Server und den DevTools
 
-`vp run desktop` startet den fertigen Bau. Zum Entwickeln lädt das Fenster die Oberfläche stattdessen vom
-Vite-Server (Änderungen sofort sichtbar, Komponentennamen lesbar). Drei Terminals, die letzten beiden in
-`apps/desktop`:
+`vp run desktop` startet den fertigen Bau. Zum Entwickeln gibt es ein Kommando im Wurzelordner:
 
 ```sh
-npx react-devtools@8                                  # 1. eigenes Fenster der React DevTools (Port 8097)
-FELDSPUR_REACT_DEVTOOLS=1 vp dev                      # 2. Vite-Server für die Oberfläche
-vp pack && FELDSPUR_DEV_URL=http://localhost:5173/ vp run start   # 3. Electron, lädt vom Vite-Server
+vp run dev
 ```
 
-- Ohne `FELDSPUR_REACT_DEVTOOLS=1` bleibt die Verbindung aus; sonst meldet die Konsole ohne offenes DevTools-Fenster
-  alle zwei Sekunden einen gescheiterten WebSocket. Die Hauptversion von `npx react-devtools@…` muss zu
-  `react-devtools-core` in der `package.json` passen.
-- Dasselbe gilt für die Zustandsgalerie im Browser (`http://localhost:5173/gallery.html`).
-- Eingebunden über das Vite-Plugin `scripts/react-devtools.ts`, nur für `vp dev`: Weder die Verbindung noch die
-  gelockerte Content-Security-Policy (`ws://localhost:8097`) landen im Bau. Die Erweiterung aus dem Chrome Web Store
-  lädt Feldspur bewusst nicht; als Manifest-V3-Erweiterung läuft sie in Electron nur teilweise.
-- Die Abzeichen „Memo ✨“ im Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- `scripts/dev.ts` baut Haupt- und Preload-Prozess, startet den Vite-Server und öffnet Electron dagegen
+  (`FELDSPUR_DEV_URL`). Änderungen an der Oberfläche erscheinen sofort, Komponentennamen bleiben lesbar. Nach
+  Änderungen am Hauptprozess neu starten. Fenster schließen oder Strg+C beendet auch den Server.
+- **React DevTools** sind dabei von selbst da: als Reiter „Components“ und „Profiler“ in den DevTools des Fensters
+  (Menü „Development“). `src/main/react-devtools.ts` lädt dafür die Browser-Erweiterung über
+  `electron-devtools-installer`: beim ersten Start aus dem Chrome Web Store (braucht einmal Netz), danach aus dem
+  Ordner `extensions/` der Benutzerdaten. Im gepackten Programm fehlt beides. Die Abzeichen „Memo ✨“ im
+  Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- Die Zustandsgalerie läuft am selben Server im Browser (`http://localhost:5173/gallery.html`), dort mit der
+  Erweiterung des Browsers.
 - **TanStack DevTools** (Query, Router, Hotkeys) sind in jedem Entwicklungsbau dabei, ohne Schalter: Der Knopf liegt
   unsichtbar in der Ecke unten rechts und erscheint, wenn der Zeiger darüber steht; Strg+~ öffnet sie ebenfalls. Sie
   hängen in `shell/Devtools.tsx`; die Panels werden nur bei `import.meta.env.DEV` nachgeladen und fehlen im Bau und
@@ -144,7 +142,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   einzusetzen (etwa „genau einmal an der Wurzel“). „Der Dialog.“ reicht nicht, auch wenn der Dateikopf alles erklärt.
 - Aussehen steht in CSS Modules (`Name.module.css` neben `Name.tsx`), nicht in Hilfsklassen: die Datei ist der
   Block, die äußerste Klasse heißt wie der Baustein (`.button`, nie `.root`), Teile nach ihrer Rolle, camelCase, eine
-  Klasse je Element, Varianten und Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
+  Klasse je Element plus höchstens eine Variante aus der Tabelle der Komponente (`primary: styles.primary`), Zustände als Attribute, Werte nur aus `styles/tokens.css`, modernes CSS ohne
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
   (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
@@ -205,7 +203,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
   Objekt mit `as const satisfies Record<string, …>`, jeder Eintrag trägt seinen eigenen Kommentar, der Typ ist
   `keyof typeof LISTE`. Gibt es schon eine Tabelle mit genau diesen Schlüsseln (Raum je Art, Text je Problem), ist sie
-  die Liste; gibt es keine, ist die Liste `[…] as const` mit dem Typ `(typeof LISTE)[number]`. So lässt sich jeder Wert
+  die Liste. Sonst trägt jeder Eintrag als Wert, was der Code zu ihm braucht (das Attribut `closedby`, `aria-live`,
+  den Namen einer Sprache); liest nur CSS den Wert, ist es die Klasse der Variante (`primary: styles.primary`). Kein Array nur für
+  den Typ (`(typeof LISTE)[number]`): es sagt über seine Werte nichts als ihre Namen (#328). So lässt sich jeder Wert
   einzeln erklären, und ein neuer Wert entsteht an einer Stelle. In der Oberfläche prüft das
   `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)
 - **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
@@ -243,6 +243,17 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Seite oder ein Raum ist eine verschachtelte Route (`/project/log` unter `/project` mit `<Outlet>`), keine
   `?part=log`. Hinter das `?` gehört, was dieselbe Ansicht einstellt: eine markierte Stelle, ein Filter, eine
   Sortierung (`?source=…&at=…` im Raum). (#317)
+- **Keine magischen Zahlen im CSS, keine Krücken im JSX.** Ein Maß hat einen Namen: als Token in `tokens.css` oder,
+  wenn nur ein Baustein es kennt, als Variable oben in seiner Hauptklasse (`feldspur/named-lengths`). Ein Zustand an
+  einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
+  `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
+  `apps/desktop/src/renderer/styles/README.md`. (#324)
+- **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+  `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
+  `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
+- **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
+  Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
+  schreibt, zieht sie heraus. (#327)
 
 ## Tests lesbar schreiben
 

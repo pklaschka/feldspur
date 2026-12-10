@@ -163,7 +163,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
         { click: menuEntry(1) },
         { type: "", into: "dialog[open] input" },
         { type: "lange", into: 'dialog[open] input[inputmode="decimal"]' },
-        { click: 'dialog[open] [role="group"] button:not([aria-label])' },
+        { click: 'dialog[open] :is(fieldset, [role="group"]) button:not([aria-label])' },
         { leave: "dialog[open] input" },
       ],
       app(ROOM),

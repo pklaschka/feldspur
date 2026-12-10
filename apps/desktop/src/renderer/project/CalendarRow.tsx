@@ -20,40 +20,14 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { ofDay, type CalendarKind } from "@feldspur/media/field-calendar";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { ofDay } from "@feldspur/media/field-calendar";
+import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Badge, Checkbox } from "../ui/index.ts";
+import { Badge, Checkbox, cssVars } from "../ui/index.ts";
+import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { clockAt, position, type Axis } from "./calendar.ts";
 import styles from "./CalendarRow.module.css";
-
-/**
- * The lane of each kind: distance in px from the top of the 50 px high track to the top of the sign. From top to
- * bottom in the order of the legend, so the kinds never cover each other.
- */
-const LANE_TOP = { audio: 6, video: 16, photo: 26, diary: 36 } as const satisfies Record<CalendarKind, number>;
-
-/**
- * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
- * kinds apart, the colour only supports it. In the track the sign is placed absolutely by `style` (see `Marks`).
- *
- * @param props.legend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at a
- *   place in the track.
- * @param props.style Place and size in the track: `left`, `top` and, for a bar, `width`.
- */
-export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; style?: CSSProperties }) {
-  const { kind } = props;
-  return (
-    <span
-      aria-hidden="true"
-      className={styles.sign}
-      data-kind={kind}
-      data-legend={props.legend ? "" : undefined}
-      style={props.style}
-    />
-  );
-}
 
 /**
  * One session's row in the field calendar of the overview: a tick that decides whether the session counts in the key
@@ -78,11 +52,8 @@ export function CalendarRow(props: RowProps) {
           })}
         </span>
       </Checkbox>
-      <Link
-        to="/session/$sessionId/$room"
-        params={{ sessionId: session.sessionId, room: "material" }}
-        className={styles.session}
-      >
+      {/* The session without a room: the router opens its first room. */}
+      <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <span className={styles.title}>{session.title}</span>
         <span className={styles.day}>
           {date}
@@ -153,10 +124,15 @@ function Track(props: RowProps & { label: string }) {
       }
     >
       {axis.ticks.map((tick) => (
-        <span key={tick} aria-hidden="true" className={styles.hour} style={{ left: `${position(axis, tick)}%` }} />
+        <span
+          key={tick}
+          aria-hidden="true"
+          className={styles.hour}
+          style={cssVars({ tick: `${position(axis, tick)}%` })}
+        />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
-      <span className={styles.marks} data-skipped={chosen ? undefined : ""}>
+      <span className={styles.marks} data-skipped={!chosen || undefined}>
         <Marks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (
@@ -170,23 +146,18 @@ function Track(props: RowProps & { label: string }) {
 }
 
 /**
- * The marks of a session at their places in the track. A bar runs from the percentage of its start to that of its end,
- * at least 3 px wide so a short recording stays visible. A point stands centred on its percentage: the left edge moves
- * back by half the sign's width (photo 7 px, diary 2 px).
+ * The marks of a session at their places in the track. A bar (audio, video) runs from the share of the axis where it
+ * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
+ * centring are decided in `CalendarMarkSign.module.css`.
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((mark, index) => {
     const from = position(axis, ofDay(session.date, mark.fromMs));
-    const to = position(axis, ofDay(session.date, mark.toMs));
-    const top = LANE_TOP[mark.kind];
-    const style =
-      mark.kind === "audio" || mark.kind === "video"
-        ? { left: `${from}%`, width: `max(3px, ${to - from}%)`, top }
-        : // A point in time: centred on its place; the diary's stroke is taller than its lane and starts 1 px higher.
-          { left: `calc(${from}% - ${mark.kind === "photo" ? 3.5 : 1}px)`, top: top - (mark.kind === "diary" ? 1 : 0) };
+    const lasts = mark.kind === "audio" || mark.kind === "video";
+    const to = lasts ? position(axis, ofDay(session.date, mark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
-    return <CalendarMarkSign key={index} kind={mark.kind} style={style} />;
+    return <CalendarMarkSign key={index} kind={mark.kind} from={from} to={to} />;
   });
 }
 

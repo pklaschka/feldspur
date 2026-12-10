@@ -78,6 +78,9 @@ export const ROOMS = [
 /** Id of one of the five rooms, as it stands in the address. */
 export type RoomId = (typeof ROOMS)[number]["id"];
 
+/** The room a session opens in when nothing names another: the first one. */
+export const FIRST_ROOM: RoomId = ROOMS[0].id;
+
 /** The room for an id from the address; unknown ids give `undefined`. */
 export function roomById(id: string): RoomEntry | undefined {
   return ROOMS.find((r) => r.id === id);

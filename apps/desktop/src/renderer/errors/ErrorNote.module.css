@@ -11,10 +11,14 @@
   }
 
   .parts {
+    /* The parts stand close together, and their list scrolls before it pushes the note's buttons away. */
+    --part-gap: 2px;
+    --max-height: 10rem;
+
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    max-block-size: 10rem;
+    gap: var(--part-gap);
+    max-block-size: var(--max-height);
     margin-block-start: var(--space-1);
     overflow: auto;
     padding-inline-start: var(--space-5);
@@ -34,7 +38,10 @@
 
     /* The raw text of the error, as it goes to the clipboard. */
     & > pre {
-      max-block-size: 12rem;
+      /* Long enough for a stack's first lines; the rest scrolls. */
+      --max-height: 12rem;
+
+      max-block-size: var(--max-height);
       margin-block-start: var(--space-2);
       overflow: auto;
       border-radius: var(--radius-control);

@@ -1,0 +1,23 @@
+/*
+ * A named row of states on a `Stage`: the name above, the states beside one another and wrapping, or below one another
+ * when they are wide.
+ */
+@layer app {
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+
+    &[data-column] {
+      flex-flow: column nowrap;
+      align-items: flex-start;
+    }
+  }
+}

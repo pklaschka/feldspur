@@ -1,0 +1,20 @@
+/*
+ * The form that creates a session (`NewSessionForm.tsx`): name on its own line, date and place sharing the next.
+ */
+@layer app {
+  .newSessionForm {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  /* Date and place share a line: the date needs little room, the place takes the rest. */
+  .dayAndPlace {
+    /* The column of the date, as wide as a date in the field. */
+    --day-width: 10.5rem;
+
+    display: grid;
+    grid-template-columns: var(--day-width) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}

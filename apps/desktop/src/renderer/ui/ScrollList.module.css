@@ -8,12 +8,16 @@
    * the keyboard scrolls must show where focus is.
    */
   .scrollList:has(> .list:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
     border-radius: var(--radius-row);
   }
 
   .list {
+    /* How tall the list may grow before it scrolls; set by the script (`maxHeight`). */
+    --max-height: none;
+
+    max-block-size: var(--max-height);
     outline: none;
     overflow-y: auto;
     overscroll-behavior: contain;

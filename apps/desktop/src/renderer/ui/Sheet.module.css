@@ -4,7 +4,10 @@
  */
 @layer ui {
   .sheet {
-    border: 1px solid var(--line);
+    /* The sentence below the heading: close to it, closer than a step of the grid. */
+    --description-gap: 2px;
+
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
     padding: var(--space-4) var(--space-5);
     background-color: var(--panel);
@@ -36,7 +39,7 @@
 
   .description {
     max-inline-size: var(--measure);
-    margin-block-start: 2px;
+    margin-block-start: var(--description-gap);
     color: var(--ink-2);
     font-size: var(--text-small);
   }

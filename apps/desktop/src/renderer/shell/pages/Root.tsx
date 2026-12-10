@@ -30,7 +30,7 @@ export function Failed(props: { error: unknown }) {
   const { t } = useLingui();
   return (
     <MessagePage as="main">
-      <h1 data-visually-hidden="">
+      <h1 data-visually-hidden>
         {t({
           comment: "Heading of the page that appears instead of the app when it could not load",
           message: "Fehler",

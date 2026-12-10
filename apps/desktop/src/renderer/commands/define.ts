@@ -10,18 +10,21 @@
 import { bug } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
-/** The operating systems by which keys can differ. */
-const KEY_PLATFORMS = [
+/**
+ * The operating systems by which keys can differ, each with what stands between the keys of a combination when it is
+ * written out (`⇧⌘Z` on the Mac, `Strg+Umschalt+Z` elsewhere).
+ */
+export const KEY_JOINER = {
   /** macOS: Cmd where the others have Ctrl. */
-  "mac",
+  mac: "",
   /** Windows: Ctrl; may add keys customary only there (such as Ctrl Y for “Redo”). */
-  "windows",
+  windows: "+",
   /** Linux desktops: Ctrl, like Windows; extra keys are set apart from Windows'. */
-  "linux",
-] as const;
+  linux: "+",
+} as const satisfies Record<string, string>;
 
 /** Operating system by which keys can differ. */
-export type KeyPlatform = (typeof KEY_PLATFORMS)[number];
+export type KeyPlatform = keyof typeof KEY_JOINER;
 
 /**
  * Where a command applies: `app` everywhere, otherwise the name of the module registering it (such as

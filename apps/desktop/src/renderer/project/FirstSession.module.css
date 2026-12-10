@@ -1,35 +1,29 @@
 /*
- * Creating a session (`NewSession.tsx`): the form, as it stands in the dialog “Neuer Einsatz” and on the overview of
- * a project without sessions (`.firstSession`), where a preview beside it shows how the session will stand in the
- * header.
+ * The overview of a project without sessions (`FirstSession.tsx`): the form for the first session, and beside it a
+ * preview of how the session will stand in the header.
  */
 @layer app {
-  .newSession {
-    display: grid;
-    gap: var(--space-3);
-    margin-block-start: var(--space-3);
-  }
-
-  /* Date and place share a line: the date needs little room, the place takes the rest. */
-  .dayAndPlace {
-    display: grid;
-    grid-template-columns: 10.5rem minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
   .firstSession {
+    /* The form and its preview side by side up to this width, this far apart; below, the preview goes under the
+       form. */
+    --width: 64rem;
+    --column-gap: 40px;
+
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--space-8) 40px;
-    max-inline-size: 64rem;
+    gap: var(--space-8) var(--column-gap);
+    max-inline-size: var(--width);
     margin-inline: auto;
     padding: var(--space-8) var(--space-6);
   }
 
   .start {
+    /* The form's column. */
+    --width: 28rem;
+
     inline-size: 100%;
-    max-inline-size: 28rem;
+    max-inline-size: var(--width);
 
     & > h2 {
       font-size: var(--text-headline);
@@ -48,9 +42,13 @@
   }
 
   .preview {
+    /* The preview beside the form: never narrower than this (it then goes below), never wider than a sheet. */
+    --min-width: 22rem;
+    --max-width: 34rem;
+
     flex: 1;
-    min-inline-size: min(100%, 22rem);
-    max-inline-size: 34rem;
+    min-inline-size: min(100%, var(--min-width));
+    max-inline-size: var(--max-width);
   }
 
   /* Says what the preview is, and steps back behind it: not a heading in weight or face. */
@@ -113,8 +111,11 @@
   }
 
   .number {
+    /* A fixed column for the step's number, so the texts line up. */
+    --width: 16px;
+
     flex: none;
-    inline-size: 16px;
+    inline-size: var(--width);
     color: var(--muted);
     font-family: var(--font-reading);
     font-variant-numeric: tabular-nums;

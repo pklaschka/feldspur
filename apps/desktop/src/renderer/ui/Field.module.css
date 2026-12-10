@@ -1,27 +1,44 @@
 /*
  * Field (`Field.tsx`): a label, its control, and below it the error and the hint. Stacked by default; with
- * `data-layout="row"` the label stands to the left in a fixed column, as in the forms of “Projekt und Datensatz”.
+ * `.row` beside `.field` the label stands to the left in a fixed column, as in the forms of “Projekt und Datensatz”.
  */
 @layer ui {
   .field {
+    /* In a row: the column of the labels, and how far a label moves down to stand on the control's first line. */
+    --label-width: 10.25rem;
+    --label-drop: 5px;
+    /* How far the error's icon moves down to stand on the first line of its text. */
+    --icon-drop: 3px;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    /* A fieldset (`FieldGroup`) is by default at least as wide as its content; in a form it must be able to shrink. */
+    min-inline-size: 0;
 
-    &[data-layout="row"] {
+    &.row {
       display: grid;
-      grid-template-columns: 10.25rem minmax(0, 1fr);
+      grid-template-columns: var(--label-width) minmax(0, 1fr);
       gap: 0 var(--space-4);
 
       /* On the first line of the control beside it. */
       & > .label {
-        padding-block-start: 5px;
+        padding-block-start: var(--label-drop);
       }
     }
   }
 
   .label {
     color: var(--ink-2);
+
+    /*
+     * The legend of a group of controls (`FieldGroup`): a browser draws a legend into the upper border of its
+     * fieldset, outside any layout. A floated legend is not drawn that way; it becomes an ordinary child, so it takes
+     * the label's place in the column or the row like a `<label>` does. The float itself moves nothing.
+     */
+    &:is(legend) {
+      float: inline-start;
+    }
   }
 
   .control {
@@ -40,7 +57,7 @@
 
     /* The icon: on the first line of the text. */
     & > svg {
-      margin-block-start: 3px;
+      margin-block-start: var(--icon-drop);
     }
   }
 

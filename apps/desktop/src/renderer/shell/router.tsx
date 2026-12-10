@@ -30,9 +30,11 @@ import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage, ProjectPartNotFound } from "./pages/ProjectPage.tsx";
 import { Failed, NotFoundPage, PendingPage, Root } from "./pages/Root.tsx";
-import { RoomFailed, RoomPage, SessionPage } from "./pages/SessionPage.tsx";
+import { RoomFailed, RoomPage } from "./pages/RoomPage.tsx";
+import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
+import { FIRST_ROOM } from "./rooms.ts";
 import { readSpot } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
@@ -113,7 +115,7 @@ const sessionIndexRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "/",
   beforeLoad: ({ params }) => {
-    throw redirect({ to: "/session/$sessionId/$room", params: { ...params, room: "material" } });
+    throw redirect({ to: "/session/$sessionId/$room", params: { ...params, room: FIRST_ROOM } });
   },
 });
 

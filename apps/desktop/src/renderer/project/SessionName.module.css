@@ -15,10 +15,15 @@
   }
 
   .renaming {
+    /* The field that replaces the title: about as wide as the title, and as tall as its line. */
+    --min-width: 12rem;
+    --max-width: 32rem;
+    --height: 36px;
+
     flex: 1;
-    min-inline-size: 12rem;
-    max-inline-size: 32rem;
-    block-size: 36px;
+    min-inline-size: var(--min-width);
+    max-inline-size: var(--max-width);
+    block-size: var(--height);
     font-family: var(--font-reading);
     font-size: var(--text-headline);
     font-weight: var(--weight-strong);

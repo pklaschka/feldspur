@@ -264,16 +264,22 @@ const rules = {
       const sc = context.sourceCode ?? context.getSourceCode();
       return {
         TSTypeAliasDeclaration(node) {
-          const union = node.typeAnnotation;
-          if (union?.type !== "TSUnionType" || union.types.length < 2) return;
-          const text = (type) => type.type === "TSLiteralType" && typeof type.literal?.value === "string";
-          if (!union.types.every(text)) return;
+          const type = node.typeAnnotation;
+          const text = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
+          const byHand = type?.type === "TSUnionType" && type.types.length > 1 && type.types.every(text);
+          // `(typeof LIST)[number]`: the values sit in an array, which says nothing about them but their names.
+          const fromArray =
+            type?.type === "TSIndexedAccessType" &&
+            type.indexType?.type === "TSNumberKeyword" &&
+            type.objectType?.type === "TSTypeQuery";
+          if (!byHand && !fromArray) return;
           const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
           if (sc.getCommentsBefore(anchor).some((c) => reason(c, "union"))) return;
           const name = node.id.name;
+          const what = byHand ? "lists its values by hand" : "takes its values from an array";
           context.report({
             node: node.id,
-            message: `${name} lists its values by hand. An enumeration comes from a list of values: a table that already has exactly these keys (\`as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), otherwise \`[…] as const\` with the type \`(typeof LIST)[number]\`. Each value then carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
+            message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
           });
         },
       };
@@ -426,6 +432,35 @@ const rules = {
             message:
               "`ipcMain.handle` appears only in main/ipc/handle.ts. The helper `handle` there carries errors with code, module and channel into the UI; past it only a sentence in a string would arrive. Instead use `handle(IPC.name, …)` or `undoable(…)`.",
           });
+        },
+      };
+    },
+  },
+
+  "data-flags": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const isEmpty = (node) => node?.type === "Literal" && node.value === "";
+      return {
+        JSXAttribute(node) {
+          const name = node.name.type === "JSXIdentifier" ? node.name.name : "";
+          if (!name.startsWith("data-")) return;
+          const value = node.value;
+          if (isEmpty(value))
+            context.report({
+              node,
+              message: `\`${name}=""\` for a state that is always on. Write the attribute bare (\`${name}\`); CSS asks for it with \`[${name}]\`.`,
+            });
+          const expression = value?.type === "JSXExpressionContainer" ? value.expression : null;
+          if (
+            expression?.type === "ConditionalExpression" &&
+            (isEmpty(expression.consequent) || isEmpty(expression.alternate))
+          )
+            context.report({
+              node,
+              message: `\`${name}={… ? "" : undefined}\` for a state that is on or off. Write \`${name}={on || undefined}\`: the attribute is there or not, CSS asks with \`[${name}]\`. A state with more than two values names its value (\`data-copy="failed"\`).`,
+            });
         },
       };
     },

@@ -13,6 +13,7 @@
     "fix": "vp check --fix",
     "probe": "vpx scripts/probe-folder.ts",
     "desktop": "vp run @feldspur/desktop#build && vp run @feldspur/desktop#start",
+    "dev": "vpx scripts/dev.ts",
     "e2e": "vp run @feldspur/desktop#e2e",
     "gallery": "vp run @feldspur/desktop#gallery",
     "i18n": "lingui extract --clean",
@@ -34,7 +35,6 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "knip": "^6.48.0",
-    "react-devtools-core": "8.0.0",
     "stylelint": "^18.2.0",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"

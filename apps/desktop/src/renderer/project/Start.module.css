@@ -4,6 +4,13 @@
  */
 @layer app {
   .start {
+    /* The start page: one column, the app's mark beside its name, the line on what it is for, and the two ways in,
+       the largest buttons of the app. */
+    --column-width: 720px;
+    --mark: 44px;
+    --purpose-width: 56ch;
+    --way-height: 38px;
+
     display: grid;
     place-items: center;
     min-block-size: 100vb;
@@ -17,7 +24,7 @@
     flex-direction: column;
     gap: var(--space-5);
     inline-size: 100%;
-    max-inline-size: 720px;
+    max-inline-size: var(--column-width);
   }
 
   .name {
@@ -26,8 +33,8 @@
     gap: var(--space-3);
 
     & > img {
-      inline-size: 44px;
-      block-size: 44px;
+      inline-size: var(--mark);
+      block-size: var(--mark);
     }
 
     & > h1 {
@@ -39,7 +46,7 @@
   }
 
   .purpose {
-    max-inline-size: 56ch;
+    max-inline-size: var(--purpose-width);
     margin-block-start: var(--space-2);
     color: var(--ink-2);
     font-size: var(--text-title);
@@ -53,7 +60,7 @@
 
   /* The two ways in are the largest buttons of the app: nothing else is to do here. */
   .way {
-    block-size: 38px;
+    block-size: var(--way-height);
     padding-inline: var(--space-4);
   }
 

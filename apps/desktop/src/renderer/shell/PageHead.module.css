@@ -4,14 +4,20 @@
  */
 @layer app {
   .pageHead {
+    /* As tall as the header of a session without its tabs, so the frame does not jump between pages. The height counts
+       padding and border in (`box-sizing: border-box`): the title line, the padding above and below it, and the line
+       that closes the header. */
+    --pad: var(--space-3);
+    --border: var(--hairline);
+    --height: calc(var(--head-line) + 2 * var(--pad) + var(--border));
+
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-3);
-    /* As tall as the header of a session without its tabs, so the frame does not jump between pages. */
-    min-block-size: 69px;
-    border-block-end: 1px solid var(--line);
-    padding: var(--space-3) var(--space-6);
+    min-block-size: var(--height);
+    border-block-end: var(--border) solid var(--line);
+    padding: var(--pad) var(--space-6);
     background-color: var(--panel);
   }
 

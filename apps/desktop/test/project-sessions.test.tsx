@@ -251,7 +251,7 @@ describe("session details", () => {
       "Europe/Berlin · UTC+2",
     );
     expect(field("Tagebuch reicht zurück").value).toBe("30");
-    const extra = openDialog()!.querySelector('[role="group"]')!;
+    const extra = openDialog()!.querySelector("fieldset")!;
     expect([...extra.querySelectorAll("input")].map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
       ["Feld", "DOI"],
       ["Wert für DOI", "10.1234/zoo"],
@@ -313,7 +313,7 @@ describe("session details", () => {
     const updateSession = vi.fn(async () => ({ view: viewOf(S1), project: PROJECT }));
     await open({ updateSession });
     await click(dialogButton("Feld hinzufügen"));
-    expect(openDialog()!.querySelectorAll('[role="group"] input')).toHaveLength(4);
+    expect(openDialog()!.querySelectorAll("fieldset input")).toHaveLength(4);
     expect(updateSession).not.toHaveBeenCalled();
     await click(openDialog()!.querySelector('button[aria-label="DOI entfernen"]'));
     expect(updateSession).toHaveBeenCalledWith("s1", { extra: {} });

@@ -4,7 +4,11 @@
  */
 @layer ui {
   .table {
+    /* How tall the table may grow before it scrolls inside itself; set by the script (`maxHeight`). */
+    --max-height: none;
+
     max-inline-size: 100%;
+    max-block-size: var(--max-height);
     overflow: auto;
 
     & > table {
@@ -20,7 +24,7 @@
     }
 
     & :is(th, td) {
-      border-block-end: 1px solid var(--line);
+      border-block-end: var(--hairline) solid var(--line);
       padding: var(--space-2) var(--space-3);
       text-align: start;
       vertical-align: baseline;

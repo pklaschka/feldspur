@@ -5,6 +5,12 @@
  */
 @layer app {
   .changeLog {
+    /* The moment of a step, as wide as its longest form (date and time). */
+    --at-width: 10.5rem;
+    /* A change's fields: the column of their names, and rows a little apart, closer than a step of the grid. */
+    --field-name-width: 9rem;
+    --field-gap: 2px;
+
     display: grid;
     gap: var(--space-3);
   }
@@ -24,10 +30,10 @@
   }
 
   .steps {
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
 
     & > li {
-      border-block-end: 1px solid var(--line);
+      border-block-end: var(--hairline) solid var(--line);
     }
   }
 
@@ -64,7 +70,7 @@
 
   .at {
     flex: none;
-    inline-size: 10.5rem;
+    inline-size: var(--at-width);
     color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
@@ -107,9 +113,9 @@
 
   .fields {
     display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    gap: 2px var(--space-3);
-    margin-block-start: 2px;
+    grid-template-columns: var(--field-name-width) minmax(0, 1fr);
+    gap: var(--field-gap) var(--space-3);
+    margin-block-start: var(--field-gap);
 
     & > div {
       display: grid;

@@ -84,7 +84,7 @@ describe("Run in Oxlint", () => {
       "ui/date.ts": `export const now = new Date();\nexport const elapsed = Date.now();\n`,
       "ui/color.ts": `export const red = "#ff0000";\nexport const issue = "#251";\n`,
       "ui/motion.ts": `export const slow = "opacity 150ms ease";\nexport const curve = "cubic-bezier(0.2,0,0,1)";\nexport const fine = "opacity var(--motion) var(--ease-out)";\n`,
-      "ui/union.ts": `type A = "a" | "b";\nconst LIST = ["a", "b"] as const;\ntype B = (typeof LIST)[number];\n// union: mirrors the values of the platform\ntype C = "c" | "d";\ntype D = "e" | number;\nexport const use = (a: A, b: B, c: C, d: D) => [a, b, c, d];\n`,
+      "ui/union.ts": `type A = "a" | "b";\nconst LIST = ["a", "b"] as const;\ntype B = (typeof LIST)[number];\nconst TABLE = { a: 1, b: 2 } as const;\ntype E = keyof typeof TABLE;\nconst ROWS = [{ id: "a" }] as const;\ntype F = (typeof ROWS)[number]["id"];\n// union: mirrors the values of the platform\ntype C = "c" | "d";\ntype D = "e" | number;\nexport const use = (a: A, b: B, c: C, d: D, e: E, f: F) => [a, b, c, d, e, f];\n`,
       "ui/Loose.tsx": `export const A = () => <p className="flex gap-2" />;\n`,
       "ui/text.tsx": `export const A = () => <p title="Fixed title">Fixed text</p>;\nexport const B = () => <Trans>Fine</Trans>;\nexport const C = (p: { name: string }) => <p title={p.name}>{p.name} · 12</p>;\n`,
       "ui/keys.ts": `import "@tanstack/hotkeys";\nimport "zustand";\ndeclare const store: { setState(v: unknown): void };\nstore.setState({});\n`,
@@ -103,6 +103,7 @@ describe("Run in Oxlint", () => {
       "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
       "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/Fine.module.css": `.fine {\n  margin: 0;\n}\n`,
+      "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
@@ -125,6 +126,7 @@ ${big}`,
       "library-homes",
       "css-module-classes",
       "enum-from-list",
+      "data-flags",
       "no-plain-error",
       "ipc-through-handle",
       "export-docs",
@@ -171,7 +173,8 @@ ${big}`,
     ${"Fine.tsx"}          | ${"css-module-classes"} | ${0}
     ${"Borrowed.tsx"}      | ${"css-module-classes"} | ${1}
     ${"Loose.tsx"}         | ${"css-module-classes"} | ${1}
-    ${"union.ts"}          | ${"enum-from-list"}     | ${1}
+    ${"union.ts"}          | ${"enum-from-list"}     | ${2}
+    ${"Flags.tsx"}         | ${"data-flags"}         | ${2}
     ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
     ${"error.ts"}          | ${"no-plain-error"}     | ${2}
     ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}

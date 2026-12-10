@@ -2,7 +2,7 @@
 @layer ui {
   .icon {
     flex: none;
-    inline-size: 16px;
-    block-size: 16px;
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
   }
 }

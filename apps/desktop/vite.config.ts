@@ -33,7 +33,8 @@ const shared: PackConfig = {
     // The bundled dependencies are intended for the self-contained Electron output.
     onlyBundle: false,
     // better-sqlite3 is bundled in; the native library always comes via nativeBinding.
-    neverBundle: ["electron"],
+    // electron-devtools-installer: only required while developing (`src/main/react-devtools.ts`), from node_modules.
+    neverBundle: ["electron", "electron-devtools-installer"],
   },
 };
 

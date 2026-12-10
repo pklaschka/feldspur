@@ -4,6 +4,15 @@
  */
 @layer app {
   .rail {
+    /* The mark of the app at the top, and the room above and below an entry: less than a step of the grid, so many
+       sessions fit. */
+    --brand: 24px;
+    --entry-pad: 6px;
+    /* A pixel between two entries, so their grounds on hover do not touch. */
+    --entry-gap: 1px;
+    /* Room at the end of a session's row, for its menu button. */
+    --menu-room: 36px;
+
     display: flex;
     flex: none;
     min-block-size: 0;
@@ -15,7 +24,11 @@
   }
 
   .bar {
+    /* The width the person dragged the bar to; set by the script. */
+    --width: auto;
+
     display: flex;
+    inline-size: var(--width);
     flex: none;
     flex-direction: column;
     min-block-size: 0;
@@ -33,8 +46,8 @@
     font-weight: var(--weight-strong);
 
     & > img {
-      inline-size: 24px;
-      block-size: 24px;
+      inline-size: var(--brand);
+      block-size: var(--brand);
     }
   }
 
@@ -43,9 +56,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: 1px var(--space-2);
+    margin: var(--entry-gap) var(--space-2);
     border-radius: var(--radius-control);
-    padding: 6px var(--space-3);
+    padding: var(--entry-pad) var(--space-3);
     color: var(--rail-ink);
     text-align: start;
     transition: background-color var(--motion-fast) var(--ease-out);
@@ -59,14 +72,15 @@
       font-weight: var(--weight-strong);
     }
 
-    /* Steps back: not a place to go to, but a way to make one. */
+    /* The one entry that is a button (“Neuer Einsatz”) is quieter than the links: the links are places that exist,
+       it only adds one. */
     &:is(button) {
       color: var(--rail-muted);
     }
   }
 
   .caption {
-    padding: var(--space-4) var(--space-5) 6px;
+    padding: var(--space-4) var(--space-5) var(--entry-pad);
     color: var(--rail-muted);
   }
 
@@ -88,7 +102,7 @@
 
     /* Room for the menu of the session at the end of its row. */
     & .entry {
-      padding-inline-end: 36px;
+      padding-inline-end: var(--menu-room);
     }
   }
 
@@ -133,12 +147,12 @@
 
   .foot {
     margin-block-start: auto;
-    border-block-start: 1px solid color-mix(in oklab, var(--rail-muted) 25%, transparent);
+    border-block-start: var(--hairline) solid color-mix(in oklab, var(--rail-muted) 25%, transparent);
     padding-block: var(--space-2);
   }
 
   .version {
-    padding: 6px var(--space-5) 0;
+    padding: var(--entry-pad) var(--space-5) 0;
     color: var(--rail-muted);
     font-size: var(--text-label);
   }

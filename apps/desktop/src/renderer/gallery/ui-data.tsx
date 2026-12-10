@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Badge, Button, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
-import { Column, Pane, Place, Row, Split, Stage } from "./stage.tsx";
+import { Column, Pane, Place, Row, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 const DEVICES = [

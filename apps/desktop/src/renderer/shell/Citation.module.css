@@ -37,7 +37,7 @@
 
   /* The citation itself: can be selected and copied by hand; a long DOI breaks instead of widening the dialog. */
   .text {
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
     padding: var(--space-3) var(--space-4);
     background-color: var(--panel-2);
@@ -58,8 +58,11 @@
 
     /* The DOI inside the citation; in the accent when it is the one of exactly this version. */
     & > mark {
+      /* Room either side of the marked DOI, half a step of the grid. */
+      --pad: 2px;
+
       border-radius: var(--radius-row);
-      padding-inline: 2px;
+      padding-inline: var(--pad);
       background-color: var(--sunken);
       color: var(--ink);
     }
