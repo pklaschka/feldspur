@@ -5,7 +5,7 @@
  *
  * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css` or one the file sets itself.
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
- *   repeats that name as a prefix, and no element needs two classes.
+ *   repeats that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
  *   sets at the top of its rule; only zero and the whole window stay written out, and a calculation combines names
  *   only.
@@ -78,13 +78,13 @@ const moduleShapeMessages = stylelint.utils.ruleMessages(moduleShapeRule, {
     `\`.${name}\` repeats the name of its module. The file already says which block this is: name the part after ` +
     `its role (\`.${name.charAt(main.length).toLowerCase()}${name.slice(main.length + 1)}\`).`,
   compound: () =>
-    "Two classes on one element. A class says what the element is; a variant or state is an attribute " +
-    "(`data-variant`, `aria-current`, `:disabled`), so what assistive technology hears and what the eye sees " +
-    "have one source.",
+    "Two classes joined outside a variant. A class says what the element is; the one second class an element may " +
+    "carry is a variant from the component's table (`primary: styles.primary`), written nested as `&.primary` " +
+    "inside the class it varies. A state is an attribute (`aria-current`, `:disabled`, `[data-open]`).",
 });
 
-/** A class joined to another class or to the nesting selector: `.a.b`, `&.b`. */
-const COMPOUND = /(?:&|\.[\w-]+)\.[_a-zA-Z]/;
+/** Two classes written out together (`.a.b`); a variant nested as `&.b` is fine. */
+const COMPOUND = /\.[\w-]+\.[_a-zA-Z]/;
 
 /** Checks layer, main class, prefixes and compound classes of a `*.module.css`. */
 const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root, result) => {

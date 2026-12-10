@@ -12,15 +12,21 @@ import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./Note.module.css";
 
 /**
- * The tones of a note, each with the icon that says it, so a tone is never told by colour alone: `info` explains,
- * `warn` wants a look, `bad` says something failed, `good` says something stands.
+ * The tones of a note, each with the icon that says it (so a tone is never told by colour alone) and its class in
+ * `Note.module.css`, set beside `.note`.
  */
-const ICON = { info: "info", warn: "warning", bad: "warning", good: "check" } as const satisfies Record<
-  string,
-  IconName
->;
+const TONES = {
+  /** Explains; the colours of `.note` itself. */
+  info: { icon: "info", look: undefined },
+  /** Wants a look. */
+  warn: { icon: "warning", look: styles.warn },
+  /** Something failed. */
+  bad: { icon: "warning", look: styles.bad },
+  /** Something stands. */
+  good: { icon: "check", look: styles.good },
+} as const satisfies Record<string, { icon: IconName; look: string | undefined }>;
 
-type NoteTone = keyof typeof ICON;
+type NoteTone = keyof typeof TONES;
 
 /** Properties of `Note`. */
 export interface NoteProps {
@@ -37,9 +43,10 @@ export interface NoteProps {
 
 /** A note inside the page with icon, text and optional next step. */
 export function Note(props: NoteProps) {
+  const tone = TONES[props.tone ?? "info"];
   return (
-    <div role={props.role} data-tone={props.tone ?? "info"} className={cx(styles.note, props.className)}>
-      <Icon name={ICON[props.tone ?? "info"]} />
+    <div role={props.role} className={cx(styles.note, tone.look, props.className)}>
+      <Icon name={tone.icon} />
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}
         {props.children}

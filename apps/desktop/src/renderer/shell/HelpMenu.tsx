@@ -4,12 +4,9 @@
  * belongs to one room (legend, “Wie funktioniert das?”) joins with the rooms.
  */
 import { useLingui } from "@lingui/react/macro";
-import { LOCALES, setLocale, type Locale } from "../i18n/index.ts";
+import { LOCALE_NAME, LOCALES, setLocale } from "../i18n/index.ts";
 import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "../ui/index.ts";
 import { HELP_COMMANDS } from "./commands.ts";
-
-// Each language is named in its own language, so it can be found even by someone who cannot read the one shown.
-const NAME: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
 /**
  * The “?” button at the right end of every header and its menu: the handbook, the sheet with all keys, the language of
@@ -32,7 +29,7 @@ export function HelpMenu() {
       >
         {LOCALES.map((locale) => (
           <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => setLocale(locale)}>
-            <span lang={locale}>{NAME[locale]}</span>
+            <span lang={locale}>{LOCALE_NAME[locale]}</span>
           </MenuItem>
         ))}
       </MenuGroup>

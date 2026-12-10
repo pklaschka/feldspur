@@ -54,8 +54,12 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **Die Datei ist der Block.** Die äußerste Klasse heißt wie der Baustein, klein geschrieben (`.hitList`), nicht
   `.root`. Teile heißen nach ihrer Rolle (`.row`, `.label`) und tragen kein Präfix.
 - **camelCase**, damit im Code `styles.hitList` steht.
-- **Eine Klasse je Element.** Varianten und Zustände sind Attribute: `data-variant="primary"`, `aria-current`,
-  `aria-pressed`, `:disabled`. So hat das, was Hilfstechnik hört, und das, was das Auge sieht, eine Quelle.
+- **Eine Klasse je Element, dazu höchstens ihre Variante.** Eine Variante ist ein Wert aus einer Tabelle der
+  Komponente (`variant`, `tone`, `size`, `layout`, `align`), und die Tabelle führt als Wert die Klasse:
+  `primary: styles.primary`, `sm: styles.small`, für die gewöhnliche Variante `undefined`. Die Komponente setzt sie
+  mit `cx(styles.button, VARIANTS[variant])`, das Module schreibt sie in die Hauptklasse geschachtelt (`&.primary`).
+  Zustände bleiben Attribute: `aria-current`, `aria-pressed`, `:disabled`, `[data-open]`. So hat das, was
+  Hilfstechnik hört, und das, was das Auge sieht, eine Quelle. (Zuri, #328)
 - **Zustände im JSX ohne `=""`.** Ein Zustand, der an oder aus ist, steht als `data-dense={props.dense || undefined}`
   am Element: Das Attribut ist da oder fehlt, CSS fragt `[data-dense]`. (Ohne `|| undefined` schriebe React bei
   `false` den Text `"false"`, und `[data-dense]` träfe trotzdem.) Ein Zustand, der immer gilt, steht nackt
@@ -100,8 +104,8 @@ selbst gestaltet, die Klasse mit ihrem Namen.
 - **Stylelint** (`vp run lint:css`, Teil von `vp run check`; `stylelint.config.mjs`): keine ausgeschriebenen Farben,
   Schriftgrößen, Rundungen und Dauern außerhalb von `tokens.css`; Klassen in camelCase; dazu zwei eigene Regeln
   (`scripts/lint/stylelint-feldspur.mjs`): `feldspur/known-tokens` (jede `var(--name)` gibt es in `tokens.css` oder
-  in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, keine zwei Klassen an einem
-  Element) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine).
+  in der Datei selbst), `feldspur/module-shape` (Ebene, Hauptklasse, kein Präfix, zwei Klassen nur als
+  geschachtelte Variante `&.primary`) und `feldspur/named-lengths` (keine nackten Längen außer `0`, `100vw`/`100vh` und `em`; in Rechnungen gar keine).
 - **Oxlint** (`feldspur/css-module-classes`): Jede Klasse, die der Code nennt, gibt es im Module, und jede Klasse im
   Module wird benutzt. Ein Tippfehler in `styles.hitList` fällt damit beim Prüfen auf, nicht erst am Bildschirm.
   Eine ausgeschriebene Klasse (`className="flex"`) meldet die Regel ebenfalls.

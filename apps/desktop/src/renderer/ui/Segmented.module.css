@@ -19,7 +19,7 @@
     background-color: var(--panel);
     font-size: var(--text-small);
 
-    &[data-size="sm"] {
+    &.small {
       block-size: var(--control-height-small);
     }
 

@@ -46,7 +46,8 @@ describe("Rules for stylesheets", () => {
     ${"a module without its main class"}     | ${"ui/Tab.module.css"}    | ${"@layer ui { .root { margin: 0; } }"}                                                                   | ${["feldspur/module-shape"]}
     ${"a part that repeats the module name"} | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; } .tabLabel { margin: 0; } }"}                                           | ${["feldspur/module-shape"]}
     ${"a class not in camelCase"}            | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; } .is-active { margin: 0; } }"}                                          | ${["selector-class-pattern"]}
-    ${"two classes on one element"}          | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; &.active { margin: 0; } } }"}                                            | ${["feldspur/module-shape"]}
+    ${"two classes written together"}        | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; } .tab.active { margin: 0; } }"}                                         | ${["feldspur/module-shape"]}
+    ${"a variant nested in its class"}       | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { margin: 0; &.small { margin: 0; } } }"}                                             | ${[]}
     ${"a length written out"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { inline-size: 18px; } }"}                                                            | ${["feldspur/named-lengths"]}
     ${"a length with a name"}                | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --box: 18px; inline-size: var(--box); } }"}                                         | ${[]}
     ${"a hairline and zero may stay"}        | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { border: var(--hairline) solid var(--line); margin: 0px; } }"}                       | ${[]}

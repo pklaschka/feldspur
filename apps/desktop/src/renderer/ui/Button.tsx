@@ -20,10 +20,32 @@ import { Tooltip, tooltipFor } from "./Tooltip.tsx";
  * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
  * for a button on the dark bar at the left.
  */
-type ButtonVariant = "default" | "primary" | "ghost" | "attention" | "rail";
+type ButtonVariant = keyof typeof VARIANTS;
+
+/** The looks of a button, each with its class in `Button.module.css`, set beside `.button`. */
+const VARIANTS = {
+  /** A plain button on paper. */
+  default: styles.plain,
+  /** The one action a view is about; once per view. */
+  primary: styles.primary,
+  /** No border until hovered: for actions that stand back, in rows and bars. */
+  ghost: styles.ghost,
+  /** Something waits for a decision. */
+  attention: styles.attention,
+  /** On the dark bar at the left. */
+  rail: styles.rail,
+} as const satisfies Record<string, string>;
 
 /** Height of a button: `md` (32 px) in the open, `sm` (28 px) inside rows and bars. */
-type ButtonSize = "md" | "sm";
+type ButtonSize = keyof typeof SIZES;
+
+/** The heights of a button, each with its class in `Button.module.css`; the usual one needs none. */
+const SIZES = {
+  /** 32 px, in the open: the height of `.button` itself. */
+  md: undefined,
+  /** 28 px, inside rows and bars. */
+  sm: styles.small,
+} as const satisfies Record<string, string | undefined>;
 
 /** Properties of `Button`: those of `<button>` plus look, icons and tooltip. */
 export interface ButtonProps extends ComponentProps<"button"> {
@@ -50,9 +72,7 @@ export function Button(props: ButtonProps) {
         aria-pressed={pressed}
         {...(tooltip ? tooltipFor(tooltipId, true) : undefined)}
         {...rest}
-        data-variant={variant}
-        data-size={size}
-        className={cx(styles.button, className)}
+        className={cx(styles.button, VARIANTS[variant], SIZES[size], className)}
       >
         {icon && <Icon name={icon} />}
         {children}
@@ -100,10 +120,7 @@ export function IconButton(props: IconButtonProps) {
         // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
         {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
-        data-variant={variant}
-        data-size={size}
-        data-shape="square"
-        className={cx(styles.button, className)}
+        className={cx(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
       >
         <Icon name={icon} />
       </button>

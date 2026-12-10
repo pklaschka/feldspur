@@ -2,4 +2,4 @@
 export { I18nRoot } from "./I18nRoot.tsx";
 export { formatBytes, formatDate, formatDateTime, intlLocale } from "./format.ts";
 export { APP_NAME } from "./names.ts";
-export { LOCALES, setLocale, type Locale } from "./locale.ts";
+export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";

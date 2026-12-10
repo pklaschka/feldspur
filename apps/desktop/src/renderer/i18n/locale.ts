@@ -7,10 +7,20 @@ import { i18n } from "@lingui/core";
 import { messages as de } from "./locales/de.po";
 import { messages as en } from "./locales/en.po";
 
-/** Languages the UI is available in; the first one is the source. */
-export const LOCALES = ["de", "en"] as const;
+/**
+ * Languages the UI is available in, each named in its own language, so it can be found even by someone who cannot
+ * read the one shown. The first one is the source.
+ */
+export const LOCALE_NAME = {
+  /** German, the source of every text. */
+  de: "Deutsch",
+  /** English, translated from German. */
+  en: "English",
+} as const satisfies Record<string, string>;
 /** Code of a UI language. */
-export type Locale = (typeof LOCALES)[number];
+export type Locale = keyof typeof LOCALE_NAME;
+/** The codes of the UI languages, in the order of `LOCALE_NAME`. */
+export const LOCALES = Object.keys(LOCALE_NAME) as readonly Locale[];
 
 /** Key under which the chosen language is stored in `localStorage`. */
 const STORAGE_KEY = "feldspur.language";

@@ -257,6 +257,35 @@ const rules = {
     },
   },
 
+  "enum-from-list": {
+    meta: { type: "problem", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      const sc = context.sourceCode ?? context.getSourceCode();
+      return {
+        TSTypeAliasDeclaration(node) {
+          const type = node.typeAnnotation;
+          const text = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
+          const byHand = type?.type === "TSUnionType" && type.types.length > 1 && type.types.every(text);
+          // `(typeof LIST)[number]`: the values sit in an array, which says nothing about them but their names.
+          const fromArray =
+            type?.type === "TSIndexedAccessType" &&
+            type.indexType?.type === "TSNumberKeyword" &&
+            type.objectType?.type === "TSTypeQuery";
+          if (!byHand && !fromArray) return;
+          const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
+          if (sc.getCommentsBefore(anchor).some((c) => reason(c, "union"))) return;
+          const name = node.id.name;
+          const what = byHand ? "lists its values by hand" : "takes its values from an array";
+          context.report({
+            node: node.id,
+            message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
+          });
+        },
+      };
+    },
+  },
+
   "css-module-classes": {
     meta: { type: "problem", schema: [] },
     create(context) {
