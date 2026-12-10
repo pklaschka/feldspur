@@ -85,6 +85,10 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **Modernes CSS zuerst.** Die Umgebung ist Electron, es gibt keine Rückfalllösungen: Nesting, `@layer`, Container
   Queries, `light-dark()`, `color-mix()`, relative Farben, `:has()`, `@scope`, Anker-Positionierung, `popover`,
   `@starting-style`. Logische Eigenschaften (`inline-size`, `padding-inline`) statt `width` und `padding-left`.
+- **Fremder Text sprengt keine Spalte.** Eine Grid-Spalte, in die beliebiger Inhalt kommt (ein Formular, eine
+  Fehlermeldung), ist `minmax(0, 1fr)`, nicht die stillschweigende `auto`-Spalte, die so breit wird wie ihr längstes
+  Wort. Text, der Pfade oder Adressen enthalten kann, bricht mit `overflow-wrap: anywhere`; `break-word` bricht zwar
+  auch, zählt das Wort aber für die kleinste Breite ganz mit.
 - **Keine Hilfsklassen.** Kein `.flex`, kein `.mt2`. Wiederkehrendes Layout wird ein Baustein in `ui`.
 - **Nur für Screenreader:** `data-visually-hidden` an einem beliebigen Element (Regel in `base.css`). Das ist die
   eine Regel, die keinem Baustein gehört.

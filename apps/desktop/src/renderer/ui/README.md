@@ -77,7 +77,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`Dialog`** ist ein `<dialog>`, geöffnet mit `showModal()`: Seite dahinter gesperrt, Fokus bleibt drin, Esc
   schließt, der Fokus kehrt zurück. Das alles macht der Browser. Wer ihn benutzt, hält `open` und setzt es in
   `onClose` auf falsch. Wohin der Fokus beim Öffnen geht, sagt der Inhalt mit `data-autofocus`: im Formular das erste
-  Feld, bei einer Rückfrage, die etwas löscht, die sichere Antwort. `dismiss="none"` für einen Schritt, der
+  Feld, bei einer Rückfrage, die etwas löscht, die sichere Antwort. Ohne Markierung beginnt der Fokus an der
+  Überschrift, nicht am Kreuz: Dessen Tooltip „Schließen“ stünde sonst gleich offen da. `dismiss="none"` für einen Schritt, der
   beantwortet werden muss.
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
