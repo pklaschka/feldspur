@@ -16,6 +16,7 @@ import { fileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
+import { loadReactDevtools } from "./react-devtools.ts";
 import { autoBackup, closeStore, currentStore, mainWindow, openStore, setWindow } from "./state.ts";
 import { toFeldspurError } from "@feldspur/core/errors";
 
@@ -171,8 +172,10 @@ function showOpenError(error: unknown): void {
 // stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
 setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   if (!primaryInstance) return;
+  // Developing against the Vite server (`vp run dev`): the extension must be loaded before the window opens.
+  if (process.env.FELDSPUR_DEV_URL && !app.isPackaged) await loadReactDevtools();
   registerMediaProtocol();
   registerIpc();
   // For tests and “Open with”: project path as an argument.
