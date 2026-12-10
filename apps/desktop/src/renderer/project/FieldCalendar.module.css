@@ -116,7 +116,7 @@
 
   /* Caption of the sessions at one place, when the calendar is grouped. */
   .place {
-    border-block-start: 1px solid var(--line-2);
+    border-block-start: var(--hairline) solid var(--line-2);
     padding-block: var(--space-3) var(--space-1);
     font-size: var(--text-small);
     font-weight: var(--weight-strong);

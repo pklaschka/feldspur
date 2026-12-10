@@ -12,7 +12,7 @@
     gap: var(--space-2);
     block-size: var(--control-height);
     padding-inline: var(--space-3);
-    border-width: 1px;
+    border-width: var(--hairline);
     border-radius: var(--radius-control);
     white-space: nowrap;
     user-select: none;
@@ -26,7 +26,9 @@
 
     /* Pressed down by a pixel: the button answers before anything else happens. */
     &:active:not(:disabled) {
-      translate: 0 1px;
+      --press: 1px;
+
+      translate: 0 var(--press);
     }
 
     /* ---- Height ---- */

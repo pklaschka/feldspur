@@ -51,8 +51,11 @@ p {
 }
 
 :focus-visible {
+  /* Closer than the ring of the controls (`--focus-offset`): a plain element has no edge of its own to keep clear. */
+  --ring-gap: 1px;
+
   outline: var(--focus-width) solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: var(--ring-gap);
 }
 
 /*
@@ -84,10 +87,13 @@ pre {
  * page already names. The one rule that is no building block's own, because any element may need it.
  */
 [data-visually-hidden] {
+  /* The smallest box screen readers still read. */
+  --speck: 1px;
+
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
+  inline-size: var(--speck);
+  block-size: var(--speck);
+  margin: calc(-1 * var(--speck));
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
