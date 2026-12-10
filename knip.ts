@@ -15,13 +15,7 @@ const config: KnipConfig = {
       // extensions, and a stylesheet added later is checked right away.
       project: ["scripts/**/*.{ts,mjs,css}", "handbuch/**/*.{ts,css}"],
       // Die Paketskripte laufen im Wurzelordner, ihre Werkzeuge gehören zur App (apps/desktop).
-      ignoreDependencies: [
-        "better-sqlite3",
-        "electron",
-        "electron-builder",
-        // Imported by the code that scripts/react-devtools.ts serves as a virtual module; knip cannot see it.
-        "react-devtools-core",
-      ],
+      ignoreDependencies: ["better-sqlite3", "electron", "electron-builder"],
     },
     "apps/desktop": {
       // Die Zustandsgalerie hat einen eigenen Einstieg (gallery.html) und Build (vite.gallery.config.ts).

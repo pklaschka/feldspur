@@ -71,24 +71,22 @@ release. Add a tool name to select part of the graph. For example, run
 
 ## Entwickeln mit dem Vite-Server und den DevTools
 
-`vp run desktop` startet den fertigen Bau. Zum Entwickeln lädt das Fenster die Oberfläche stattdessen vom
-Vite-Server (Änderungen sofort sichtbar, Komponentennamen lesbar). Drei Terminals, die letzten beiden in
-`apps/desktop`:
+`vp run desktop` startet den fertigen Bau. Zum Entwickeln gibt es ein Kommando im Wurzelordner:
 
 ```sh
-npx react-devtools@8                                  # 1. eigenes Fenster der React DevTools (Port 8097)
-FELDSPUR_REACT_DEVTOOLS=1 vp dev                      # 2. Vite-Server für die Oberfläche
-vp pack && FELDSPUR_DEV_URL=http://localhost:5173/ vp run start   # 3. Electron, lädt vom Vite-Server
+vp run dev
 ```
 
-- Ohne `FELDSPUR_REACT_DEVTOOLS=1` bleibt die Verbindung aus; sonst meldet die Konsole ohne offenes DevTools-Fenster
-  alle zwei Sekunden einen gescheiterten WebSocket. Die Hauptversion von `npx react-devtools@…` muss zu
-  `react-devtools-core` in der `package.json` passen.
-- Dasselbe gilt für die Zustandsgalerie im Browser (`http://localhost:5173/gallery.html`).
-- Eingebunden über das Vite-Plugin `scripts/react-devtools.ts`, nur für `vp dev`: Weder die Verbindung noch die
-  gelockerte Content-Security-Policy (`ws://localhost:8097`) landen im Bau. Die Erweiterung aus dem Chrome Web Store
-  lädt Feldspur bewusst nicht; als Manifest-V3-Erweiterung läuft sie in Electron nur teilweise.
-- Die Abzeichen „Memo ✨“ im Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- `scripts/dev.ts` baut Haupt- und Preload-Prozess, startet den Vite-Server und öffnet Electron dagegen
+  (`FELDSPUR_DEV_URL`). Änderungen an der Oberfläche erscheinen sofort, Komponentennamen bleiben lesbar. Nach
+  Änderungen am Hauptprozess neu starten. Fenster schließen oder Strg+C beendet auch den Server.
+- **React DevTools** sind dabei von selbst da: als Reiter „Components“ und „Profiler“ in den DevTools des Fensters
+  (Menü „Development“). `src/main/react-devtools.ts` lädt dafür die Browser-Erweiterung über
+  `electron-devtools-installer`: beim ersten Start aus dem Chrome Web Store (braucht einmal Netz), danach aus dem
+  Ordner `extensions/` der Benutzerdaten. Im gepackten Programm fehlt beides. Die Abzeichen „Memo ✨“ im
+  Komponentenbaum zeigen, was der React Compiler memoisiert hat.
+- Die Zustandsgalerie läuft am selben Server im Browser (`http://localhost:5173/gallery.html`), dort mit der
+  Erweiterung des Browsers.
 - **TanStack DevTools** (Query, Router, Hotkeys) sind in jedem Entwicklungsbau dabei, ohne Schalter: Der Knopf liegt
   unsichtbar in der Ecke unten rechts und erscheint, wenn der Zeiger darüber steht; Strg+~ öffnet sie ebenfalls. Sie
   hängen in `shell/Devtools.tsx`; die Panels werden nur bei `import.meta.env.DEV` nachgeladen und fehlen im Bau und
