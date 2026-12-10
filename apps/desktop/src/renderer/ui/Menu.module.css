@@ -24,7 +24,7 @@
     min-inline-size: var(--min-width);
     max-inline-size: min(var(--max-width), calc(100vw - var(--window-gap)));
     margin: var(--space-1) 0;
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
     padding: var(--space-1);
     background-color: var(--panel);
@@ -39,7 +39,7 @@
       overlay var(--motion);
     transition-behavior: allow-discrete;
 
-    &[data-align="end"] {
+    &.end {
       position-area: block-end span-inline-start;
     }
 
@@ -129,6 +129,6 @@
   .separator {
     margin: var(--space-1);
     border: 0;
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
   }
 }

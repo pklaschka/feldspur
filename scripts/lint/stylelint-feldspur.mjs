@@ -5,9 +5,9 @@
  *
  * - `feldspur/known-tokens`: a `var(--name)` names a variable from `styles/tokens.css` or one the file sets itself.
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
- *   repeats that name as a prefix, and no element needs two classes.
+ *   repeats that name as a prefix, and a second class on an element is only a variant, nested as `&.variant`.
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
- *   sets at the top of its rule; only the hairline `1px` and zero stay written out, and a calculation combines names
+ *   sets at the top of its rule; only zero and the whole window stay written out, and a calculation combines names
  *   only.
  */
 import { readFileSync } from "node:fs";
@@ -78,13 +78,13 @@ const moduleShapeMessages = stylelint.utils.ruleMessages(moduleShapeRule, {
     `\`.${name}\` repeats the name of its module. The file already says which block this is: name the part after ` +
     `its role (\`.${name.charAt(main.length).toLowerCase()}${name.slice(main.length + 1)}\`).`,
   compound: () =>
-    "Two classes on one element. A class says what the element is; a variant or state is an attribute " +
-    "(`data-variant`, `aria-current`, `:disabled`), so what assistive technology hears and what the eye sees " +
-    "have one source.",
+    "Two classes joined outside a variant. A class says what the element is; the one second class an element may " +
+    "carry is a variant from the component's table (`primary: styles.primary`), written nested as `&.primary` " +
+    "inside the class it varies. A state is an attribute (`aria-current`, `:disabled`, `[data-open]`).",
 });
 
-/** A class joined to another class or to the nesting selector: `.a.b`, `&.b`. */
-const COMPOUND = /(?:&|\.[\w-]+)\.[_a-zA-Z]/;
+/** Two classes written out together (`.a.b`); a variant nested as `&.b` is fine. */
+const COMPOUND = /\.[\w-]+\.[_a-zA-Z]/;
 
 /** Checks layer, main class, prefixes and compound classes of a `*.module.css`. */
 const moduleShapePlugin = stylelint.createPlugin(moduleShapeRule, (on) => (root, result) => {
@@ -114,13 +114,15 @@ moduleShapePlugin.rule.messages = moduleShapeMessages;
 
 /**
  * A length written out (`12px`, `4.25rem`, `70vh`). Not counted: `em`, which scale with the text
- * (`letter-spacing: 0.01em`); zero, the hairline and the whole window are let through by `mayStay`.
+ * (`letter-spacing: 0.01em`); zero and the whole window are let through by `mayStay`.
  */
 const LENGTH = /(?<![\w.#-])-?(\d*\.?\d+)(px|rem|ch|vh|vw|vb|vi)\b/g;
 
-/** Whether a written length may stay: zero, the hairline of a border or a press, or the whole window (`100vw`). */
-const mayStay = (number, unit) =>
-  Number(number) === 0 || (number === "1" && unit === "px") || (number === "100" && unit.startsWith("v"));
+/**
+ * Whether a written length may stay: zero or the whole window (`100vw`). A pixel is no exception: a line is
+ * `var(--hairline)`, any other pixel says what it is for (`--press: 1px`).
+ */
+const mayStay = (number, unit) => Number(number) === 0 || (number === "100" && unit.startsWith("v"));
 
 const namedLengthsRule = "feldspur/named-lengths";
 const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
@@ -134,7 +136,7 @@ const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
     `it means (\`calc(var(--head-line) + var(--border))\`).`,
 });
 
-/** A value that computes: there every length is a name, the hairline included. */
+/** A value that computes: there a length is a name, so the calculation reads as what it means. */
 const COMPUTES = /\b(calc|clamp|min|max)\(/;
 
 /** Reports lengths written out in a CSS Module's declarations; setting a named variable is where they belong. */
@@ -147,8 +149,7 @@ const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (roo
     // Setting a variable is where a written length belongs, unless the variable is itself computed.
     if (decl.prop.startsWith("--") && !computes) return;
     for (const [length, number, unit] of decl.value.matchAll(LENGTH)) {
-      const hairline = number === "1" && unit === "px";
-      if (mayStay(number, unit) && !(computes && hairline)) continue;
+      if (mayStay(number, unit)) continue;
       const message = computes ? namedLengthsMessages.computed(length) : namedLengthsMessages.raw(length);
       stylelint.utils.report({ result, ruleName: namedLengthsRule, node: decl, message });
     }

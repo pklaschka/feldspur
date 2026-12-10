@@ -1,7 +1,8 @@
 /*
- * Buttons (`Button.tsx`; DESIGN.md, “Buttons”). One class for every button; how much it stands out, how tall it is
- * and whether it is square come from attributes the component sets (`data-variant`, `data-size`, `data-shape`), its
- * states from what the element itself says (`:disabled`, `aria-pressed`, `aria-expanded`).
+ * Buttons (`Button.tsx`; DESIGN.md, “Buttons”). Every button carries `.button`; how much it stands out (`.plain`,
+ * `.primary` …), whether it is small (`.small`) and whether it is square (`.square`) are classes beside it, taken from
+ * the tables in `Button.tsx`. Its states come from what the element itself says (`:disabled`, `aria-pressed`,
+ * `aria-expanded`).
  */
 @layer ui {
   .button {
@@ -12,7 +13,7 @@
     gap: var(--space-2);
     block-size: var(--control-height);
     padding-inline: var(--space-3);
-    border-width: 1px;
+    border-width: var(--hairline);
     border-radius: var(--radius-control);
     white-space: nowrap;
     user-select: none;
@@ -26,30 +27,32 @@
 
     /* Pressed down by a pixel: the button answers before anything else happens. */
     &:active:not(:disabled) {
-      translate: 0 1px;
+      --press: 1px;
+
+      translate: 0 var(--press);
     }
 
     /* ---- Height ---- */
 
-    &[data-size="sm"] {
+    &.small {
       block-size: var(--control-height-small);
       padding-inline: var(--space-2);
       font-size: var(--text-small);
     }
 
     /* Icon only: as wide as it is tall. */
-    &[data-shape="square"] {
+    &.square {
       inline-size: var(--control-height);
       padding-inline: 0;
 
-      &[data-size="sm"] {
+      &.small {
         inline-size: var(--control-height-small);
       }
     }
 
     /* ---- How much it stands out ---- */
 
-    &[data-variant="default"] {
+    &.plain {
       /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
       border-color: light-dark(var(--line-2), var(--ctl));
       background-color: var(--panel);
@@ -62,7 +65,7 @@
     }
 
     /* Once per view: the step that leads on. */
-    &[data-variant="primary"] {
+    &.primary {
       border-color: var(--accent);
       background-color: var(--accent);
       color: var(--accent-ink);
@@ -73,7 +76,7 @@
       }
     }
 
-    &[data-variant="ghost"] {
+    &.ghost {
       border-color: transparent;
       color: var(--ink-2);
 
@@ -83,7 +86,7 @@
     }
 
     /* Something waits for a decision. */
-    &[data-variant="attention"] {
+    &.attention {
       border-color: color-mix(in oklab, var(--warn) 40%, transparent);
       background-color: var(--warn-soft);
       color: var(--warn);
@@ -95,7 +98,7 @@
     }
 
     /* On the dark bar at the left. */
-    &[data-variant="rail"] {
+    &.rail {
       border-color: color-mix(in oklab, var(--rail-muted) 70%, transparent);
       color: var(--rail-ink);
 
@@ -106,13 +109,13 @@
     }
 
     /* A mode that is on: the button stays pressed. */
-    &:is([data-variant="default"], [data-variant="ghost"])[aria-pressed="true"] {
+    &:is(.plain, .ghost)[aria-pressed="true"] {
       background-color: var(--accent-soft);
       color: var(--accent);
       font-weight: var(--weight-strong);
     }
 
-    &[data-variant="default"][aria-pressed="true"] {
+    &.plain[aria-pressed="true"] {
       border-color: var(--accent);
     }
   }

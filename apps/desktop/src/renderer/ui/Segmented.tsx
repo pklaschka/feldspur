@@ -7,6 +7,14 @@ import { useId } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Segmented.module.css";
 
+/** The heights of a segmented row, each with its class in `Segmented.module.css`; the usual one needs none. */
+const SIZES = {
+  /** As tall as a button: the height of `.segmented` itself. */
+  md: undefined,
+  /** As tall as a small button, inside rows and bars. */
+  sm: styles.small,
+} as const satisfies Record<string, string | undefined>;
+
 /** One choice of a `Segmented` row. */
 interface SegmentedOption<T extends string> {
   value: T;
@@ -23,7 +31,7 @@ export interface SegmentedProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   options: readonly SegmentedOption<T>[];
-  size?: "md" | "sm";
+  size?: keyof typeof SIZES;
   /** Stretches the row to the full width, all choices equally wide. */
   fill?: boolean;
   className?: string;
@@ -36,9 +44,8 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
     <div
       role="radiogroup"
       aria-label={props.label}
-      data-size={props.size ?? "md"}
       data-fill={props.fill || undefined}
-      className={cx(styles.segmented, props.className)}
+      className={cx(styles.segmented, SIZES[props.size ?? "md"], props.className)}
     >
       {props.options.map((option) => (
         <label key={option.value} className={styles.segment}>

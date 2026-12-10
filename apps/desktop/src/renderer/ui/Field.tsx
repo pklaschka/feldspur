@@ -43,6 +43,14 @@ export function useFieldAttributes(own: ControlAttributes = {}): ControlAttribut
   };
 }
 
+/** How label and control stand to each other, each with its class in `Field.module.css`; the usual one needs none. */
+const LAYOUTS = {
+  /** The label above its control: the layout of `.field` itself. */
+  stack: undefined,
+  /** The label to the left in a fixed column. */
+  row: styles.row,
+} as const satisfies Record<string, string | undefined>;
+
 /** Properties of `Field`. */
 export interface FieldProps {
   label: ReactNode;
@@ -51,7 +59,7 @@ export interface FieldProps {
   /** What is wrong and how to fix it. Present means: the control is marked invalid. */
   error?: ReactNode;
   /** `row` puts the label to the left in a fixed column, as in the forms of “Projekt und Datensatz”. */
-  layout?: "stack" | "row";
+  layout?: keyof typeof LAYOUTS;
   className?: string;
   /** The control. */
   children: ReactNode;
@@ -85,7 +93,7 @@ export function Field(props: FieldProps) {
   const errorId = `${id}-error`;
   const describedBy = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") || undefined;
   return (
-    <div data-layout={props.layout ?? "stack"} className={cx(styles.field, props.className)}>
+    <div className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
       <label htmlFor={id} className={styles.label}>
         {props.label}
       </label>
@@ -126,8 +134,7 @@ export function FieldGroup(props: {
   return (
     <fieldset
       aria-describedby={props.hint ? hintId : undefined}
-      data-layout={props.layout ?? "stack"}
-      className={cx(styles.field, props.className)}
+      className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}
     >
       <legend className={styles.label}>{props.label}</legend>
       <div className={styles.control}>

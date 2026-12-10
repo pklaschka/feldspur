@@ -1,5 +1,5 @@
 /*
- * Badges (`Badge.tsx`; DESIGN.md, “Chips”): a small round label. The tone (`data-tone`) colours it; the word inside
+ * Badges (`Badge.tsx`; DESIGN.md, “Chips”): a small round label. The tone (`.plain`, `.warn` …, beside `.badge`) colours it; the word inside
  * says what it means.
  */
 @layer ui {
@@ -17,33 +17,33 @@
     line-height: var(--line);
     white-space: nowrap;
 
-    &[data-tone="plain"] {
+    &.plain {
       background-color: var(--sunken);
       color: var(--ink-2);
     }
 
-    &[data-tone="accent"] {
+    &.accent {
       background-color: var(--accent-soft);
       color: var(--accent);
     }
 
-    &[data-tone="warn"] {
+    &.warn {
       background-color: var(--warn-soft);
       color: var(--warn);
     }
 
-    &[data-tone="good"] {
+    &.good {
       background-color: var(--good-soft);
       color: var(--good);
     }
 
-    &[data-tone="bad"] {
+    &.bad {
       background-color: var(--bad-soft);
       color: var(--bad);
     }
 
     /* The dark mark of an anchor. */
-    &[data-tone="strong"] {
+    &.strong {
       background-color: var(--ink);
       color: var(--panel);
       font-weight: var(--weight-strong);

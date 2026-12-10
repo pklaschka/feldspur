@@ -9,6 +9,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "./Button.tsx";
+import { cx } from "./cx.ts";
 import styles from "./Dialog.module.css";
 
 /** The ways a dialog may be left without one of its buttons, each with its value of the attribute `closedby`. */
@@ -42,7 +43,7 @@ export interface DialogProps {
    */
   dismiss?: DialogDismiss;
   /** Width: `sm` for a question, `md` for a form, `lg` for something to look through. */
-  size?: "sm" | "md" | "lg";
+  size?: keyof typeof SIZES;
   /**
    * For a dialog that is one control, such as the search: no visible heading, no cross, no padding, and it sits in
    * the upper part of the window so its list can grow downwards. The content brings its own layout; `title` still
@@ -51,6 +52,16 @@ export interface DialogProps {
   bare?: boolean;
   children?: ReactNode;
 }
+
+/** The widths of a dialog, each with its class in `Dialog.module.css`; the usual one needs none. */
+const SIZES = {
+  /** For a question. */
+  sm: styles.small,
+  /** For a form: the width of `.dialog` itself. */
+  md: undefined,
+  /** For something to look through. */
+  lg: styles.large,
+} as const satisfies Record<string, string | undefined>;
 
 /** A modal dialog with heading, content and buttons. */
 export function Dialog(props: DialogProps) {
@@ -78,9 +89,8 @@ export function Dialog(props: DialogProps) {
       closedby={CLOSED_BY[dismiss]}
       aria-labelledby={titleId}
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
-      data-size={size}
       data-bare={props.bare || undefined}
-      className={styles.dialog}
+      className={cx(styles.dialog, SIZES[size])}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >

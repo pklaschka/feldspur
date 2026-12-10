@@ -30,10 +30,10 @@
   }
 
   .steps {
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
 
     & > li {
-      border-block-end: 1px solid var(--line);
+      border-block-end: var(--hairline) solid var(--line);
     }
   }
 
