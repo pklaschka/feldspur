@@ -39,7 +39,7 @@
 
   /* A button over the whole width of the axis. */
   .track {
-    /* Tall enough for the four lanes of signs (`LANE_TOP` in `CalendarRow.tsx` places them within it). */
+    /* Tall enough for the four lanes of signs (`.sign` places them within it). */
     --height: 50px;
 
     position: relative;
@@ -54,8 +54,12 @@
 
   /* The line of a full hour. */
   .hour {
+    /* Where the hour stands, as a share of the axis; set by the script. */
+    --tick: 0%;
+
     position: absolute;
     inset-block: 0;
+    inset-inline-start: var(--tick);
     inline-size: 1px;
     background-color: var(--line);
   }
@@ -113,26 +117,47 @@
 
   /*
    * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
-   * colour only supports it. In a track the sign is placed by the script; in the legend it stands in the text line.
+   * colour only supports it. In a track the script only says where on the axis a sign belongs (`--from`, `--to`); lane,
+   * least width and centring are decided here. In the legend the sign stands in the text line.
    */
   .sign {
-    /* The shapes: a bar this thick, a diamond (a square turned), a stroke; in the legend a bar this long. */
+    /* Where on the axis, as shares of the track; set by the script. Without them a sign is a point at the start. */
+    --from: 0%;
+    --to: var(--from);
+    /* The lanes, from top to bottom in the order of the legend, so the kinds never cover each other: the first starts
+       this far below the track's upper edge, each next one a step lower. `--lane` counts them from 0. */
+    --lane: 0;
+    --lane-first: 6px;
+    --lane-step: 10px;
+    --top: calc(var(--lane-first) + var(--lane) * var(--lane-step));
+    /* The shapes: a bar this thick and at least this long (so a short recording stays visible), a diamond (a square
+       turned), a stroke; in the legend a bar this long. */
     --bar: 6px;
+    --bar-min: 3px;
     --diamond: 7px;
     --stroke-width: 2px;
     --stroke-height: 9px;
     --legend-bar: 16px;
 
     position: absolute;
+    inset-block-start: var(--top);
+    inset-inline-start: var(--from);
+    inline-size: max(var(--bar-min), var(--to) - var(--from));
     block-size: var(--bar);
     border-radius: var(--radius-round);
     background-color: var(--k-audio);
 
     &[data-kind="video"] {
+      --lane: 1;
+
       background-color: var(--k-video);
     }
 
+    /* A point in time is centred on its place: it starts half its own width earlier. */
     &[data-kind="photo"] {
+      --lane: 2;
+
+      inset-inline-start: calc(var(--from) - var(--diamond) / 2);
       inline-size: var(--diamond);
       block-size: var(--diamond);
       border-radius: 0;
@@ -141,6 +166,12 @@
     }
 
     &[data-kind="diary"] {
+      --lane: 3;
+      /* The stroke is taller than its lane and starts this much higher, so it sits in the lane's middle. */
+      --raise: var(--hairline);
+
+      inset-block-start: calc(var(--top) - var(--raise));
+      inset-inline-start: calc(var(--from) - var(--stroke-width) / 2);
       inline-size: var(--stroke-width);
       block-size: var(--stroke-height);
       border-radius: 0;

@@ -22,7 +22,11 @@
   }
 
   .bar {
+    /* The width the person dragged the bar to; set by the script. */
+    --width: auto;
+
     display: flex;
+    inline-size: var(--width);
     flex: none;
     flex-direction: column;
     min-block-size: 0;
@@ -66,7 +70,8 @@
       font-weight: var(--weight-strong);
     }
 
-    /* Steps back: not a place to go to, but a way to make one. */
+    /* The one entry that is a button (“Neuer Einsatz”) is quieter than the links: the links are places that exist,
+       it only adds one. */
     &:is(button) {
       color: var(--rail-muted);
     }
