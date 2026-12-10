@@ -4,6 +4,12 @@
  */
 @layer app {
   .errorNote {
+    /*
+     * Error texts carry paths and addresses without a space. `break-word` would wrap them only once they overflow, but
+     * still count them whole for the note's smallest width: a grid or flex column around it then grows past its edge.
+     */
+    overflow-wrap: anywhere;
+
     /* The hint below the sentence. */
     & p {
       color: var(--ink-2);
@@ -50,7 +56,6 @@
       font-size: var(--text-label);
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.01em;
-      overflow-wrap: break-word;
       white-space: pre-wrap;
     }
   }
