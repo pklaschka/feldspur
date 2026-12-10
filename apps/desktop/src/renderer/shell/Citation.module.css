@@ -37,7 +37,7 @@
 
   /* The citation itself: can be selected and copied by hand; a long DOI breaks instead of widening the dialog. */
   .text {
-    border: 1px solid var(--line);
+    border: var(--hairline) solid var(--line);
     border-radius: var(--radius-control);
     padding: var(--space-3) var(--space-4);
     background-color: var(--panel-2);

@@ -63,8 +63,11 @@
 
     /* Windows high contrast removes backgrounds: a border keeps track and thumb visible. */
     @media (forced-colors: active) {
-      border: 1px solid ButtonText;
-      padding: 1px;
+      /* A pixel of room between the border and the thumb, so the two stay apart. */
+      --inset: 1px;
+
+      border: var(--hairline) solid ButtonText;
+      padding: var(--inset);
 
       &::before {
         background-color: ButtonText;
