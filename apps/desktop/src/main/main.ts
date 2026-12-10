@@ -33,8 +33,17 @@ function appIcon(): string | undefined {
 }
 
 /**
+ * The address of the Vite server while developing (`vp run dev` sets `FELDSPUR_DEV_URL`), otherwise `undefined`. The
+ * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
+ * elsewhere.
+ */
+function devServerUrl(): string | undefined {
+  return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
+}
+
+/**
  * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
- * (`FELDSPUR_DEV_URL`), otherwise from `out/renderer`.
+ * (`devServerUrl`), otherwise from `out/renderer`.
  */
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -71,7 +80,7 @@ function createWindow(): void {
   // No navigation away from the app, no new windows.
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  const devUrl = process.env.FELDSPUR_DEV_URL;
+  const devUrl = devServerUrl();
   if (devUrl) void win.loadURL(devUrl);
   else void win.loadFile(join(__dirname, "..", "renderer", "index.html"));
 }
@@ -175,7 +184,7 @@ setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
 void app.whenReady().then(async () => {
   if (!primaryInstance) return;
   // Developing against the Vite server (`vp run dev`): the extension must be loaded before the window opens.
-  if (process.env.FELDSPUR_DEV_URL && !app.isPackaged) await loadReactDevtools();
+  if (devServerUrl()) await loadReactDevtools();
   registerMediaProtocol();
   registerIpc();
   // For tests and “Open with”: project path as an argument.

@@ -10,12 +10,27 @@
 import { session } from "electron";
 
 /**
- * Loads the extension; without network on the first start, development goes on without it.
+ * How long the window waits for the extension at most. The first start downloads it, and a stalled connection must
+ * not keep the window from opening; later starts load it from disk in well under a second.
+ */
+const WAIT_MS = 15_000;
+
+/**
+ * Loads the extension; without network on the first start, or when it takes longer than `WAIT_MS`, development goes
+ * on without it.
  *
  * Resolves only once the extension's service worker runs: the worker registers the script that announces React to the
  * panel, and a page loaded before that shows “this page doesn't have React” until it is reloaded.
  */
 export async function loadReactDevtools(): Promise<void> {
+  const late = new Promise<"late">((resolve) => setTimeout(resolve, WAIT_MS, "late").unref());
+  if ((await Promise.race([install(), late])) === "late") {
+    console.warn(`React DevTools not loaded within ${WAIT_MS / 1000} s; reload the window once they are there`);
+  }
+}
+
+/** Installs and starts the extension; reports a failure instead of throwing it. */
+async function install(): Promise<void> {
   try {
     const { installExtension, REACT_DEVELOPER_TOOLS } = await import("electron-devtools-installer");
     // The installer still calls `session.loadExtension`, which Electron reports as deprecated; harmless.
