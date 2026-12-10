@@ -7,7 +7,8 @@
  * - `feldspur/module-shape`: a CSS Module stands in its layer, has a class named after its building block, no class
  *   repeats that name as a prefix, and no element needs two classes.
  * - `feldspur/named-lengths`: a length in a CSS Module is a variable with a name, either a token or one the module
- *   sets at the top of its rule; only the hairline `1px` and zero stay written out.
+ *   sets at the top of its rule; only the hairline `1px` and zero stay written out, and a calculation combines names
+ *   only.
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -127,23 +128,29 @@ const namedLengthsMessages = stylelint.utils.ruleMessages(namedLengthsRule, {
     `\`${length}\` written out. A measure gets a name that says what it is: a token from styles/tokens.css if the ` +
     `design fixes it, otherwise a variable at the top of this module's rule (\`--thumb: 16px;\`), so a reader sees ` +
     `what the number stands for and which measures belong together.`,
+  computed: (length) =>
+    `\`${length}\` inside a calculation. A value written out is a plain declaration with a name ` +
+    `(\`--border: var(--hairline);\`, \`--gap: 6px;\`); a calculation then combines names only, so it reads as what ` +
+    `it means (\`calc(var(--head-line) + var(--border))\`).`,
 });
+
+/** A value that computes: there every length is a name, the hairline included. */
+const COMPUTES = /\b(calc|clamp|min|max)\(/;
 
 /** Reports lengths written out in a CSS Module's declarations; setting a named variable is where they belong. */
 const namedLengthsPlugin = stylelint.createPlugin(namedLengthsRule, (on) => (root, result) => {
   const file = root.source?.input.file;
   if (!on || !file?.endsWith(".module.css")) return;
   root.walkDecls((decl) => {
-    if (decl.prop.startsWith("--")) return;
     if (decl.parent?.type === "atrule" && decl.parent.name === "property") return;
+    const computes = COMPUTES.test(decl.value);
+    // Setting a variable is where a written length belongs, unless the variable is itself computed.
+    if (decl.prop.startsWith("--") && !computes) return;
     for (const [length, number, unit] of decl.value.matchAll(LENGTH)) {
-      if (mayStay(number, unit)) continue;
-      stylelint.utils.report({
-        result,
-        ruleName: namedLengthsRule,
-        node: decl,
-        message: namedLengthsMessages.raw(length),
-      });
+      const hairline = number === "1" && unit === "px";
+      if (mayStay(number, unit) && !(computes && hairline)) continue;
+      const message = computes ? namedLengthsMessages.computed(length) : namedLengthsMessages.raw(length);
+      stylelint.utils.report({ result, ruleName: namedLengthsRule, node: decl, message });
     }
   });
 });
