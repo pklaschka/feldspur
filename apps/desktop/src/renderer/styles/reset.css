@@ -23,7 +23,7 @@ html {
 hr {
   block-size: 0;
   color: inherit;
-  border-block-start-width: 1px;
+  border-block-start-width: var(--hairline);
 }
 
 h1,

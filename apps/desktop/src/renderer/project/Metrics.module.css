@@ -61,7 +61,7 @@
 
     max-inline-size: var(--width);
     margin-block-start: var(--space-4);
-    border-block-start: 1px solid var(--line);
+    border-block-start: var(--hairline) solid var(--line);
     padding-block-start: var(--space-3);
     color: var(--muted);
     font-size: var(--text-small);

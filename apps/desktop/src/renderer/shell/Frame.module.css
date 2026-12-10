@@ -24,10 +24,13 @@
     background-color: var(--panel);
     box-shadow: var(--shadow-floating);
 
+    /* Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read. */
     &:not(:focus) {
-      inline-size: 1px;
-      block-size: 1px;
-      margin: -1px;
+      --speck: 1px;
+
+      inline-size: var(--speck);
+      block-size: var(--speck);
+      margin: calc(-1 * var(--speck));
       padding: 0;
       overflow: hidden;
       clip-path: inset(50%);
