@@ -56,14 +56,9 @@ p {
 }
 
 /*
- * A link in running text: terracotta and underlined, so it is told apart by more than colour. A link that is
- * something else (a tab, an entry of the bar at the left) carries its own class and is left alone.
- *
- * How the selector says that:
- * - `a:not([class])` takes only links without any class. A link drawn as something else always has one (its CSS
- *   Module's), so it never gets the underline and needs no rule to take it away again.
- * - `:where(…)` gives the selector no specificity. Without it, `a:not([class])` would weigh more than a single class
- *   and so more than the rules of the building blocks; with it, any rule that means a link wins without effort.
+ * A link in running text: terracotta and underlined. Not plain `a`, because then every link drawn as something else
+ * (a tab, an entry of the bar) would have to undo it; those always carry a class. `:where` keeps any of their rules
+ * stronger.
  */
 :where(a:not([class])) {
   border-radius: var(--radius-row);
