@@ -41,10 +41,15 @@ function seed() {
 }
 
 describe("what is stored for a researcher", () => {
-  it("suggests the initials of the name as the short label", () => {
-    expect(initials("Testperson B")).toBe("TB");
-    expect(initials("Anna-Lena von Beispiel")).toBe("ALVB");
-    expect(initials("  ")).toBe("");
+  it.each`
+    name                        | short
+    ${"Testperson B"}           | ${"TB"}
+    ${"Anna-Lena von Beispiel"} | ${"ALVB"}
+    ${"Testperson (Gast)"}      | ${"TG"}
+    ${"Ölmüller ⚑"}             | ${"Ö"}
+    ${"  "}                     | ${""}
+  `("suggests “$short” as the short label for “$name”", ({ name, short }) => {
+    expect(initials(name)).toBe(short);
   });
 
   it("trims what was entered and writes the ORCID iD in four blocks", () => {
