@@ -16,7 +16,7 @@ import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
 import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FileDesks } from "./FileDesks.tsx";
+import { FileDialogs } from "./FileDialogs.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
 import { deviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
@@ -49,18 +49,16 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => pick(sessionId, "folders"), !running);
-  const here = running?.sessionId === sessionId ? running : null;
-  const empty = view.rows.length === 0;
+  const runningHere = running?.sessionId === sessionId ? running : null;
+  const isEmpty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
-  const chosen = chosenRows(
-    view,
-    material.useValue((state) => state.chosen),
-  );
+  const chosenIds = material.useValue((state) => state.chosenIds);
+  const chosenFiles = chosenRows(view, chosenIds);
   return (
     <DropZone busy={running !== null} onDrop={(paths) => start(sessionId, paths)}>
-      <div className={styles.room} data-empty={(empty && !here) || undefined}>
-        {chosen.length > 0 && <SelectionBar rows={chosen} view={view} />}
-        {!empty && chosen.length === 0 && (
+      <div className={styles.room} data-empty={(isEmpty && !runningHere) || undefined}>
+        {chosenFiles.length > 0 && <SelectionBar rows={chosenFiles} view={view} />}
+        {!isEmpty && chosenFiles.length === 0 && (
           <div className={styles.tools}>
             <Filters counts={filterCounts(view.rows)} />
             <span className={styles.collect}>
@@ -69,20 +67,23 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             </span>
           </div>
         )}
-        {here && <Collecting running={here} onCancel={cancel} />}
+        {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
         {collected && (
           <Collected
             collected={collected}
             sessionDate={view.session.date}
-            present={new Set(view.rows.map((row) => row.id))}
+            presentIds={new Set(view.rows.map((row) => row.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onMoveDay={(day) =>
-              material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, startOnNew: true } })
+              material.send({
+                type: "openFileDialog",
+                dialog: { kind: "sessionMove", sourceIds: day.sourceIds, startOnNew: true },
+              })
             }
           />
         )}
-        {empty ? !here && <Empty /> : <Devices view={view} />}
+        {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>
   );
@@ -92,21 +93,22 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
 function Devices({ view }: { view: SessionView }) {
   const { i18n } = useLingui();
   const filter = material.useValue((state) => state.filter);
-  const unfolded = material.useValue((state) => state.unfolded);
+  const unfoldedDeviceIds = material.useValue((state) => state.unfoldedDeviceIds);
   const { source } = useSearch({ strict: false });
   const pointedAt = view.rows.find((row) => row.id === source);
   // The file the address points at must not be folded away.
-  const open = pointedAt?.deviceId ? [...unfolded, pointedAt.deviceId] : unfolded;
-  const groups = deviceGroups(view, pointedAt ? "all" : filter, open);
-  const chosen = new Set(material.useValue((state) => state.chosen));
+  const shownDeviceIds = pointedAt?.deviceId ? [...unfoldedDeviceIds, pointedAt.deviceId] : unfoldedDeviceIds;
+  const groups = deviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
+  const chosenIds = new Set(material.useValue((state) => state.chosenIds));
   // A range reaches over the files as they are shown, across devices.
-  const order = groups.flatMap((group) => group.shown.map(({ row }) => row.id));
-  const choose = (id: string, range: boolean) => material.send({ type: "choose", id, range, order });
-  const rows = chosenRows(view, [...chosen]);
-  const ids = rows.map((row) => row.id);
+  const shownOrder = groups.flatMap((group) => group.shown.map(({ row }) => row.id));
+  const toggleChosen = (id: string, extendRange: boolean) =>
+    material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
+  const chosenFiles = chosenRows(view, [...chosenIds]);
+  const chosenFileIds = chosenFiles.map((row) => row.id);
   const change = useSessionChange(view.session.id);
-  const moveTo = (deviceId: string) =>
-    change.mutate((platform) => platform.moveSources(ids, deviceId), {
+  const moveChosenTo = (deviceId: string) =>
+    change.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
@@ -124,9 +126,14 @@ function Devices({ view }: { view: SessionView }) {
           </Trans>
         </p>
       )}
-      {rows.length > 0 && (
+      {chosenFiles.length > 0 && (
         <NewDeviceZone
-          onOpen={() => material.send({ type: "desk", desk: { task: "move", sourceIds: ids, startOnNew: true } })}
+          onOpenDialog={() =>
+            material.send({
+              type: "openFileDialog",
+              dialog: { kind: "deviceMove", sourceIds: chosenFileIds, startOnNew: true },
+            })
+          }
         />
       )}
       {groups.map((group) => (
@@ -135,14 +142,14 @@ function Devices({ view }: { view: SessionView }) {
           group={group}
           view={view}
           currentId={pointedAt?.id}
-          chosen={chosen}
-          onChoose={choose}
+          chosenIds={chosenIds}
+          onToggleChosen={toggleChosen}
           // A device that holds every chosen file already is no place to drop them.
-          dropCount={rows.some((row) => row.deviceId !== group.device?.id) ? rows.length : 0}
-          onDropChosen={moveTo}
+          dropCount={chosenFiles.some((row) => row.deviceId !== group.device?.id) ? chosenFiles.length : 0}
+          onDropChosen={moveChosenTo}
         />
       ))}
-      <FileDesks view={view} />
+      <FileDialogs view={view} />
     </>
   );
 }

@@ -75,9 +75,12 @@ export interface FileRowProps {
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
   view: SessionView;
   /** The file is among the chosen ones. */
-  chosen: boolean;
-  /** The file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
-  onChoose: (id: string, range: boolean) => void;
+  isChosen: boolean;
+  /**
+   * The file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
+   * to this one.
+   */
+  onToggleChosen: (id: string, extendRange: boolean) => void;
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
@@ -97,19 +100,23 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       id={fileRowId(row.id)}
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
-      data-chosen={props.chosen || undefined}
+      data-chosen={props.isChosen || undefined}
       // A chosen row can be dragged onto another device; it takes all chosen files with it.
-      draggable={props.chosen || undefined}
+      draggable={props.isChosen || undefined}
       onDragStart={startChosenDrag}
       onClick={(event) => {
         // Ctrl (Cmd on the Mac) or Shift with a click anywhere in the row chooses; controls keep their own click.
         if (!(event.ctrlKey || event.metaKey || event.shiftKey)) return;
         if ((event.target as Element).closest("button, a, input, label")) return;
-        props.onChoose(row.id, event.shiftKey);
+        props.onToggleChosen(row.id, event.shiftKey);
       }}
     >
       <td className={styles.choose}>
-        <Checkbox labelHidden checked={props.chosen} onChange={(_on, range) => props.onChoose(row.id, range)}>
+        <Checkbox
+          labelHidden
+          checked={props.isChosen}
+          onChange={(_chosen, extendRange) => props.onToggleChosen(row.id, extendRange)}
+        >
           <Trans comment="Name of the box that chooses a file for a step on several; {label}: the file's short label">
             {label} auswählen
           </Trans>
