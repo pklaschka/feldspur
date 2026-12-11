@@ -120,20 +120,7 @@ function DeviceChoiceForm(props: {
         ]}
       />
       {chosenDeviceId === NEW_DEVICE && (
-        <Field
-          label={t({
-            comment: "Moving a file: label of the field for the new device's name",
-            message: "Name des Geräts",
-          })}
-          error={submitTried && !newDeviceName.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
-        >
-          <TextInput
-            autoFocus
-            autoComplete="off"
-            value={newDeviceName}
-            onChange={(event) => setNewDeviceName(event.target.value)}
-          />
-        </Field>
+        <NewDeviceNameField value={newDeviceName} onChange={setNewDeviceName} showMissing={submitTried} />
       )}
       {submitTried && chosenDeviceId === null && (
         <p role="alert" className={styles.missing}>
@@ -142,5 +129,27 @@ function DeviceChoiceForm(props: {
       )}
       {change.error && <ErrorNote error={change.error} />}
     </form>
+  );
+}
+
+/**
+ * The field for the name of a new device.
+ *
+ * @param props.showMissing Say that the name is missing, once “Verschieben” was pressed.
+ */
+function NewDeviceNameField(props: { value: string; onChange: (name: string) => void; showMissing: boolean }) {
+  const { t } = useLingui();
+  return (
+    <Field
+      label={t({ comment: "Moving a file: label of the field for the new device's name", message: "Name des Geräts" })}
+      error={props.showMissing && !props.value.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
+    >
+      <TextInput
+        autoFocus
+        autoComplete="off"
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    </Field>
   );
 }
