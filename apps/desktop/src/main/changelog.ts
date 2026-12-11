@@ -15,15 +15,15 @@ function changeLogRows(steps: ChangeStep[]): unknown[][] {
   const rows: unknown[][] = [];
   // Oldest first: that is how one reads a log.
   for (const step of steps.toReversed()) {
-    for (const change of step.changes) {
-      const fields = fieldChanges(change);
+    for (const rowChange of step.changes) {
+      const fields = fieldChanges(rowChange);
       const base = [
         step.at,
         step.step,
         stepLabel(step),
-        TABLE_LABEL[change.table] ?? change.table,
-        OP_LABEL[change.op],
-        change.rowKey,
+        TABLE_LABEL[rowChange.table] ?? rowChange.table,
+        OP_LABEL[rowChange.op],
+        rowChange.rowKey,
       ];
       if (!fields.length) rows.push([...base, "", "", ""]);
       // Decisions in readable form instead of JSON (the raw value is in the project file).

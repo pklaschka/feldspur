@@ -87,14 +87,14 @@ export const UNCHECKED: ProjectOriginals = {
 export const SEARCHED: OriginalsSearch = {
   relinked: [{ label: "V-04", path: "/Volumes/Feld-SSD-neu/2026-09-14_Gehege/C0003.MP4" }],
   rejected: [{ label: "V-05", path: "/Volumes/Feld-SSD-neu/Kopien/C0004.MP4", reason: { kind: "checksum" } }],
-  stillOpen: ["V-05"],
-  scanned: 1_284,
+  stillMissing: ["V-05"],
+  scannedCount: 1_284,
   truncated: false,
 };
 /** The originals after that search: V-04 is back. */
 export const AFTER_SEARCH: ProjectOriginals = {
   ...AT_RISK,
-  folders: AT_RISK.folders.map((folder, at) => (at === 0 ? { ...folder, missingCount: 1 } : folder)),
+  folders: AT_RISK.folders.map((folder, index) => (index === 0 ? { ...folder, missingCount: 1 } : folder)),
   atRisk: AT_RISK.atRisk.filter((file) => file.sourceId !== "v4"),
 };
 
