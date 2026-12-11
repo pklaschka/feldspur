@@ -1,5 +1,5 @@
 /**
- * What a collection in the gallery of the room “Material” comes to (`material.tsx`): taken over with remarks (files
+ * What a collecting run in the gallery of the room “Material” comes to (`material.tsx`): taken over with remarks (files
  * skipped for their format or because they could not be read, a file without a time) and with files of another day.
  */
 import type { WireError } from "@feldspur/core/errors";
