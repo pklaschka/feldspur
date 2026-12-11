@@ -8,7 +8,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { chosenRows, commonSwitch } from "../src/renderer/rooms/material/fileTasks.ts";
+import { chosenRows, kindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -37,10 +37,10 @@ const shiftClick = async (element: Element) => {
 
 describe("what several files can do together", () => {
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
-    expect(commonSwitch(rows("f14"))).toBe("diary");
-    expect(commonSwitch(rows("t1", "t1b"))).toBe("photo");
-    expect(commonSwitch(rows("f14", "t1"))).toBeNull();
-    expect(commonSwitch(rows("f14", "v1"))).toBeNull();
+    expect(kindToSwitchAllTo(rows("f14"))).toBe("diary");
+    expect(kindToSwitchAllTo(rows("t1", "t1b"))).toBe("photo");
+    expect(kindToSwitchAllTo(rows("f14", "t1"))).toBeNull();
+    expect(kindToSwitchAllTo(rows("f14", "v1"))).toBeNull();
   });
 
   it("forgets chosen files that are no longer in the session", () => {

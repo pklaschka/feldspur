@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks, StampMeans } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, Peaks, StampMeaning } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -190,7 +190,7 @@ export interface MaterialApi {
    * Settle whether the creation time of the device's recordings means their start or their end (“auto”: decided
    * when collecting). Rebuilds their time evidence from the stored metadata and holds for later collections.
    */
-  setDeviceStampMeans(deviceId: string, means: StampMeans): Promise<SessionView>;
+  setDeviceStampMeaning(deviceId: string, stampMeaning: StampMeaning): Promise<SessionView>;
   /**
    * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
    * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short
@@ -292,7 +292,7 @@ export interface MaterialApi {
    */
   acceptOriginalVersion(sourceId: string): Promise<SessionView>;
   /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
-  projectOriginals(): Promise<ProjectOriginals>;
+  getProjectOriginals(): Promise<ProjectOriginals>;
   /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onOriginalsRun`. */
   checkProjectOriginals(): Promise<ProjectOriginals>;
   /**

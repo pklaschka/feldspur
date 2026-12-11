@@ -34,10 +34,10 @@ export function SessionMove(props: {
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const count = props.rows.length;
+  const fileCount = props.rows.length;
   return (
     <Dialog
-      open={count > 0}
+      open={fileCount > 0}
       onClose={props.onClose}
       title={t({
         comment: "Heading of the dialog that moves files into another session",
@@ -46,7 +46,7 @@ export function SessionMove(props: {
       description={
         <Plural
           comment="Moving files into another session: sentence below the heading; #: how many files"
-          value={count}
+          value={fileCount}
           one="# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen."
           other="# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen."
         />
@@ -62,7 +62,7 @@ export function SessionMove(props: {
         </>
       }
     >
-      {count > 0 && (
+      {fileCount > 0 && (
         <SessionChoiceForm
           id={formId}
           rows={props.rows}
@@ -84,7 +84,7 @@ function useSessionOptions(sessionId: string) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const { data: project } = useQuery(projectQuery(platform));
-  const others = (project?.sessions ?? [])
+  const otherSessions = (project?.sessions ?? [])
     .filter((other) => other.id !== sessionId)
     .map((other) => ({ value: other.id, label: other.title, description: formatDate(other.date, i18n.locale) }));
   const newSessionOption = {
@@ -95,7 +95,7 @@ function useSessionOptions(sessionId: string) {
       message: "bekommt den Tag der Dateien, Ort und Zeitzone von diesem Einsatz",
     }),
   };
-  return [...others, newSessionOption];
+  return [...otherSessions, newSessionOption];
 }
 
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
@@ -109,17 +109,17 @@ function SessionChoiceForm(props: {
   const { t } = useLingui();
   const { session } = props.view;
   const options = useSessionOptions(session.id);
-  const move = useSessionMove(session.id);
+  const sessionMove = useSessionMove(session.id);
   const [chosenSessionId, setChosenSessionId] = useState<string | null>(props.startOnNewSession ? NEW_SESSION : null);
   const [newSessionTitle, setNewSessionTitle] = useState(props.startOnNewSession ? session.title : "");
   // Messages about missing choices appear only once the button was pressed.
   const [submitTried, setSubmitTried] = useState(false);
-  const incomplete = chosenSessionId === null || (chosenSessionId === NEW_SESSION && !newSessionTitle.trim());
+  const isIncomplete = chosenSessionId === null || (chosenSessionId === NEW_SESSION && !newSessionTitle.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (incomplete || move.isPending) return;
-    move.mutate(
+    if (isIncomplete || sessionMove.isPending) return;
+    sessionMove.mutate(
       {
         sourceIds: props.rows.map((row) => row.id),
         target: chosenSessionId === NEW_SESSION ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
@@ -147,7 +147,7 @@ function SessionChoiceForm(props: {
       {chosenSessionId === NEW_SESSION && (
         <NewSessionTitleField
           value={newSessionTitle}
-          missing={submitTried && !newSessionTitle.trim()}
+          showMissing={submitTried && !newSessionTitle.trim()}
           onChange={setNewSessionTitle}
         />
       )}
@@ -157,13 +157,13 @@ function SessionChoiceForm(props: {
           <Trans>Wähl den Zieleinsatz.</Trans>
         </p>
       )}
-      {move.error && <ErrorNote error={move.error} />}
+      {sessionMove.error && <ErrorNote error={sessionMove.error} />}
     </form>
   );
 }
 
 /** The field for the name of the new session; says so once “Verlegen” was pressed without one. */
-function NewSessionTitleField(props: { value: string; missing: boolean; onChange: (name: string) => void }) {
+function NewSessionTitleField(props: { value: string; showMissing: boolean; onChange: (name: string) => void }) {
   const { t } = useLingui();
   return (
     <Field
@@ -171,7 +171,7 @@ function NewSessionTitleField(props: { value: string; missing: boolean; onChange
         comment: "Moving files: label of the field for the new session's name",
         message: "Name des Einsatzes",
       })}
-      error={props.missing && <Trans>Gib dem neuen Einsatz einen Namen.</Trans>}
+      error={props.showMissing && <Trans>Gib dem neuen Einsatz einen Namen.</Trans>}
     >
       <TextInput
         autoFocus

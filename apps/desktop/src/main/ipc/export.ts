@@ -27,7 +27,7 @@ import { undoableView } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
 import { buildSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
-import { asOriginalsRun, originalsRunNow } from "../originals-run.ts";
+import { trackOriginalsRun, originalsRunNow } from "../originals-run.ts";
 import { citationInfo } from "../citation.ts";
 import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
@@ -156,10 +156,10 @@ export function registerExportIpc(): void {
   // Originals: check, search in a folder, relink one by one.
   handle(IPC.getOriginalsRun, () => originalsRunNow());
   handle(IPC.checkOriginals, (_e, sessionId: string, video: boolean) =>
-    asOriginalsRun({ sessionId, task: "check" }, (progress) =>
+    trackOriginalsRun({ sessionId, task: "checking" }, (reportProgress) =>
       checkOriginals(requireStore(), sessionId, {
         video,
-        onProgress: (done, total, fileName) => progress({ phase: "check", done, total, fileName }),
+        onProgress: (done, total, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       }),
     ),
   );
@@ -174,10 +174,12 @@ export function registerExportIpc(): void {
     if (r.canceled || !dir) return null;
     stillOpen(s);
     // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
-    const result = await asOriginalsRun({ sessionId, task: "search" }, (progress) =>
+    const result = await trackOriginalsRun({ sessionId, task: "searching" }, (reportProgress) =>
       whileOpen(
         s,
-        searchOriginals(s, sessionId, dir, (done, phase, fileName) => progress({ phase, done, total: 0, fileName })),
+        searchOriginals(s, sessionId, dir, (done, phase, fileName) =>
+          reportProgress({ phase, done, total: 0, fileName }),
+        ),
       ),
     );
     return { view: buildSessionView(s, sessionId), result };
