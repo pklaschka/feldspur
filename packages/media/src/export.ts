@@ -146,7 +146,7 @@ export interface ExportOptions {
    * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app
    * the UI draws them with pdf.js; without this help such cut-outs are missing.
    */
-  renderImage?: (src: Source, ref: ImageRef) => Promise<Buffer | null>;
+  renderImage?: (source: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**
    * Cancel: exportSession then throws an AbortError (running ffmpeg processes are terminated).
    * Finished video segments stay in cacheDir; individual files may be missing in the export folder.
@@ -338,22 +338,22 @@ export function protocolCsv(
 
 /** Still: raster images via ffmpeg, PDF pages via the UI (if available). */
 async function stillOf(
-  src: Source,
+  source: Source,
   ref: ImageRef,
   work: string,
   name: string,
-  opts: ExportOptions,
+  options: ExportOptions,
 ): Promise<Still | null> {
-  if (canRenderStill(src)) {
-    log("export", `still ${name} from ${src.originalPath}`);
-    return renderStill(src, ref, work, { name, signal: opts.signal });
+  if (canRenderStill(source)) {
+    log("export", `still ${name} from ${source.originalPath}`);
+    return renderStill(source, ref, work, { name, signal: options.signal });
   }
-  if (!opts.renderImage) {
-    log("export", `no still for ${src.originalPath} (format without preview)`);
+  if (!options.renderImage) {
+    log("export", `no still for ${source.originalPath} (format without preview)`);
     return null;
   }
-  log("export", `still ${name} from ${src.originalPath} via the UI`);
-  const data = await opts.renderImage(src, ref).catch(() => null);
+  log("export", `still ${name} from ${source.originalPath} via the UI`);
+  const data = await options.renderImage(source, ref).catch(() => null);
   const size = data && jpegSize(data);
   if (!data || !size) log("export", `  still ${name} failed`);
   return data && size ? { data, ...size } : null;
@@ -395,32 +395,32 @@ export async function exportSession(
   store: ProjectStore,
   sessionId: Id,
   outDir: string,
-  opts: ExportOptions = {},
+  options: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { signal } = opts;
+  const { signal } = options;
   signal?.throwIfAborted();
-  const transcript = buildSessionTranscript(store, sessionId, { mode: opts.mode, episodes: opts.episodes });
+  const transcript = buildSessionTranscript(store, sessionId, { mode: options.mode, episodes: options.episodes });
   if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
   const base = baseName(transcript);
   // planned: what this export writes. possible: what an export with other settings would have written here.
   // leftover: what of it (or of the last export) is not created this time and is therefore removed.
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
-  const copies = opts.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
+  const copies = options.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
-  const project = opts.originals && opts.projectFile !== false ? projectFileName(store) : null;
+  const project = options.originals && options.projectFile !== false ? projectFileName(store) : null;
   const planned = [
     ...copies.map((c) => c.path),
-    ...(opts.video !== false ? [`${base}.mp4`] : []),
-    ...(opts.video !== false && opts.viewer ? [`${base}.html`] : []),
-    ...(opts.resolve ? [`${base}_Resolve.fcpxml`] : []),
+    ...(options.video !== false ? [`${base}.mp4`] : []),
+    ...(options.video !== false && options.viewer ? [`${base}.html`] : []),
+    ...(options.resolve ? [`${base}_Resolve.fcpxml`] : []),
     `${base}.docx`,
     `${base}_Variablen.xlsx`,
     `${base}_Begleitprotokoll.csv`,
-    ...(opts.changeLog !== undefined ? [`${base}_Aenderungsprotokoll.csv`] : []),
+    ...(options.changeLog !== undefined ? [`${base}_Aenderungsprotokoll.csv`] : []),
     ...(project ? [project] : []),
-    ...(opts.readme ? [README_NAME] : []),
-    ...(opts.roCrate ? [RO_CRATE_NAME] : []),
-    ...(opts.manifest ? [MANIFEST_NAME] : []),
+    ...(options.readme ? [README_NAME] : []),
+    ...(options.roCrate ? [RO_CRATE_NAME] : []),
+    ...(options.manifest ? [MANIFEST_NAME] : []),
   ];
   const possible = [
     `${base}.mp4`,
@@ -432,11 +432,11 @@ export async function exportSession(
     MANIFEST_NAME,
   ];
   const plannedSet = new Set(planned);
-  const leftover = [...new Set([...(opts.previousFiles ?? []), ...possible])].filter((f) => !plannedSet.has(f));
+  const leftover = [...new Set([...(options.previousFiles ?? []), ...possible])].filter((f) => !plannedSet.has(f));
   const started = performance.now();
   log(
     "export",
-    `starts ${base} to ${outDir} (montage video ${opts.video !== false ? "yes" : "no"}, viewer ${opts.viewer ? "yes" : "no"}, originals ${opts.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${opts.readme ? "yes" : "no"}, metadata ${opts.roCrate ? "yes" : "no"}, change log ${opts.changeLog !== undefined ? "yes" : "no"}, checksums ${opts.manifest ? "yes" : "no"}, edit list ${opts.resolve ? "yes" : "no"}, ${transcript.entries.length} entries, ${formatDuration(transcript.plan.durationMs)})`,
+    `starts ${base} to ${outDir} (montage video ${options.video !== false ? "yes" : "no"}, viewer ${options.viewer ? "yes" : "no"}, originals ${options.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${options.readme ? "yes" : "no"}, metadata ${options.roCrate ? "yes" : "no"}, change log ${options.changeLog !== undefined ? "yes" : "no"}, checksums ${options.manifest ? "yes" : "no"}, edit list ${options.resolve ? "yes" : "no"}, ${transcript.entries.length} entries, ${formatDuration(transcript.plan.durationMs)})`,
   );
   try {
     await mkdir(outDir, { recursive: true });
@@ -447,7 +447,7 @@ export async function exportSession(
     if (project && resolve(outPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
     if (copies.length) {
       // Space only for copies that are not already there from the last export.
-      const previous = new Set(opts.previousFiles ?? []);
+      const previous = new Set(options.previousFiles ?? []);
       const needed = copies
         .filter((c) => !(previous.has(c.path) && existsSync(outPath(outDir, c.path))))
         .reduce((n, c) => n + c.source.sizeBytes, 0);
@@ -459,30 +459,30 @@ export async function exportSession(
     log("export", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
     throw friendly;
   }
-  opts.onWriting?.();
+  options.onWriting?.();
   // List of files in the order in which they are created below (issue #199).
   const order = [
     ...(copies.length ? [`${ORIGINALS_DIR}/`] : []),
-    ...(opts.video !== false ? [`${base}.mp4`] : []),
-    ...(opts.resolve ? [`${base}_Resolve.fcpxml`] : []),
+    ...(options.video !== false ? [`${base}.mp4`] : []),
+    ...(options.resolve ? [`${base}_Resolve.fcpxml`] : []),
     `${base}.docx`,
-    ...(opts.video !== false && opts.viewer ? [`${base}.html`] : []),
+    ...(options.video !== false && options.viewer ? [`${base}.html`] : []),
     `${base}_Variablen.xlsx`,
     `${base}_Begleitprotokoll.csv`,
-    ...(opts.changeLog !== undefined ? [`${base}_Aenderungsprotokoll.csv`] : []),
+    ...(options.changeLog !== undefined ? [`${base}_Aenderungsprotokoll.csv`] : []),
     ...(project ? [project] : []),
-    ...(opts.readme ? [README_NAME] : []),
-    ...(opts.roCrate ? [RO_CRATE_NAME] : []),
-    ...(opts.manifest ? [MANIFEST_NAME] : []),
+    ...(options.readme ? [README_NAME] : []),
+    ...(options.roCrate ? [RO_CRATE_NAME] : []),
+    ...(options.manifest ? [MANIFEST_NAME] : []),
   ];
   const files: string[] = [];
   const fileState = new Map<string, ExportFileState>(order.map((f) => [f, "pending"]));
   const mark = (name: string, state: ExportFileState) => {
     if (!fileState.has(name)) return;
     fileState.set(name, state);
-    opts.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
+    options.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
   };
-  opts.onFiles?.(order.map((f) => ({ name: f, state: "pending" })));
+  options.onFiles?.(order.map((f) => ({ name: f, state: "pending" })));
   // Written: into the result list and reported as finished. From the session transcript on, the files are created one
   // after the other without intermediate steps; there the next pending one is now in progress. Before that (originals,
   // stills, levels, montage video) the steps themselves set what is being created.
@@ -514,16 +514,16 @@ export async function exportSession(
       await rm(path, { force: true });
       log("export", `removes ${f} from an earlier export (not included this time)`);
     }
-    if (opts.previousFiles?.some((f) => f.startsWith(`${ORIGINALS_DIR}/`))) await pruneOriginalsDir(outDir);
+    if (options.previousFiles?.some((f) => f.startsWith(`${ORIGINALS_DIR}/`))) await pruneOriginalsDir(outDir);
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
       for (const c of copies) outPath(outDir, c.path);
       mark(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
-        previousFiles: opts.previousFiles,
+        previousFiles: options.previousFiles,
         signal,
-        onProgress: (done, total) => opts.onProgress?.("Originale kopieren", done, total),
+        onProgress: (done, total) => options.onProgress?.("Originale kopieren", done, total),
       });
       // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.
       const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
@@ -535,11 +535,11 @@ export async function exportSession(
     let n = 0;
     for (const [i, e] of withImages.entries()) {
       signal?.throwIfAborted();
-      opts.onProgress?.("Standbilder", i, withImages.length);
+      options.onProgress?.("Standbilder", i, withImages.length);
       const list: (Still | null)[] = [];
       for (const ref of e.images) {
-        const src = sources.get(ref.sourceId);
-        list.push(src ? await stillOf(src, ref, work, `still-${++n}`, opts) : null);
+        const source = sources.get(ref.sourceId);
+        list.push(source ? await stillOf(source, ref, work, `still-${++n}`, options) : null);
       }
       stills.set(e, list);
     }
@@ -548,8 +548,8 @@ export async function exportSession(
       signal?.throwIfAborted();
       const list: (Still | null)[] = [];
       for (const ref of c.images) {
-        const src = sources.get(ref.sourceId);
-        list.push(src ? await stillOf(src, ref, work, `still-${++n}`, opts) : null);
+        const imageSource = sources.get(ref.sourceId);
+        list.push(imageSource ? await stillOf(imageSource, ref, work, `still-${++n}`, options) : null);
       }
       contextStills.set(c, list);
     }
@@ -561,34 +561,34 @@ export async function exportSession(
     // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
     // remains here. The step is then reported a second time; the UI holds the progress.
     const levels = await sessionLevels(store, sessionId, {
-      measureMissing: opts.video !== false,
+      measureMissing: options.video !== false,
       signal,
-      onProgress: (done, total) => opts.onProgress?.("Lautstärke messen", done, total),
+      onProgress: (done, total) => options.onProgress?.("Lautstärke messen", done, total),
     });
     let montage: MontageResult | null = null;
-    if (opts.video !== false) {
+    if (options.video !== false) {
       mark(media, "active");
       montage = await renderMontage(transcript, outPath(outDir, media), {
         workDir: work,
-        overlay: opts.overlay,
-        cacheDir: opts.cacheDir,
-        audioMix: opts.audioMix,
-        deviceTracks: opts.deviceTracks,
-        format: opts.format,
+        overlay: options.overlay,
+        cacheDir: options.cacheDir,
+        audioMix: options.audioMix,
+        deviceTracks: options.deviceTracks,
+        format: options.format,
         levels,
         signal,
-        onProgress: (done, total) => opts.onProgress?.("Montagevideo", done, total),
-        onPosition: opts.onMontagePosition,
+        onProgress: (done, total) => options.onProgress?.("Montagevideo", done, total),
+        onPosition: options.onMontagePosition,
       });
       wrote(media);
     }
 
-    if (opts.resolve) {
+    if (options.resolve) {
       mark(`${base}_Resolve.fcpxml`, "active");
-      const format = opts.format ?? DEFAULT_FORMAT;
+      const format = options.format ?? DEFAULT_FORMAT;
       const xml = montageFcpxml(transcript, planPieces(transcript, format.fps), {
         projectName: base,
-        audioMix: opts.audioMix,
+        audioMix: options.audioMix,
         format,
       });
       await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
@@ -596,20 +596,20 @@ export async function exportSession(
     }
 
     signal?.throwIfAborted();
-    opts.onProgress?.("Einsatztranskript", 0, 1);
+    options.onProgress?.("Einsatztranskript", 0, 1);
     mark(`${base}.docx`, "active");
     inSequence = true;
     const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
     await writeOut(outPath(outDir, `${base}.docx`), docx, "session transcript");
     wrote(`${base}.docx`);
-    if (montage && opts.viewer) {
-      opts.onProgress?.("Viewer", 0, 1);
+    if (montage && options.viewer) {
+      options.onProgress?.("Viewer", 0, 1);
       const html = sessionTranscriptHtml(transcript, {
         mediaFileName: media,
         stills,
         contextStills,
         audioTracks: montage.audioTracks,
-        fps: opts.format?.fps,
+        fps: options.format?.fps,
         // Waveform of the device tracks from the audio analysis; without analysis the recording stays a plain bar.
         envelopes: new Map(
           store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, unpackEnvelope(a.envelope, a.envelopeRate)]),
@@ -630,8 +630,8 @@ export async function exportSession(
       "companion log",
     );
     wrote(`${base}_Begleitprotokoll.csv`);
-    if (opts.changeLog !== undefined) {
-      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), opts.changeLog, "change log");
+    if (options.changeLog !== undefined) {
+      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), options.changeLog, "change log");
       wrote(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
@@ -647,54 +647,54 @@ export async function exportSession(
     );
     const description = describeExport(transcript, {
       copies: copyOf,
-      dataset: opts.dataset,
+      dataset: options.dataset,
       persons: store.listPersons(),
-      files: [...files, ...(opts.readme ? [README_NAME] : []), ...(opts.manifest ? [MANIFEST_NAME] : [])],
-      format: opts.format,
+      files: [...files, ...(options.readme ? [README_NAME] : []), ...(options.manifest ? [MANIFEST_NAME] : [])],
+      format: options.format,
     });
-    if (opts.readme) {
+    if (options.readme) {
       const html = exportReadmeHtml(transcript, {
         files: [
           ...files,
           README_NAME,
-          ...(opts.roCrate ? [RO_CRATE_NAME] : []),
-          ...(opts.manifest ? [MANIFEST_NAME] : []),
+          ...(options.roCrate ? [RO_CRATE_NAME] : []),
+          ...(options.manifest ? [MANIFEST_NAME] : []),
         ],
-        video: opts.video !== false,
-        format: opts.format,
-        software: opts.software,
+        video: options.video !== false,
+        format: options.format,
+        software: options.software,
         description,
         missingOriginals: copied.missing.map((x) => x.label),
       });
       await writeOut(outPath(outDir, README_NAME), html, "LIESMICH (readme)");
       wrote(README_NAME);
     }
-    if (opts.roCrate) {
+    if (options.roCrate) {
       // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
       const sizes = new Map<string, number>();
       for (const f of files) sizes.set(f, (await stat(outPath(outDir, f))).size);
       const json = roCrateJson(description, {
-        exportedAt: opts.exportedAt ?? nowIso(),
+        exportedAt: options.exportedAt ?? nowIso(),
         sizes,
-        software: opts.softwareRef,
+        software: options.softwareRef,
       });
       await writeOut(outPath(outDir, RO_CRATE_NAME), json, "metadata");
       wrote(RO_CRATE_NAME);
     }
-    if (opts.manifest) {
+    if (options.manifest) {
       // At the very end: checksums of all other files, in sha256sum format (checkable with `sha256sum -c`).
       const lines: string[] = [];
       // Copies of the originals were already checked against their checksum while copying: do not read them a second
       // time.
       const known = new Map(copies.map((c) => [c.path, c.source.sha256]));
       for (const [i, f] of files.entries()) {
-        opts.onProgress?.("Prüfsummen", i, files.length);
+        options.onProgress?.("Prüfsummen", i, files.length);
         lines.push(`${known.get(f) ?? (await sha256File(outPath(outDir, f), { signal }))}  ${f}`);
       }
       await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
       wrote(MANIFEST_NAME);
     }
-    opts.onProgress?.("Fertig", 1, 1);
+    options.onProgress?.("Fertig", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return { dir: outDir, files, durationMs: transcript.plan.durationMs };
   } catch (e) {

@@ -88,8 +88,8 @@ export function registerSessionsIpc(): void {
     // One at a time, for all sessions: the UI shows one collecting run.
     if (importing.size > 0) throw E.importRunning();
     const timeZone = store.getSession(sessionId).timeZone;
-    const ctrl = new AbortController();
-    importing.set(sessionId, ctrl);
+    const controller = new AbortController();
+    importing.set(sessionId, controller);
     reportCollecting({ sessionId, progress: null, cancelling: false });
     const skipped: FeldspurError[] = [];
     const skippedPaths: string[] = [];
@@ -98,7 +98,7 @@ export function registerSessionsIpc(): void {
     try {
       plan = await scanPaths(paths, {
         timeZone,
-        signal: ctrl.signal,
+        signal: controller.signal,
         cache: scanCache,
         onSkipped: (path, error) => {
           skipped.push(error);
@@ -106,12 +106,12 @@ export function registerSessionsIpc(): void {
         },
         onProgress: (progress) => {
           last = progress;
-          reportCollecting((now) => ({ ...now, progress: progress }));
+          reportCollecting((now) => ({ ...now, progress }));
         },
       });
-    } catch (err) {
+    } catch (importError) {
       // Cancelled: nothing was written to the project; scanCache remembers what was read for the next attempt.
-      if (ctrl.signal.aborted) {
+      if (controller.signal.aborted) {
         const lastProgress = last as ScanProgress | null;
         return {
           cancelled: {
@@ -120,29 +120,29 @@ export function registerSessionsIpc(): void {
           },
         };
       }
-      throw err;
+      throw importError;
     } finally {
       importing.delete(sessionId);
       // Over, however it ended. Taking the files over below is one quick step without anything to report.
       reportCollecting(null);
     }
     if (currentStore() !== store) throw E.projectSwitchedDuringImport();
-    const res = applyImport(store, sessionId, plan);
+    const importResult = applyImport(store, sessionId, plan);
     linkFollowUps(store, sessionId);
     // Collecting moved originals again relinks them (same checksum = same file).
     const relinked = relinkDuplicates(
       store,
-      res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
+      importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
     const view = buildSessionView(store, sessionId);
-    const added = new Set(res.sources.map((x) => x.id));
+    const added = new Set(importResult.sources.map((x) => x.id));
     return {
-      added: res.sources.length,
+      added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
       found: tallyRows(view.rows, added),
       otherDays: otherDays(view.rows, added, view.session.date),
-      duplicates: res.duplicates.length - relinked,
+      duplicates: importResult.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
       // Counted per entry: an unreadable folder counts as one, no matter how much is in it.

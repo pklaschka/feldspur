@@ -63,7 +63,7 @@ const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "N
 
 /** All context items of a session, prepared, in export order. */
 export function contextPieces(input: ResolveInput, resolved: ResolveResult, persons: Map<Id, string>): ContextPiece[] {
-  const src = new Map(input.sources.map((s) => [s.id, s]));
+  const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const entries = new Map(input.diaryEntries.map((e) => [e.id, e]));
   const personOf = (s: Source | undefined) => {
@@ -77,7 +77,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
   return resolved.context.map((item) => {
     const mentionedAt = item.mentionedBy.map((m) => hm(m.notedAtMs));
     if (item.sourceId) {
-      const s = src.get(item.sourceId)!;
+      const s = sourceById.get(item.sourceId)!;
       const text = s.kind === "note" ? (noteText(s) ?? "") : "";
       const word = KIND_WORD[s.kind] ?? "Datei";
       const find = `${word} ${s.label}, ${s.fileName}`;
@@ -102,8 +102,8 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
     }
     // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
     const e = entries.get(item.entryId!)!;
-    const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
-    const page = first?.partOf ? src.get(first.partOf) : first;
+    const first = e.regions[0] ? sourceById.get(e.regions[0].sourceId) : undefined;
+    const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const find = first && e.regions[0] ? `Tagebuch ${diaryPageLabel(first, e.regions[0])}` : "Text ohne Scan";
     const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
     return {

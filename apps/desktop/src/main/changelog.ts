@@ -66,16 +66,16 @@ export function changeLogCsv(history: History): string {
  * session's output folder reveals nothing about other sessions.
  */
 function sessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const val = (change: ChangeEntry, k: string) => change.after?.[k] ?? change.before?.[k];
+  const value = (change: ChangeEntry, k: string) => change.after?.[k] ?? change.before?.[k];
   const sources = new Set(sourceIds);
   for (const step of steps)
     for (const entry of step.changes)
-      if (entry.table === "sources" && val(entry, "session_id") === sessionId) sources.add(entry.rowKey);
+      if (entry.table === "sources" && value(entry, "session_id") === sessionId) sources.add(entry.rowKey);
   const mine = (change: ChangeEntry) =>
     change.table === "sessions"
       ? change.rowKey === sessionId
-      : val(change, "session_id") === sessionId ||
-        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(val(change, k))));
+      : value(change, "session_id") === sessionId ||
+        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(value(change, k))));
   return steps.map((s) => ({ ...s, changes: s.changes.filter(mine) })).filter((s) => s.changes.length > 0);
 }
 

@@ -68,22 +68,22 @@ export async function readMp4Audio(
   // An MP4 file consists of nested boxes: 4 bytes length, 4 bytes type, then the content.
   // Length 1 means: the real length follows as a 64-bit number; length 0: the box reaches to the end.
   // Top level: read only headers until moov is found (with +faststart it is at the front).
-  let pos = 0;
+  let position = 0;
   let moov: Uint8Array | null = null;
-  while (pos + 8 <= size) {
-    const h = await read(pos, Math.min(16, size - pos));
-    let len = u32(h, 0);
+  while (position + 8 <= size) {
+    const h = await read(position, Math.min(16, size - position));
+    let boxLength = u32(h, 0);
     let head = 8;
-    if (len === 1) {
-      len = u64(h, 8);
+    if (boxLength === 1) {
+      boxLength = u64(h, 8);
       head = 16;
-    } else if (len === 0) len = size - pos;
-    if (len < head) throw new Error("Not a valid MP4 file");
+    } else if (boxLength === 0) boxLength = size - position;
+    if (boxLength < head) throw new Error("Not a valid MP4 file");
     if (type(h, 4) === "moov") {
-      moov = await read(pos + head, len - head);
+      moov = await read(position + head, boxLength - head);
       break;
     }
-    pos += len;
+    position += boxLength;
   }
   if (!moov) throw new Error("Not an MP4 file (moov missing)");
 
@@ -92,15 +92,15 @@ export async function readMp4Audio(
     const out: [string, number, number][] = [];
     let p = from;
     while (p + 8 <= to) {
-      let len = u32(b, p);
+      let length = u32(b, p);
       let head = 8;
-      if (len === 1) {
-        len = u64(b, p + 8);
+      if (length === 1) {
+        length = u64(b, p + 8);
         head = 16;
-      } else if (len === 0) len = to - p;
-      if (len < head || p + len > to) break;
-      out.push([type(b, p + 4), p + head, p + len]);
-      p += len;
+      } else if (length === 0) length = to - p;
+      if (length < head || p + length > to) break;
+      out.push([type(b, p + 4), p + head, p + length]);
+      p += length;
     }
     return out;
   };
@@ -193,7 +193,7 @@ export async function readMp4Audio(
         const esds = kids(m, childFrom, entryEnd).find((k) => k[0] === "esds");
         if (esds) {
           let p = esds[1] + 4;
-          const len = () => {
+          const readDescriptorLength = () => {
             let n = 0;
             for (let i = 0; i < 4; i++) {
               const c = m[p++]!;
@@ -207,7 +207,7 @@ export async function readMp4Audio(
           let oti = 0;
           while (p < esds[2]) {
             const tag = m[p++]!;
-            const l = len();
+            const l = readDescriptorLength();
             if (tag === 0x03) {
               const flags = m[p + 2]!;
               p += 3;

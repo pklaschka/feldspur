@@ -156,7 +156,7 @@ function crateText(graph: Node[]): string {
 }
 
 /** The metadata of an export as JSON text. */
-export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string {
+export function roCrateJson(d: ExportDescription, options: RoCrateOptions): string {
   const { graph, add, fresh, person } = newGraph();
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
@@ -180,7 +180,7 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
     `Ausgabe des Feldeinsatzes „${s.title}“ vom ${germanDate(s.date)}${s.place ? ` (${s.place})` : ""}, mit Feldspur aus ${
       d.sources.length === 1 ? "einer Quelle" : `${d.sources.length} Quellen`
     } zusammengeführt.`;
-  root.datePublished = opts.exportedAt;
+  root.datePublished = options.exportedAt;
   root.conformsTo = ref(PROFILE_URL);
   root.identifier = s.montageId;
   root.author = d.creators.map(person);
@@ -211,7 +211,7 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
   const outputs = d.files
     .filter((f) => !f.name.startsWith("Originale/"))
     .map((f) => {
-      const size = opts.sizes.get(f.name);
+      const size = options.sizes.get(f.name);
       const type = mediaType(f.name);
       return add({
         "@id": crateId(f.name),
@@ -257,36 +257,40 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
   root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
 
   // Recording per device: device, person, period and the sources it delivered.
-  for (const dev of d.devices) {
-    const own = d.sources.filter((x) => dev.sources.includes(x.id));
+  for (const deviceEntry of d.devices) {
+    const own = d.sources.filter((x) => deviceEntry.sources.includes(x.id));
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
-    const device = add({ "@id": fresh(`#geraet-${slug(dev.label)}`), "@type": "IndividualProduct", name: dev.label });
+    const device = add({
+      "@id": fresh(`#geraet-${slug(deviceEntry.label)}`),
+      "@type": "IndividualProduct",
+      name: deviceEntry.label,
+    });
     add({
-      "@id": fresh(`#aufnahme-${slug(dev.label)}`),
+      "@id": fresh(`#aufnahme-${slug(deviceEntry.label)}`),
       "@type": "CreateAction",
-      name: `Aufnahme mit ${dev.label}`,
+      name: `Aufnahme mit ${deviceEntry.label}`,
       instrument: device,
-      ...(dev.person ? { agent: person({ name: dev.person }) } : {}),
+      ...(deviceEntry.person ? { agent: person({ name: deviceEntry.person }) } : {}),
       ...(starts.length ? { startTime: starts[0] } : {}),
       ...(ends.length ? { endTime: ends.at(-1) } : {}),
-      result: dev.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
+      result: deviceEntry.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
     });
   }
 
   // The export itself: from the sources with Feldspur the files in the folder.
   const software = add({
-    "@id": opts.software?.url ?? "https://purl.archive.org/feldspur/repo",
+    "@id": options.software?.url ?? "https://purl.archive.org/feldspur/repo",
     "@type": "SoftwareApplication",
     name: "Feldspur",
-    ...(opts.software ? { version: opts.software.version } : {}),
+    ...(options.software ? { version: options.software.version } : {}),
   });
   add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
     name: `Ausgabe mit Feldspur, Montage-ID ${s.montageId} (${s.modeLabel})`,
     instrument: software,
-    endTime: opts.exportedAt,
+    endTime: options.exportedAt,
     object: [...sourceRef.values()],
     result: outputs,
   });
@@ -300,7 +304,7 @@ export function roCrateJson(d: ExportDescription, opts: RoCrateOptions): string 
  * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
-export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, "exportedAt" | "software">): string {
+export function projectRoCrateJson(p: ProjectFolder, options: Pick<RoCrateOptions, "exportedAt" | "software">): string {
   const { graph, add, fresh, person } = newGraph();
   const root: Node = { "@id": "./", "@type": "Dataset" };
   add({
@@ -323,7 +327,7 @@ export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, 
     `Ausgabe des Projekts „${p.name}“ mit Feldspur: ${
       p.sessions.length === 1 ? "ein Feldeinsatz" : `${p.sessions.length} Feldeinsätze`
     }, je Einsatz ein Ordner.`;
-  root.datePublished = opts.exportedAt;
+  root.datePublished = options.exportedAt;
   root.conformsTo = ref(PROFILE_URL);
   root.author = (creators.length ? creators : p.researchers.map((name) => ({ name }))).map(person);
   if (contributors.length) root.contributor = contributors.map(person);
@@ -399,17 +403,17 @@ export function projectRoCrateJson(p: ProjectFolder, opts: Pick<RoCrateOptions, 
   root.hasPart = [readme, ...project, ...folders];
 
   const software = add({
-    "@id": opts.software?.url ?? "https://purl.archive.org/feldspur/repo",
+    "@id": options.software?.url ?? "https://purl.archive.org/feldspur/repo",
     "@type": "SoftwareApplication",
     name: "Feldspur",
-    ...(opts.software ? { version: opts.software.version } : {}),
+    ...(options.software ? { version: options.software.version } : {}),
   });
   add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
     name: "Ausgabe des Projektordners mit Feldspur",
     instrument: software,
-    endTime: opts.exportedAt,
+    endTime: options.exportedAt,
     result: [readme, ...project, ...folders],
   });
   return crateText(graph);

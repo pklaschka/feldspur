@@ -20,13 +20,13 @@ const checkedAt = new WeakMap<ProjectStore, string>();
 function foldersOf(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
   const byDir = new Map<string, OriginalsFolder>();
-  for (const src of sources) {
-    const dir = dirname(src.originalPath);
+  for (const source of sources) {
+    const dir = dirname(source.originalPath);
     const folder = byDir.get(dir) ?? { dir, sessionIds: [], files: 0, missing: 0, changed: 0, unchecked: 0 };
     byDir.set(dir, folder);
-    if (!folder.sessionIds.includes(src.sessionId)) folder.sessionIds.push(src.sessionId);
+    if (!folder.sessionIds.includes(source.sessionId)) folder.sessionIds.push(source.sessionId);
     folder.files++;
-    const state = checks.get(src.id)?.state;
+    const state = checks.get(source.id)?.state;
     if (state === "missing" || state === "unreadable") folder.missing++;
     if (state === "changed") folder.changed++;
     if (state === "unchecked") folder.unchecked++;
@@ -38,11 +38,11 @@ function foldersOf(sources: Source[], checks: Map<Id, FileCheck>, sessions: Fiel
 
 /** The sources whose original is not found or changed, with why. */
 function atRiskOf(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
-  return sources.flatMap((src): OriginalAtRisk[] => {
-    const check = checks.get(src.id);
+  return sources.flatMap((source): OriginalAtRisk[] => {
+    const check = checks.get(source.id);
     if (!check || check.state === "ok" || check.state === "unchecked") return [];
     const state = check.state === "changed" ? "changed" : "missing";
-    const { id: sourceId, sessionId, label, fileName } = src;
+    const { id: sourceId, sessionId, label, fileName } = source;
     return [{ sourceId, sessionId, label, fileName, state, mismatch: check.mismatch }];
   });
 }
@@ -67,7 +67,7 @@ export function projectOriginals(store: ProjectStore): ProjectOriginals {
  */
 export async function checkProjectOriginals(
   store: ProjectStore,
-  opts: {
+  options: {
     onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
     signal?: AbortSignal;
   } = {},
@@ -75,8 +75,8 @@ export async function checkProjectOriginals(
   const sources = allSources(store);
   await checkSources(sources, {
     cache: hashCache,
-    signal: opts.signal,
-    onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
+    signal: options.signal,
+    onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
   checkedAt.set(store, nowIso());
   return projectOriginals(store);

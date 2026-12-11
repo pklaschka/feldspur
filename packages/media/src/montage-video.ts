@@ -147,15 +147,15 @@ const withoutHwaccel = (args: string[]) => args.filter((a, k) => a !== "-hwaccel
 
 /** ffmpeg with progress: reports the output time already written in ms. */
 async function ffProgress(args: string[], onTimeMs: (ms: number) => void, signal?: AbortSignal): Promise<void> {
-  let buf = "";
+  let buffer = "";
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y", ...args], {
     signal,
     // ffmpeg reports progress about every half second; if it stops, the process is hanging.
     idleTimeoutMs: STALL_MS,
     onStdout: (d) => {
-      buf += d.toString();
-      const lines = buf.split("\n");
-      buf = lines.pop() ?? "";
+      buffer += d.toString();
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
       for (const l of lines) {
         const m = /^out_time_us=(\d+)/.exec(l);
         if (m) onTimeMs(Number(m[1]) / 1000);
@@ -587,8 +587,8 @@ async function pool<T>(
     }
   });
   const settled = await Promise.allSettled(workers);
-  const err = settled.find((r) => r.status === "rejected");
-  if (err) throw err.reason;
+  const error = settled.find((r) => r.status === "rejected");
+  if (error) throw error.reason;
 }
 
 /**
@@ -621,9 +621,9 @@ export interface MontageResult {
 export async function renderMontage(
   transcript: SessionTranscript,
   outFile: string,
-  opts: MontageVideoOptions,
+  options: MontageVideoOptions,
 ): Promise<MontageResult> {
-  const outer = opts.signal;
+  const outer = options.signal;
   outer?.throwIfAborted();
   const started = performance.now();
   // If a part fails (a segment or the audio), `inner` terminates all other ffmpeg processes
@@ -635,10 +635,10 @@ export async function renderMontage(
     if (firstError === null && !outer?.aborted) firstError = e;
     inner.abort();
   };
-  const dir = join(opts.workDir, "montage");
+  const dir = join(options.workDir, "montage");
   await mkdir(dir, { recursive: true });
   // Pieces for the audio (whole length), segments (`parts`, at most one minute) for the image.
-  const format = opts.format ?? DEFAULT_FORMAT;
+  const format = options.format ?? DEFAULT_FORMAT;
   const fps = format.fps;
   const oneFrameMs = frameMs(fps);
   const layout = montageLayout(format);
@@ -646,11 +646,11 @@ export async function renderMontage(
   const parts = chunks(pieces, fps);
   const header = overlayHeader(transcript);
   const enc = await videoEncoder(format);
-  const cacheDir = opts.cacheDir ?? join(dir, "abschnitte");
+  const cacheDir = options.cacheDir ?? join(dir, "abschnitte");
   await mkdir(cacheDir, { recursive: true });
   // One core stays free for the UI and the audio. More than four at the same time brings nothing: by then at the latest
   // the encoder is saturated (measured for issue #249; with VideoToolbox already at three).
-  const parallel = opts.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
+  const parallel = options.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
 
   // Files in the cache that this export needs; everything else is deleted at the end.
   const used = new Set<string>();
@@ -663,11 +663,11 @@ export async function renderMontage(
   // Which audio sources per piece: all running ones on top of each other or only the main source.
   // Videos without an audio track drop out (checked once per file).
   const soundCache = new Map<string, Promise<boolean>>();
-  const hasSound = (src: Source) => {
-    if (src.kind === "audio") return Promise.resolve(true);
-    let got = soundCache.get(src.originalPath);
+  const hasSound = (source: Source) => {
+    if (source.kind === "audio") return Promise.resolve(true);
+    let got = soundCache.get(source.originalPath);
     if (!got) {
-      got = probeMedia(src.originalPath, { signal }).then(
+      got = probeMedia(source.originalPath, { signal }).then(
         (pr) => pr.hasAudio,
         (e: unknown) => {
           // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
@@ -675,12 +675,12 @@ export async function renderMontage(
           return false;
         },
       );
-      soundCache.set(src.originalPath, got);
+      soundCache.set(source.originalPath, got);
     }
     return got;
   };
   const soundOf = async (p: Piece) => {
-    const wanted = opts.audioMix === "main" ? p.audios.slice(0, 1) : p.audios;
+    const wanted = options.audioMix === "main" ? p.audios.slice(0, 1) : p.audios;
     const ok = await Promise.all(wanted.map((a) => hasSound(a.source)));
     return wanted.filter((_, k) => ok[k]);
   };
@@ -702,7 +702,7 @@ export async function renderMontage(
                 sounds[i]!.map(async (a) => [
                   await fileId(a.source.originalPath),
                   a.fromMs,
-                  opts.levels?.get(a.source.id) ?? null,
+                  options.levels?.get(a.source.id) ?? null,
                 ]),
               ),
             ]),
@@ -726,8 +726,8 @@ export async function renderMontage(
       // Exactly as long as the piece's image to the sample: pad audio that is too short with silence, cut audio that is
       // too long.
       const fit = `apad,atrim=end_sample=${samples}`;
-      const src = sounds[i]!;
-      if (!src.length) {
+      const source = sounds[i]!;
+      if (!source.length) {
         await ff(
           ["-f", "lavfi", "-i", `anullsrc=r=${RATE}:cl=stereo`, "-af", `atrim=end_sample=${samples}`, ...RAW, aOut],
           signal,
@@ -736,16 +736,16 @@ export async function renderMontage(
         // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
         const args: string[] = [];
         const f: string[] = [];
-        for (const [k, a] of src.entries()) {
+        for (const [k, a] of source.entries()) {
           args.push("-ss", (a.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3), "-i", a.source.originalPath);
-          const level = levelFilter(opts.levels?.get(a.source.id) ?? null);
+          const level = levelFilter(options.levels?.get(a.source.id) ?? null);
           f.push(
             `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${level ? `,${level}` : ""}[a${k}]`,
           );
         }
         const mix =
-          src.length > 1
-            ? `${src.map((_, k) => `[a${k}]`).join("")}amix=inputs=${src.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
+          source.length > 1
+            ? `${source.map((_, k) => `[a${k}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
         f.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
         await ff([...args, "-filter_complex", f.join(";"), "-map", "[out]", ...RAW, aOut], signal);
@@ -762,7 +762,7 @@ export async function renderMontage(
   // Track 1: mix or main source. Plus, if wanted, one track per device. All tracks at the same time, and each in parts:
   // the AAC encoder uses only one core and manages about 50 to 110 times real time. Rendered one after the other and in
   // one piece, a long export waited for the audio at the end (issue #249).
-  const devices = opts.deviceTracks ? deviceTracksOf(transcript, pieces) : [];
+  const devices = options.deviceTracks ? deviceTracksOf(transcript, pieces) : [];
   const audioDone = (async () => {
     const all = await Promise.all(
       pieces.map(async (p) => {
@@ -802,13 +802,13 @@ export async function renderMontage(
       const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.f1 - p.f0);
       const p = parts[open];
       if (p)
-        opts.onPosition?.({
+        options.onPosition?.({
           part: open + 1,
           parts: parts.length,
           timeOfDayMs: timeOfDayAt(p, doneFrames.get(open) ?? 0),
           endClockMs,
         });
-      opts.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
+      options.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
     };
     report();
 
@@ -820,7 +820,7 @@ export async function renderMontage(
       async (p, i) => {
         const frameCount = p.f1 - p.f0;
         const durS = (frameCount * oneFrameMs) / 1000;
-        const frames = opts.overlay ? framesFor(p, fps) : null;
+        const frames = options.overlay ? framesFor(p, fps) : null;
         const key = createHash("sha1")
           .update(
             JSON.stringify({
@@ -886,8 +886,8 @@ export async function renderMontage(
           last = `[b${input}]`;
           input++;
         }
-        if (opts.overlay && frames) {
-          const pngs = await opts.overlay(header, frames, format);
+        if (options.overlay && frames) {
+          const pngs = await options.overlay(header, frames, format);
           signal?.throwIfAborted();
           await Promise.all(pngs.map((b, j) => writeFile(join(pdir, `o${String(j).padStart(5, "0")}.png`), b)));
           args.push("-framerate", String(still ? fps : 1), "-i", join(pdir, "o%05d.png"));
@@ -903,7 +903,7 @@ export async function renderMontage(
         filters.push(
           `${last}format=yuv420p,trim=${still ? `end_frame=${stills}` : `duration=${durS.toFixed(3)}`}[out]`,
         );
-        const tmp = join(pdir, "v.mp4");
+        const temporary = join(pdir, "v.mp4");
         const full = [
           ...args,
           "-filter_complex",
@@ -920,7 +920,7 @@ export async function renderMontage(
           String(still ? 2 : fps * 2),
           ...(still ? stillTimes(stills, frameCount, fps) : []),
           "-an",
-          tmp,
+          temporary,
         ];
         // ffmpeg reports the time before the stills are stretched (`stillTimes`): there every frame counts `fps` times.
         const progress = (ms: number) => {
@@ -943,8 +943,8 @@ export async function renderMontage(
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
-        await rename(tmp, vOut).catch(async () => {
-          await copyFile(tmp, vOut);
+        await rename(temporary, vOut).catch(async () => {
+          await copyFile(temporary, vOut);
         });
         // Cleanup must not make the export fail: on macOS rm occasionally reports ENOTEMPTY
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
@@ -974,7 +974,7 @@ export async function renderMontage(
     signal?.throwIfAborted();
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
-      { file: audio.mix, title: mixTrackTitle(opts.audioMix) },
+      { file: audio.mix, title: mixTrackTitle(options.audioMix) },
       ...audio.perDevice.map((d) => ({ file: d.file, title: d.track.title })),
     ];
     const meta = 1 + tracks.length;

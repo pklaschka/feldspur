@@ -50,13 +50,13 @@ export class AutoBackup {
   constructor(private readonly now: () => number = Date.now) {}
 
   /** Take over a new project. `fresh`: just created or copied from a backup, so nothing to back up. */
-  attach(store: ProjectStore, opts: { fresh: boolean }): void {
+  attach(store: ProjectStore, options: { fresh: boolean }): void {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
     const newest = listBackups(store.path).find((b) => b.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
-    if (!opts.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
+    if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
 
   /** Call regularly: backs up if there are changes and the last backup is long enough ago. */

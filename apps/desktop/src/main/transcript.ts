@@ -20,8 +20,8 @@ const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 /** Clamp a point to the length of the recording. */
 function clampAt(store: ProjectStore, sourceId: string, atMs: number): number {
   if (!Number.isFinite(atMs)) throw bug("main/transcript", "point in the recording is not a finite number");
-  const src = store.getSource(sourceId);
-  const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
+  const source = store.getSource(sourceId);
+  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMs)), max);
 }
 
@@ -31,8 +31,8 @@ export function addLine(
   sourceId: string,
   line: { atMs: number; speaker: string; text: string },
 ): TranscriptLine {
-  const src = store.getSource(sourceId);
-  if (!AUDIO_VIDEO_KINDS.has(src.kind)) throw E.notAv({ label: src.label });
+  const source = store.getSource(sourceId);
+  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
   return store.addTranscriptLine({
     sourceId,
     atMs: clampAt(store, sourceId, line.atMs),
@@ -69,15 +69,15 @@ export function importLines(
   lines: { atMs: number; speaker: string; text: string }[],
   mode: "append" | "replace",
 ): { sessionId: string; count: number; dropped: number } {
-  const src = store.getSource(sourceId);
-  if (!AUDIO_VIDEO_KINDS.has(src.kind)) throw E.notAv({ label: src.label });
-  const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
+  const source = store.getSource(sourceId);
+  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
+  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   const keep = lines.filter((l) => l.atMs <= max + 1000);
   store.transaction(() => {
     if (mode === "replace")
-      for (const line of store.listTranscript(src.sessionId))
+      for (const line of store.listTranscript(source.sessionId))
         if (line.sourceId === sourceId) store.deleteTranscriptLine(line.id);
     for (const keptLine of keep) addLine(store, sourceId, keptLine);
   });
-  return { sessionId: src.sessionId, count: keep.length, dropped: lines.length - keep.length };
+  return { sessionId: source.sessionId, count: keep.length, dropped: lines.length - keep.length };
 }

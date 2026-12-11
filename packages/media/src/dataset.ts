@@ -309,16 +309,16 @@ export interface DescribeOptions {
 const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
-export function describeExport(transcript: SessionTranscript, opts: DescribeOptions): ExportDescription {
+export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
   const h = transcript.header;
   const { input, resolved } = transcript;
-  const d = cleanDataset(opts.dataset);
+  const d = cleanDataset(options.dataset);
   const tz = input.session.timeZone;
   const iso = (ms: number) =>
     Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, tz)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
-  const persons = new Map((opts.persons ?? []).map((p) => [p.id, p.name]));
+  const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));
   const devices = new Map(input.devices.map((x) => [x.id, x]));
   const personOf = (deviceId: Id | null) => {
     const p = deviceId ? devices.get(deviceId)?.personId : null;
@@ -328,7 +328,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
   const inExport = new Set(h.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
-    .filter((s) => inExport.has(s.label) || opts.copies?.has(s.id))
+    .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
     .map((s) => {
       const p = resolved.placements.get(s.id);
       return {
@@ -342,7 +342,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
         start: p ? iso(p.startMs) : null,
         end: p && p.endMs !== p.startMs ? iso(p.endMs) : null,
         sizeBytes: s.sizeBytes,
-        copy: opts.copies?.get(s.id) ?? null,
+        copy: options.copies?.get(s.id) ?? null,
       };
     });
   const used = new Set(sources.map((s) => s.id));
@@ -381,7 +381,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
     end: segments.length ? iso(segments.at(-1)!.toMs) : null,
     devices: described,
     sources,
-    files: opts.files.map((name) => ({ name, role: fileRole(name, opts.format) })),
+    files: options.files.map((name) => ({ name, role: fileRole(name, options.format) })),
     entered,
   };
 }

@@ -24,9 +24,9 @@ export type WriteCheckErrors = ErrorsOf<typeof E>;
  * `fallbackDir` names the folder if the error carries no path.
  */
 export function friendlyWriteError(e: unknown, fallbackDir = ""): unknown {
-  const err = e as NodeJS.ErrnoException;
-  const path = typeof err?.path === "string" ? err.path : "";
-  switch (err?.code) {
+  const error = e as NodeJS.ErrnoException;
+  const path = typeof error?.path === "string" ? error.path : "";
+  switch (error?.code) {
     case "EBUSY":
     case "EPERM":
       return path
@@ -46,10 +46,10 @@ export function friendlyWriteError(e: unknown, fallbackDir = ""): unknown {
  * cache or working folder is not a problem of the export folder. A full disk stays understandable.
  */
 export function friendlyWriteErrorIn(e: unknown, dir: string): unknown {
-  const err = e as NodeJS.ErrnoException;
-  if (typeof err?.path === "string" && err.code !== "ENOSPC") {
+  const error = e as NodeJS.ErrnoException;
+  if (typeof error?.path === "string" && error.code !== "ENOSPC") {
     const root = resolve(dir);
-    const path = resolve(err.path);
+    const path = resolve(error.path);
     if (path !== root && !path.startsWith(root + sep)) return e;
   }
   return friendlyWriteError(e, dir);

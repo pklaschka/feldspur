@@ -77,10 +77,10 @@ export class HashCache {
     this.known.set(stampKey(stamp), sha256);
   }
   /** Known checksum or, if there is none yet, read the file now and remember the result. */
-  async hash(stamp: FileStamp, opts: HashOptions = {}): Promise<string> {
+  async hash(stamp: FileStamp, options: HashOptions = {}): Promise<string> {
     const hit = this.get(stamp);
     if (hit) return hit;
-    const h = await sha256File(stamp.path, opts);
+    const h = await sha256File(stamp.path, options);
     this.set(stamp, h);
     return h;
   }
@@ -129,14 +129,14 @@ async function statLater(path: string): Promise<Stat> {
  * Verdict from what is known, from cheap to expensive: first there and readable, then the size, finally the checksum.
  * Without `hash` a file with a matching size stays “unchecked”, never “ok”.
  */
-function judge(src: Source, st: Stat, hash: string | undefined): FileCheck {
-  const sourceId = src.id;
+function judge(source: Source, st: Stat, hash: string | undefined): FileCheck {
+  const sourceId = source.id;
   if (!st.ok) return { sourceId, state: st.state, mismatch: st.mismatch };
-  if (st.stamp.size !== src.sizeBytes) {
-    return { sourceId, state: "changed", mismatch: { kind: "size", found: st.stamp.size, expected: src.sizeBytes } };
+  if (st.stamp.size !== source.sizeBytes) {
+    return { sourceId, state: "changed", mismatch: { kind: "size", found: st.stamp.size, expected: source.sizeBytes } };
   }
   if (hash === undefined) return { sourceId, state: "unchecked", mismatch: null };
-  if (hash !== src.sha256) return { sourceId, state: "changed", mismatch: { kind: "checksum" } };
+  if (hash !== source.sha256) return { sourceId, state: "changed", mismatch: { kind: "checksum" } };
   return { sourceId, state: "ok", mismatch: null };
 }
 
@@ -144,15 +144,15 @@ function judge(src: Source, st: Stat, hash: string | undefined): FileCheck {
  * Quick check without reading the file: there, size equal, and an already computed checksum if known.
  * Synchronous, so it can run while the view is built.
  */
-export function quickCheck(src: Source, cache?: HashCache): FileCheck {
-  const st = statNow(src.originalPath);
-  return judge(src, st, st.ok ? cache?.get(st.stamp) : undefined);
+export function quickCheck(source: Source, cache?: HashCache): FileCheck {
+  const st = statNow(source.originalPath);
+  return judge(source, st, st.ok ? cache?.get(st.stamp) : undefined);
 }
 
 /** Full check: existence, size and SHA-256. Reads every file once (the cache helps the second time). */
 export async function checkSources(
   sources: Source[],
-  opts: {
+  options: {
     cache?: HashCache;
     onProgress?: (done: number, total: number, fileName: string) => void;
     /**
@@ -164,42 +164,42 @@ export async function checkSources(
     signal?: AbortSignal;
   } = {},
 ): Promise<FileCheck[]> {
-  const cache = opts.cache ?? new HashCache();
+  const cache = options.cache ?? new HashCache();
   const out: FileCheck[] = [];
   const totalBytes = sources.reduce((n, s) => n + s.sizeBytes, 0);
   let before = 0;
-  for (const [i, src] of sources.entries()) {
-    opts.signal?.throwIfAborted();
-    opts.onProgress?.(i, sources.length, src.fileName);
-    opts.onBytes?.(before, totalBytes, src.fileName);
-    const st = await statLater(src.originalPath);
+  for (const [i, source] of sources.entries()) {
+    options.signal?.throwIfAborted();
+    options.onProgress?.(i, sources.length, source.fileName);
+    options.onBytes?.(before, totalBytes, source.fileName);
+    const st = await statLater(source.originalPath);
     let hash: string | undefined;
     // Only read if the size matches: a different size is “changed” even without a checksum.
-    if (st.ok && st.stamp.size === src.sizeBytes) {
+    if (st.ok && st.stamp.size === source.sizeBytes) {
       try {
         hash = await cache.hash(st.stamp, {
-          signal: opts.signal,
-          onBytes: opts.onBytes && ((b) => opts.onBytes!(before + b, totalBytes, src.fileName)),
+          signal: options.signal,
+          onBytes: options.onBytes && ((b) => options.onBytes!(before + b, totalBytes, source.fileName)),
         });
       } catch (e) {
-        if (opts.signal?.aborted) throw e;
+        if (options.signal?.aborted) throw e;
         const bad = fromError(e);
-        log("check", `${src.label} ${src.originalPath}: ${logText(bad.mismatch)}`);
-        out.push({ sourceId: src.id, state: bad.state, mismatch: bad.mismatch });
-        before += src.sizeBytes;
+        log("check", `${source.label} ${source.originalPath}: ${logText(bad.mismatch)}`);
+        out.push({ sourceId: source.id, state: bad.state, mismatch: bad.mismatch });
+        before += source.sizeBytes;
         continue;
       }
     }
-    const verdict = judge(src, st, hash);
+    const verdict = judge(source, st, hash);
     log(
       "check",
-      `${src.label} ${src.originalPath}: ${verdict.state}${verdict.mismatch ? ` (${logText(verdict.mismatch)})` : ""}`,
+      `${source.label} ${source.originalPath}: ${verdict.state}${verdict.mismatch ? ` (${logText(verdict.mismatch)})` : ""}`,
     );
     out.push(verdict);
-    before += src.sizeBytes;
+    before += source.sizeBytes;
   }
-  opts.onProgress?.(sources.length, sources.length, "");
-  opts.onBytes?.(totalBytes, totalBytes, "");
+  options.onProgress?.(sources.length, sources.length, "");
+  options.onBytes?.(totalBytes, totalBytes, "");
   return out;
 }
 
@@ -210,11 +210,11 @@ export const NEEDS_RELINK: ReadonlySet<FileState> = new Set(["missing", "unreada
 export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: Mismatch };
 
 /** Is the file at path exactly the original of src? Only then may the path be taken over. */
-export async function verifyOriginal(src: Source, path: string, cache?: HashCache): Promise<VerifyResult> {
+export async function verifyOriginal(source: Source, path: string, cache?: HashCache): Promise<VerifyResult> {
   const st = await statLater(path);
   if (!st.ok) return { ok: false, reason: st.mismatch };
-  if (st.stamp.size !== src.sizeBytes) {
-    return { ok: false, reason: { kind: "size", found: st.stamp.size, expected: src.sizeBytes } };
+  if (st.stamp.size !== source.sizeBytes) {
+    return { ok: false, reason: { kind: "size", found: st.stamp.size, expected: source.sizeBytes } };
   }
   let hash: string;
   try {
@@ -222,7 +222,7 @@ export async function verifyOriginal(src: Source, path: string, cache?: HashCach
   } catch (e) {
     return { ok: false, reason: fromError(e).mismatch };
   }
-  if (hash !== src.sha256) return { ok: false, reason: { kind: "checksum" } };
+  if (hash !== source.sha256) return { ok: false, reason: { kind: "checksum" } };
   return { ok: true, stamp: st.stamp };
 }
 
@@ -252,10 +252,10 @@ export interface FindOptions {
  * only what the checksum confirms is taken over. That way a renamed file is found too, and a file with the same name
  * but different content is never taken over.
  */
-export async function findOriginals(sources: Source[], dir: string, opts: FindOptions = {}): Promise<FindResult> {
-  const cache = opts.cache ?? new HashCache();
-  const maxFiles = opts.maxFiles ?? 50_000;
-  const maxDepth = opts.maxDepth ?? 8;
+export async function findOriginals(sources: Source[], dir: string, options: FindOptions = {}): Promise<FindResult> {
+  const cache = options.cache ?? new HashCache();
+  const maxFiles = options.maxFiles ?? 50_000;
+  const maxDepth = options.maxDepth ?? 8;
   const wanted = new Set(sources.map((s) => s.sizeBytes));
   const names = new Set(sources.map((s) => s.fileName.toLowerCase()));
   const bySize = new Map<number, FileStamp[]>();
@@ -284,7 +284,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
         truncated = true;
         return;
       }
-      if (scanned % 500 === 0) opts.onProgress?.(scanned, "search", e.name);
+      if (scanned % 500 === 0) options.onProgress?.(scanned, "search", e.name);
       const isName = names.has(e.name.toLowerCase());
       const st = await statLater(p);
       if (!st.ok) continue;
@@ -302,39 +302,41 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
   const rejected: FindResult["rejected"] = [];
   const taken = new Set<string>();
   let checked = 0;
-  for (const src of sources) {
-    const lower = src.fileName.toLowerCase();
-    const candidates = (bySize.get(src.sizeBytes) ?? [])
+  for (const source of sources) {
+    const lower = source.fileName.toLowerCase();
+    const candidates = (bySize.get(source.sizeBytes) ?? [])
       .filter((c) => !taken.has(c.path))
       .toSorted(
         (a, b) => Number(basename(b.path).toLowerCase() === lower) - Number(basename(a.path).toLowerCase() === lower),
       );
     let hit: string | null = null;
     for (const c of candidates) {
-      opts.onProgress?.(++checked, "check", basename(c.path));
+      options.onProgress?.(++checked, "check", basename(c.path));
       let h: string;
       try {
         h = await cache.hash(c);
       } catch {
         continue;
       }
-      if (h === src.sha256) {
+      if (h === source.sha256) {
         hit = c.path;
         break;
       }
     }
     if (hit) {
       taken.add(hit);
-      log("originals", `${src.label} found: ${hit}`);
-      found.push({ sourceId: src.id, path: hit });
+      log("originals", `${source.label} found: ${hit}`);
+      found.push({ sourceId: source.id, path: hit });
       continue;
     }
     // Same name, but not the original: report it, so it is clear why nothing was taken over.
     for (const c of sameName.filter((x) => basename(x.path).toLowerCase() === lower)) {
       const reason: FindResult["rejected"][number]["reason"] =
-        c.size === src.sizeBytes ? { kind: "checksum" } : { kind: "size", found: c.size, expected: src.sizeBytes };
-      log("originals", `${src.label} not taken over: ${c.path} (${logText(reason)})`);
-      rejected.push({ sourceId: src.id, path: c.path, reason });
+        c.size === source.sizeBytes
+          ? { kind: "checksum" }
+          : { kind: "size", found: c.size, expected: source.sizeBytes };
+      log("originals", `${source.label} not taken over: ${c.path} (${logText(reason)})`);
+      rejected.push({ sourceId: source.id, path: c.path, reason });
     }
   }
   return { found, rejected, scanned, truncated };
@@ -344,7 +346,7 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
 export function exportVerdict(
   sources: Source[],
   checks: FileCheck[],
-  opts: { video: boolean },
+  options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
   const kind = new Map(sources.map((s) => [s.id, s.kind]));
   const blocking: FileCheck[] = [];
@@ -353,7 +355,7 @@ export function exportVerdict(
     if (c.state === "ok" || c.state === "unchecked") continue;
     const k = kind.get(c.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
-    const needed = k === "photo" || k === "diary" || (opts.video && (k === "audio" || k === "video"));
+    const needed = k === "photo" || k === "diary" || (options.video && (k === "audio" || k === "video"));
     if ((c.state === "missing" || c.state === "unreadable") && needed) blocking.push(c);
     else warnings.push(c);
   }

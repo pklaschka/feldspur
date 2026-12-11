@@ -91,10 +91,10 @@ export function computeEpisodes(
   resolved: ResolveResult,
   /** Idle gaps per source, in ms from the start of the file. */
   idleBySource: Map<Id, Interval[]>,
-  opts: EpisodeOptions = {},
+  options: EpisodeOptions = {},
 ): EpisodeResult {
-  const mergeGap = opts.mergeGapMs ?? 5 * 60_000;
-  const pad = opts.padMs ?? 10_000;
+  const mergeGap = options.mergeGapMs ?? 5 * 60_000;
+  const pad = options.padMs ?? 10_000;
 
   const spans: Span[] = [];
   for (const s of sources) {
@@ -110,7 +110,7 @@ export function computeEpisodes(
       startMs: Math.max(p.startMs, part.startMs - pad),
       endMs: Math.min(p.endMs, part.endMs + pad),
     }));
-    for (const e of opts.edits ?? []) {
+    for (const e of options.edits ?? []) {
       if (e.sourceId !== s.id) continue;
       // The adjustment names positions in the recording; here it is converted to the time of day and clamped to the
       // recording.

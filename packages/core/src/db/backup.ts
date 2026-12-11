@@ -229,9 +229,9 @@ const SQLITE_HEADER = "SQLite format 3\0";
 function readHeader(path: string): Buffer {
   const fd = openSync(path, "r");
   try {
-    const buf = Buffer.alloc(100);
-    const n = readSync(fd, buf, 0, 100, 0);
-    return buf.subarray(0, n);
+    const buffer = Buffer.alloc(100);
+    const n = readSync(fd, buffer, 0, 100, 0);
+    return buffer.subarray(0, n);
   } finally {
     closeSync(fd);
   }
@@ -242,7 +242,7 @@ function readHeader(path: string): Buffer {
  * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? The
  * message is written for people (German, shown in the UI).
  */
-export function checkProjectFile(path: string, opts: { nativeBinding?: string } = {}): ProjectFileCheck {
+export function checkProjectFile(path: string, options: { nativeBinding?: string } = {}): ProjectFileCheck {
   let size: number;
   try {
     const st = statSync(path);
@@ -279,7 +279,7 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
   try {
     db = new Database(path, {
       fileMustExist: true,
-      ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),
+      ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
     });
     const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
     const issues = rows.map((r) => r.quick_check).filter((m) => m !== "ok");
@@ -322,11 +322,11 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
  * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself; anything already at the target
  * is replaced (the save dialog asked before).
  */
-export function copyProjectFile(src: string, dest: string, opts: { nativeBinding?: string } = {}): void {
-  if (resolve(src) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
-  const db = new Database(src, {
+export function copyProjectFile(source: string, dest: string, options: { nativeBinding?: string } = {}): void {
+  if (resolve(source) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
+  const db = new Database(source, {
     fileMustExist: true,
-    ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),
+    ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
   });
   try {
     vacuumInto(db, dest);

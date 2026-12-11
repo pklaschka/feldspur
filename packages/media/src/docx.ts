@@ -127,7 +127,7 @@ function contextParagraphs(c: SessionTranscriptContext, stills: (Still | null)[]
 }
 
 /** Section “Kontext” before the first timestamp; nothing without context (the document stays as before). */
-function contextSection(transcript: SessionTranscript, opts: DocxOptions, width: number): Paragraph[] {
+function contextSection(transcript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
   if (!transcript.context.length) return [];
   return [
     new Paragraph({ text: "Kontext", heading: HeadingLevel.HEADING_2 }),
@@ -140,7 +140,7 @@ function contextSection(transcript: SessionTranscript, opts: DocxOptions, width:
         }),
       ],
     }),
-    ...transcript.context.flatMap((c) => contextParagraphs(c, opts.contextStills?.get(c) ?? [], width)),
+    ...transcript.context.flatMap((c) => contextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
     new Paragraph({ text: "" }),
     new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
@@ -153,14 +153,14 @@ export function contextHeaderLine(count: number | undefined): string {
 }
 
 /** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
-export async function sessionTranscriptDocx(transcript: SessionTranscript, opts: DocxOptions): Promise<Buffer> {
+export async function sessionTranscriptDocx(transcript: SessionTranscript, options: DocxOptions): Promise<Buffer> {
   const h = transcript.header;
   const [y, m, d] = h.date.split("-");
   const meta = [
     `Feldtag: ${d}.${m}.${y}${h.place ? `, ${h.place}` : ""}`,
     h.researchers.length ? `Forschende: ${h.researchers.join(", ")}` : "",
     h.reference ? `Referenzuhr: ${h.reference}` : "",
-    `Mediendatei: ${opts.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
+    `Mediendatei: ${options.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
     h.sources.length ? `Quellen: ${h.sources.join(", ")}` : "",
     ...Object.entries(h.extra)
       .filter(([, v]) => v.trim())
@@ -169,8 +169,8 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, opts:
     contextHeaderLine(h.contextCount),
     "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
-  const width = opts.imageWidth ?? 420;
-  const doc = new Document({
+  const width = options.imageWidth ?? 420;
+  const document = new Document({
     creator: "Feldspur",
     title: `${h.title} ${h.date}`,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
@@ -186,11 +186,11 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, opts:
               }),
           ),
           new Paragraph({ text: "" }),
-          ...contextSection(transcript, opts, width),
-          ...transcript.entries.flatMap((e) => entryParagraphs(e, opts.stills.get(e) ?? [], width)),
+          ...contextSection(transcript, options, width),
+          ...transcript.entries.flatMap((e) => entryParagraphs(e, options.stills.get(e) ?? [], width)),
         ],
       },
     ],
   });
-  return Packer.toBuffer(doc);
+  return Packer.toBuffer(document);
 }

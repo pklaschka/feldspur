@@ -80,16 +80,16 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * Combine rows from several sessions: per kind and device, with `byKind` only per kind. Devices are created per
  * session; whether two days had the same device cannot be said, so the device is then dropped.
  */
-export function combineMaterial(sessions: MethodsNumbers[], opts: { byKind?: boolean } = {}): MethodsMaterialRow[] {
+export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: boolean } = {}): MethodsMaterialRow[] {
   const rows = new Map<string, MethodsMaterialRow>();
   for (const s of sessions) {
     for (const r of s.material) {
-      const key = opts.byKind ? r.kind : `${r.kind}\n${r.device}`;
+      const key = options.byKind ? r.kind : `${r.kind}\n${r.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
           ...r,
-          device: opts.byKind ? "" : r.device,
+          device: options.byKind ? "" : r.device,
           basis: { ...r.basis },
           correctionsMs: [...r.correctionsMs],
         });

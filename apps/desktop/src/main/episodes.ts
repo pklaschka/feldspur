@@ -24,12 +24,12 @@ const MINI_EPISODE_HALF_MS = 15_000;
 /** Recordings with audio that run between fromMs and toMs (time of day), with their position. */
 function runningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
   const input = store.loadResolveInput(sessionId);
-  const res = resolveTimeline(input);
+  const resolved = resolveTimeline(input);
   return input.sources.flatMap((source) => {
     if (source.kind !== "audio" && source.kind !== "video") return [];
-    const placement = res.placements.get(source.id);
+    const placement = resolved.placements.get(source.id);
     if (!placement || placement.endMs <= fromMs || placement.startMs >= toMs) return [];
-    return [{ source: source, startMs: placement.startMs, endMs: placement.endMs }];
+    return [{ source, startMs: placement.startMs, endMs: placement.endMs }];
   });
 }
 
@@ -83,11 +83,11 @@ export function timelineEnvelopes(
   const out: Record<string, { rate: number; data: Uint8Array }> = {};
   for (const analysis of store.listAudioAnalyses(sessionId)) {
     const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
-    const env = analysis.envelope;
-    const data = new Uint8Array(Math.ceil(env.length / step));
+    const bytes = analysis.envelope;
+    const data = new Uint8Array(Math.ceil(bytes.length / step));
     for (let i = 0; i < data.length; i++) {
       let peak = 0;
-      for (let j = i * step; j < Math.min(env.length, (i + 1) * step); j++) if (env[j]! > peak) peak = env[j]!;
+      for (let j = i * step; j < Math.min(bytes.length, (i + 1) * step); j++) if (bytes[j]! > peak) peak = bytes[j]!;
       data[i] = peak;
     }
     out[analysis.sourceId] = { rate: analysis.envelopeRate / step, data };

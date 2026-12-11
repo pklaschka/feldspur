@@ -144,7 +144,7 @@ export function dominantKind(kinds: readonly SourceKind[]): SourceKind {
 /** Load a session, compute the time resolution and prepare it as table rows. */
 export function buildSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
-  const res = resolveTimeline(input);
+  const resolved = resolveTimeline(input);
   const people = store.listPersons();
   const persons = new Map(people.map((p) => [p.id, p.name]));
   const shorts = new Map(people.map((p) => [p.id, shortOf(p)]));
@@ -155,7 +155,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const analysisBySource = new Map(analyses.map((a) => [a.sourceId, a]));
   const levels = speechLevels(store, sessionId, analyses);
   const evidenceBySource = new Map<Id, typeof input.evidence>();
-  for (const evidenceItem of [...input.evidence, ...res.derivedEvidence]) {
+  for (const evidenceItem of [...input.evidence, ...resolved.derivedEvidence]) {
     evidenceBySource.set(evidenceItem.sourceId, [...(evidenceBySource.get(evidenceItem.sourceId) ?? []), evidenceItem]);
   }
 
@@ -175,7 +175,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
   // null.
   const rows: SourceRow[] = input.sources.map((source) => {
-    const placement = res.placements.get(source.id);
+    const placement = resolved.placements.get(source.id);
     const file = files.get(source.id)!;
     const page = pageOf(source.id);
     const onPage = entriesOfPage.get(page) ?? [];
@@ -183,10 +183,10 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const contextEntries = onPage.filter((e) => e.role === "context").length;
     const isContext =
       source.kind === "diary" ? contextEntries > 0 && contextEntries === onPage.length : roleOf(source) === "context";
-    const diaryPlacement = entry ? res.diary.get(entry.id) : undefined;
+    const diaryPlacement = entry ? resolved.diary.get(entry.id) : undefined;
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const analysis = analysisBySource.get(source.id);
-    const evs = (evidenceBySource.get(source.id) ?? [])
+    const sourceEvidence = (evidenceBySource.get(source.id) ?? [])
       .map((evidence) => ({
         id: evidence.id,
         kind: evidence.kind,
@@ -210,7 +210,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       originalPath: source.originalPath,
       file: file.state,
       uncertaintyMs: placement?.uncertaintyMs ?? null,
-      evidence: evs,
+      evidence: sourceEvidence,
       hasDeviceClock: (evidenceBySource.get(source.id) ?? []).some((e) => e.enabled && e.clock === "device"),
       idle:
         placement && analysis
@@ -262,7 +262,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   rows.sort((a, b) => (a.startMs ?? Infinity) - (b.startMs ?? Infinity) || a.label.localeCompare(b.label));
 
   const toRow = (device: (typeof input.devices)[number]): DeviceRow => {
-    const deviceClock = res.deviceClocks.get(device.id);
+    const deviceClock = resolved.deviceClocks.get(device.id);
     const mine = input.sources.filter((s) => s.deviceId === device.id);
     const own = new Set(mine.map((s) => s.id));
     const kinds = mine.map((s) => s.kind);
@@ -303,13 +303,13 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     .map((anchor) => {
       const ref = sourceById.get(anchor.a.sourceId);
       const clip = sourceById.get(anchor.b.sourceId);
-      const dev = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
+      const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
       // Offset that would follow from this anchor: device clock at the anchor point minus real time.
-      const refStart = ref ? res.placements.get(ref.id)?.startMs : undefined;
+      const refStart = ref ? resolved.placements.get(ref.id)?.startMs : undefined;
       const devEv = input.evidence.find((e) => e.sourceId === clip?.id && e.enabled && e.clock === "device");
       const implied =
         refStart !== undefined && devEv
-          ? effectiveLocal(devEv, dev, input.session.timeZone) -
+          ? effectiveLocal(devEv, device, input.session.timeZone) -
             devEv.atMediaMs +
             anchor.b.atMediaMs -
             (refStart + anchor.a.atMediaMs)
@@ -327,8 +327,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
         confidence: anchor.confidence,
         impliedOffset: implied === null ? null : formatDuration(implied, { sign: true }),
         impliedOffsetMs: implied,
-        deviceId: dev?.id ?? null,
-        deviceLabel: dev?.label ?? "",
+        deviceId: device?.id ?? null,
+        deviceLabel: device?.label ?? "",
       };
     });
 
@@ -337,7 +337,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   let episodes: EpisodeRow[] | null = null;
   let gaps: GapRow[] = [];
   if (input.session.episodes && analyses.length) {
-    const episodeResult = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
+    const episodeResult = sessionEpisodes(store, sessionId, { input, resolved, analyses });
     const label = (id: Id) => sourceById.get(id)?.label ?? "?";
     episodes = episodeResult.episodes.map((episode) => ({
       index: episode.index,
@@ -346,7 +346,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       sourceLabels: episode.sourceIds.map(label).sort(),
     }));
     const loud = analyses.flatMap((analysis) => {
-      const start = res.placements.get(analysis.sourceId)?.startMs;
+      const start = resolved.placements.get(analysis.sourceId)?.startMs;
       return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
     });
     const diaryLabel = (entryId: Id) => {
@@ -361,10 +361,10 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     }));
   }
 
-  const conflictGroups = groupConflicts(input.sources, res.placements, devices);
+  const conflictGroups = groupConflicts(input.sources, resolved.placements, devices);
 
   // Confirmed and manually set anchors (the suggestions are above in `proposals`).
-  const conflictBy = new Map(res.anchorConflicts.map((c) => [c.anchorId, c.differenceMs]));
+  const conflictBy = new Map(resolved.anchorConflicts.map((c) => [c.anchorId, c.differenceMs]));
   const anchors: AnchorRow[] = input.anchors
     .filter((a) => !a.proposed)
     .map((anchor) => {
@@ -386,24 +386,24 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       // Numbering by page (main source, then further images, PDF page) and position on the page; on double pages first
       // the left, then the right page.
       const first = diaryEntry.regions[0];
-      const src = sourceById.get(first?.sourceId ?? "");
-      const main = src?.partOf ? sourceById.get(src.partOf) : src;
+      const source = sourceById.get(first?.sourceId ?? "");
+      const main = source?.partOf ? sourceById.get(source.partOf) : source;
       const page = String(first?.page ?? 0).padStart(4, "0");
-      const side = src && first ? sideOrder(src, first) : 0;
+      const side = source && first ? sideOrder(source, first) : 0;
       return {
         e: diaryEntry,
-        key: `${main?.label ?? "~"}:${src?.partOf ? src.label : ""}:${page}:${side}:${(first?.y ?? 0).toFixed(4)}:${(first?.x ?? 0).toFixed(4)}`,
+        key: `${main?.label ?? "~"}:${source?.partOf ? source.label : ""}:${page}:${side}:${(first?.y ?? 0).toFixed(4)}:${(first?.x ?? 0).toFixed(4)}`,
       };
     })
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ e }, i) => {
-      const diaryPlacement = res.diary.get(e.id);
+      const diaryPlacement = resolved.diary.get(e.id);
       return {
         role: e.role,
         title: e.title,
         contextMade: e.contextMade,
         refs: e.contextRefs,
-        contextPosition: res.context.find((c) => c.entryId === e.id)?.position ?? null,
+        contextPosition: resolved.context.find((c) => c.entryId === e.id)?.position ?? null,
         id: e.id,
         number: i + 1,
         notedAt: e.notedAtMs === null ? null : formatTimeOfDay(e.notedAtMs).slice(0, 5),
@@ -425,7 +425,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     });
 
   const numberOf = new Map(diary.map((d) => [d.id, d.number]));
-  const context: ContextRow[] = contextPieces(input, res, persons).map((piece) => {
+  const context: ContextRow[] = contextPieces(input, resolved, persons).map((piece) => {
     const first = piece.entry?.regions[0];
     const thumbSrc = piece.source ?? (first ? sourceById.get(first.sourceId) : undefined);
     const wouldBasis = piece.source
@@ -474,7 +474,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   });
 
   const transcript: TranscriptRow[] = store.listTranscript(sessionId).map((line) => {
-    const placement = res.placements.get(line.sourceId);
+    const placement = resolved.placements.get(line.sourceId);
     return {
       id: line.id,
       sourceId: line.sourceId,

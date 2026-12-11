@@ -48,12 +48,12 @@ export function parseFrameRate(text: string | undefined): { num: number; den: nu
 }
 
 /** Starts ffprobe for a file. Throws a `ToolError` if the file is not readable or not media. */
-export async function probeMedia(path: string, opts: { signal?: AbortSignal } = {}): Promise<MediaProbe> {
+export async function probeMedia(path: string, options: { signal?: AbortSignal } = {}): Promise<MediaProbe> {
   const stdout = await runTool(
     "ffprobe",
     ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", path],
     {
-      signal: opts.signal,
+      signal: options.signal,
       timeoutMs: PROBE_TIMEOUT_MS,
     },
   );
@@ -63,10 +63,10 @@ export async function probeMedia(path: string, opts: { signal?: AbortSignal } = 
   for (const s of j.streams ?? []) for (const [k, v] of Object.entries(s.tags ?? {})) tags[k.toLowerCase()] ??= v;
   for (const [k, v] of Object.entries(j.format?.tags ?? {})) tags[k.toLowerCase()] = v;
   const video = j.streams?.find((s) => s.codec_type === "video");
-  const dur = Number(j.format?.duration);
+  const durationSeconds = Number(j.format?.duration);
   const frameRate = parseFrameRate(video?.r_frame_rate);
   return {
-    durationMs: Number.isFinite(dur) ? Math.round(dur * 1000) : null,
+    durationMs: Number.isFinite(durationSeconds) ? Math.round(durationSeconds * 1000) : null,
     hasVideo: !!video,
     hasAudio: !!j.streams?.some((s) => s.codec_type === "audio"),
     tags,
@@ -116,16 +116,16 @@ export async function readImageExif(path: string): Promise<ImageExif | null> {
     return null;
   }
   if (!raw) return null;
-  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const stringOrUndefined = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
   const out: ImageExif = {};
   const set = <K extends keyof ImageExif>(k: K, v: ImageExif[K] | undefined) => {
     if (v !== undefined) out[k] = v;
   };
-  set("make", str(raw.Make));
-  set("model", str(raw.Model));
-  set("dateTimeOriginal", str(raw.DateTimeOriginal) ?? str(raw.CreateDate));
-  set("subSec", str(raw.SubSecTimeOriginal));
-  set("offsetTime", str(raw.OffsetTimeOriginal));
+  set("make", stringOrUndefined(raw.Make));
+  set("model", stringOrUndefined(raw.Model));
+  set("dateTimeOriginal", stringOrUndefined(raw.DateTimeOriginal) ?? stringOrUndefined(raw.CreateDate));
+  set("subSec", stringOrUndefined(raw.SubSecTimeOriginal));
+  set("offsetTime", stringOrUndefined(raw.OffsetTimeOriginal));
   if (typeof raw.latitude === "number" && typeof raw.longitude === "number") {
     out.gps = { latitude: raw.latitude, longitude: raw.longitude };
   }

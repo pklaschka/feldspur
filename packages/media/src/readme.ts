@@ -140,16 +140,16 @@ function fileList(files: string[], role: (f: string) => string, missing: string[
 }
 
 /** The LIESMICH as a complete HTML file. */
-export function exportReadmeHtml(transcript: SessionTranscript, opts: ReadmeOptions): string {
+export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeOptions): string {
   const h = transcript.header;
-  const numbers = methodsNumbers(transcript, opts.video);
+  const numbers = methodsNumbers(transcript, options.video);
   const tables = [materialTable([numbers]), outputTable([numbers])];
   const title = `${h.title} · ${germanDate(h.date)}`;
-  const files = opts.files.includes(README_NAME) ? opts.files : [...opts.files, README_NAME];
+  const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
-  const d = opts.description ?? describeExport(transcript, { files, format: opts.format });
+  const d = options.description ?? describeExport(transcript, { files, format: options.format });
   const roles = new Map(d.files.map((f) => [f.name, f.role]));
-  const role = (f: string) => roles.get(f) || fileRole(f, opts.format);
+  const role = (f: string) => roles.get(f) || fileRole(f, options.format);
   return `<!doctype html>
 <html lang="de">
 <head>
@@ -169,16 +169,16 @@ export function exportReadmeHtml(transcript: SessionTranscript, opts: ReadmeOpti
 ${datasetHtml(d, files.includes(RO_CRATE_NAME))}
 <h2>Was in diesem Ordner liegt</h2>
 <dl>
-${fileList(files, role, opts.missingOriginals ?? [])}
+${fileList(files, role, options.missingOriginals ?? [])}
 </dl>
 
 <h2>Wie die Teile zusammengehören</h2>
 <p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; jede Zeile trägt die Uhrzeit und eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>.${
-    opts.video
+    options.video
       ? " Die Zeitmarke zeigt auf die Stelle im Montagevideo, das die Aufnahmen aller Geräte zeigt, gleichzeitige nebeneinander."
       : " Diese Ausgabe enthält kein Montagevideo; die Zeitmarken gelten für das Video, das zu dieser Montage gehört."
   }</p>
-<p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${opts.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
+<p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${options.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
 
 <h2>Aus dieser Ausgabe zitieren</h2>
 <p>Zitiert wird die Stelle in dieser Ausgabe: Einsatz, Datum, Uhrzeit, Zeitmarke und die ganze Montage-ID <span class="id">${esc(h.montageId)}</span>. Dazu gehört der Ort, an dem genau diese Fassung aufbewahrt wird, etwa ein Archiv mit dauerhafter Adresse. Der Ordner bleibt dafür als Ganzes und unverändert zusammen.${
@@ -191,7 +191,7 @@ ${fileList(files, role, opts.missingOriginals ?? [])}
 <p>Was in diesen Einsatz hineingeflossen ist und was daraus ausgegeben wurde. Die Angaben sind gezählt und gemessen; den Nachweis je Datei führt das Begleitprotokoll.</p>
 ${tableHtml(tables[0]!, "eingang")}
 ${tableHtml(tables[1]!, "ausgabe")}
-${opts.software ? `<p>${esc(opts.software)}</p>` : ""}
+${options.software ? `<p>${esc(options.software)}</p>` : ""}
 <p class="note">Einen Mustertext, der Montagevideo und Einsatztranskript in Worten erklärt, enthält das Handbuch im Abschnitt „Im Methodenteil beschreiben“: <a href="${METHODS_HANDBOOK_URL}">${METHODS_HANDBOOK_URL}</a></p>
 </main>
 </body>

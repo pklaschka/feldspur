@@ -46,7 +46,7 @@ function devServerUrl(): string | undefined {
  * (`devServerUrl`), otherwise from `out/renderer`.
  */
 function createWindow(): void {
-  const win = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
@@ -61,12 +61,12 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
-  setWindow(win);
-  win.maximize();
+  setWindow(window);
+  window.maximize();
   // Closing during an export: ask first, because closing cancels it.
-  win.on("close", (event) => {
+  window.on("close", (event) => {
     if (!exportRunning()) return;
-    const choice = dialog.showMessageBoxSync(win, {
+    const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
       buttons: ["Weiter ausgeben", "Abbrechen und schließen"],
       defaultId: 0,
@@ -78,11 +78,11 @@ function createWindow(): void {
     else abortExport();
   });
   // No navigation away from the app, no new windows.
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const devUrl = devServerUrl();
-  if (devUrl) void win.loadURL(devUrl);
-  else void win.loadFile(join(__dirname, "..", "renderer", "index.html"));
+  if (devUrl) void window.loadURL(devUrl);
+  else void window.loadFile(join(__dirname, "..", "renderer", "index.html"));
 }
 
 setToolPaths(
@@ -100,14 +100,14 @@ protocol.registerSchemesAsPrivileged([
 
 /** Serve originals for preview and playback: only sources of the open project, only image, audio and video files. */
 function registerMediaProtocol(): void {
-  protocol.handle(MEDIA_SCHEME, async (req) => {
+  protocol.handle(MEDIA_SCHEME, async (request) => {
     try {
-      const url = new URL(req.url);
+      const url = new URL(request.url);
       const id = decodeURIComponent(url.pathname.replace(/^\//, ""));
       const store = currentStore();
       if (url.host !== "source" || !store) return new Response("Nicht gefunden", { status: 404 });
-      const src = store.getSource(id);
-      return fileResponse(src.originalPath, src.fileName, req.headers.get("range"));
+      const source = store.getSource(id);
+      return fileResponse(source.originalPath, source.fileName, request.headers.get("range"));
     } catch {
       return new Response("Nicht gefunden", { status: 404 });
     }
@@ -132,10 +132,10 @@ const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSi
 if (!primaryInstance) app.quit();
 
 app.on("second-instance", (_event, argv) => {
-  const win = mainWindow();
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
+  const window = mainWindow();
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
   }
   const path = argv.find((a) => a.endsWith(".feldspur"));
   // Do not switch the project under a running export.
@@ -172,9 +172,13 @@ function openErrorText(error: unknown): string {
 
 /** Show errors on opening outside the UI (double click, “Open with”) as a message box. */
 function showOpenError(error: unknown): void {
-  const opts = { type: "error" as const, message: "Projekt lässt sich nicht öffnen", detail: openErrorText(error) };
-  const win = mainWindow();
-  void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
+  const dialogOptions = {
+    type: "error" as const,
+    message: "Projekt lässt sich nicht öffnen",
+    detail: openErrorText(error),
+  };
+  const window = mainWindow();
+  void (window ? dialog.showMessageBox(window, dialogOptions) : dialog.showMessageBox(dialogOptions));
 }
 
 // Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder

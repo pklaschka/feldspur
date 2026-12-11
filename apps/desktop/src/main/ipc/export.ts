@@ -76,13 +76,13 @@ export function registerExportIpc(): void {
       return sessionId;
     },
   );
-  handle(IPC.exportSession, async (event, sessionId: string, opts: ExportRequest) => {
+  handle(IPC.exportSession, async (event, sessionId: string, options: ExportRequest) => {
     const store = requireStore();
-    let parent = opts.dir;
+    let parent = options.dir;
     // The folder of the last export (which contains the session's subfolder) serves as the default.
     const lastDir = store.getExportRecord(sessionId)?.dir;
     const lastParent = lastDir && existsSync(dirname(lastDir)) ? dirname(lastDir) : undefined;
-    if (!parent && opts.reuseDir) parent = lastParent;
+    if (!parent && options.reuseDir) parent = lastParent;
     if (!parent) {
       const dialogResult = await dialog.showOpenDialog(parentWindow(), {
         title: "Wohin ausgeben?",
@@ -94,14 +94,14 @@ export function registerExportIpc(): void {
       parent = dialogResult.filePaths[0];
       stillOpen(store);
     }
-    return runExport(store, event.sender, sessionId, parent, { ...opts, ...softwareInfo() });
+    return runExport(store, event.sender, sessionId, parent, { ...options, ...softwareInfo() });
   });
   handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
   // “Alle Einsätze ausgeben…” (export all sessions) in the overview (issue #209).
   let projectDir: string | null = null;
-  handle(IPC.exportProject, async (event, sessionIds: string[], opts: ProjectExportRequest) => {
+  handle(IPC.exportProject, async (event, sessionIds: string[], options: ProjectExportRequest) => {
     const store = requireStore();
-    let dir = typeof opts.dir === "string" && opts.dir ? opts.dir : undefined;
+    let dir = typeof options.dir === "string" && options.dir ? options.dir : undefined;
     if (!dir) {
       const dialogResult = await dialog.showOpenDialog(parentWindow(), {
         title: "Wohin soll der Projektordner?",
@@ -115,7 +115,7 @@ export function registerExportIpc(): void {
     const ids = Array.isArray(sessionIds) ? sessionIds.map(String) : [];
     const result = await whileOpen(
       store,
-      runProjectExport(store, event.sender, ids, dir, { ...opts, ...softwareInfo() }),
+      runProjectExport(store, event.sender, ids, dir, { ...options, ...softwareInfo() }),
     );
     projectDir = result.dir;
     return result;
@@ -139,12 +139,12 @@ export function registerExportIpc(): void {
     const chosen = dialogResult.filePaths[0];
     if (dialogResult.canceled || !chosen) return null;
     folderCheck?.abort();
-    const ctrl = new AbortController();
-    folderCheck = ctrl;
+    const controller = new AbortController();
+    folderCheck = controller;
     let last = 0;
     try {
       return await verifyFolder(chosen, {
-        signal: ctrl.signal,
+        signal: controller.signal,
         onProgress: (done, total) => {
           const now = Date.now();
           if (done !== 0 && done !== total && now - last < 100) return;
@@ -152,11 +152,11 @@ export function registerExportIpc(): void {
           if (!event.sender.isDestroyed()) event.sender.send(IPC.folderCheckProgress, { done, total });
         },
       });
-    } catch (err) {
-      if (ctrl.signal.aborted) return null;
-      throw err;
+    } catch (error) {
+      if (controller.signal.aborted) return null;
+      throw error;
     } finally {
-      if (folderCheck === ctrl) folderCheck = null;
+      if (folderCheck === controller) folderCheck = null;
     }
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
@@ -193,10 +193,10 @@ export function registerExportIpc(): void {
   });
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();
-    const src = store.getSource(sourceId);
+    const source = store.getSource(sourceId);
     const dialogResult = await dialog.showOpenDialog(parentWindow(), {
-      title: `Originaldatei für ${src.label} (${src.fileName}) wählen`,
-      defaultPath: existsSync(dirname(src.originalPath)) ? dirname(src.originalPath) : undefined,
+      title: `Originaldatei für ${source.label} (${source.fileName}) wählen`,
+      defaultPath: existsSync(dirname(source.originalPath)) ? dirname(source.originalPath) : undefined,
       properties: ["openFile"],
     });
     const path = dialogResult.filePaths[0];

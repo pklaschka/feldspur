@@ -86,14 +86,14 @@ export function contextFind(store: ProjectStore, key: string): string {
 function entryFind(store: ProjectStore, diaryEntry: DiaryEntry): string {
   const first = diaryEntry.regions[0];
   if (!first) return "Text ohne Scan";
-  const src = store.getSource(first.sourceId);
-  const main = src.partOf ? store.getSource(src.partOf) : src;
+  const source = store.getSource(first.sourceId);
+  const main = source.partOf ? store.getSource(source.partOf) : source;
   const onPage = store
     .listDiaryEntries(diaryEntry.sessionId)
     .filter((x) => x.regions.some((r) => r.sourceId === first.sourceId))
     .sort((a, b) => (a.regions[0]?.y ?? 0) - (b.regions[0]?.y ?? 0) || (a.regions[0]?.x ?? 0) - (b.regions[0]?.x ?? 0));
   const numberOnPage = onPage.findIndex((x) => x.id === diaryEntry.id) + 1;
-  const page = diaryPageLabel(src.partOf ? main : src, first);
+  const page = diaryPageLabel(source.partOf ? main : source, first);
   return onPage.length > 1 ? `${page}, Eintrag ${numberOnPage}` : page;
 }
 
@@ -220,8 +220,8 @@ function canonical(target: Target): string {
 /** Sort once by location: diary by page and position, photos by short label, texts without scan last. */
 export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
   store.transaction(() => {
-    for (const src of store.listSources(sessionId))
-      if (src.contextOrder !== null) store.updateSource(src.id, { contextOrder: null });
+    for (const source of store.listSources(sessionId))
+      if (source.contextOrder !== null) store.updateSource(source.id, { contextOrder: null });
     for (const diaryEntry of store.listDiaryEntries(sessionId))
       if (diaryEntry.contextOrder !== null) store.updateDiaryEntry(diaryEntry.id, { contextOrder: null });
     placeAt(store, sessionId, null, null);

@@ -222,15 +222,15 @@ const errText = (e: unknown) => {
 };
 
 /** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
-async function walk(path: string, out: Listed[], opts: ScanOptions, found: () => void): Promise<void> {
-  opts.signal?.throwIfAborted();
+async function walk(path: string, out: Listed[], options: ScanOptions, found: () => void): Promise<void> {
+  options.signal?.throwIfAborted();
   let st;
   try {
     st = await stat(path);
   } catch (e) {
-    if (!opts.onSkipped) throw e;
+    if (!options.onSkipped) throw e;
     log("collect", `skipped ${path}: ${errText(e)}`);
-    opts.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
+    options.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
     return;
   }
   if (st.isDirectory()) {
@@ -238,15 +238,15 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
     try {
       entries = (await readdir(path)).sort((a, b) => a.localeCompare(b));
     } catch (e) {
-      if (!opts.onSkipped) throw e;
+      if (!options.onSkipped) throw e;
       log("collect", `folder skipped ${path}: ${errText(e)}`);
-      opts.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: e }));
+      options.onSkipped(path, E.folderUnreadable({ folderName: basename(path) }, { cause: e }));
       return;
     }
     log("collect", `searches folder ${path} (${entries.length} entries)`);
     for (const e of entries) {
       if (isIgnored(e)) log("collect", `ignores ${join(path, e)} (system or sidecar file)`);
-      else await walk(join(path, e), out, opts, found);
+      else await walk(join(path, e), out, options, found);
     }
   } else if (st.isFile() && !isIgnored(basename(path))) {
     out.push({ path: resolve(path), size: st.size, mtimeMs: st.mtimeMs });
@@ -255,14 +255,14 @@ async function walk(path: string, out: Listed[], opts: ScanOptions, found: () =>
 }
 
 /** All files under `paths`, each only once, even if paths overlap. */
-async function listWithStats(paths: string[], opts: ScanOptions = {}): Promise<Listed[]> {
+async function listWithStats(paths: string[], options: ScanOptions = {}): Promise<Listed[]> {
   const out: Listed[] = [];
   let last = 0;
   const found = () => {
     const now = Date.now();
     if (now - last < 150) return;
     last = now;
-    opts.onProgress?.({
+    options.onProgress?.({
       phase: "listing",
       done: 0,
       total: out.length,
@@ -274,7 +274,7 @@ async function listWithStats(paths: string[], opts: ScanOptions = {}): Promise<L
       found: EMPTY_TALLY,
     });
   };
-  for (const p of paths) await walk(p, out, opts, found);
+  for (const p of paths) await walk(p, out, options, found);
   const seen = new Set<string>();
   return out.filter((f) => !seen.has(f.path) && !!seen.add(f.path));
 }
@@ -333,7 +333,7 @@ function timeEvidenceOf(fileName: string, probe: MediaProbe | null, exif: ImageE
 /** Read one file: kind, metadata, time evidence, device guess and checksum (the whole file is read). */
 export async function inspectFile(
   path: string,
-  opts: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
+  options: { signal?: AbortSignal; onBytes?: (bytes: number) => void } = {},
 ): Promise<ImportCandidate> {
   const fileName = basename(path);
   const st = await stat(path);
@@ -346,12 +346,12 @@ export async function inspectFile(
 
   if (kind === "video" || kind === "audio") {
     try {
-      probe = await probeMedia(path, { signal: opts.signal });
+      probe = await probeMedia(path, { signal: options.signal });
       // Video extension, but only an audio track: treat as an audio recording.
       if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
       if (probe.durationMs === null) warnings.push("durationUnreadable");
     } catch (e) {
-      opts.signal?.throwIfAborted();
+      options.signal?.throwIfAborted();
       log("collect", `${fileName}: ffprobe: ${errorLine(e)}`);
       // Without ffprobe nothing is damaged: that error goes on as it is.
       if (e instanceof FeldspurError && e.code === "media/process.toolNotStarted") throw e;
@@ -377,7 +377,7 @@ export async function inspectFile(
     path,
     fileName,
     sizeBytes: st.size,
-    sha256: await sha256File(path, opts),
+    sha256: await sha256File(path, options),
     kind,
     durationMs: kind === "video" || kind === "audio" ? (probe?.durationMs ?? null) : null,
     metadata,
@@ -399,9 +399,9 @@ function describeCandidate(c: ImportCandidate): string {
  * Collect files and folders. Only reads, changes nothing: a cancellation (signal) leaves nothing behind, and only
  * applyImport writes into the project, in one go.
  */
-export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promise<ImportCandidate[]> {
+export async function scanPaths(paths: string[], options: ScanOptions = {}): Promise<ImportCandidate[]> {
   const started = performance.now();
-  const files = await listWithStats(paths, opts);
+  const files = await listWithStats(paths, options);
   const bytesTotal = files.reduce((n, f) => n + f.size, 0);
   log("collect", `${files.length} files found (${logSize(bytesTotal)}) in ${paths.join(", ")}`);
   const out: ImportCandidate[] = [];
@@ -417,10 +417,10 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     if (!force && now - last < 150) return;
     last = now;
     if (foundFor !== out.length) {
-      found = tallyCandidates(out, opts.timeZone);
+      found = tallyCandidates(out, options.timeZone);
       foundFor = out.length;
     }
-    opts.onProgress?.({
+    options.onProgress?.({
       phase: "reading",
       done,
       total: files.length,
@@ -433,8 +433,8 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     });
   };
   for (const [i, f] of files.entries()) {
-    opts.signal?.throwIfAborted();
-    const known = opts.cache?.get(f);
+    options.signal?.throwIfAborted();
+    const known = options.cache?.get(f);
     if (known) {
       log("collect", `unchanged since the last read, taken over: ${f.path}`);
       out.push(known);
@@ -448,17 +448,17 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
     const fileStarted = performance.now();
     log("collect", `reads ${f.path} (${logSize(f.size)})`);
     try {
-      const c = await inspectFile(f.path, { signal: opts.signal, onBytes: (b) => report(i, f.path, b) });
-      opts.cache?.set(f, c);
+      const c = await inspectFile(f.path, { signal: options.signal, onBytes: (b) => report(i, f.path, b) });
+      options.cache?.set(f, c);
       out.push(c);
       log("collect", `  ${describeCandidate(c)}, ${logSince(fileStarted)}`);
     } catch (e) {
-      opts.signal?.throwIfAborted();
-      if (!opts.onSkipped) throw e;
+      options.signal?.throwIfAborted();
+      if (!options.onSkipped) throw e;
       log("collect", `skipped ${f.path}: ${errText(e)}`);
       // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
       const own = e instanceof FeldspurError && (E.formatNotShown.is(e) || E.fileDamaged.is(e));
-      opts.onSkipped(f.path, own ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
+      options.onSkipped(f.path, own ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }
@@ -533,7 +533,7 @@ export function applyImport(
   store: ProjectStore,
   sessionId: Id,
   candidates: ImportCandidate[],
-  opts: ApplyImportOptions = {},
+  options: ApplyImportOptions = {},
 ): ApplyImportResult {
   return store.transaction(() => {
     const devices = new Map(store.listDevices(sessionId).map((d) => [d.matchKey, d]));
@@ -584,13 +584,13 @@ export function applyImport(
           sessionId,
           label: c.deviceLabel,
           matchKey: c.deviceKey,
-          personId: opts.personId ?? null,
+          personId: options.personId ?? null,
         });
         devices.set(c.deviceKey, device);
         result.devicesCreated.push(device);
         log("collect", `creates device “${device.label}”`);
       }
-      const src = store.addSource({
+      const source = store.addSource({
         sessionId,
         deviceId: device.id,
         kind: c.kind,
@@ -602,13 +602,13 @@ export function applyImport(
         durationMs: c.durationMs,
         metadata: c.metadata,
       });
-      for (const e of c.evidence) store.addEvidence({ ...e, sourceId: src.id });
+      for (const e of c.evidence) store.addEvidence({ ...e, sourceId: source.id });
       log(
         "collect",
-        `takes over ${src.label} ${c.path} (${c.evidence.length} ${c.evidence.length === 1 ? "time evidence" : "pieces of time evidence"})`,
+        `takes over ${source.label} ${c.path} (${c.evidence.length} ${c.evidence.length === 1 ? "time evidence" : "pieces of time evidence"})`,
       );
-      seen.set(c.sha256, src);
-      result.sources.push(src);
+      seen.set(c.sha256, source);
+      result.sources.push(source);
     }
     const tz = store.getSession(sessionId).timeZone;
     // Only for newly created devices: if the files point to local time, switch off “Zeitstempel sind UTC”.
@@ -633,10 +633,10 @@ export interface RereadSource {
  * Read a source's metadata and time evidence again from the original file, without checksum. For projects that were
  * collected with an older version (new time sources like camera timecode).
  */
-export async function rereadSource(source: Source, opts: { signal?: AbortSignal } = {}): Promise<RereadSource> {
+export async function rereadSource(source: Source, options: { signal?: AbortSignal } = {}): Promise<RereadSource> {
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
-  if (source.kind === "video" || source.kind === "audio") probe = await probeMedia(source.originalPath, opts);
+  if (source.kind === "video" || source.kind === "audio") probe = await probeMedia(source.originalPath, options);
   else if (source.kind === "photo" || source.kind === "diary") exif = await readImageExif(source.originalPath);
   const metadata: Record<string, unknown> = { ...source.metadata };
   if (probe) metadata.media = probe;

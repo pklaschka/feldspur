@@ -43,11 +43,11 @@ export async function asOriginalsRun<T>(
   work: (progress: (progress: OriginalsProgress) => void, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   if (running) throw E.originalsRunning();
-  const ctrl = new AbortController();
-  stopper = ctrl;
+  const controller = new AbortController();
+  stopper = controller;
   report({ ...start, progress: null, cancelling: false });
   try {
-    return await work((progress) => running && report({ ...running, progress }), ctrl.signal);
+    return await work((progress) => running && report({ ...running, progress }), controller.signal);
   } finally {
     stopper = null;
     report(null);

@@ -72,19 +72,19 @@ export function registerSyncIpc(): void {
   handle(IPC.analyze, async (event, sessionId: string) => {
     const store = requireStore();
     if (analyzing.has(sessionId)) throw E.analysisRunning();
-    const ctrl = new AbortController();
-    analyzing.set(sessionId, ctrl);
+    const controller = new AbortController();
+    analyzing.set(sessionId, controller);
     let analysis;
     try {
       analysis = await analyzeSession(store, sessionId, {
-        signal: ctrl.signal,
+        signal: controller.signal,
         skip: unreachableForAnalysis(store, sessionId),
         onProgress: (done, total, fileName) => {
           if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, { done, total, fileName });
         },
       });
-    } catch (err) {
-      if (!ctrl.signal.aborted) throw err;
+    } catch (error) {
+      if (!controller.signal.aborted) throw error;
       if (currentStore() !== store) throw E.projectSwitchedDuringAnalysis();
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { view: buildSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
@@ -158,15 +158,15 @@ export function registerSyncIpc(): void {
     const read: RereadSource[] = [];
     const missing: string[] = [];
     // First read everything (takes time), then take over in one step: that step can be undone.
-    for (const src of sources) {
-      if (!existsSync(src.originalPath)) {
-        missing.push(src.label);
+    for (const source of sources) {
+      if (!existsSync(source.originalPath)) {
+        missing.push(source.label);
         continue;
       }
       try {
-        read.push(await rereadSource(src));
+        read.push(await rereadSource(source));
       } catch {
-        missing.push(src.label);
+        missing.push(source.label);
       }
     }
     stillOpen(store);
@@ -223,7 +223,7 @@ export function registerSyncIpc(): void {
   undoableView(
     IPC.decidePlacement,
     (store, input: DecideInput) => {
-      const src = store.getSource(input.sourceId).label;
+      const source = store.getSource(input.sourceId).label;
       const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
       const what = kind
         ? kindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
@@ -231,7 +231,7 @@ export function registerSyncIpc(): void {
       const again = store
         .listEvidence(store.getSource(input.sourceId).sessionId)
         .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
-      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${src}, ${what}`;
+      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${source}, ${what}`;
     },
     (s, input: DecideInput) => decidePlacement(s, input),
   );
@@ -239,8 +239,8 @@ export function registerSyncIpc(): void {
     IPC.decideMany,
     (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
       const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
-      const dev = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
-      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${dev}, ${kindHolds(input.kind)}`;
+      const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
+      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${kindHolds(input.kind)}`;
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );

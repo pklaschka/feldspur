@@ -205,32 +205,36 @@ export interface SessionTranscriptOptions {
 export function buildSessionTranscript(
   store: ProjectStore,
   sessionId: Id,
-  opts: SessionTranscriptOptions = {},
+  options: SessionTranscriptOptions = {},
 ): SessionTranscript {
   const input = store.loadResolveInput(sessionId);
-  const res = resolveTimeline(input);
+  const resolved = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
-  const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
+  const ep = sessionEpisodes(store, sessionId, { input, resolved, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
   const events = [
     ...input.sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
-      .map((s) => res.placements.get(s.id)?.startMs),
-    ...[...res.diary.values()].map((d) => d.notedAtMs),
+      .map((s) => resolved.placements.get(s.id)?.startMs),
+    ...[...resolved.diary.values()].map((d) => d.notedAtMs),
   ].filter((t): t is number => t !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
     ep,
     (kind, id) =>
-      kind === "source" ? (photos.has(id) ? res.placements.get(id)?.startMs : undefined) : res.diary.get(id)?.notedAtMs,
-    { mode: opts.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
+      kind === "source"
+        ? photos.has(id)
+          ? resolved.placements.get(id)?.startMs
+          : undefined
+        : resolved.diary.get(id)?.notedAtMs,
+    { mode: options.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
   );
-  const named = plan.mode === "episodes" || opts.episodes === true;
+  const named = plan.mode === "episodes" || options.episodes === true;
 
-  const src = new Map(input.sources.map((s) => [s.id, s]));
+  const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
   const who = (s: Source) => {
@@ -238,8 +242,8 @@ export function buildSessionTranscript(
     const person = d?.personId ? persons.get(d.personId) : undefined;
     return [d?.label, person].filter(Boolean).join(", ");
   };
-  const basis = (s: Source) => res.placements.get(s.id)?.basis.detail ?? "";
-  const label = (id: Id) => src.get(id)?.label ?? "?";
+  const basis = (s: Source) => resolved.placements.get(s.id)?.basis.detail ?? "";
+  const label = (id: Id) => sourceById.get(id)?.label ?? "?";
 
   const entries: SessionTranscriptEntry[] = [];
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
@@ -269,11 +273,11 @@ export function buildSessionTranscript(
     const span = seg.toMs - seg.fromMs;
     // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((s) => {
-      const p = res.placements.get(s.id);
+      const p = resolved.placements.get(s.id);
       return p && (s.kind === "audio" || s.kind === "video") && p.startMs < seg.toMs && p.endMs > seg.fromMs;
     });
     const loudHere = idleSources.flatMap((s) => {
-      const start = res.placements.get(s.id)!.startMs;
+      const start = resolved.placements.get(s.id)!.startMs;
       return (loud.get(s.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
@@ -299,7 +303,7 @@ export function buildSessionTranscript(
 
   // Sources: start of audio/video, photos.
   for (const s of input.sources) {
-    const p = res.placements.get(s.id);
+    const p = resolved.placements.get(s.id);
     if (!p || s.partOf) continue;
     if (s.kind === "audio" || s.kind === "video") {
       const at = plan.toMontage(p.startMs);
@@ -337,7 +341,7 @@ export function buildSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const pieces = contextPieces(input, res, persons);
+  const pieces = contextPieces(input, resolved, persons);
   const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
   const context: SessionTranscriptContext[] = pieces.map((p) => ({
     key: p.item.key,
@@ -350,18 +354,18 @@ export function buildSessionTranscript(
 
   // Diary: at the start of the lookback.
   const numbered = input.diaryEntries.toSorted((a, b) => {
-    const pa = res.diary.get(a.id)?.notedAtMs ?? Infinity;
-    const pb = res.diary.get(b.id)?.notedAtMs ?? Infinity;
+    const pa = resolved.diary.get(a.id)?.notedAtMs ?? Infinity;
+    const pb = resolved.diary.get(b.id)?.notedAtMs ?? Infinity;
     return pa - pb;
   });
   for (const e of numbered) {
-    const dp = res.diary.get(e.id);
+    const dp = resolved.diary.get(e.id);
     if (!dp) continue;
     const at = plan.toMontage(dp.notedAtMs, e.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
-    const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
-    const page = first?.partOf ? src.get(first.partOf) : first;
+    const first = e.regions[0] ? sourceById.get(e.regions[0].sourceId) : undefined;
+    const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
     const modeLabel = e.mode === "full" ? "Volltext" : e.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
@@ -387,7 +391,7 @@ export function buildSessionTranscript(
   // Confirmed claps as sync signal.
   for (const a of input.anchors) {
     if (a.proposed || a.kind !== "clap") continue;
-    const p = res.placements.get(a.a.sourceId);
+    const p = resolved.placements.get(a.a.sourceId);
     if (!p) continue;
     const t = p.startMs + a.a.atMediaMs;
     const at = plan.toMontage(t);
@@ -409,7 +413,7 @@ export function buildSessionTranscript(
   const transcript = store.listTranscript(sessionId);
   const transcribed = new Set(transcript.map((l) => l.sourceId));
   for (const l of transcript) {
-    const p = res.placements.get(l.sourceId);
+    const p = resolved.placements.get(l.sourceId);
     if (!p) continue;
     const t = p.startMs + l.atMs;
     const at = plan.toMontage(t);
@@ -445,7 +449,7 @@ export function buildSessionTranscript(
   const contextSources = new Set<Id>();
   for (const p of pieces) {
     if (p.source) contextSources.add(p.source.id);
-    for (const r of p.entry?.regions ?? []) contextSources.add(src.get(r.sourceId)?.partOf ?? r.sourceId);
+    for (const r of p.entry?.regions ?? []) contextSources.add(sourceById.get(r.sourceId)?.partOf ?? r.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -461,15 +465,15 @@ export function buildSessionTranscript(
     researchers,
     reference: ref ? ref.label : null,
     sources: input.sources
-      .filter((s) => !s.partOf && (res.placements.has(s.id) || isContextSource(s.id)))
+      .filter((s) => !s.partOf && (resolved.placements.has(s.id) || isContextSource(s.id)))
       .map((s) => s.label),
     extra: input.session.extra,
     ...(dataset.length ? { dataset } : {}),
   };
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
-  const montageVideoId = montageId(sessionId, plan, named, input.sources, res);
+  const montageVideoId = montageId(sessionId, plan, named, input.sources, resolved);
   // Images via the file's checksum, not via the source's internal identifier.
-  const image = (i: ImageRef) => [src.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
+  const image = (i: ImageRef) => [sourceById.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
   const text = textBlock({
     ...stated,
     entries: entries.map((e) => [e.montageMs, e.kind, entryText(e), e.images.map(image)]),
@@ -488,7 +492,7 @@ export function buildSessionTranscript(
     entries,
     context,
     input,
-    resolved: res,
+    resolved,
   };
 }
 
@@ -525,7 +529,13 @@ function textBlock(content: unknown): string {
  * checksum, not with their internal identifier: the same files at the same position yield the same
  * identifier in the same session.
  */
-function montageId(sessionId: Id, plan: MontagePlan, named: boolean, sources: Source[], res: ResolveResult): string {
+function montageId(
+  sessionId: Id,
+  plan: MontagePlan,
+  named: boolean,
+  sources: Source[],
+  resolved: ResolveResult,
+): string {
   const id = idChars(
     {
       sessionId,
@@ -534,8 +544,8 @@ function montageId(sessionId: Id, plan: MontagePlan, named: boolean, sources: So
       ...(plan.mode === "realtime" && !named ? { episodes: false } : {}),
       durationMs: Math.round(plan.durationMs),
       sources: sources
-        .filter((s) => res.placements.has(s.id))
-        .map((s) => [s.sha256, Math.round(res.placements.get(s.id)!.startMs)])
+        .filter((s) => resolved.placements.has(s.id))
+        .map((s) => [s.sha256, Math.round(resolved.placements.get(s.id)!.startMs)])
         .sort(),
     },
     8,

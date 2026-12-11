@@ -55,7 +55,7 @@ function summarize(sources: Source[], checks: FileCheck[], video: boolean): Orig
 export async function checkOriginals(
   store: ProjectStore,
   sessionId: Id,
-  opts: {
+  options: {
     video: boolean;
     onProgress?: (done: number, total: number, fileName: string) => void;
     onBytes?: (done: number, total: number, fileName: string) => void;
@@ -63,7 +63,7 @@ export async function checkOriginals(
   },
 ): Promise<OriginalsCheck> {
   const sources = store.listSources(sessionId);
-  const { video, ...rest } = opts;
+  const { video, ...rest } = options;
   const checks = await checkSources(sources, { cache: hashCache, ...rest });
   return summarize(sources, checks, video);
 }
@@ -84,11 +84,11 @@ export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolea
 /** Ids of the sources the audio analysis has to skip, with the reason. */
 export function unreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const out = new Map<Id, FeldspurError>();
-  for (const src of store.listSources(sessionId)) {
-    if (src.kind !== "audio" && src.kind !== "video") continue;
-    const check = quickCheck(src, hashCache);
+  for (const source of store.listSources(sessionId)) {
+    if (source.kind !== "audio" && source.kind !== "video") continue;
+    const check = quickCheck(source, hashCache);
     if (check.state === "missing" || check.state === "unreadable") {
-      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: check.mismatch?.kind }));
+      out.set(source.id, E.originalUnreachable({ fileName: source.fileName }, { detail: check.mismatch?.kind }));
     }
   }
   return out;
@@ -99,15 +99,15 @@ export function unreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<
  * session id.
  */
 export async function relinkFile(store: ProjectStore, sourceId: Id, path: string): Promise<Id> {
-  const src = store.getSource(sourceId);
-  if (path === src.originalPath && quickCheck(src, hashCache).state === "ok") return src.sessionId;
-  const verification = await verifyOriginal(src, path, hashCache);
+  const source = store.getSource(sourceId);
+  if (path === source.originalPath && quickCheck(source, hashCache).state === "ok") return source.sessionId;
+  const verification = await verifyOriginal(source, path, hashCache);
   if (!verification.ok) {
     const code = verification.reason.kind === "noAccess" ? verification.reason.code : "";
-    throw E.notTheOriginal({ label: src.label, reason: verification.reason.kind, code });
+    throw E.notTheOriginal({ label: source.label, reason: verification.reason.kind, code });
   }
   store.history.record(RELINK_LABEL, () => store.updateSource(sourceId, { originalPath: path }));
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /**
@@ -165,19 +165,19 @@ export async function searchAmong(
  * @returns The id of the source's session.
  */
 export async function acceptNewVersion(store: ProjectStore, sourceId: Id): Promise<Id> {
-  const src = store.getSource(sourceId);
+  const source = store.getSource(sourceId);
   let size: number;
   let sha256: string;
   try {
-    const stats = await stat(src.originalPath);
+    const stats = await stat(source.originalPath);
     size = stats.size;
-    sha256 = await hashCache.hash({ path: src.originalPath, size: stats.size, mtimeMs: stats.mtimeMs });
+    sha256 = await hashCache.hash({ path: source.originalPath, size: stats.size, mtimeMs: stats.mtimeMs });
   } catch (cause) {
-    throw E.originalUnreachable({ fileName: src.fileName }, { cause });
+    throw E.originalUnreachable({ fileName: source.fileName }, { cause });
   }
-  log("originals", `${src.label} new version taken over: ${src.originalPath} (${size} bytes)`);
+  log("originals", `${source.label} new version taken over: ${source.originalPath} (${size} bytes)`);
   store.history.record(NEW_VERSION_LABEL, () => store.updateSource(sourceId, { sizeBytes: size, sha256 }));
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Every source of the project, session by session. */

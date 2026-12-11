@@ -53,15 +53,15 @@ export interface AnalyzeOptions extends IdleOptions {
 }
 
 /** Store a source's envelope, idle gaps and speech level in the project file (analysis and loudness measurement). */
-function saveAnalysis(store: ProjectStore, sourceId: Id, env: Envelope, idle: ReturnType<typeof detectIdle>) {
+function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
   const analysis = {
     sourceId,
-    envelope: packEnvelope(env),
-    envelopeRate: env.rate,
+    envelope: packEnvelope(envelope),
+    envelopeRate: envelope.rate,
     noiseFloorDb: idle.noiseFloorDb,
     idle: idle.idle,
     loudInIdle: idle.loudInIdle,
-    speechLevelDb: speechLevelDb(env.db),
+    speechLevelDb: speechLevelDb(envelope.db),
     version: ANALYSIS_VERSION,
     analyzedAt: nowIso(),
   };
@@ -89,7 +89,7 @@ export interface AnalyzeResult {
 export async function analyzeSession(
   store: ProjectStore,
   sessionId: Id,
-  opts: AnalyzeOptions = {},
+  options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
   const existing = new Map(store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a]));
@@ -98,33 +98,34 @@ export async function analyzeSession(
   let analyzed = 0;
 
   for (const [i, s] of sources.entries()) {
-    opts.signal?.throwIfAborted();
-    opts.onProgress?.(i, sources.length, s.fileName);
+    options.signal?.throwIfAborted();
+    options.onProgress?.(i, sources.length, s.fileName);
     const cached = existing.get(s.id);
     if (cached && cached.version === ANALYSIS_VERSION) {
-      const env = unpackEnvelope(cached.envelope, cached.envelopeRate);
-      envelopes.set(s.id, env);
+      const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
+      envelopes.set(s.id, envelope);
       // Older analyses without speech level: fill in from the stored envelope (as in `speechLevels`).
-      if (cached.speechLevelDb === null) store.saveAudioAnalysis({ ...cached, speechLevelDb: speechLevelDb(env.db) });
+      if (cached.speechLevelDb === null)
+        store.saveAudioAnalysis({ ...cached, speechLevelDb: speechLevelDb(envelope.db) });
       continue;
     }
-    const skipped = opts.skip?.get(s.id);
+    const skipped = options.skip?.get(s.id);
     if (skipped) {
       failed.push({ sourceId: s.id, error: skipped });
       continue;
     }
     try {
-      const env = await computeEnvelope(s.originalPath, { signal: opts.signal });
-      saveAnalysis(store, s.id, env, detectIdle(env, opts));
-      envelopes.set(s.id, env);
+      const envelope = await computeEnvelope(s.originalPath, { signal: options.signal });
+      saveAnalysis(store, s.id, envelope, detectIdle(envelope, options));
+      envelopes.set(s.id, envelope);
       analyzed++;
     } catch (e) {
-      if (opts.signal?.aborted) throw e;
+      if (options.signal?.aborted) throw e;
       failed.push({ sourceId: s.id, error: E.sourceUnreadable({ fileName: s.fileName }, { cause: e }) });
     }
   }
-  opts.signal?.throwIfAborted();
-  opts.onProgress?.(sources.length, sources.length, "");
+  options.signal?.throwIfAborted();
+  options.onProgress?.(sources.length, sources.length, "");
 
   const input = store.loadResolveInput(sessionId);
   const resolved = resolveTimeline(input);
@@ -190,11 +191,11 @@ export function speechLevels(
 export async function measureSource(
   store: ProjectStore,
   sourceId: Id,
-  opts: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal } = {},
 ): Promise<number | null> {
   const s = store.getSource(sourceId);
-  const env = await computeEnvelope(s.originalPath, opts);
-  return saveAnalysis(store, s.id, env, detectIdle(env)).speechLevelDb;
+  const envelope = await computeEnvelope(s.originalPath, options);
+  return saveAnalysis(store, s.id, envelope, detectIdle(envelope)).speechLevelDb;
 }
 
 /**
@@ -205,23 +206,23 @@ export async function measureSource(
 export async function sessionLevels(
   store: ProjectStore,
   sessionId: Id,
-  opts: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
+  options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<Map<Id, AudioLevel | null>> {
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
   const measured = speechLevels(store, sessionId);
-  if (opts.measureMissing) {
+  if (options.measureMissing) {
     const missing = sources.filter((s) => s.levelMode === "auto" && !measured.has(s.id));
     for (const [i, s] of missing.entries()) {
-      opts.signal?.throwIfAborted();
-      opts.onProgress?.(i, missing.length);
+      options.signal?.throwIfAborted();
+      options.onProgress?.(i, missing.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
-      const level = await measureSource(store, s.id, { signal: opts.signal }).catch((e: unknown) => {
-        if (opts.signal?.aborted) throw e;
+      const level = await measureSource(store, s.id, { signal: options.signal }).catch((e: unknown) => {
+        if (options.signal?.aborted) throw e;
         return null;
       });
       measured.set(s.id, level);
     }
-    if (missing.length) opts.onProgress?.(missing.length, missing.length);
+    if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
   return new Map(sources.map((s) => [s.id, audioLevelOf(s, measured.get(s.id) ?? null)]));
 }

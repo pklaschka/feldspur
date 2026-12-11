@@ -94,10 +94,10 @@ export function planMontage(
    * the noted-at time); undefined = do not show separately in cards.
    */
   timeOf: (kind: "source" | "diary", id: Id) => LocalMs | undefined,
-  opts: MontageOptions = {},
+  options: MontageOptions = {},
 ): MontagePlan {
-  const mode = opts.mode ?? "realtime";
-  const cardMs = opts.cardMs ?? 3_000;
+  const mode = options.mode ?? "realtime";
+  const cardMs = options.cardMs ?? 3_000;
   type Seg = MontageSegment extends infer S
     ? S extends MontageSegment
       ? Omit<S, "montageStartMs" | "montageMs">
@@ -128,9 +128,9 @@ export function planMontage(
   ].sort((x, y) => x.at - y.at || (x.seg.kind === "card" ? -1 : 1));
 
   let t = 0;
-  const segments: MontageSegment[] = parts.map(({ seg, len }) => {
-    const out = { ...seg, montageStartMs: t, montageMs: len } as MontageSegment;
-    t += len;
+  const segments: MontageSegment[] = parts.map(({ seg, len: length }) => {
+    const out = { ...seg, montageStartMs: t, montageMs: length } as MontageSegment;
+    t += length;
     return out;
   });
 
@@ -148,8 +148,8 @@ export function planMontage(
   };
 
   // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
-  const lastAt = opts.lastEventMs === undefined ? null : toMontage(opts.lastEventMs);
-  const extra = lastAt === null ? 0 : lastAt + (opts.tailMs ?? 60_000) - t;
+  const lastAt = options.lastEventMs === undefined ? null : toMontage(options.lastEventMs);
+  const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - t;
   const last = segments.at(-1);
   if (last && extra > 0) {
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real

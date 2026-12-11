@@ -34,7 +34,7 @@ export interface Envelope {
 }
 
 /** Compute the envelope of an audio or video file (first audio track, mixed to mono). */
-export async function computeEnvelope(path: string, opts: { signal?: AbortSignal } = {}): Promise<Envelope> {
+export async function computeEnvelope(path: string, options: { signal?: AbortSignal } = {}): Promise<Envelope> {
   const out: number[] = [];
   let carry: Buffer = Buffer.alloc(0);
   let sumSq = 0;
@@ -59,14 +59,14 @@ export async function computeEnvelope(path: string, opts: { signal?: AbortSignal
       "-",
     ],
     {
-      signal: opts.signal,
+      signal: options.signal,
       // Decodes continuously; if the output stalls for this long, ffmpeg is hanging (e.g. on a sleeping network drive).
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {
-        const buf: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
-        const whole = buf.length - (buf.length % 4);
+        const buffer: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
+        const whole = buffer.length - (buffer.length % 4);
         for (let i = 0; i < whole; i += 4) {
-          const v = buf.readFloatLE(i);
+          const v = buffer.readFloatLE(i);
           sumSq += v * v;
           if (++n === SAMPLES_PER_FRAME) {
             out.push(toDb(Math.sqrt(sumSq / n)));
@@ -74,7 +74,7 @@ export async function computeEnvelope(path: string, opts: { signal?: AbortSignal
             n = 0;
           }
         }
-        carry = buf.subarray(whole);
+        carry = buffer.subarray(whole);
       },
     },
   );
@@ -87,9 +87,9 @@ function toDb(rms: number): number {
 }
 
 /** Store the envelope compactly: 1 byte per value, 0.4 dB resolution. */
-export function packEnvelope(env: Envelope): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(env.db.length);
-  for (let i = 0; i < env.db.length; i++) out[i] = Math.round(((env.db[i]! - DB_FLOOR) / -DB_FLOOR) * 250);
+export function packEnvelope(envelope: Envelope): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(envelope.db.length);
+  for (let i = 0; i < envelope.db.length; i++) out[i] = Math.round(((envelope.db[i]! - DB_FLOOR) / -DB_FLOOR) * 250);
   return out;
 }
 
@@ -150,21 +150,21 @@ export interface IdleOptions {
  * (claps, doors, a word) do not interrupt the idle gap, but are reported as
  * loud passages, so nothing is cut out unnoticed.
  */
-export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis {
-  const minIdle = opts.minIdleMs ?? 5 * 60_000;
-  const silenceMargin = opts.silenceMarginDb ?? 10;
-  const loudMargin = opts.loudMarginDb ?? 20;
-  const frameMs = 1000 / env.rate;
-  const win = Math.max(1, Math.round((opts.windowMs ?? 5_000) / frameMs));
-  const minActive = Math.max(1, Math.round((opts.minActiveMs ?? 1_000) / frameMs));
-  const floor = percentile(env.db, 0.1);
+export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleAnalysis {
+  const minIdle = options.minIdleMs ?? 5 * 60_000;
+  const silenceMargin = options.silenceMarginDb ?? 10;
+  const loudMargin = options.loudMarginDb ?? 20;
+  const frameMs = 1000 / envelope.rate;
+  const window = Math.max(1, Math.round((options.windowMs ?? 5_000) / frameMs));
+  const minActive = Math.max(1, Math.round((options.minActiveMs ?? 1_000) / frameMs));
+  const floor = percentile(envelope.db, 0.1);
 
-  const windows = Math.ceil(env.db.length / win);
+  const windows = Math.ceil(envelope.db.length / window);
   const active = new Uint8Array(windows);
   for (let w = 0; w < windows; w++) {
     let loud = 0;
-    for (let i = w * win; i < Math.min(env.db.length, (w + 1) * win); i++)
-      if (env.db[i]! >= floor + silenceMargin) loud++;
+    for (let i = w * window; i < Math.min(envelope.db.length, (w + 1) * window); i++)
+      if (envelope.db[i]! >= floor + silenceMargin) loud++;
     active[w] = loud >= minActive ? 1 : 0;
   }
 
@@ -174,8 +174,8 @@ export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis 
     const quiet = w < windows && !active[w];
     if (quiet && start < 0) start = w;
     if (!quiet && start >= 0) {
-      const startMs = Math.round(start * win * frameMs);
-      const endMs = Math.round(Math.min(w * win, env.db.length) * frameMs);
+      const startMs = Math.round(start * window * frameMs);
+      const endMs = Math.round(Math.min(w * window, envelope.db.length) * frameMs);
       if (endMs - startMs >= minIdle) idle.push({ startMs, endMs });
       start = -1;
     }
@@ -184,17 +184,17 @@ export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis 
   const loudInIdle: LoudEvent[] = [];
   for (const iv of idle) {
     const a = Math.round(iv.startMs / frameMs);
-    const b = Math.min(env.db.length, Math.round(iv.endMs / frameMs));
+    const b = Math.min(envelope.db.length, Math.round(iv.endMs / frameMs));
     let i = a;
     while (i < b) {
-      if (env.db[i]! >= floor + loudMargin) {
+      if (envelope.db[i]! >= floor + loudMargin) {
         let peak = i;
         let j = i;
-        while (j < b && env.db[j]! >= floor + loudMargin) {
-          if (env.db[j]! > env.db[peak]!) peak = j;
+        while (j < b && envelope.db[j]! >= floor + loudMargin) {
+          if (envelope.db[j]! > envelope.db[peak]!) peak = j;
           j++;
         }
-        loudInIdle.push({ atMs: Math.round(peak * frameMs), aboveFloorDb: Math.round(env.db[peak]! - floor) });
+        loudInIdle.push({ atMs: Math.round(peak * frameMs), aboveFloorDb: Math.round(envelope.db[peak]! - floor) });
         i = j + Math.round(1000 / frameMs); // events at least 1 s apart
       } else i++;
     }
@@ -209,10 +209,11 @@ export function detectIdle(env: Envelope, opts: IdleOptions = {}): IdleAnalysis 
  * Claps, syllable onsets and doors give sharp peaks; steady
  * noise and different microphone levels drop out.
  */
-export function onsetStrength(env: Envelope): Float32Array {
-  const out = new Float32Array(env.db.length);
+export function onsetStrength(envelope: Envelope): Float32Array {
+  const out = new Float32Array(envelope.db.length);
   // Rises below ONSET_GATE_DB are noise and would bury the peaks in long, quiet recordings.
-  for (let i = 1; i < env.db.length; i++) out[i] = Math.max(0, env.db[i]! - env.db[i - 1]! - ONSET_GATE_DB);
+  for (let i = 1; i < envelope.db.length; i++)
+    out[i] = Math.max(0, envelope.db[i]! - envelope.db[i - 1]! - ONSET_GATE_DB);
   // Zero mean and normalized, so the correlation lies between −1 and 1.
   let mean = 0;
   for (const v of out) mean += v;
@@ -248,16 +249,16 @@ function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
       [im[i], im[j]] = [im[j]!, im[i]!];
     }
   }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = ((inverse ? 2 : -2) * Math.PI) / len;
+  for (let length = 2; length <= n; length <<= 1) {
+    const ang = ((inverse ? 2 : -2) * Math.PI) / length;
     const wr = Math.cos(ang);
     const wi = Math.sin(ang);
-    for (let i = 0; i < n; i += len) {
+    for (let i = 0; i < n; i += length) {
       let cr = 1;
       let ci = 0;
-      for (let k = 0; k < len / 2; k++) {
+      for (let k = 0; k < length / 2; k++) {
         const a = i + k;
-        const b = a + len / 2;
+        const b = a + length / 2;
         const tr = re[b]! * cr - im[b]! * ci;
         const ti = re[b]! * ci + im[b]! * cr;
         re[b] = re[a]! - tr;
@@ -323,15 +324,15 @@ export interface OffsetOptions {
  * onset strengths of their envelopes. Precision about 10 ms (one envelope step),
  * somewhat better with parabolic interpolation.
  */
-export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {}): OffsetEstimate | null {
+export function estimateOffset(a: Envelope, b: Envelope, options: OffsetOptions = {}): OffsetEstimate | null {
   if (a.rate !== b.rate) throw bug("media/audio", "envelopes with different rates");
   const frameMs = 1000 / a.rate;
   let offsetFrames = 0;
   let aEnv = a.db;
   // With a known offset only look at the matching section of A: saves time for long recordings.
-  if (opts.expectedLagMs !== undefined && opts.searchMs !== undefined) {
-    const from = Math.max(0, Math.floor((opts.expectedLagMs - opts.searchMs) / frameMs));
-    const to = Math.min(a.db.length, Math.ceil((opts.expectedLagMs + opts.searchMs) / frameMs) + b.db.length);
+  if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
+    const from = Math.max(0, Math.floor((options.expectedLagMs - options.searchMs) / frameMs));
+    const to = Math.min(a.db.length, Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + b.db.length);
     if (to - from < 2) return null;
     aEnv = a.db.subarray(from, to);
     offsetFrames = from;
@@ -343,9 +344,9 @@ export function estimateOffset(a: Envelope, b: Envelope, opts: OffsetOptions = {
 
   let lo = 0;
   let hi = values.length - 1;
-  if (opts.expectedLagMs !== undefined && opts.searchMs !== undefined) {
-    const center = Math.round(opts.expectedLagMs / frameMs) - offsetFrames + zeroIndex;
-    const w = Math.round(opts.searchMs / frameMs);
+  if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
+    const center = Math.round(options.expectedLagMs / frameMs) - offsetFrames + zeroIndex;
+    const w = Math.round(options.searchMs / frameMs);
     lo = Math.max(0, center - w);
     hi = Math.min(values.length - 1, center + w);
   }
@@ -391,24 +392,24 @@ export interface Transient {
  * because it rises more slowly and lasts.
  */
 export function detectTransients(
-  env: Envelope,
-  opts: { minRiseDb?: number; minAboveFloorDb?: number; minDecayDb?: number } = {},
+  envelope: Envelope,
+  options: { minRiseDb?: number; minAboveFloorDb?: number; minDecayDb?: number } = {},
 ): Transient[] {
-  const minRise = opts.minRiseDb ?? 15;
-  const minAbove = opts.minAboveFloorDb ?? 35;
-  const minDecay = opts.minDecayDb ?? 10;
-  const frameMs = 1000 / env.rate;
-  const floor = percentile(env.db, 0.1);
+  const minRise = options.minRiseDb ?? 15;
+  const minAbove = options.minAboveFloorDb ?? 35;
+  const minDecay = options.minDecayDb ?? 10;
+  const frameMs = 1000 / envelope.rate;
+  const floor = percentile(envelope.db, 0.1);
   const decayFrames = Math.max(1, Math.round(150 / frameMs));
   const out: Transient[] = [];
-  for (let i = 2; i < env.db.length - 1; i++) {
-    const peak = env.db[i]!;
-    if (peak < env.db[i - 1]! || peak < env.db[i + 1]!) continue;
-    const rise = peak - Math.min(env.db[i - 1]!, env.db[i - 2]!);
+  for (let i = 2; i < envelope.db.length - 1; i++) {
+    const peak = envelope.db[i]!;
+    if (peak < envelope.db[i - 1]! || peak < envelope.db[i + 1]!) continue;
+    const rise = peak - Math.min(envelope.db[i - 1]!, envelope.db[i - 2]!);
     if (rise < minRise || peak < floor + minAbove) continue;
     let minAfter = peak;
-    for (let j = i + 1; j <= Math.min(env.db.length - 1, i + decayFrames); j++)
-      minAfter = Math.min(minAfter, env.db[j]!);
+    for (let j = i + 1; j <= Math.min(envelope.db.length - 1, i + decayFrames); j++)
+      minAfter = Math.min(minAfter, envelope.db[j]!);
     if (peak - minAfter < minDecay) continue;
     // At most one hit per 300 ms.
     const last = out.at(-1);

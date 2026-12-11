@@ -89,10 +89,10 @@ const NO_CLOCK = "NaN:NaN:NaN";
 const NO_TIME = "NaN-NaN-NaN";
 
 /** LocalMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
-export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
+export function formatLocal(t: LocalMs, options: { ms?: boolean } = {}): string {
   if (!Number.isFinite(t)) return `${NO_TIME}T${NO_CLOCK}`;
   const p = toPlain(t);
-  return p.toString({ fractionalSecondDigits: opts.ms || p.millisecond ? 3 : 0 });
+  return p.toString({ fractionalSecondDigits: options.ms || p.millisecond ? 3 : 0 });
 }
 
 /** LocalMs → "10:15:00". */
@@ -102,8 +102,8 @@ export function formatTimeOfDay(t: LocalMs): string {
 }
 
 /** Dauer in ms → "−2:47" / "+0:04" / "1:02:03". */
-export function formatDuration(ms: number, opts: { sign?: boolean } = {}): string {
-  const sign = ms < 0 ? "−" : opts.sign ? "+" : "";
+export function formatDuration(ms: number, options: { sign?: boolean } = {}): string {
+  const sign = ms < 0 ? "−" : options.sign ? "+" : "";
   let s = Math.round(Math.abs(ms) / 1000);
   const d = Math.floor(s / 86_400);
   s -= d * 86_400;

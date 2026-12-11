@@ -35,17 +35,17 @@ export type SourcesErrors = ErrorsOf<typeof E>;
 
 /** Remove a source from the project; the original file stays where it is. Returns the session id. */
 export function removeSource(store: ProjectStore, sourceId: string): string {
-  const src = store.getSource(sourceId);
+  const source = store.getSource(sourceId);
   store.transaction(() => {
     // Entries lying only on this page go with it; references to them and to the source are dropped.
     const gone = store
-      .listDiaryEntries(src.sessionId)
+      .listDiaryEntries(source.sessionId)
       .filter((e) => e.regions.length && e.regions.every((r) => r.sourceId === sourceId))
       .map((e) => contextKey.entry(e.id));
     store.deleteSource(sourceId);
-    dropRefsTo(store, src.sessionId, [contextKey.source(sourceId), ...gone]);
+    dropRefsTo(store, source.sessionId, [contextKey.source(sourceId), ...gone]);
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /**
@@ -53,24 +53,24 @@ export function removeSource(store: ProjectStore, sourceId: string): string {
  * disappears; if it was the reference clock, the target device becomes the reference.
  */
 export function moveSource(store: ProjectStore, sourceId: string, target: string | { newLabel: string }): string {
-  const src = store.getSource(sourceId);
-  const from = src.deviceId ? store.getDevice(src.deviceId) : null;
+  const source = store.getSource(sourceId);
+  const from = source.deviceId ? store.getDevice(source.deviceId) : null;
   store.transaction(() => {
     let deviceId: string;
     if (typeof target === "string") {
       const to = store.getDevice(target);
-      if (to.sessionId !== src.sessionId) throw E.deviceOtherSession();
+      if (to.sessionId !== source.sessionId) throw E.deviceOtherSession();
       deviceId = to.id;
     } else {
       const label = target.newLabel.trim();
       if (!label) throw E.deviceNameMissing();
-      deviceId = store.addDevice({ sessionId: src.sessionId, label, matchKey: `manuell:${label}` }).id;
+      deviceId = store.addDevice({ sessionId: source.sessionId, label, matchKey: `manuell:${label}` }).id;
     }
-    if (deviceId === src.deviceId) return;
+    if (deviceId === source.deviceId) return;
     store.updateSource(sourceId, { deviceId });
     if (from && store.deleteDeviceIfEmpty(from.id) && from.isReference) store.setReferenceDevice(deviceId);
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /**
@@ -151,8 +151,8 @@ export function mergeDevices(store: ProjectStore, fromId: string, intoId: string
   const into = store.getDevice(intoId);
   if (from.sessionId !== into.sessionId) throw E.devicesOtherSessions();
   store.transaction(() => {
-    for (const src of store.listSources(from.sessionId).filter((x) => x.deviceId === fromId)) {
-      store.updateSource(src.id, { deviceId: intoId });
+    for (const source of store.listSources(from.sessionId).filter((x) => x.deviceId === fromId)) {
+      store.updateSource(source.id, { deviceId: intoId });
     }
     store.deleteDeviceIfEmpty(fromId);
     if (from.isReference) store.setReferenceDevice(intoId);
@@ -198,29 +198,29 @@ const AV_KINDS = new Set(["audio", "video"]);
  * already has parts, they move along to the new main source.
  */
 export function setPartOf(store: ProjectStore, sourceId: string, mainId: string | null): string {
-  const src = store.getSource(sourceId);
+  const source = store.getSource(sourceId);
   if (mainId === null) {
     store.updateSource(sourceId, { partOf: null });
-    return src.sessionId;
+    return source.sessionId;
   }
   if (mainId === sourceId) throw E.partOfSelf();
   let main = store.getSource(mainId);
   if (main.partOf) main = store.getSource(main.partOf);
   if (main.id === sourceId) throw E.partOfSelf();
-  if (main.sessionId !== src.sessionId) throw E.imagesOtherSessions();
-  if (!IMAGE_KINDS.has(src.kind) || !IMAGE_KINDS.has(main.kind)) {
+  if (main.sessionId !== source.sessionId) throw E.imagesOtherSessions();
+  if (!IMAGE_KINDS.has(source.kind) || !IMAGE_KINDS.has(main.kind)) {
     throw E.onlyImagesJoin();
   }
   store.transaction(() => {
-    for (const child of store.listSources(src.sessionId).filter((x) => x.partOf === sourceId)) {
+    for (const child of store.listSources(source.sessionId).filter((x) => x.partOf === sourceId)) {
       store.updateSource(child.id, { partOf: main.id });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
-    const label = src.kind === main.kind ? src.label : store.nextLabel(src.sessionId, main.kind);
+    const label = source.kind === main.kind ? source.label : store.nextLabel(source.sessionId, main.kind);
     store.updateSource(sourceId, { partOf: main.id, kind: main.kind, deviceId: main.deviceId, label });
-    if (src.deviceId && src.deviceId !== main.deviceId) store.deleteDeviceIfEmpty(src.deviceId);
+    if (source.deviceId && source.deviceId !== main.deviceId) store.deleteDeviceIfEmpty(source.deviceId);
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /**
@@ -231,56 +231,56 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
  * new photo lacks some, it comes from EXIF and file names.
  */
 export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diary" | "photo"): string {
-  const src = store.getSource(sourceId);
-  if (!IMAGE_KINDS.has(src.kind)) throw E.onlyImagesSwitch();
-  if (src.partOf) throw E.kindFromMainPage();
-  if (src.kind === kind) return src.sessionId;
-  const parts = store.listSources(src.sessionId).filter((x) => x.partOf === sourceId);
+  const source = store.getSource(sourceId);
+  if (!IMAGE_KINDS.has(source.kind)) throw E.onlyImagesSwitch();
+  if (source.partOf) throw E.kindFromMainPage();
+  if (source.kind === kind) return source.sessionId;
+  const parts = store.listSources(source.sessionId).filter((x) => x.partOf === sourceId);
   if (kind === "photo") {
     const ids = new Set([sourceId, ...parts.map((x) => x.id)]);
     const entryCount = store
-      .listDiaryEntries(src.sessionId)
+      .listDiaryEntries(source.sessionId)
       .filter((e) => e.regions.some((r) => ids.has(r.sourceId))).length;
     if (entryCount) {
-      throw E.hasDiaryEntries({ label: src.label, count: entryCount });
+      throw E.hasDiaryEntries({ label: source.label, count: entryCount });
     }
   }
   store.transaction(() => {
-    const from = src.deviceId ? store.getDevice(src.deviceId) : null;
-    const to = targetDevice(store, src, kind, from);
-    for (const x of [src, ...parts]) {
-      store.updateSource(x.id, { kind, label: store.nextLabel(src.sessionId, kind), deviceId: to.id });
-      if (kind === "photo" && !store.listEvidence(src.sessionId).some((e) => e.sourceId === x.id)) {
+    const from = source.deviceId ? store.getDevice(source.deviceId) : null;
+    const to = targetDevice(store, source, kind, from);
+    for (const x of [source, ...parts]) {
+      store.updateSource(x.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
+      if (kind === "photo" && !store.listEvidence(source.sessionId).some((e) => e.sourceId === x.id)) {
         const exif = (x.metadata.exif ?? null) as ImageExif | null;
         for (const draft of [...evidenceFromExif(exif), ...evidenceFromFilename(x.fileName)]) {
           store.addEvidence({ ...draft, sourceId: x.id });
         }
       }
     }
-    for (const id of new Set([src.deviceId, ...parts.map((x) => x.deviceId)])) {
+    for (const id of new Set([source.deviceId, ...parts.map((x) => x.deviceId)])) {
       if (!id || id === to.id) continue;
       const wasReference = id === from?.id && from.isReference;
       if (store.deleteDeviceIfEmpty(id) && wasReference && kind === "photo") store.setReferenceDevice(to.id);
     }
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
-function targetDevice(store: ProjectStore, src: Source, kind: "diary" | "photo", from: Device | null): Device {
-  const exif = (src.metadata.exif ?? null) as ImageExif | null;
-  const guess = deviceGuess(src.fileName, kind, exif, null);
-  const devices = store.listDevices(src.sessionId);
-  const sources = store.listSources(src.sessionId);
+function targetDevice(store: ProjectStore, source: Source, kind: "diary" | "photo", from: Device | null): Device {
+  const exif = (source.metadata.exif ?? null) as ImageExif | null;
+  const guess = deviceGuess(source.fileName, kind, exif, null);
+  const devices = store.listDevices(source.sessionId);
+  const sources = store.listSources(source.sessionId);
   const onlyDiary = (device: Device) => {
-    const own = sources.filter((x) => x.deviceId === device.id && x.id !== src.id && x.partOf !== src.id);
+    const own = sources.filter((x) => x.deviceId === device.id && x.id !== source.id && x.partOf !== source.id);
     return own.length > 0 && own.every((x) => x.kind === "diary");
   };
   const found =
     devices.find((d) => d.matchKey === guess.key) ?? (kind === "diary" ? devices.find(onlyDiary) : undefined);
   if (found) return found;
   return store.addDevice({
-    sessionId: src.sessionId,
+    sessionId: source.sessionId,
     label: guess.label,
     matchKey: guess.key,
     personId: from?.personId ?? null,
@@ -289,30 +289,30 @@ function targetDevice(store: ProjectStore, src: Source, kind: "diary" | "photo",
 
 /** Set a follow-up recording: sourceId seamlessly continues prevId (null = detach). */
 export function setFollows(store: ProjectStore, sourceId: string, prevId: string | null): string {
-  const src = store.getSource(sourceId);
+  const source = store.getSource(sourceId);
   if (prevId === null) {
     store.updateSource(sourceId, { follows: null });
-    return src.sessionId;
+    return source.sessionId;
   }
-  const prev = store.getSource(prevId);
-  if (prev.sessionId !== src.sessionId) throw E.recordingsOtherSessions();
-  if (!AV_KINDS.has(src.kind) || !AV_KINDS.has(prev.kind)) {
+  const previous = store.getSource(prevId);
+  if (previous.sessionId !== source.sessionId) throw E.recordingsOtherSessions();
+  if (!AV_KINDS.has(source.kind) || !AV_KINDS.has(previous.kind)) {
     throw E.onlyAvFollow();
   }
-  if (prev.durationMs === null) throw E.lengthUnknown({ label: prev.label });
+  if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
   // No cycles: prev must not (indirectly) follow sourceId.
-  const byId = new Map(store.listSources(src.sessionId).map((x) => [x.id, x]));
+  const byId = new Map(store.listSources(source.sessionId).map((x) => [x.id, x]));
   for (
-    let cur: string | null = prevId, steps = 0;
-    cur && steps < byId.size + 1;
-    cur = byId.get(cur)?.follows ?? null, steps++
+    let current: string | null = prevId, steps = 0;
+    current && steps < byId.size + 1;
+    current = byId.get(current)?.follows ?? null, steps++
   ) {
-    if (cur === sourceId) throw E.followCycle();
+    if (current === sourceId) throw E.followCycle();
   }
   const taken = [...byId.values()].find((x) => x.follows === prevId && x.id !== sourceId);
-  if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: prev.label });
+  if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: previous.label });
   store.updateSource(sourceId, { follows: prevId });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Up to this gap (ms) between end and next start, a file counts as a continuation. */
@@ -342,7 +342,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
     const peers = sources.filter(
       (a) => a.id !== candidate.id && a.deviceId === candidate.deviceId && a.kind === candidate.kind,
     );
-    const prev =
+    const previous =
       peers.find((a) => goproNext(a.fileName) === candidate.fileName.toUpperCase()) ??
       peers.find((peer) => {
         const peerStartMs = metaStart(peer.id);
@@ -350,9 +350,9 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
         if (peerStartMs === undefined || candidateStartMs === undefined || peer.durationMs === null) return false;
         return Math.abs(peerStartMs + peer.durationMs - candidateStartMs) <= FOLLOW_GAP_MS;
       });
-    if (!prev || followed.has(prev.id) || prev.follows === candidate.id) continue;
-    store.updateSource(candidate.id, { follows: prev.id });
-    followed.add(prev.id);
+    if (!previous || followed.has(previous.id) || previous.follows === candidate.id) continue;
+    store.updateSource(candidate.id, { follows: previous.id });
+    followed.add(previous.id);
     linked++;
   }
   return linked;

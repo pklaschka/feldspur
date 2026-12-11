@@ -123,21 +123,21 @@ export interface CopyResult {
 export async function copyOriginals(
   outDir: string,
   plan: readonly OriginalCopy[],
-  opts: {
+  options: {
     /** Copies of the last export in the same folder: with the same size they stay. */
     previousFiles?: readonly string[];
     signal?: AbortSignal;
     onProgress?: (done: number, total: number) => void;
   } = {},
 ): Promise<CopyResult> {
-  const previous = new Set(opts.previousFiles ?? []);
+  const previous = new Set(options.previousFiles ?? []);
   const total = plan.reduce((n, c) => n + 2 * c.source.sizeBytes, 0);
   let done = 0;
-  const report = () => opts.onProgress?.(done, total);
+  const report = () => options.onProgress?.(done, total);
   const result: CopyResult = { files: [], kept: [], missing: [] };
   report();
   for (const { source, path } of plan) {
-    opts.signal?.throwIfAborted();
+    options.signal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
     if (!existsSync(source.originalPath)) {
       log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
@@ -165,18 +165,18 @@ export async function copyOriginals(
       await pipeline(
         createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
         new Transform({
-          transform(chunk: Buffer, _enc, cb) {
+          transform(chunk: Buffer, _enc, callback) {
             done += chunk.length;
             report();
-            cb(null, chunk);
+            callback(null, chunk);
           },
         }),
         createWriteStream(dest),
-        { signal: opts.signal },
+        { signal: options.signal },
       );
       const written = done;
       const sha = await sha256File(dest, {
-        signal: opts.signal,
+        signal: options.signal,
         onBytes: (b) => {
           done = written + b;
           report();
@@ -251,7 +251,7 @@ async function listFiles(dir: string): Promise<string[]> {
  */
 export async function verifyFolder(
   dir: string,
-  opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+  options: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<FolderCheck> {
   let text: string;
   try {
@@ -269,17 +269,17 @@ export async function verifyFolder(
   }
   const total = [...sizes.values()].reduce((a, b) => a + b, 0);
   let done = 0;
-  opts.onProgress?.(0, total);
+  options.onProgress?.(0, total);
   for (const e of entries) {
-    opts.signal?.throwIfAborted();
+    options.signal?.throwIfAborted();
     if (!sizes.has(e.path)) {
       result.missing.push(e.path);
       continue;
     }
     const before = done;
     const sha = await sha256File(join(dir, ...e.path.split("/")), {
-      signal: opts.signal,
-      onBytes: (b) => opts.onProgress?.(before + b, total),
+      signal: options.signal,
+      onBytes: (b) => options.onProgress?.(before + b, total),
     });
     done = before + sizes.get(e.path)!;
     if (sha === e.sha) result.ok++;

@@ -34,9 +34,9 @@ function cleanRegion(region: Region): Required<Region> {
 }
 
 function requirePage(store: ProjectStore, sourceId: Id) {
-  const src = store.getSource(sourceId);
-  if (src.kind !== "diary") throw E.regionNeedsDiaryPage();
-  return src;
+  const source = store.getSource(sourceId);
+  if (source.kind !== "diary") throw E.regionNeedsDiaryPage();
+  return source;
 }
 
 /**
@@ -44,25 +44,25 @@ function requirePage(store: ProjectStore, sourceId: Id) {
  * the session being typed up; “Nur Scan” (scan only) is not taken over.
  */
 export function createEntry(store: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
-  const src = requirePage(store, sourceId);
+  const source = requirePage(store, sourceId);
   const cleaned = cleanRegion(region);
   if (cleaned.w < 0.01 || cleaned.h < 0.01) throw E.regionTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(src.sessionId).filter((e) => e.mode !== "scan");
+  const typed = store.listDiaryEntries(source.sessionId).filter((e) => e.mode !== "scan");
   const entry = store.addDiaryEntry({
-    sessionId: src.sessionId,
+    sessionId: source.sessionId,
     regions: [{ sourceId, ...cleaned }],
     notedAtMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
-  return { sessionId: src.sessionId, entry };
+  return { sessionId: source.sessionId, entry };
 }
 
 /** Continue an entry on another page (or add another frame). */
 export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region: Region): Id {
-  const src = requirePage(store, sourceId);
+  const source = requirePage(store, sourceId);
   const diaryEntry = store.getDiaryEntry(entryId);
-  if (diaryEntry.sessionId !== src.sessionId) throw E.pageOtherSession();
+  if (diaryEntry.sessionId !== source.sessionId) throw E.pageOtherSession();
   store.updateDiaryEntry(entryId, { regions: [...diaryEntry.regions, { sourceId, ...cleanRegion(region) }] });
   return diaryEntry.sessionId;
 }

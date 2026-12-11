@@ -31,28 +31,28 @@ function range(max: number | null, fromMs: number | null | undefined, toMs: numb
 
 /** Returns the session id. */
 export function addNote(store: ProjectStore, sourceId: string, input: SourceNoteInput): string {
-  const src = store.getSource(sourceId);
+  const source = store.getSource(sourceId);
   const text = (input.text ?? "").trim();
   if (!text) throw E.noteEmpty();
   store.addSourceNote({
     sourceId,
     text,
     done: input.done ?? false,
-    ...range(src.durationMs, input.fromMs, input.toMs),
+    ...range(source.durationMs, input.fromMs, input.toMs),
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Returns the session id. */
 export function updateNote(store: ProjectStore, noteId: string, patch: SourceNoteInput): string {
   const note = store.getSourceNote(noteId);
-  const src = store.getSource(note.sourceId);
+  const source = store.getSource(note.sourceId);
   const next: Partial<SourceNote> = {};
   if (patch.fromMs !== undefined || patch.toMs !== undefined)
     Object.assign(
       next,
       range(
-        src.durationMs,
+        source.durationMs,
         patch.fromMs !== undefined ? patch.fromMs : note.fromMs,
         patch.toMs !== undefined ? patch.toMs : note.toMs,
       ),
@@ -64,7 +64,7 @@ export function updateNote(store: ProjectStore, noteId: string, patch: SourceNot
   }
   if (patch.done !== undefined) next.done = patch.done;
   store.updateSourceNote(noteId, next);
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Returns the session id. */

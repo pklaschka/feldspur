@@ -181,7 +181,7 @@ export class History {
   }
 
   /** Permanent log, newest steps first. `before`: only steps before it (for paging). */
-  changeLog(opts: { limit?: number; before?: number } = {}): ChangeStep[] {
+  changeLog(options: { limit?: number; before?: number } = {}): ChangeStep[] {
     if (!this.logging) return [];
     this.settle();
     const steps = this.sqlite
@@ -189,7 +189,7 @@ export class History {
         `SELECT step, min(at) AS at, max(label) AS label FROM main.${LOG_TABLE}
          WHERE step IS NOT NULL AND step < ? GROUP BY step ORDER BY step DESC LIMIT ?`,
       )
-      .all(opts.before ?? Number.MAX_SAFE_INTEGER, opts.limit ?? 50) as {
+      .all(options.before ?? Number.MAX_SAFE_INTEGER, options.limit ?? 50) as {
       step: number;
       at: string;
       label: string | null;
@@ -243,12 +243,12 @@ export class History {
   }
 
   /** Record an action as one step. If it changes nothing, no step is created. */
-  record<T>(label: string, fn: () => T): T {
+  record<T>(label: string, work: () => T): T {
     this.settle();
     const from = this.seen + 1;
     const logFrom = this.maxLogId();
     const result = this.sqlite.transaction(() => {
-      const r = fn();
+      const r = work();
       this.labelLog(logFrom, label);
       return r;
     })();

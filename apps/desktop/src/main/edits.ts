@@ -71,8 +71,11 @@ const TIME_ORIGIN_IN_LOG = {
  * Split a time of day "10:15", "10:15:30" or "10.15" into hour/minute/second and check the ranges (hour 0–23, minute
  * and second 0–59). With `seconds: false`, seconds are not allowed.
  */
-export function parseTimeOfDay(text: string, opts: { seconds?: boolean } = {}): { h: number; mi: number; se: number } {
-  const seconds = opts.seconds ?? true;
+export function parseTimeOfDay(
+  text: string,
+  options: { seconds?: boolean } = {},
+): { h: number; mi: number; se: number } {
+  const seconds = options.seconds ?? true;
   const match = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(text.trim());
   const format = seconds ? "hh:mm[:ss]" : "hh:mm";
   if (!match || (!seconds && match[3] !== undefined)) throw E.timeOfDayInvalid({ given: text, format });
@@ -82,8 +85,8 @@ export function parseTimeOfDay(text: string, opts: { seconds?: boolean } = {}): 
 }
 
 /** "10:15", "10:15:30", "10.15" → local time on the session's day. */
-export function parseTimeOfDayOnDate(date: string, text: string, opts: { seconds?: boolean } = {}): number {
-  const { h, mi, se } = parseTimeOfDay(text, opts);
+export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
+  const { h, mi, se } = parseTimeOfDay(text, options);
   const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
   return localMs(y, mo, d, h, mi, se);
 }
@@ -103,9 +106,9 @@ export function parseTimeOfDayNear(
   date: string,
   text: string,
   near: { fromMs: number; toMs: number } | null,
-  opts: { seconds?: boolean } = {},
+  options: { seconds?: boolean } = {},
 ): number {
-  const base = parseTimeOfDayOnDate(date, text, opts);
+  const base = parseTimeOfDayOnDate(date, text, options);
   if (!near) return base;
   const firstDay = dayOf(near.fromMs - NEAR_DAY_MARGIN_MS);
   const lastDay = dayOf(near.toMs + NEAR_DAY_MARGIN_MS);
@@ -147,8 +150,8 @@ export function parseMediaPos(text: string): number {
   const match = /^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(normalized);
   if (!match) throw E.positionFormat({ given: text });
   const parts = [match[1], match[2], match[3]].filter((x) => x !== undefined).map(Number);
-  const secs = parts.reduce((acc, p) => acc * 60 + p, 0);
-  return Math.round(secs * 1000);
+  const seconds = parts.reduce((acc, p) => acc * 60 + p, 0);
+  return Math.round(seconds * 1000);
 }
 
 /**
@@ -162,13 +165,13 @@ function syncDeviceClock(
   local: number,
   uncertaintyMs: number,
 ): void {
-  const src = store.getSource(sourceId);
-  const device = src.deviceId ? store.getDevice(src.deviceId) : undefined;
+  const source = store.getSource(sourceId);
+  const device = source.deviceId ? store.getDevice(source.deviceId) : undefined;
   if (!device) throw E.fileWithoutDevice();
   if (device.isReference) throw E.referenceHasNoOffset();
-  const timeZone = store.getSession(src.sessionId).timeZone;
+  const timeZone = store.getSession(source.sessionId).timeZone;
   const best = store
-    .listEvidence(src.sessionId)
+    .listEvidence(source.sessionId)
     .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
     .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
   if (!best) throw E.noDeviceTime();
@@ -189,25 +192,25 @@ function logDetailOfTime(input: TimeInput, whereInMedia: string): string {
 
 /** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
 export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
-  const src = store.getSource(input.sourceId);
-  if (src.kind === "diary") throw E.diaryTimeFromNote();
-  const session = store.getSession(src.sessionId);
+  const source = store.getSource(input.sourceId);
+  if (source.kind === "diary") throw E.diaryTimeFromNote();
+  const session = store.getSession(source.sessionId);
   const at = parseMediaPos(input.atMedia);
-  if (src.durationMs !== null && at > src.durationMs) throw E.positionPastEnd();
-  if (input.kind === "spoken" && src.kind !== "audio" && src.kind !== "video") {
+  if (source.durationMs !== null && at > source.durationMs) throw E.positionPastEnd();
+  if (input.kind === "spoken" && source.kind !== "audio" && source.kind !== "video") {
     throw E.spokenTimeNeedsSound();
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
-  const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(src.id);
+  const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : sessionSpan(store, session.id);
   const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
-  if (input.syncDevice && input.kind === "manual") syncDeviceClock(store, src.id, at, local, uncertaintyMs);
+  if (input.syncDevice && input.kind === "manual") syncDeviceClock(store, source.id, at, local, uncertaintyMs);
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
-  if (input.kind === "manual") dropChecks(store, src.sessionId, src.id);
+  if (input.kind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
-    sourceId: src.id,
+    sourceId: source.id,
     kind: input.kind,
     clock: "true",
     atMediaMs: at,
@@ -262,11 +265,11 @@ export { kindHolds, kindName };
  * state at the time of the decision. An earlier decision for the same source is replaced.
  */
 export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
-  const src = store.getSource(input.sourceId);
-  if (src.kind === "diary") throw E.diaryTimeFromNote();
-  if (src.partOf) throw E.timeFromMainPage();
-  const session = store.getSession(src.sessionId);
-  const current = resolveTimeline(store.loadResolveInput(session.id)).placements.get(src.id);
+  const source = store.getSource(input.sourceId);
+  if (source.kind === "diary") throw E.diaryTimeFromNote();
+  if (source.partOf) throw E.timeFromMainPage();
+  const session = store.getSession(source.sessionId);
+  const current = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   if (!current) throw E.notOnTimeline();
   if (current.startMs !== input.expectedStartMs) throw E.placementChanged();
   const chosen = input.evidenceId
@@ -302,9 +305,9 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
         .filter(Boolean)
         .join(" ")
     : `Geprüft: Lage passt (vorher ${current.basis.detail || current.basis.kind})${reason ? `. Begründung: ${reason}` : ""}`;
-  dropChecks(store, session.id, src.id);
+  dropChecks(store, session.id, source.id);
   store.addEvidence({
-    sourceId: src.id,
+    sourceId: source.id,
     kind: "checked",
     clock: "true",
     atMediaMs: 0,
@@ -324,9 +327,9 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
 export function decideMany(store: ProjectStore, input: { sourceIds: Id[]; kind: string; reason: string }): Id {
   let sessionId: Id | null = null;
   for (const id of input.sourceIds) {
-    const src = store.getSource(id);
-    sessionId = src.sessionId;
-    const placement = resolveTimeline(store.loadResolveInput(src.sessionId)).placements.get(id);
+    const source = store.getSource(id);
+    sessionId = source.sessionId;
+    const placement = resolveTimeline(store.loadResolveInput(source.sessionId)).placements.get(id);
     const comparison = placement?.comparison.find((c) => c.kind === input.kind && c.enabled);
     if (!placement || !comparison) continue;
     decidePlacement(store, {
@@ -362,13 +365,13 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
   const sourceA = store.getSource(input.aSourceId);
   const sourceB = store.getSource(input.bSourceId);
   if (sourceA.sessionId !== sourceB.sessionId) throw E.anchorOtherSession();
-  for (const [src, pos] of [
+  for (const [source, position] of [
     [sourceA, input.aAt],
     [sourceB, input.bAt],
   ] as const) {
-    if (src.kind === "diary") throw E.diaryTimeFromNote();
-    const ms = parseMediaPos(pos);
-    if (src.durationMs !== null && ms > src.durationMs) throw E.positionPastEndOf({ label: src.label });
+    if (source.kind === "diary") throw E.diaryTimeFromNote();
+    const ms = parseMediaPos(position);
+    if (source.durationMs !== null && ms > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
     sessionId: sourceA.sessionId,
@@ -418,8 +421,8 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
   const best = new Map<Id, ProposalPick>();
   for (const pick of proposals) {
     const key = pick.deviceId ?? pick.id;
-    const cur = best.get(key);
-    if (!cur || (pick.confidence ?? 0) > (cur.confidence ?? 0)) best.set(key, pick);
+    const current = best.get(key);
+    if (!current || (pick.confidence ?? 0) > (current.confidence ?? 0)) best.set(key, pick);
   }
   return [...best.values()].map((p) => p.id);
 }
@@ -456,15 +459,15 @@ export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id
 
 /** Set the loudness normalisation of an audio or video source. */
 export function setLevel(store: ProjectStore, sourceId: Id, input: LevelInput): Id {
-  const src = store.getSource(sourceId);
-  if (src.kind !== "audio" && src.kind !== "video") throw E.noSound({ label: src.label });
+  const source = store.getSource(sourceId);
+  if (source.kind !== "audio" && source.kind !== "video") throw E.noSound({ label: source.label });
   const [lo, hi] = LEVEL_MANUAL_RANGE_DB;
   store.updateSource(sourceId, {
     levelMode: input.mode,
     levelGainDb: Math.round(Math.min(hi, Math.max(lo, input.manualGainDb)) * 10) / 10,
     levelCompress: input.compress,
   });
-  return src.sessionId;
+  return source.sessionId;
 }
 
 /** Set the page numbering of diary scans; all in one step. */
@@ -473,12 +476,12 @@ export function setPageNumbering(store: ProjectStore, items: PageNumberingInput[
   let sessionId: Id | null = null;
   store.transaction(() => {
     for (const i of items) {
-      const src = store.getSource(i.sourceId);
-      if (src.kind !== "diary") throw E.notDiaryPage({ label: src.label });
+      const source = store.getSource(i.sourceId);
+      if (source.kind !== "diary") throw E.notDiaryPage({ label: source.label });
       if (i.firstPage !== null && (!Number.isInteger(i.firstPage) || i.firstPage < 0 || i.firstPage > 99_999))
         throw E.pageNumber();
-      if (sessionId && src.sessionId !== sessionId) throw E.pagesOtherSessions();
-      sessionId = src.sessionId;
+      if (sessionId && source.sessionId !== sessionId) throw E.pagesOtherSessions();
+      sessionId = source.sessionId;
       store.updateSource(i.sourceId, { firstPage: i.firstPage, pageSpread: i.spread });
     }
   });

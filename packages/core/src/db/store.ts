@@ -102,20 +102,20 @@ export class ProjectStore {
   }
 
   /** Create a new project file. Fails if the file already is a project. */
-  static create(path: string, opts: { name: string } & OpenOptions): ProjectStore {
-    const store = ProjectStore.open(path, opts);
+  static create(path: string, options: { name: string } & OpenOptions): ProjectStore {
+    const store = ProjectStore.open(path, options);
     if (store.getMeta("name") !== undefined) {
       store.close();
       throw E.projectExists({ path });
     }
-    store.setMeta("name", opts.name);
+    store.setMeta("name", options.name);
     store.setMeta("created_at", nowIso());
     return store;
   }
 
   /** Open a project file and migrate it to the current state if needed. `:memory:` for tests. */
-  static open(path: string, opts: OpenOptions = {}): ProjectStore {
-    const sqlite = new Database(path, opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {});
+  static open(path: string, options: OpenOptions = {}): ProjectStore {
+    const sqlite = new Database(path, options.nativeBinding ? { nativeBinding: options.nativeBinding } : {});
     sqlite.pragma("journal_mode = WAL");
     sqlite.pragma("foreign_keys = ON");
     const version = sqlite.pragma("user_version", { simple: true }) as number;
@@ -123,7 +123,7 @@ export class ProjectStore {
       sqlite.close();
       throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
     }
-    if (opts.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
+    if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
       const dest = nextBackupPath(path, "before-update");
       try {
         vacuumInto(sqlite, dest);
@@ -162,8 +162,8 @@ export class ProjectStore {
   }
 
   /** Run several changes all or nothing. */
-  transaction<T>(fn: () => T): T {
-    return this.sqlite.transaction(fn)();
+  transaction<T>(work: () => T): T {
+    return this.sqlite.transaction(work)();
   }
 
   /**
@@ -439,16 +439,16 @@ export class ProjectStore {
    * entries without frames deleted. A device without sources disappears as well.
    */
   deleteSource(id: Id): void {
-    const src = this.getSource(id);
+    const source = this.getSource(id);
     this.transaction(() => {
-      for (const e of this.listDiaryEntries(src.sessionId)) {
+      for (const e of this.listDiaryEntries(source.sessionId)) {
         if (!e.regions.some((r) => r.sourceId === id)) continue;
         const regions = e.regions.filter((r) => r.sourceId !== id);
         if (regions.length) this.updateDiaryEntry(e.id, { regions });
         else this.deleteDiaryEntry(e.id);
       }
       this.db.delete(schema.sources).where(eq(schema.sources.id, id)).run();
-      if (src.deviceId) this.deleteDeviceIfEmpty(src.deviceId);
+      if (source.deviceId) this.deleteDeviceIfEmpty(source.deviceId);
     });
   }
 

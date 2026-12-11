@@ -106,7 +106,7 @@ export async function runProjectExport(
   webContents: WebContents,
   sessionIds: readonly string[],
   dir: string,
-  opts: ExportChoices & {
+  options: ExportChoices & {
     software?: string;
     softwareRef?: { version: string; url: string };
     accept?: readonly string[];
@@ -125,7 +125,7 @@ export async function runProjectExport(
     const projectFile = projectFileName(store);
     const projectPath = join(dir, projectFile);
     const projectIsOpen = same(projectPath, store.path);
-    if (opts.originals === true && projectIsOpen) throw E.projectFileInFolder();
+    if (options.originals === true && projectIsOpen) throw E.projectFileInFolder();
     mkdirSync(dir, { recursive: true });
     log("export", `project folder ${dir}: ${chosen.length} sessions`);
     // From now on the folder changes: the old description no longer holds until the new one is written. The same goes
@@ -140,7 +140,7 @@ export async function runProjectExport(
     /** Does the session's export lie in the project folder, and does it match the current state? */
     const inFolder = (id: string) => {
       const record = store.getExportRecord(id);
-      const summary = methodsSummary(store, id, exportSettings(store, id, opts));
+      const summary = methodsSummary(store, id, exportSettings(store, id, options));
       const here = !!record && same(dirname(record.dir), dir);
       return { record, summary, current: here && summary.exported === "current" };
     };
@@ -163,8 +163,8 @@ export async function runProjectExport(
       send({ index, total: chosen.length, sessionId: x.id });
       try {
         const runResult = await runExport(store, webContents, x.id, dir, {
-          ...opts,
-          acceptOriginals: opts.accept?.includes(x.id) === true,
+          ...options,
+          acceptOriginals: options.accept?.includes(x.id) === true,
           projectFile: false,
         });
         if ("cancelled" in runResult) row.outcome = "cancelled";
@@ -224,7 +224,7 @@ export async function runProjectExport(
             : [];
         })
         .sort();
-      if (opts.originals === true) {
+      if (options.originals === true) {
         // A self-consistent copy (VACUUM INTO) with the state the session folders show.
         store.backupTo(projectPath);
         files.push(projectFile);
@@ -235,17 +235,17 @@ export async function runProjectExport(
         dataset: projectDataset(store),
         researchers: store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : [])),
         sessions: inside,
-        roCrate: opts.roCrate === true,
-        software: opts.software,
+        roCrate: options.roCrate === true,
+        software: options.software,
         others,
-        ...(opts.originals === true ? { projectFile } : {}),
+        ...(options.originals === true ? { projectFile } : {}),
       };
       await writeFile(readmePath, projectReadmeHtml(folder), "utf8");
       files.push(README_NAME);
       if (folder.roCrate) {
         await writeFile(
           join(dir, RO_CRATE_NAME),
-          projectRoCrateJson(folder, { exportedAt: nowIso(), software: opts.softwareRef }),
+          projectRoCrateJson(folder, { exportedAt: nowIso(), software: options.softwareRef }),
           "utf8",
         );
         files.push(RO_CRATE_NAME);

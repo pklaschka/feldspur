@@ -173,9 +173,9 @@ function rendererGone(): Error {
 
 /** Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). */
 function stillVia(webContents: WebContents, signal: AbortSignal) {
-  return (src: { id: string; fileName: string }, ref: ImageRef) =>
+  return (source: { id: string; fileName: string }, ref: ImageRef) =>
     askRenderer<Buffer | null>(webContents, signal, "a still", (id) =>
-      webContents.send(IPC.stillRequest, id, ref, /\.pdf$/i.test(src.fileName)),
+      webContents.send(IPC.stillRequest, id, ref, /\.pdf$/i.test(source.fileName)),
     );
 }
 
@@ -184,10 +184,10 @@ export function registerOverlayBridge(): void {
   ipcMain.on(IPC.stillReply, (_event, id: number, jpeg: Uint8Array | null) => {
     pending.get(id)?.resolve(jpeg ? Buffer.from(jpeg) : null);
   });
-  ipcMain.on(IPC.overlayReply, (_event, id: number, pngs: Uint8Array[], err: string | null) => {
+  ipcMain.on(IPC.overlayReply, (_event, id: number, pngs: Uint8Array[], error: string | null) => {
     const waiting = pending.get(id);
     if (!waiting) return;
-    if (err) waiting.reject(bug("main/export", `Einblendungen: ${err}`));
+    if (error) waiting.reject(bug("main/export", `Einblendungen: ${error}`));
     else waiting.resolve(pngs.map((b) => Buffer.from(b)));
   });
 }
@@ -312,37 +312,37 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
 }
 
 /** Settings as they determine the result (episode cut only if the session forms episodes). */
-export function exportSettings(store: ProjectStore, sessionId: string, opts: ExportChoices): ExportSettings {
+export function exportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
   // Without a value, the format chosen for the project applies.
   const format = montageFormat({
-    height: opts.videoHeight ?? projectFormat(store).height,
-    fps: opts.videoFps ?? projectFormat(store).fps,
+    height: options.videoHeight ?? projectFormat(store).height,
+    fps: options.videoFps ?? projectFormat(store).fps,
   });
   return {
-    video: opts.video,
-    resolve: opts.resolve === true,
-    mixAudio: opts.mixAudio !== false,
-    realtime: modeOf(store, sessionId, opts.realtime).mode === "realtime",
+    video: options.video,
+    resolve: options.resolve === true,
+    mixAudio: options.mixAudio !== false,
+    realtime: modeOf(store, sessionId, options.realtime).mode === "realtime",
     // Without video there are no audio tracks: then the setting does not matter.
-    deviceTracks: opts.video && opts.deviceTracks !== false,
+    deviceTracks: options.video && options.deviceTracks !== false,
     // The viewer belongs to the video.
-    viewer: opts.video && opts.viewer !== false,
-    readme: opts.readme !== false,
-    changeLog: opts.changeLog !== false,
-    manifest: opts.manifest !== false,
+    viewer: options.video && options.viewer !== false,
+    readme: options.readme !== false,
+    changeLog: options.changeLog !== false,
+    manifest: options.manifest !== false,
     // On request (issue #206): without an explicit choice, no metadata goes into the folder.
-    roCrate: opts.roCrate === true,
+    roCrate: options.roCrate === true,
     // Off by default (issue #208): the originals of a field day easily reach 40 GB.
-    originals: opts.originals === true,
+    originals: options.originals === true,
     videoHeight: format.height,
     videoFps: format.fps,
   };
 }
 
 /** Last export of the session compared with the current state; null if it has never been exported. */
-export function exportStatus(store: ProjectStore, sessionId: string, opts: ExportChoices): ExportStatus | null {
+export function exportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
   const record = store.getExportRecord(sessionId);
-  return record ? compareExport(store, record, exportSettings(store, sessionId, opts)) : null;
+  return record ? compareExport(store, record, exportSettings(store, sessionId, options)) : null;
 }
 
 /**
@@ -364,9 +364,9 @@ export function projectOverview(store: ProjectStore): OverviewSession[] {
 export function exportCard(
   store: ProjectStore,
   sessionId: string,
-  opts: Parameters<typeof exportSettings>[2],
+  options: Parameters<typeof exportSettings>[2],
 ): ExportCard {
-  const settings = exportSettings(store, sessionId, opts);
+  const settings = exportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
   const transcript = buildSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
@@ -439,7 +439,7 @@ export async function runExport(
   webContents: WebContents,
   sessionId: string,
   parent: string,
-  opts: ExportChoices & {
+  options: ExportChoices & {
     /** Line about the software (version, DOI) for the LIESMICH (readme). */
     software?: string;
     /** Feldspur with version and address for the metadata (RO-Crate). */
@@ -453,8 +453,8 @@ export async function runExport(
   // One export after the other: ffmpeg and the overlays need the whole machine.
   if (running) throw E.exportRunning();
   running = sessionId;
-  const ctrl = new AbortController();
-  controller = ctrl;
+  const exportController = new AbortController();
+  controller = exportController;
   const sleepAgain = keepAwake(webContents);
   try {
     // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
@@ -477,37 +477,41 @@ export async function runExport(
     });
     let check;
     try {
-      check = await checkOriginals(store, sessionId, { video: opts.video, signal: ctrl.signal, onBytes: send });
+      check = await checkOriginals(store, sessionId, {
+        video: options.video,
+        signal: exportController.signal,
+        onBytes: send,
+      });
     } catch (error) {
-      if (ctrl.signal.aborted) return { cancelled: true };
+      if (exportController.signal.aborted) return { cancelled: true };
       throw error;
     }
-    if (check.blocking.length || (check.warnings.length && !opts.acceptOriginals)) {
+    if (check.blocking.length || (check.warnings.length && !options.acceptOriginals)) {
       return { originals: check, parent };
     }
     // Measure missing speech levels first: they are part of the export's state (loudness in the video, companion log).
     // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
     try {
       await sessionLevels(store, sessionId, {
-        measureMissing: opts.video,
-        signal: ctrl.signal,
+        measureMissing: options.video,
+        signal: exportController.signal,
         onProgress: (done, total) => {
           last = { step: EXPORT_LEVELS_STEP, done, total };
           sendState();
         },
       });
     } catch (error) {
-      if (ctrl.signal.aborted) return { cancelled: true };
+      if (exportController.signal.aborted) return { cancelled: true };
       throw error;
     }
     // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
-    const settings = exportSettings(store, sessionId, opts);
+    const settings = exportSettings(store, sessionId, options);
     const fingerprint = exportFingerprint(store, sessionId, settings);
     const dir = exportDir(
       store,
       sessionId,
       parent,
-      baseName(buildSessionTranscript(store, sessionId, modeOf(store, sessionId, opts.realtime))),
+      baseName(buildSessionTranscript(store, sessionId, modeOf(store, sessionId, options.realtime))),
     );
     const previous = store.getExportRecord(sessionId);
     const same = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
@@ -515,17 +519,17 @@ export async function runExport(
     // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current). If
     // the pre-check already fails, nothing has been written yet: keep the state.
     const result = await exportSession(store, sessionId, dir, {
-      signal: ctrl.signal,
-      video: opts.video,
-      resolve: opts.resolve,
-      overlay: overlayVia(webContents, ctrl.signal),
-      renderImage: stillVia(webContents, ctrl.signal),
-      audioMix: opts.mixAudio === false ? "main" : "all",
-      deviceTracks: opts.deviceTracks !== false,
-      viewer: opts.viewer !== false,
+      signal: exportController.signal,
+      video: options.video,
+      resolve: options.resolve,
+      overlay: overlayVia(webContents, exportController.signal),
+      renderImage: stillVia(webContents, exportController.signal),
+      audioMix: options.mixAudio === false ? "main" : "all",
+      deviceTracks: options.deviceTracks !== false,
+      viewer: options.viewer !== false,
       format: formatOf(settings),
       readme: settings.readme,
-      software: opts.software,
+      software: options.software,
       // State at the start, like the fingerprint.
       changeLog: settings.changeLog
         ? sessionChangeLogCsv(
@@ -537,10 +541,10 @@ export async function runExport(
       manifest: settings.manifest,
       roCrate: settings.roCrate,
       originals: settings.originals,
-      projectFile: opts.projectFile,
+      projectFile: options.projectFile,
       dataset: sessionDataset(store, sessionId),
-      softwareRef: opts.softwareRef,
-      ...modeOf(store, sessionId, opts.realtime),
+      softwareRef: options.softwareRef,
+      ...modeOf(store, sessionId, options.realtime),
       cacheDir: join(montageCacheRoot(), sessionId),
       // Every message carries the file list and the position in the montage (issue #199), so the UI can read the whole
       // state from the last message.
@@ -561,7 +565,7 @@ export async function runExport(
         if (record && same(record.dir, dir)) store.deleteExportRecord(sessionId);
       },
     }).catch((error: unknown) => {
-      if (ctrl.signal.aborted) return null;
+      if (exportController.signal.aborted) return null;
       throw error;
     });
     if (!result) return { cancelled: true };
@@ -580,9 +584,9 @@ export async function runExport(
       learnMontageSize(
         store,
         sessionId,
-        modeOf(store, sessionId, opts.realtime),
+        modeOf(store, sessionId, options.realtime),
         join(result.dir, mp4),
-        opts.deviceTracks !== false,
+        options.deviceTracks !== false,
         formatOf(settings),
       );
     return { dir: result.dir, files: result.files.map((f) => join(result.dir, f)), durationMs: result.durationMs };

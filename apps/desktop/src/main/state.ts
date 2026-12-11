@@ -22,7 +22,7 @@ const E = defineErrors("main/state", {
 export type StateErrors = ErrorsOf<typeof E>;
 
 let store: ProjectStore | null = null;
-let win: BrowserWindow | null = null;
+let window: BrowserWindow | null = null;
 /** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
 let failedPath: string | null = null;
 /** Collecting run per session, for cancelling. */
@@ -39,13 +39,13 @@ export const currentStore = (): ProjectStore | null => store;
 export const lastFailedPath = (): string | null => failedPath;
 
 /** The main window; null before it is created (project file as an argument at startup). */
-export const mainWindow = (): BrowserWindow | null => win;
+export const mainWindow = (): BrowserWindow | null => window;
 
 /** The main window as parent for dialogs. */
-export const parentWindow = (): BrowserWindow => win!;
+export const parentWindow = (): BrowserWindow => window!;
 
 export function setWindow(w: BrowserWindow): void {
-  win = w;
+  window = w;
 }
 
 /** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
@@ -101,7 +101,7 @@ export function bindingOpts(): { nativeBinding?: string } {
 export function closeStore(): void {
   if (!store) return;
   // A running analysis or export reads and writes this project; it ends with the project.
-  for (const ctrl of analyzing.values()) ctrl.abort();
+  for (const controller of analyzing.values()) controller.abort();
   abortExport();
   autoBackup.detach();
   store.close();
@@ -114,9 +114,9 @@ export function closeStore(): void {
  */
 export function openStore(path: string, create: boolean, fresh = create): ProjectInfo | null {
   if (exportRunning()) throw E.openDuringExport();
-  const opts = bindingOpts();
+  const options = bindingOpts();
   if (!create) {
-    const check = checkProjectFile(path, opts);
+    const check = checkProjectFile(path, options);
     if (!check.ok) {
       failedPath = path;
       const hint = listBackups(path).length
@@ -128,14 +128,14 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made
   // before a migration), the previous project remains usable.
   const next = create
-    ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...opts })
-    : ProjectStore.open(path, { ...opts, backupBeforeMigration: true });
+    ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...options })
+    : ProjectStore.open(path, { ...options, backupBeforeMigration: true });
   closeStore();
   store = next;
   failedPath = null;
   autoBackup.attach(store, { fresh });
   const info = projectInfo()!;
-  win?.setTitle(`Feldspur · ${info.name}`);
+  window?.setTitle(`Feldspur · ${info.name}`);
   rememberProject(info.path, info.name);
   return info;
 }

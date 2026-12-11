@@ -72,11 +72,11 @@ const isAv = (s: Source) => s.kind === "audio" || s.kind === "video";
  * Proposals for all audio and video recordings not yet reliably placed. Empty if there is no reliably
  * placed recording the others could be aligned to.
  */
-export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): AnchorProposal[] {
-  const tol = opts.toleranceMs ?? 150;
+export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}): AnchorProposal[] {
+  const tol = options.toleranceMs ?? 150;
   // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
-  const maxOffset = opts.maxOffsetMs ?? 400 * 86_400_000;
-  const searchMs = opts.searchMs ?? 10 * 60_000;
+  const maxOffset = options.maxOffsetMs ?? 400 * 86_400_000;
+  const searchMs = options.searchMs ?? 10 * 60_000;
   const { resolved } = input;
 
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
@@ -101,9 +101,9 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
 
   // Device time the clip start had according to its own clock.
   const deviceStart = (s: Source): number | null => {
-    const ev = input.evidence.find((e) => e.sourceId === s.id && e.enabled && e.clock === "device");
+    const evidence = input.evidence.find((e) => e.sourceId === s.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === s.deviceId);
-    return ev ? effectiveLocal(ev, device, input.session.timeZone) - ev.atMediaMs : null;
+    return evidence ? effectiveLocal(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
   };
 
   const out: AnchorProposal[] = [];
@@ -111,7 +111,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
 
   // 1. Audio comparison per clip against every overlapping reference recording.
   for (const s of pending) {
-    const env = input.envelopes.get(s.id)!;
+    const envelope = input.envelopes.get(s.id)!;
     const guess = resolved.placements.get(s.id)?.startMs;
     let best: AnchorProposal | null = null;
     for (const r of trusted) {
@@ -119,16 +119,16 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
       const good = (e: ReturnType<typeof estimateOffset>) => !!e && e.score >= 0.25 && e.distinctness >= 1.5;
       let est = estimateOffset(
         input.envelopes.get(r.id)!,
-        env,
+        envelope,
         guess !== undefined ? { expectedLagMs: guess - rp.startMs, searchMs } : {},
       );
       // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
-      if (!good(est) && guess !== undefined) est = estimateOffset(input.envelopes.get(r.id)!, env);
+      if (!good(est) && guess !== undefined) est = estimateOffset(input.envelopes.get(r.id)!, envelope);
       if (!est || !good(est)) continue;
       const clipStartTrue = rp.startMs + est.lagMs;
       const devStart = deviceStart(s);
       // The anchor's position is the start of the recording that begins later: both surely run there.
-      const cand: AnchorProposal = {
+      const candidate: AnchorProposal = {
         refSourceId: r.id,
         refAtMs: Math.max(0, est.lagMs),
         sourceId: s.id,
@@ -139,7 +139,7 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
         confidence: est.distinctness >= 2 ? "high" : "low",
         impliedDeviceOffsetMs: devStart === null ? null : devStart - clipStartTrue,
       };
-      if (!best || cand.score > best.score) best = cand;
+      if (!best || candidate.score > best.score) best = candidate;
     }
     if (best) {
       out.push(best);
@@ -191,8 +191,8 @@ export function proposeAnchors(input: ProposeInput, opts: ProposeOptions = {}): 
     // Per clip propose the strongest fitting clap as anchor.
     const perClip = new Map<Id, Pair>();
     for (const q of bestCluster) {
-      const prev = perClip.get(q.s.id);
-      if (!prev || q.t.riseDb + q.ref.t.riseDb > prev.t.riseDb + prev.ref.t.riseDb) perClip.set(q.s.id, q);
+      const previous = perClip.get(q.s.id);
+      if (!previous || q.t.riseDb + q.ref.t.riseDb > previous.t.riseDb + previous.ref.t.riseDb) perClip.set(q.s.id, q);
     }
     for (const q of perClip.values()) {
       out.push({

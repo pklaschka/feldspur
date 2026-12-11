@@ -15,7 +15,7 @@ import type { ToolPaths } from "@feldspur/media";
  * platform's file extension (“.exe” on Windows, otherwise empty).
  */
 export function resolveToolPaths(
-  env: Record<string, string | undefined>,
+  environment: Record<string, string | undefined>,
   resourcesPath: string | null,
   exe: string,
   exists: (path: string) => boolean,
@@ -26,7 +26,7 @@ export function resolveToolPaths(
     return exists(toolPath) ? toolPath : null;
   };
   return {
-    ffmpeg: env.FELDSPUR_FFMPEG || bundled("ffmpeg") || "ffmpeg",
-    ffprobe: env.FELDSPUR_FFPROBE || bundled("ffprobe") || "ffprobe",
+    ffmpeg: environment.FELDSPUR_FFMPEG || bundled("ffmpeg") || "ffmpeg",
+    ffprobe: environment.FELDSPUR_FFPROBE || bundled("ffprobe") || "ffprobe",
   };
 }

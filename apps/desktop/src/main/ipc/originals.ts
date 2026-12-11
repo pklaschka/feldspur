@@ -26,10 +26,10 @@ export function registerOriginalsIpc(): void {
       });
       try {
         return await whileOpen(store, check);
-      } catch (err) {
+      } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
         if (signal.aborted) return projectOriginals(stillOpen(store));
-        throw err;
+        throw error;
       }
     });
   });

@@ -15,14 +15,14 @@ export interface HashOptions {
 }
 
 /** SHA-256 of a file, streamed (also for videos several hours long). */
-export async function sha256File(path: string, opts: HashOptions = {}): Promise<string> {
+export async function sha256File(path: string, options: HashOptions = {}): Promise<string> {
   const hash = createHash("sha256");
   let bytes = 0;
-  opts.signal?.throwIfAborted();
-  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20, signal: opts.signal })) {
+  options.signal?.throwIfAborted();
+  for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20, signal: options.signal })) {
     hash.update(chunk as Buffer);
     bytes += (chunk as Buffer).length;
-    opts.onBytes?.(bytes);
+    options.onBytes?.(bytes);
   }
   return hash.digest("hex");
 }

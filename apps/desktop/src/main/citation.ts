@@ -54,15 +54,15 @@ let running: AbortController | null = null;
 export async function lookupCitationDoi(): Promise<CitationLookup> {
   const version = app.getVersion();
   running?.abort();
-  const ctrl = new AbortController();
-  running = ctrl;
-  const signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
+  const controller = new AbortController();
+  running = controller;
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
   const url = zenodoVersionUrl(version);
   log("cite", `asks Zenodo for version ${version}: ${url}`);
   try {
-    const res = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
-    if (!res.ok) throw E.zenodoStatus({ status: res.status });
-    const found = pickVersionDoi(await res.json(), version);
+    const response = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
+    if (!response.ok) throw E.zenodoStatus({ status: response.status });
+    const found = pickVersionDoi(await response.json(), version);
     if (!found) {
       log("cite", `version ${version} is not on Zenodo yet`);
       return { state: "missing" };
@@ -77,11 +77,11 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     log("cite", `DOI of version ${version}: ${found.doi}`);
     return { state: "found", versionDoi: entry };
   } catch (error) {
-    if (ctrl.signal.aborted) return { state: "cancelled" };
+    if (controller.signal.aborted) return { state: "cancelled" };
     log("cite", `Zenodo not reachable: ${error instanceof Error ? error.message : String(error)}`);
     return { state: "offline" };
   } finally {
-    if (running === ctrl) running = null;
+    if (running === controller) running = null;
   }
 }
 

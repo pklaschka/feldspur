@@ -55,9 +55,9 @@ export type ReviewIpcErrors = ErrorsOf<typeof E>;
  * the whole page (frame without dimensions). An empty time withdraws the noted-at time. Returns the session id.
  */
 function setDiaryNote(store: ProjectStore, sourceId: string, noteTimeOfDay: string): string {
-  const src = store.getSource(sourceId);
-  if (src.kind !== "diary") throw E.notDiaryPage();
-  const session = store.getSession(src.sessionId);
+  const source = store.getSource(sourceId);
+  if (source.kind !== "diary") throw E.notDiaryPage();
+  const session = store.getSession(source.sessionId);
   const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
   const notedAtMs = noteTimeOfDay.trim()
     ? parseTimeOfDayNear(session.date, noteTimeOfDay, sessionSpan(store, session.id), { seconds: false })
@@ -111,16 +111,16 @@ export function registerReviewIpc(): void {
   );
   undoableView(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
   handle(IPC.waveformPeaks, (_event, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
-    const src = requireStore().getSource(sourceId);
-    if (src.kind !== "audio" && src.kind !== "video") throw E.noSoundTrack({ label: src.label });
-    return readPeaks(src.originalPath, fromMs, toMs, buckets);
+    const source = requireStore().getSource(sourceId);
+    if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
+    return readPeaks(source.originalPath, fromMs, toMs, buckets);
   });
 
   handle(
     IPC.importTranscript,
-    async (_event, sourceId: string, opts: { mode: "append" | "replace"; path?: string }) => {
+    async (_event, sourceId: string, options: { mode: "append" | "replace"; path?: string }) => {
       const store = requireStore();
-      let path = opts.path;
+      let path = options.path;
       if (!path) {
         const dialogResult = await dialog.showOpenDialog(parentWindow(), {
           title: "Transkript importieren",
@@ -133,8 +133,8 @@ export function registerReviewIpc(): void {
       const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
       stillOpen(store);
       // Only the writing part is an undo step; file dialog and parsing come before it.
-      const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-      const imported = store.history.record(label, () => importLines(store, sourceId, lines, opts.mode));
+      const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
+      const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
       return { view: buildSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
     },
   );
