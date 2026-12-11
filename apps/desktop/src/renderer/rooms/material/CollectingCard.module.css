@@ -1,4 +1,4 @@
-/* The running collection in the bar on the left (`CollectingCard.tsx`): a card on the umber, one step lighter. */
+/* The collecting run in the bar on the left (`CollectingCard.tsx`): a card on the umber, one step lighter. */
 @layer app {
   .collectingCard {
     display: grid;

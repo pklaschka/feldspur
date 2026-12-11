@@ -1,5 +1,5 @@
 /**
- * The sentences about a collection: what was taken over, said once at the end without judging it (#197), and what
+ * The sentences about collecting: what was taken over, said once at the end without judging it (#197), and what
  * reading could not find out about a file. Pure functions; the catalog is passed in.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";

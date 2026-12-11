@@ -3,7 +3,7 @@
  * Both lie outside any component, so the progress is still there after a switch of room, and the outcome is still
  * there when the room opens again.
  *
- * The run belongs to the main process, like the running collection (`collecting.ts`): it says the state in full
+ * The run belongs to the main process, like the collecting run (`collecting.ts`): it says the state in full
  * whenever it changes, `followOriginalsRun` puts each report into the cache for the whole app, and components read the
  * cache. Nothing in the UI makes that state up. How a run ended is the main process's answer to whoever asked; the
  * asking mutation puts it in with `setOriginalsOutcome`, as it does with the session's new view.

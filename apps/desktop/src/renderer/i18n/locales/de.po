@@ -454,7 +454,7 @@ msgstr "{missing, plural, one {Feldspur findet # Originaldatei nicht.} other {Fe
 msgid "{problem}"
 msgstr "{problem}"
 
-#. Note after a cancelled collection; {read}, {total}: counts of files
+#. Note after a cancelled collecting run; {read}, {total}: counts of files
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
@@ -565,7 +565,7 @@ msgstr "<0>Neues Gerät:</0> Zieh die Auswahl hierher, wenn sie von einem Gerät
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button: stops the check of all originals; what was read so far counts
-#. Button: stops the running collection; nothing is taken over
+#. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -1572,7 +1572,7 @@ msgstr "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, 
 msgid "Einsammeln"
 msgstr "Einsammeln"
 
-#. Note after a cancelled collection
+#. Note after a cancelled collecting run
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "Einsammeln abgebrochen, nichts übernommen."
 msgstr "Einsammeln abgebrochen, nichts übernommen."
