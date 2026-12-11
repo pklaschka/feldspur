@@ -29,8 +29,10 @@ export function Researchers() {
   const { researchers, error, remove } = useResearchers();
   const [editing, setEditing] = useState<Editing>(null);
   const failed = error ?? remove.error;
+  // A section of the page “Projekt und Datensatz” without a name of its own: the sheet inside is the named region
+  // “Forschende”, a second region with the same name would only repeat it.
   return (
-    <div className={styles.researchers}>
+    <section className={styles.researchers}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
       {failed && <ErrorNote error={failed} />}
       <WithAside
@@ -60,7 +62,7 @@ export function Researchers() {
         </Sheet>
       </WithAside>
       <ResearcherDialog open={editing !== null} researcher={editing?.researcher} onClose={() => setEditing(null)} />
-    </div>
+    </section>
   );
 }
 
