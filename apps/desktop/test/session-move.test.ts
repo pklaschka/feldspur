@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { dayStartMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { otherDays } from "../src/main/import-tally.ts";
+import { findOtherDays } from "../src/main/import-tally.ts";
 import { moveSourcesToSession } from "../src/main/session-move.ts";
 import { buildSessionView } from "../src/main/view.ts";
 
@@ -77,7 +77,7 @@ describe("otherDays", () => {
   it("names the new files of another day, by day", () => {
     const { session, a1, b1, b2 } = seed();
     const rows = buildSessionView(store, session.id).rows;
-    expect(otherDays(rows, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
+    expect(findOtherDays(rows, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
       { date: "2026-09-15", sourceIds: [b1.id, b2.id] },
     ]);
   });
@@ -85,25 +85,29 @@ describe("otherDays", () => {
   it("stays silent about files that were there before and about files without a time", () => {
     const { session, a1, page } = seed();
     const rows = buildSessionView(store, session.id).rows;
-    expect(otherDays(rows, new Set([a1.id, page.id]), session.date)).toEqual([]);
+    expect(findOtherDays(rows, new Set([a1.id, page.id]), session.date)).toEqual([]);
   });
 });
 
 describe("moveSourcesToSession", () => {
   it("creates a session on the day of the files and takes place and time zone along", () => {
     const { session, b1, b2 } = seed();
-    const { from, to } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: " Zweiter Tag " });
-    expect(from).toBe(session.id);
-    expect(store.getSession(to)).toMatchObject({ title: "Zweiter Tag", date: "2026-09-15", place: "Marktplatz" });
-    expect(store.listSources(to).map((source) => source.fileName)).toEqual(["REC003.WAV", "REC004.WAV"]);
-    expect(store.listSources(from)).toHaveLength(3);
+    const { fromSessionId, toSessionId } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: " Zweiter Tag " });
+    expect(fromSessionId).toBe(session.id);
+    expect(store.getSession(toSessionId)).toMatchObject({
+      title: "Zweiter Tag",
+      date: "2026-09-15",
+      place: "Marktplatz",
+    });
+    expect(store.listSources(toSessionId).map((source) => source.fileName)).toEqual(["REC003.WAV", "REC004.WAV"]);
+    expect(store.listSources(fromSessionId)).toHaveLength(3);
   });
 
   it("numbers the files anew and gives the target a device of its own that is no reference clock", () => {
     const { rec, b1, b2 } = seed();
-    const { to } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
-    expect(store.listSources(to).map((source) => source.label)).toEqual(["A-01", "A-02"]);
-    const [device] = store.listDevices(to);
+    const { toSessionId } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
+    expect(store.listSources(toSessionId).map((source) => source.label)).toEqual(["A-01", "A-02"]);
+    const [device] = store.listDevices(toSessionId);
     expect(device).toMatchObject({ label: "Rekorder", matchKey: "zoom", isReference: false, offsetBasis: "unknown" });
     expect(device!.id).not.toBe(rec.id);
     expect(store.getDevice(rec.id).isReference).toBe(true);
@@ -124,13 +128,13 @@ describe("moveSourcesToSession", () => {
     const anchor = { sessionId: session.id, kind: "manual" as const, uncertaintyMs: 100 };
     store.addAnchor({ ...anchor, a: side(b1.id), b: side(b2.id) });
     store.addAnchor({ ...anchor, a: side(a1.id), b: side(b1.id) });
-    const { to } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
-    expect(store.listAnchors(to)).toHaveLength(1);
+    const { toSessionId } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
+    expect(store.listAnchors(toSessionId)).toHaveLength(1);
     expect(store.listAnchors(session.id)).toHaveLength(0);
-    expect(store.listEvidence(to)).toHaveLength(2);
+    expect(store.listEvidence(toSessionId)).toHaveLength(2);
   });
 
-  it("cuts the link to a follow-up recording that stays", () => {
+  it("cuts the link toSessionId a follow-up recording that stays", () => {
     const { a2, b1, b2 } = seed();
     store.updateSource(b1.id, { follows: a2.id });
     store.updateSource(b2.id, { follows: b1.id });
@@ -153,14 +157,14 @@ describe("moveSourcesToSession", () => {
     store.updateSource(part.id, { partOf: page.id });
     const region = { sourceId: page.id, x: 0, y: 0, w: 1, h: 1 };
     const entry = store.addDiaryEntry({ sessionId: session.id, regions: [region], notedAtMs: null, lookbackMs: null });
-    const { to } = moveSourcesToSession(store, [page.id], { newTitle: "Zweiter Tag" });
+    const { toSessionId } = moveSourcesToSession(store, [page.id], { newTitle: "Zweiter Tag" });
     expect(
       store
-        .listSources(to)
+        .listSources(toSessionId)
         .map((source) => source.fileName)
         .toSorted(),
     ).toEqual(["S1.jpg", "S1b.jpg"]);
-    expect(store.listDiaryEntries(to).map((e) => e.id)).toEqual([entry.id]);
+    expect(store.listDiaryEntries(toSessionId).map((e) => e.id)).toEqual([entry.id]);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
   });
 

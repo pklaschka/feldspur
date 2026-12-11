@@ -176,7 +176,7 @@ describe("the dialogs of a device", () => {
   it("asks only a device with UTC timestamps how to read them", async () => {
     const plain = {
       ...view,
-      allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false, stampRead: null })),
+      allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
     };
     await open({ getSession: async () => plain });
     await choose("Zeitzone der Geräteuhr");
@@ -185,8 +185,8 @@ describe("the dialogs of a device", () => {
 
   it("says how the recordings' timestamps were read and settles it for good", async () => {
     // Given: collecting took the phone's creation times for the end of recording
-    const setDeviceStampMeans = vi.fn(async (_id: string, _means: string) => view);
-    await open({ setDeviceStampMeans });
+    const setDeviceStampMeaning = vi.fn(async (_id: string, _stampMeaning: string) => view);
+    await open({ setDeviceStampMeaning });
     await choose("Zeitzone der Geräteuhr");
     const group = [...dialog().querySelectorAll("fieldset")].at(-1)!;
     expect(group.querySelector("legend")!.textContent).toBe("Zeitstempel der Aufnahmen meinen");
@@ -196,7 +196,7 @@ describe("the dialogs of a device", () => {
     await submit();
     await settle();
     // Then
-    expect(setDeviceStampMeans).toHaveBeenCalledWith("phone", "start");
+    expect(setDeviceStampMeaning).toHaveBeenCalledWith("phone", "start");
   });
 
   it("merges the device into the chosen one and asks for a choice first", async () => {

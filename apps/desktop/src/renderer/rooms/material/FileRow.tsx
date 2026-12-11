@@ -76,9 +76,12 @@ export interface FileRowProps {
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
   view: SessionView;
   /** The file is among the chosen ones. */
-  chosen: boolean;
-  /** The file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
-  onChoose: (id: string, range: boolean) => void;
+  isChosen: boolean;
+  /**
+   * The file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
+   * to this one.
+   */
+  onToggleChosen: (id: string, extendRange: boolean) => void;
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
@@ -98,19 +101,23 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       id={fileRowId(row.id)}
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
-      data-chosen={props.chosen || undefined}
+      data-chosen={props.isChosen || undefined}
       // A chosen row can be dragged onto another device; it takes all chosen files with it.
-      draggable={props.chosen || undefined}
+      draggable={props.isChosen || undefined}
       onDragStart={startChosenDrag}
       onClick={(event) => {
         // Ctrl (Cmd on the Mac) or Shift with a click anywhere in the row chooses; controls keep their own click.
         if (!(event.ctrlKey || event.metaKey || event.shiftKey)) return;
         if ((event.target as Element).closest("button, a, input, label")) return;
-        props.onChoose(row.id, event.shiftKey);
+        props.onToggleChosen(row.id, event.shiftKey);
       }}
     >
       <td className={styles.choose}>
-        <Checkbox labelHidden checked={props.chosen} onChange={(_on, range) => props.onChoose(row.id, range)}>
+        <Checkbox
+          labelHidden
+          checked={props.isChosen}
+          onChange={(_chosen, extendRange) => props.onToggleChosen(row.id, extendRange)}
+        >
           <Trans comment="Name of the box that chooses a file for a step on several; {label}: the file's short label">
             {label} auswählen
           </Trans>
@@ -172,15 +179,22 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
 function OriginalState(props: { row: SourceRow; sessionId: string }) {
   const { i18n } = useLingui();
   const { file } = props.row;
-  const original = FILE_STATE[file];
+  const originalState = FILE_STATE[file];
   if (needsRelink(props.row)) {
-    return <Relink row={props.row} sessionId={props.sessionId} text={i18n._(original.text)} tone={original.tone} />;
+    return (
+      <RelinkableState
+        row={props.row}
+        sessionId={props.sessionId}
+        text={i18n._(originalState.text)}
+        tone={originalState.tone}
+      />
+    );
   }
-  if (original.tone) return <Badge tone={original.tone}>{i18n._(original.text)}</Badge>;
+  if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
   return (
     <span className={styles.original}>
       {file === "ok" && <Icon name="check" />}
-      {i18n._(original.text)}
+      {i18n._(originalState.text)}
     </span>
   );
 }
@@ -215,10 +229,10 @@ function Placement(props: { row: SourceRow }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function Relink(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
+function RelinkableState(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
-  const label = props.row.label;
+  const fileLabel = props.row.label;
   return (
     <span className={styles.relink}>
       <Badge tone={props.tone}>{props.text}</Badge>
@@ -226,8 +240,8 @@ function Relink(props: { row: SourceRow; sessionId: string; text: string; tone: 
         disabled={isPending}
         onClick={() => relink(props.row)}
         aria-label={t({
-          comment: "Name of the link “Datei wählen…” for screen readers; {label}: the file's short label",
-          message: `Originaldatei für ${label} wählen…`,
+          comment: "Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label",
+          message: `Originaldatei für ${fileLabel} wählen…`,
         })}
       >
         <Trans comment="Link beside the state of an original that is missing or changed: choose the file in the system's dialog">

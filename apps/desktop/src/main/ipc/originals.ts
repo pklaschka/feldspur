@@ -7,28 +7,28 @@
 import { dirname } from "node:path";
 import { dialog } from "electron";
 import { IPC } from "../../shared/api.ts";
-import { acceptNewVersion, allSources, searchAmong } from "../originals.ts";
-import { asOriginalsRun, cancelOriginalsRun } from "../originals-run.ts";
-import { checkProjectOriginals, projectOriginals } from "../project-originals.ts";
+import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../originals.ts";
+import { trackOriginalsRun, cancelOriginalsRun } from "../originals-run.ts";
+import { buildProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
 import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 
 export function registerOriginalsIpc(): void {
-  handle(IPC.projectOriginals, () => projectOriginals(requireStore()));
+  handle(IPC.getProjectOriginals, () => buildProjectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
-    return asOriginalsRun({ sessionId: null, task: "check" }, async (progress, signal) => {
-      const check = checkProjectOriginals(store, {
+    return trackOriginalsRun({ sessionId: null, task: "checking" }, async (reportProgress, signal) => {
+      const checkRun = checkProjectOriginals(store, {
         signal,
-        onProgress: (done, total, _sessionId, fileName) => progress({ phase: "check", done, total, fileName }),
+        onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
-        return await whileOpen(store, check);
+        return await whileOpen(store, checkRun);
       } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return projectOriginals(stillOpen(store));
+        if (signal.aborted) return buildProjectOriginals(stillOpen(store));
         throw error;
       }
     });
@@ -43,18 +43,20 @@ export function registerOriginalsIpc(): void {
       defaultPath: dir,
       properties: ["openDirectory"],
     });
-    const chosen = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !chosen) return null;
+    const chosenDir = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !chosenDir) return null;
     stillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
-    const sources = allSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
-    const result = await asOriginalsRun({ sessionId: null, task: "search" }, (progress) =>
+    const sources = listAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
+    const result = await trackOriginalsRun({ sessionId: null, task: "searching" }, (reportProgress) =>
       whileOpen(
         store,
-        searchAmong(store, sources, chosen, (done, phase, fileName) => progress({ phase, done, total: 0, fileName })),
+        searchOriginalsAmong(store, sources, chosenDir, (done, phase, fileName) =>
+          reportProgress({ phase, done, total: 0, fileName }),
+        ),
       ),
     );
-    return { originals: projectOriginals(store), result };
+    return { originals: buildProjectOriginals(store), result };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {

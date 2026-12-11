@@ -56,11 +56,11 @@ const EXT: Record<string, SourceKind> = {
  * Extensions Feldspur takes over but the app window cannot show or play (handbook, “Formate”): the researcher converts
  * them herself and collects the copy as well. HEVC inside an MP4 or MOV is decided by the codec, not here.
  */
-const NOT_SHOWN = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
+const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
 
 /** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
-export function shownInApp(fileName: string): boolean {
-  return !NOT_SHOWN.has(extensionOf(fileName));
+export function isShownInApp(fileName: string): boolean {
+  return !NOT_SHOWN_EXTENSIONS.has(extensionOf(fileName));
 }
 
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */

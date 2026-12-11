@@ -11,7 +11,7 @@ import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { collectingNow, reportCollecting } from "../collecting.ts";
-import { otherDays, tallyRows } from "../import-tally.ts";
+import { findOtherDays, tallyRows } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -135,13 +135,13 @@ export function registerSessionsIpc(): void {
       importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
     const view = buildSessionView(store, sessionId);
-    const added = new Set(importResult.sources.map((x) => x.id));
+    const addedIds = new Set(importResult.sources.map((x) => x.id));
     return {
       added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallyRows(view.rows, added),
-      otherDays: otherDays(view.rows, added, view.session.date),
+      found: tallyRows(view.rows, addedIds),
+      otherDays: findOtherDays(view.rows, addedIds, view.session.date),
       duplicates: importResult.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
@@ -157,8 +157,8 @@ export function registerSessionsIpc(): void {
   undoableView(
     IPC.renameDevice,
     "Gerät umbenannt",
-    (s, deviceId: string, label: string) =>
-      s.updateDevice(deviceId, { label: label.trim() || s.getDevice(deviceId).label }).sessionId,
+    (store, deviceId: string, label: string) =>
+      store.updateDevice(deviceId, { label: label.trim() || store.getDevice(deviceId).label }).sessionId,
   );
 
   undoable(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
@@ -175,48 +175,52 @@ export function registerSessionsIpc(): void {
     return projectInfo()!;
   });
   // Arrange sources and devices (`../sources.ts`).
-  undoableView(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (s, sourceId: string) => removeSource(s, sourceId));
-  undoableView(IPC.moveSource, "Quelle verschoben", (s, sourceId: string, target: string | { newLabel: string }) =>
-    moveSource(s, sourceId, target),
+  undoableView(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
+    removeSource(store, sourceId),
+  );
+  undoableView(IPC.moveSource, "Quelle verschoben", (store, sourceId: string, target: string | { newLabel: string }) =>
+    moveSource(store, sourceId, target),
   );
   undoableView(
     IPC.removeSources,
     (_s, sourceIds: string[]) => `${NOTIFYING_STEP.sourcesRemoved}: ${sourceIds.length}`,
-    (s, sourceIds: string[]) => removeSources(s, sourceIds),
+    (store, sourceIds: string[]) => removeSources(store, sourceIds),
   );
-  undoableView(IPC.moveSources, "Dateien verschoben", (s, sourceIds: string[], target: string | { newLabel: string }) =>
-    moveSources(s, sourceIds, target),
+  undoableView(
+    IPC.moveSources,
+    "Dateien verschoben",
+    (store, sourceIds: string[], target: string | { newLabel: string }) => moveSources(store, sourceIds, target),
   );
   undoable(
     IPC.moveSourcesToSession,
     (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
     (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const store = requireStore();
-      const { from, to } = moveSourcesToSession(store, sourceIds, target);
-      return { view: buildSessionView(store, from), project: projectInfo()!, sessionId: to };
+      const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);
+      return { view: buildSessionView(store, fromSessionId), project: projectInfo()!, sessionId: toSessionId };
     },
   );
-  undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>
-    setSourcesKind(s, sourceIds, kind),
+  undoableView(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>
+    setSourcesKind(store, sourceIds, kind),
   );
-  undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (s, fromId: string, intoId: string) =>
-    mergeDevices(s, fromId, intoId),
+  undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (store, fromId: string, intoId: string) =>
+    mergeDevices(store, fromId, intoId),
   );
   undoableView(
     IPC.removeDevice,
-    (s, deviceId: string) => `${NOTIFYING_STEP.deviceRemoved}: ${s.getDevice(deviceId).label}`,
-    (s, deviceId: string) => removeDevice(s, deviceId),
+    (store, deviceId: string) => `${NOTIFYING_STEP.deviceRemoved}: ${store.getDevice(deviceId).label}`,
+    (store, deviceId: string) => removeDevice(store, deviceId),
   );
-  undoableView(IPC.setDevicePerson, "Person zugeordnet", (s, deviceId: string, personId: string | null) =>
-    setDevicePerson(s, deviceId, personId),
+  undoableView(IPC.setDevicePerson, "Person zugeordnet", (store, deviceId: string, personId: string | null) =>
+    setDevicePerson(store, deviceId, personId),
   );
-  undoableView(IPC.setPartOf, "Seite zugeordnet", (s, sourceId: string, mainId: string | null) =>
-    setPartOf(s, sourceId, mainId),
+  undoableView(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainId: string | null) =>
+    setPartOf(store, sourceId, mainId),
   );
-  undoableView(IPC.setSourceKind, "Bildart geändert", (s, sourceId: string, kind: "diary" | "photo") =>
-    setSourceKind(s, sourceId, kind),
+  undoableView(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
+    setSourceKind(store, sourceId, kind),
   );
-  undoableView(IPC.setFollows, "Folgeaufnahme gesetzt", (s, sourceId: string, prevId: string | null) =>
-    setFollows(s, sourceId, prevId),
+  undoableView(IPC.setFollows, "Folgeaufnahme gesetzt", (store, sourceId: string, prevId: string | null) =>
+    setFollows(store, sourceId, prevId),
   );
 }

@@ -230,6 +230,6 @@ export const MIGRATIONS: readonly string[] = [
   // 18: per device, a clock that stood on a wrong day and what the creation time of its recordings means (#251)
   `
   ALTER TABLE devices ADD COLUMN date_shift_days INTEGER NOT NULL DEFAULT 0;
-  ALTER TABLE devices ADD COLUMN stamp_means TEXT NOT NULL DEFAULT 'auto';
+  ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
   `,
 ];
