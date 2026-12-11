@@ -254,6 +254,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
   Route; Einzelheiten in `apps/desktop/src/renderer/README.md`. Wer eine zweite eigenständige Komponente in eine Datei
   schreibt, zieht sie heraus. (#327)
+- **Elemente nach ihrer Bedeutung.** Der Teil einer Seite (eine Route unter `/project`) ist ein `<section>`, kein
+  `<div>`; trägt ein `Sheet` darin schon den Namen, bekommt der Abschnitt keinen zweiten. `<div>` nur für reine
+  Anordnung. (#343)
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).
