@@ -349,7 +349,8 @@ function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
  */
 export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
   const shiftDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc) return addDays(utcToLocal(evidence.utcMs, timeZone), shiftDays);
+  if (evidence.utcMs !== null && device?.timestampsAreUtc)
+    return addDays(utcToLocal(evidence.utcMs, timeZone), shiftDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone), shiftDays);
   return addDays(evidence.localMs, shiftDays);
