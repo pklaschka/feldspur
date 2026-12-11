@@ -39,7 +39,12 @@ export function FileDesks(props: { view: SessionView }) {
   const act = (call: Parameters<typeof change.mutate>[0]) => change.mutate(call, { onSuccess: close });
   return (
     <>
-      <FileMove rows={task === "move" ? rows : []} fresh={desk?.fresh} view={view} onClose={close} />
+      <FileMove
+        rows={task === "move" ? rows : []}
+        startOnNewDevice={desk?.startOnNewDevice}
+        view={view}
+        onClose={close}
+      />
       <TimeEntry row={task === "clock" ? row : undefined} view={view} onClose={close} />
       <ChoiceDialog
         open={task === "page"}

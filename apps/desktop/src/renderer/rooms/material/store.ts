@@ -23,7 +23,7 @@ export interface FileDesk {
   /** The file it is about; “another device” takes several, every other dialog the first. */
   sourceIds: readonly string[];
   /** For “another device”: the dialog starts on “Neues Gerät”, with the field for its name. */
-  fresh?: boolean;
+  startOnNewDevice?: boolean;
 }
 
 /** What the room remembers while a session is open. */

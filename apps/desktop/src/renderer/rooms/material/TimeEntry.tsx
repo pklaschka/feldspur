@@ -17,7 +17,7 @@ import {
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate, formatDurationShort } from "../../i18n/index.ts";
 import { Button, ClockInput, Dialog, Field, LinkButton, normalizeClock, Note, Segmented } from "../../ui/index.ts";
-import { contextOffer } from "./fileTasks.ts";
+import { contextChoiceFor } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -63,7 +63,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
       })}
       actions={
         <>
-          {row && contextOffer(row, view) === "offer" && (
+          {row && contextChoiceFor(row, view) === "offer" && (
             <LinkButton
               className={styles.instead}
               onClick={() =>
@@ -102,12 +102,12 @@ function EntryForm(props: {
   const [origin, setOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
   const [chosen, setChosen] = useState<Precision | null>(null);
-  const [checked, setChecked] = useState(false);
+  const [submitTried, setSubmitTried] = useState(false);
   const precision = chosen ?? ORIGINS[origin].usual;
   const time = clock ? normalizeClock(clock) : null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setChecked(true);
+    setSubmitTried(true);
     if (time === null || change.isPending) return;
     const input = { sourceId: row.id, kind: "manual", clock: time, atMedia: "", precision, origin, note: "" } as const;
     change.mutate((platform) => platform.addTime(input), { onSuccess: props.onDone });
@@ -119,7 +119,7 @@ function EntryForm(props: {
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
-          error={checked && time === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
+          error={submitTried && time === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
           <ClockField value={clock} onChange={setClock} date={view.session.date} />
         </Field>

@@ -115,7 +115,7 @@ function Devices({ view }: { view: SessionView }) {
       )}
       {rows.length > 0 && (
         <NewDeviceZone
-          onOpen={() => material.send({ type: "desk", desk: { task: "move", sourceIds: ids, fresh: true } })}
+          onOpen={() => material.send({ type: "desk", desk: { task: "move", sourceIds: ids, startOnNewDevice: true } })}
         />
       )}
       {groups.map((group) => (
