@@ -50,8 +50,9 @@ export function Backups() {
   const { overview, error, create, openCopy } = useBackups();
   const created = create.data;
   const failed = error ?? create.error ?? openCopy.error;
+  // A section of the page without a name of its own: the sheet inside is the named region.
   return (
-    <div className={styles.backups}>
+    <section className={styles.backups}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
       {failed && <ErrorNote error={failed} />}
       {overview?.lastError && <ErrorNote error={fromWire(overview.lastError)} />}
@@ -89,7 +90,7 @@ export function Backups() {
           </div>
         </Sheet>
       </WithAside>
-    </div>
+    </section>
   );
 }
 
