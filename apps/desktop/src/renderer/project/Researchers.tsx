@@ -83,6 +83,7 @@ function ResearcherList(props: {
   }
   return (
     <Table
+      className={styles.list}
       captionHidden
       caption={t({ comment: "Researchers: name of the table for screen readers", message: "Forschende des Projekts" })}
     >

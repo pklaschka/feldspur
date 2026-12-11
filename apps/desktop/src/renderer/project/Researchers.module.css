@@ -8,6 +8,15 @@
     gap: var(--space-4);
   }
 
+  /*
+   * The rows hold content of unlike height (a framed label, a name with a remark, badges on two lines). On a shared
+   * baseline, as `Table` sets it, the frame hangs above its neighbours; here each cell is centred in its row instead.
+   */
+  .list tbody :is(th, td) {
+    padding-block: var(--space-3);
+    vertical-align: middle;
+  }
+
   .muted {
     color: var(--muted);
   }
@@ -20,6 +29,8 @@
     display: inline-block;
     min-inline-size: var(--short-min);
     padding: var(--space-1) var(--space-2);
+    line-height: var(--leading-tight);
+    text-align: center;
     border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
     font-weight: 600;
@@ -53,6 +64,7 @@
 
   .devices {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-1);
   }
