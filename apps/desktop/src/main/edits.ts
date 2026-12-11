@@ -416,10 +416,10 @@ export interface ProposalPick {
  */
 export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
   const best = new Map<Id, ProposalPick>();
-  for (const pick of proposals) {
-    const key = pick.deviceId ?? pick.id;
-    const cur = best.get(key);
-    if (!cur || (pick.confidence ?? 0) > (cur.confidence ?? 0)) best.set(key, pick);
+  for (const proposal of proposals) {
+    const key = proposal.deviceId ?? proposal.id;
+    const bestSoFar = best.get(key);
+    if (!bestSoFar || (proposal.confidence ?? 0) > (bestSoFar.confidence ?? 0)) best.set(key, proposal);
   }
   return [...best.values()].map((p) => p.id);
 }

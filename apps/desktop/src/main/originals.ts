@@ -86,9 +86,9 @@ export function unreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<
   const out = new Map<Id, FeldspurError>();
   for (const src of store.listSources(sessionId)) {
     if (src.kind !== "audio" && src.kind !== "video") continue;
-    const check = quickCheck(src, hashCache);
-    if (check.state === "missing" || check.state === "unreadable") {
-      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: check.mismatch?.kind }));
+    const fileCheck = quickCheck(src, hashCache);
+    if (fileCheck.state === "missing" || fileCheck.state === "unreadable") {
+      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: fileCheck.mismatch?.kind }));
     }
   }
   return out;
