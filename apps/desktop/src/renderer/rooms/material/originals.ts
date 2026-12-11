@@ -66,7 +66,7 @@ export function useOriginals(sessionId: string) {
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
   const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
   return {
-    run: currentRun?.sessionId === sessionId ? currentRun : null,
+    activeRun: currentRun?.sessionId === sessionId ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
     outcome,
     check: () => !isBusyNow() && checkMutation.mutate(sessionId),
