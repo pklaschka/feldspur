@@ -32,8 +32,9 @@ zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen.
 **Regeln im Raum:**
 
 - Das laufende Einsammeln liegt im Zwischenspeicher von Query (`platform/collecting.ts`), nicht im Raum: Es
-  übersteht den Wechsel von Raum und Einsatz. Was am Ende geschieht, hängt an der Mutation in `useCollect`, nicht an
-  einer Komponente. Es läuft höchstens ein Einsammeln zur selben Zeit.
+  übersteht den Wechsel von Raum und Einsatz. Die Mutation und alles, was sie in den Zwischenspeicher schreibt, steht
+  dort (`collectMutation`); `useCollect` startet sie, bricht ab und zeigt am Ende die Meldung. Es läuft höchstens ein
+  Einsammeln zur selben Zeit.
 - Der Hauptprozess liefert Werte (`basisKind`, `file`, `conflict.state`), die Sätze dazu stehen hier (`BASIS_TEXT`,
   `FILE_STATE`).
 - Ab fünf Fotos faltet ein Gerät seine Fotos weg, außer denen, die einen Blick brauchen (ohne Uhrzeit, Widerspruch,

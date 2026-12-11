@@ -1,15 +1,14 @@
 /**
- * Collecting from the room's side: starting it, following its progress and cancelling it. The state lies in the
- * query cache (`platform/collecting.ts`), so it outlives the room; what happens at the end (new view, message, note)
- * is settled here once, whichever room is open by then.
+ * Collecting from the room's side: starting it, following its progress, cancelling it, and the message at the end.
+ * The mutation and everything it writes into the query cache live in `platform/collecting.ts`; this file only says
+ * what the room does with them.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelCollecting,
   collectingQuery,
-  setCollected,
-  setCollecting,
-  setSessionView,
+  collectMutation,
   usePlatform,
   type Collecting,
 } from "../../platform/index.ts";
@@ -41,40 +40,15 @@ export function useCollect() {
   const client = useQueryClient();
   const { i18n } = useLingui();
   const { data: running } = useQuery(collectingQuery());
-  // The callbacks belong to the mutation, not to the component: they also run when the room has been left meanwhile.
-  const collect = useMutation({
-    mutationFn: (job: { sessionId: string; paths: string[] }) => platform.importPaths(job.sessionId, job.paths),
-    onMutate: ({ sessionId }) => {
-      setCollected(client, sessionId, null);
-      setCollecting(client, { sessionId, progress: null, cancelling: false });
-      const stop = platform.onImportProgress((progress) =>
-        setCollecting(client, (now) => (now?.sessionId === progress.sessionId ? { ...now, progress } : now)),
-      );
-      return { stop };
-    },
-    onSettled: (_result, _error, _job, context) => {
-      context?.stop();
-      setCollecting(client, null);
-    },
-    onSuccess: (result, { sessionId }) => {
-      if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
-      setSessionView(client, sessionId, result.view);
-      if (result.warnings.length > 0 || result.skipped)
-        setCollected(client, sessionId, { kind: "done", warnings: result.warnings, skipped: result.skipped });
-      showToast({ text: collectedText(result, i18n) });
-    },
-    onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
-  });
+  const collect = useMutation(
+    collectMutation(platform, client, (result) => showToast({ text: collectedText(result, i18n) })),
+  );
   return {
     running,
     start: (sessionId: string, paths: string[]) => {
+      // Asked from the cache, not from `running`: two drops in a row come before the next render.
       if (paths.length > 0 && !client.getQueryData(collectingQuery().queryKey)) collect.mutate({ sessionId, paths });
     },
-    cancel: () => {
-      const now = client.getQueryData(collectingQuery().queryKey);
-      if (!now || now.cancelling) return;
-      setCollecting(client, { ...now, cancelling: true });
-      void platform.cancelImport(now.sessionId);
-    },
+    cancel: () => cancelCollecting(platform, client),
   };
 }
