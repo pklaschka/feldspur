@@ -447,10 +447,10 @@ msgstr ""
 msgid "{problem}"
 msgstr ""
 
-#. Note after a cancelled collecting run; {read}, {total}: counts of files
+#. Note after a cancelled collecting run; {readCount}, {totalCount}: counts of files
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
-msgid "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
-msgstr "{read} of {total} files had been read. On the next attempt Feldspur will not read them again."
+msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
+msgstr "{readCount} of {totalCount} files had been read. On the next attempt Feldspur will not read them again."
 
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts

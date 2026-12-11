@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { utcToLocal, type Device, type Id, type ProjectStore, type Source, type SourceKind } from "@feldspur/core";
-import { classify, filenameFamily, isIgnored, shownInApp } from "./classify.ts";
+import { classify, filenameFamily, isIgnored, isShownInApp } from "./classify.ts";
 import {
   evidenceAppliesTo,
   evidenceFromExif,
@@ -339,8 +339,8 @@ export async function inspectFile(
   const st = await stat(path);
   const warnings: ImportWarning[] = [];
   let kind = classify(fileName);
-  const media = kind === "video" || kind === "audio" ? kind : "photo";
-  if (!shownInApp(fileName)) throw E.formatNotShown({ fileName, kind: media });
+  const mediaKind = kind === "video" || kind === "audio" ? kind : "photo";
+  if (!isShownInApp(fileName)) throw E.formatNotShown({ fileName, kind: mediaKind });
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
 
@@ -457,8 +457,8 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
       if (!opts.onSkipped) throw e;
       log("collect", `skipped ${f.path}: ${errText(e)}`);
       // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
-      const own = e instanceof FeldspurError && (E.formatNotShown.is(e) || E.fileDamaged.is(e));
-      opts.onSkipped(f.path, own ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
+      const hasOwnReason = e instanceof FeldspurError && (E.formatNotShown.is(e) || E.fileDamaged.is(e));
+      opts.onSkipped(f.path, hasOwnReason ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }

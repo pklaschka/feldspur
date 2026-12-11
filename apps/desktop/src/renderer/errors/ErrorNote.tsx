@@ -26,13 +26,13 @@ const TONE: Record<ErrorKind, "warn" | "bad"> = {
 /**
  * Shows the sentence, hint and, where it helps, details to copy for a caught error.
  *
- * @param props.partAction For an aggregate error: a way on behind one individual error (a link), by its code and its
+ * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and its
  *   place in the list; nothing for none.
  * @param props.actions Ways on below the whole note.
  */
 export function ErrorNote(props: {
   error: unknown;
-  partAction?: (code: string, index: number) => ReactNode;
+  renderPartAction?: (code: string, index: number) => ReactNode;
   actions?: ReactNode;
 }) {
   const { i18n } = useLingui();
@@ -41,7 +41,7 @@ export function ErrorNote(props: {
     <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
       <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
         {shown.hint && <p>{shown.hint}</p>}
-        {shown.parts.length > 0 && <Parts parts={shown.parts} action={props.partAction} />}
+        {shown.parts.length > 0 && <Parts parts={shown.parts} renderAction={props.renderPartAction} />}
         {props.actions && <p className={styles.actions}>{props.actions}</p>}
         {shown.details && <Details text={shown.details} />}
       </Note>
@@ -52,7 +52,7 @@ export function ErrorNote(props: {
 /** The individual errors of an aggregate error, each with its hint and the way on the caller offers. */
 function Parts(props: {
   parts: ReturnType<typeof describeError>["parts"];
-  action: ((code: string, index: number) => ReactNode) | undefined;
+  renderAction: ((code: string, index: number) => ReactNode) | undefined;
 }) {
   const { t } = useLingui();
   return (
@@ -66,7 +66,7 @@ function Parts(props: {
     >
       {props.parts.map((part, i) => (
         <li key={i} data-error-code={part.code}>
-          {part.title} {part.hint} {props.action?.(part.code, i)}
+          {part.title} {part.hint} {props.renderAction?.(part.code, i)}
         </li>
       ))}
     </ul>

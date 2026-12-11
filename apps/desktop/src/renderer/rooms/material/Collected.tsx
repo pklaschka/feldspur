@@ -1,4 +1,5 @@
 import { fromWire } from "@feldspur/core/errors";
+import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
@@ -35,7 +36,7 @@ export function Collected(props: {
   onRetry: (paths: string[]) => void;
 }) {
   const { collected } = props;
-  const close = (
+  const closeLink = (
     <LinkButton onClick={props.onClose}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
     </LinkButton>
@@ -44,29 +45,12 @@ export function Collected(props: {
     return (
       <div className={styles.collected}>
         <ErrorNote error={collected.error} />
-        <p className={styles.close}>{close}</p>
+        <p className={styles.close}>{closeLink}</p>
       </div>
     );
   }
   if (collected.kind === "cancelled") {
-    const { read, total } = collected;
-    return (
-      <Note
-        role="status"
-        actions={close}
-        title={
-          <Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>
-        }
-      >
-        {total > 0 && (
-          <p>
-            <Trans comment="Note after a cancelled collecting run; {read}, {total}: counts of files">
-              {read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.
-            </Trans>
-          </p>
-        )}
-      </Note>
-    );
+    return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
   const otherDays = stillPresent(collected.otherDays, props.presentIds);
   const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
@@ -84,8 +68,29 @@ export function Collected(props: {
         onKeepDay={props.onKeepDay}
       />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
-      {hasRemarks && <p className={styles.close}>{close}</p>}
+      {hasRemarks && <p className={styles.close}>{closeLink}</p>}
     </div>
+  );
+}
+
+/** The note after a cancelled collecting run: nothing was taken over, and how far reading had come. */
+function CancelledNote(props: { readCount: number; totalCount: number; closeLink: ReactNode }) {
+  const { readCount, totalCount } = props;
+  return (
+    <Note
+      role="status"
+      actions={props.closeLink}
+      title={<Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>}
+    >
+      {totalCount > 0 && (
+        <p>
+          <Trans comment="Note after a cancelled collecting run; {readCount}, {totalCount}: counts of files">
+            {readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch
+            einmal.
+          </Trans>
+        </p>
+      )}
+    </Note>
   );
 }
 
@@ -147,7 +152,7 @@ function SkippedFiles(props: {
   return (
     <ErrorNote
       error={error}
-      partAction={(code, index) => {
+      renderPartAction={(code, index) => {
         if (code === FORMAT_NOT_SHOWN) {
           return (
             <LinkButton onClick={openFormatsSection}>
