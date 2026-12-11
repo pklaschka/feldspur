@@ -13,7 +13,7 @@ import type {
   AnchorInput,
   DecideInput,
   FolderCheckProgress,
-  ImportProgress,
+  Collecting,
   LevelInput,
   OriginalsCheck,
   OriginalsProgress,
@@ -167,7 +167,15 @@ export interface MaterialApi {
   importPaths(sessionId: string, paths: string[]): Promise<ImportResult>;
   /** Cancel the running collection; nothing is taken over. */
   cancelImport(sessionId: string): Promise<void>;
-  onImportProgress(cb: (p: ImportProgress) => void): () => void;
+  /** The collection that runs right now; `null` while none runs. */
+  getCollecting(): Promise<Collecting | null>;
+  /**
+   * Hears the running collection in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
+   * once it is over (taken over, cancelled or failed).
+   *
+   * @returns Stops listening.
+   */
+  onCollecting(cb: (collecting: Collecting | null) => void): () => void;
   /** Make this device the session's reference clock. */
   setReference(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;

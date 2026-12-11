@@ -6,7 +6,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { formatClock } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
-import type { Taken } from "../../platform/index.ts";
+import type { ImportResult } from "../../../shared/api.ts";
 import { KIND_COUNT, KINDS } from "./kinds.ts";
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
@@ -16,6 +16,9 @@ export function tallyList(found: ScanTally, i18n: I18n): string {
   );
   return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(parts);
 }
+
+/** What `importPaths` answers when files were taken over. */
+type Taken = Exclude<ImportResult, { cancelled: unknown }>;
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own

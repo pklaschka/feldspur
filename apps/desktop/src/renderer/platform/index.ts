@@ -1,15 +1,6 @@
 /** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
 export { bridge } from "./bridge.ts";
-export {
-  cancelCollecting,
-  collectedQuery,
-  collectingQuery,
-  collectMutation,
-  dismissCollected,
-  type Collected,
-  type Collecting,
-  type Taken,
-} from "./collecting.ts";
+export { collectedQuery, collectingQuery, setCollected, type Collected } from "./collecting.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
