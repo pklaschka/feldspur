@@ -10,7 +10,9 @@ Sie dient dreimal:
 - **Prüfen.** `vp run gallery` baut die Galerie, öffnet jeden Zustand in Electron (dieselbe Chromium-Fassung wie
   die App), hell und dunkel, deutsch und englisch, und lässt axe darüber laufen (WCAG 2.2 A und AA). Ein Befund
   bricht den Lauf; die CI führt ihn aus. Mit `FELDSPUR_GALLERY_SHOTS=<Ordner>` legt der Lauf von jedem Zustand ein
-  Bild ab, als Bildvergleich gegen den Entwurf.
+  Bild ab, als Bildvergleich gegen den Entwurf. Der Lauf prüft in bis zu vier Fenstern nebeneinander (eins je Kern,
+  `FELDSPUR_GALLERY_WINDOWS=<Zahl>` stellt es ein). `FELDSPUR_GALLERY_ONLY=material-,project-` prüft nur die
+  Zustände, deren Kennung so beginnt: beim Arbeiten an einem Raum reicht das, die CI prüft weiter alle.
 - **Eingang für den Impeccable-Detektor**, der die gebauten Zustände einzeln ansieht (ab Stufe 1).
 
 ## Einen Zustand ergänzen
