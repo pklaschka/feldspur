@@ -1,6 +1,6 @@
 /**
  * The check or search of originals that runs, as the UI gets to know it: the main process holds the state and says it
- * in full whenever it changes, like the running collection (`collecting.ts`). `ipc/export.ts` (a session's originals)
+ * in full whenever it changes, like the collecting run (`collecting.ts`). `ipc/export.ts` (a session's originals)
  * and `ipc/originals.ts` (the whole project) run their work through `asOriginalsRun`; the UI listens
  * (`onOriginalsRun`) and can ask (`getOriginalsRun`), for example after it was reloaded.
  */

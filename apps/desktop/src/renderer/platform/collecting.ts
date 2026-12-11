@@ -1,11 +1,11 @@
 /**
- * Collecting in the TanStack Query cache: the collection that is running and, per session, how the last one ended.
+ * Collecting in the TanStack Query cache: the collecting run and, per session, how the last one ended.
  * Both lie outside any component, so progress and “Abbrechen” are still there after a switch of room or session, and
  * the bar on the left can show them everywhere.
  *
- * The running collection belongs to the main process, like the project itself: it says the state in full whenever it
+ * The collecting run belongs to the main process, like the project itself: it says the state in full whenever it
  * changes, `followCollecting` puts each report into the cache for the whole app, and components read the cache.
- * Nothing in the UI makes that state up. How a collection ended is the main process's answer to whoever asked; the
+ * Nothing in the UI makes that state up. How a collecting run ended is the main process's answer to whoever asked; the
  * asking mutation puts it in with `setCollected`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import type { Collecting, OtherDay } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
-/** How a session's last collection ended, as far as it still needs a look. */
+/** How a session's last collecting run ended, as far as it still needs a look. */
 export type Collected =
   /**
    * Taken over, but not without remarks: files that were skipped, files about which something stayed unknown, or
@@ -35,7 +35,7 @@ export type Collected =
 const COLLECTING_KEY = ["collecting"] as const;
 const collectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
 
-/** The running collection; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
+/** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
 export function collectingQuery(platform: Platform) {
   return queryOptions({
     queryKey: COLLECTING_KEY,
@@ -45,7 +45,7 @@ export function collectingQuery(platform: Platform) {
 }
 
 /**
- * Listens to what the main process says about the running collection and puts it into the cache, whichever part of
+ * Listens to what the main process says about the collecting run and puts it into the cache, whichever part of
  * the app started it and whether that part is still on screen. Called once for the app (`PlatformProvider`).
  *
  * @returns Stops listening.
@@ -54,7 +54,7 @@ export function followCollecting(platform: Platform, client: QueryClient): () =>
   return platform.onCollecting((collecting) => client.setQueryData(COLLECTING_KEY, collecting));
 }
 
-/** How the session's last collection ended; `null` when there is nothing left to say. */
+/** How the session's last collecting run ended; `null` when there is nothing left to say. */
 export function collectedQuery(sessionId: string) {
   return queryOptions({
     queryKey: collectedKey(sessionId),
@@ -64,7 +64,7 @@ export function collectedQuery(sessionId: string) {
 }
 
 /**
- * Puts in how a session's collection ended, as the main process answered it; `null` when a new one starts or the note
+ * Puts in how a session's collecting run ended, as the main process answered it; `null` when a new one starts or the note
  * about the last one was read.
  */
 export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {

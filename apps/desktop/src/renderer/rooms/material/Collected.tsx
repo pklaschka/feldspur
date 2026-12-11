@@ -9,12 +9,12 @@ import { OtherDays } from "./OtherDays.tsx";
 import styles from "./Collected.module.css";
 
 /**
- * What still needs a look after a collection, in the room “Material” above the devices: files that could not be read
+ * What still needs a look after collecting, in the room “Material” above the devices: files that could not be read
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
  * (no time of day, no length), files of another day than the session's (with the question whether they belong into a
- * session of their own), that the collection was cancelled, or that it failed as a whole. A collection that went
+ * session of their own), that collecting was cancelled, or that it failed as a whole. A collecting run that went
  * through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or until
- * the next collection starts.
+ * the next collecting run starts.
  *
  * @param props.sessionDate The session's calendar day, “2026-09-14”.
  * @param props.present Ids of the files in the session now: files of another day that are gone are not asked about.
@@ -50,11 +50,13 @@ export function Collected(props: {
       <Note
         role="status"
         actions={close}
-        title={<Trans comment="Note after a cancelled collection">Einsammeln abgebrochen, nichts übernommen.</Trans>}
+        title={
+          <Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>
+        }
       >
         {total > 0 && (
           <p>
-            <Trans comment="Note after a cancelled collection; {read}, {total}: counts of files">
+            <Trans comment="Note after a cancelled collecting run; {read}, {total}: counts of files">
               {read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.
             </Trans>
           </p>
