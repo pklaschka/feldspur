@@ -7,7 +7,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
-import type { ProjectInfo, ProjectOverview } from "../src/shared/api.ts";
+import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/api.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,6 +19,16 @@ const REPLIES: Partial<Platform> = {
   recentProjects: async () => [],
   citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  // A session in which nothing has been collected; every room reads its view.
+  getSession: async (sessionId) =>
+    ({
+      session: { id: sessionId, extra: {} },
+      rows: [],
+      allDevices: [],
+      devices: [],
+      anchors: [],
+      proposals: [],
+    }) as unknown as SessionView,
   setMenu: async () => {},
   onMenuCommand: () => () => {},
 };

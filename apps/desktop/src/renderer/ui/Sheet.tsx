@@ -16,6 +16,11 @@ export interface SheetProps {
   actions?: ReactNode;
   /** Explanatory box: sits on the second paper tone and casts no shadow. */
   quiet?: boolean;
+  /**
+   * The content runs to the sheet's edges, such as a table whose lines reach from side to side. The head keeps its
+   * room; the content brings its own.
+   */
+  flush?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -27,6 +32,7 @@ export function Sheet(props: SheetProps) {
     <section
       aria-labelledby={props.heading ? headingId : undefined}
       data-quiet={props.quiet || undefined}
+      data-flush={props.flush || undefined}
       className={cx(styles.sheet, props.className)}
     >
       {(props.heading || props.actions) && (

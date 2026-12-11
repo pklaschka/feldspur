@@ -7,7 +7,7 @@
  * // rooms/material/store.ts
  * export const material = createRoomStore("material", START, step);
  * // component
- * const ids = material.use(selectIds);
+ * const ids = material.useValue(selectIds);
  * material.send({ type: "select", id });
  * ```
  *
@@ -24,8 +24,11 @@ import { playback } from "./playback.ts";
 export interface RoomStore<State, Event> {
   /** Sends an event to the room; the only way to change its state. */
   send: (event: Event) => void;
-  /** Reads in a component via a selector. */
-  use: <T>(select: (state: State) => T) => T;
+  /**
+   * Reads in a component via a selector. The name starts with `use` and goes on: only then does the React Compiler
+   * see a hook; a bare `use` it took for an ordinary call and kept the first answer forever.
+   */
+  useValue: <T>(select: (state: State) => T) => T;
   /** Reads outside React, for instance in a command's handler. */
   get: () => State;
 }
@@ -50,7 +53,7 @@ export function createRoomStore<State extends object, Event extends { type: stri
   };
   return {
     send: (event) => store.setState((state) => next(state, event), true, event),
-    use: (select) => useStore(store, select),
+    useValue: (select) => useStore(store, select),
     get: () => store.getState(),
   };
 }

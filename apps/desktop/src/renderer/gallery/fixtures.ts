@@ -4,6 +4,7 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
+import { ANCHORS, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 
 const session = (id: string, title: string, date: string): ProjectSession => ({
   id,
@@ -53,31 +54,17 @@ export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01"
 const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + minutes) * 60 + seconds) * 1000;
 
 /**
- * What a session holds, as far as the frame needs it so far (the search). Only the fields in use are filled; the
- * rooms extend this as they are built.
+ * What a session holds, as far as the frame and the rooms built so far need it. Devices and files are complete
+ * (`material-fixture.ts`); of the rest only the fields in use are filled, and the rooms extend this as they are built.
  */
 export const VIEW = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMin: 15,
-  rows: [
-    {
-      id: "a1",
-      label: "A-01",
-      deviceLabel: "Rekorder",
-      fileName: "ZOOM0001.WAV",
-      personName: "TB",
-      startMs: clock(10, 2),
-    },
-    {
-      id: "v2",
-      label: "V-02",
-      deviceLabel: "Kamera Stativ",
-      fileName: "C0002.MP4",
-      personName: "TB",
-      startMs: clock(10, 33),
-    },
-    { id: "t2", label: "T-02", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "TA", startMs: null },
-  ],
+  rows: SOURCES,
+  allDevices: DEVICES,
+  devices: DEVICES.filter((device) => device.kind !== "diary"),
+  anchors: ANCHORS,
+  proposals: PROPOSALS,
   transcript: [
     {
       sourceId: "v2",

@@ -1,0 +1,131 @@
+/*
+ * A device with its files (`DeviceCard.tsx`): `.deviceCard` is the sheet, `.files` the table inside it, whose
+ * columns are the same width in every device, so the eye can run down the page.
+ */
+@layer app {
+  .deviceCard {
+    /* The round ground behind the icon of the device's kind. */
+    --glyph: calc(6 * var(--grid));
+    /* Widths of the columns that hold values of one shape; the file name takes the rest. */
+    --label-width: 6.5rem;
+    --length-width: 5.5rem;
+    --placement-width: 11.5rem;
+    --evidence-width: 15rem;
+    --original-width: 10.5rem;
+
+    container-type: inline-size;
+  }
+
+  /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
+  .name {
+    --kind: var(--k-other);
+    --kind-soft: var(--sunken);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    & > svg {
+      box-sizing: content-box;
+      border-radius: var(--radius-round);
+      padding: var(--space-1);
+      background-color: var(--kind-soft);
+      color: var(--kind);
+    }
+
+    &[data-kind="video"] {
+      --kind: var(--k-video);
+      --kind-soft: var(--k-video-soft);
+    }
+
+    &[data-kind="audio"] {
+      --kind: var(--k-audio);
+      --kind-soft: var(--k-audio-soft);
+    }
+
+    &[data-kind="photo"] {
+      --kind: var(--k-photo);
+      --kind-soft: var(--k-photo-soft);
+    }
+
+    &[data-kind="diary"] {
+      --kind: var(--k-diary);
+      --kind-soft: var(--k-diary-soft);
+    }
+  }
+
+  /* The line below the name: the clock, then what the device holds, parted by dots. */
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+
+    & > * + *::before {
+      content: "·";
+      margin-inline-end: var(--space-2);
+      color: var(--muted);
+    }
+  }
+
+  .files {
+    /* Below this width the table scrolls sideways instead of cutting the file names down to nothing. */
+    --least-width: 46rem;
+
+    border-block-start: var(--hairline) solid var(--line);
+
+    & > table {
+      min-inline-size: var(--least-width);
+      table-layout: fixed;
+    }
+
+    /* The first and last cell keep the sheet's room to its edge. */
+    & :is(th, td):first-child {
+      padding-inline-start: var(--space-4);
+    }
+
+    & :is(th, td):last-child {
+      padding-inline-end: var(--space-4);
+    }
+  }
+
+  /* In a narrow window the columns of fixed shape give room to the file names. */
+  @container (inline-size < 64rem) {
+    .files,
+    .more {
+      --label-width: 5.5rem;
+      --length-width: 4.5rem;
+      --placement-width: 10.5rem;
+      --evidence-width: 11rem;
+      --original-width: 8rem;
+    }
+  }
+
+  .labelColumn {
+    inline-size: var(--label-width);
+  }
+
+  .lengthColumn {
+    inline-size: var(--length-width);
+  }
+
+  .placementColumn {
+    inline-size: var(--placement-width);
+  }
+
+  .evidenceColumn {
+    inline-size: var(--evidence-width);
+  }
+
+  .originalColumn {
+    inline-size: var(--original-width);
+  }
+
+  /* The line that unfolds the device's photos, in the file names' column. */
+  .more {
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-4);
+    padding-inline-start: calc(var(--label-width) + var(--space-3));
+    font-size: var(--text-small);
+  }
+}

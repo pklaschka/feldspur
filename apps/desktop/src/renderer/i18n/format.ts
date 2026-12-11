@@ -71,3 +71,30 @@ export function formatBytes(bytes: number, locale: string): string {
     bytes / size,
   );
 }
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * A length or an offset as digits: “13:02”, “2:29:00”. The same in every language; hours do not wrap into days.
+ *
+ * @param ms Length in ms; a negative one is written without its sign.
+ */
+export function formatSpan(ms: number): string {
+  const seconds = Math.round(Math.abs(ms) / 1000);
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+/**
+ * A length in words for a summary: “3 Std., 4 Min.” in German, “3 hrs, 4 mins” in English. Rounded to minutes;
+ * below one minute in seconds.
+ *
+ * @param ms Length in ms.
+ * @param locale UI language (`i18n.locale`).
+ */
+export function formatLength(ms: number, locale: string): string {
+  const seconds = Math.round(ms / 1000);
+  const minutes = Math.round(seconds / 60);
+  const parts = seconds < 60 ? { seconds } : { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+  return new Intl.DurationFormat(intlLocale(locale), { style: "short" }).format(parts);
+}

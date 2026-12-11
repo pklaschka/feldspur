@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#. Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid ", Uhr korrigiert"
+msgstr ", Uhr korrigiert"
+
 #. {file}: the name given
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{file}“ ist ein Ordner, keine Datei."
@@ -52,6 +57,11 @@ msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
+#. How many anchors tie a device's recordings to other recordings
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "{anchors, plural, one {# Anker} other {# Anker}}"
+msgstr "{anchors, plural, one {# Anker} other {# Anker}}"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
@@ -62,9 +72,44 @@ msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
 
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# Foto} other {# Fotos}}"
+msgstr "{count, plural, one {# Foto} other {# Fotos}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
+msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# Notiz} other {# Notizen}}"
+msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
+msgstr "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# Tonaufnahme} other {# Tonaufnahmen}}"
+msgstr "{count, plural, one {# Tonaufnahme} other {# Tonaufnahmen}}"
+
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{count, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{count, plural, one {# Treffer} other {# Treffer}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# Video} other {# Videos}}"
+msgstr "{count, plural, one {# Video} other {# Videos}}"
+
+#. Part of the line in a device's head that counts its files per kind
+#: apps/desktop/src/renderer/rooms/material/kinds.ts
+msgid "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
+msgstr "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -100,10 +145,25 @@ msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgid "{first} bis {last}"
 msgstr "{first} bis {last}"
 
+#. Link below a device's table: shows the device's photos, which the list leaves out by default
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "{folded, plural, one {# Foto zeigen} other {# Fotos zeigen}}"
+msgstr "{folded, plural, one {# Foto zeigen} other {# Fotos zeigen}}"
+
+#. Link below a device's table: shows the files the list leaves out by default
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "{folded, plural, one {# weitere zeigen} other {# weitere zeigen}}"
+msgstr "{folded, plural, one {# weitere zeigen} other {# weitere zeigen}}"
+
 #. {folderName}: name of a folder
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{folderName}: Der Ordner ließ sich nicht öffnen."
 msgstr "{folderName}: Der Ordner ließ sich nicht öffnen."
+
+#. A span on the timeline; {from}, {to}: times of day as hh:mm:ss
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "{from} – {to}"
+msgstr "{from} – {to}"
 
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -244,6 +304,11 @@ msgstr "Abbrechen"
 msgid "Aktion verfügbar"
 msgstr "Aktion verfügbar"
 
+#. Filter above the list of a session's files; a count follows the word
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "Alle"
+msgstr "Alle"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
@@ -352,9 +417,19 @@ msgstr "Änderungsprotokoll"
 msgid "Angaben zum Datensatz"
 msgstr "Angaben zum Datensatz"
 
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Angesagte Uhrzeit"
+msgstr "Angesagte Uhrzeit"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
+
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Anker"
+msgstr "Anker"
 
 #. Backups: column with the reason of the backup
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -506,6 +581,11 @@ msgstr "Bitte warten, dann löschen."
 msgid "Breite der Leiste"
 msgstr "Breite der Leiste"
 
+#. Column “Original” of the files' table: how the original file stands
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "da, noch nicht geprüft"
+msgstr "da, noch nicht geprüft"
+
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
@@ -572,7 +652,9 @@ msgstr "Das Stück ist gerade kein Kontext."
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 
+#. Column heading in the table of a device's files
 #. Title of a menu in the application menu (menu bar)
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Datei"
 msgstr "Datei"
@@ -587,9 +669,24 @@ msgstr "Datei nicht gefunden"
 msgid "Dateien des Tages einsammeln"
 msgstr "Dateien des Tages einsammeln"
 
+#. Name of the group of filters above the list of files
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "Dateien filtern"
+msgstr "Dateien filtern"
+
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
+
+#. Name of a device's table of files for screen readers; {name}: the device
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Dateien von {name}"
+msgstr "Dateien von {name}"
+
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Dateiname"
+msgstr "Dateiname"
 
 #. New session: label of the field for the day in the field
 #. Preview: stands where the date will be
@@ -1011,6 +1108,11 @@ msgstr "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch al
 msgid "Fehler"
 msgstr "Fehler"
 
+#. Column “Original” of the files' table: how the original file stands
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "fehlt"
+msgstr "fehlt"
+
 #. Extra fields: name of the input for a field's name
 #. Extra fields: stands for a field without a name yet
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
@@ -1088,7 +1190,9 @@ msgid "Forschende an den Geräten"
 msgstr "Forschende an den Geräten"
 
 #. Field calendar, legend: a kind of material
+#. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Fotos"
 msgstr "Fotos"
 
@@ -1128,10 +1232,30 @@ msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
 msgid "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
 msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
 
+#. In a device's head; {person}: initials or name of the researcher who carried the device
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "geführt von {person}"
+msgstr "geführt von {person}"
+
 #. Dataset details: label of what the dataset is part of
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Gehört zu"
 msgstr "Gehört zu"
+
+#. A device's clock runs behind the reference clock by {span} (m:ss)
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "geht {span} nach"
+msgstr "geht {span} nach"
+
+#. A device's clock runs ahead of the reference clock by {span} (m:ss)
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "geht {span} vor"
+msgstr "geht {span} vor"
+
+#. A device's clock shows the same time as the reference clock
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "geht richtig"
+msgstr "geht richtig"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
@@ -1227,11 +1351,6 @@ msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Eins
 msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
 
 #. Placeholder of a room not built yet; {sessionId}: internal id of the session
-#: apps/desktop/src/renderer/rooms/material/Room.tsx
-msgid "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {sessionId}."
-msgstr "Hier entsteht: Einsammeln, Geräte, Zeitbelege und Originale. Einsatz {sessionId}."
-
-#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
 msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
@@ -1293,6 +1412,10 @@ msgstr "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stam
 msgid "In allen Einsätzen suchen"
 msgstr "In allen Einsätzen suchen"
 
+#: apps/desktop/src/renderer/rooms/material/Room.tsx
+msgid "In diesem Einsatz ist noch nichts eingesammelt."
+msgstr "In diesem Einsatz ist noch nichts eingesammelt."
+
 #. {name}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
@@ -1346,6 +1469,11 @@ msgstr "Keine Seiten angegeben."
 msgid "Kennwerte für den Methodenteil"
 msgstr "Kennwerte für den Methodenteil"
 
+#. Badge on a file kept without a time of day on purpose, beside the chronology
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Kontext"
+msgstr "Kontext"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
@@ -1379,10 +1507,25 @@ msgstr "Kopiert"
 msgid "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
 msgstr "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
 
+#. Column heading in the table of a device's files
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Kurzzeichen"
+msgstr "Kurzzeichen"
+
 #. Placeholder while a room or the project is loading
 #: apps/desktop/src/renderer/shell/Pending.tsx
 msgid "Lädt …"
 msgstr "Lädt …"
+
+#. Column heading in the table of a device's files
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Lage"
+msgstr "Lage"
+
+#. Column heading in the table of a device's files
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Länge"
+msgstr "Länge"
 
 #. Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”
 #: apps/desktop/src/renderer/project/Start.tsx
@@ -1411,7 +1554,6 @@ msgid "Lizenz"
 msgstr "Lizenz"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
-#: apps/desktop/src/renderer/rooms/material/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
 msgstr "Material"
@@ -1439,6 +1581,11 @@ msgstr "Meldung schließen"
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldungen"
 msgstr "Meldungen"
+
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Metadaten der Datei"
+msgstr "Metadaten der Datei"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1524,6 +1671,11 @@ msgstr "Neues Projekt…"
 #: apps/desktop/src/renderer/shell/pages/SessionPage.tsx
 msgid "Nicht gefunden"
 msgstr "Nicht gefunden"
+
+#. Column “Original” of the files' table: how the original file stands
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "nicht lesbar"
+msgstr "nicht lesbar"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
@@ -1628,6 +1780,11 @@ msgstr "Öffnen"
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
 msgstr "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
 
+#. Heading of the group of files that belong to no device
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Ohne Gerät"
+msgstr "Ohne Gerät"
+
 #. Field calendar: caption of the sessions without a place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Ohne Ort"
@@ -1637,10 +1794,32 @@ msgstr "Ohne Ort"
 msgid "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 
+#. Badge on a file for which no time of day is known
+#. Filter above the list of a session's files; a count follows the word
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "ohne Uhrzeit"
+msgstr "ohne Uhrzeit"
+
 #. Button that shows the folder with the backups in the file manager
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Ordner zeigen"
 msgstr "Ordner zeigen"
+
+#. Column heading in the table of a device's files
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Original"
+msgstr "Original"
+
+#. Filter above the list of a session's files; a count follows the word
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "Original fehlt"
+msgstr "Original fehlt"
+
+#. Filter above the list of a session's files; a count follows the word
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "Original verändert"
+msgstr "Original verändert"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1725,10 +1904,20 @@ msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Rahmen gehen nur auf Tagebuchseiten."
 
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Randnotiz im Tagebuch"
+msgstr "Randnotiz im Tagebuch"
+
 #. Name of the row of tabs with the five rooms of a session
 #: apps/desktop/src/renderer/shell/SessionHead.tsx
 msgid "Räume"
 msgstr "Räume"
+
+#. Badge on the device all other clocks are measured against
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "Referenzuhr"
+msgstr "Referenzuhr"
 
 #. Button in a message: takes the step back
 #. Command: reverts the last change
@@ -1762,6 +1951,11 @@ msgstr "Schon eingetragen"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."
 msgstr "Seitenzahl bitte als ganze Zahl ab 0."
+
+#. Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "setzt {other} fort"
+msgstr "setzt {other} fort"
 
 #. Command, link and menu entry: lets the user choose a backup file, which is then copied and opened as a project of its own
 #: apps/desktop/src/renderer/project/commands.ts
@@ -1862,8 +2056,10 @@ msgid "Suchen in"
 msgstr "Suchen in"
 
 #. Field calendar, legend: a kind of material
+#. Filter above the list of a session's files; a count follows the word
 #. Search: short name of a diary entry whose page is unknown
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
@@ -1888,7 +2084,9 @@ msgid "Titel des Datensatzes"
 msgstr "Titel des Datensatzes"
 
 #. Field calendar, legend: a kind of material
+#. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Ton"
 msgstr "Ton"
 
@@ -1933,6 +2131,11 @@ msgstr "Überall"
 msgid "Übersicht"
 msgstr "Übersicht"
 
+#. Badge on a device whose clock has not been compared with the reference clock yet
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "Uhr nicht abgeglichen"
+msgstr "Uhr nicht abgeglichen"
+
 #. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
@@ -1963,10 +2166,20 @@ msgstr "Unbekannte Zeitzone „{given}“."
 msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 
+#. Column “Original” of the files' table: how the original file stands
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "unverändert"
+msgstr "unverändert"
+
 #. Dataset details: label of the creators
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Urheber*innen"
 msgstr "Urheber*innen"
+
+#. Column “Original” of the files' table: how the original file stands
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "verändert"
+msgstr "verändert"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1993,7 +2206,9 @@ msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den
 msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 
 #. Field calendar, legend: a kind of material
+#. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Video"
 msgstr "Video"
 
@@ -2002,10 +2217,20 @@ msgstr "Video"
 msgid "Vollbild"
 msgstr "Vollbild"
 
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Von dir geprüft"
+msgstr "Von dir geprüft"
+
 #. Backups: reason of a backup the user asked for
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "von Hand"
 msgstr "von Hand"
+
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Von Hand eingetragen"
+msgstr "Von Hand eingetragen"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -2017,6 +2242,16 @@ msgstr "vor neuer Version"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Vorschau"
+
+#. Badge: the audio analysis suggests the device's clock runs behind by {span} (m:ss)
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "Vorschlag: {span} nach"
+msgstr "Vorschlag: {span} nach"
+
+#. Badge: the audio analysis suggests the device's clock runs ahead by {span} (m:ss)
+#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+msgid "Vorschlag: {span} vor"
+msgstr "Vorschlag: {span} vor"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
@@ -2073,6 +2308,21 @@ msgstr "Weitere Angaben"
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 
+#. Filter above the list of a session's files; a count follows the word
+#: apps/desktop/src/renderer/rooms/material/Filters.tsx
+msgid "Weiteres"
+msgstr "Weiteres"
+
+#. Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "weiteres Bild zu {other}"
+msgstr "weiteres Bild zu {other}"
+
+#. Link below a device's table: folds the long row of photos again
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Weniger zeigen"
+msgstr "Weniger zeigen"
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Wer beigetragen hat, ohne Urheber*in zu sein."
 msgstr "Wer beigetragen hat, ohne Urheber*in zu sein."
@@ -2085,6 +2335,11 @@ msgstr "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewä
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Wert für {shownName}"
 msgstr "Wert für {shownName}"
+
+#. Badge on a file whose pieces of time evidence contradict each other
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Widerspruch"
+msgstr "Widerspruch"
 
 #. Session details: {fromProject}: the project's dataset details in one line
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
@@ -2144,6 +2399,11 @@ msgstr "zeigt sie in der Vorschau"
 msgid "Zeitachse"
 msgstr "Zeitachse"
 
+#. Column heading in the table of a device's files
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Zeitbeleg"
+msgstr "Zeitbeleg"
+
 #. Session details: label of the choice of time zone
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Zeitzone"
@@ -2176,6 +2436,11 @@ msgstr "zu {count} von {total} Einsätzen mit Häkchen"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
 msgstr "Zu den Meldungen springen"
+
+#. Shown instead of the list when the chosen filter lets no file through
+#: apps/desktop/src/renderer/rooms/material/Room.tsx
+msgid "Zu diesem Filter passt gerade keine Datei."
+msgstr "Zu diesem Filter passt gerade keine Datei."
 
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Zu dieser ORCID iD fehlt der Name."
