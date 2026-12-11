@@ -5,19 +5,16 @@
 @layer app {
   .fileRow {
     /* How far a further image of a page stands in from its page. */
-    --nest: var(--space-4);
+    --page-image-indent: var(--space-4);
 
     /* Every row is this high, whether its last cell holds a badge or an icon with a word. */
-    --row: calc(8 * var(--grid));
-
-    /* The least height of something to click that stands next to another. */
-    --target: calc(6 * var(--grid));
+    --row-height: calc(8 * var(--grid));
 
     font-variant-numeric: tabular-nums;
 
     /* Middle, not baseline: a badge, an icon with a word and the menu's button would each sit on another line. */
     & > :is(th, td) {
-      block-size: var(--row);
+      block-size: var(--row-height);
       vertical-align: middle;
     }
 
@@ -57,7 +54,7 @@
     }
 
     &[data-nested] {
-      padding-inline-start: calc(var(--space-3) + var(--nest));
+      padding-inline-start: calc(var(--space-3) + var(--page-image-indent));
     }
   }
 
