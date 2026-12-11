@@ -16,7 +16,7 @@ import { deviceTracksOf } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { buildSessionTranscript, entryText, timestamp } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo } from "./fixtures.ts";
+import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Time marks", () => {
   it.each`
@@ -117,7 +117,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("writes video, session transcript and companion log", { timeout: 180_000 }, async () => {
     // When: exported with device tracks
     const out = join(dir, "export");
-    const r = await exportSession(store, sessionId, out, { deviceTracks: true });
+    const r = await exportSession(store, sessionId, out, { deviceTracks: true, format: SMALL });
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
     expect(r.files).toEqual([
@@ -202,6 +202,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     const seen: { name: string; state: string; there: boolean }[][] = [];
     // When: exported with montage video, LIESMICH and checksum list
     const r = await exportSession(store, sessionId, out, {
+      format: SMALL,
       readme: true,
       manifest: true,
       onFiles: (list) => seen.push(list.map((f) => ({ ...f, there: existsSync(join(out, f.name)) }))),
