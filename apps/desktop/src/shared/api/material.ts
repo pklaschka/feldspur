@@ -412,8 +412,8 @@ export interface OriginalsRun {
 
 /** How far a check or search of the originals has come (`OriginalsRun.progress`). */
 export interface OriginalsProgress {
-  /** `check` reads files in full; a search first looks through the folder (`search`), then reads candidates (`check`). */
-  phase: "check" | "search";
+  /** `checking` reads files in full; a search first looks through the folder (`searching`), then reads candidates (`checking`). */
+  phase: "checking" | "searching";
   done: number;
   /** 0 = unknown (when searching a folder). */
   total: number;

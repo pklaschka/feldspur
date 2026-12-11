@@ -74,13 +74,13 @@ msgstr "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uh
 
 #. Note in the room “Material”: originals that are no longer the files that were collected
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "{changed, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
-msgstr "{changed, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
+msgid "{changedCount, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
+msgstr "{changedCount, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
 
 #. Note about changed originals, after the first sentence that counts them
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "{changed, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
-msgstr "{changed, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
+msgid "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
+msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
 
 #. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -121,11 +121,6 @@ msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
 msgid "{count, plural, one {# Notiz} other {# Notizen}}"
 msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
-
-#. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "{count, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
-msgstr "{count, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
 
 #. Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -250,6 +245,11 @@ msgstr "{fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr.
 msgid "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 msgstr "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 
+#. Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04
+#: apps/desktop/src/renderer/rooms/material/originals.ts
+msgid "{fileLabel}: Original wieder verknüpft."
+msgstr "{fileLabel}: Original wieder verknüpft."
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
@@ -355,11 +355,6 @@ msgstr "{label}: Diese Datei ist nicht das Original."
 msgid "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 msgstr "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 
-#. Message after choosing the original file for one source; {label}: its short label, e.g. V-04
-#: apps/desktop/src/renderer/rooms/material/originals.ts
-msgid "{label}: Original wieder verknüpft."
-msgstr "{label}: Original wieder verknüpft."
-
 #. Field calendar: name of a session's track, which is a button; {label}: its date and name
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
@@ -371,8 +366,8 @@ msgstr "{lines, plural, one {# Zeile} other {# Zeilen}}"
 
 #. Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "{missing, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
-msgstr "{missing, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
+msgid "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
+msgstr "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
 
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
@@ -389,6 +384,11 @@ msgstr "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest F
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
 msgstr "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
+
+#. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
+msgstr "{relinkedCount, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
 
 #. While collecting: files that an earlier, cancelled attempt had read already
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -1291,10 +1291,10 @@ msgstr "Die Stelle liegt hinter dem Ende der Aufnahme."
 msgid "Die Stelle liegt hinter dem Ende von {label}."
 msgstr "Die Stelle liegt hinter dem Ende von {label}."
 
-#. After a search for originals that stopped early; {scanned}: count of files looked at
+#. After a search for originals that stopped early; {scannedCount}: count of files looked at
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner."
-msgstr "Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner."
+msgid "Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner."
+msgstr "Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Tonspuren dieses Einsatzes werden gerade analysiert."
@@ -1692,8 +1692,8 @@ msgstr "Feldspur darf die Datei nicht lesen."
 
 #. Note in the room “Material”: some originals are not at their place, others changed
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
-msgid "Feldspur findet {missing, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changed, plural, one {# ist verändert} other {# sind verändert}}."
-msgstr "Feldspur findet {missing, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changed, plural, one {# ist verändert} other {# sind verändert}}."
+msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
+msgstr "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 
 #: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."
@@ -2663,10 +2663,10 @@ msgstr "Original fehlt"
 msgid "Original verändert"
 msgstr "Original verändert"
 
-#. Name of the link “Datei wählen…” for screen readers; {label}: the file's short label
+#. Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
-msgid "Originaldatei für {label} wählen…"
-msgstr "Originaldatei für {label} wählen…"
+msgid "Originaldatei für {fileLabel} wählen…"
+msgstr "Originaldatei für {fileLabel} wählen…"
 
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx

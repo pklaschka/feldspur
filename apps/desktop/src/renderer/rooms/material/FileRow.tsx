@@ -179,15 +179,22 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
 function OriginalState(props: { row: SourceRow; sessionId: string }) {
   const { i18n } = useLingui();
   const { file } = props.row;
-  const original = FILE_STATE[file];
+  const originalState = FILE_STATE[file];
   if (needsRelink(props.row)) {
-    return <Relink row={props.row} sessionId={props.sessionId} text={i18n._(original.text)} tone={original.tone} />;
+    return (
+      <RelinkableState
+        row={props.row}
+        sessionId={props.sessionId}
+        text={i18n._(originalState.text)}
+        tone={originalState.tone}
+      />
+    );
   }
-  if (original.tone) return <Badge tone={original.tone}>{i18n._(original.text)}</Badge>;
+  if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
   return (
     <span className={styles.original}>
       {file === "ok" && <Icon name="check" />}
-      {i18n._(original.text)}
+      {i18n._(originalState.text)}
     </span>
   );
 }
@@ -222,10 +229,10 @@ function Placement(props: { row: SourceRow }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function Relink(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
+function RelinkableState(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
-  const label = props.row.label;
+  const fileLabel = props.row.label;
   return (
     <span className={styles.relink}>
       <Badge tone={props.tone}>{props.text}</Badge>
@@ -233,8 +240,8 @@ function Relink(props: { row: SourceRow; sessionId: string; text: string; tone: 
         disabled={isPending}
         onClick={() => relink(props.row)}
         aria-label={t({
-          comment: "Name of the link “Datei wählen…” for screen readers; {label}: the file's short label",
-          message: `Originaldatei für ${label} wählen…`,
+          comment: "Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label",
+          message: `Originaldatei für ${fileLabel} wählen…`,
         })}
       >
         <Trans comment="Link beside the state of an original that is missing or changed: choose the file in the system's dialog">

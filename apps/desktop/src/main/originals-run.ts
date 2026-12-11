@@ -1,7 +1,7 @@
 /**
  * The check or search of originals that runs, as the UI gets to know it: the main process holds the state and says it
  * in full whenever it changes, like the collecting run (`collecting.ts`). `ipc/export.ts` (a session's originals)
- * and `ipc/originals.ts` (the whole project) run their work through `asOriginalsRun`; the UI listens
+ * and `ipc/originals.ts` (the whole project) run their work through `trackOriginalsRun`; the UI listens
  * (`onOriginalsRun`) and can ask (`getOriginalsRun`), for example after it was reloaded.
  */
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
@@ -16,35 +16,35 @@ const E = defineErrors("main/originals-run", {
 /** Errors of the runs on originals. */
 export type OriginalsRunErrors = ErrorsOf<typeof E>;
 
-let running: OriginalsRun | null = null;
+let currentRun: OriginalsRun | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
-export const originalsRunNow = (): OriginalsRun | null => running;
+export const originalsRunNow = (): OriginalsRun | null => currentRun;
 
 /** Remembers the running check or search and tells the window. */
-function report(next: OriginalsRun | null): void {
-  running = next;
+function announceRun(next: OriginalsRun | null): void {
+  currentRun = next;
   const contents = mainWindow()?.webContents;
-  if (contents && !contents.isDestroyed()) contents.send(IPC.originalsRun, running);
+  if (contents && !contents.isDestroyed()) contents.send(IPC.originalsRun, currentRun);
 }
 
 /**
  * Runs a check or search as the one run on originals: says that it starts, passes every progress on, and says that it
  * is over, also when it fails.
  *
- * @param start Whose originals and what kind of run.
+ * @param run Whose originals and what kind of run.
  * @param work The work; it reports its progress through the function it is given.
  * @throws `originalsRunning` while another run is not over yet.
  */
-export async function asOriginalsRun<T>(
-  start: Omit<OriginalsRun, "progress">,
-  work: (progress: (progress: OriginalsProgress) => void) => Promise<T>,
+export async function trackOriginalsRun<T>(
+  run: Omit<OriginalsRun, "progress">,
+  work: (reportProgress: (progress: OriginalsProgress) => void) => Promise<T>,
 ): Promise<T> {
-  if (running) throw E.originalsRunning();
-  report({ ...start, progress: null });
+  if (currentRun) throw E.originalsRunning();
+  announceRun({ ...run, progress: null });
   try {
-    return await work((progress) => running && report({ ...running, progress }));
+    return await work((progress) => currentRun && announceRun({ ...currentRun, progress }));
   } finally {
-    report(null);
+    announceRun(null);
   }
 }

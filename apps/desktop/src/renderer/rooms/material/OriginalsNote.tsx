@@ -32,9 +32,9 @@ export function OriginalsNote(props: {
   busy: boolean;
 }) {
   const { outcome } = props;
-  const missing = props.rows.filter(FILTERS.originalMissing).length;
-  const changed = props.rows.filter(FILTERS.originalChanged).length;
-  const dismiss = (
+  const missingCount = props.rows.filter(FILTERS.originalMissing).length;
+  const changedCount = props.rows.filter(FILTERS.originalChanged).length;
+  const dismissLink = (
     <LinkButton onClick={props.onDismiss}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
     </LinkButton>
@@ -43,20 +43,27 @@ export function OriginalsNote(props: {
     return (
       <div className={styles.originalsNote}>
         <ErrorNote error={outcome.error} />
-        <p className={styles.dismiss}>{dismiss}</p>
+        <p className={styles.dismiss}>{dismissLink}</p>
       </div>
     );
   }
-  const searched = outcome?.kind === "searched" ? <Searched result={outcome.result} /> : null;
-  if (missing + changed > 0) {
-    return <NotAtPlace missing={missing} changed={changed} searched={searched} busy={props.busy} />;
+  const searchResult = outcome?.kind === "searched" ? <SearchResult result={outcome.result} /> : null;
+  if (missingCount + changedCount > 0) {
+    return (
+      <NotAtPlace
+        missingCount={missingCount}
+        changedCount={changedCount}
+        searchResult={searchResult}
+        busy={props.busy}
+      />
+    );
   }
   if (!outcome) return null;
   return (
     <Note
       tone="good"
       role="status"
-      actions={dismiss}
+      actions={dismissLink}
       title={
         outcome.kind === "checked" ? (
           <Trans comment="Note after checking every original again, when all are in order">
@@ -69,25 +76,26 @@ export function OriginalsNote(props: {
         )
       }
     >
-      {searched}
+      {searchResult}
     </Note>
   );
 }
 
 /** The note while originals are missing or changed: what that means, “Originale suchen…”, and a search's findings. */
-function NotAtPlace(props: { missing: number; changed: number; searched: ReactNode; busy: boolean }) {
-  const { missing, changed } = props;
-  const only = () => material.send({ type: "setFilter", filter: missing ? "originalMissing" : "originalChanged" });
+function NotAtPlace(props: { missingCount: number; changedCount: number; searchResult: ReactNode; busy: boolean }) {
+  const { missingCount, changedCount } = props;
+  const showOnlyAffected = () =>
+    material.send({ type: "setFilter", filter: missingCount ? "originalMissing" : "originalChanged" });
   return (
     <Note
       tone="warn"
-      title={<Summary missing={missing} changed={changed} />}
+      title={<Summary missingCount={missingCount} changedCount={changedCount} />}
       actions={!props.busy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" variant="primary" />}
     >
       <p className={styles.text}>
-        <Detail missing={missing} changed={changed} />{" "}
-        <LinkButton onClick={only}>
-          {missing && changed ? (
+        <Detail missingCount={missingCount} changedCount={changedCount} />{" "}
+        <LinkButton onClick={showOnlyAffected}>
+          {missingCount && changedCount ? (
             <Trans comment="Link in the note about originals: narrows the list to the files whose original is not found">
               Nur nicht gefundene zeigen
             </Trans>
@@ -98,26 +106,26 @@ function NotAtPlace(props: { missing: number; changed: number; searched: ReactNo
           )}
         </LinkButton>
       </p>
-      {props.searched}
+      {props.searchResult}
     </Note>
   );
 }
 
 /** The first sentence: how many originals Feldspur does not find and how many changed. */
-function Summary(props: { missing: number; changed: number }) {
+function Summary(props: { missingCount: number; changedCount: number }) {
   const { t } = useLingui();
-  const { missing, changed } = props;
-  if (missing && changed) {
+  const { missingCount, changedCount } = props;
+  if (missingCount && changedCount) {
     return t({
       comment: "Note in the room “Material”: some originals are not at their place, others changed",
-      message: `Feldspur findet ${plural(missing, { one: "# Originaldatei", other: "# Originaldateien" })} nicht, ${plural(changed, { one: "# ist verändert", other: "# sind verändert" })}.`,
+      message: `Feldspur findet ${plural(missingCount, { one: "# Originaldatei", other: "# Originaldateien" })} nicht, ${plural(changedCount, { one: "# ist verändert", other: "# sind verändert" })}.`,
     });
   }
-  if (missing) {
+  if (missingCount) {
     return (
       <Plural
         comment="Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached"
-        value={missing}
+        value={missingCount}
         one="Feldspur findet # Originaldatei nicht."
         other="Feldspur findet # Originaldateien nicht."
       />
@@ -126,7 +134,7 @@ function Summary(props: { missing: number; changed: number }) {
   return (
     <Plural
       comment="Note in the room “Material”: originals that are no longer the files that were collected"
-      value={changed}
+      value={changedCount}
       one="# Originaldatei ist verändert."
       other="# Originaldateien sind verändert."
     />
@@ -134,9 +142,9 @@ function Summary(props: { missing: number; changed: number }) {
 }
 
 /** What that means for the project, and what helps. */
-function Detail(props: { missing: number; changed: number }) {
-  const { missing, changed } = props;
-  if (missing && changed) {
+function Detail(props: { missingCount: number; changedCount: number }) {
+  const { missingCount, changedCount } = props;
+  if (missingCount && changedCount) {
     return (
       <Trans>
         Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte
@@ -144,7 +152,7 @@ function Detail(props: { missing: number; changed: number }) {
       </Trans>
     );
   }
-  if (missing) {
+  if (missingCount) {
     return (
       <Trans>
         Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die
@@ -156,7 +164,7 @@ function Detail(props: { missing: number; changed: number }) {
   return (
     <Plural
       comment="Note about changed originals, after the first sentence that counts them"
-      value={changed}
+      value={changedCount}
       one="Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen."
       other="Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen."
     />
@@ -164,19 +172,19 @@ function Detail(props: { missing: number; changed: number }) {
 }
 
 /** What a search in a folder came to: linked, passed over (with the reason), stopped early. */
-function Searched(props: { result: OriginalsSearch }) {
+function SearchResult(props: { result: OriginalsSearch }) {
   const { relinked, rejected, truncated } = props.result;
-  const count = relinked.length;
+  const relinkedCount = relinked.length;
   const labels = relinked.map((found) => found.label).join(", ");
-  const scanned = props.result.scanned;
+  const scannedCount = props.result.scanned;
   return (
     <div className={styles.searched}>
-      <p className={count > 0 ? styles.found : undefined}>
-        {count > 0 && <Icon name="check" />}
-        {count > 0 ? (
+      <p className={relinkedCount > 0 ? styles.found : undefined}>
+        {relinkedCount > 0 && <Icon name="check" />}
+        {relinkedCount > 0 ? (
           <Plural
             comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
-            value={count}
+            value={relinkedCount}
             one={`# Original wieder verknüpft: ${labels}.`}
             other={`# Originale wieder verknüpft: ${labels}.`}
           />
@@ -186,15 +194,15 @@ function Searched(props: { result: OriginalsSearch }) {
           </Trans>
         )}{" "}
         {truncated && (
-          <Trans comment="After a search for originals that stopped early; {scanned}: count of files looked at">
-            Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner.
+          <Trans comment="After a search for originals that stopped early; {scannedCount}: count of files looked at">
+            Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner.
           </Trans>
         )}
       </p>
       {rejected.length > 0 && (
         <ul className={styles.rejected}>
           {rejected.map((file) => (
-            <Rejected key={`${file.label} ${file.path}`} file={file} />
+            <RejectedFile key={`${file.label} ${file.path}`} file={file} />
           ))}
         </ul>
       )}
@@ -203,7 +211,7 @@ function Searched(props: { result: OriginalsSearch }) {
 }
 
 /** A file of the same name that a search passed over, with the reason. */
-function Rejected(props: { file: OriginalsSearch["rejected"][number] }) {
+function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   const { i18n } = useLingui();
   const { label, path, reason } = props.file;
   return (

@@ -114,7 +114,7 @@ export async function searchOriginals(
   s: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   const sources = s.listSources(sessionId);
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
