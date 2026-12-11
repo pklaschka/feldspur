@@ -132,21 +132,21 @@ svg.no-shrink { flex: none; }
 .play:hover { filter: brightness(1.07); }
 .play:active { transform: translateY(1px); box-shadow: 0 1px 0 rgb(0 0 0 / 0.35); }
 .now { display: flex; align-items: baseline; gap: 8px; margin-left: 6px; margin-right: auto; min-width: 0; white-space: nowrap; overflow: hidden; }
-.now .clock { font-size: 1.45rem; font-weight: 600; line-height: 1; }
+.now .time-of-day { font-size: 1.45rem; font-weight: 600; line-height: 1; }
 .now .video-time { color: var(--rail-muted); font-size: 0.9rem; }
 .now small { color: var(--rail-muted); font-size: 0.8rem; }
 .volume { display: inline-flex; align-items: center; gap: 2px; }
 .volume input { width: 64px; }
 
 /* Tisch: Punktraster wie im Feldbuch, darauf das Blatt mit den Bahnen */
-.desk {
+.controls {
   flex: 1 0 auto; display: flex; flex-direction: column; gap: 9px; padding: 20px 22px 16px;
   background-color: var(--background);
   background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 1.4px); background-size: 14px 14px;
   position: relative;
 }
 /* Schattenkante des Projektors auf dem Tisch (eigener Streifen, keine Kartenfläche) */
-.desk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: linear-gradient(rgb(0 0 0 / 0.16), transparent); pointer-events: none; }
+.controls::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: linear-gradient(rgb(0 0 0 / 0.16), transparent); pointer-events: none; }
 /* Zeitleiste = Blatt aus dem App-Symbol. Beschriftung so breit wie der längste Gerätename. */
 .timeline {
   position: relative; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); --label-width: 0px; gap: 4px 0; font-size: 0.86rem;
@@ -154,12 +154,12 @@ svg.no-shrink { flex: none; }
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-2) 60%, transparent), 0 2px 0 color-mix(in srgb, var(--line-2) 70%, transparent), 0 14px 22px -16px rgb(var(--shadow) / 0.45);
 }
 .timeline-row, #lanes > .timeline-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; }
-.timeline-lab { display: flex; align-items: center; gap: 7px; padding-right: 12px; min-width: 0; color: var(--ink-2); }
-.timeline-lab .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; max-width: 24ch; }
-.timeline-lab .context-ref { color: var(--accent); width: 10px; height: 12px; flex: none; }
-.timeline-lab .caption { color: var(--muted); font-size: 0.8rem; }
+.timeline-label { display: flex; align-items: center; gap: 7px; padding-right: 12px; min-width: 0; color: var(--ink-2); }
+.timeline-label .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; max-width: 24ch; }
+.timeline-label .context-ref { color: var(--accent); width: 10px; height: 12px; flex: none; }
+.timeline-label .caption { color: var(--muted); font-size: 0.8rem; }
 .timeline-head { color: var(--muted); font-size: 0.8rem; min-height: 28px; margin-top: 2px; }
-.timeline-head .timeline-lab:last-child { padding-right: 0; gap: 8px; }
+.timeline-head .timeline-label:last-child { padding-right: 0; gap: 8px; }
 .timeline-track { position: relative; height: 26px; }
 /* Raster: Uhrzeiten oben, feine Linien durch alle Bahnen (wie in „Durchsehen“) */
 .grid { position: absolute; left: var(--label-width); width: var(--track-width, 0px); top: 10px; bottom: 12px; pointer-events: none; }
@@ -204,11 +204,11 @@ svg.no-shrink { flex: none; }
 .focusring { position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
 /* Tonspuren: Standard ist die Mischung. Die Einzelspuren öffnet ein ruhiger Knopf. */
 #mix-state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.sound-btn { color: var(--ink-2); border-color: var(--line-2); background: var(--panel); flex: none; position: relative; z-index: 2; }
+.sound-button { color: var(--ink-2); border-color: var(--line-2); background: var(--panel); flex: none; position: relative; z-index: 2; }
 #mix-state, #mix-reset { position: relative; z-index: 2; }
-.sound-btn .ok { display: none; color: var(--good); }
-.app[data-sound="free"] .sound-btn { border-color: transparent; color: var(--good); font-weight: 600; }
-.app[data-sound="free"] .sound-btn .ok { display: block; } .app[data-sound="free"] .sound-btn .mix-icon { display: none; }
+.sound-button .ok { display: none; color: var(--good); }
+.app[data-sound="free"] .sound-button { border-color: transparent; color: var(--good); font-weight: 600; }
+.app[data-sound="free"] .sound-button .ok { display: block; } .app[data-sound="free"] .sound-button .mix-icon { display: none; }
 .sound-known { display: none; grid-column: 1 / -1; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; padding: 7px 8px 7px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 0.86rem; }
 .sound-known .button { background: var(--panel); border-color: var(--line-2); color: var(--ink); margin-left: auto; }
 .app[data-sound="known"] .sound-known { display: flex; }
@@ -279,7 +279,7 @@ svg.no-shrink { flex: none; }
 .entry-text { min-width: 0; }
 .entry-text .inline-time-of-day { color: var(--transcript-time-of-day); font-size: 0.92em; }
 .entry-text .entry-head { font-weight: 600; }
-.entry-text .src { color: var(--transcript-time-of-day); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
+.entry-text .source { color: var(--transcript-time-of-day); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
 .entry-text .speaker { font-weight: 600; }
 .entry-text .body { white-space: pre-line; }
 .kind-card { --entry-color: var(--transcript-card); } .kind-card .entry-head { color: var(--transcript-card); } .kind-card .body { font-style: italic; }
@@ -319,7 +319,7 @@ svg.no-shrink { flex: none; }
 .context-ref:hover { color: var(--accent); text-decoration-color: currentColor; }
 mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
 mark.current { outline: 2px solid var(--accent); }
-.transcript[data-time="video"] .entry-time .margin-time-of-day, .transcript[data-time="mark"] .entry-time .margin-time-of-day, .transcript[data-time="clock"] .entry-time .margin-video-time, .transcript[data-time="mark"] .entry-time .margin-video-time, .transcript[data-time="clock"] .entry-time .margin-timestamp, .transcript[data-time="video"] .entry-time .margin-timestamp { display: none; }
+.transcript[data-time="video"] .entry-time .margin-time-of-day, .transcript[data-time="mark"] .entry-time .margin-time-of-day, .transcript[data-time="time-of-day"] .entry-time .margin-video-time, .transcript[data-time="mark"] .entry-time .margin-video-time, .transcript[data-time="time-of-day"] .entry-time .margin-timestamp, .transcript[data-time="video"] .entry-time .margin-timestamp { display: none; }
 .transcript.no-line .kind-line, .transcript.no-diary .kind-diary, .transcript.no-photo .kind-photo, .transcript.no-tech .kind-start, .transcript.no-tech .kind-sync, .transcript.no-tech .kind-card { display: none; }
 .back { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; background: var(--rail); color: var(--rail-ink); border: none; border-radius: 999px; padding: 8px 16px 8px 12px; display: none; align-items: center; gap: 8px; box-shadow: 0 0 0 1px var(--rail-line), 0 10px 30px -8px rgb(var(--shadow) / 0.5); font-weight: 600; white-space: nowrap; }
 .back svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -393,10 +393,10 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .drop .file { width: 46px; height: 56px; }
 .drop code { font: 600 1rem/1.3 "Source Sans 3", system-ui, sans-serif; overflow-wrap: anywhere; }
 .drop .or-divider { color: var(--muted); font-size: 0.86rem; }
-.wizard-err { display: grid; grid-template-columns: 22px 1fr; gap: 10px; background: var(--warn-soft); border-radius: 8px; padding: 10px 12px; }
-.wizard-err svg { width: 20px; height: 20px; color: var(--warn); margin-top: 1px; }
-.wizard-err dl { margin: 4px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 0.93rem; }
-.wizard-err dt { color: var(--ink-2); } .wizard-err dd { margin: 0; overflow-wrap: anywhere; }
+.wizard-error { display: grid; grid-template-columns: 22px 1fr; gap: 10px; background: var(--warn-soft); border-radius: 8px; padding: 10px 12px; }
+.wizard-error svg { width: 20px; height: 20px; color: var(--warn); margin-top: 1px; }
+.wizard-error dl { margin: 4px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 0.93rem; }
+.wizard-error dt { color: var(--ink-2); } .wizard-error dd { margin: 0; overflow-wrap: anywhere; }
 .hint { color: var(--ink-2); font-size: 0.93rem; max-width: 60ch; }
 .done-top { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; }
 .done-top .ok { width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); display: grid; place-items: center; }
@@ -415,14 +415,14 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 @media (max-width: 1180px) {
   .app, .app[data-context="open"] { grid-template-columns: minmax(360px, 46fr) minmax(0, 54fr); }
   .context { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 54vw); z-index: 30; box-shadow: -18px 0 40px -18px rgb(var(--shadow) / 0.35); }
-  .timeline-lab .name { max-width: 15ch; }
+  .timeline-label .name { max-width: 15ch; }
   .wordmark { display: none; }
 }
 @media (max-width: 860px) {
   .app, .app[data-context="open"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .stage { overflow: visible; }
   .video-stage { padding: 9px 14px 8px; gap: 8px; }
-  .desk { padding: 14px 14px 10px; gap: 6px; flex: none; }
+  .controls { padding: 14px 14px 10px; gap: 6px; flex: none; }
   .symbol { width: 26px; height: 26px; }
   .title { gap: 8px; }
   .title h1 { font-size: 1.5rem; }
@@ -430,19 +430,19 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .video { width: min(100%, calc(30dvh * 16 / 9)); }
   .transport { flex-wrap: nowrap; gap: 0; }
   .now { margin-left: 4px; gap: 6px; min-width: 0; }
-  .now .clock { font-size: 1.15rem; }
+  .now .time-of-day { font-size: 1.15rem; }
   .now .video-time { font-size: 0.86rem; white-space: nowrap; } .now .video-time .wide-only { display: none; }
   .now small, .volume, #back-5s, #forward-5s { display: none; }
   .timeline { padding: 8px 10px 9px 10px; }
   .grid { top: 8px; bottom: 9px; }
-  .timeline-lab .name, .timeline-lab .caption { display: none; }
-  .timeline-row.episodes .timeline-lab, .timeline-row.marks .timeline-lab, .timeline-row.ruler .timeline-lab { padding: 0; }
-  .stage[data-tracks="closed"] .timeline-lab { padding: 0; }
+  .timeline-label .name, .timeline-label .caption { display: none; }
+  .timeline-row.episodes .timeline-label, .timeline-row.marks .timeline-label, .timeline-row.ruler .timeline-label { padding: 0; }
+  .stage[data-tracks="closed"] .timeline-label { padding: 0; }
   .stage[data-tracks="closed"] #lanes > .lane, .stage[data-tracks="closed"] .timeline .timeline-head, .stage[data-tracks="closed"] .sound-known { display: none; }
-  .timeline-head .timeline-lab:first-child { display: none; } .timeline-head .timeline-lab:last-child { grid-column: 1 / -1; }
+  .timeline-head .timeline-label:first-child { display: none; } .timeline-head .timeline-label:last-child { grid-column: 1 / -1; }
   .grid span:nth-of-type(even) { display: none; }
   .stage[data-tracks="open"] .lane .name { display: block; max-width: 9ch; font-size: 0.8rem; }
-  .stage[data-tracks="open"] .timeline-lab { gap: 4px; padding-right: 6px; }
+  .stage[data-tracks="open"] .timeline-label { gap: 4px; padding-right: 6px; }
   .timeline-foot, .facts { display: none; }
   .meta { display: grid; }
   .bar { padding: 8px 14px 8px; }
@@ -485,7 +485,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .timeline-row.ruler .timeline-track { cursor: grab; }
 .timeline.panning, .timeline.panning .timeline-track { cursor: grabbing; }
 /* Die Knöpfe dazu sitzen im leeren Feld links von Lineal und Marken und brauchen keine eigene Zeilenhöhe. */
-.timeline-row.ruler .timeline-lab { position: relative; align-self: stretch; }
+.timeline-row.ruler .timeline-label { position: relative; align-self: stretch; }
 .zoom { position: absolute; left: 0; top: 1px; z-index: 2; display: flex; align-items: center; gap: 4px; }
 .zoom .button.small { min-height: 22px; min-width: 24px; padding: 0 5px; justify-content: center; background: var(--panel); }
 .zoom .button.small:hover { background: color-mix(in srgb, var(--ink) 8%, var(--panel)); }
@@ -502,7 +502,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .video-stage:fullscreen .fullscreen-on-icon { display: none; } .video-stage:fullscreen .fullscreen-off-icon { display: block; }
 .video-stage { container: video-stage / inline-size; }
 /* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fallen die Beiworte der Uhr weg. */
-.now .clock { flex: none; }
+.now .time-of-day { flex: none; }
 @container video-stage (max-width: 680px) { .volume input { width: 48px; } }
 @container video-stage (max-width: 614px) { .now small { display: none; } }
 @container video-stage (max-width: 568px) { #now-duration { display: none; } }

@@ -317,7 +317,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
     const row = element("div", `timeline-row lane kind-${lane.kind}`);
-    const labelCell = element("div", "timeline-lab");
+    const labelCell = element("div", "timeline-label");
     labelCell.insertAdjacentHTML(
       "beforeend",
       `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
@@ -727,7 +727,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function update() {
-    byId("now-clock").textContent = timeOfDayAt(state.time);
+    byId("now-time-of-day").textContent = timeOfDayAt(state.time);
     byId("now-video-time-text").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
@@ -1384,7 +1384,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       void grantAndShow(state.picked, state.pickedHandle);
     } else soundOpen(2);
   });
-  byId("sound-prev").addEventListener("click", () => soundStep(1));
+  byId("sound-previous").addEventListener("click", () => soundStep(1));
   byId("sound-pick").addEventListener("click", async () => {
     const got = await pickVideo();
     if (got) await grantAndShow(got.file, got.handle);
@@ -1497,7 +1497,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       byId(id)
         .querySelectorAll("button")
         .forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
-      onChoose(button.dataset.v ?? "");
+      onChoose(button.dataset.value ?? "");
     });
   }
   setUpToggleGroup("font-size", (v) => document.documentElement.style.setProperty("--font-scale", v));
@@ -1507,7 +1507,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     else delete document.documentElement.dataset.theme;
   });
   document.addEventListener("click", (event) => {
-    const viewMenu = byId<HTMLDetailsElement>("ansicht");
+    const viewMenu = byId<HTMLDetailsElement>("view-menu");
     if (viewMenu.open && !viewMenu.contains(event.target as Node)) viewMenu.open = false;
   });
 
@@ -1525,7 +1525,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const target = event.target as HTMLElement;
     const inField = target.closest("input:not([type=range]), textarea, select");
     if (event.key === "Escape") {
-      const viewMenu = byId<HTMLDetailsElement>("ansicht");
+      const viewMenu = byId<HTMLDetailsElement>("view-menu");
       if (viewMenu.open) viewMenu.open = false;
       else if (app.dataset.context === "open") toggleContext(false);
       return;
