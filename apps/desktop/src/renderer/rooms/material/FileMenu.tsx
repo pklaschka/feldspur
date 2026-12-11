@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
-import { contextOffer, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
+import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -28,7 +28,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
-  const context = contextOffer(row, view);
+  const context = contextChoiceFor(row, view);
   const key = contextKey.source(id);
   return (
     <MenuButton
