@@ -146,6 +146,16 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 
+#. Entering a time by hand, below the file name; {device}: name of the device
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "{device} · keine lesbare Uhrzeit in der Datei"
+msgstr "{device} · keine lesbare Uhrzeit in der Datei"
+
+#. Entering a time by hand, below the file name; {device}: name of the device, {clock}: time of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "{device} · liegt bisher bei {clock}"
+msgstr "{device} · liegt bisher bei {clock}"
+
 #. While collecting; {done}, {total}: counts of files; {read}, {all}: sizes such as “1,2 GB”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "{done} von {total} · {read} von {all}"
@@ -382,6 +392,7 @@ msgstr "{who} entfernen"
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -392,9 +403,15 @@ msgstr "{who} entfernen"
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
+
+#. Entering a time by hand: a choice under “Woher weißt du sie?”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Abgelesen"
+msgstr "Abgelesen"
 
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
 #: apps/desktop/src/renderer/ui/Toast.tsx
@@ -468,7 +485,9 @@ msgid "Als Grafik speichern…"
 msgstr "Als Grafik speichern…"
 
 #. Entry in a file's menu in the room “Material”
+#. Link in the row of a file without a time of day: keeps it beside the chronology
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+#: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
 msgid "Als Kontext führen"
 msgstr "Als Kontext führen"
 
@@ -510,6 +529,11 @@ msgstr "Als weiteres Bild zu einer Seite…"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alt Enter"
 msgstr "Alt Enter"
+
+#. Entering a time by hand, beside the time field: the day of the session; {date}: a date
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "am {date}"
+msgstr "am {date}"
 
 #. People of a dataset: in front of the suggested names
 #: apps/desktop/src/renderer/project/PeopleField.tsx
@@ -595,6 +619,11 @@ msgstr "Ansicht"
 msgid "APA"
 msgstr "APA"
 
+#. Entering a time by hand: how precise the time is; {span}: a length such as “5 Min.”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "auf {span}"
+msgstr "auf {span}"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
@@ -623,6 +652,11 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
+
+#. Entering a time by hand: a choice under “Woher weißt du sie?”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Aus dem Tagebuch"
+msgstr "Aus dem Tagebuch"
 
 #. Link in a note: takes the note away, nothing else changes
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
@@ -764,6 +798,11 @@ msgstr "da, noch nicht geprüft"
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
 
+#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "Danach liegt {b} um {bAt}, davor nichts von diesem Gerät."
+msgstr "Danach liegt {b} um {bAt}, davor nichts von diesem Gerät."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das ergäbe einen Kreis von Folgeaufnahmen."
 msgstr "Das ergäbe einen Kreis von Folgeaufnahmen."
@@ -776,6 +815,11 @@ msgstr "das Ergebnis abspielen, bevor es ausgegeben wird"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
+
+#. Entering a time by hand: what follows for a photo; {time}: time of day, {span}: e.g. “5 Min.”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Das Foto liegt dann bei <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
+msgstr "Das Foto liegt dann bei <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Gerät gehört zu einem anderen Einsatz."
@@ -885,6 +929,16 @@ msgstr "Datum"
 msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
 msgstr "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
 
+#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "Davor liegt {a} um {aAt}, danach {b} um {bAt}."
+msgstr "Davor liegt {a} um {aAt}, danach {b} um {bAt}."
+
+#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "Davor liegt {a} um {aAt}, danach nichts mehr von diesem Gerät."
+msgstr "Davor liegt {a} um {aAt}, danach nichts mehr von diesem Gerät."
+
 #. {need}: the missing placeholder of the pattern, e.g. “YYYY”
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dem Muster „{pattern}“ fehlt {need}."
@@ -926,6 +980,11 @@ msgstr "Die automatische Sicherung ist fehlgeschlagen."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
+
+#. Entering a time by hand: what follows for a recording or other file; {time}: time of day, {span}: e.g. “5 Min.”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Die Datei beginnt dann um <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
+msgstr "Die Datei beginnt dann um <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
 
 #. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -1257,6 +1316,11 @@ msgstr "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 msgid "Einsatztranskript und Montagevideo erstellen"
 msgstr "Einsatztranskript und Montagevideo erstellen"
 
+#. Button that saves the time of day entered by hand
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Eintragen"
+msgstr "Eintragen"
+
 #. Expandable row below an error message: technical details of the error
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Einzelheiten"
@@ -1570,6 +1634,11 @@ msgstr "Geräte auf eine gemeinsame Zeit bringen"
 msgid "Geräte in diesem Projekt"
 msgstr "Geräte in diesem Projekt"
 
+#. Entering a time by hand: a choice under “Woher weißt du sie?”
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Geschätzt"
+msgstr "Geschätzt"
+
 #. Status after a backup was written; {created}: path of the file
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Gesichert: {created}"
@@ -1877,6 +1946,11 @@ msgstr "Leertaste"
 #: apps/desktop/src/renderer/project/Start.tsx
 msgid "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 msgstr "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
+
+#. Entering a time by hand: keeps the file without a time of day beside the chronology
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Lieber als Kontext führen"
+msgstr "Lieber als Kontext führen"
 
 #. Time zone of a device: sentence below the heading; {label}: the device's name
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -2581,6 +2655,10 @@ msgstr "Ton und Video können kein Kontext sein."
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Trag den Tag ein, an dem du im Feld warst."
 
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Trag die Uhrzeit ein, zum Beispiel 11:05."
+msgstr "Trag die Uhrzeit ein, zum Beispiel 11:05."
+
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Trag ein, wie die Person heißt."
 msgstr "Trag ein, wie die Person heißt."
@@ -2626,6 +2704,26 @@ msgstr "Übersicht"
 #: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
 msgid "Uhr nicht abgeglichen"
 msgstr "Uhr nicht abgeglichen"
+
+#. Entering a time by hand: label of the field for the time of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Uhrzeit"
+msgstr "Uhrzeit"
+
+#. Link in the row of a file without a time of day: opens the dialog to enter one by hand
+#: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
+msgid "Uhrzeit eintragen"
+msgstr "Uhrzeit eintragen"
+
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Uhrzeit eintragen…"
+msgstr "Uhrzeit eintragen…"
+
+#. Heading of the dialog that enters a time of day by hand; {label}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Uhrzeit für {label} eintragen"
+msgstr "Uhrzeit für {label} eintragen"
 
 #. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -2724,6 +2822,11 @@ msgstr "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Vollbild"
 msgstr "Vollbild"
+
+#. Entering a time by hand: no other file of the device has a time of day
+#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+msgid "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
+msgstr "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -2889,6 +2992,11 @@ msgstr "Widerspruch"
 msgid "Wie der Einsatz ({sessionZone})"
 msgstr "Wie der Einsatz ({sessionZone})"
 
+#. Entering a time by hand: question above three choices
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Wie genau?"
+msgstr "Wie genau?"
+
 #. Session details: {fromProject}: the project's dataset details in one line
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Wie im Projekt: {fromProject}"
@@ -2915,6 +3023,11 @@ msgstr "Wiederholt: {label}"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Wo die Namen auftauchen"
 msgstr "Wo die Namen auftauchen"
+
+#. Entering a time by hand: question above three choices
+#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+msgid "Woher weißt du sie?"
+msgstr "Woher weißt du sie?"
 
 #. Placeholder of the search field: what can be found
 #: apps/desktop/src/renderer/shell/Search.tsx

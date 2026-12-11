@@ -47,6 +47,9 @@ wählen, Fortsetzung wählen.
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
 - Die Dialoge der Dateien zeichnet der Raum einmal (`FileDesks`); welche Datei gemeint ist, steht im Store (`desk`).
+- „Uhrzeit eintragen“ (`TimeEntry`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
+  bis jemand sie wählt. Eine Datei ohne Uhrzeit bietet den Dialog und „Als Kontext führen“ gleich in ihrer Zeile an
+  (`UntimedLinks`). Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.
   Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).

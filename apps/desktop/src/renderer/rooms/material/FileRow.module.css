@@ -10,6 +10,9 @@
     /* Every row is this high, whether its last cell holds a badge or an icon with a word. */
     --row: calc(8 * var(--grid));
 
+    /* The least height of something to click that stands next to another. */
+    --target: calc(6 * var(--grid));
+
     font-variant-numeric: tabular-nums;
 
     /* Middle, not baseline: a badge, an icon with a word and the menu's button would each sit on another line. */
@@ -73,6 +76,20 @@
 
     & > svg {
       color: var(--good);
+    }
+  }
+
+  /* The links of a file without a time of day: side by side, one below the other where the column is narrow. */
+  .untimed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    font-size: var(--text-small);
+    white-space: nowrap;
+
+    /* Two links side by side each need the height of a pointer target (WCAG 2.5.8). */
+    & > button {
+      min-block-size: var(--target);
     }
   }
 

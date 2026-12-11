@@ -25,6 +25,8 @@ export interface ClockInputProps {
   disabled?: boolean;
   /** Name for screen readers when the field does not sit in a `Field`. */
   "aria-label"?: string;
+  /** In a dialog: this field gets the focus when the dialog opens (`Dialog`). */
+  "data-autofocus"?: boolean;
   className?: string;
 }
 

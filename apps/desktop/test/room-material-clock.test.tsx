@@ -1,0 +1,134 @@
+// @vitest-environment happy-dom
+/**
+ * The dialog “Uhrzeit eintragen” of the room “Material” (`apps/desktop/src/renderer/rooms/material/TimeEntry.tsx`):
+ * where it opens from, what it shows about the file, and what it sends.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { SessionView, TimeInput } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { neighboursOf, takesClock } from "../src/renderer/rooms/material/fileTasks.ts";
+import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
+
+const view = VIEW as SessionView;
+const ROOM = `/session/${SESSION_ID}/material`;
+const row = (id: string) => view.rows.find((candidate) => candidate.id === id)!;
+
+beforeEach(() => setLocale("de"));
+afterEach(() => {
+  closeApps();
+  resetRoomStores();
+});
+
+const line = (id: string) => document.querySelector(`main #file-${id}`)!;
+const dialog = () => document.querySelector("dialog[open]");
+const field = () => dialog()!.querySelector<HTMLInputElement>('form input[type="text"]')!;
+const chosen = () =>
+  [...dialog()!.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input:checked')].map(
+    (input) => input.closest("label")!.textContent,
+  );
+const choice = (text: string) =>
+  [...dialog()!.querySelectorAll("[role=radiogroup] label")]
+    .find((label) => label.textContent === text)!
+    .querySelector("input");
+const submit = () => click(dialog()!.querySelector('button[type="submit"]'));
+/** The links in the row of a file without a time of day, by position. */
+const rowLink = (id: string, position: number) => line(id).querySelectorAll("td:nth-of-type(4) button")[position];
+const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
+
+describe("what a time by hand can lean on", () => {
+  it("frames a file by the timed files of its device before and after it by name", () => {
+    const { before, after } = neighboursOf(row("f14"), view);
+    expect(before?.label).toBe("F-013");
+    expect(after?.label).toBe("F-015");
+  });
+
+  it("takes no time by hand for diary pages and further images of a page", () => {
+    expect(takesClock(row("f14"))).toBe(true);
+    expect(takesClock(row("v1"))).toBe(true);
+    expect(takesClock(row("t1"))).toBe(false);
+  });
+});
+
+describe("the dialog for a time by hand", () => {
+  it("opens from the row of a file without a time and sends the time with origin and precision", async () => {
+    // Given: F-014 has no time of day
+    const addTime = vi.fn(async (_input: TimeInput) => view);
+    await open({ addTime });
+    await click(rowLink("f14", 0));
+    expect(dialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
+    expect(dialog()!.textContent).toContain("Davor liegt F-013");
+    expect(chosen()).toEqual(["Geschätzt", "auf 5 Min."]);
+
+    // When: a time is typed as digits and sent
+    await type(field(), "1105");
+    expect(dialog()!.textContent).toContain("± 5 Min.");
+    await submit();
+    await settle();
+
+    // Then: one call with what the dialog said, and the dialog is gone
+    expect(addTime).toHaveBeenCalledWith({
+      sourceId: "f14",
+      kind: "manual",
+      clock: "11:05",
+      atMedia: "",
+      precision: "near",
+      origin: "estimated",
+      note: "",
+    });
+    expect(dialog()).toBeNull();
+  });
+
+  it("follows the origin with the usual precision until one is chosen", async () => {
+    const addTime = vi.fn(async (_input: TimeInput) => view);
+    await open({ addTime });
+    await click(rowLink("f14", 0));
+
+    // When: the time was read off a clock
+    await click(choice("Abgelesen"));
+    expect(chosen()).toEqual(["Abgelesen", "auf 1 Min."]);
+
+    // When: a precision is chosen, another origin leaves it alone
+    await click(choice("auf 15 Min."));
+    await click(choice("Aus dem Tagebuch"));
+    expect(chosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
+    await type(field(), "0930");
+    await submit();
+    await settle();
+    expect(addTime.mock.calls[0]![0]).toMatchObject({ clock: "09:30", precision: "rough", origin: "diary" });
+  });
+
+  it("asks for the time instead of sending nothing", async () => {
+    const addTime = vi.fn(async (_input: TimeInput) => view);
+    await open({ addTime });
+    await click(rowLink("f14", 0));
+    await submit();
+    expect(addTime).not.toHaveBeenCalled();
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(dialog()!.textContent).toContain("Trag die Uhrzeit ein");
+  });
+
+  it("keeps the file as context instead, from the dialog and from the row", async () => {
+    const setContext = vi.fn(async (_key: string, _on: boolean) => view);
+    await open({ setContext });
+    await click(rowLink("f14", 0));
+    await click([...dialog()!.querySelectorAll("button")].find((button) => button.textContent.startsWith("Lieber")));
+    await settle();
+    expect(setContext).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeNull();
+    await click(rowLink("f14", 1));
+    expect(setContext).toHaveBeenCalledTimes(2);
+    expect(setContext).toHaveBeenLastCalledWith("source:f14", true);
+  });
+
+  it("opens from the menu of a recording, which cannot become context", async () => {
+    await open();
+    await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
+    await click(line("v2").querySelector('[role="menuitem"]'));
+    expect(dialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
+    expect(dialog()!.textContent).toContain("liegt bisher bei 10:33:12");
+    expect(dialog()!.textContent).not.toContain("Lieber als Kontext führen");
+  });
+});

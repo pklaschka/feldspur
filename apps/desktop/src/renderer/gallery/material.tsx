@@ -163,7 +163,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: after(
       [
         { click: fileMenu("v2") },
-        { click: fileEntry("v2", 1) },
+        { click: fileEntry("v2", 2) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -174,13 +174,31 @@ const FILE_STATES: readonly GalleryState[] = [
     id: "material-file-page",
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
-    render: after([{ click: fileMenu("f14") }, { click: fileEntry("f14", 2) }], app(ROOM)),
+    render: after([{ click: fileMenu("f14") }, { click: fileEntry("f14", 3) }], app(ROOM)),
   },
   {
     id: "material-file-follows",
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
-    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 2) }, { click: SEND }], app(ROOM)),
+    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 3) }, { click: SEND }], app(ROOM)),
+  },
+  {
+    id: "material-file-clock",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a photo that has none",
+    render: after(
+      [
+        { click: "main #file-f14 td button:first-of-type" },
+        { type: "1105", into: "dialog[open] form input[type=text]" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
+    id: "material-file-clock-recording",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a recording, sent without a time",
+    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 1) }, { click: SEND }], app(ROOM)),
   },
 ];
 

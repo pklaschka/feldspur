@@ -1,0 +1,48 @@
+/**
+ * What a file without a time of day offers right in its row (`FileRow.tsx`), so the two ways out need no menu.
+ */
+import { contextKey } from "@feldspur/core/resolve";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import { errorLine } from "../../errors/index.ts";
+import { LinkButton, showToast } from "../../ui/index.ts";
+import { contextOffer, takesClock } from "./fileTasks.ts";
+import { material } from "./store.ts";
+import { useSessionChange } from "./useSessionChange.ts";
+
+/**
+ * The two ways out for a file without a time of day, as links in the column “Zeitbeleg” of its row: “Uhrzeit
+ * eintragen” opens the dialog for a time by hand, “Als Kontext führen” keeps the file beside the chronology at once.
+ * Each appears only where the file allows it; a recording cannot become context. Renders nothing when neither does.
+ */
+export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
+  const { i18n } = useLingui();
+  const { row, view } = props;
+  const change = useSessionChange(view.session.id);
+  const clock = takesClock(row);
+  const context = contextOffer(row, view) === "offer";
+  return (
+    <>
+      {clock && (
+        <LinkButton onClick={() => material.send({ type: "desk", desk: { task: "clock", sourceId: row.id } })}>
+          <Trans comment="Link in the row of a file without a time of day: opens the dialog to enter one by hand">
+            Uhrzeit eintragen
+          </Trans>
+        </LinkButton>
+      )}
+      {context && (
+        <LinkButton
+          onClick={() =>
+            change.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+              onError: (error) => showToast({ text: errorLine(error, i18n) }),
+            })
+          }
+        >
+          <Trans comment="Link in the row of a file without a time of day: keeps it beside the chronology">
+            Als Kontext führen
+          </Trans>
+        </LinkButton>
+      )}
+    </>
+  );
+}

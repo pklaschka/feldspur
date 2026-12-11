@@ -7,6 +7,7 @@ import "../styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { LOCALES, setLocale, type Locale } from "../i18n/index.ts";
+import { MediaAddressProvider } from "../platform/index.ts";
 import { Placeholder } from "../ui/index.ts";
 import { Index } from "./Index.tsx";
 import { STATES } from "./states.tsx";
@@ -17,10 +18,13 @@ const state = STATES.find((s) => s.id === id);
 const lang = params.get("lang") as Locale | null;
 setLocale(lang && LOCALES.includes(lang) ? lang : "de");
 
+/** A drawn market stall in place of every original: the gallery has no files to show. */
+const PICTURE = new URL("./picture.svg", import.meta.url).href;
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {state ? (
-      state.render()
+      <MediaAddressProvider value={() => PICTURE}>{state.render()}</MediaAddressProvider>
     ) : id ? (
       <main>
         <Placeholder title="Zustandsgalerie">Den Zustand „{id}“ gibt es nicht.</Placeholder>
