@@ -75,8 +75,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const percent = (seconds: number) => `${(seconds / DURATION_S) * 100}%`;
   const app = byId("app");
-  const video = host ? host.video : byId<HTMLVideoElement>("vid");
-  const transcriptList = byId("tr");
+  const video = host ? host.video : byId<HTMLVideoElement>("video-element");
+  const transcriptList = byId("transcript");
   const scroller = byId("scroll");
 
   // ───── Zustand ─────
@@ -125,11 +125,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   const entries: Entry[] = [...transcriptList.children].map((node) => {
     const item = node as HTMLElement;
-    const body = item.classList.contains("k-episode") ? null : item.querySelector<HTMLElement>(".tx > .body");
+    const body = item.classList.contains("kind-episode")
+      ? null
+      : item.querySelector<HTMLElement>(".entry-text > .body");
     return {
       item,
       time: Number(item.dataset.m) / 1000,
-      kind: (/\bk-(\w+)/.exec(item.className) ?? ["", ""])[1]!,
+      kind: (/\bkind-(\w+)/.exec(item.className) ?? ["", ""])[1]!,
       body,
       text: body?.textContent ?? "",
     };
@@ -141,7 +143,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   entries.forEach((entry) =>
     entry.item.addEventListener("click", (event) => {
       const selection = getSelection();
-      if ((selection && !selection.isCollapsed) || (event.target as HTMLElement).closest(".img, .ref, .edit")) return;
+      if ((selection && !selection.isCollapsed) || (event.target as HTMLElement).closest(".image, .context-ref, .edit"))
+        return;
       seek(entry.time, true);
     }),
   );
@@ -171,9 +174,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // Show and hide line kinds
   const GROUPS: [string, string, string][] = [
     ["line", "Mitschrift", "var(--ink-2)"],
-    ["diary", "Tagebuch", "var(--st-diary)"],
-    ["photo", "Fotos", "var(--st-photo)"],
-    ["tech", "Beginn, Sync, Leerlauf", "var(--st-start)"],
+    ["diary", "Tagebuch", "var(--transcript-diary)"],
+    ["photo", "Fotos", "var(--transcript-photo)"],
+    ["tech", "Beginn, Sync, Leerlauf", "var(--transcript-start)"],
   ];
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === group).length;
@@ -184,8 +187,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     box.checked = true;
     box.dataset.n = String(count);
     box.dataset.k = group;
-    chip.style.setProperty("--c", color);
-    chip.append(box, element("i"), label, element("span", "num", count));
+    chip.style.setProperty("--chip-color", color);
+    chip.append(box, element("i"), label, element("span", "tabular", count));
     box.addEventListener("change", () => {
       if (box.checked) hiddenKinds.delete(group);
       else hiddenKinds.add(group);
@@ -198,9 +201,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   function filterState() {
     const uncheckedBoxes = [...byId("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
     const hiddenCount = uncheckedBoxes.reduce((a, b) => a + Number(b.dataset.n), 0);
-    byId("hidden-n").hidden = byId("filtered").hidden = !uncheckedBoxes.length;
-    byId("hidden-n").textContent = `−${hiddenCount}`;
-    byId("filtered-t").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
+    byId("hidden-count").hidden = byId("filtered").hidden = !uncheckedBoxes.length;
+    byId("hidden-count").textContent = `−${hiddenCount}`;
+    byId("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
   byId("show-all").addEventListener("click", () => {
     byId("chips")
@@ -215,8 +218,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
 
   // ───── Kontext ─────
-  const contextButton = document.getElementById("ctx-btn");
-  const contextItems = [...document.querySelectorAll<HTMLElement>(".c-item")].map((item) => {
+  const contextButton = document.getElementById("context-button");
+  const contextItems = [...document.querySelectorAll<HTMLElement>(".context-item")].map((item) => {
     const body = item.querySelector<HTMLElement>(".body");
     return { li: item, body, text: body?.textContent ?? "" };
   });
@@ -225,7 +228,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const isOpen = open ?? app.dataset.context !== "open";
     app.dataset.context = isOpen ? "open" : "closed";
     contextButton.setAttribute("aria-expanded", String(isOpen));
-    if (isOpen) byId("ctx-close").focus({ preventScroll: true });
+    if (isOpen) byId("context-close").focus({ preventScroll: true });
     else contextButton.focus({ preventScroll: true });
     requestAnimationFrame(layoutTimeline);
   }
@@ -238,14 +241,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     setTimeout(() => item.classList.remove("flash"), 1600);
   }
   contextButton?.addEventListener("click", () => toggleContext());
-  byId("ctx-close").addEventListener("click", () => toggleContext(false));
-  document.querySelectorAll<HTMLElement>(".det button[data-m]").forEach((button) =>
+  byId("context-close").addEventListener("click", () => toggleContext(false));
+  document.querySelectorAll<HTMLElement>(".context-details button[data-m]").forEach((button) =>
     button.addEventListener("click", () => {
       seek(Number(button.dataset.m) / 1000, true);
       if (innerWidth <= 860) toggleContext(false);
     }),
   );
-  document.querySelectorAll<HTMLElement>(".ref[data-ctx]").forEach((button) =>
+  document.querySelectorAll<HTMLElement>(".context-ref[data-ctx]").forEach((button) =>
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       openContext(button.dataset.ctx!);
@@ -253,20 +256,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   );
 
   // ───── Images large ─────
-  document.querySelectorAll<HTMLButtonElement>("button.img").forEach((button) =>
+  document.querySelectorAll<HTMLButtonElement>("button.image").forEach((button) =>
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       const image = button.querySelector("img");
       if (!image) return;
       const caption = image.alt;
-      byId("lb-h").textContent = caption.split(" · ")[0] ?? caption;
+      byId("lightbox-heading").textContent = caption.split(" · ")[0] ?? caption;
       const big = image.cloneNode() as HTMLImageElement;
       big.removeAttribute("loading");
       big.removeAttribute("width");
       big.removeAttribute("height");
-      byId("lb-img").replaceChildren(big);
-      byId("lb-cap").textContent = caption;
-      byId<HTMLDialogElement>("lb").showModal();
+      byId("lightbox-image").replaceChildren(big);
+      byId("lightbox-caption").textContent = caption;
+      byId<HTMLDialogElement>("lightbox").showModal();
     }),
   );
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -275,16 +278,16 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       if (target === dialog || target.closest("[data-close]")) dialog.close();
     });
   });
-  byId("keys-btn").addEventListener("click", () => byId<HTMLDialogElement>("keys").showModal());
+  byId("keys-button").addEventListener("click", () => byId<HTMLDialogElement>("keys").showModal());
 
   // ───── Zeitleiste ─────
-  const timeline = byId("tl");
-  const episodeTrack = byId("eps");
+  const timeline = byId("timeline");
+  const episodeTrack = byId("episodes");
   for (const segment of viewerData.segments) {
     const isEpisode = segment.k === "e";
     const segmentElement = element(
       isEpisode ? "button" : "div",
-      `seg ${isEpisode ? "ep" : "gap"}`,
+      `segment ${isEpisode ? "episode" : "gap"}`,
       isEpisode && segment.n ? `Episode ${segment.n}` : "",
     );
     segmentElement.style.left = percent(segment.m0 / 1000);
@@ -305,7 +308,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = element("i", `tick ${entry.kind}`);
     tickMark.style.left = percent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".hd")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${timeOfDayAt(entry.time, false)}`;
+    tickMark.title = `${entry.item.querySelector(".entry-head")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${timeOfDayAt(entry.time, false)}`;
     byId("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
@@ -313,11 +316,11 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
   const waves: { path: Element; data: Uint8Array; step: number; startS: number; durationS: number }[] = [];
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
-    const row = element("div", `tl-row lane k-${lane.kind}`);
-    const labelCell = element("div", "tl-lab");
+    const row = element("div", `timeline-row lane kind-${lane.kind}`);
+    const labelCell = element("div", "timeline-lab");
     labelCell.insertAdjacentHTML(
       "beforeend",
-      `<span class="badge-k"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
+      `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
     );
     const name = element("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");
@@ -325,14 +328,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (lane.ref)
       labelCell.insertAdjacentHTML(
         "beforeend",
-        '<svg class="ref" viewBox="0 0 13 14" role="img" aria-label="Referenzuhr"><title>Referenzuhr</title><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>',
+        '<svg class="context-ref" viewBox="0 0 13 14" role="img" aria-label="Referenzuhr"><title>Referenzuhr</title><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>',
       );
     let soloButton: HTMLElement | null = null;
     let muteButton: HTMLElement | null = null;
     // Solo and mute button only if the device has its own audio track in the video (track 0 is the mix).
     if (lane.audio > 0) {
-      soloButton = element("button", "ms solo", "S");
-      muteButton = element("button", "ms mute", "M");
+      soloButton = element("button", "track-button solo", "S");
+      muteButton = element("button", "track-button mute", "M");
       for (const button of [soloButton, muteButton]) {
         (button as HTMLButtonElement).type = "button";
         button.setAttribute("aria-pressed", "false");
@@ -351,8 +354,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       });
       labelCell.append(soloButton, muteButton);
     }
-    const track = element("div", "tl-track");
-    const zoomLayer = element("div", "zin");
+    const track = element("div", "timeline-track");
+    const zoomLayer = element("div", "zoom-inner");
     for (const clip of lane.clips) {
       const clipElement = element("div", "clip");
       clipElement.style.left = percent(clip.m0 / 1000);
@@ -387,12 +390,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     byId("lanes").append(row);
     return { lane, row, soloButton, muteButton };
   });
-  if (!viewerData.lanes.length) byId("tl-head").hidden = true;
+  if (!viewerData.lanes.length) byId("timeline-head").hidden = true;
   const toggleSet = (set: Set<number>, value: number) => (set.has(value) ? set.delete(value) : set.add(value));
   const audible = (laneIndex: number) => !state.mute.has(laneIndex) && (!state.solo.size || state.solo.has(laneIndex));
   const controllable = lanes.filter((l) => l.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
-  byId("sound-btn").hidden = controllable.length < 2;
+  byId("sound-button").hidden = controllable.length < 2;
 
   const seekSlider = byId<HTMLInputElement>("seek");
   seekSlider.max = String(Math.floor(DURATION_S));
@@ -407,13 +410,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (start < 0) start = 0;
     state.viewFrom = start;
     state.viewTo = start + span;
-    timeline.style.setProperty("--zx", `${(-start / span) * 100}%`);
-    timeline.style.setProperty("--zw", `${(DURATION_S / span) * 100}%`);
+    timeline.style.setProperty("--zoom-offset", `${(-start / span) * 100}%`);
+    timeline.style.setProperty("--zoom-width", `${(DURATION_S / span) * 100}%`);
     const zoom = DURATION_S / span;
     timeline.dataset.zoom = zoom < 1.01 ? "1" : "n";
-    byId("zoom-lvl").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
+    byId("zoom-level").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
     // The episodes' labels stay visible even if their start sticks out of the section on the left.
-    episodeTrack.querySelectorAll<HTMLElement>(".seg.ep").forEach((episodeElement) => {
+    episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
       const cut = ((state.viewFrom - Number(episodeElement.dataset.m0) / 1000) / span) * state.trackWidth;
       episodeElement.style.paddingLeft = cut > 0 ? `${cut + 11}px` : "";
     });
@@ -481,7 +484,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const line = element("i");
       line.style.left = `${x}px`;
       const labelText = viewerData.realtime ? timeOfDayAt(time, step < 60) : formatVideoTime(time);
-      const labelElement = element("span", "num", labelText);
+      const labelElement = element("span", "tabular", labelText);
       labelElement.style.left = `${x}px`;
       grid.append(line, labelElement);
     }
@@ -492,9 +495,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const trackRect = episodeTrack.parentElement!.parentElement!.getBoundingClientRect();
     state.labelWidth = trackRect.left - timelineRect.left;
     state.trackWidth = trackRect.width;
-    timeline.style.setProperty("--lab", `${state.labelWidth}px`);
-    timeline.style.setProperty("--tlw", `${state.trackWidth}px`);
-    byId("stage").style.setProperty("--lab", `${state.labelWidth}px`);
+    timeline.style.setProperty("--label-width", `${state.labelWidth}px`);
+    timeline.style.setProperty("--track-width", `${state.trackWidth}px`);
+    byId("stage").style.setProperty("--label-width", `${state.labelWidth}px`);
     drawGrid();
     queueWaves();
     placeHead();
@@ -502,7 +505,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   function placeHead() {
     const span = state.viewTo - state.viewFrom;
     const x = ((state.time - state.viewFrom) / span) * state.trackWidth;
-    const playhead = byId("ph");
+    const playhead = byId("playhead");
     playhead.style.visibility = x < -1 || x > state.trackWidth + 1 ? "hidden" : "visible";
     playhead.style.transform = `translateX(${x}px)`;
   }
@@ -524,7 +527,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   let panFrom = { x: 0, viewFrom: 0 };
   timeline.addEventListener("pointerdown", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("button") || !target.closest(".tl-track")) return;
+    if (target.closest("button") || !target.closest(".timeline-track")) return;
     timeline.setPointerCapture(event.pointerId);
     if (target.closest("#ruler")) {
       drag = "pan";
@@ -543,8 +546,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       return;
     }
     if (drag === "seek") seek(timeAtPointer(event));
-    const tip = byId("tip");
-    if (!(event.target as HTMLElement).closest(".tl-track") && !drag) {
+    const tip = byId("tooltip");
+    if (!(event.target as HTMLElement).closest(".timeline-track") && !drag) {
       tip.style.display = "none";
       return;
     }
@@ -559,12 +562,15 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   timeline.addEventListener("pointerup", endDrag);
   timeline.addEventListener("pointercancel", endDrag);
-  timeline.addEventListener("pointerleave", () => (byId("tip").style.display = "none"));
+  timeline.addEventListener("pointerleave", () => (byId("tooltip").style.display = "none"));
   // Mouse wheel zooms (without Ctrl), Shift+wheel or sideways swiping shifts.
   timeline.addEventListener(
     "wheel",
     (event) => {
-      if (!(event.target as HTMLElement).closest(".tl-track, .grid") && !(event.target as HTMLElement).closest(".tl"))
+      if (
+        !(event.target as HTMLElement).closest(".timeline-track, .grid") &&
+        !(event.target as HTMLElement).closest(".timeline")
+      )
         return;
       event.preventDefault();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
@@ -619,7 +625,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const duration = video.duration;
     const warn = byId("warn");
     if (Number.isFinite(duration) && Math.abs(duration - DURATION_S) > 2) {
-      byId("warn-t").textContent =
+      byId("warn-text").textContent =
         `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_S)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
       warn.hidden = false;
     } else warn.hidden = true;
@@ -631,7 +637,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     state.playing = on;
     byId("video").dataset.playing = String(on);
     byId("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
-    byId("play-ic").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
+    byId("play-icon").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
   }
   // Playing always goes through the <video>; `state.playing` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
@@ -722,7 +728,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function update() {
     byId("now-clock").textContent = timeOfDayAt(state.time);
-    byId("now-vt-t").textContent = formatVideoTime(state.time);
+    byId("now-video-time-text").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
       "aria-valuetext",
@@ -730,7 +736,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     );
     placeHead();
     const ms = state.time * 1000;
-    episodeTrack.querySelectorAll<HTMLElement>(".seg.ep").forEach((episodeElement) => {
+    episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
       const on = ms >= Number(episodeElement.dataset.m0) && ms < Number(episodeElement.dataset.m1);
       if (on) episodeElement.setAttribute("aria-current", "true");
       else episodeElement.removeAttribute("aria-current");
@@ -824,7 +830,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
     button.classList.toggle("show", !state.follow && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
-    byId("back-t").textContent = `· ${timeOfDayAt(state.time)}`;
+    byId("back-text").textContent = `· ${timeOfDayAt(state.time)}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
@@ -878,13 +884,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   byId("follow").addEventListener("click", () => setFollow(!state.follow));
   byId("play").addEventListener("click", () => setPlaying(!state.playing));
   byId("video").addEventListener("click", (event) => {
-    if (!(event.target as HTMLElement).closest(".v-missing")) setPlaying(!state.playing);
+    if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.playing);
   });
   byId("video").addEventListener("dblclick", (event) => {
-    if (!(event.target as HTMLElement).closest(".v-missing")) toggleFullscreen();
+    if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
   });
-  byId("back5").addEventListener("click", () => seek(state.time - 5));
-  byId("fwd5").addEventListener("click", () => seek(state.time + 5));
+  byId("back-5s").addEventListener("click", () => seek(state.time - 5));
+  byId("forward-5s").addEventListener("click", () => seek(state.time + 5));
   let toastTimer = 0;
   function toast(text: string) {
     const toastElement = byId("toast");
@@ -929,23 +935,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
   });
-  byId("tracks-btn").addEventListener("click", () => {
+  byId("tracks-button").addEventListener("click", () => {
     const open = byId("stage").dataset.tracks !== "open";
     byId("stage").dataset.tracks = open ? "open" : "closed";
-    byId("tracks-btn").setAttribute("aria-expanded", String(open));
+    byId("tracks-button").setAttribute("aria-expanded", String(open));
     layoutTimeline();
   });
 
   // Full screen: image and control bar.
-  const videoStage = byId("proj");
+  const videoStage = byId("video-stage");
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else if (videoStage.requestFullscreen) void videoStage.requestFullscreen().catch(() => {});
   }
-  if (!document.fullscreenEnabled) byId("fs").hidden = true;
-  byId("fs").addEventListener("click", toggleFullscreen);
+  if (!document.fullscreenEnabled) byId("fullscreen").hidden = true;
+  byId("fullscreen").addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
-    byId("fs").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
+    byId("fullscreen").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
     requestAnimationFrame(layoutTimeline);
   });
 
@@ -1250,8 +1256,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       state.solo.clear();
       state.mute.clear();
     }
-    byId("sound-lbl").textContent = mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
-    byId("sound-btn").title =
+    byId("sound-label").textContent = mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
+    byId("sound-button").title =
       mode === "free"
         ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
@@ -1265,7 +1271,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       if (i + 1 === stepNumber) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    if (stepNumber !== 2) byId("sound-err").hidden = true;
+    if (stepNumber !== 2) byId("sound-error").hidden = true;
   }
   function soundOpen(stepNumber: number) {
     soundStep(stepNumber);
@@ -1274,16 +1280,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     byId("sound-next").hidden = !supported;
     if (!soundDialog.open) soundDialog.showModal();
     // Not every browser knows focusVisible yet; without it, it shows the focus ring after a key press, which is fine.
-    (soundDialog.querySelector<HTMLElement>(`.wiz-foot[data-step="${stepNumber}"] .fill`) ?? byId("sound-pick")).focus({
+    (
+      soundDialog.querySelector<HTMLElement>(`.wizard-foot[data-step="${stepNumber}"] .fill`) ?? byId("sound-pick")
+    ).focus({
       focusVisible: false,
     } as FocusOptions);
   }
   function soundError(head: string, got: string) {
-    byId("sound-err-h").textContent = head;
-    byId("sound-got").textContent = got;
-    byId("sound-err").hidden = false;
+    byId("sound-error-heading").textContent = head;
+    byId("sound-chosen").textContent = got;
+    byId("sound-error").hidden = false;
   }
-  byId("sound-exp").textContent =
+  byId("sound-expected").textContent =
     `${viewerData.mediaFile} · ${formatVideoTime(DURATION_S)} · ${viewerData.audio.length} Tonspuren`;
   byId("sound-found").textContent = `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
 
@@ -1320,7 +1328,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
    */
   async function grant(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
     byId("sound-wait").hidden = quiet;
-    byId("sound-err").hidden = true;
+    byId("sound-error").hidden = true;
     let info: Mp4AudioInfo | null = null;
     try {
       info = await readMp4(
@@ -1362,7 +1370,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   async function grantAndShow(file: File, handle: FileSystemFileHandle | null) {
     if (await grant(file, handle)) soundOpen(3);
   }
-  byId("sound-btn").addEventListener("click", () => soundOpen(state.sound === "free" ? 3 : 1));
+  byId("sound-button").addEventListener("click", () => soundOpen(state.sound === "free" ? 3 : 1));
   byId("sound-next").addEventListener("click", () => {
     if (nativeOk) {
       setSound("free");
@@ -1413,7 +1421,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
 
   // ───── Suche ─────
   function search() {
-    state.query = byId<HTMLInputElement>("q").value.trim();
+    state.query = byId<HTMLInputElement>("search-query").value.trim();
     state.hits = [];
     for (const entry of entries) {
       if (!entry.body) continue;
@@ -1432,10 +1440,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       byId("marks").append(tick);
     }
     const hasQuery = !!state.query;
-    byId("q-prev").hidden = byId("q-next").hidden = !hasQuery || !state.hits.length;
+    byId("search-previous").hidden = byId("search-next").hidden = !hasQuery || !state.hits.length;
     byId("hit-legend").hidden = !hasQuery || !state.hits.length;
     state.hitIndex = -1;
-    byId("q-cnt").textContent = hasQuery
+    byId("search-count").textContent = hasQuery
       ? (state.hits.length ? `${state.hits.length} Treffer` : "kein Treffer") +
         (contextMatchCount ? ` · ${contextMatchCount} im Kontext` : "")
       : "";
@@ -1448,11 +1456,11 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   function gotoHit(direction: number) {
     if (!state.hits.length) return;
-    if (state.hitIndex >= 0) state.hits[state.hitIndex]!.mark.classList.remove("cur");
+    if (state.hitIndex >= 0) state.hits[state.hitIndex]!.mark.classList.remove("current");
     state.hitIndex = (state.hitIndex + direction + state.hits.length) % state.hits.length;
     const hit = state.hits[state.hitIndex]!;
-    hit.mark.classList.add("cur");
-    byId("q-cnt").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
+    hit.mark.classList.add("current");
+    byId("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
     if (state.follow) setFollow(false);
     state.scriptScrollUntil = performance.now() + 900;
     scroller.scrollTo({
@@ -1460,7 +1468,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       behavior: reducedMotion.matches ? "auto" : "smooth",
     });
   }
-  const queryInput = byId<HTMLInputElement>("q");
+  const queryInput = byId<HTMLInputElement>("search-query");
   queryInput.addEventListener("input", search);
   queryInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -1473,8 +1481,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       queryInput.blur();
     }
   });
-  byId("q-next").addEventListener("click", () => gotoHit(1));
-  byId("q-prev").addEventListener("click", () => gotoHit(-1));
+  byId("search-next").addEventListener("click", () => gotoHit(1));
+  byId("search-previous").addEventListener("click", () => gotoHit(-1));
 
   // ───── View ─────
   // Toggle group (font size, time in the margin, light/dark): exactly one button is pressed.
@@ -1488,7 +1496,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       onChoose(button.dataset.v ?? "");
     });
   }
-  setUpToggleGroup("fsz", (v) => document.documentElement.style.setProperty("--fs", v));
+  setUpToggleGroup("font-size", (v) => document.documentElement.style.setProperty("--font-scale", v));
   setUpToggleGroup("margin-time", (v) => (transcriptList.dataset.time = v));
   setUpToggleGroup("theme", (v) => {
     if (v) document.documentElement.dataset.theme = v;
@@ -1593,7 +1601,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const match = /^#t=(\d+)/.exec(location.hash);
   if (match) state.time = clamp(Number(match[1]));
-  byId("now-dur").textContent = ` von ${formatVideoTime(DURATION_S)}`;
+  byId("now-duration").textContent = ` von ${formatVideoTime(DURATION_S)}`;
   layoutTimeline();
   setView(0, DURATION_S);
   mix();
