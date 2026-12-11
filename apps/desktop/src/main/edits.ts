@@ -29,7 +29,7 @@ import {
   type TimeInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { nowIso } from "@feldspur/core/time";
+import { addDays, nowIso, toCalendarDay, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -91,10 +91,8 @@ export function parseTimeOfDayOnDate(date: string, text: string, options: { seco
   return localMs(y, mo, d, h, mi, se);
 }
 
-const DAY_MS = 86_400_000;
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
-const NEAR_DAY_MARGIN_MS = 3 * 3_600_000;
-const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
+const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
 
 /**
  * Assign a time of day without a date to the matching day: if a session runs past midnight, “00:02” usually means the
@@ -110,13 +108,15 @@ export function parseTimeOfDayNear(
 ): number {
   const base = parseTimeOfDayOnDate(date, text, options);
   if (!near) return base;
-  const firstDay = dayOf(near.fromMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = dayOf(near.toMs + NEAR_DAY_MARGIN_MS);
+  // Calendar days as "2026-09-14" compare in order as text.
+  const firstDay = toCalendarDay(near.fromMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toCalendarDay(near.toMs + NEAR_DAY_MARGIN_MS);
   const dist = (candidateMs: number) =>
     candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
   let best = base;
-  for (const candidateMs of [base - DAY_MS, base + DAY_MS]) {
-    if (dayOf(candidateMs) < firstDay || dayOf(candidateMs) > lastDay) continue;
+  for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
+    const candidateDay = toCalendarDay(candidateMs);
+    if (candidateDay < firstDay || candidateDay > lastDay) continue;
     if (dist(candidateMs) < dist(best)) best = candidateMs;
   }
   return best;

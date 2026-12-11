@@ -12,7 +12,7 @@
  */
 import type { EpisodeEdit, Id, Interval, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";
-import type { LocalMs } from "./time.ts";
+import { toMilliseconds, type LocalMs } from "./time.ts";
 
 /** An episode on the timeline (times of day of the session). */
 export interface Episode {
@@ -93,7 +93,7 @@ export function computeEpisodes(
   idleBySource: Map<Id, Interval[]>,
   options: EpisodeOptions = {},
 ): EpisodeResult {
-  const mergeGap = options.mergeGapMs ?? 5 * 60_000;
+  const mergeGap = options.mergeGapMs ?? toMilliseconds({ minutes: 5 });
   const pad = options.padMs ?? 10_000;
 
   const spans: Span[] = [];

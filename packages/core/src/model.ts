@@ -16,6 +16,7 @@
  * Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
  */
 import { z } from "zod";
+import { toMilliseconds } from "./time.ts";
 
 /** Identifier of a row in the project file. `ProjectStore` assigns a UUID if none is given. */
 export const Id = z.string().min(1);
@@ -82,7 +83,7 @@ export const FieldSession = z.object({
     .number()
     .int()
     .nonnegative()
-    .default(15 * 60_000),
+    .default(toMilliseconds({ minutes: 15 })),
   /** Optional fields for the source citation (DOI, project number, …). */
   extra: z.record(z.string(), z.string()).default({}),
   /**

@@ -5,6 +5,7 @@
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
 import { ANCHORS, sessionDayAt, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { toMilliseconds } from "@feldspur/core/time";
 
 const session = (id: string, title: string, date: string): ProjectSession => ({
   id,
@@ -12,7 +13,7 @@ const session = (id: string, title: string, date: string): ProjectSession => ({
   date,
   place: "Zoo",
   timeZone: "Europe/Berlin",
-  diaryLookbackMs: 15 * 60_000,
+  diaryLookbackMs: toMilliseconds({ minutes: 15 }),
   extra: {},
   episodes: false,
   dataset: {},

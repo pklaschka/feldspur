@@ -3,7 +3,7 @@
  * operated in `src/renderer/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
-import { dayStartMs, isCalendarDate } from "@feldspur/core/time";
+import { addDays, countDaysBetween, isCalendarDate } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
@@ -16,8 +16,6 @@ const E = defineErrors("main/session", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SessionErrors = ErrorsOf<typeof E>;
-
-const DAY = 86_400_000;
 
 /**
  * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
@@ -71,17 +69,17 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     );
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);
-  const shift = next.date ? Math.round((dayStartMs(next.date) - dayStartMs(before.date)) / DAY) * DAY : 0;
+  const shiftDays = next.date ? (countDaysBetween(before.date, next.date) ?? 0) : 0;
   store.transaction(() => {
     store.updateSession(sessionId, next);
-    if (!shift) return;
+    if (!shiftDays) return;
     for (const evidence of store.listEvidence(sessionId)) {
       if (!followsSessionDate(evidence)) continue;
-      store.updateEvidenceTime(evidence.id, evidence.localMs + shift);
+      store.updateEvidenceTime(evidence.id, addDays(evidence.localMs, shiftDays));
     }
     for (const diaryEntry of store.listDiaryEntries(sessionId)) {
       if (diaryEntry.notedAtMs !== null)
-        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: diaryEntry.notedAtMs + shift });
+        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: addDays(diaryEntry.notedAtMs, shiftDays) });
     }
   });
 }

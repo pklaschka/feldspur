@@ -6,6 +6,7 @@
  * 1970). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
  * may be negative (the evening before) or above 24 h (the night after). `dayStart(date)` converts between the two.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { calendarAxis, dayStart, hourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
 import type { OverviewSession } from "../../shared/api.ts";
 
@@ -44,8 +45,8 @@ export type Axis = ReturnType<typeof calendarAxis>;
  * @param ms Clock time in ms since midnight of the session's date.
  */
 export function timeOfDayLabel(ms: number): string {
-  const minutes = Math.floor(ms / 60_000);
-  return `${hourLabel(Math.floor(minutes / 60) * 3_600_000)}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
+  const minutes = Math.floor(Temporal.Duration.from({ milliseconds: Math.trunc(ms) }).total("minutes"));
+  return `${hourLabel(toMilliseconds({ hours: Math.floor(minutes / 60) }))}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
 }
 
 /**

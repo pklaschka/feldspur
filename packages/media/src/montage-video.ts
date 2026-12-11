@@ -52,6 +52,7 @@ import { levelFilter, type AudioLevel } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Duration of one frame in ms at `fps` frames per second. */
 const frameMs = (fps: number) => 1000 / fps;
@@ -1102,7 +1103,7 @@ function chapterFile(transcript: SessionTranscript): string {
 }
 
 /** This long a session's cache stays after its last export. */
-const MONTAGE_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
 
 /**
  * Remove caches of sessions that have not been exported for longer than `maxAgeMs`. Finished segments only speed up the

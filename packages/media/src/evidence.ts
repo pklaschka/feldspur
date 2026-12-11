@@ -8,6 +8,7 @@
  */
 import { localMs, isValidLocal, timeFromFilename, type SourceKind, type TimeEvidence } from "@feldspur/core";
 import type { ImageExif, MediaProbe } from "./probe.ts";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
 export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
@@ -50,7 +51,7 @@ export function parseStamp(text: string): ParsedStamp | null {
   else if (zone) {
     const sign = zone.startsWith("-") ? -1 : 1;
     const digits = zone.replace(/[^0-9]/g, "");
-    utc = local - sign * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2, 4))) * 60_000;
+    utc = local - sign * toMilliseconds({ hours: Number(digits.slice(0, 2)), minutes: Number(digits.slice(2, 4)) });
   }
   return { local, utc, zone };
 }
