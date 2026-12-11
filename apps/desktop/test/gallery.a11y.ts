@@ -80,7 +80,10 @@ async function viewsOf(page: Page): Promise<View[]> {
 /** Opens one view in `page`, runs axe over it and notes its findings. */
 async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
   const name = `${id || "uebersicht"}-${lang}-${scheme}`;
-  await page.emulateMedia({ colorScheme: scheme });
+  // With less motion every transition ends at once. The check is about the state a step leads to, and a menu that fades
+  // out as its dialog opens would otherwise be measured half-transparent, depending on how fast the window drew (seen
+  // when notes above the devices made the room “Material” slower to draw).
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
   await page.locator("#root > *").first().waitFor();
   // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the placeholder.

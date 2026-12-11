@@ -17,6 +17,17 @@
       background-color: var(--panel-2);
       box-shadow: none;
     }
+
+    /* The content reaches the edges and is cut to the round corners; only the head keeps the sheet's room. */
+    &[data-flush] {
+      overflow: clip;
+      padding: 0;
+
+      & > .head {
+        margin-block-end: 0;
+        padding: var(--space-3) var(--space-4);
+      }
+    }
   }
 
   .head {

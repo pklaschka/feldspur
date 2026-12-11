@@ -1,0 +1,154 @@
+/**
+ * One file in a device's table (`DeviceCard.tsx`), and the words for what the row says: where the position comes from
+ * (“Zeitbeleg”) and how the original stands.
+ */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { formatClock } from "@feldspur/core/time";
+import { memo } from "react";
+import type { SourceRow } from "../../../shared/api.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
+import { Badge, Icon } from "../../ui/index.ts";
+import styles from "./FileRow.module.css";
+
+/**
+ * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
+ * the other kinds do not use it.
+ */
+const BASIS_TEXT = {
+  // lingui-set comment="Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on"
+  metadata: () => msg`Metadaten der Datei`,
+  filename: () => msg`Dateiname`,
+  spoken: () => msg`Angesagte Uhrzeit`,
+  anchor: () => msg`Anker`,
+  manual: () => msg`Von Hand eingetragen`,
+  checked: () => msg`Von dir geprüft`,
+  diary: () => msg`Randnotiz im Tagebuch`,
+  // lingui-reset
+  follows: (other) =>
+    msg({
+      comment: "Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04",
+      message: `setzt ${other} fort`,
+    }),
+  part: (other) =>
+    msg({
+      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label",
+      message: `weiteres Bild zu ${other}`,
+    }),
+} as const satisfies Record<NonNullable<SourceRow["basisKind"]>, (other: string) => MessageDescriptor>;
+
+/** Time evidence read from the device's own clock: only there does a corrected clock change the position. */
+const FROM_DEVICE_CLOCK: ReadonlySet<SourceRow["basisKind"]> = new Set(["metadata", "filename"]);
+
+/**
+ * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
+ * full check with checksums is the button “Originale prüfen”.
+ */
+const FILE_STATE = {
+  // lingui-set comment="Column “Original” of the files' table: how the original file stands"
+  /** There, and size and checksum are those from collecting. */
+  ok: { text: msg`unverändert`, tone: undefined },
+  /** There with the right size; the checksum has not been computed again. */
+  unchecked: { text: msg`da, noch nicht geprüft`, tone: undefined },
+  /** There, but no longer the file that was collected. */
+  changed: { text: msg`verändert`, tone: "warn" },
+  /** Not at its place; often only the disk is not attached. */
+  missing: { text: msg`fehlt`, tone: "bad" },
+  /** At its place, but Feldspur may not read it. */
+  unreadable: { text: msg`nicht lesbar`, tone: "bad" },
+  // lingui-reset
+} as const satisfies Record<SourceRow["file"], { text: MessageDescriptor; tone: "warn" | "bad" | undefined }>;
+
+/** Properties of `FileRow`. */
+export interface FileRowProps {
+  row: SourceRow;
+  /** A further image of the page in the row above. */
+  nested: boolean;
+  /** The address points at this file (a hit of the search, “Zeigen” after undo). */
+  current: boolean;
+  /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
+  other: string;
+}
+
+/** Id of a file's row in the document, so the room can scroll it into view. */
+export const fileRowId = (sourceId: string) => `file-${sourceId}`;
+
+/**
+ * One row of a device's table of files: short label, file name, length, position on the timeline, what that position
+ * rests on, and how the original stands. A file without a time of day and one whose time evidence is in conflict say
+ * so with a badge. Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ */
+export const FileRow = memo(function FileRow(props: FileRowProps) {
+  const { i18n } = useLingui();
+  const { row } = props;
+  const original = FILE_STATE[row.file];
+  return (
+    <tr id={fileRowId(row.id)} className={styles.fileRow} aria-current={props.current ? "true" : undefined}>
+      <th scope="row" className={styles.label} data-kind={row.kind} data-nested={props.nested || undefined}>
+        {row.label}
+      </th>
+      <td className={styles.name} title={row.fileName}>
+        {row.fileName}
+      </td>
+      <td data-align="end">{row.durationMs === null ? <NoValue /> : formatDurationDigits(row.durationMs)}</td>
+      <td className={styles.placement}>
+        <Placement row={row} />
+      </td>
+      <td>
+        {row.basisKind && i18n._(BASIS_TEXT[row.basisKind](props.other))}
+        {row.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(row.basisKind) && (
+          <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
+            , Uhr korrigiert
+          </Trans>
+        )}{" "}
+        {(row.conflict.state === "open" || row.conflict.state === "stale") && (
+          <Badge tone="bad">
+            <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
+          </Badge>
+        )}
+      </td>
+      <td>
+        {original.tone ? (
+          <Badge tone={original.tone}>{i18n._(original.text)}</Badge>
+        ) : (
+          <span className={styles.original}>
+            {row.file === "ok" && <Icon name="check" />}
+            {i18n._(original.text)}
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+});
+
+/** Where the file lies on the timeline: a time of day, a span, or why it has none. */
+function Placement(props: { row: SourceRow }) {
+  const { status, startMs, endMs } = props.row;
+  if (status === "context") {
+    return (
+      <Badge>
+        <Trans comment="Badge on a file kept without a time of day on purpose, beside the chronology">Kontext</Trans>
+      </Badge>
+    );
+  }
+  if (startMs === null) {
+    return (
+      <Badge tone="warn">
+        <Trans comment="Badge on a file for which no time of day is known">ohne Uhrzeit</Trans>
+      </Badge>
+    );
+  }
+  if (endMs === null || endMs === startMs) return formatClock(startMs);
+  const [from, to] = [formatClock(startMs), formatClock(endMs)];
+  return (
+    <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
+      {from} – {to}
+    </Trans>
+  );
+}
+
+/** A dash where a column has nothing to say; screen readers hear an empty cell. */
+function NoValue() {
+  return <span aria-hidden="true">–</span>;
+}

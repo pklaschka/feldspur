@@ -1,0 +1,222 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Material” (`apps/desktop/src/renderer/rooms/material`): how a session's files are grouped, filtered and
+ * folded, what a device's head says about its clock, and the room as the user meets it.
+ */
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import type { SessionView } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { clockState, deviceGroups, deviceTally } from "../src/renderer/rooms/material/devices.ts";
+import { filterCounts, offeredFilters } from "../src/renderer/rooms/material/filter.ts";
+import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
+import { click, closeApps, openApp } from "./shell-app.tsx";
+
+const view = VIEW as SessionView;
+const ROOM = `/session/${SESSION_ID}/material`;
+const device = (label: string) => view.allDevices.find((d) => d.label === label)!;
+const labels = (group: { shown: { row: { label: string } }[] }) => group.shown.map((file) => file.row.label);
+
+describe("filters of the list", () => {
+  it("count the files each filter lets through", () => {
+    // When
+    const counts = filterCounts(view.rows);
+
+    // Then
+    expect(counts).toMatchObject({ all: 24, video: 5, audio: 2, photo: 14, diary: 3, untimed: 1, originalMissing: 2 });
+  });
+
+  it("offer only filters that have a file, and the chosen one even when it ran empty", () => {
+    // Given
+    const counts = filterCounts(view.rows);
+
+    // Then
+    expect(offeredFilters(counts, "all")).not.toContain("originalChanged");
+    expect(offeredFilters(counts, "originalChanged")).toContain("originalChanged");
+  });
+});
+
+describe("devices of the list", () => {
+  it("lists every device in order, with a further image directly below its page", () => {
+    // When
+    const groups = deviceGroups(view, "all", []);
+
+    // Then
+    expect(groups.map((group) => group.device?.label)).toEqual(view.allDevices.map((d) => d.label));
+    expect(groups.at(-1)!.shown.map((file) => [file.row.label, file.nested])).toEqual([
+      ["T-01", false],
+      ["T-01b", true],
+      ["T-02", false],
+    ]);
+  });
+
+  it("folds a long row of photos down to what needs a look", () => {
+    // When
+    const groups = deviceGroups(view, "all", []);
+    const phone = groups.find((group) => group.device?.label === "Handy Testperson A")!;
+    const camera = groups.find((group) => group.device?.label === "Fotos Gehege")!;
+
+    // Then: the phone keeps its video, the camera its photo without a time of day
+    expect([labels(phone), phone.folded]).toEqual([["V-03"], 5]);
+    expect([labels(camera), camera.folded, camera.unfolded]).toEqual([["F-014"], 8, false]);
+  });
+
+  it("shows all files of a device that was unfolded, and can fold it again", () => {
+    // When
+    const camera = deviceGroups(view, "all", [device("Fotos Gehege").id]).find(
+      (group) => group.device?.label === "Fotos Gehege",
+    )!;
+
+    // Then
+    expect([camera.shown.length, camera.folded, camera.unfolded]).toEqual([9, 0, true]);
+  });
+
+  it("shows every match of a filter unfolded and leaves out devices without a match", () => {
+    // When
+    const groups = deviceGroups(view, "photo", []);
+
+    // Then
+    expect(groups.map((group) => [group.device?.label, group.shown.length])).toEqual([
+      ["Handy Testperson A", 5],
+      ["Fotos Gehege", 9],
+    ]);
+  });
+
+  it("gathers files that belong to no device in a last group", () => {
+    // Given
+    const loose = { ...view, rows: view.rows.map((row) => (row.label === "A-02" ? { ...row, deviceId: null } : row)) };
+
+    // When
+    const last = deviceGroups(loose, "all", []).at(-1)!;
+
+    // Then
+    expect([last.device, labels(last)]).toEqual([null, ["A-02"]]);
+  });
+});
+
+describe("a device's head", () => {
+  it.each`
+    label                   | kind           | offsetMs   | anchors
+    ${"Rekorder"}           | ${"reference"} | ${null}    | ${0}
+    ${"Kamera Stativ"}      | ${"synced"}    | ${167_000} | ${1}
+    ${"Handy Testperson A"} | ${"proposed"}  | ${12_000}  | ${0}
+    ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}    | ${0}
+    ${"Tagebuch"}           | ${"none"}      | ${null}    | ${0}
+  `("says how the clock of $label stands: $kind", ({ label, kind, offsetMs, anchors }) => {
+    expect(clockState(device(label), view)).toEqual({ kind, offsetMs, anchors });
+  });
+
+  it("counts the device's files per kind and sums the length of its recordings", () => {
+    // Given
+    const phone = view.rows.filter((row) => row.deviceId === device("Handy Testperson A").id);
+
+    // When
+    const tally = deviceTally(phone);
+
+    // Then
+    expect(tally.kinds).toEqual([
+      { kind: "video", count: 1 },
+      { kind: "photo", count: 5 },
+    ]);
+    expect(tally.durationMs).toBe(448_000);
+  });
+});
+
+describe("the room's own state", () => {
+  const START: MaterialState = { filter: "all", unfolded: [] };
+
+  it("remembers the filter and which devices are unfolded", () => {
+    // Given
+    const state = structuredClone(START);
+
+    // When
+    step(state, { type: "filter", filter: "photo" });
+    step(state, { type: "fold", deviceId: "d1", unfolded: true });
+    step(state, { type: "fold", deviceId: "d1", unfolded: true });
+    step(state, { type: "fold", deviceId: "d2", unfolded: true });
+    step(state, { type: "fold", deviceId: "d1", unfolded: false });
+
+    // Then
+    expect(state).toEqual({ filter: "photo", unfolded: ["d2"] });
+  });
+});
+
+describe("durations of recordings", () => {
+  it.each`
+    ms           | text
+    ${0}         | ${"0:00"}
+    ${782_000}   | ${"13:02"}
+    ${8_940_000} | ${"2:29:00"}
+    ${59_600}    | ${"1:00"}
+  `("writes $ms ms as $text", ({ ms, text }) => {
+    expect(formatDurationDigits(ms)).toBe(text);
+  });
+});
+
+describe("the room in the app", () => {
+  beforeEach(() => setLocale("de"));
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+  const open = (at = ROOM, session: SessionView = view) => openApp(at, PROJECT, { getSession: async () => session });
+  const devices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
+  const files = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
+  const filter = (host: Element, name: string) =>
+    [...host.querySelectorAll<HTMLInputElement>('main [role="radiogroup"] label')]
+      .find((label) => label.textContent.startsWith(name))!
+      .querySelector("input");
+
+  it("lists the session's devices, each with its files in a table", async () => {
+    // When
+    const { host } = await open();
+
+    // Then
+    expect(devices(host)).toEqual(["Rekorder", "Kamera Stativ", "Handy Testperson A", "Fotos Gehege", "Tagebuch"]);
+    expect(host.querySelector("main table caption")?.textContent).toBe("Dateien von Rekorder");
+    expect(files(host).slice(0, 2)).toEqual(["A-01", "A-02"]);
+  });
+
+  it("narrows the list to the chosen filter and marks the choice", async () => {
+    // Given
+    const { host } = await open();
+
+    // When
+    await click(filter(host, "ohne Uhrzeit"));
+
+    // Then
+    expect(filter(host, "ohne Uhrzeit")?.checked).toBe(true);
+    expect([devices(host), files(host)]).toEqual([["Fotos Gehege"], ["F-014"]]);
+  });
+
+  it("unfolds a device's photos on request and folds them again", async () => {
+    // Given
+    const { host } = await open();
+    const fold = () => host.querySelector<HTMLElement>("main section:nth-of-type(4) button[aria-expanded]");
+    expect(fold()?.textContent).toBe("8 weitere zeigen");
+
+    // When
+    await click(fold());
+
+    // Then
+    expect(host.querySelectorAll("main section:nth-of-type(4) tbody tr")).toHaveLength(9);
+    expect([fold()?.textContent, fold()?.getAttribute("aria-expanded")]).toEqual(["Weniger zeigen", "true"]);
+  });
+
+  it("marks the file the address points at, even when it would be folded away", async () => {
+    // When
+    const { host } = await open(`${ROOM}?source=f12`);
+
+    // Then
+    expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");
+  });
+
+  it("says so when nothing is collected yet", async () => {
+    // When
+    const { host } = await open(ROOM, { ...view, rows: [], allDevices: [], devices: [] });
+
+    // Then
+    expect(host.querySelector("main")?.textContent).toContain("In diesem Einsatz ist noch nichts eingesammelt.");
+  });
+});

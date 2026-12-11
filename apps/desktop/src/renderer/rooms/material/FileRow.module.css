@@ -1,0 +1,75 @@
+/*
+ * One file in a device's table (`FileRow.tsx`). `.fileRow` is the `<tr>`; the cells' room and lines come from the
+ * table (`ui/Table`).
+ */
+@layer app {
+  .fileRow {
+    /* How far a further image of a page stands in from its page. */
+    --nest: var(--space-4);
+
+    /* Every row is this high, whether its last cell holds a badge or an icon with a word. */
+    --row: calc(8 * var(--grid));
+
+    font-variant-numeric: tabular-nums;
+
+    & > :is(th, td) {
+      block-size: var(--row);
+    }
+
+    /* The row the address points at stays marked (`aria-current`, coloured by the table); this is the pointer's row. */
+    &:hover:not([aria-current]) {
+      background-color: var(--panel-2);
+    }
+  }
+
+  /* The short label in the colour of its kind, as on the timeline. */
+  .label {
+    --kind: var(--k-other);
+
+    color: var(--kind);
+    font-size: var(--text-small);
+    white-space: nowrap;
+
+    &[data-kind="video"] {
+      --kind: var(--k-video);
+    }
+
+    &[data-kind="audio"] {
+      --kind: var(--k-audio);
+    }
+
+    &[data-kind="photo"] {
+      --kind: var(--k-photo);
+    }
+
+    &[data-kind="diary"] {
+      --kind: var(--k-diary);
+    }
+
+    &[data-nested] {
+      padding-inline-start: calc(var(--space-3) + var(--nest));
+    }
+  }
+
+  /* A long file name is cut, not wrapped; the whole name is in the tooltip. */
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .placement {
+    white-space: nowrap;
+  }
+
+  .original {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--ink-2);
+
+    & > svg {
+      color: var(--good);
+    }
+  }
+}

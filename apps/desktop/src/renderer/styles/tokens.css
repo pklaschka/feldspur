@@ -54,6 +54,11 @@
   --accent-soft: oklch(from var(--accent) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
   --good-soft: oklch(from var(--good) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
   --bad-soft: oklch(from var(--bad) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  /* The same for the kinds of files: the ground behind a kind's icon. */
+  --k-video-soft: oklch(from var(--k-video) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --k-audio-soft: oklch(from var(--k-audio) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --k-photo-soft: oklch(from var(--k-photo) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --k-diary-soft: oklch(from var(--k-diary) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
   /* Yellow this light needs more chroma to still read as yellow. */
   --warn-soft: oklch(from var(--warn) 93.2% 0.042 calc(h + 15));
   /* States of the bar: one and two steps lighter than the bar, a little more coloured when chosen. */

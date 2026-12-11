@@ -71,3 +71,39 @@ export function formatBytes(bytes: number, locale: string): string {
     bytes / size,
   );
 }
+
+/** Two digits: 4 → “04”. */
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in
+ * every language. Hours keep counting past 24; they do not turn into days (unlike `formatDuration` in
+ * `@feldspur/core/time`, which writes German day names for the work log).
+ *
+ * @param ms The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
+ *   says in words whether it is ahead or behind.
+ */
+export function formatDurationDigits(ms: number): string {
+  const totalSeconds = Math.round(Math.abs(ms) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const seconds = totalSeconds % 60;
+  return hours > 0 ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}` : `${minutes}:${twoDigits(seconds)}`;
+}
+
+/**
+ * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
+ * Rounded to whole minutes; a duration under one minute is given in seconds.
+ *
+ * @param ms The duration in milliseconds.
+ * @param locale The UI language (`i18n.locale`).
+ */
+export function formatDurationShort(ms: number, locale: string): string {
+  const totalSeconds = Math.round(ms / 1000);
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const parts =
+    totalSeconds < 60
+      ? { seconds: totalSeconds }
+      : { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
+  return new Intl.DurationFormat(intlLocale(locale), { style: "short" }).format(parts);
+}

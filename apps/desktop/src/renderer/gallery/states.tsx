@@ -9,6 +9,7 @@ import { after, app, type Step } from "./acting.tsx";
 import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, failure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { MATERIAL_STATES } from "./material.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
@@ -220,4 +221,5 @@ export const STATES: readonly GalleryState[] = [
     title: `Room “${title}” in the frame`,
     render: app(`/session/${SESSION_ID}/${room}`),
   })),
+  ...MATERIAL_STATES,
 ];

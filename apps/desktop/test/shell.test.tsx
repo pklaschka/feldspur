@@ -99,10 +99,20 @@ describe("UI shell", () => {
     const { host } = await open(`/session/s1/${room}`);
     const tabs = host.querySelector('nav[aria-label="Räume"]')!;
     expect(host.querySelector("main")?.getAttribute("aria-label")).toBe(title);
-    expect(host.querySelector("main h2")?.textContent).toBe(title);
     expect(tabs.querySelectorAll("a")).toHaveLength(5);
     expect(tabs.querySelector('[aria-current="page"]')?.textContent).toBe(title);
     expect(texts(head(host)!, ":scope > div:last-child > button")).toEqual(onward ? [onward] : []);
+  });
+
+  it.each`
+    room               | title
+    ${"timeline"}      | ${"Zeitachse"}
+    ${"transcription"} | ${"Transkription"}
+    ${"preview"}       | ${"Vorschau"}
+    ${"output"}        | ${"Ausgabe"}
+  `("names the room “$title” in its place as long as it is not built", async ({ room, title }) => {
+    const { host } = await open(`/session/s1/${room}`);
+    expect(host.querySelector("main h2")?.textContent).toBe(title);
   });
 
   it("leads on to the next room with the button in the header", async () => {
@@ -118,7 +128,7 @@ describe("UI shell", () => {
   it("opens the first room for a session without a room in the address", async () => {
     const { host, history } = await open("/session/s1");
     expect(history.location.pathname).toBe("/session/s1/material");
-    expect(host.querySelector("main h2")?.textContent).toBe("Material");
+    expect(host.querySelector("main")?.getAttribute("aria-label")).toBe("Material");
   });
 
   it("says for an unknown room that the place does not exist, and keeps bar and header", async () => {

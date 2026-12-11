@@ -25,7 +25,7 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { Backups, ChangeLog, DatasetPart } from "../project/index.ts";
-import { projectQuery, recentProjectsQuery, type Platform } from "../platform/index.ts";
+import { projectQuery, recentProjectsQuery, sessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage, ProjectPartNotFound } from "./pages/ProjectPage.tsx";
@@ -34,7 +34,7 @@ import { RoomFailed, RoomPage } from "./pages/RoomPage.tsx";
 import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
-import { FIRST_ROOM } from "./rooms.ts";
+import { FIRST_ROOM, roomById } from "./rooms.ts";
 import { readSpot } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
@@ -124,6 +124,10 @@ const roomRoute = createRoute({
   path: "$room",
   // A spot inside the room, as “Zeigen” and the search name it.
   validateSearch: readSpot,
+  // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
+  // without a room behind it asks for nothing: it only says that the place does not exist.
+  loader: ({ context, params }) =>
+    roomById(params.room) && context.queryClient.ensureQueryData(sessionViewQuery(context.platform, params.sessionId)),
   component: RoomPage,
   errorComponent: RoomFailed,
 });
