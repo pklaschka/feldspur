@@ -117,7 +117,7 @@ export async function searchOriginals(
   store: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   return searchOriginalsAmong(store, store.listSources(sessionId), dir, onProgress);
 }
@@ -130,14 +130,14 @@ export async function searchOriginalsAmong(
   store: ProjectStore,
   sources: Source[],
   dir: string,
-  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
   const open = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
   const wanted = sources.filter((x) => open.has(x.id));
-  if (!wanted.length) return { relinked: [], rejected: [], stillOpen: [], scanned: 0, truncated: false };
+  if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const findResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (findResult.found.length) {
     store.history.record(
@@ -152,8 +152,8 @@ export async function searchOriginalsAmong(
   return {
     relinked: findResult.found.map((f) => ({ label: label(f.sourceId), path: f.path })),
     rejected: findResult.rejected.map((x) => ({ label: label(x.sourceId), path: x.path, reason: x.reason })),
-    stillOpen: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
-    scanned: findResult.scanned,
+    stillMissing: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
+    scannedCount: findResult.scanned,
     truncated: findResult.truncated,
   };
 }

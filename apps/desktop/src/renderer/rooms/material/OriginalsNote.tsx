@@ -176,7 +176,7 @@ function SearchResult(props: { result: OriginalsSearch }) {
   const { relinked, rejected, truncated } = props.result;
   const relinkedCount = relinked.length;
   const labels = relinked.map((found) => found.label).join(", ");
-  const scannedCount = props.result.scanned;
+  const scannedCount = props.result.scannedCount;
   return (
     <div className={styles.searched}>
       <p className={relinkedCount > 0 ? styles.found : undefined}>
