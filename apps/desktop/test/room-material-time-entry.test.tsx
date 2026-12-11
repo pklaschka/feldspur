@@ -8,7 +8,7 @@ import type { SessionView, TimeInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { neighboursOf, takesClock } from "../src/renderer/rooms/material/fileTasks.ts";
+import { canEnterTimeByHand, timedNeighboursOf } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -40,15 +40,15 @@ const open = (calls: Parameters<typeof openApp>[2] = {}) =>
 
 describe("what a time by hand can lean on", () => {
   it("frames a file by the timed files of its device before and after it by name", () => {
-    const { before, after } = neighboursOf(row("f14"), view);
+    const { before, after } = timedNeighboursOf(row("f14"), view);
     expect(before?.label).toBe("F-013");
     expect(after?.label).toBe("F-015");
   });
 
   it("takes no time by hand for diary pages and further images of a page", () => {
-    expect(takesClock(row("f14"))).toBe(true);
-    expect(takesClock(row("v1"))).toBe(true);
-    expect(takesClock(row("t1"))).toBe(false);
+    expect(canEnterTimeByHand(row("f14"))).toBe(true);
+    expect(canEnterTimeByHand(row("v1"))).toBe(true);
+    expect(canEnterTimeByHand(row("t1"))).toBe(false);
   });
 });
 

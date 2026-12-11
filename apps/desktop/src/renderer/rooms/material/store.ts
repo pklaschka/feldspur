@@ -14,7 +14,7 @@ const FILE_TASK = {
   /** Marking a recording as the continuation of another. */
   follows: "follows",
   /** Entering a time of day by hand. */
-  clock: "clock",
+  enterTime: "enterTime",
 } as const satisfies Record<string, string>;
 
 /** A dialog that is open: what it is for and which file it is about. */

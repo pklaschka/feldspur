@@ -59,7 +59,7 @@ export function contextChoiceFor(row: SourceRow, view: SessionView): keyof typeo
 }
 
 /** Whether a time of day can be entered for a file by hand: not for diary pages, whose time is their margin note. */
-export const takesClock = (row: SourceRow) => row.kind !== "diary" && !row.partOf;
+export const canEnterTimeByHand = (row: SourceRow) => row.kind !== "diary" && !row.partOf;
 
 /** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
 const BY_NAME = new Intl.Collator(undefined, { numeric: true });
@@ -69,11 +69,14 @@ const BY_NAME = new Intl.Collator(undefined, { numeric: true });
  * numbers its files in the order it took them, so the two times frame when a file without one was taken. Either is
  * null when the device has no such file on that side.
  */
-export function neighboursOf(row: SourceRow, view: SessionView): { before: SourceRow | null; after: SourceRow | null } {
-  const timed = (other: SourceRow) => other.startMs !== null && other.status !== "context";
-  const siblings = view.rows
-    .filter((other) => other.deviceId === row.deviceId && (other.id === row.id || timed(other)))
+export function timedNeighboursOf(
+  row: SourceRow,
+  view: SessionView,
+): { before: SourceRow | null; after: SourceRow | null } {
+  const hasTime = (other: SourceRow) => other.startMs !== null && other.status !== "context";
+  const sameDeviceFiles = view.rows
+    .filter((other) => other.deviceId === row.deviceId && (other.id === row.id || hasTime(other)))
     .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
-  const at = siblings.findIndex((other) => other.id === row.id);
-  return { before: siblings[at - 1] ?? null, after: siblings[at + 1] ?? null };
+  const ownIndex = sameDeviceFiles.findIndex((other) => other.id === row.id);
+  return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
 }

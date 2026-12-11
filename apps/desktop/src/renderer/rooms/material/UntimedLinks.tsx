@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
-import { contextChoiceFor, takesClock } from "./fileTasks.ts";
+import { contextChoiceFor, canEnterTimeByHand } from "./fileTasks.ts";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -19,18 +19,18 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   const { i18n } = useLingui();
   const { row, view } = props;
   const change = useSessionChange(view.session.id);
-  const clock = takesClock(row);
-  const context = contextChoiceFor(row, view) === "offer";
+  const offerTimeEntry = canEnterTimeByHand(row);
+  const offerContext = contextChoiceFor(row, view) === "offer";
   return (
     <>
-      {clock && (
-        <LinkButton onClick={() => material.send({ type: "desk", desk: { task: "clock", sourceId: row.id } })}>
+      {offerTimeEntry && (
+        <LinkButton onClick={() => material.send({ type: "desk", desk: { task: "enterTime", sourceId: row.id } })}>
           <Trans comment="Link in the row of a file without a time of day: opens the dialog to enter one by hand">
             Uhrzeit eintragen
           </Trans>
         </LinkButton>
       )}
-      {context && (
+      {offerContext && (
         <LinkButton
           onClick={() =>
             change.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {

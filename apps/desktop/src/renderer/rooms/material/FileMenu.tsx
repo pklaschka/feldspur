@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
-import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
+import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -42,7 +42,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {takesClock(row) && <MenuItem onSelect={() => ask("clock")}>{t`Uhrzeit eintragen…`}</MenuItem>}
+      {canEnterTimeByHand(row) && <MenuItem onSelect={() => ask("enterTime")}>{t`Uhrzeit eintragen…`}</MenuItem>}
       {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
