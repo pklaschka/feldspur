@@ -1,6 +1,14 @@
 /** Door of the `i18n` module: catalog and language of the UI. See `README.md` and `GLOSSAR.md`. */
 export { I18nRoot } from "./I18nRoot.tsx";
-export { formatBytes, formatDate, formatDateTime, formatDay, formatLength, formatSpan, intlLocale } from "./format.ts";
+export {
+  formatBytes,
+  formatDate,
+  formatDateTime,
+  formatDay,
+  formatDurationDigits,
+  formatDurationShort,
+  intlLocale,
+} from "./format.ts";
 export { APP_NAME } from "./names.ts";
 export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";
 export { timeZones, utcOffset, zoneName } from "./timeZones.ts";
