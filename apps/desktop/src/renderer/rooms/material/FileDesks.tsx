@@ -45,7 +45,7 @@ export function FileDesks(props: { view: SessionView }) {
         view={view}
         onClose={close}
       />
-      <TimeEntry row={task === "clock" ? row : undefined} view={view} onClose={close} />
+      <TimeEntry row={task === "enterTime" ? row : undefined} view={view} onClose={close} />
       <ChoiceDialog
         open={task === "page"}
         onClose={close}
