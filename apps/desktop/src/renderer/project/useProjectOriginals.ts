@@ -21,12 +21,12 @@ import { showToast } from "../ui/index.ts";
 /**
  * The originals of the project with the page's calls.
  *
- * @returns `originals` (undefined until the first reply) with the query's `error`; `run`: a check or search over the
- *   whole project that runs, as the main process says it (`null`: none); `isBusy`: some run on originals is going on or
- *   was just asked for, here or in a room; `check` and `search` (a search takes the folder a table row stands for, or
- *   nothing for all originals), each with the `error` of its last call; `search.result` holds what the last search
- *   came to until `search.dismiss`; `cancel` asks a running check to stop; `relink` and `acceptNewVersion` take a file at risk
- *   and answer with a message at the lower edge.
+ * @returns `originals` (undefined until the first reply) with the query's `error`; `activeRun`: a check or search
+ *   over the whole project that runs, as the main process says it (`null`: none); `isBusy`: some run on originals is
+ *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a table
+ *   row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
+ *   `searchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
+ *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the lower edge.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
@@ -53,16 +53,15 @@ function useRuns() {
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
   const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
   return {
-    run: currentRun?.sessionId === null ? currentRun : null,
+    activeRun: currentRun?.sessionId === null ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
-    check: { start: () => !isBusyNow() && checkMutation.mutate(), error: checkMutation.error },
-    search: {
-      start: (dir?: string) => !isBusyNow() && searchMutation.mutate(dir),
-      error: searchMutation.error,
-      result: searchMutation.data?.result ?? null,
-      dismiss: () => searchMutation.reset(),
-    },
-    cancel: () => void platform.cancelOriginalsRun(),
+    startCheck: () => !isBusyNow() && checkMutation.mutate(),
+    checkError: checkMutation.error,
+    startSearch: (dir?: string) => !isBusyNow() && searchMutation.mutate(dir),
+    searchError: searchMutation.error,
+    searchResult: searchMutation.data?.result ?? null,
+    dismissSearchResult: () => searchMutation.reset(),
+    cancelRun: () => void platform.cancelOriginalsRun(),
   };
 }
 
