@@ -36,10 +36,10 @@ wählen, Fortsetzung wählen, in anderen Einsatz legen.
 
 **Regeln im Raum:**
 
-- Das laufende Einsammeln liegt im Zwischenspeicher von Query (`platform/collecting.ts`), nicht im Raum: Es
-  übersteht den Wechsel von Raum und Einsatz. Die Mutation und alles, was sie in den Zwischenspeicher schreibt, steht
-  dort (`collectMutation`); `useCollect` startet sie, bricht ab und zeigt am Ende die Meldung. Es läuft höchstens ein
-  Einsammeln zur selben Zeit.
+- Das laufende Einsammeln gehört dem Hauptprozess; er sagt den Stand an, `platform` legt ihn in den Zwischenspeicher
+  von Query (`platform/README.md`, „Laufende Vorgänge“). Deshalb übersteht es den Wechsel von Raum und Einsatz.
+  `useCollect` fragt nur an (eine gewöhnliche Mutation), setzt die Antwort ein und zeigt die Meldung. Es läuft
+  höchstens ein Einsammeln zur selben Zeit.
 - Der Hauptprozess liefert Werte (`basisKind`, `file`, `conflict.state`), die Sätze dazu stehen hier (`BASIS_TEXT`,
   `FILE_STATE`).
 - Ab fünf Fotos faltet ein Gerät seine Fotos weg, außer denen, die einen Blick brauchen (ohne Uhrzeit, Widerspruch,

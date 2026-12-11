@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import type { PickKind, SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { errorLine } from "../../errors/index.ts";
-import { collectedQuery, dismissCollected, keepOtherDay, sessionViewQuery, usePlatform } from "../../platform/index.ts";
+import { collectedQuery, keepOtherDay, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
@@ -76,7 +76,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             collected={collected}
             sessionDate={view.session.date}
             present={new Set(view.rows.map((row) => row.id))}
-            onClose={() => dismissCollected(client, sessionId)}
+            onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onMoveDay={(day) =>
               material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, fresh: true } })
