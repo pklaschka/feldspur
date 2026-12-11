@@ -76,7 +76,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Lange Dateilisten: feste Höhe, Unterkante blendet aus, solange noch etwas folgt (#166)                  | `collectLayout.ts`, `styles.css` | `ui` (rollende Liste), ggf. mit TanStack Virtual    |
 | [ ] | Fußzeile der Karte nennt, wie viele Dateien noch zu prüfen sind oder keine Zeit haben                   | `collectLayout.ts`               | `rooms/material`                                    |
 | [ ] | Neue oder gesuchte Quelle rollt in den Blick                                                            | `Collect.tsx`                    | `rooms/material`                                    |
-| [ ] | Menü „⋯“ je Quelle und Gerät: verschieben, verbinden, als Tagebuchseite oder Foto, Geräte zusammenlegen | `SourceMenu.tsx`                 | `rooms/material`, Befehle statt Menü-Handler        |
+| [x] | Menü „⋯“ je Quelle und Gerät: verschieben, verbinden, als Tagebuchseite oder Foto, Geräte zusammenlegen | `SourceMenu.tsx`                 | `rooms/material`, Befehle statt Menü-Handler        |
 | [ ] | Originale: Hinweis, wenn welche fehlen oder verändert sind; neuer Pfad gilt nur bei passender Prüfsumme | `Originals.tsx`                  | `rooms/material`                                    |
 | [ ] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                    |
 | [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | `ui` (Blatt mit Medium), genutzt in mehreren Räumen |

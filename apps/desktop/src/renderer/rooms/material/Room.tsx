@@ -15,6 +15,7 @@ import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
 import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
+import { FileDesks } from "./FileDesks.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
 import { deviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
@@ -89,6 +90,7 @@ function Devices({ view }: { view: SessionView }) {
       {groups.map((group) => (
         <DeviceCard key={group.device?.id ?? "loose"} group={group} view={view} currentId={pointedAt?.id} />
       ))}
+      <FileDesks view={view} />
     </>
   );
 }

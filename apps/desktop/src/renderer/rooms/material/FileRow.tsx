@@ -7,9 +7,10 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatClock } from "@feldspur/core/time";
 import { memo } from "react";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatSpan } from "../../i18n/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
+import { FileMenu } from "./FileMenu.tsx";
 import styles from "./FileRow.module.css";
 
 /**
@@ -69,6 +70,8 @@ export interface FileRowProps {
   current: boolean;
   /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
   other: string;
+  /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
+  view: SessionView;
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
@@ -76,7 +79,7 @@ export const fileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
  * One row of a device's table of files: short label, file name, length, position on the timeline, what that position
- * rests on, and how the original stands. A file without a time of day and one whose time evidence is in conflict say
+ * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose time evidence is in conflict say
  * so with a badge. Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
@@ -117,6 +120,9 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
             {i18n._(original.text)}
           </span>
         )}
+      </td>
+      <td data-align="end" className={styles.more}>
+        <FileMenu row={row} view={props.view} other={props.other} />
       </td>
     </tr>
   );

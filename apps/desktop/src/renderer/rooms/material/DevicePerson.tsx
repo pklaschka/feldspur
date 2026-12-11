@@ -10,7 +10,7 @@ import type { DeviceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { researchersQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
-import { useDeviceChange } from "./useDeviceChange.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DevicePerson.module.css";
 
 /** The choice that names nobody; no researcher has this id. */
@@ -55,7 +55,7 @@ export function DevicePerson(props: { device: DeviceRow; sessionId: string; open
 function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
   const { data: researchers, error } = useQuery(researchersQuery(usePlatform()));
-  const change = useDeviceChange(props.sessionId);
+  const change = useSessionChange(props.sessionId);
   const [chosen, setChosen] = useState(props.device.personId ?? NOBODY);
   const submit = (event: FormEvent) => {
     event.preventDefault();

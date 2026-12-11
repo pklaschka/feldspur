@@ -124,7 +124,7 @@ describe("a device's head", () => {
 });
 
 describe("the room's own state", () => {
-  const START: MaterialState = { filter: "all", unfolded: [] };
+  const START: MaterialState = { filter: "all", unfolded: [], desk: null };
 
   it("remembers the filter and which devices are unfolded", () => {
     // Given
@@ -138,7 +138,15 @@ describe("the room's own state", () => {
     step(state, { type: "fold", deviceId: "d1", unfolded: false });
 
     // Then
-    expect(state).toEqual({ filter: "photo", unfolded: ["d2"] });
+    expect(state).toEqual({ filter: "photo", unfolded: ["d2"], desk: null });
+  });
+
+  it("remembers which dialog about a file is open", () => {
+    const state = structuredClone(START);
+    step(state, { type: "desk", desk: { task: "move", sourceId: "v2" } });
+    expect(state.desk).toEqual({ task: "move", sourceId: "v2" });
+    step(state, { type: "desk", desk: null });
+    expect(state.desk).toBeNull();
   });
 });
 
