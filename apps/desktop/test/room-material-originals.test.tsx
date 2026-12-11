@@ -143,8 +143,8 @@ describe("originals in the room", () => {
     const result: OriginalsSearch = {
       relinked: [{ label: "V-04", path: "/Volumes/Neu/C0003.MP4" }],
       rejected: [{ label: "V-05", path: "/Volumes/Neu/Kopie/C0004.MP4", reason: { kind: "checksum" } }],
-      stillOpen: ["V-05"],
-      scanned: 40,
+      stillMissing: ["V-05"],
+      scannedCount: 40,
       truncated: false,
     };
     const searchOriginals = vi.fn(async () => ({ view: withFile("v4", "ok"), result }));
