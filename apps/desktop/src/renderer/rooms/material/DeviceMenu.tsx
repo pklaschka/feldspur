@@ -64,7 +64,8 @@ function useReread(device: DeviceRow, sessionId: string) {
 /**
  * The button “⋯” in the head of a device's sheet with its menu: rename, name who carried it, set the time zone of its
  * clock, merge it with another device, re-read its time evidence, remove its confirmations, and take it out of the
- * session. Dialogs the entries open are drawn here too. Removing does not ask first; the message that follows it
+ * session. A diary and notes have no clock, so the entries on zone and time evidence are left out for them. Dialogs
+ * the entries open are drawn here too. Removing does not ask first; the message that follows it
  * offers “Rückgängig”.
  *
  * @param props.view The session the device belongs to: its other devices and its time zone.
@@ -81,6 +82,8 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const reread = useReread(device, sessionId);
   const direct = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
+  const hasClock = device.kind !== "diary" && device.kind !== "note";
   const close = () => setDesk(null);
   return (
     <>
@@ -97,15 +100,19 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
         <MenuItem icon="pen" onSelect={props.onRename}>{t`Umbenennen`}</MenuItem>
         <MenuItem detail={device.personShort} onSelect={() => setDesk("person")}>{t`Person zuordnen…`}</MenuItem>
-        <MenuItem
-          detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
-          onSelect={() => setDesk("clock")}
-        >{t`Zeitzone der Geräteuhr…`}</MenuItem>
+        {hasClock && (
+          <MenuItem
+            detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
+            onSelect={() => setDesk("clock")}
+          >{t`Zeitzone der Geräteuhr…`}</MenuItem>
+        )}
         <MenuSeparator />
         <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setDesk("merge")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
-        <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
+        {hasClock && (
+          <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
+        )}
         {/* lingui-reset */}
         {checkedCount > 0 && (
           <MenuItem onSelect={() => direct((platform) => platform.clearDeviceChecks(id))}>

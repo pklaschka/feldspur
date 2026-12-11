@@ -57,6 +57,20 @@ describe("the menu of a device", () => {
     ]);
   });
 
+  it("leaves out what concerns a clock for the diary, which has none", async () => {
+    await open();
+    const diary = [...document.querySelectorAll("main section")].find(
+      (section) => section.querySelector("h2")?.textContent === "Tagebuch",
+    )!;
+    await click(diary.querySelector('header button[aria-haspopup="menu"]'));
+    expect([...diary.querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent)).toEqual([
+      "Umbenennen",
+      "Person zuordnen…TA",
+      "Mit anderem Gerät zusammenlegen…",
+      "Gerät aus dem Einsatz nehmen",
+    ]);
+  });
+
   it("has no menu for the files that belong to no device", async () => {
     const loose = { ...view, rows: view.rows.map((row) => (row.id === "f12" ? { ...row, deviceId: null } : row)) };
     await open({ getSession: async () => loose });
