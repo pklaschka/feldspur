@@ -65,7 +65,12 @@ release. Add a tool name to select part of the graph. For example, run
   Sicherungen, jeder ffmpeg/ffprobe-Aufruf mit Befehlszeile) mit `log(bereich, text)` aus `packages/media/src/log.ts`
   vermerken. Erscheint auf stderr, in der nicht gepackten App von selbst; `FELDSPUR_LOG=1` schaltet es überall ein
   (auch in Tests und in der installierten App, aus dem Terminal gestartet), `FELDSPUR_LOG=0` ab.
-- Vor dem Commit: `vp run check` und `vp run test` (`check` enthält zusätzlich die Typprüfung der App und knip).
+- Vor dem Commit: `vp run check` und die Tests (`check` enthält zusätzlich die Typprüfung der App und knip). Beim
+  Arbeiten reichen die betroffenen Tests: `vp test run --changed origin/main` wählt nur die Testdateien, die eine
+  geänderte Datei (auch über Importe) einbinden, bei einer Änderung in einem Raum etwa 15 s statt 75 s für alle.
+  Ebenso die Galerie nur für die berührten Zustände: `FELDSPUR_GALLERY_ONLY=material- vp run gallery`. Die volle
+  Suite und die ganze Galerie laufen in der CI; lokal vor dem Push des obersten PRs eines Stapels oder wenn sich
+  Gemeinsames geändert hat (`ui`, `styles`, `platform`, `i18n`, Pakete).
 - `export` nur für das, was ein anderes Modul oder ein Test braucht: knip (`knip.ts`) meldet ungenutzte Exporte,
   Dateien und Abhängigkeiten als Fehler.
 
