@@ -3,29 +3,16 @@
  * Both lie outside any component, so progress and “Abbrechen” are still there after a switch of room or session, and
  * the bar on the left can show them everywhere.
  *
- * The data flows one way: a component starts the mutation (`collectMutation`), the main process does the work and
- * reports, this file writes each report into the cache, and components read the cache. Nothing outside this file
- * writes the two entries, apart from closing a note that was read (`dismissCollected`).
- *
- * Neither is ever fetched: the main process pushes progress and answers once at the end, so the cache only holds what
- * was set.
+ * The running collection belongs to the main process, like the project itself: it says the state in full whenever it
+ * changes, `followCollecting` puts each report into the cache for the whole app, and components read the cache.
+ * Nothing in the UI makes that state up. How a collection ended is the main process's answer to whoever asked; the
+ * asking mutation puts it in with `setCollected`, as it does with the session's new view.
  */
-import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
-import type { ImportProgress, ImportResult } from "../../shared/api.ts";
+import type { Collecting } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
-import { setSessionView } from "./queries.ts";
-
-/** A collection that is running. At most one runs at a time. */
-export interface Collecting {
-  /** The session the files go to. */
-  sessionId: string;
-  /** The last progress the main process reported; `null` until the first report. */
-  progress: ImportProgress | null;
-  /** “Abbrechen” was asked for; it is over once the main process has answered. */
-  cancelling: boolean;
-}
 
 /** How a session's last collection ended, as far as it still needs a look. */
 export type Collected =
@@ -39,33 +26,23 @@ export type Collected =
 const COLLECTING_KEY = ["collecting"] as const;
 const collectedKey = (sessionId: string) => ["session", sessionId, "collected"] as const;
 
-/** The running collection; `null` while none runs. */
-export function collectingQuery() {
-  return queryOptions({ queryKey: COLLECTING_KEY, queryFn: (): Collecting | null => null, initialData: null });
+/** The running collection; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
+export function collectingQuery(platform: Platform) {
+  return queryOptions({
+    queryKey: COLLECTING_KEY,
+    queryFn: (): Promise<Collecting | null> => platform.getCollecting(),
+    staleTime: Infinity,
+  });
 }
-
-/** What one collection reads, and where to. */
-interface CollectJob {
-  /** The session the files go to. */
-  sessionId: string;
-  /** Files and folders; folders are searched through. */
-  paths: string[];
-}
-
-/** What `importPaths` replies when files were taken over. */
-export type Taken = Exclude<ImportResult, { cancelled: unknown }>;
 
 /**
- * Sets the running collection, or changes it.
+ * Listens to what the main process says about the running collection and puts it into the cache, whichever part of
+ * the app started it and whether that part is still on screen. Called once for the app (`PlatformProvider`).
  *
- * @param next The new state, or a function from the current one (for progress and “cancelling”, which only apply
- *   while a collection runs).
+ * @returns Stops listening.
  */
-function setCollecting(
-  client: QueryClient,
-  next: Collecting | null | ((now: Collecting | null) => Collecting | null),
-): void {
-  client.setQueryData(COLLECTING_KEY, next);
+export function followCollecting(platform: Platform, client: QueryClient): () => void {
+  return platform.onCollecting((collecting) => client.setQueryData(COLLECTING_KEY, collecting));
 }
 
 /** How the session's last collection ended; `null` when there is nothing left to say. */
@@ -77,57 +54,10 @@ export function collectedQuery(sessionId: string) {
   });
 }
 
-/** Remembers how a session's collection ended, or (`null`) that there is nothing left to say. */
-function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
+/**
+ * Puts in how a session's collection ended, as the main process answered it; `null` when a new one starts or the note
+ * about the last one was read.
+ */
+export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
   client.setQueryData(collectedKey(sessionId), collected);
-}
-
-/** The note about how a session's collection ended was read: forgets it. */
-export function dismissCollected(client: QueryClient, sessionId: string): void {
-  setCollected(client, sessionId, null);
-}
-
-/**
- * One collection from start to end, for `useMutation`: asks the main process to read the files and keeps the cache
- * in step with what it reports (running, progress, the new view, how it ended). The callbacks belong to the mutation,
- * not to a component, so they also run when the room that started it has been left meanwhile.
- *
- * @param onTaken Called once files were taken over, after the cache holds the new view (for a message).
- */
-export function collectMutation(platform: Platform, client: QueryClient, onTaken?: (result: Taken) => void) {
-  return mutationOptions({
-    mutationKey: ["collect"],
-    mutationFn: (job: CollectJob) => platform.importPaths(job.sessionId, job.paths),
-    onMutate: ({ sessionId }) => {
-      setCollected(client, sessionId, null);
-      setCollecting(client, { sessionId, progress: null, cancelling: false });
-      const stop = platform.onImportProgress((progress) =>
-        setCollecting(client, (now) => (now?.sessionId === progress.sessionId ? { ...now, progress } : now)),
-      );
-      return { stop };
-    },
-    onSettled: (_result, _error, _job, context) => {
-      context?.stop();
-      setCollecting(client, null);
-    },
-    onSuccess: (result, { sessionId }) => {
-      if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
-      setSessionView(client, sessionId, result.view);
-      if (result.warnings.length > 0 || result.skipped)
-        setCollected(client, sessionId, { kind: "done", warnings: result.warnings, skipped: result.skipped });
-      onTaken?.(result);
-    },
-    onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
-  });
-}
-
-/**
- * Asks the main process to stop the running collection; nothing is taken over then. The cache says “cancelling”
- * until the main process has answered. Does nothing when none runs or it is already being cancelled.
- */
-export function cancelCollecting(platform: Platform, client: QueryClient): void {
-  const now = client.getQueryData(collectingQuery().queryKey);
-  if (!now || now.cancelling) return;
-  setCollecting(client, { ...now, cancelling: true });
-  void platform.cancelImport(now.sessionId);
 }

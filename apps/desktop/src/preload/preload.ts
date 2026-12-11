@@ -15,7 +15,7 @@ import {
   type IpcReply,
   type ExportProgress,
   type FeldspurApi,
-  type ImportProgress,
+  type Collecting,
   type OriginalsProgress,
   type ProjectExportProgress,
   type FolderCheckProgress,
@@ -61,10 +61,11 @@ const api: FeldspurApi = {
   pickFiles: (what) => call(IPC.pickFiles, what),
   importPaths: (id, paths) => call(IPC.importPaths, id, paths),
   cancelImport: (id) => call(IPC.cancelImport, id),
-  onImportProgress: (cb) => {
-    const listener = (_e: unknown, p: ImportProgress) => cb(p);
-    ipcRenderer.on(IPC.importProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.importProgress, listener);
+  getCollecting: () => call(IPC.getCollecting),
+  onCollecting: (cb) => {
+    const listener = (_e: unknown, collecting: Collecting | null) => cb(collecting);
+    ipcRenderer.on(IPC.collecting, listener);
+    return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
   setReference: (id) => call(IPC.setReference, id),
   setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
