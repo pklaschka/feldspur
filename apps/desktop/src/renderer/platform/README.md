@@ -13,8 +13,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `historyQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
   Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
-- `collectingQuery()`, `setCollecting()`: das laufende Einsammeln (Fortschritt, „bricht ab“); `collectedQuery()`,
-  `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging. Beides wird nie geholt, nur eingesetzt.
+- `collectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“); `collectedQuery()`: wie das letzte
+  Einsammeln eines Einsatzes ausging. Beides wird nie geholt. `collectMutation()` ist das Einsammeln selbst für
+  `useMutation` und schreibt als Einziges mit, was der Hauptprozess meldet; `cancelCollecting()` bricht ab,
+  `dismissCollected()` räumt die gelesene Notiz weg.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.
