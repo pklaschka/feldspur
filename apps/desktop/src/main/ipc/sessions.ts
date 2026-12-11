@@ -83,7 +83,7 @@ export function registerSessionsIpc(): void {
   // (`packages/core/src/db/history.ts`); in the change log it appears as “Dateien eingesammelt” (files collected).
   handle(IPC.importPaths, async (_e, sessionId: string, paths: string[]): Promise<ImportResult> => {
     const s = requireStore();
-    // One at a time, for all sessions: the UI shows one running collection.
+    // One at a time, for all sessions: the UI shows one collecting run.
     if (importing.size > 0) throw E.importRunning();
     const timeZone = s.getSession(sessionId).timeZone;
     const ctrl = new AbortController();

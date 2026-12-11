@@ -72,29 +72,38 @@ export function formatBytes(bytes: number, locale: string): string {
   );
 }
 
-const pad = (value: number) => String(value).padStart(2, "0");
+/** Two digits: 4 → “04”. */
+const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /**
- * A length or an offset as digits: “13:02”, “2:29:00”. The same in every language; hours do not wrap into days.
+ * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in
+ * every language. Hours keep counting past 24; they do not turn into days (unlike `formatDuration` in
+ * `@feldspur/core/time`, which writes German day names for the work log).
  *
- * @param ms Length in ms; a negative one is written without its sign.
+ * @param ms The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
+ *   says in words whether it is ahead or behind.
  */
-export function formatSpan(ms: number): string {
-  const seconds = Math.round(Math.abs(ms) / 1000);
-  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+export function formatDurationDigits(ms: number): string {
+  const totalSeconds = Math.round(Math.abs(ms) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const seconds = totalSeconds % 60;
+  return hours > 0 ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}` : `${minutes}:${twoDigits(seconds)}`;
 }
 
 /**
- * A length in words for a summary: “3 Std., 4 Min.” in German, “3 hrs, 4 mins” in English. Rounded to minutes;
- * below one minute in seconds.
+ * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
+ * Rounded to whole minutes; a duration under one minute is given in seconds.
  *
- * @param ms Length in ms.
- * @param locale UI language (`i18n.locale`).
+ * @param ms The duration in milliseconds.
+ * @param locale The UI language (`i18n.locale`).
  */
-export function formatLength(ms: number, locale: string): string {
-  const seconds = Math.round(ms / 1000);
-  const minutes = Math.round(seconds / 60);
-  const parts = seconds < 60 ? { seconds } : { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+export function formatDurationShort(ms: number, locale: string): string {
+  const totalSeconds = Math.round(ms / 1000);
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const parts =
+    totalSeconds < 60
+      ? { seconds: totalSeconds }
+      : { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
   return new Intl.DurationFormat(intlLocale(locale), { style: "short" }).format(parts);
 }

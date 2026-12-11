@@ -1,5 +1,5 @@
 import { Plural, Trans } from "@lingui/react/macro";
-import { formatSpan } from "../../i18n/index.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
 import type { ClockState } from "./devices.ts";
 
@@ -27,7 +27,7 @@ export function ClockBadge(props: { state: ClockState }) {
       </Badge>
     );
   }
-  const span = formatSpan(offsetMs ?? 0);
+  const span = formatDurationDigits(offsetMs ?? 0);
   if (kind === "proposed") {
     return (
       <Badge tone="warn">
