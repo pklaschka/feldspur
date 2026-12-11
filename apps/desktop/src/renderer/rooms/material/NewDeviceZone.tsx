@@ -10,12 +10,12 @@ import { useDropTarget } from "./useDropTarget.ts";
  * A dashed zone shown while files are chosen: dropping them here, or pressing it, asks for the name of a new device
  * and puts the chosen files under it. It is a button, so it works without dragging.
  *
- * @param props.onOpen Called when the files are dropped on the zone or it is pressed.
+ * @param props.onOpenDialog Called when the files are dropped on the zone or it is pressed.
  */
-export function NewDeviceZone(props: { onOpen: () => void }) {
-  const target = useDropTarget({ onDrop: props.onOpen });
+export function NewDeviceZone(props: { onOpenDialog: () => void }) {
+  const dropTarget = useDropTarget({ onDrop: props.onOpenDialog });
   return (
-    <button type="button" className={styles.newDeviceZone} {...target.element} onClick={props.onOpen}>
+    <button type="button" className={styles.newDeviceZone} {...dropTarget.targetProps} onClick={props.onOpenDialog}>
       <Icon name="plus" />
       <span>
         <Trans comment="Zone above the list of devices while files are chosen; the bold part names it">

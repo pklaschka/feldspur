@@ -117,7 +117,7 @@ export async function searchOriginals(
   s: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   return searchAmong(s, s.listSources(sessionId), dir, onProgress);
 }
@@ -130,7 +130,7 @@ export async function searchAmong(
   s: ProjectStore,
   sources: Source[],
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.

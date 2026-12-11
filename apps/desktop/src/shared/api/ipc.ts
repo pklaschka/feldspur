@@ -67,7 +67,7 @@ export const IPC = {
   setDeviceUtc: "device:set-utc",
   setDeviceTimeZone: "device:set-timezone",
   setDeviceDateShift: "device:set-date-shift",
-  setDeviceStampMeans: "device:set-stamp-means",
+  setDeviceStampMeaning: "device:set-stamp-meaning",
   rereadDevice: "device:reread",
   clearDeviceChecks: "device:clear-checks",
   renameDevice: "device:rename",
