@@ -292,7 +292,7 @@ export interface MaterialApi {
    */
   acceptOriginalVersion(sourceId: string): Promise<SessionView>;
   /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
-  projectOriginals(): Promise<ProjectOriginals>;
+  getProjectOriginals(): Promise<ProjectOriginals>;
   /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onOriginalsRun`. */
   checkProjectOriginals(): Promise<ProjectOriginals>;
   /**

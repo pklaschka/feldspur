@@ -24,7 +24,7 @@ import {
   effectiveGainDb,
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
-import { quickStates } from "./originals.ts";
+import { readQuickStates } from "./originals.ts";
 import { shortOf } from "./short.ts";
 import { projectFormat } from "./montage-format.ts";
 import type {
@@ -155,7 +155,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const s = sourceById.get(id);
     return s ? diaryPageLabel(s, region) : "?";
   };
-  const files = quickStates(input.sources);
+  const files = readQuickStates(input.sources);
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const e of input.diaryEntries)

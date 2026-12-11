@@ -408,13 +408,13 @@ export interface OriginalsFolder {
   /** Ids of the sessions whose files lie here, in the order of the sessions. */
   sessionIds: string[];
   /** Files in the folder. */
-  files: number;
+  fileCount: number;
   /** Of them, not found or not readable. */
-  missing: number;
+  missingCount: number;
   /** Of them, there but no longer the file from collecting. */
-  changed: number;
+  changedCount: number;
   /** Of them, there with the right size, but not yet compared by checksum in this run of the app. */
-  unchecked: number;
+  uncheckedCount: number;
 }
 
 /** The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”. */

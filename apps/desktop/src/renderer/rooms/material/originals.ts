@@ -82,7 +82,7 @@ export function useOriginals(sessionId: string) {
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink` and `accept`, which take the source's row; `isPending` while the dialog is open or the file is
+ * @returns `relink` and `acceptNewVersion`, which take the source's row; `isPending` while the dialog is open or the file is
  *   being read.
  */
 export function useRelink(sessionId: string) {
@@ -123,7 +123,7 @@ export function useRelink(sessionId: string) {
   });
   return {
     relink: (row: SourceRow) => relinkMutation.mutate(row),
-    accept: (row: SourceRow) => acceptMutation.mutate(row),
+    acceptNewVersion: (row: SourceRow) => acceptMutation.mutate(row),
     isPending: relinkMutation.isPending || acceptMutation.isPending,
   };
 }

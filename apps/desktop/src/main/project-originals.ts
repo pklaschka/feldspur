@@ -11,25 +11,32 @@ import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
 import { nowIso } from "@feldspur/core/time";
 import { checkSources, type FileCheck } from "@feldspur/media";
 import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
-import { allSources, hashCache, quickStates } from "./originals.ts";
+import { listAllSources, hashCache, readQuickStates } from "./originals.ts";
 
 /** When every original of a project was last read in full, as an ISO time. */
-const checkedAt = new WeakMap<ProjectStore, string>();
+const lastCheckedAt = new WeakMap<ProjectStore, string>();
 
 /** The folders of the sources, each with its counts; sessions in their order, folders by path. */
-function foldersOf(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
+function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
   const byDir = new Map<string, OriginalsFolder>();
   for (const src of sources) {
     const dir = dirname(src.originalPath);
-    const folder = byDir.get(dir) ?? { dir, sessionIds: [], files: 0, missing: 0, changed: 0, unchecked: 0 };
+    const folder = byDir.get(dir) ?? {
+      dir,
+      sessionIds: [],
+      fileCount: 0,
+      missingCount: 0,
+      changedCount: 0,
+      uncheckedCount: 0,
+    };
     byDir.set(dir, folder);
     if (!folder.sessionIds.includes(src.sessionId)) folder.sessionIds.push(src.sessionId);
-    folder.files++;
+    folder.fileCount++;
     const state = checks.get(src.id)?.state;
-    if (state === "missing" || state === "unreadable") folder.missing++;
-    if (state === "changed") folder.changed++;
-    if (state === "unchecked") folder.unchecked++;
+    if (state === "missing" || state === "unreadable") folder.missingCount++;
+    if (state === "changed") folder.changedCount++;
+    if (state === "unchecked") folder.uncheckedCount++;
   }
   const folders = [...byDir.values()];
   for (const folder of folders) folder.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
@@ -37,7 +44,7 @@ function foldersOf(sources: Source[], checks: Map<Id, FileCheck>, sessions: Fiel
 }
 
 /** The sources whose original is not found or changed, with why. */
-function atRiskOf(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
+function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
   return sources.flatMap((src): OriginalAtRisk[] => {
     const check = checks.get(src.id);
     if (!check || check.state === "ok" || check.state === "unchecked") return [];
@@ -48,14 +55,14 @@ function atRiskOf(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk
 }
 
 /** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
-export function projectOriginals(s: ProjectStore): ProjectOriginals {
-  const sources = allSources(s);
-  const checks = quickStates(sources);
+export function buildProjectOriginals(s: ProjectStore): ProjectOriginals {
+  const sources = listAllSources(s);
+  const checks = readQuickStates(sources);
   return {
     total: sources.length,
-    folders: foldersOf(sources, checks, s.listSessions()),
-    atRisk: atRiskOf(sources, checks),
-    checkedAt: checkedAt.get(s) ?? null,
+    folders: groupByFolder(sources, checks, s.listSessions()),
+    atRisk: findAtRisk(sources, checks),
+    checkedAt: lastCheckedAt.get(s) ?? null,
   };
 }
 
@@ -63,7 +70,7 @@ export function projectOriginals(s: ProjectStore): ProjectOriginals {
  * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
  *
  * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
- * @returns The new state, as `projectOriginals` gives it.
+ * @returns The new state, as `buildProjectOriginals` gives it.
  */
 export async function checkProjectOriginals(
   s: ProjectStore,
@@ -72,12 +79,12 @@ export async function checkProjectOriginals(
     signal?: AbortSignal;
   } = {},
 ): Promise<ProjectOriginals> {
-  const sources = allSources(s);
+  const sources = listAllSources(s);
   await checkSources(sources, {
     cache: hashCache,
     signal: opts.signal,
     onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
-  checkedAt.set(s, nowIso());
-  return projectOriginals(s);
+  lastCheckedAt.set(s, nowIso());
+  return buildProjectOriginals(s);
 }

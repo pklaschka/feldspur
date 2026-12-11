@@ -160,7 +160,7 @@ export const IPC = {
   searchOriginals: "originals:search",
   relinkOriginal: "originals:relink",
   acceptOriginalVersion: "originals:accept-version",
-  projectOriginals: "originals:project",
+  getProjectOriginals: "originals:project",
   checkProjectOriginals: "originals:check-project",
   searchProjectOriginals: "originals:search-project",
   getOriginalsRun: "originals:running",
