@@ -127,7 +127,7 @@ function Devices(props: {
         ))}
       <MenuSeparator />
       <MenuItem
-        onSelect={() => material.send({ type: "desk", desk: { task: "move", sourceIds: props.ids, fresh: true } })}
+        onSelect={() => material.send({ type: "desk", desk: { task: "move", sourceIds: props.ids, startOnNew: true } })}
       >
         <Trans comment="Entry in the list of devices for the chosen files: asks for the name of a new device">
           Neues Gerät…

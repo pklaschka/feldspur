@@ -25,7 +25,7 @@ export interface FileDesk {
   /** The file it is about; “another device” and “another session” take several, every other dialog the first. */
   sourceIds: readonly string[];
   /** For “another device” and “another session”: the dialog starts on the new one, with the field for its name. */
-  fresh?: boolean;
+  startOnNew?: boolean;
 }
 
 /** What the room remembers while a session is open. */
