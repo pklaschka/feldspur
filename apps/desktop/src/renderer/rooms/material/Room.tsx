@@ -92,7 +92,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             }
           />
         )}
-        {originals.run && <OriginalsRunning run={originals.run} />}
+        {originals.activeRun && <OriginalsRunning activeRun={originals.activeRun} />}
         {!isEmpty && (
           <OriginalsNote
             rows={view.rows}
