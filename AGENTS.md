@@ -222,7 +222,15 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
   neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
-  `submitTried` statt `checked`. (#311, Stufe 2.5, #345)
+  `submitTried` statt `checked`. Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne die Definition? Das
+  gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`), Platzhalter in
+  übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`timeOfDay` statt `clock`/`time`) und
+  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347)
+- **Fachwort oder allgemeiner Begriff: der Name entscheidet es.** Wo ein Wort in Feldspur eine eigene Bedeutung hat,
+  darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
+  eine Uhrzeit heißt `timeOfDay`, eine von Hand eingetragene `…TimeByHand`/`enterTime`. „Einsatz“ (`session`) ist der
+  Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
+  (`canEnterTimeByHand` statt `takesClock`). (#347)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)

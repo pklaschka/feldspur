@@ -61,7 +61,7 @@ const E = defineErrors("main/edits", {
 export type EditsErrors = ErrorsOf<typeof E>;
 
 /** How the accompanying log names where a time of day entered by hand comes from. */
-const ORIGIN_WORDS = {
+const TIME_ORIGIN_IN_LOG = {
   estimated: "geschätzt",
   read: "abgelesen",
   diary: "aus dem Tagebuch",
@@ -174,10 +174,10 @@ function syncDeviceClock(s: ProjectStore, sourceId: Id, atMediaMs: number, local
 }
 
 /** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
-function timeDetail(input: TimeInput, where: string): string {
-  const origin = input.kind === "manual" && input.origin ? `, ${ORIGIN_WORDS[input.origin]}` : "";
-  const how = input.kind === "spoken" ? `Angesagt${where}` : `Von Hand${where}${origin}`;
-  return how + (input.note ? `: ${input.note}` : "");
+function logDetailOfTime(input: TimeInput, whereInMedia: string): string {
+  const originWords = input.kind === "manual" && input.origin ? `, ${TIME_ORIGIN_IN_LOG[input.origin]}` : "";
+  const howGiven = input.kind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
+  return howGiven + (input.note ? `: ${input.note}` : "");
 }
 
 /** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
@@ -206,7 +206,7 @@ export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
     atMediaMs: at,
     localMs: local,
     uncertaintyMs,
-    detail: timeDetail(input, where),
+    detail: logDetailOfTime(input, where),
     raw: input.clock.trim(),
   });
   return session.id;
