@@ -4,6 +4,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
+  addDays,
+  countDaysBetween,
+  toCalendarDay,
+  toLocalMs,
+  toMilliseconds,
+  toPlainDateTime,
   dayStartMs,
   formatTimeOfDay,
   formatDuration,
@@ -112,6 +118,34 @@ describe("Local time", () => {
     expect(dayStartMs("2026-00-10")).toBeNaN();
     expect(dayStartMs("2026-13-01")).toBeNaN();
     expect(dayStartMs("2026-02-00")).toBeNaN();
+  });
+
+  it("moves a time by whole calendar days and keeps the time of day", () => {
+    const at = parseLocal("2026-03-28T10:15:00.250");
+    expect(formatLocal(addDays(at, 3))).toBe("2026-03-31T10:15:00.250");
+    expect(formatLocal(addDays(at, -28))).toBe("2026-02-28T10:15:00.250");
+    expect(toCalendarDay(addDays(at, 400))).toBe("2027-05-02");
+  });
+
+  it.each`
+    from            | to              | days    | why
+    ${"2020-01-01"} | ${"2026-09-14"} | ${2448} | ${"later day, across leap years"}
+    ${"2026-09-14"} | ${"2026-09-11"} | ${-3}   | ${"earlier day"}
+    ${"2026-09-14"} | ${""}           | ${null} | ${"empty date field"}
+    ${"2026-02-31"} | ${"2026-03-03"} | ${null} | ${"a day the month does not have"}
+  `("counts the days between two calendar days: $why", ({ from, to, days }) => {
+    expect(countDaysBetween(from, to)).toBe(days);
+  });
+
+  it("turns a calendar date with time of day into local milliseconds and back", () => {
+    const plain = Temporal.PlainDateTime.from("2026-09-14T10:02:30");
+    expect(toLocalMs(plain)).toBe(parseLocal("2026-09-14T10:02:30"));
+    expect(toPlainDateTime(toLocalMs(plain)).equals(plain)).toBe(true);
+  });
+
+  it("writes a span as a Temporal duration", () => {
+    expect(toMilliseconds({ minutes: 5 })).toBe(300_000);
+    expect(toMilliseconds({ hours: 14, minutes: 15 })).toBe(51_300_000);
   });
 
   it("stamps now as UTC with milliseconds", () => {
