@@ -130,7 +130,6 @@ describe("files of another day after collecting", () => {
     await open({
       pickFiles: async () => ["/Volumes/Feld"],
       importPaths: async () => result,
-      onImportProgress: () => () => {},
       ...calls,
     });
     await click(button(document.querySelector("main")!, "Dateien einsammeln"));

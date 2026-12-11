@@ -5,7 +5,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ImportProgress, ImportResult, SessionView } from "../src/shared/api.ts";
+import type { Collecting, ImportResult, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
@@ -28,8 +28,7 @@ const TAKEN: ImportResult = {
   otherDays: [],
   view,
 };
-const reading = (done: number, total: number): ImportProgress => ({
-  sessionId: SESSION_ID,
+const reading = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
   phase: "reading",
   done,
   total,
@@ -88,16 +87,23 @@ describe("collecting in the app", () => {
   async function collectingApp(session: SessionView = NO_FILES, calls: Partial<Platform> = {}) {
     let finish: (result: ImportResult) => void = () => {};
     const ending = new Promise<ImportResult>((resolve) => (finish = resolve));
-    let report: (progress: ImportProgress) => void = () => {};
+    // The main process holds the running collection and says it in full whenever it changes.
+    let running: Collecting | null = null;
+    let heard: (collecting: Collecting | null) => void = () => {};
+    const say = (next: Collecting | null) => heard((running = next));
     const main = {
       getSession: vi.fn(async () => session),
       pickFiles: vi.fn(async () => ["/Volumes/Feld"]),
-      importPaths: vi.fn(() => ending),
-      cancelImport: vi.fn(async () => {}),
-      onImportProgress: vi.fn((heard: (progress: ImportProgress) => void) => {
-        report = heard;
+      getCollecting: vi.fn(async () => running),
+      onCollecting: vi.fn((listener: typeof heard) => {
+        heard = listener;
         return () => {};
       }),
+      importPaths: vi.fn((sessionId: string) => {
+        say({ sessionId, progress: null, cancelling: false });
+        return ending;
+      }),
+      cancelImport: vi.fn(async () => say(running && { ...running, cancelling: true })),
       ...calls,
     };
     const app = await openApp(ROOM, PROJECT, main);
@@ -108,18 +114,31 @@ describe("collecting in the app", () => {
       room,
       button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
       progress: () => room().querySelector("progress"),
-      report: (progress: ImportProgress) =>
+      report: (progress: NonNullable<Collecting["progress"]>) =>
         act(async () => {
-          report(progress);
+          say(running && { ...running, progress });
           await settle();
         }),
       end: (result: ImportResult) =>
         act(async () => {
+          say(null);
           finish(result);
           await settle();
         }),
     };
   }
+
+  it("shows a collection that already runs when the window opens, as the main process tells it", async () => {
+    // Given: the main process is at file 3 of 12
+    const running: Collecting = { sessionId: SESSION_ID, progress: reading(3, 12), cancelling: false };
+
+    // When
+    const { progress, main } = await collectingApp(NO_FILES, { getCollecting: vi.fn(async () => running) });
+
+    // Then: the room shows it without having started anything
+    expect(progress()?.value).toBe(0.25);
+    expect(main.importPaths).not.toHaveBeenCalled();
+  });
 
   it("invites to collect in a session without files", async () => {
     // When
