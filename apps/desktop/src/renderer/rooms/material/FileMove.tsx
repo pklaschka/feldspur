@@ -10,7 +10,7 @@ import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./FileMove.module.css";
 
 /** The choice “a new device”; no device has this id. */
-const NEW = "";
+const NEW_DEVICE = "";
 
 /**
  * The dialog “Anderes Gerät”: a choice among the devices of the session and “Neues Gerät”, which asks for a name.
@@ -18,11 +18,11 @@ const NEW = "";
  * left without files disappears. Open while `rows` names files; the choice starts fresh every time.
  *
  * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
- * @param props.fresh Start on “Neues Gerät”, with the field for its name.
+ * @param props.startOnNewDevice Start on “Neues Gerät”, with the field for its name.
  */
 export function FileMove(props: {
   rows: readonly SourceRow[];
-  fresh?: boolean;
+  startOnNewDevice?: boolean;
   view: SessionView;
   onClose: () => void;
 }) {
@@ -61,69 +61,95 @@ export function FileMove(props: {
         </>
       }
     >
-      {count > 0 && <Target id={formId} rows={rows} fresh={props.fresh} view={props.view} onDone={props.onClose} />}
+      {count > 0 && (
+        <DeviceChoiceForm
+          id={formId}
+          rows={rows}
+          startOnNewDevice={props.startOnNewDevice}
+          view={props.view}
+          onDone={props.onClose}
+        />
+      )}
     </Dialog>
   );
 }
 
-/** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
-function Target(props: {
+/**
+ * The dialog's form: which device the files go to, and the name of a new one. Made anew each time the dialog opens,
+ * so nothing is chosen at first.
+ */
+function DeviceChoiceForm(props: {
   id: string;
   rows: readonly SourceRow[];
-  fresh?: boolean;
+  startOnNewDevice?: boolean;
   view: SessionView;
   onDone: () => void;
 }) {
   const { t } = useLingui();
   const change = useSessionChange(props.view.session.id);
-  const [target, setTarget] = useState<string | null>(props.fresh ? NEW : null);
-  const [name, setName] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(props.startOnNewDevice ? NEW_DEVICE : null);
+  const [newDeviceName, setNewDeviceName] = useState("");
+  // Messages about missing choices appear only once “Verschieben” was pressed.
+  const [submitTried, setSubmitTried] = useState(false);
   const ids = props.rows.map((row) => row.id);
   // A device that already holds every chosen file is no place to move them to.
   const home = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId) ? props.rows[0]!.deviceId : null;
-  const incomplete = target === null || (target === NEW && !name.trim());
+  const incomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setChecked(true);
+    setSubmitTried(true);
     if (incomplete || change.isPending) return;
-    const to = target === NEW ? { newLabel: name.trim() } : target;
+    const to = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
     change.mutate((platform) => platform.moveSources(ids, to), { onSuccess: props.onDone });
   };
-  const fresh = {
-    value: NEW,
+  const newDeviceOption = {
+    value: NEW_DEVICE,
     label: t({ comment: "Moving a file: the choice that creates a device for it", message: "Neues Gerät" }),
   };
   return (
     <form id={props.id} noValidate className={styles.fileMove} onSubmit={submit}>
       <RadioGroup
         legend={t({ comment: "Moving a file: name of the group of choices", message: "Zielgerät" })}
-        value={target}
-        onChange={setTarget}
+        value={chosenDeviceId}
+        onChange={setChosenDeviceId}
         options={[
           ...props.view.allDevices
             .filter((device) => device.id !== home)
             .map((device) => ({ value: device.id, label: device.label })),
-          fresh,
+          newDeviceOption,
         ]}
       />
-      {target === NEW && (
-        <Field
-          label={t({
-            comment: "Moving a file: label of the field for the new device's name",
-            message: "Name des Geräts",
-          })}
-          error={checked && !name.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
-        >
-          <TextInput autoFocus autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
-        </Field>
+      {chosenDeviceId === NEW_DEVICE && (
+        <NewDeviceNameField value={newDeviceName} onChange={setNewDeviceName} showMissing={submitTried} />
       )}
-      {checked && target === null && (
+      {submitTried && chosenDeviceId === null && (
         <p role="alert" className={styles.missing}>
           <Trans>Wähl das Zielgerät.</Trans>
         </p>
       )}
       {change.error && <ErrorNote error={change.error} />}
     </form>
+  );
+}
+
+/**
+ * The field for the name of a new device.
+ *
+ * @param props.showMissing Say that the name is missing, once “Verschieben” was pressed.
+ */
+function NewDeviceNameField(props: { value: string; onChange: (name: string) => void; showMissing: boolean }) {
+  const { t } = useLingui();
+  return (
+    <Field
+      label={t({ comment: "Moving a file: label of the field for the new device's name", message: "Name des Geräts" })}
+      error={props.showMissing && !props.value.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
+    >
+      <TextInput
+        autoFocus
+        autoComplete="off"
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+    </Field>
   );
 }
