@@ -20,7 +20,7 @@ const cells = (row: Element) => [...row.querySelectorAll("th, td")].map((cell) =
 const button = (text: string) => [...main().querySelectorAll("button")].find((b) => b.textContent === text);
 const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
 const open = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/project/originals", PROJECT, { projectOriginals: async () => AT_RISK, ...calls });
+  openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
 
 describe("the folders and the originals at risk", () => {
   it("has a tab of its own after the change log", async () => {
@@ -44,7 +44,7 @@ describe("the folders and the originals at risk", () => {
   });
 
   it("says that only the sizes are known before the first full check", async () => {
-    await open({ projectOriginals: async () => UNCHECKED });
+    await open({ getProjectOriginals: async () => UNCHECKED });
     expect(rows().map((row) => cells(row)[3])).toEqual(["Größe stimmt", "Größe stimmt", "Größe stimmt"]);
     expect(main().textContent).toContain("noch nicht vollständig geprüft");
     expect(button("Jetzt prüfen")).toBeDefined();
@@ -67,7 +67,7 @@ describe("the folders and the originals at risk", () => {
   });
 
   it("says so when the project has no originals yet", async () => {
-    await open({ projectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) });
+    await open({ getProjectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) });
     expect(main().querySelector("table")).toBeNull();
     expect(main().textContent).toContain("Noch keine Originale.");
     expect(button("Alle Prüfsummen prüfen")).toBeUndefined();
@@ -107,8 +107,8 @@ describe("checking and searching", () => {
     await open({
       getOriginalsRun: async () => ({
         sessionId: null,
-        task: "check",
-        progress: { phase: "check", done: 3, total: 27, fileName: "C0003.MP4" },
+        task: "checking",
+        progress: { phase: "checking", done: 3, total: 27, fileName: "C0003.MP4" },
         cancelling: false,
       }),
       cancelOriginalsRun,
@@ -121,7 +121,7 @@ describe("checking and searching", () => {
 
   it("leaves a check of one session to the room", async () => {
     await open({
-      getOriginalsRun: async () => ({ sessionId: SESSION_ID, task: "check", progress: null, cancelling: false }),
+      getOriginalsRun: async () => ({ sessionId: SESSION_ID, task: "checking", progress: null, cancelling: false }),
     });
     expect(main().textContent).not.toContain("Feldspur prüft");
     expect(button("Alle Prüfsummen prüfen")?.disabled).toBe(true);
@@ -133,13 +133,13 @@ describe("a changed file", () => {
 
   it("takes the changed file as the new version", async () => {
     const acceptOriginalVersion = vi.fn(async () => view);
-    const projectOriginals = vi.fn(async () => AT_RISK);
-    await open({ acceptOriginalVersion, projectOriginals });
+    const getProjectOriginals = vi.fn(async () => AT_RISK);
+    await open({ acceptOriginalVersion, getProjectOriginals });
     await click(main().querySelector('[aria-label="V-02: Neue Fassung übernehmen"]'));
     expect(acceptOriginalVersion).toHaveBeenCalledWith("v2");
     expect(toasts()).toContain("V-02: Neue Fassung übernommen.");
     // The page asks for the originals again.
-    expect(projectOriginals).toHaveBeenCalledTimes(2);
+    expect(getProjectOriginals).toHaveBeenCalledTimes(2);
   });
 
   it("chooses the original file in the file dialog", async () => {

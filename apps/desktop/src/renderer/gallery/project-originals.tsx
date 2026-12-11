@@ -15,15 +15,29 @@ const SSD = "/Volumes/Feld-SSD/Zoo";
 export const AT_RISK: ProjectOriginals = {
   total: 27,
   folders: [
-    { dir: `${SSD}/2026-09-14_Gehege`, sessionIds: [SESSION_ID], files: 12, missing: 2, changed: 1, unchecked: 0 },
-    { dir: `${SSD}/2026-09-15_Gehege`, sessionIds: ["session-2"], files: 9, missing: 0, changed: 0, unchecked: 0 },
+    {
+      dir: `${SSD}/2026-09-14_Gehege`,
+      sessionIds: [SESSION_ID],
+      fileCount: 12,
+      missingCount: 2,
+      changedCount: 1,
+      uncheckedCount: 0,
+    },
+    {
+      dir: `${SSD}/2026-09-15_Gehege`,
+      sessionIds: ["session-2"],
+      fileCount: 9,
+      missingCount: 0,
+      changedCount: 0,
+      uncheckedCount: 0,
+    },
     {
       dir: "~/Forschung/Zoo/Tagebuch",
       sessionIds: [SESSION_ID, "session-2", "session-3"],
-      files: 6,
-      missing: 0,
-      changed: 0,
-      unchecked: 0,
+      fileCount: 6,
+      missingCount: 0,
+      changedCount: 0,
+      uncheckedCount: 0,
     },
   ],
   atRisk: [
@@ -58,14 +72,14 @@ export const AT_RISK: ProjectOriginals = {
 /** Every original at its place and read in full. */
 const IN_ORDER: ProjectOriginals = {
   ...AT_RISK,
-  folders: AT_RISK.folders.map((folder) => ({ ...folder, missing: 0, changed: 0 })),
+  folders: AT_RISK.folders.map((folder) => ({ ...folder, missingCount: 0, changedCount: 0 })),
   atRisk: [],
 };
 
 /** Just opened: sizes are right, no checksum compared yet. */
 export const UNCHECKED: ProjectOriginals = {
   ...IN_ORDER,
-  folders: IN_ORDER.folders.map((folder) => ({ ...folder, unchecked: folder.files })),
+  folders: IN_ORDER.folders.map((folder) => ({ ...folder, uncheckedCount: folder.fileCount })),
   checkedAt: null,
 };
 
@@ -80,7 +94,7 @@ export const SEARCHED: OriginalsSearch = {
 /** The originals after that search: V-04 is back. */
 export const AFTER_SEARCH: ProjectOriginals = {
   ...AT_RISK,
-  folders: AT_RISK.folders.map((folder, at) => (at === 0 ? { ...folder, missing: 1 } : folder)),
+  folders: AT_RISK.folders.map((folder, at) => (at === 0 ? { ...folder, missingCount: 1 } : folder)),
   atRisk: AT_RISK.atRisk.filter((file) => file.sourceId !== "v4"),
 };
 
@@ -90,24 +104,24 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     id: "project-originals",
     group: "project",
     title: "“Projekt und Datensatz”: originals, one changed and two not found",
-    render: app(PART, { projectOriginals: async () => AT_RISK }),
+    render: app(PART, { getProjectOriginals: async () => AT_RISK }),
   },
   {
     id: "project-originals-unchecked",
     group: "project",
     title: "“Projekt und Datensatz”: originals just after opening, only the sizes compared",
-    render: app(PART, { projectOriginals: async () => UNCHECKED }),
+    render: app(PART, { getProjectOriginals: async () => UNCHECKED }),
   },
   {
     id: "project-originals-checking",
     group: "project",
     title: "“Projekt und Datensatz”: every original is read again, 12 of 27",
     render: app(PART, {
-      projectOriginals: async () => UNCHECKED,
+      getProjectOriginals: async () => UNCHECKED,
       getOriginalsRun: async () => ({
         sessionId: null,
-        task: "check",
-        progress: { phase: "check", done: 11, total: 27, fileName: "C0011.MP4" },
+        task: "checking",
+        progress: { phase: "checking", done: 11, total: 27, fileName: "C0011.MP4" },
         cancelling: false,
       }),
     }),
@@ -119,7 +133,7 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     render: after(
       [{ click: "main section header button:nth-of-type(2)" }],
       app(PART, {
-        projectOriginals: async () => AT_RISK,
+        getProjectOriginals: async () => AT_RISK,
         searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, result: SEARCHED }),
       }),
     ),
@@ -128,12 +142,12 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     id: "project-originals-in-order",
     group: "project",
     title: "“Projekt und Datensatz”: every original in order after a full check",
-    render: app(PART, { projectOriginals: async () => IN_ORDER }),
+    render: app(PART, { getProjectOriginals: async () => IN_ORDER }),
   },
   {
     id: "project-originals-empty",
     group: "project",
     title: "“Projekt und Datensatz”: a project without originals",
-    render: app(PART, { projectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) }),
+    render: app(PART, { getProjectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) }),
   },
 ];

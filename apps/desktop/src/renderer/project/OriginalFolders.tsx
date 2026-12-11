@@ -59,8 +59,8 @@ export function OriginalFolders(props: { folders: OriginalsFolder[]; onSearch: (
 /** One folder as a row; the path is the row's header. */
 function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
   const { folder } = props;
-  const found = folder.files - folder.missing;
-  const { files } = folder;
+  const foundCount = folder.fileCount - folder.missingCount;
+  const { fileCount } = folder;
   return (
     <tr>
       <th scope="row" className={styles.dir}>
@@ -73,16 +73,16 @@ function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: bo
         <Sessions ids={folder.sessionIds} />
       </td>
       <td data-align="end" className={styles.count}>
-        {folder.missing > 0 ? (
-          <Trans comment="Table of folders with originals: {found} of {files} files are found">
-            {found} von {files}
+        {folder.missingCount > 0 ? (
+          <Trans comment="Table of folders with originals: {foundCount} of {fileCount} files are found">
+            {foundCount} von {fileCount}
           </Trans>
         ) : (
-          files
+          fileCount
         )}
       </td>
       <td>
-        <State {...props} />
+        <FolderState {...props} />
       </td>
     </tr>
   );
@@ -92,46 +92,46 @@ function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: bo
 function Sessions(props: { ids: string[] }) {
   const { i18n } = useLingui();
   const { project } = useProject();
-  const all = project?.sessions ?? [];
-  const sessions = all.filter((session) => props.ids.includes(session.id));
-  if (sessions.length > 1 && sessions.length === all.length) {
+  const allSessions = project?.sessions ?? [];
+  const sessions = allSessions.filter((session) => props.ids.includes(session.id));
+  if (sessions.length > 1 && sessions.length === allSessions.length) {
     return (
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
-  const only = sessions.length === 1 ? sessions[0] : undefined;
-  if (only) return `${formatDay(only.date, i18n.locale)} ${only.title}`;
+  const onlySession = sessions.length === 1 ? sessions[0] : undefined;
+  if (onlySession) return `${formatDay(onlySession.date, i18n.locale)} ${onlySession.title}`;
   return sessions.map((session) => formatDay(session.date, i18n.locale)).join(", ");
 }
 
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
-function State(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
+function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
   const { t } = useLingui();
-  const { missing, changed, unchecked, dir } = props.folder;
-  if (missing + changed > 0) {
+  const { missingCount, changedCount, uncheckedCount, dir } = props.folder;
+  if (missingCount + changedCount > 0) {
     return (
       <span className={styles.state}>
-        {missing > 0 && (
+        {missingCount > 0 && (
           <Badge tone="bad">
             <Plural
               comment="Table of folders: files Feldspur does not find"
-              value={missing}
+              value={missingCount}
               one="# fehlt"
               other="# fehlen"
             />
           </Badge>
         )}
-        {changed > 0 && (
+        {changedCount > 0 && (
           <Badge tone="warn">
             <Plural
               comment="Table of folders: files that changed"
-              value={changed}
+              value={changedCount}
               one="# verändert"
               other="# verändert"
             />
           </Badge>
         )}
-        {missing > 0 && !props.busy && (
+        {missingCount > 0 && !props.busy && (
           <LinkButton
             onClick={props.onSearch}
             aria-label={t({
@@ -148,7 +148,7 @@ function State(props: { folder: OriginalsFolder; onSearch: () => void; busy: boo
       </span>
     );
   }
-  if (unchecked > 0) {
+  if (uncheckedCount > 0) {
     return (
       <span className={styles.muted}>
         <Trans comment="Table of folders: the size of every file is right, the checksums were not compared yet">

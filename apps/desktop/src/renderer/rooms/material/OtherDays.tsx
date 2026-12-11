@@ -14,40 +14,40 @@ import { Button, Note } from "../../ui/index.ts";
  *
  * @param props.days The days to ask about, each with the files that are still in the session.
  * @param props.sessionDate The session's calendar day, “2026-09-14”.
- * @param props.onMove Called with the day whose files are to go into a session of their own.
- * @param props.onKeep Called with the day whose files stay.
+ * @param props.onMoveDay Called with the day whose files are to go into a session of their own.
+ * @param props.onKeepDay Called with the day whose files stay.
  */
 export function OtherDays(props: {
   days: readonly OtherDay[];
   sessionDate: string;
-  onMove: (day: OtherDay) => void;
-  onKeep: (day: OtherDay) => void;
+  onMoveDay: (day: OtherDay) => void;
+  onKeepDay: (day: OtherDay) => void;
 }) {
   const { i18n } = useLingui();
-  const own = formatDate(props.sessionDate, i18n.locale);
+  const sessionDateText = formatDate(props.sessionDate, i18n.locale);
   return props.days.map((day) => {
-    const count = day.sourceIds.length;
-    const date = formatDate(day.date, i18n.locale);
+    const fileCount = day.sourceIds.length;
+    const dayText = formatDate(day.date, i18n.locale);
     return (
       <Note
         key={day.date}
         role="status"
         title={
           <Plural
-            comment="Note after collecting; #: how many files; {date}: a calendar day other than the session's"
-            value={count}
-            one={`# der neuen Dateien stammt vom ${date}.`}
-            other={`# der neuen Dateien stammen vom ${date}.`}
+            comment="Note after collecting; #: how many files; {dayText}: a calendar day other than the session's"
+            value={fileCount}
+            one={`# der neuen Dateien stammt vom ${dayText}.`}
+            other={`# der neuen Dateien stammen vom ${dayText}.`}
           />
         }
         actions={
           <>
-            <Button size="sm" onClick={() => props.onMove(day)}>
+            <Button size="sm" onClick={() => props.onMoveDay(day)}>
               <Trans comment="Button in the note about files of another day: opens the dialog that moves them">
                 In neuen Einsatz legen…
               </Trans>
             </Button>
-            <Button size="sm" onClick={() => props.onKeep(day)}>
+            <Button size="sm" onClick={() => props.onKeepDay(day)}>
               <Trans comment="Button in the note about files of another day: they stay, the note goes">
                 Hier lassen
               </Trans>
@@ -56,8 +56,8 @@ export function OtherDays(props: {
         }
       >
         <p>
-          <Trans comment="Note about files of another day; {own}: the session's calendar day">
-            Dieser Einsatz ist vom {own}. Gehören sie in einen eigenen Einsatz?
+          <Trans comment="Note about files of another day; {sessionDateText}: the session's calendar day">
+            Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?
           </Trans>
         </p>
       </Note>
