@@ -42,14 +42,14 @@ describe("the parts of “Projekt und Datensatz”", () => {
   it("opens the dataset details when the address names no part", async () => {
     const { history } = await openApp("/project", PROJECT);
     expect(history.location.pathname).toBe("/project/dataset");
-    expect(parts()).toEqual(["Angaben zum Datensatz*", "Sicherungen", "Änderungsprotokoll"]);
+    expect(parts()).toEqual(["Angaben zum Datensatz*", "Forschende", "Sicherungen", "Änderungsprotokoll"]);
   });
 
   it("marks the part that is shown and leads to the others", async () => {
     const { history } = await openApp("/project/dataset", PROJECT, { backups: async () => BACKUPS });
     await click(main().querySelector('nav a[href$="/project/backups"]'));
     expect(history.location.pathname).toBe("/project/backups");
-    expect(parts()).toEqual(["Angaben zum Datensatz", "Sicherungen*", "Änderungsprotokoll"]);
+    expect(parts()).toEqual(["Angaben zum Datensatz", "Forschende", "Sicherungen*", "Änderungsprotokoll"]);
     expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
 });

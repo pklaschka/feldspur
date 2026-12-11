@@ -1,0 +1,22 @@
+/*
+ * The form in the dialog that adds or changes a researcher (`ResearcherDialog.tsx`): name and short label share the
+ * first line.
+ */
+@layer app {
+  .researcherDialog {
+    display: grid;
+    /* One column as wide as the form, never as wide as its widest content (such as an error message). */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  .nameAndShort {
+    /* The column of the short label, as wide as four capital letters in the field. */
+    --short-width: 6.5rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--short-width);
+    gap: var(--space-3);
+  }
+}

@@ -11,6 +11,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
 import type { ImportProgress } from "../../shared/api.ts";
+import { SESSION_KEY } from "./queries.ts";
 
 /** A collection that is running. At most one runs at a time. */
 export interface Collecting {
@@ -32,7 +33,7 @@ export type Collected =
   | { kind: "failed"; error: unknown };
 
 const COLLECTING_KEY = ["collecting"] as const;
-const collectedKey = (sessionId: string) => ["session", sessionId, "collected"] as const;
+const collectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
 
 /** The running collection; `null` while none runs. */
 export function collectingQuery() {

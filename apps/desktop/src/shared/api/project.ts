@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { BackupInfo, DatasetInfo, FieldSession } from "@feldspur/core";
+import type { BackupInfo, DatasetInfo, FieldSession, SourceKind } from "@feldspur/core";
 import type { MethodsSessionSummary } from "@feldspur/media";
 
 /** Backups of the open project (“Sicherungen” dialog). */
@@ -206,3 +206,25 @@ export interface AppMenu {
   role?: SubmenuRole;
   entries: MenuEntry[];
 }
+
+/** A researcher of the project as the part “Forschende” lists them. */
+export interface ResearcherRow {
+  id: string;
+  name: string;
+  /** Short label such as “TB”; the initials of the name unless one was entered. */
+  short: string;
+  /** ORCID iD in four blocks; empty if none is entered. */
+  orcid: string;
+  /** Role or remark in the person's own words (“nur am 10.09. dabei”). */
+  note: string;
+  /** Whether the dataset names this person among its “Urheber*innen” (entered there, or by default). */
+  creator: boolean;
+  /**
+   * The devices the researcher carried. A device exists once per session; those with the same name and kind are one
+   * entry here, with the titles of the sessions in their order.
+   */
+  devices: { label: string; kind: SourceKind; sessions: string[] }[];
+}
+
+/** What is entered for a researcher; only the name is required. */
+export type ResearcherInput = Pick<ResearcherRow, "name" | "short" | "orcid" | "note">;

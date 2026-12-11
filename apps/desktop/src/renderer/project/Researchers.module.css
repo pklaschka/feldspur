@@ -1,0 +1,64 @@
+/*
+ * The part “Forschende” (`Researchers.tsx`): messages, below them the sheet with the table of researchers and beside it
+ * the box that says where the names show up.
+ */
+@layer app {
+  .researchers {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* The short label in a frame, as it later stands at a device. */
+  .short {
+    /* Wide enough for two letters, so most labels are frames of the same size. */
+    --short-min: 3rem;
+
+    display: inline-block;
+    min-inline-size: var(--short-min);
+    padding: var(--space-1) var(--space-2);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
+    font-weight: 600;
+  }
+
+  /* Name and remark, one below the other; the row header is not bold as a whole. */
+  .who {
+    /* Room for a full name and a short remark on one line each. */
+    --who-min: 14rem;
+
+    min-inline-size: var(--who-min);
+    font-weight: inherit;
+    text-align: start;
+  }
+
+  .name {
+    display: block;
+    font-weight: 600;
+  }
+
+  .remark {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .orcid {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .devices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .where {
+    display: grid;
+    gap: var(--space-2);
+  }
+}

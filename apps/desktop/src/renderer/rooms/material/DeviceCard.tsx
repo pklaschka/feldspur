@@ -9,7 +9,8 @@ import { Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
 import { ClockBadge } from "./ClockBadge.tsx";
 import { clockState, deviceTally, type DeviceGroup } from "./devices.ts";
 import { FileRow } from "./FileRow.tsx";
-import { KIND_COUNT, KIND_ICON } from "./kinds.ts";
+import { KIND_ICON } from "../../platform/index.ts";
+import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
 import styles from "./DeviceCard.module.css";
 

@@ -15,6 +15,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
 - `collectingQuery()`, `setCollecting()`: das laufende Einsammeln (Fortschritt, „bricht ab“); `collectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging. Beides wird nie geholt, nur eingesetzt.
+- `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.

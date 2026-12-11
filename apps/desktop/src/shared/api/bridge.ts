@@ -43,6 +43,8 @@ import type {
   ProjectInfo,
   ProjectOverview,
   RecentProject,
+  ResearcherInput,
+  ResearcherRow,
   SessionPatch,
 } from "./project.ts";
 import type { HistoryResult, ImportResult, SessionView } from "./session.ts";
@@ -67,6 +69,14 @@ export interface ProjectApi {
   /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
   /** Backups of the open project; null without a project. */
+  /** The researchers of the project with the devices they carried, in the order they were added. */
+  researchers(): Promise<ResearcherRow[]>;
+  /** Adds a researcher; an undo step. Reply: all researchers. */
+  addResearcher(input: ResearcherInput): Promise<ResearcherRow[]>;
+  /** Changes what is entered for a researcher; an undo step. Reply: all researchers. */
+  updateResearcher(id: string, input: ResearcherInput): Promise<ResearcherRow[]>;
+  /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
+  removeResearcher(id: string): Promise<ResearcherRow[]>;
   backups(): Promise<BackupOverview | null>;
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;

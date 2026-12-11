@@ -27,6 +27,11 @@ msgstr "„{file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, E
 msgid "„{file}“ lässt sich nicht öffnen."
 msgstr "„{file}“ lässt sich nicht öffnen."
 
+#. {given}: what was typed as the ORCID iD
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "„{given}“ ist keine gültige ORCID iD."
+msgstr "„{given}“ ist keine gültige ORCID iD."
+
 #. {given}: was eingetippt wurde
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
@@ -190,6 +195,11 @@ msgstr "{folderName}: Der Ordner ließ sich nicht öffnen."
 msgid "{from} – {to}"
 msgstr "{from} – {to}"
 
+#. Researchers: a device that was carried in several sessions; {label}: its name, {count}: how many sessions (2 or more)
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
+msgstr "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
+
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
@@ -342,10 +352,12 @@ msgstr "{who} entfernen"
 
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
@@ -355,6 +367,11 @@ msgstr "Abbrechen"
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
 msgstr "Aktion verfügbar"
+
+#. Researchers: column with the menu of a row; read by screen readers only
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Aktionen"
+msgstr "Aktionen"
 
 #. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
@@ -488,6 +505,11 @@ msgstr "Anker"
 msgid "Anlass"
 msgstr "Anlass"
 
+#. Researcher: label of the field for a free remark or role
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Anmerkung"
+msgstr "Anmerkung"
+
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Ansicht"
@@ -554,6 +576,11 @@ msgstr "automatisch"
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Bearbeiten"
 msgstr "Bearbeiten"
+
+#. Entry in a researcher's menu: opens the dialog that changes the person
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Bearbeiten…"
+msgstr "Bearbeiten…"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
@@ -1022,6 +1049,14 @@ msgstr "Eine Episode kann nur Strecken mit Aufnahme umfassen."
 msgid "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
 msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. Vergleiche die Ziffern mit dem ORCID-Profil."
+msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. Vergleiche die Ziffern mit dem ORCID-Profil."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine Person braucht einen Namen."
+msgstr "Eine Person braucht einen Namen."
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr "Eine Sicherung kann die Projektdatei nicht ersetzen."
@@ -1153,6 +1188,11 @@ msgstr "Enter oder Komma schließt ein Schlagwort ab."
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Entf"
 msgstr "Entf"
+
+#. Entry in a researcher's menu: removes the person from the project
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Entfernen"
+msgstr "Entfernen"
 
 #. Search: short name of an episode; {index}: its number
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -1298,10 +1338,22 @@ msgstr "Fertig"
 msgid "Format des Zitats"
 msgstr "Format des Zitats"
 
+#. Heading of the list of researchers of a project
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Forschende"
+msgstr "Forschende"
+
 #. People of a dataset: name of the group of suggested names
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Forschende an den Geräten"
 msgstr "Forschende an den Geräten"
+
+#. Researchers: name of the table for screen readers
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Forschende des Projekts"
+msgstr "Forschende des Projekts"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -1314,6 +1366,14 @@ msgstr "Fotos"
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "freiwillig"
 msgstr "freiwillig"
+
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Freiwillig, etwa die Rolle oder „nur am 10.09. dabei“."
+msgstr "Freiwillig, etwa die Rolle oder „nur am 10.09. dabei“."
+
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097."
+msgstr "Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097."
 
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Freiwillig. Steht im Kopf des Einsatztranskripts."
@@ -1389,6 +1449,11 @@ msgstr "gerade {file}"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Geräte auf eine gemeinsame Zeit bringen"
 msgstr "Geräte auf eine gemeinsame Zeit bringen"
+
+#. Researchers: column with the devices the person carried
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Geräte in diesem Projekt"
+msgstr "Geräte in diesem Projekt"
 
 #. Status after a backup was written; {created}: path of the file
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -1495,6 +1560,15 @@ msgstr "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Si
 msgid "Hilfe"
 msgstr "Hilfe"
 
+#. Button that adds the researcher from the form
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Hinzufügen"
+msgstr "Hinzufügen"
+
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat."
+msgstr "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat."
+
 #. List below an error message: what exactly did not work
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 msgid "Im Einzelnen"
@@ -1531,6 +1605,10 @@ msgstr "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stam
 msgid "In allen Einsätzen suchen"
 msgstr "In allen Einsätzen suchen"
 
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
+msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
+
 #. {name}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
@@ -1554,6 +1632,11 @@ msgstr "In diesen Einsatz wird schon eingesammelt."
 msgid "Inhalt"
 msgstr "Inhalt"
 
+#. Researcher: placeholder in the empty field for the short label
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Initialen"
+msgstr "Initialen"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 msgstr "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
@@ -1561,6 +1644,11 @@ msgstr "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und n
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
 msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
+
+#. Researchers: stands where a person carried no device
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "kein Gerät zugeordnet"
+msgstr "kein Gerät zugeordnet"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
@@ -1625,6 +1713,13 @@ msgstr "Kopiert"
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
 msgstr "Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."
+
+#. Researcher: label of the field for the short label of up to four characters, such as “TB”
+#. Researchers: column with the short label, such as “TB”
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Kürzel"
+msgstr "Kürzel"
 
 #. Column heading in the table of a device's files
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -1696,6 +1791,11 @@ msgstr "Material öffnen"
 msgid "Mehr zu „{title}“"
 msgstr "Mehr zu „{title}“"
 
+#. Name of the button with three dots at the end of a researcher's row; {name}: the person's name
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Mehr zu {name}"
+msgstr "Mehr zu {name}"
+
 #. Button with a cross on a short message
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldung schließen"
@@ -1755,9 +1855,13 @@ msgstr "Nachgeschlagen am {day}. Feldspur merkt sie sich und fragt Zenodo nicht 
 
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
+#. Researcher: label of the field for the full name
+#. Researchers: column with the full name
 #. Session details: label of the field for the name
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+#: apps/desktop/src/renderer/project/Researchers.tsx
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Name"
 msgstr "Name"
@@ -1790,6 +1894,11 @@ msgstr "Neuer Einsatz…"
 #: apps/desktop/src/renderer/project/commands.ts
 msgid "Neues Projekt…"
 msgstr "Neues Projekt…"
+
+#. Researchers: stands where a person has no ORCID iD
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "nicht eingetragen"
+msgstr "nicht eingetragen"
 
 #. Heading when the address names a session that does not exist
 #: apps/desktop/src/renderer/shell/pages/SessionPage.tsx
@@ -1860,9 +1969,17 @@ msgstr "noch nicht ausgegeben"
 msgid "Noch nichts auf der Zeitachse"
 msgstr "Noch nichts auf der Zeitachse"
 
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
+msgstr "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
+msgstr "Nur der Name ist nötig. Alles hier kannst du später ändern."
 
 #. Dataset preview: marks a line that holds for this session only
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
@@ -1929,6 +2046,13 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 msgid "ohne Uhrzeit"
 msgstr "ohne Uhrzeit"
 
+#. Researcher: label of the field for the ORCID iD
+#. Researchers: column with the ORCID iD
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "ORCID iD"
+msgstr "ORCID iD"
+
 #. Command, button and menu entry: opens the system's dialog to choose folders whose files are read into the session
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Ordner einsammeln…"
@@ -1983,8 +2107,17 @@ msgstr "Person {number}: Name"
 msgid "Person {number}: ORCID iD"
 msgstr "Person {number}: ORCID iD"
 
+#. Heading of the dialog that changes a researcher
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Person bearbeiten"
+msgstr "Person bearbeiten"
+
+#. Button that opens the dialog to add a researcher
+#. Heading of the dialog that adds a researcher
 #. People of a dataset: button that adds an empty row
 #: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+#: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Person hinzufügen"
 msgstr "Person hinzufügen"
 
@@ -1992,6 +2125,10 @@ msgstr "Person hinzufügen"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Personen"
 msgstr "Personen"
+
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Personen, die in den Aufnahmen sprechen, gehören nicht hierher. Ihre Kürzel vergibst du beim Mitschreiben."
+msgstr "Personen, die in den Aufnahmen sprechen, gehören nicht hierher. Ihre Kürzel vergibst du beim Mitschreiben."
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -2150,6 +2287,11 @@ msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eint
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 
+#. Button that saves the changed researcher
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Speichern"
+msgstr "Speichern"
+
 #. Heading in the help menu above the choice of the UI language
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
 msgid "Sprache"
@@ -2232,6 +2374,10 @@ msgstr "Ton und Video können kein Kontext sein."
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Trag den Tag ein, an dem du im Feld warst."
 
+#: apps/desktop/src/renderer/project/ResearcherDialog.tsx
+msgid "Trag ein, wie die Person heißt."
+msgstr "Trag ein, wie die Person heißt."
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Trag eine Zahl von 0 bis 1440 Minuten ein."
 msgstr "Trag eine Zahl von 0 bis 1440 Minuten ein."
@@ -2303,6 +2449,11 @@ msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt 
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "unverändert"
 msgstr "unverändert"
+
+#. Researchers: marks a person the dataset names as a creator
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Urheber*in des Datensatzes"
+msgstr "Urheber*in des Datensatzes"
 
 #. Dataset details: label of the creators
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -2474,6 +2625,10 @@ msgstr "Wer beigetragen hat, ohne Urheber*in zu sein."
 msgid "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
 msgstr "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
 
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Wer im Feld war und welches Gerät geführt hat."
+msgstr "Wer im Feld war und welches Gerät geführt hat."
+
 #. Extra fields: name of the input for a field's value; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Wert für {shownName}"
@@ -2505,6 +2660,11 @@ msgstr "Wiederholen"
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Wiederholt: {label}"
 msgstr "Wiederholt: {label}"
+
+#. Heading of the note on where researchers' names appear
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Wo die Namen auftauchen"
+msgstr "Wo die Namen auftauchen"
 
 #. Placeholder of the search field: what can be found
 #: apps/desktop/src/renderer/shell/Search.tsx

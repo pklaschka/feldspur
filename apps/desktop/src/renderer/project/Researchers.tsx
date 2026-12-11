@@ -1,0 +1,253 @@
+/**
+ * The part “Forschende” of “Projekt und Datensatz”: who was in the field and which devices they carried. The people
+ * belong to the project; a device names its researcher in the room “Material”.
+ *
+ * The list comes from the main process (`apps/desktop/src/main/researchers.ts`).
+ */
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import type { ResearcherRow } from "../../shared/api.ts";
+import { ErrorNote } from "../errors/index.ts";
+import { KIND_ICON } from "../platform/index.ts";
+import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../ui/index.ts";
+import { ResearcherDialog } from "./ResearcherDialog.tsx";
+import { useResearchers } from "./useResearchers.ts";
+import { WithAside } from "./WithAside.tsx";
+import styles from "./Researchers.module.css";
+
+/** What the dialog is open for: a new person, or the one to change; `null` while it is closed. */
+type Editing = { researcher?: ResearcherRow } | null;
+
+/**
+ * The part “Forschende” of “Projekt und Datensatz”: the researchers of the open project as a table (short label, name
+ * with remark, ORCID iD, the devices they carried), the button “Person hinzufügen” and, per row, a menu that changes
+ * or removes the person. Removing is undone with the message that follows it. Beside the table a box says where the
+ * names show up. Takes no props: it reads the researchers itself.
+ */
+export function Researchers() {
+  const { researchers, error, remove } = useResearchers();
+  const [editing, setEditing] = useState<Editing>(null);
+  const failed = error ?? remove.error;
+  return (
+    <div className={styles.researchers}>
+      {/* Above the sheet, not inside it: a message is a box of its own. */}
+      {failed && <ErrorNote error={failed} />}
+      <WithAside
+        aside={<WhereNamesShow />}
+        note={
+          <Trans>
+            Personen, die in den Aufnahmen sprechen, gehören nicht hierher. Ihre Kürzel vergibst du beim Mitschreiben.
+          </Trans>
+        }
+      >
+        <Sheet
+          heading={<Trans comment="Heading of the list of researchers of a project">Forschende</Trans>}
+          description={<Trans>Wer im Feld war und welches Gerät geführt hat.</Trans>}
+          actions={
+            <Button variant="primary" icon="plus" onClick={() => setEditing({})}>
+              <Trans comment="Button that opens the dialog to add a researcher">Person hinzufügen</Trans>
+            </Button>
+          }
+        >
+          {researchers && (
+            <ResearcherList
+              researchers={researchers}
+              onEdit={(researcher) => setEditing({ researcher })}
+              onRemove={(id) => remove.mutate(id)}
+            />
+          )}
+        </Sheet>
+      </WithAside>
+      <ResearcherDialog open={editing !== null} researcher={editing?.researcher} onClose={() => setEditing(null)} />
+    </div>
+  );
+}
+
+/** The researchers as a table, or a sentence when there are none yet. */
+function ResearcherList(props: {
+  researchers: ResearcherRow[];
+  onEdit: (researcher: ResearcherRow) => void;
+  onRemove: (id: string) => void;
+}) {
+  const { t } = useLingui();
+  if (props.researchers.length === 0) {
+    return (
+      <p className={styles.muted}>
+        <Trans>
+          Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt
+          hat.
+        </Trans>
+      </p>
+    );
+  }
+  return (
+    <Table
+      captionHidden
+      caption={t({ comment: "Researchers: name of the table for screen readers", message: "Forschende des Projekts" })}
+    >
+      <ListHead />
+      <tbody>
+        {props.researchers.map((researcher) => (
+          <ResearcherLine
+            key={researcher.id}
+            researcher={researcher}
+            onEdit={() => props.onEdit(researcher)}
+            onRemove={() => props.onRemove(researcher.id)}
+          />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/** The head of the table: one name per column; the column of the menus is named for screen readers only. */
+function ListHead() {
+  return (
+    <thead>
+      <tr>
+        <th>
+          <Trans comment="Researchers: column with the short label, such as “TB”">Kürzel</Trans>
+        </th>
+        <th>
+          <Trans comment="Researchers: column with the full name">Name</Trans>
+        </th>
+        <th>
+          <Trans comment="Researchers: column with the ORCID iD">ORCID iD</Trans>
+        </th>
+        <th>
+          <Trans comment="Researchers: column with the devices the person carried">Geräte in diesem Projekt</Trans>
+        </th>
+        <th>
+          <span data-visually-hidden>
+            <Trans comment="Researchers: column with the menu of a row; read by screen readers only">Aktionen</Trans>
+          </span>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
+/** One researcher as a row of the table; the name is the row's header. */
+function ResearcherLine(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+  const { researcher } = props;
+  return (
+    <tr>
+      <td>
+        <span className={styles.short}>{researcher.short}</span>
+      </td>
+      <th scope="row" className={styles.who}>
+        <span className={styles.name}>{researcher.name}</span>
+        <Remark researcher={researcher} />
+      </th>
+      <td className={researcher.orcid ? styles.orcid : styles.muted}>
+        {researcher.orcid || (
+          <Trans comment="Researchers: stands where a person has no ORCID iD">nicht eingetragen</Trans>
+        )}
+      </td>
+      <td>
+        <Devices devices={researcher.devices} />
+      </td>
+      <td data-align="end">
+        <RowMenu {...props} />
+      </td>
+    </tr>
+  );
+}
+
+/** The line below a name: that the dataset names the person as a creator, and the remark entered for them. */
+function Remark(props: { researcher: ResearcherRow }) {
+  const { creator, note } = props.researcher;
+  if (!creator && !note) return null;
+  return (
+    <span className={styles.remark}>
+      {creator && (
+        <Trans comment="Researchers: marks a person the dataset names as a creator">Urheber*in des Datensatzes</Trans>
+      )}
+      {creator && note && " · "}
+      {note}
+    </span>
+  );
+}
+
+/** The devices a researcher carried as badges, or a few words when there are none. */
+function Devices(props: { devices: ResearcherRow["devices"] }) {
+  const { t } = useLingui();
+  if (props.devices.length === 0) {
+    return (
+      <span className={styles.muted}>
+        <Trans comment="Researchers: stands where a person carried no device">kein Gerät zugeordnet</Trans>
+      </span>
+    );
+  }
+  return (
+    <ul className={styles.devices}>
+      {props.devices.map(({ label, kind, sessions }) => {
+        const count = sessions.length;
+        return (
+          <li key={`${kind} ${label}`}>
+            <Badge icon={KIND_ICON[kind]}>
+              {count === 1
+                ? label
+                : t({
+                    comment:
+                      "Researchers: a device that was carried in several sessions; {label}: its name, {count}: how many sessions (2 or more)",
+                    message: `${label} · ${plural(count, { one: "# Einsatz", other: "# Einsätze" })}`,
+                  })}
+            </Badge>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The menu at the end of a row (“Mehr zu …”): changes the person or removes them. */
+function RowMenu(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+  const { t } = useLingui();
+  const { name } = props.researcher;
+  return (
+    <MenuButton
+      iconOnly
+      variant="ghost"
+      size="sm"
+      align="end"
+      label={t({
+        comment: "Name of the button with three dots at the end of a researcher's row; {name}: the person's name",
+        message: `Mehr zu ${name}`,
+      })}
+    >
+      <MenuItem icon="pen" onSelect={props.onEdit}>
+        {t({
+          comment: "Entry in a researcher's menu: opens the dialog that changes the person",
+          message: "Bearbeiten…",
+        })}
+      </MenuItem>
+      <MenuItem onSelect={props.onRemove}>
+        {t({ comment: "Entry in a researcher's menu: removes the person from the project", message: "Entfernen" })}
+      </MenuItem>
+    </MenuButton>
+  );
+}
+
+/** The box beside the list: where the names entered here show up. */
+function WhereNamesShow() {
+  return (
+    <Sheet
+      quiet
+      heading={<Trans comment="Heading of the note on where researchers' names appear">Wo die Namen auftauchen</Trans>}
+    >
+      <div className={styles.where}>
+        <p>
+          <Trans>Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat.</Trans>
+        </p>
+        <p>
+          <Trans>
+            In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort
+            niemanden einträgst.
+          </Trans>
+        </p>
+      </div>
+    </Sheet>
+  );
+}

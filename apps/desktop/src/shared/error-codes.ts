@@ -22,6 +22,7 @@ import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
+import type { ResearchersErrors } from "../main/researchers.ts";
 import type { SessionErrors } from "../main/session.ts";
 import type { SourcesErrors } from "../main/sources.ts";
 import type { StateErrors } from "../main/state.ts";
@@ -43,6 +44,7 @@ export type MainErrors = BackupErrors &
   NotesErrors &
   OriginalsErrors &
   ProjectExportErrors &
+  ResearchersErrors &
   SessionErrors &
   SourcesErrors &
   StateErrors &
