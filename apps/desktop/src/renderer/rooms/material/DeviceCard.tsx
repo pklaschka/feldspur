@@ -4,7 +4,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { formatLength } from "../../i18n/index.ts";
+import { formatDurationShort } from "../../i18n/index.ts";
 import { Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
 import { ClockBadge } from "./ClockBadge.tsx";
 import { clockState, deviceTally, type DeviceGroup } from "./devices.ts";
@@ -137,7 +137,7 @@ function Tally(props: { rows: readonly SourceRow[] }) {
       {kinds.map(({ kind, count }) => (
         <span key={kind}>{i18n._(KIND_COUNT[kind](count))}</span>
       ))}
-      {durationMs > 0 && <span>{formatLength(durationMs, i18n.locale)}</span>}
+      {durationMs > 0 && <span>{formatDurationShort(durationMs, i18n.locale)}</span>}
     </>
   );
 }
