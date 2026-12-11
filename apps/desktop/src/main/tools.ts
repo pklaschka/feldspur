@@ -18,12 +18,12 @@ export function resolveToolPaths(
   env: Record<string, string | undefined>,
   resourcesPath: string | null,
   exe: string,
-  exists: (p: string) => boolean,
+  exists: (path: string) => boolean,
 ): ToolPaths {
   const bundled = (name: string) => {
     if (!resourcesPath) return null;
-    const p = join(resourcesPath, "bin", `${name}${exe}`);
-    return exists(p) ? p : null;
+    const toolPath = join(resourcesPath, "bin", `${name}${exe}`);
+    return exists(toolPath) ? toolPath : null;
   };
   return {
     ffmpeg: env.FELDSPUR_FFMPEG || bundled("ffmpeg") || "ffmpeg",

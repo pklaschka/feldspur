@@ -12,8 +12,8 @@ import { montageFormat, type MontageFormat } from "@feldspur/media";
 const FORMAT_KEY = "montage_format";
 
 /** Montage video format for this project; without a (valid) entry the default, 1280 × 720 at 25 frames/s. */
-export function projectFormat(s: ProjectStore): MontageFormat {
-  const raw = s.getMeta(FORMAT_KEY);
+export function projectFormat(store: ProjectStore): MontageFormat {
+  const raw = store.getMeta(FORMAT_KEY);
   try {
     return montageFormat(raw ? JSON.parse(raw) : null);
   } catch {
@@ -22,7 +22,7 @@ export function projectFormat(s: ProjectStore): MontageFormat {
 }
 
 /** Remember the format for the project; invalid parts fall back to the default. */
-export function setProjectFormat(s: ProjectStore, format: MontageFormat): void {
-  const f = montageFormat(format);
-  s.setMeta(FORMAT_KEY, JSON.stringify({ height: f.height, fps: f.fps }));
+export function setProjectFormat(store: ProjectStore, format: MontageFormat): void {
+  const checked = montageFormat(format);
+  store.setMeta(FORMAT_KEY, JSON.stringify({ height: checked.height, fps: checked.fps }));
 }

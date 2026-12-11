@@ -24,9 +24,9 @@ const MOST_DAYS = 36_525;
  * @returns The session id.
  * @throws `main/device-clock.daysNotWhole` if `days` is no whole number of at most a century.
  */
-export function setDeviceDateShift(s: ProjectStore, deviceId: string, days: number): string {
+export function setDeviceDateShift(store: ProjectStore, deviceId: string, days: number): string {
   if (!Number.isInteger(days) || Math.abs(days) > MOST_DAYS) throw E.daysNotWhole({ given: days });
-  return s.updateDevice(deviceId, { dateShiftDays: days }).sessionId;
+  return store.updateDevice(deviceId, { dateShiftDays: days }).sessionId;
 }
 
 /**
@@ -36,10 +36,10 @@ export function setDeviceDateShift(s: ProjectStore, deviceId: string, days: numb
  *
  * @returns The session id.
  */
-export function setDeviceStampMeans(s: ProjectStore, deviceId: string, means: StampMeans): string {
-  return s.transaction(() => {
-    const { sessionId } = s.updateDevice(deviceId, { stampMeans: means });
-    reapplyStored(s, deviceId);
+export function setDeviceStampMeans(store: ProjectStore, deviceId: string, means: StampMeans): string {
+  return store.transaction(() => {
+    const { sessionId } = store.updateDevice(deviceId, { stampMeans: means });
+    reapplyStored(store, deviceId);
     return sessionId;
   });
 }

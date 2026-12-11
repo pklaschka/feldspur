@@ -15,24 +15,24 @@ import { buildSessionView } from "../view.ts";
 export function undoable<A extends unknown[], R>(
   channel: string,
   /** Label in the history; a function if it should name the affected source (read before the change). */
-  label: string | ((s: ProjectStore, ...args: A) => string),
-  handler: (e: Electron.IpcMainInvokeEvent, ...args: A) => R,
+  label: string | ((store: ProjectStore, ...args: A) => string),
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: A) => R,
 ): void {
-  handle(channel, (e, ...args) => {
-    const s = requireStore();
-    const text = typeof label === "string" ? label : label(s, ...(args as A));
-    return s.history.record(text, () => handler(e, ...(args as A)));
+  handle(channel, (event, ...args) => {
+    const store = requireStore();
+    const text = typeof label === "string" ? label : label(store, ...(args as A));
+    return store.history.record(text, () => handler(event, ...(args as A)));
   });
 }
 
 /** Like `undoable`, for the most common form: the change names its session, the reply is its new view. */
 export function undoableView<A extends unknown[]>(
   channel: string,
-  label: string | ((s: ProjectStore, ...args: A) => string),
-  change: (s: ProjectStore, ...args: A) => string,
+  label: string | ((store: ProjectStore, ...args: A) => string),
+  change: (store: ProjectStore, ...args: A) => string,
 ): void {
-  undoable(channel, label, (_e, ...args: A) => {
-    const s = requireStore();
-    return buildSessionView(s, change(s, ...args));
+  undoable(channel, label, (_event, ...args: A) => {
+    const store = requireStore();
+    return buildSessionView(store, change(store, ...args));
   });
 }

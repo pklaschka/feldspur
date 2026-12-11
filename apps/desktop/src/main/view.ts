@@ -46,16 +46,16 @@ import type {
 const mmss = (ms: number) => formatDuration(ms);
 
 /** Loudness normalisation of an audio or video source: setting, measured level and the resulting gain. */
-function levelRow(s: Source, levels: Map<Id, number | null>): LevelRow {
-  const measured = levels.has(s.id);
-  const measuredDb = levels.get(s.id) ?? null;
+function levelRow(source: Source, levels: Map<Id, number | null>): LevelRow {
+  const measured = levels.has(source.id);
+  const measuredDb = levels.get(source.id) ?? null;
   return {
-    mode: s.levelMode,
-    manualGainDb: s.levelGainDb,
-    compress: s.levelCompress,
+    mode: source.levelMode,
+    manualGainDb: source.levelGainDb,
+    compress: source.levelCompress,
     measured,
     measuredDb,
-    gainDb: effectiveGainDb(s, measuredDb),
+    gainDb: effectiveGainDb(source, measuredDb),
   };
 }
 
@@ -70,39 +70,48 @@ function groupConflicts(
 ): ConflictGroupRow[] {
   type Case = { sourceId: Id; deviceId: Id; used: string; other: EvidenceComparison };
   const cases: Case[] = [];
-  for (const s of sources) {
-    const p = placements.get(s.id);
-    if (!s.deviceId || !p || (p.conflict.state !== "open" && p.conflict.state !== "stale")) continue;
-    const other = p.comparison
+  for (const source of sources) {
+    const placement = placements.get(source.id);
+    if (!source.deviceId || !placement || (placement.conflict.state !== "open" && placement.conflict.state !== "stale"))
+      continue;
+    const other = placement.comparison
       .filter((c) => c.enabled && c.verdict === "conflict")
       .sort((a, b) => Math.abs(b.differenceMs) - Math.abs(a.differenceMs))[0];
-    if (other) cases.push({ sourceId: s.id, deviceId: s.deviceId, used: p.basis.kind, other });
+    if (other) cases.push({ sourceId: source.id, deviceId: source.deviceId, used: placement.basis.kind, other });
   }
   const groups: { cases: Case[] }[] = [];
-  for (const c of cases) {
-    const g = groups.find(({ cases: [f] }) => {
-      if (f!.deviceId !== c.deviceId || f!.used !== c.used || f!.other.kind !== c.other.kind) return false;
-      if (f!.other.cause && f!.other.cause === c.other.cause) return true;
-      return Math.abs(f!.other.differenceMs - c.other.differenceMs) <= Math.max(f!.other.allowedMs, c.other.allowedMs);
+  for (const conflictCase of cases) {
+    const group = groups.find(({ cases: [f] }) => {
+      if (
+        f!.deviceId !== conflictCase.deviceId ||
+        f!.used !== conflictCase.used ||
+        f!.other.kind !== conflictCase.other.kind
+      )
+        return false;
+      if (f!.other.cause && f!.other.cause === conflictCase.other.cause) return true;
+      return (
+        Math.abs(f!.other.differenceMs - conflictCase.other.differenceMs) <=
+        Math.max(f!.other.allowedMs, conflictCase.other.allowedMs)
+      );
     });
-    if (g) g.cases.push(c);
-    else groups.push({ cases: [c] });
+    if (group) group.cases.push(conflictCase);
+    else groups.push({ cases: [conflictCase] });
   }
   const filesOf = (deviceId: Id) => sources.filter((s) => s.deviceId === deviceId && !s.partOf).length;
   return groups
     .filter((g) => g.cases.length >= Math.min(3, Math.max(2, filesOf(g.cases[0]!.deviceId))))
     .map(({ cases: cs }) => {
-      const f = cs[0]!;
+      const firstCase = cs[0]!;
       return {
-        key: `${f.deviceId}:${f.used}:${f.other.kind}:${f.sourceId}`,
-        deviceId: f.deviceId,
-        deviceLabel: devices.get(f.deviceId)?.label ?? "",
-        usedKind: f.used,
-        otherKind: f.other.kind,
+        key: `${firstCase.deviceId}:${firstCase.used}:${firstCase.other.kind}:${firstCase.sourceId}`,
+        deviceId: firstCase.deviceId,
+        deviceLabel: devices.get(firstCase.deviceId)?.label ?? "",
+        usedKind: firstCase.used,
+        otherKind: firstCase.other.kind,
         sourceIds: cs.map((c) => c.sourceId),
-        differenceMs: f.other.differenceMs,
+        differenceMs: firstCase.other.differenceMs,
         severity: cs.some((c) => c.other.severity === "strong") ? "strong" : "clear",
-        cause: cs.every((c) => c.other.cause === f.other.cause) ? (f.other.cause ?? null) : null,
+        cause: cs.every((c) => c.other.cause === firstCase.other.cause) ? (firstCase.other.cause ?? null) : null,
       };
     });
 }
@@ -146,90 +155,97 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const analysisBySource = new Map(analyses.map((a) => [a.sourceId, a]));
   const levels = speechLevels(store, sessionId, analyses);
   const evidenceBySource = new Map<Id, typeof input.evidence>();
-  for (const e of [...input.evidence, ...res.derivedEvidence]) {
-    evidenceBySource.set(e.sourceId, [...(evidenceBySource.get(e.sourceId) ?? []), e]);
+  for (const evidenceItem of [...input.evidence, ...res.derivedEvidence]) {
+    evidenceBySource.set(evidenceItem.sourceId, [...(evidenceBySource.get(evidenceItem.sourceId) ?? []), evidenceItem]);
   }
 
   const pageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
   const pageLabel = (id: string, region: { page: number; x: number; w: number }) => {
-    const s = sourceById.get(id);
-    return s ? diaryPageLabel(s, region) : "?";
+    const source = sourceById.get(id);
+    return source ? diaryPageLabel(source, region) : "?";
   };
   const files = quickStates(input.sources);
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
-  for (const e of input.diaryEntries)
-    for (const pid of new Set(e.regions.map((r) => pageOf(r.sourceId))))
-      entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), e]);
-  const roleOf = (s: Source) => (s.partOf ? (sourceById.get(s.partOf)?.role ?? s.role) : s.role);
+  for (const entry of input.diaryEntries)
+    for (const pid of new Set(entry.regions.map((r) => pageOf(r.sourceId))))
+      entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), entry]);
+  const roleOf = (source: Source) =>
+    source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
   // null.
-  const rows: SourceRow[] = input.sources.map((s) => {
-    const p = res.placements.get(s.id);
-    const file = files.get(s.id)!;
-    const page = pageOf(s.id);
+  const rows: SourceRow[] = input.sources.map((source) => {
+    const placement = res.placements.get(source.id);
+    const file = files.get(source.id)!;
+    const page = pageOf(source.id);
     const onPage = entriesOfPage.get(page) ?? [];
     const entry = onPage.find((e) => e.notedAtMs !== null && e.role !== "context");
     const contextEntries = onPage.filter((e) => e.role === "context").length;
     const isContext =
-      s.kind === "diary" ? contextEntries > 0 && contextEntries === onPage.length : roleOf(s) === "context";
-    const dp = entry ? res.diary.get(entry.id) : undefined;
-    const d = s.deviceId ? devices.get(s.deviceId) : undefined;
-    const an = analysisBySource.get(s.id);
-    const evs = (evidenceBySource.get(s.id) ?? [])
-      .map((e) => ({
-        id: e.id,
-        kind: e.kind,
-        detail: e.detail,
-        raw: e.raw,
-        chosen: p?.basis.evidenceId === e.id,
-        enabled: e.enabled,
-        own: e.kind === "manual" || e.kind === "spoken" || e.kind === "checked",
-        derived: e.id.startsWith("anchor:"),
-        uncertaintyMs: e.uncertaintyMs,
-        compare: p?.comparison.find((c) => c.evidenceId === e.id) ?? null,
+      source.kind === "diary" ? contextEntries > 0 && contextEntries === onPage.length : roleOf(source) === "context";
+    const diaryPlacement = entry ? res.diary.get(entry.id) : undefined;
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    const analysis = analysisBySource.get(source.id);
+    const evs = (evidenceBySource.get(source.id) ?? [])
+      .map((evidence) => ({
+        id: evidence.id,
+        kind: evidence.kind,
+        detail: evidence.detail,
+        raw: evidence.raw,
+        chosen: placement?.basis.evidenceId === evidence.id,
+        enabled: evidence.enabled,
+        own: evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked",
+        derived: evidence.id.startsWith("anchor:"),
+        uncertaintyMs: evidence.uncertaintyMs,
+        compare: placement?.comparison.find((c) => c.evidenceId === evidence.id) ?? null,
       }))
       .sort((a, b) => Number(b.chosen) - Number(a.chosen));
-    const checkedEv = p?.basis.kind === "checked" ? input.evidence.find((e) => e.id === p.basis.evidenceId) : undefined;
+    const checkedEv =
+      placement?.basis.kind === "checked" ? input.evidence.find((e) => e.id === placement.basis.evidenceId) : undefined;
     return {
-      diaryWindow: dp ? { fromMs: dp.fromMs, toMs: dp.toMs } : null,
-      durationMs: s.durationMs,
-      sizeBytes: s.sizeBytes,
-      sha256: s.sha256,
-      originalPath: s.originalPath,
+      diaryWindow: diaryPlacement ? { fromMs: diaryPlacement.fromMs, toMs: diaryPlacement.toMs } : null,
+      durationMs: source.durationMs,
+      sizeBytes: source.sizeBytes,
+      sha256: source.sha256,
+      originalPath: source.originalPath,
       file: file.state,
-      uncertaintyMs: p?.uncertaintyMs ?? null,
+      uncertaintyMs: placement?.uncertaintyMs ?? null,
       evidence: evs,
-      hasDeviceClock: (evidenceBySource.get(s.id) ?? []).some((e) => e.enabled && e.clock === "device"),
-      idle: p && an ? an.idle.map((i) => ({ startMs: p.startMs + i.startMs, endMs: p.startMs + i.endMs })) : [],
-      loudAtMs: p && an ? an.loudInIdle.map((l) => p.startMs + l.atMs) : [],
-      previewable: (s.kind === "photo" || s.kind === "diary") && /\.(jpe?g|png|webp|gif)$/i.test(s.fileName),
-      isPdf: /\.pdf$/i.test(s.fileName),
-      firstPage: s.firstPage,
-      pageSpread: s.pageSpread,
-      id: s.id,
-      label: s.label,
-      kind: s.kind,
-      partOf: s.partOf,
-      parts: input.sources.filter((x) => x.partOf === s.id).map((x) => x.id),
-      follows: s.follows,
-      followedBy: input.sources.find((x) => x.follows === s.id)?.id ?? null,
-      fileName: s.fileName,
-      deviceId: s.deviceId,
-      deviceLabel: d?.label ?? "",
-      personName: d?.personId ? (persons.get(d.personId) ?? "") : "",
-      basisKind: p?.basis.kind ?? null,
-      startMs: p?.startMs ?? null,
-      endMs: p?.endMs ?? null,
-      correctionMs: p?.deviceCorrectionMs ?? 0,
-      diaryNote: s.kind === "diary" && entry?.notedAtMs != null ? formatTimeOfDay(entry.notedAtMs).slice(0, 5) : null,
-      status: isContext ? "context" : (p?.status ?? "unplaced"),
-      role: s.kind === "diary" ? "timeline" : roleOf(s),
+      hasDeviceClock: (evidenceBySource.get(source.id) ?? []).some((e) => e.enabled && e.clock === "device"),
+      idle:
+        placement && analysis
+          ? analysis.idle.map((i) => ({ startMs: placement.startMs + i.startMs, endMs: placement.startMs + i.endMs }))
+          : [],
+      loudAtMs: placement && analysis ? analysis.loudInIdle.map((l) => placement.startMs + l.atMs) : [],
+      previewable:
+        (source.kind === "photo" || source.kind === "diary") && /\.(jpe?g|png|webp|gif)$/i.test(source.fileName),
+      isPdf: /\.pdf$/i.test(source.fileName),
+      firstPage: source.firstPage,
+      pageSpread: source.pageSpread,
+      id: source.id,
+      label: source.label,
+      kind: source.kind,
+      partOf: source.partOf,
+      parts: input.sources.filter((x) => x.partOf === source.id).map((x) => x.id),
+      follows: source.follows,
+      followedBy: input.sources.find((x) => x.follows === source.id)?.id ?? null,
+      fileName: source.fileName,
+      deviceId: source.deviceId,
+      deviceLabel: device?.label ?? "",
+      personName: device?.personId ? (persons.get(device.personId) ?? "") : "",
+      basisKind: placement?.basis.kind ?? null,
+      startMs: placement?.startMs ?? null,
+      endMs: placement?.endMs ?? null,
+      correctionMs: placement?.deviceCorrectionMs ?? 0,
+      diaryNote:
+        source.kind === "diary" && entry?.notedAtMs != null ? formatTimeOfDay(entry.notedAtMs).slice(0, 5) : null,
+      status: isContext ? "context" : (placement?.status ?? "unplaced"),
+      role: source.kind === "diary" ? "timeline" : roleOf(source),
       contextEntries,
       entryCount: onPage.length,
-      notes: p?.notes ?? [],
-      conflict: p?.conflict ?? { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] },
-      basisReason: p?.basis.reason ?? "",
+      notes: placement?.notes ?? [],
+      conflict: placement?.conflict ?? { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] },
+      basisReason: placement?.basis.reason ?? "",
       decision: checkedEv
         ? {
             evidenceId: checkedEv.id,
@@ -240,35 +256,35 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
             detail: checkedEv.detail,
           }
         : null,
-      level: s.kind === "audio" || s.kind === "video" ? levelRow(s, levels) : null,
+      level: source.kind === "audio" || source.kind === "video" ? levelRow(source, levels) : null,
     };
   });
   rows.sort((a, b) => (a.startMs ?? Infinity) - (b.startMs ?? Infinity) || a.label.localeCompare(b.label));
 
-  const toRow = (d: (typeof input.devices)[number]): DeviceRow => {
-    const c = res.deviceClocks.get(d.id);
-    const mine = input.sources.filter((s) => s.deviceId === d.id);
+  const toRow = (device: (typeof input.devices)[number]): DeviceRow => {
+    const deviceClock = res.deviceClocks.get(device.id);
+    const mine = input.sources.filter((s) => s.deviceId === device.id);
     const own = new Set(mine.map((s) => s.id));
     const kinds = mine.map((s) => s.kind);
     return {
-      id: d.id,
-      label: d.label,
+      id: device.id,
+      label: device.label,
       kind: dominantKind(kinds),
-      personId: d.personId,
-      personName: d.personId ? (persons.get(d.personId) ?? "") : "",
-      personShort: d.personId ? (shorts.get(d.personId) ?? "") : "",
-      isReference: d.isReference,
-      offsetMs: c?.offsetMs ?? null,
-      offsetBasis: c?.basis ?? "unknown",
+      personId: device.personId,
+      personName: device.personId ? (persons.get(device.personId) ?? "") : "",
+      personShort: device.personId ? (shorts.get(device.personId) ?? "") : "",
+      isReference: device.isReference,
+      offsetMs: deviceClock?.offsetMs ?? null,
+      offsetBasis: deviceClock?.basis ?? "unknown",
       sourceCount: kinds.length,
       hasUtcStamps: input.evidence.some((e) => e.utcMs !== null && own.has(e.sourceId)),
       checkedCount: new Set(
         input.evidence.filter((e) => e.kind === "checked" && own.has(e.sourceId)).map((e) => e.sourceId),
       ).size,
-      timestampsAreUtc: d.timestampsAreUtc,
-      timeZone: d.timeZone,
-      dateShiftDays: d.dateShiftDays,
-      stampMeans: d.stampMeans,
+      timestampsAreUtc: device.timestampsAreUtc,
+      timeZone: device.timeZone,
+      dateShiftDays: device.dateShiftDays,
+      stampMeans: device.stampMeans,
       stampRead: stampRead(input.evidence.filter((e) => own.has(e.sourceId))),
     };
   };
@@ -284,9 +300,9 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   // Suggestions from the audio analysis.
   const proposals: ProposalRow[] = input.anchors
     .filter((a) => a.proposed)
-    .map((a) => {
-      const ref = sourceById.get(a.a.sourceId);
-      const clip = sourceById.get(a.b.sourceId);
+    .map((anchor) => {
+      const ref = sourceById.get(anchor.a.sourceId);
+      const clip = sourceById.get(anchor.b.sourceId);
       const dev = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
       // Offset that would follow from this anchor: device clock at the anchor point minus real time.
       const refStart = ref ? res.placements.get(ref.id)?.startMs : undefined;
@@ -295,20 +311,20 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
         refStart !== undefined && devEv
           ? effectiveLocal(devEv, dev, input.session.timeZone) -
             devEv.atMediaMs +
-            a.b.atMediaMs -
-            (refStart + a.a.atMediaMs)
+            anchor.b.atMediaMs -
+            (refStart + anchor.a.atMediaMs)
           : null;
-      const what = a.kind === "clap" ? "Klatschen" : "Gleicher Ton";
+      const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
-        anchorId: a.id,
-        a: { sourceId: a.a.sourceId, atMs: a.a.atMediaMs },
-        b: { sourceId: a.b.sourceId, atMs: a.b.atMediaMs },
+        anchorId: anchor.id,
+        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
         sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
-        description: `${what} bei ${mmss(a.b.atMediaMs)} ↔ ${ref?.label ?? "?"} bei ${mmss(a.a.atMediaMs)}`,
-        note: a.note,
-        confidence: a.confidence,
+        description: `${what} bei ${mmss(anchor.b.atMediaMs)} ↔ ${ref?.label ?? "?"} bei ${mmss(anchor.a.atMediaMs)}`,
+        note: anchor.note,
+        confidence: anchor.confidence,
         impliedOffset: implied === null ? null : formatDuration(implied, { sign: true }),
         impliedOffsetMs: implied,
         deviceId: dev?.id ?? null,
@@ -321,27 +337,27 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   let episodes: EpisodeRow[] | null = null;
   let gaps: GapRow[] = [];
   if (input.session.episodes && analyses.length) {
-    const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
+    const episodeResult = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
     const label = (id: Id) => sourceById.get(id)?.label ?? "?";
-    episodes = ep.episodes.map((e) => ({
-      index: e.index,
-      startMs: e.startMs,
-      endMs: e.endMs,
-      sourceLabels: e.sourceIds.map(label).sort(),
+    episodes = episodeResult.episodes.map((episode) => ({
+      index: episode.index,
+      startMs: episode.startMs,
+      endMs: episode.endMs,
+      sourceLabels: episode.sourceIds.map(label).sort(),
     }));
-    const loud = analyses.flatMap((a) => {
-      const start = res.placements.get(a.sourceId)?.startMs;
-      return start === undefined ? [] : a.loudInIdle.map((l) => start + l.atMs);
+    const loud = analyses.flatMap((analysis) => {
+      const start = res.placements.get(analysis.sourceId)?.startMs;
+      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
     });
     const diaryLabel = (entryId: Id) => {
-      const e = input.diaryEntries.find((x) => x.id === entryId);
-      return e?.regions[0] ? `${label(e.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
+      const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
+      return diaryEntry?.regions[0] ? `${label(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
     };
-    gaps = ep.gaps.map((g) => ({
-      startMs: g.startMs,
-      endMs: g.endMs,
-      itemLabels: [...g.sourceIds.map(label), ...g.diaryEntryIds.map(diaryLabel)],
-      loudAtMs: loud.filter((t) => t >= g.startMs && t <= g.endMs).sort((a, b) => a - b),
+    gaps = episodeResult.gaps.map((gap) => ({
+      startMs: gap.startMs,
+      endMs: gap.endMs,
+      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(diaryLabel)],
+      loudAtMs: loud.filter((t) => t >= gap.startMs && t <= gap.endMs).sort((a, b) => a - b),
     }));
   }
 
@@ -351,37 +367,37 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const conflictBy = new Map(res.anchorConflicts.map((c) => [c.anchorId, c.differenceMs]));
   const anchors: AnchorRow[] = input.anchors
     .filter((a) => !a.proposed)
-    .map((a) => {
-      const la = sourceById.get(a.a.sourceId)?.label ?? "?";
-      const lb = sourceById.get(a.b.sourceId)?.label ?? "?";
+    .map((anchor) => {
+      const labelA = sourceById.get(anchor.a.sourceId)?.label ?? "?";
+      const labelB = sourceById.get(anchor.b.sourceId)?.label ?? "?";
       return {
-        id: a.id,
-        kind: a.kind,
-        description: `${la} bei ${mmss(a.a.atMediaMs)} = ${lb} bei ${mmss(a.b.atMediaMs)}`,
-        note: a.note,
-        conflictMs: conflictBy.get(a.id) ?? null,
-        a: { sourceId: a.a.sourceId, atMs: a.a.atMediaMs },
-        b: { sourceId: a.b.sourceId, atMs: a.b.atMediaMs },
+        id: anchor.id,
+        kind: anchor.kind,
+        description: `${labelA} bei ${mmss(anchor.a.atMediaMs)} = ${labelB} bei ${mmss(anchor.b.atMediaMs)}`,
+        note: anchor.note,
+        conflictMs: conflictBy.get(anchor.id) ?? null,
+        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
       };
     });
 
   const diary: DiaryEntryRow[] = input.diaryEntries
-    .map((e) => {
+    .map((diaryEntry) => {
       // Numbering by page (main source, then further images, PDF page) and position on the page; on double pages first
       // the left, then the right page.
-      const first = e.regions[0];
+      const first = diaryEntry.regions[0];
       const src = sourceById.get(first?.sourceId ?? "");
       const main = src?.partOf ? sourceById.get(src.partOf) : src;
       const page = String(first?.page ?? 0).padStart(4, "0");
       const side = src && first ? sideOrder(src, first) : 0;
       return {
-        e,
+        e: diaryEntry,
         key: `${main?.label ?? "~"}:${src?.partOf ? src.label : ""}:${page}:${side}:${(first?.y ?? 0).toFixed(4)}:${(first?.x ?? 0).toFixed(4)}`,
       };
     })
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ e }, i) => {
-      const dp = res.diary.get(e.id);
+      const diaryPlacement = res.diary.get(e.id);
       return {
         role: e.role,
         title: e.title,
@@ -391,58 +407,58 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
         id: e.id,
         number: i + 1,
         notedAt: e.notedAtMs === null ? null : formatTimeOfDay(e.notedAtMs).slice(0, 5),
-        window: dp ? { fromMs: dp.fromMs, toMs: dp.toMs } : null,
+        window: diaryPlacement ? { fromMs: diaryPlacement.fromMs, toMs: diaryPlacement.toMs } : null,
         lookbackMin: e.lookbackMs === null ? null : e.lookbackMs / 60_000,
         mode: e.mode,
         shortText: e.shortText,
         fullText: e.fullText,
-        regions: e.regions.map((r) => {
-          const s = sourceById.get(r.sourceId);
+        regions: e.regions.map((region) => {
+          const source = sourceById.get(region.sourceId);
           return {
-            ...r,
-            pageLabel: pageLabel(r.sourceId, r),
-            pageNo: s ? regionPageNo(s, r) : (r.pageNo ?? null),
-            pageNoOwn: r.pageNo != null,
+            ...region,
+            pageLabel: pageLabel(region.sourceId, region),
+            pageNo: source ? regionPageNo(source, region) : (region.pageNo ?? null),
+            pageNoOwn: region.pageNo != null,
           };
         }),
       };
     });
 
   const numberOf = new Map(diary.map((d) => [d.id, d.number]));
-  const context: ContextRow[] = contextPieces(input, res, persons).map((p) => {
-    const first = p.entry?.regions[0];
-    const thumbSrc = p.source ?? (first ? sourceById.get(first.sourceId) : undefined);
-    const wouldBasis = p.source
-      ? (input.evidence.find((e) => e.sourceId === p.source!.id && e.enabled)?.detail ?? "")
-      : p.entry?.notedAtMs != null
+  const context: ContextRow[] = contextPieces(input, res, persons).map((piece) => {
+    const first = piece.entry?.regions[0];
+    const thumbSrc = piece.source ?? (first ? sourceById.get(first.sourceId) : undefined);
+    const wouldBasis = piece.source
+      ? (input.evidence.find((e) => e.sourceId === piece.source!.id && e.enabled)?.detail ?? "")
+      : piece.entry?.notedAtMs != null
         ? "Notierzeit"
         : "";
     return {
-      key: p.item.key,
-      position: p.item.position,
-      entryId: p.entry?.id ?? null,
-      sourceId: p.source?.id ?? null,
-      kind: p.kind,
-      title: p.title,
-      name: p.name,
-      find: p.find,
-      personName: p.person,
-      mode: p.mode,
-      text: p.text,
-      textEditable: !!p.entry,
-      made: p.made,
-      notedAt: p.notedAt,
-      wouldStartMs: p.item.wouldStartMs,
+      key: piece.item.key,
+      position: piece.item.position,
+      entryId: piece.entry?.id ?? null,
+      sourceId: piece.source?.id ?? null,
+      kind: piece.kind,
+      title: piece.title,
+      name: piece.name,
+      find: piece.find,
+      personName: piece.person,
+      mode: piece.mode,
+      text: piece.text,
+      textEditable: !!piece.entry,
+      made: piece.made,
+      notedAt: piece.notedAt,
+      wouldStartMs: piece.item.wouldStartMs,
       wouldStartBasis: wouldBasis,
-      canReturn: !p.entry || p.entry.regions.length > 0,
-      mentionedBy: p.item.mentionedBy.map((m) => {
-        const e = input.diaryEntries.find((x) => x.id === m.entryId);
-        const r = e?.regions[0];
+      canReturn: !piece.entry || piece.entry.regions.length > 0,
+      mentionedBy: piece.item.mentionedBy.map((mention) => {
+        const diaryEntry = input.diaryEntries.find((x) => x.id === mention.entryId);
+        const firstRegion = diaryEntry?.regions[0];
         return {
-          entryId: m.entryId,
-          number: numberOf.get(m.entryId) ?? 0,
-          notedAt: formatTimeOfDay(m.notedAtMs).slice(0, 5),
-          pageId: r ? pageOf(r.sourceId) : null,
+          entryId: mention.entryId,
+          number: numberOf.get(mention.entryId) ?? 0,
+          notedAt: formatTimeOfDay(mention.notedAtMs).slice(0, 5),
+          pageId: firstRegion ? pageOf(firstRegion.sourceId) : null,
         };
       }),
       thumb:
@@ -457,25 +473,25 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     };
   });
 
-  const transcript: TranscriptRow[] = store.listTranscript(sessionId).map((l) => {
-    const p = res.placements.get(l.sourceId);
+  const transcript: TranscriptRow[] = store.listTranscript(sessionId).map((line) => {
+    const placement = res.placements.get(line.sourceId);
     return {
-      id: l.id,
-      sourceId: l.sourceId,
-      atMs: l.atMs,
-      timeOfDayMs: p ? p.startMs + l.atMs : null,
-      speaker: l.speaker,
-      text: l.text,
+      id: line.id,
+      sourceId: line.sourceId,
+      atMs: line.atMs,
+      timeOfDayMs: placement ? placement.startMs + line.atMs : null,
+      speaker: line.speaker,
+      text: line.text,
     };
   });
 
-  const notes: SourceNoteRow[] = store.listSourceNotes(sessionId).map((n) => ({
-    id: n.id,
-    sourceId: n.sourceId,
-    fromMs: n.fromMs,
-    toMs: n.toMs,
-    text: n.text,
-    done: n.done,
+  const notes: SourceNoteRow[] = store.listSourceNotes(sessionId).map((note) => ({
+    id: note.id,
+    sourceId: note.sourceId,
+    fromMs: note.fromMs,
+    toMs: note.toMs,
+    text: note.text,
+    done: note.done,
   }));
 
   return {

@@ -64,7 +64,7 @@ function createWindow(): void {
   setWindow(win);
   win.maximize();
   // Closing during an export: ask first, because closing cancels it.
-  win.on("close", (e) => {
+  win.on("close", (event) => {
     if (!exportRunning()) return;
     const choice = dialog.showMessageBoxSync(win, {
       type: "warning",
@@ -74,7 +74,7 @@ function createWindow(): void {
       message: "Es läuft noch eine Ausgabe.",
       detail: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
     });
-    if (choice === 0) e.preventDefault();
+    if (choice === 0) event.preventDefault();
     else abortExport();
   });
   // No navigation away from the app, no new windows.
@@ -104,9 +104,9 @@ function registerMediaProtocol(): void {
     try {
       const url = new URL(req.url);
       const id = decodeURIComponent(url.pathname.replace(/^\//, ""));
-      const s = currentStore();
-      if (url.host !== "source" || !s) return new Response("Nicht gefunden", { status: 404 });
-      const src = s.getSource(id);
+      const store = currentStore();
+      if (url.host !== "source" || !store) return new Response("Nicht gefunden", { status: 404 });
+      const src = store.getSource(id);
       return fileResponse(src.originalPath, src.fileName, req.headers.get("range"));
     } catch {
       return new Response("Nicht gefunden", { status: 404 });
@@ -131,7 +131,7 @@ app.setAboutPanelOptions({
 const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
 
-app.on("second-instance", (_e, argv) => {
+app.on("second-instance", (_event, argv) => {
   const win = mainWindow();
   if (win) {
     if (win.isMinimized()) win.restore();
@@ -142,8 +142,8 @@ app.on("second-instance", (_e, argv) => {
   if (!path || !existsSync(path) || exportRunning()) return;
   try {
     openStore(path, false);
-  } catch (e) {
-    showOpenError(e);
+  } catch (error) {
+    showOpenError(error);
     return;
   }
   mainWindow()?.webContents.reload();
@@ -155,18 +155,18 @@ app.on("second-instance", (_e, argv) => {
  * German. Everything else is shown by the UI (`apps/desktop/src/renderer/errors/`).
  */
 function openErrorText(error: unknown): string {
-  const e = toFeldspurError(error, "main/main");
-  switch (e.code) {
+  const feldspurError = toFeldspurError(error, "main/main");
+  switch (feldspurError.code) {
     case "main/state.cannotOpen":
-      return `„${e.params.file}“ lässt sich nicht öffnen. ${e.params.problem}`;
+      return `„${feldspurError.params.file}“ lässt sich nicht öffnen. ${feldspurError.params.problem}`;
     case "main/state.openDuringExport":
       return "Während einer Ausgabe lässt sich kein anderes Projekt öffnen.";
     case "core/db.schemaTooNew":
-      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${e.params.found}, unterstützt bis ${e.params.supported}).`;
+      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${feldspurError.params.found}, unterstützt bis ${feldspurError.params.supported}).`;
     case "core/db.migrationBackupFailed":
-      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${e.params.reason}); die Datei bleibt deshalb unverändert.`;
+      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${feldspurError.params.reason}); die Datei bleibt deshalb unverändert.`;
     default:
-      return `Unerwarteter Fehler (${e.message}).`;
+      return `Unerwarteter Fehler (${feldspurError.message}).`;
   }
 }
 
@@ -193,8 +193,8 @@ void app.whenReady().then(async () => {
   if (arg)
     try {
       openStore(arg, !existsSync(arg));
-    } catch (e) {
-      failed = e;
+    } catch (error) {
+      failed = error;
     }
   createWindow();
   if (failed !== null) showOpenError(failed);
@@ -204,8 +204,8 @@ void app.whenReady().then(async () => {
 });
 
 // macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
-app.on("open-file", (e, path) => {
-  e.preventDefault();
+app.on("open-file", (event, path) => {
+  event.preventDefault();
   // Do not switch the project under a running export.
   if (!path.endsWith(".feldspur") || !existsSync(path) || exportRunning()) return;
   // If the event arrives before startup, `whenReady` above finds the path like an argument.
@@ -215,8 +215,8 @@ app.on("open-file", (e, path) => {
   }
   try {
     openStore(path, false);
-  } catch (e) {
-    showOpenError(e);
+  } catch (error) {
+    showOpenError(error);
     return;
   }
   mainWindow()?.webContents.reload();

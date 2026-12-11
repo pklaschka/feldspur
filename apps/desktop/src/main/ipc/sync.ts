@@ -55,45 +55,52 @@ const E = defineErrors("main/ipc/sync", {
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
 /** “F-003, file name” for labels in the history. */
-function evidenceLabel(s: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
-  const ev = s.getEvidence(evidenceId);
-  return { source: s.getSource(ev.sourceId).label, kind: kindName(ev.kind), checked: ev.kind === "checked" };
+function evidenceLabel(store: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
+  const evidence = store.getEvidence(evidenceId);
+  return {
+    source: store.getSource(evidence.sourceId).label,
+    kind: kindName(evidence.kind),
+    checked: evidence.kind === "checked",
+  };
 }
 
 export function registerSyncIpc(): void {
-  handle(IPC.cancelAnalyze, (_e, sessionId: string) => {
+  handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
   });
   // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
-  handle(IPC.analyze, async (e, sessionId: string) => {
-    const s = requireStore();
+  handle(IPC.analyze, async (event, sessionId: string) => {
+    const store = requireStore();
     if (analyzing.has(sessionId)) throw E.analysisRunning();
     const ctrl = new AbortController();
     analyzing.set(sessionId, ctrl);
-    let r;
+    let analysis;
     try {
-      r = await analyzeSession(s, sessionId, {
+      analysis = await analyzeSession(store, sessionId, {
         signal: ctrl.signal,
-        skip: unreachableForAnalysis(s, sessionId),
+        skip: unreachableForAnalysis(store, sessionId),
         onProgress: (done, total, fileName) => {
-          if (!e.sender.isDestroyed()) e.sender.send(IPC.progress, { done, total, fileName });
+          if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, { done, total, fileName });
         },
       });
     } catch (err) {
       if (!ctrl.signal.aborted) throw err;
-      if (currentStore() !== s) throw E.projectSwitchedDuringAnalysis();
+      if (currentStore() !== store) throw E.projectSwitchedDuringAnalysis();
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { view: buildSessionView(s, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return { view: buildSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
     }
     return {
-      view: buildSessionView(s, sessionId),
-      analyzed: r.analyzed,
+      view: buildSessionView(store, sessionId),
+      analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
-      failed: r.failed.length
+      failed: analysis.failed.length
         ? toWire(
-            E.sourcesNotAnalyzed({ count: r.failed.length, total: r.total }, { errors: r.failed.map((f) => f.error) }),
+            E.sourcesNotAnalyzed(
+              { count: analysis.failed.length, total: analysis.total },
+              { errors: analysis.failed.map((f) => f.error) },
+            ),
           )
         : null,
     };
@@ -108,8 +115,8 @@ export function registerSyncIpc(): void {
   undoableView(
     IPC.setDeviceOffset,
     "Uhrabweichung geändert",
-    (s, deviceId: string, offsetMs: number | null) =>
-      s.updateDevice(
+    (store, deviceId: string, offsetMs: number | null) =>
+      store.updateDevice(
         deviceId,
         offsetMs === null
           ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
@@ -127,7 +134,7 @@ export function registerSyncIpc(): void {
   undoableView(IPC.setDeviceStampMeans, "Lesart der Zeitstempel geändert", (s, deviceId: string, means: StampMeans) =>
     setDeviceStampMeans(s, deviceId, means),
   );
-  undoableView(IPC.setDeviceTimeZone, "Zeitzone geändert", (s, deviceId: string, timeZone: string | null) => {
+  undoableView(IPC.setDeviceTimeZone, "Zeitzone geändert", (store, deviceId: string, timeZone: string | null) => {
     const zone = timeZone?.trim() || null;
     if (zone) {
       try {
@@ -136,7 +143,7 @@ export function registerSyncIpc(): void {
         throw E.timeZoneUnknown({ given: zone });
       }
     }
-    return s.updateDevice(deviceId, { timeZone: zone }).sessionId;
+    return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
   });
   undoableView(
     IPC.setDeviceUtc,
@@ -144,10 +151,10 @@ export function registerSyncIpc(): void {
       `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
     (s, deviceId: string, utc: boolean) => s.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
   );
-  handle(IPC.rereadDevice, async (_e, deviceId: string) => {
-    const s = requireStore();
-    const device = s.getDevice(deviceId);
-    const sources = s.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
+  handle(IPC.rereadDevice, async (_event, deviceId: string) => {
+    const store = requireStore();
+    const device = store.getDevice(deviceId);
+    const sources = store.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
     const read: RereadSource[] = [];
     const missing: string[] = [];
     // First read everything (takes time), then take over in one step: that step can be undone.
@@ -162,14 +169,14 @@ export function registerSyncIpc(): void {
         missing.push(src.label);
       }
     }
-    stillOpen(s);
+    stillOpen(store);
     // First check whether anything changes: an empty step in the history helps nobody.
-    const changed = rereadChanges(s, device.sessionId, read)
-      ? s.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-          applyReread(s, device.sessionId, read),
+    const changed = rereadChanges(store, device.sessionId, read)
+      ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
+          applyReread(store, device.sessionId, read),
         )
       : 0;
-    return { view: buildSessionView(s, device.sessionId), changed, missing };
+    return { view: buildSessionView(store, device.sessionId), changed, missing };
   });
   undoableView(
     IPC.clearDeviceChecks,
@@ -178,32 +185,33 @@ export function registerSyncIpc(): void {
   );
 
   // Anchors: accept or discard suggestions from the analysis.
-  undoableView(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (s, anchorId: string) => {
-    const a = s.getAnchor(anchorId);
-    s.confirmAnchor(anchorId);
+  undoableView(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (store, anchorId: string) => {
+    const anchor = store.getAnchor(anchorId);
+    store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
-    const device = s.getSource(a.b.sourceId).deviceId;
-    for (const other of s.listAnchors(a.sessionId)) {
-      if (other.proposed && device && s.getSource(other.b.sourceId).deviceId === device) s.deleteAnchor(other.id);
+    const device = store.getSource(anchor.b.sourceId).deviceId;
+    for (const other of store.listAnchors(anchor.sessionId)) {
+      if (other.proposed && device && store.getSource(other.b.sourceId).deviceId === device)
+        store.deleteAnchor(other.id);
     }
-    return a.sessionId;
+    return anchor.sessionId;
   });
   undoableView(
     IPC.confirmAnchors,
-    (s, sessionId: string, anchorIds: string[]) => {
-      const n = proposalsToConfirm(s, sessionId, anchorIds).length;
-      return n === 1 ? NOTIFYING_STEP.proposalConfirmed : `${n} Vorschläge übernommen`;
+    (store, sessionId: string, anchorIds: string[]) => {
+      const confirmedCount = proposalsToConfirm(store, sessionId, anchorIds).length;
+      return confirmedCount === 1 ? NOTIFYING_STEP.proposalConfirmed : `${confirmedCount} Vorschläge übernommen`;
     },
-    (s, sessionId: string, anchorIds: string[]) => {
-      confirmAnchors(s, sessionId, anchorIds);
+    (store, sessionId: string, anchorIds: string[]) => {
+      confirmAnchors(store, sessionId, anchorIds);
       return sessionId;
     },
   );
 
-  undoableView(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (s, anchorId: string) => {
-    const a = s.getAnchor(anchorId);
-    s.deleteAnchor(anchorId);
-    return a.sessionId;
+  undoableView(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
+    const anchor = store.getAnchor(anchorId);
+    store.deleteAnchor(anchorId);
+    return anchor.sessionId;
   });
 
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
@@ -214,14 +222,14 @@ export function registerSyncIpc(): void {
   );
   undoableView(
     IPC.decidePlacement,
-    (s, input: DecideInput) => {
-      const src = s.getSource(input.sourceId).label;
-      const kind = input.evidenceId ? s.getEvidence(input.evidenceId) : null;
+    (store, input: DecideInput) => {
+      const src = store.getSource(input.sourceId).label;
+      const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
       const what = kind
         ? kindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
         : "Lage passt";
-      const again = s
-        .listEvidence(s.getSource(input.sourceId).sessionId)
+      const again = store
+        .listEvidence(store.getSource(input.sourceId).sessionId)
         .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
       return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${src}, ${what}`;
     },
@@ -229,9 +237,9 @@ export function registerSyncIpc(): void {
   );
   undoableView(
     IPC.decideMany,
-    (s, input: { sourceIds: string[]; kind: string; reason: string }) => {
-      const first = input.sourceIds[0] ? s.getSource(input.sourceIds[0]) : null;
-      const dev = first?.deviceId ? ` von ${s.getDevice(first.deviceId).label}` : "";
+    (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
+      const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
+      const dev = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
       return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${dev}, ${kindHolds(input.kind)}`;
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
@@ -240,20 +248,20 @@ export function registerSyncIpc(): void {
 
   undoableView(
     IPC.setEvidenceEnabled,
-    (s, evidenceId: string, enabled: boolean) => {
-      const l = evidenceLabel(s, evidenceId);
-      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${l.source}, ${l.kind}`;
+    (store, evidenceId: string, enabled: boolean) => {
+      const evidenceLabels = evidenceLabel(store, evidenceId);
+      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
     (s, evidenceId: string, enabled: boolean) => toggleEvidence(s, evidenceId, enabled),
   );
 
   undoableView(
     IPC.removeEvidence,
-    (s, evidenceId: string) => {
-      const l = evidenceLabel(s, evidenceId);
-      return l.checked
-        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${l.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${l.source}, ${l.kind}`;
+    (store, evidenceId: string) => {
+      const evidenceLabels = evidenceLabel(store, evidenceId);
+      return evidenceLabels.checked
+        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
+        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
     (s, evidenceId: string) => removeEvidence(s, evidenceId),
   );
@@ -265,12 +273,12 @@ export function registerSyncIpc(): void {
   );
   handle(
     IPC.alignRefine,
-    (_e, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
-      const s = requireStore();
+    (_event, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
+      const store = requireStore();
       return refineAlignment({
-        aPath: s.getSource(i.aSourceId).originalPath,
+        aPath: store.getSource(i.aSourceId).originalPath,
         aAtMs: i.aAtMs,
-        bPath: s.getSource(i.bSourceId).originalPath,
+        bPath: store.getSource(i.bSourceId).originalPath,
         bAtMs: i.bAtMs,
         searchMs: i.searchMs,
       });
@@ -280,9 +288,9 @@ export function registerSyncIpc(): void {
   undoableView(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
     setLevel(s, sourceId, input),
   );
-  handle(IPC.measureLevel, async (_e, sourceId: string) => {
-    const s = requireStore();
-    await whileOpen(s, measureSource(s, sourceId));
-    return buildSessionView(s, s.getSource(sourceId).sessionId);
+  handle(IPC.measureLevel, async (_event, sourceId: string) => {
+    const store = requireStore();
+    await whileOpen(store, measureSource(store, sourceId));
+    return buildSessionView(store, store.getSource(sourceId).sessionId);
   });
 }

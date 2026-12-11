@@ -43,10 +43,10 @@ interface CarriedDevice {
 }
 
 /** The devices of all sessions, in the order of the sessions. */
-function carriedDevices(s: ProjectStore): CarriedDevice[] {
-  return s.listSessions().flatMap((session) => {
-    const sources = s.listSources(session.id);
-    return s.listDevices(session.id).map((device) => ({
+function carriedDevices(store: ProjectStore): CarriedDevice[] {
+  return store.listSessions().flatMap((session) => {
+    const sources = store.listSources(session.id);
+    return store.listDevices(session.id).map((device) => ({
       personId: device.personId,
       label: device.label,
       kind: dominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
@@ -76,10 +76,10 @@ function groupDevices(devices: CarriedDevice[]): ResearcherRow["devices"] {
  * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
  * everyone who carried a device (the same default as `projectDataset` offers).
  */
-export function researcherRows(s: ProjectStore): ResearcherRow[] {
-  const devices = carriedDevices(s);
-  const entered = parsePeople(projectDataset(s).creators).map((person) => person.name);
-  return s.listPersons().map((person) => {
+export function researcherRows(store: ProjectStore): ResearcherRow[] {
+  const devices = carriedDevices(store);
+  const entered = parsePeople(projectDataset(store).creators).map((person) => person.name);
+  return store.listPersons().map((person) => {
     const own = devices.filter((device) => device.personId === person.id);
     return {
       id: person.id,

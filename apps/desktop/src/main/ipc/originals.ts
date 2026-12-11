@@ -18,48 +18,48 @@ export function registerOriginalsIpc(): void {
   handle(IPC.projectOriginals, () => projectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {
-    const s = requireStore();
+    const store = requireStore();
     return asOriginalsRun({ sessionId: null, task: "check" }, async (progress, signal) => {
-      const check = checkProjectOriginals(s, {
+      const check = checkProjectOriginals(store, {
         signal,
         onProgress: (done, total, _sessionId, fileName) => progress({ phase: "check", done, total, fileName }),
       });
       try {
-        return await whileOpen(s, check);
+        return await whileOpen(store, check);
       } catch (err) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return projectOriginals(stillOpen(s));
+        if (signal.aborted) return projectOriginals(stillOpen(store));
         throw err;
       }
     });
   });
   handle(IPC.cancelOriginalsRun, () => cancelOriginalsRun());
 
-  handle(IPC.searchProjectOriginals, async (_e, dir?: string) => {
-    const s = requireStore();
-    const r = await dialog.showOpenDialog(parentWindow(), {
+  handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
+    const store = requireStore();
+    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
       title: "Ordner mit den Originalen wählen",
       buttonLabel: "Hier suchen",
       defaultPath: dir,
       properties: ["openDirectory"],
     });
-    const chosen = r.filePaths[0];
-    if (r.canceled || !chosen) return null;
-    stillOpen(s);
+    const chosen = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !chosen) return null;
+    stillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
-    const sources = allSources(s).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
+    const sources = allSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
     const result = await asOriginalsRun({ sessionId: null, task: "search" }, (progress) =>
       whileOpen(
-        s,
-        searchAmong(s, sources, chosen, (done, phase, fileName) => progress({ phase, done, total: 0, fileName })),
+        store,
+        searchAmong(store, sources, chosen, (done, phase, fileName) => progress({ phase, done, total: 0, fileName })),
       ),
     );
-    return { originals: projectOriginals(s), result };
+    return { originals: projectOriginals(store), result };
   });
 
-  handle(IPC.acceptOriginalVersion, async (_e, sourceId: string) => {
-    const s = requireStore();
-    const sessionId = await whileOpen(s, acceptNewVersion(s, sourceId));
-    return buildSessionView(stillOpen(s), sessionId);
+  handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
+    const store = requireStore();
+    const sessionId = await whileOpen(store, acceptNewVersion(store, sourceId));
+    return buildSessionView(stillOpen(store), sessionId);
   });
 }

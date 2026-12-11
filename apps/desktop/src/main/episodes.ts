@@ -25,25 +25,25 @@ const MINI_EPISODE_HALF_MS = 15_000;
 function runningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
   const input = store.loadResolveInput(sessionId);
   const res = resolveTimeline(input);
-  return input.sources.flatMap((s) => {
-    if (s.kind !== "audio" && s.kind !== "video") return [];
-    const p = res.placements.get(s.id);
-    if (!p || p.endMs <= fromMs || p.startMs >= toMs) return [];
-    return [{ source: s, startMs: p.startMs, endMs: p.endMs }];
+  return input.sources.flatMap((source) => {
+    if (source.kind !== "audio" && source.kind !== "video") return [];
+    const placement = res.placements.get(source.id);
+    if (!placement || placement.endMs <= fromMs || placement.startMs >= toMs) return [];
+    return [{ source: source, startMs: placement.startMs, endMs: placement.endMs }];
   });
 }
 
 /** Store a time-of-day stretch as an adjustment on all recordings running there. Returns the count. */
 function addEdit(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number, mode: "include" | "exclude") {
-  const a = Math.round(Math.min(fromMs, toMs));
-  const b = Math.round(Math.max(fromMs, toMs));
-  if (b - a < 500) return 0;
-  const running = runningAv(store, sessionId, a, b);
-  for (const r of running) {
+  const startMs = Math.round(Math.min(fromMs, toMs));
+  const endMs = Math.round(Math.max(fromMs, toMs));
+  if (endMs - startMs < 500) return 0;
+  const running = runningAv(store, sessionId, startMs, endMs);
+  for (const runningRecording of running) {
     store.addEpisodeEdit({
-      sourceId: r.source.id,
-      fromMs: Math.max(0, a - r.startMs),
-      toMs: Math.min(r.endMs, b) - r.startMs,
+      sourceId: runningRecording.source.id,
+      fromMs: Math.max(0, startMs - runningRecording.startMs),
+      toMs: Math.min(runningRecording.endMs, endMs) - runningRecording.startMs,
       mode,
     });
   }
@@ -64,15 +64,15 @@ export function moveEpisodeEdge(
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs))
     throw bug("main/episodes", "time of day is not a finite number");
   const grow = edge === "start" ? toMs < fromMs : toMs > fromMs;
-  const n = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
-  if (!n && grow) throw E.noRecordingThere();
+  const editCount = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
+  if (!editCount && grow) throw E.noRecordingThere();
 }
 
 /** Short episode around a time of day, from all recordings running there. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: number): void {
   if (!Number.isFinite(atMs)) throw bug("main/episodes", "time of day is not a finite number");
-  const n = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
-  if (!n) throw E.noRecordingAt();
+  const editCount = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
+  if (!editCount) throw E.noRecordingAt();
 }
 
 /** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
@@ -81,16 +81,16 @@ export function timelineEnvelopes(
   sessionId: Id,
 ): Record<string, { rate: number; data: Uint8Array }> {
   const out: Record<string, { rate: number; data: Uint8Array }> = {};
-  for (const a of store.listAudioAnalyses(sessionId)) {
-    const step = Math.max(1, Math.round(a.envelopeRate / 4));
-    const env = a.envelope;
+  for (const analysis of store.listAudioAnalyses(sessionId)) {
+    const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
+    const env = analysis.envelope;
     const data = new Uint8Array(Math.ceil(env.length / step));
     for (let i = 0; i < data.length; i++) {
-      let m = 0;
-      for (let j = i * step; j < Math.min(env.length, (i + 1) * step); j++) if (env[j]! > m) m = env[j]!;
-      data[i] = m;
+      let peak = 0;
+      for (let j = i * step; j < Math.min(env.length, (i + 1) * step); j++) if (env[j]! > peak) peak = env[j]!;
+      data[i] = peak;
     }
-    out[a.sourceId] = { rate: a.envelopeRate / step, data };
+    out[analysis.sourceId] = { rate: analysis.envelopeRate / step, data };
   }
   return out;
 }

@@ -14,14 +14,28 @@ import { decisionText, fieldChanges, OP_LABEL, stepLabel, TABLE_LABEL } from "..
 function changeLogRows(steps: ChangeStep[]): unknown[][] {
   const rows: unknown[][] = [];
   // Oldest first: that is how one reads a log.
-  for (const s of steps.toReversed()) {
-    for (const c of s.changes) {
-      const fields = fieldChanges(c);
-      const base = [s.at, s.step, stepLabel(s), TABLE_LABEL[c.table] ?? c.table, OP_LABEL[c.op], c.rowKey];
+  for (const step of steps.toReversed()) {
+    for (const change of step.changes) {
+      const fields = fieldChanges(change);
+      const base = [
+        step.at,
+        step.step,
+        stepLabel(step),
+        TABLE_LABEL[change.table] ?? change.table,
+        OP_LABEL[change.op],
+        change.rowKey,
+      ];
       if (!fields.length) rows.push([...base, "", "", ""]);
       // Decisions in readable form instead of JSON (the raw value is in the project file).
-      const show = (field: string, v: unknown) => (field === "decision" && v !== null ? decisionText(v) : v);
-      for (const f of fields) rows.push([...base, f.field, show(f.field, f.before), show(f.field, f.after)]);
+      const show = (field: string, value: unknown) =>
+        field === "decision" && value !== null ? decisionText(value) : value;
+      for (const fieldChange of fields)
+        rows.push([
+          ...base,
+          fieldChange.field,
+          show(fieldChange.field, fieldChange.before),
+          show(fieldChange.field, fieldChange.after),
+        ]);
     }
   }
   return rows;
@@ -52,15 +66,16 @@ export function changeLogCsv(history: History): string {
  * session's output folder reveals nothing about other sessions.
  */
 function sessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const val = (c: ChangeEntry, k: string) => c.after?.[k] ?? c.before?.[k];
+  const val = (change: ChangeEntry, k: string) => change.after?.[k] ?? change.before?.[k];
   const sources = new Set(sourceIds);
-  for (const s of steps)
-    for (const c of s.changes) if (c.table === "sources" && val(c, "session_id") === sessionId) sources.add(c.rowKey);
-  const mine = (c: ChangeEntry) =>
-    c.table === "sessions"
-      ? c.rowKey === sessionId
-      : val(c, "session_id") === sessionId ||
-        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(val(c, k))));
+  for (const step of steps)
+    for (const entry of step.changes)
+      if (entry.table === "sources" && val(entry, "session_id") === sessionId) sources.add(entry.rowKey);
+  const mine = (change: ChangeEntry) =>
+    change.table === "sessions"
+      ? change.rowKey === sessionId
+      : val(change, "session_id") === sessionId ||
+        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(val(change, k))));
   return steps.map((s) => ({ ...s, changes: s.changes.filter(mine) })).filter((s) => s.changes.length > 0);
 }
 

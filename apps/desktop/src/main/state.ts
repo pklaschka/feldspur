@@ -73,9 +73,9 @@ export function requireStore(): ProjectStore {
  * After every `await` in an IPC call: is the project from before still open? Otherwise the call ends with an
  * understandable message instead of writing into a closed or different project.
  */
-export function stillOpen(s: ProjectStore): ProjectStore {
-  if (store !== s) throw E.projectSwitched();
-  return s;
+export function stillOpen(givenStore: ProjectStore): ProjectStore {
+  if (store !== givenStore) throw E.projectSwitched();
+  return givenStore;
 }
 
 /**
@@ -83,11 +83,11 @@ export function stillOpen(s: ProjectStore): ProjectStore {
  * save). If the project has been switched in the meantime, that is what counts, not the follow-up error from the closed
  * project.
  */
-export async function whileOpen<T>(s: ProjectStore, work: Promise<T>): Promise<T> {
+export async function whileOpen<T>(givenStore: ProjectStore, work: Promise<T>): Promise<T> {
   try {
     return await work;
   } finally {
-    stillOpen(s);
+    stillOpen(givenStore);
   }
 }
 

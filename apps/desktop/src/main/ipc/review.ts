@@ -54,17 +54,17 @@ export type ReviewIpcErrors = ErrorsOf<typeof E>;
  * Margin note of a diary page: the noted-at time of its first entry. If the page has none yet, one is created covering
  * the whole page (frame without dimensions). An empty time withdraws the noted-at time. Returns the session id.
  */
-function setDiaryNote(s: ProjectStore, sourceId: string, noteTimeOfDay: string): string {
-  const src = s.getSource(sourceId);
+function setDiaryNote(store: ProjectStore, sourceId: string, noteTimeOfDay: string): string {
+  const src = store.getSource(sourceId);
   if (src.kind !== "diary") throw E.notDiaryPage();
-  const session = s.getSession(src.sessionId);
-  const entries = s.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
+  const session = store.getSession(src.sessionId);
+  const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
   const notedAtMs = noteTimeOfDay.trim()
-    ? parseTimeOfDayNear(session.date, noteTimeOfDay, sessionSpan(s, session.id), { seconds: false })
+    ? parseTimeOfDayNear(session.date, noteTimeOfDay, sessionSpan(store, session.id), { seconds: false })
     : null;
   const first = entries[0];
-  if (first) s.updateDiaryEntry(first.id, { notedAtMs });
-  else if (notedAtMs !== null) s.addDiaryEntry({ sessionId: session.id, regions: [{ sourceId }], notedAtMs });
+  if (first) store.updateDiaryEntry(first.id, { notedAtMs });
+  else if (notedAtMs !== null) store.addDiaryEntry({ sessionId: session.id, regions: [{ sourceId }], notedAtMs });
   return session.id;
 }
 
@@ -73,17 +73,17 @@ export function registerReviewIpc(): void {
   undoableView(
     IPC.moveEpisodeEdge,
     "Episodengrenze verschoben",
-    (s, id: string, edge: "start" | "end", from: number, to: number) => {
-      moveEpisodeEdge(s, id, edge, from, to);
+    (store, id: string, edge: "start" | "end", from: number, to: number) => {
+      moveEpisodeEdge(store, id, edge, from, to);
       return id;
     },
   );
-  undoableView(IPC.addEpisodeAround, "Mini-Episode angelegt", (s, id: string, atMs: number) => {
-    addEpisodeAround(s, id, atMs);
+  undoableView(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, atMs: number) => {
+    addEpisodeAround(store, id, atMs);
     return id;
   });
-  undoableView(IPC.resetEpisodes, "Episoden zurückgesetzt", (s, id: string) => {
-    s.clearEpisodeEdits(id);
+  undoableView(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, id: string) => {
+    store.clearEpisodeEdits(id);
     return id;
   });
   handle(IPC.envelopes, (_e, id: string) => timelineEnvelopes(requireStore(), id));
@@ -92,10 +92,10 @@ export function registerReviewIpc(): void {
   undoable(
     IPC.addTranscriptLine,
     "Zeile angelegt",
-    (_e, sourceId: string, line: { atMs: number; speaker: string; text: string }) => {
-      const s = requireStore();
-      const l = addLine(s, sourceId, line);
-      return { view: buildSessionView(s, s.getSource(sourceId).sessionId), lineId: l.id };
+    (_event, sourceId: string, line: { atMs: number; speaker: string; text: string }) => {
+      const store = requireStore();
+      const addedLine = addLine(store, sourceId, line);
+      return { view: buildSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
     },
   );
   undoableView(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
@@ -110,41 +110,44 @@ export function registerReviewIpc(): void {
     updateNote(s, noteId, patch),
   );
   undoableView(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
-  handle(IPC.waveformPeaks, (_e, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
+  handle(IPC.waveformPeaks, (_event, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
     const src = requireStore().getSource(sourceId);
     if (src.kind !== "audio" && src.kind !== "video") throw E.noSoundTrack({ label: src.label });
     return readPeaks(src.originalPath, fromMs, toMs, buckets);
   });
 
-  handle(IPC.importTranscript, async (_e, sourceId: string, opts: { mode: "append" | "replace"; path?: string }) => {
-    const s = requireStore();
-    let path = opts.path;
-    if (!path) {
-      const r = await dialog.showOpenDialog(parentWindow(), {
-        title: "Transkript importieren",
-        properties: ["openFile"],
-        filters: [{ name: "Transkript (Whisper u. a.)", extensions: TRANSCRIPT_EXTENSIONS }],
-      });
-      if (r.canceled || !r.filePaths[0]) return null;
-      path = r.filePaths[0];
-    }
-    const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
-    stillOpen(s);
-    // Only the writing part is an undo step; file dialog and parsing come before it.
-    const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-    const r = s.history.record(label, () => importLines(s, sourceId, lines, opts.mode));
-    return { view: buildSessionView(s, r.sessionId), count: r.count, dropped: r.dropped };
-  });
+  handle(
+    IPC.importTranscript,
+    async (_event, sourceId: string, opts: { mode: "append" | "replace"; path?: string }) => {
+      const store = requireStore();
+      let path = opts.path;
+      if (!path) {
+        const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+          title: "Transkript importieren",
+          properties: ["openFile"],
+          filters: [{ name: "Transkript (Whisper u. a.)", extensions: TRANSCRIPT_EXTENSIONS }],
+        });
+        if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
+        path = dialogResult.filePaths[0];
+      }
+      const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
+      stillOpen(store);
+      // Only the writing part is an undo step; file dialog and parsing come before it.
+      const label = opts.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
+      const imported = store.history.record(label, () => importLines(store, sourceId, lines, opts.mode));
+      return { view: buildSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
+    },
+  );
 
   // Diary: margin note, entries with frames, page numbering.
   undoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, noteTimeOfDay: string) =>
     setDiaryNote(s, sourceId, noteTimeOfDay),
   );
 
-  undoable(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_e, sourceId: string, region: Region) => {
-    const s = requireStore();
-    const r = createEntry(s, sourceId, region);
-    return { view: buildSessionView(s, r.sessionId), entryId: r.entry.id };
+  undoable(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
+    const store = requireStore();
+    const created = createEntry(store, sourceId, region);
+    return { view: buildSessionView(store, created.sessionId), entryId: created.entry.id };
   });
   undoableView(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
     addRegion(s, entryId, sourceId, region),
@@ -192,13 +195,13 @@ export function registerReviewIpc(): void {
   );
   undoableView(
     IPC.setEntryRefs,
-    (s, entryId: string, refs: string[]) => {
-      const before = s.getDiaryEntry(entryId).contextRefs;
+    (store, entryId: string, refs: string[]) => {
+      const before = store.getDiaryEntry(entryId).contextRefs;
       const added = refs.filter((k) => !before.includes(k));
       const removed = before.filter((k) => !refs.includes(k));
       const name = (k: string) => {
         try {
-          return contextName(s, k);
+          return contextName(store, k);
         } catch {
           return "?";
         }
@@ -212,10 +215,10 @@ export function registerReviewIpc(): void {
   undoable(
     IPC.createContextText,
     "Kontext als Text angelegt",
-    (_e, sessionId: string, input: { title: string; text: string }) => {
-      const s = requireStore();
-      const id = createContextText(s, sessionId, input);
-      return { view: buildSessionView(s, sessionId), key: `entry:${id}` };
+    (_event, sessionId: string, input: { title: string; text: string }) => {
+      const store = requireStore();
+      const id = createContextText(store, sessionId, input);
+      return { view: buildSessionView(store, sessionId), key: `entry:${id}` };
     },
   );
 }

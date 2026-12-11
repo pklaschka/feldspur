@@ -60,34 +60,34 @@ export type SessionsIpcErrors = ErrorsOf<typeof E>;
 const scanCache = new ScanCache();
 
 export function registerSessionsIpc(): void {
-  undoable(IPC.createSession, "Einsatz angelegt", (_e, input: NewSessionInput) => {
+  undoable(IPC.createSession, "Einsatz angelegt", (_event, input: NewSessionInput) => {
     requireStore().addSession(input);
     return projectInfo();
   });
 
   handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
 
-  handle(IPC.pickFiles, async (_e, what: PickKind) => {
-    const r = await dialog.showOpenDialog(parentWindow(), {
+  handle(IPC.pickFiles, async (_event, what: PickKind) => {
+    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
       title: PICK_KINDS[what],
       properties: [what === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
-    return r.canceled ? [] : r.filePaths;
+    return dialogResult.canceled ? [] : dialogResult.filePaths;
   });
 
   handle(IPC.getCollecting, () => collectingNow());
-  handle(IPC.cancelImport, (_e, sessionId: string) => {
+  handle(IPC.cancelImport, (_event, sessionId: string) => {
     importing.get(sessionId)?.abort();
     reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   // Collecting in two parts: first read (checksum, metadata; takes time and can be cancelled), then take over in one
   // go. Deliberately not `undoable`: collecting is not an undo step and clears the history
   // (`packages/core/src/db/history.ts`); in the change log it appears as “Dateien eingesammelt” (files collected).
-  handle(IPC.importPaths, async (_e, sessionId: string, paths: string[]): Promise<ImportResult> => {
-    const s = requireStore();
+  handle(IPC.importPaths, async (_event, sessionId: string, paths: string[]): Promise<ImportResult> => {
+    const store = requireStore();
     // One at a time, for all sessions: the UI shows one collecting run.
     if (importing.size > 0) throw E.importRunning();
-    const timeZone = s.getSession(sessionId).timeZone;
+    const timeZone = store.getSession(sessionId).timeZone;
     const ctrl = new AbortController();
     importing.set(sessionId, ctrl);
     reportCollecting({ sessionId, progress: null, cancelling: false });
@@ -104,16 +104,21 @@ export function registerSessionsIpc(): void {
           skipped.push(error);
           skippedPaths.push(path);
         },
-        onProgress: (p) => {
-          last = p;
-          reportCollecting((now) => ({ ...now, progress: p }));
+        onProgress: (progress) => {
+          last = progress;
+          reportCollecting((now) => ({ ...now, progress: progress }));
         },
       });
     } catch (err) {
       // Cancelled: nothing was written to the project; scanCache remembers what was read for the next attempt.
       if (ctrl.signal.aborted) {
-        const p = last as ScanProgress | null;
-        return { cancelled: { read: p?.phase === "reading" ? p.done : 0, total: p?.total ?? 0 } };
+        const lastProgress = last as ScanProgress | null;
+        return {
+          cancelled: {
+            read: lastProgress?.phase === "reading" ? lastProgress.done : 0,
+            total: lastProgress?.total ?? 0,
+          },
+        };
       }
       throw err;
     } finally {
@@ -121,15 +126,15 @@ export function registerSessionsIpc(): void {
       // Over, however it ended. Taking the files over below is one quick step without anything to report.
       reportCollecting(null);
     }
-    if (currentStore() !== s) throw E.projectSwitchedDuringImport();
-    const res = applyImport(s, sessionId, plan);
-    linkFollowUps(s, sessionId);
+    if (currentStore() !== store) throw E.projectSwitchedDuringImport();
+    const res = applyImport(store, sessionId, plan);
+    linkFollowUps(store, sessionId);
     // Collecting moved originals again relinks them (same checksum = same file).
     const relinked = relinkDuplicates(
-      s,
+      store,
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
-    const view = buildSessionView(s, sessionId);
+    const view = buildSessionView(store, sessionId);
     const added = new Set(res.sources.map((x) => x.id));
     return {
       added: res.sources.length,
@@ -156,17 +161,17 @@ export function registerSessionsIpc(): void {
       s.updateDevice(deviceId, { label: label.trim() || s.getDevice(deviceId).label }).sessionId,
   );
 
-  undoable(IPC.updateSession, "Einsatzdaten geändert", (_e, sessionId: string, patch: SessionPatch) => {
-    const s = requireStore();
-    updateSessionDetails(s, sessionId, patch);
-    return { view: buildSessionView(s, sessionId), project: projectInfo()! };
+  undoable(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
+    const store = requireStore();
+    updateSessionDetails(store, sessionId, patch);
+    return { view: buildSessionView(store, sessionId), project: projectInfo()! };
   });
-  undoable(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_e, sessionId: string) => {
-    const s = requireStore();
+  undoable(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
+    const store = requireStore();
     if (importing.has(sessionId)) throw E.deleteWhileImport();
     if (exportingSession() === sessionId) throw E.deleteWhileExport();
     if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
-    s.deleteSession(sessionId);
+    store.deleteSession(sessionId);
     return projectInfo()!;
   });
   // Arrange sources and devices (`../sources.ts`).
@@ -185,10 +190,10 @@ export function registerSessionsIpc(): void {
   undoable(
     IPC.moveSourcesToSession,
     (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
-    (_e, sourceIds: string[], target: SessionTarget): SessionMoved => {
-      const s = requireStore();
-      const { from, to } = moveSourcesToSession(s, sourceIds, target);
-      return { view: buildSessionView(s, from), project: projectInfo()!, sessionId: to };
+    (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
+      const store = requireStore();
+      const { from, to } = moveSourcesToSession(store, sourceIds, target);
+      return { view: buildSessionView(store, from), project: projectInfo()!, sessionId: to };
     },
   );
   undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>

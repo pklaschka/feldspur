@@ -76,9 +76,9 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     }
     log("cite", `DOI of version ${version}: ${found.doi}`);
     return { state: "found", versionDoi: entry };
-  } catch (e) {
+  } catch (error) {
     if (ctrl.signal.aborted) return { state: "cancelled" };
-    log("cite", `Zenodo not reachable: ${e instanceof Error ? e.message : String(e)}`);
+    log("cite", `Zenodo not reachable: ${error instanceof Error ? error.message : String(error)}`);
     return { state: "offline" };
   } finally {
     if (running === ctrl) running = null;

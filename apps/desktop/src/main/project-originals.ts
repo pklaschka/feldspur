@@ -48,14 +48,14 @@ function atRiskOf(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk
 }
 
 /** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
-export function projectOriginals(s: ProjectStore): ProjectOriginals {
-  const sources = allSources(s);
+export function projectOriginals(store: ProjectStore): ProjectOriginals {
+  const sources = allSources(store);
   const checks = quickStates(sources);
   return {
     total: sources.length,
-    folders: foldersOf(sources, checks, s.listSessions()),
+    folders: foldersOf(sources, checks, store.listSessions()),
     atRisk: atRiskOf(sources, checks),
-    checkedAt: checkedAt.get(s) ?? null,
+    checkedAt: checkedAt.get(store) ?? null,
   };
 }
 
@@ -66,18 +66,18 @@ export function projectOriginals(s: ProjectStore): ProjectOriginals {
  * @returns The new state, as `projectOriginals` gives it.
  */
 export async function checkProjectOriginals(
-  s: ProjectStore,
+  store: ProjectStore,
   opts: {
     onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
     signal?: AbortSignal;
   } = {},
 ): Promise<ProjectOriginals> {
-  const sources = allSources(s);
+  const sources = allSources(store);
   await checkSources(sources, {
     cache: hashCache,
     signal: opts.signal,
     onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
-  checkedAt.set(s, nowIso());
-  return projectOriginals(s);
+  checkedAt.set(store, nowIso());
+  return projectOriginals(store);
 }

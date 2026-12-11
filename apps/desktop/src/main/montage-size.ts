@@ -41,13 +41,13 @@ export function montageSize(
   deviceTracks: number;
 } {
   const raw = estimateMontageBytes(transcript, format);
-  const f = sizeFactor();
-  return { video: Math.round(raw.video * f), deviceTracks: Math.round(raw.deviceTracks * f) };
+  const sizeFactorNow = sizeFactor();
+  return { video: Math.round(raw.video * sizeFactorNow), deviceTracks: Math.round(raw.deviceTracks * sizeFactorNow) };
 }
 
 /** After an export: compare the video's real size with the estimate and update the factor. */
 export function learnMontageSize(
-  s: ProjectStore,
+  store: ProjectStore,
   sessionId: string,
   mode: Parameters<typeof buildSessionTranscript>[2],
   videoPath: string,
@@ -55,7 +55,7 @@ export function learnMontageSize(
   format: MontageFormat,
 ): void {
   try {
-    const raw = estimateMontageBytes(buildSessionTranscript(s, sessionId, mode), format);
+    const raw = estimateMontageBytes(buildSessionTranscript(store, sessionId, mode), format);
     const estimated = raw.video + (deviceTracks ? raw.deviceTracks : 0);
     const actual = statSync(videoPath).size;
     if (estimated <= 0 || actual <= 0) return;
