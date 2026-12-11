@@ -87,44 +87,19 @@ msgstr "{changed, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Grö
 msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 
+#. In the bar shown while files are chosen; #: how many
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
+msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
-
-#. Wrong date of a device's clock; {count}: files of the device; {days}: days they move to a later day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} nach vorn."
-msgstr "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} nach vorn."
-
-#. Wrong date of a device's clock; {count}: files of the device; {days}: days they move to an earlier day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} zurück."
-msgstr "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} zurück."
-
-#. Moving several files: sentence below the heading; #: how many
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "{count, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
-msgstr "{count, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
-
-#. In the bar shown while files are chosen; #: how many
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
-msgid "{count, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
-msgstr "{count, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
-
-#. Moving files into another session: sentence below the heading; #: how many files
-#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
-msgid "{count, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
-msgstr "{count, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "{count, plural, one {# Datei} other {# Dateien}}"
 msgstr "{count, plural, one {# Datei} other {# Dateien}}"
-
-#. Note after collecting; #: how many files; {date}: a calendar day other than the session's
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "{count, plural, one {# der neuen Dateien stammt vom {date}.} other {# der neuen Dateien stammen vom {date}.}}"
-msgstr "{count, plural, one {# der neuen Dateien stammt vom {date}.} other {# der neuen Dateien stammen vom {date}.}}"
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -235,6 +210,46 @@ msgstr "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren 
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} nach vorn."
+msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} nach vorn."
+
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} zurück."
+msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} zurück."
+
+#. Moving several files: sentence below the heading; #: how many
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+msgstr "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+
+#. Moving files into another session: sentence below the heading; #: how many files
+#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
+msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
+msgstr "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
+
+#. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
+#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+msgid "{fileCount, plural, one {# der neuen Dateien stammt vom {dayText}.} other {# der neuen Dateien stammen vom {dayText}.}}"
+msgstr "{fileCount, plural, one {# der neuen Dateien stammt vom {dayText}.} other {# der neuen Dateien stammen vom {dayText}.}}"
+
+#. Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
+msgstr "{fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
+
+#. Moving a file: sentence below the heading; {fileLabel}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
+msgstr "{fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
+
+#. Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
+msgstr "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
@@ -290,16 +305,6 @@ msgstr "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
 msgid "{label} auswählen"
 msgstr "{label} auswählen"
 
-#. Continuing a recording: sentence below the heading; {label}: the recording's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
-msgstr "{label} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
-
-#. Moving a file: sentence below the heading; {label}: the file's short label
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "{label} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
-msgstr "{label} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
-
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} hat {count, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
@@ -334,11 +339,6 @@ msgstr "{label} ist keine Tagebuchseite."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Ton- oder Videoaufnahme."
 msgstr "{label} ist keine Ton- oder Videoaufnahme."
-
-#. Joining an image to a page: sentence below the heading; {label}: the image's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
-msgstr "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
@@ -465,10 +465,10 @@ msgstr "{unsynced, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleic
 msgid "{who} entfernen"
 msgstr "{who} entfernen"
 
-#. Hint in the bar of chosen files; {shift}, {mod}: names of the Shift key and of Ctrl (Cmd on the Mac)
+#. Hint in the bar of chosen files; {shiftKey}, {ctrlKey}: names of the Shift key and of Ctrl (Cmd on the Mac)
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
-msgid "<0>{shift}</0> + Klick wählt einen Bereich, <1>{mod}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
-msgstr "<0>{shift}</0> + Klick wählt einen Bereich, <1>{mod}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
+msgid "<0>{shiftKey}</0> + Klick wählt einen Bereich, <1>{ctrlKey}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
+msgstr "<0>{shiftKey}</0> + Klick wählt einen Bereich, <1>{ctrlKey}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
 
 #. Zone above the list of devices while files are chosen; the bold part names it
 #: apps/desktop/src/renderer/rooms/material/NewDeviceZone.tsx
@@ -635,7 +635,7 @@ msgid "Als Tagebuchseiten führen"
 msgstr "Als Tagebuchseiten führen"
 
 #. Heading of the dialog that makes an image a further image of a page
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Als weiteres Bild zu einer Seite"
 msgstr "Als weiteres Bild zu einer Seite"
 
@@ -765,7 +765,7 @@ msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
 
 #. Continuing a recording: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Aufnahme davor"
 msgstr "Aufnahme davor"
 
@@ -1334,10 +1334,10 @@ msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgid "Dieser Einsatz"
 msgstr "Dieser Einsatz"
 
-#. Note about files of another day; {own}: the session's calendar day
+#. Note about files of another day; {sessionDateText}: the session's calendar day
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "Dieser Einsatz ist vom {own}. Gehören sie in einen eigenen Einsatz?"
-msgstr "Dieser Einsatz ist vom {own}. Gehören sie in einen eigenen Einsatz?"
+msgid "Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?"
+msgstr "Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?"
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dieser Eintrag ist nicht mehr da."
@@ -1793,7 +1793,7 @@ msgid "Forschende eintragen und bearbeiten"
 msgstr "Forschende eintragen und bearbeiten"
 
 #. Button that marks the recording as the continuation of the chosen one
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Fortsetzen"
 msgstr "Fortsetzen"
 
@@ -2382,10 +2382,10 @@ msgstr "Mustertext im Handbuch"
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 
-#. Wrong date of a device's clock; {shownText}: the day its clock shows for the earliest file
+#. Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{shownText}</0>."
-msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{shownText}</0>."
+msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
+msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 
 #. Field calendar: switch that groups the sessions by their place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -2844,7 +2844,7 @@ msgid "Schon eingetragen"
 msgstr "Schon eingetragen"
 
 #. Joining an image to a page: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Seite"
 msgstr "Seite"
 
@@ -2863,7 +2863,7 @@ msgid "setzt {other} fort"
 msgstr "setzt {other} fort"
 
 #. Heading of the dialog that marks a recording as the continuation of another
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Setzt eine Aufnahme fort"
 msgstr "Setzt eine Aufnahme fort"
 
@@ -3276,7 +3276,7 @@ msgstr "Vorschlag: {span} nach"
 msgid "Vorschlag: {span} vor"
 msgstr "Vorschlag: {span} vor"
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."
 msgstr "Wähl das Bild, zu dessen Seite dieses gehört."
 
@@ -3292,7 +3292,7 @@ msgstr "Wähl das Zielgerät."
 msgid "Wähl den Zieleinsatz."
 msgstr "Wähl den Zieleinsatz."
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl die Aufnahme, an die diese anschließt."
 msgstr "Wähl die Aufnahme, an die diese anschließt."
 
@@ -3603,7 +3603,7 @@ msgstr "Zum Start"
 #. Button that makes the image a further image of the chosen page
 #. Button that saves who carried the device
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Zuordnen"
 msgstr "Zuordnen"
 

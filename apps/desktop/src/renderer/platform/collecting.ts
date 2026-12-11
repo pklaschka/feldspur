@@ -78,8 +78,8 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
  * @param date The calendar day, “2026-09-15”.
  */
 export function keepOtherDay(client: QueryClient, sessionId: string, date: string): void {
-  const now = client.getQueryData(collectedQuery(sessionId).queryKey);
-  if (now?.kind !== "done") return;
-  const otherDays = now.otherDays.filter((day) => day.date !== date);
-  setCollected(client, sessionId, { ...now, otherDays });
+  const collected = client.getQueryData(collectedQuery(sessionId).queryKey);
+  if (collected?.kind !== "done") return;
+  const otherDays = collected.otherDays.filter((day) => day.date !== date);
+  setCollected(client, sessionId, { ...collected, otherDays });
 }

@@ -77,7 +77,7 @@ export function OriginalsNote(props: {
 /** The note while originals are missing or changed: what that means, “Originale suchen…”, and a search's findings. */
 function NotAtPlace(props: { missing: number; changed: number; searched: ReactNode; busy: boolean }) {
   const { missing, changed } = props;
-  const only = () => material.send({ type: "filter", filter: missing ? "originalMissing" : "originalChanged" });
+  const only = () => material.send({ type: "setFilter", filter: missing ? "originalMissing" : "originalChanged" });
   return (
     <Note
       tone="warn"

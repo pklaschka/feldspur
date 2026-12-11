@@ -24,7 +24,9 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   return (
     <>
       {offerTimeEntry && (
-        <LinkButton onClick={() => material.send({ type: "desk", desk: { task: "timeEntry", sourceIds: [row.id] } })}>
+        <LinkButton
+          onClick={() => material.send({ type: "openFileDialog", dialog: { kind: "timeEntry", sourceIds: [row.id] } })}
+        >
           <Trans comment="Link in the row of a file without a time of day: opens the dialog to enter one by hand">
             Uhrzeit eintragen
           </Trans>
