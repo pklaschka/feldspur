@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { utcToLocal, type Device, type Id, type ProjectStore, type Source, type SourceKind } from "@feldspur/core";
-import { classify, filenameFamily, isIgnored, shownInApp } from "./classify.ts";
+import { classify, filenameFamily, isIgnored, isShownInApp } from "./classify.ts";
 import {
   evidenceAppliesTo,
   evidenceFromExif,
@@ -344,8 +344,8 @@ export async function inspectFile(
   const st = await stat(path);
   const warnings: ImportWarning[] = [];
   let kind = classify(fileName);
-  const media = kind === "video" || kind === "audio" ? kind : "photo";
-  if (!shownInApp(fileName)) throw E.formatNotShown({ fileName, kind: media });
+  const mediaKind = kind === "video" || kind === "audio" ? kind : "photo";
+  if (!isShownInApp(fileName)) throw E.formatNotShown({ fileName, kind: mediaKind });
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
 
@@ -462,8 +462,11 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       if (!options.onSkipped) throw error;
       log("collect", `skipped ${f.path}: ${errText(error)}`);
       // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
-      const own = error instanceof FeldspurError && (E.formatNotShown.is(error) || E.fileDamaged.is(error));
-      options.onSkipped(f.path, own ? error : E.fileUnreadable({ fileName: basename(f.path) }, { cause: error }));
+      const hasOwnReason = error instanceof FeldspurError && (E.formatNotShown.is(error) || E.fileDamaged.is(error));
+      options.onSkipped(
+        f.path,
+        hasOwnReason ? error : E.fileUnreadable({ fileName: basename(f.path) }, { cause: error }),
+      );
     }
     bytesDone += f.size;
   }
@@ -549,7 +552,7 @@ export function applyImport(
     const earlier = earlierClips(store, sessionId, candidates, devices);
     const refinedAll = refineClipTimes(
       [...candidates, ...earlier.map((e) => e.candidate)],
-      (key) => devices.get(key)?.stampMeans ?? "auto",
+      (key) => devices.get(key)?.stampMeaning ?? "auto",
     );
     const refreshPlan = replacementPlan(
       store,
@@ -676,7 +679,7 @@ export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSour
 
 /**
  * Build a device's read time evidence anew from the metadata stored with its recordings, without opening a file: for
- * a setting that changes how they are read (`Device.stampMeans`). Recordings without stored metadata (collected with
+ * a setting that changes how they are read (`Device.stampMeaning`). Recordings without stored metadata (collected with
  * an old version) keep their evidence until “Zeitbelege neu lesen”.
  *
  * @returns For how many sources something changed.
@@ -717,7 +720,7 @@ const asCandidate = (r: RereadSource, deviceKey = r.source.deviceId ?? r.source.
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
 function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
   // Here the device's id is the device key (`asCandidate`).
-  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeans]));
+  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
   const refined = refineClipTimes(
     read.map((r) => asCandidate(r)),
     (id) => settled.get(id) ?? "auto",

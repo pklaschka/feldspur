@@ -9,8 +9,8 @@ import { cx } from "./cx.ts";
 /** Properties of `Checkbox`. */
 export interface CheckboxProps {
   checked: boolean;
-  /** `range` says that Shift was held: in a list, the caller may then choose everything up to this box. */
-  onChange: (checked: boolean, range: boolean) => void;
+  /** `shiftKey` says that Shift was held: in a list, the caller may then choose everything up to this box. */
+  onChange: (checked: boolean, shiftKey: boolean) => void;
   /** Some of what the box stands for is chosen, not all: drawn with a dash. Only for a box above a list. */
   indeterminate?: boolean;
   /** The label is only read out, for a box in a table cell whose row says what it is. */
@@ -28,15 +28,15 @@ export interface CheckboxProps {
 
 /** A checkbox with its label. */
 export function Checkbox(props: CheckboxProps) {
-  const box = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   // “Some, not all” exists only as a property of the element, not as an attribute.
   useEffect(() => {
-    if (box.current) box.current.indeterminate = Boolean(props.indeterminate);
+    if (inputRef.current) inputRef.current.indeterminate = Boolean(props.indeterminate);
   }, [props.indeterminate]);
   return (
     <label className={cx(styles.checkbox, props.className)}>
       <input
-        ref={box}
+        ref={inputRef}
         type="checkbox"
         className={styles.box}
         data-locked={props.locked || undefined}

@@ -342,11 +342,11 @@ const DAY_MS = 86_400_000;
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
 export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
-  const days = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) * DAY_MS : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(evidence.utcMs, timeZone) + days;
+  const dateShiftMs = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) * DAY_MS : 0;
+  if (evidence.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(evidence.utcMs, timeZone) + dateShiftMs;
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
-    return utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone) + days;
-  return evidence.localMs + days;
+    return utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone) + dateShiftMs;
+  return evidence.localMs + dateShiftMs;
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */

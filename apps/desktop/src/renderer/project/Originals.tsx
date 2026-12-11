@@ -23,25 +23,25 @@ import styles from "./Originals.module.css";
  */
 export function Originals() {
   const project = useProjectOriginals();
-  const { originals, run, busy } = project;
-  const failed = project.error ?? project.check.error ?? project.search.error;
-  const none = originals?.total === 0;
+  const { originals, run, isBusy } = project;
+  const shownError = project.error ?? project.check.error ?? project.search.error;
+  const hasNoOriginals = originals?.total === 0;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
     <section className={styles.originals}>
-      {failed ? <ErrorNote error={failed} /> : null}
+      {shownError ? <ErrorNote error={shownError} /> : null}
       <Sheet
         heading={<Trans comment="Heading of the part on the original files of a project">Originaldateien</Trans>}
         description={<Trans>Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an.</Trans>}
         actions={
-          !none && (
+          !hasNoOriginals && (
             <>
-              <Button icon="shield" disabled={busy} onClick={project.check.start}>
+              <Button icon="shield" disabled={isBusy} onClick={project.check.start}>
                 <Trans comment="Button: reads every original of the project again and compares its checksum">
                   Alle Prüfsummen prüfen
                 </Trans>
               </Button>
-              <Button variant="primary" icon="folder" disabled={busy} onClick={() => project.search.start()}>
+              <Button variant="primary" icon="folder" disabled={isBusy} onClick={() => project.search.start()}>
                 <Trans comment="Button: opens a folder dialog and looks there for originals Feldspur does not find">
                   Originale suchen…
                 </Trans>
@@ -51,23 +51,23 @@ export function Originals() {
         }
       >
         <div className={styles.content}>
-          {run && <Running run={run} onCancel={project.cancel} />}
-          {project.search.found && <Found result={project.search.found} onDismiss={project.search.dismiss} />}
-          {originals && <Body originals={originals} actions={project} busy={busy} />}
+          {run && <RunProgress run={run} onCancel={project.cancel} />}
+          {project.search.result && <SearchResult result={project.search.result} onDismiss={project.search.dismiss} />}
+          {originals && <Body originals={originals} actions={project} busy={isBusy} />}
         </div>
       </Sheet>
-      <Hints none={none} />
+      <Hints hasNoOriginals={hasNoOriginals} />
     </section>
   );
 }
 
 /** The two boxes below the sheet: moving to another disk, handing the originals over. */
-function Hints(props: { none: boolean }) {
-  const { none } = props;
+function Hints(props: { hasNoOriginals: boolean }) {
+  const { hasNoOriginals } = props;
   return (
     <div className={styles.cards}>
       {/* Without originals there is nothing to search for yet. */}
-      {!none && (
+      {!hasNoOriginals && (
         <Sheet
           quiet
           heading={<Trans comment="Heading of a box beside the originals">Umgezogen oder neue Festplatte?</Trans>}
@@ -105,22 +105,27 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
       </p>
     );
   }
-  const when = originals.checkedAt && formatDateTime(originals.checkedAt, i18n.locale);
+  const checkedAtText = originals.checkedAt && formatDateTime(originals.checkedAt, i18n.locale);
   return (
     <>
-      <OriginalsAtRisk originals={originals} onAccept={actions.accept} onRelink={actions.relink} busy={props.busy} />
+      <OriginalsAtRisk
+        originals={originals}
+        onAcceptNewVersion={actions.acceptNewVersion}
+        onRelink={actions.relink}
+        busy={props.busy}
+      />
       <OriginalFolders folders={originals.folders} onSearch={actions.search.start} busy={props.busy} />
       <p className={styles.checked}>
-        {when ? (
-          <Trans comment="Below the folders of originals; {when}: date and time of the last full check">
-            Zuletzt vollständig geprüft: {when}
+        {checkedAtText ? (
+          <Trans comment="Below the folders of originals; {checkedAtText}: date and time of the last full check">
+            Zuletzt vollständig geprüft: {checkedAtText}
           </Trans>
         ) : (
           <Trans comment="Below the folders of originals, before the first full check since Feldspur started">
             Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin vergleicht Feldspur nur die Größe.
           </Trans>
         )}{" "}
-        {!when && !props.busy && (
+        {!checkedAtText && !props.busy && (
           <LinkButton onClick={actions.check.start}>
             <Trans comment="Link after the sentence that the originals were not read in full yet">Jetzt prüfen</Trans>
           </LinkButton>
@@ -134,12 +139,12 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
  * A check or search while it runs: what Feldspur does, the file in hand, a bar; a check can be stopped (what was read
  * so far counts).
  */
-function Running(props: { run: OriginalsRun; onCancel: () => void }) {
+function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
   const { t } = useLingui();
   const { task, progress, cancelling } = props.run;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const share = task === "check" && total > 0 ? done / total : undefined;
+  const doneShare = task === "checking" && total > 0 ? done / total : undefined;
   return (
     <div className={styles.running} role="status">
       <div className={styles.runningLine}>
@@ -149,7 +154,7 @@ function Running(props: { run: OriginalsRun; onCancel: () => void }) {
           </strong>{" "}
           {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
         </p>
-        {task === "check" &&
+        {task === "checking" &&
           (cancelling ? (
             <span className={styles.muted}>
               <Trans comment="While a check of the originals is being stopped">Bricht ab…</Trans>
@@ -162,7 +167,7 @@ function Running(props: { run: OriginalsRun; onCancel: () => void }) {
       </div>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
-        value={share}
+        value={doneShare}
       />
     </div>
   );
@@ -173,17 +178,17 @@ function Headline(props: { run: OriginalsRun }) {
   const { task, progress } = props.run;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const at = Math.min(done + 1, total);
-  if (task === "check") {
+  const currentNumber = Math.min(done + 1, total);
+  if (task === "checking") {
     return total > 0 ? (
-      <Trans comment="While every original is read again; {at}, {total}: counts of files">
-        Feldspur prüft die Originale: {at} von {total}.
+      <Trans comment="While every original is read again; {currentNumber}: the file in hand, {total}: count of files">
+        Feldspur prüft die Originale: {currentNumber} von {total}.
       </Trans>
     ) : (
       <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
     );
   }
-  if (progress?.phase === "check") {
+  if (progress?.phase === "checking") {
     return (
       <Trans comment="While searching a folder, second step: files of the right size are compared by checksum">
         Feldspur vergleicht Prüfsummen.
@@ -201,14 +206,15 @@ function Headline(props: { run: OriginalsRun }) {
 }
 
 /** What the last search came to: linked again, passed over with the reason, stopped early. */
-function Found(props: { result: OriginalsSearch; onDismiss: () => void }) {
-  const { relinked, rejected, truncated, scanned } = props.result;
-  const count = relinked.length;
+function SearchResult(props: { result: OriginalsSearch; onDismiss: () => void }) {
+  const { relinked, rejected, truncated } = props.result;
+  const relinkedCount = relinked.length;
+  const scannedCount = props.result.scanned;
   const labels = relinked.map((found) => found.label).join(", ");
   return (
     <Note
       // A file passed over is no good news, even next to one that was found.
-      tone={count > 0 && rejected.length === 0 ? "good" : "info"}
+      tone={relinkedCount > 0 && rejected.length === 0 ? "good" : "info"}
       role="status"
       actions={
         <LinkButton onClick={props.onDismiss}>
@@ -216,10 +222,10 @@ function Found(props: { result: OriginalsSearch; onDismiss: () => void }) {
         </LinkButton>
       }
       title={
-        count > 0 ? (
+        relinkedCount > 0 ? (
           <Plural
             comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
-            value={count}
+            value={relinkedCount}
             one={`# Original wieder verknüpft: ${labels}.`}
             other={`# Originale wieder verknüpft: ${labels}.`}
           />
@@ -232,15 +238,15 @@ function Found(props: { result: OriginalsSearch; onDismiss: () => void }) {
     >
       {truncated && (
         <p>
-          <Trans comment="After a search for originals that stopped early; {scanned}: count of files looked at">
-            Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner.
+          <Trans comment="After a search for originals that stopped early; {scannedCount}: count of files looked at">
+            Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner.
           </Trans>
         </p>
       )}
       {rejected.length > 0 && (
         <ul className={styles.rejected}>
           {rejected.map((file) => (
-            <Rejected key={`${file.label} ${file.path}`} file={file} />
+            <RejectedFile key={`${file.label} ${file.path}`} file={file} />
           ))}
         </ul>
       )}
@@ -249,7 +255,7 @@ function Found(props: { result: OriginalsSearch; onDismiss: () => void }) {
 }
 
 /** A file of the same name that a search passed over, with the reason. */
-function Rejected(props: { file: OriginalsSearch["rejected"][number] }) {
+function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   const { i18n } = useLingui();
   const { label, path, reason } = props.file;
   return (

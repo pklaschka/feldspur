@@ -153,17 +153,17 @@ describe("the room's own state", () => {
     const order = ["a", "b", "c", "d", "e"];
 
     // When: one is chosen and a later one with Shift
-    step(state, { type: "choose", id: "b", range: false, order });
-    step(state, { type: "choose", id: "d", range: true, order });
+    step(state, { type: "toggleChosen", id: "b" });
+    step(state, { type: "chooseRangeTo", id: "d", order });
     // Then: everything between them is chosen
     expect(state.chosenIds).toEqual(["b", "c", "d"]);
 
     // When: one of them is clicked again by itself, it is let go
-    step(state, { type: "choose", id: "c", range: false, order });
+    step(state, { type: "toggleChosen", id: "c" });
     expect(state.chosenIds).toEqual(["b", "d"]);
 
     // When: a range is asked for without a file to start from, only the clicked file is chosen
-    step(state, { type: "choose", id: "e", range: true, order });
+    step(state, { type: "chooseRangeTo", id: "e", order });
     expect(state.chosenIds).toEqual(["b", "d", "e"]);
 
     // When: a whole list is chosen and let go again

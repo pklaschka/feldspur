@@ -28,7 +28,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { row, view, other } = props;
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
-  const { relink, accept } = useRelink(view.session.id);
+  const { relink, acceptNewVersion } = useRelink(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
@@ -97,7 +97,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
           <MenuSeparator />
           <MenuItem onSelect={() => relink(row)}>{t`Originaldatei wählen…`}</MenuItem>
           {FILTERS.originalChanged(row) && (
-            <MenuItem onSelect={() => accept(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
+            <MenuItem onSelect={() => acceptNewVersion(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
           )}
         </>
       )}
