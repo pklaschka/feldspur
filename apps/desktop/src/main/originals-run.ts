@@ -33,19 +33,19 @@ function announceRun(next: OriginalsRun | null): void {
  * Runs a check or search as the one run on originals: says that it starts, passes every progress on, and says that it
  * is over, also when it fails.
  *
- * @param run Whose originals and what kind of run.
+ * @param newRun Whose originals and what kind of run.
  * @param work The work; it reports its progress through the function it is given, and may stop early when the signal
  *   it is given is aborted (`cancelOriginalsRun`).
  * @throws `originalsRunning` while another run is not over yet.
  */
 export async function trackOriginalsRun<T>(
-  run: Pick<OriginalsRun, "sessionId" | "task">,
+  newRun: Pick<OriginalsRun, "sessionId" | "task">,
   work: (reportProgress: (progress: OriginalsProgress) => void, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   if (currentRun) throw E.originalsRunning();
   const controller = new AbortController();
   currentController = controller;
-  announceRun({ ...run, progress: null, cancelling: false });
+  announceRun({ ...newRun, progress: null, cancelling: false });
   try {
     return await work((progress) => currentRun && announceRun({ ...currentRun, progress }), controller.signal);
   } finally {

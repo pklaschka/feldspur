@@ -33,9 +33,6 @@ export function formatDate(isoDate: string, locale: string): string {
   }
 }
 
-/** Two digits: 4 → “04”. */
-const twoDigits = (value: number) => String(value).padStart(2, "0");
-
 /**
  * A calendar day without its year, where the year goes without saying (sessions of one project): “14.09.” in German,
  * “14 Sept” in English.
@@ -47,8 +44,8 @@ const twoDigits = (value: number) => String(value).padStart(2, "0");
 export function formatDay(isoDate: string, locale: string): string {
   try {
     const day = Temporal.PlainDate.from(isoDate);
-    // `Intl` writes “14.9.” for a German day without year; the sessions list writes both digits.
-    if (locale === "de") return `${twoDigits(day.day)}.${twoDigits(day.month)}.`;
+    // The sessions list writes both digits in German (“14.09.”, not “14.9.”).
+    if (locale === "de") return day.toLocaleString(intlLocale(locale), { day: "2-digit", month: "2-digit" });
     return day.toLocaleString(intlLocale(locale), { day: "numeric", month: "short" });
   } catch {
     return isoDate;
@@ -93,6 +90,9 @@ export function formatBytes(bytes: number, locale: string): string {
     bytes / size,
   );
 }
+
+/** Two digits: 4 → “04”. */
+const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /**
  * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in

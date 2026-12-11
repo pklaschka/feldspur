@@ -19,17 +19,17 @@ const rows = () => [...main().querySelectorAll("tbody tr")];
 const cells = (row: Element) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
 const button = (text: string) => [...main().querySelectorAll("button")].find((b) => b.textContent === text);
 const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
 
 describe("the folders and the originals at risk", () => {
   it("has a tab of its own after the change log", async () => {
-    await open();
+    await openPage();
     expect(main().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Originaldateien");
   });
 
   it("lists each folder with its sessions, files and state", async () => {
-    await open();
+    await openPage();
     expect(rows().map(cells)).toEqual([
       [
         "/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege",
@@ -44,14 +44,14 @@ describe("the folders and the originals at risk", () => {
   });
 
   it("says that only the sizes are known before the first full check", async () => {
-    await open({ getProjectOriginals: async () => UNCHECKED });
+    await openPage({ getProjectOriginals: async () => UNCHECKED });
     expect(rows().map((row) => cells(row)[3])).toEqual(["Größe stimmt", "Größe stimmt", "Größe stimmt"]);
     expect(main().textContent).toContain("noch nicht vollständig geprüft");
     expect(button("Jetzt prüfen")).toBeDefined();
   });
 
   it("names the changed file and counts the missing ones against all", async () => {
-    await open();
+    await openPage();
     const text = main().textContent;
     expect(text).toContain("1 Originaldatei hat sich seit dem Einsammeln verändert.");
     expect(text).toContain("V-02 · C0002.MP4, Prüfsumme weicht ab.");
@@ -60,14 +60,14 @@ describe("the folders and the originals at risk", () => {
   });
 
   it("leads to the first missing file in the room “Material”", async () => {
-    const { history } = await open();
+    const { history } = await openPage();
     await click([...main().querySelectorAll("a")].find((a) => a.textContent === "Im Material zeigen"));
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/material`);
     expect(history.location.search).toContain("source=v4");
   });
 
   it("says so when the project has no originals yet", async () => {
-    await open({ getProjectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) });
+    await openPage({ getProjectOriginals: async () => ({ total: 0, folders: [], atRisk: [], checkedAt: null }) });
     expect(main().querySelector("table")).toBeNull();
     expect(main().textContent).toContain("Noch keine Originale.");
     expect(button("Alle Prüfsummen prüfen")).toBeUndefined();
@@ -77,7 +77,7 @@ describe("the folders and the originals at risk", () => {
 describe("checking and searching", () => {
   it("reads every original again and shows the new state", async () => {
     const checkProjectOriginals = vi.fn(async () => ({ ...AT_RISK, atRisk: [], folders: [] }));
-    await open({ checkProjectOriginals });
+    await openPage({ checkProjectOriginals });
     await click(button("Alle Prüfsummen prüfen"));
     expect(checkProjectOriginals).toHaveBeenCalledOnce();
     expect(main().textContent).not.toContain("verändert.");
@@ -85,7 +85,7 @@ describe("checking and searching", () => {
 
   it("searches only for the files of one folder from its row", async () => {
     const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, result: SEARCHED }));
-    await open({ searchProjectOriginals });
+    await openPage({ searchProjectOriginals });
     await click(button("Ordner suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith("/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege");
     expect(main().textContent).toContain("1 Original wieder verknüpft: V-04.");
@@ -97,14 +97,14 @@ describe("checking and searching", () => {
 
   it("searches for all originals from the head", async () => {
     const searchProjectOriginals = vi.fn(async () => null);
-    await open({ searchProjectOriginals });
+    await openPage({ searchProjectOriginals });
     await click(button("Originale suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith(undefined);
   });
 
   it("shows a check that already runs when the page opens, and stops it", async () => {
     const cancelOriginalsRun = vi.fn(async () => {});
-    await open({
+    await openPage({
       getOriginalsRun: async () => ({
         sessionId: null,
         task: "checking",
@@ -120,7 +120,7 @@ describe("checking and searching", () => {
   });
 
   it("leaves a check of one session to the room", async () => {
-    await open({
+    await openPage({
       getOriginalsRun: async () => ({ sessionId: SESSION_ID, task: "checking", progress: null, cancelling: false }),
     });
     expect(main().textContent).not.toContain("Feldspur prüft");
@@ -134,7 +134,7 @@ describe("a changed file", () => {
   it("takes the changed file as the new version", async () => {
     const acceptOriginalVersion = vi.fn(async () => view);
     const getProjectOriginals = vi.fn(async () => AT_RISK);
-    await open({ acceptOriginalVersion, getProjectOriginals });
+    await openPage({ acceptOriginalVersion, getProjectOriginals });
     await click(main().querySelector('[aria-label="V-02: Neue Fassung übernehmen"]'));
     expect(acceptOriginalVersion).toHaveBeenCalledWith("v2");
     expect(toasts()).toContain("V-02: Neue Fassung übernommen.");
@@ -144,7 +144,7 @@ describe("a changed file", () => {
 
   it("chooses the original file in the file dialog", async () => {
     const relinkOriginal = vi.fn(async () => view);
-    await open({ relinkOriginal });
+    await openPage({ relinkOriginal });
     await click(main().querySelector('[aria-label="V-02: Ursprüngliche Datei suchen…"]'));
     expect(relinkOriginal).toHaveBeenCalledWith("v2");
     expect(toasts()).toContain("V-02: Original wieder verknüpft.");
