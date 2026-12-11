@@ -22,7 +22,7 @@ import {
   viewerScript,
 } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo } from "./fixtures.ts";
+import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
@@ -71,7 +71,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
       text: "Wie lange schon? </script><b>",
     });
     out = join(dir, "out");
-    files = (await exportSession(store, sessionId, out, { deviceTracks: true, viewer: true })).files;
+    files = (await exportSession(store, sessionId, out, { deviceTracks: true, viewer: true, format: SMALL })).files;
   }, 240_000);
   afterAll(() => {
     store?.close();
