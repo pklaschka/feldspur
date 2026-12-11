@@ -8,12 +8,13 @@ import type { ImportProgress, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
 /** A filter above the list by its position, and the link that unfolds a device's photos. */
 const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type(${position}) input`;
-const UNFOLD_SELECTOR = 'main section button[aria-expanded="false"]';
+const UNFOLD_SELECTOR = 'main section p button[aria-expanded="false"]';
 
 /** The first button of the room: “Ordner einsammeln…” above the list, “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
@@ -86,6 +87,55 @@ const WITH_REMARKS: ImportResult = {
   view: VIEW,
 };
 
+/** The menu of the third device (the phone) and one of its entries by position. */
+const DEVICE_MENU = 'main section:nth-of-type(3) header button[aria-haspopup="menu"]';
+const deviceEntry = (position: number) =>
+  `main section:nth-of-type(3) header [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+const withResearchers = { researchers: async () => RESEARCHERS };
+
+/** A device's menu and what its entries open. */
+const DEVICE_STATES: readonly GalleryState[] = [
+  {
+    id: "material-device-menu",
+    group: "rooms/material",
+    title: "Material: the menu of a device",
+    render: after([{ click: DEVICE_MENU }], app(ROOM)),
+  },
+  {
+    id: "material-device-renaming",
+    group: "rooms/material",
+    title: "Material: a device is being renamed",
+    render: after([{ click: DEVICE_MENU }, { click: deviceEntry(1) }], app(ROOM)),
+  },
+  {
+    id: "material-device-person",
+    group: "rooms/material",
+    title: "Material: naming who carried a device",
+    render: after([{ click: DEVICE_MENU }, { click: deviceEntry(2) }], app(ROOM, withResearchers)),
+  },
+  {
+    id: "material-device-nobody",
+    group: "rooms/material",
+    title: "Material: naming who carried a device, in a project without researchers",
+    render: after([{ click: DEVICE_MENU }, { click: deviceEntry(2) }], app(ROOM)),
+  },
+  {
+    id: "material-device-clock",
+    group: "rooms/material",
+    title: "Material: time zone of a device whose files carry UTC timestamps",
+    render: after([{ click: DEVICE_MENU }, { click: deviceEntry(3) }], app(ROOM)),
+  },
+  {
+    id: "material-device-merge",
+    group: "rooms/material",
+    title: "Material: merging a device with another, sent without a choice",
+    render: after(
+      [{ click: DEVICE_MENU }, { click: deviceEntry(4) }, { click: 'dialog[open] button[type="submit"]' }],
+      app(ROOM),
+    ),
+  },
+];
+
 /** All states of the room “Material”. */
 export const MATERIAL_STATES: readonly GalleryState[] = [
   {
@@ -106,6 +156,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     title: "Material: the address points at a file (search, “Zeigen”)",
     render: app(`${ROOM}?source=f12`),
   },
+  ...DEVICE_STATES,
   {
     id: "material-empty",
     group: "rooms/material",

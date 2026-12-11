@@ -1,0 +1,94 @@
+/**
+ * The dialog “Person zuordnen” of a device: who of the project's researchers carried it. The researchers themselves
+ * are entered under “Projekt und Datensatz”.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useId, useState, type FormEvent } from "react";
+import type { DeviceRow } from "../../../shared/api.ts";
+import { ErrorNote } from "../../errors/index.ts";
+import { researchersQuery, usePlatform } from "../../platform/index.ts";
+import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
+import { useDeviceChange } from "./useDeviceChange.ts";
+import styles from "./DevicePerson.module.css";
+
+/** The choice that names nobody; no researcher has this id. */
+const NOBODY = "";
+
+/**
+ * The dialog “Person zuordnen”: a choice among the project's researchers, or nobody, for the device named in its
+ * heading. “Zuordnen” saves as one undo step and closes. In a project without researchers it says where they are
+ * entered instead. The caller holds `open`.
+ */
+export function DevicePerson(props: { device: DeviceRow; sessionId: string; open: boolean; onClose: () => void }) {
+  const { t } = useLingui();
+  const formId = useId();
+  const { label } = props.device;
+  return (
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      title={t({ comment: "Heading of the dialog that names who carried a device", message: "Person zuordnen" })}
+      description={
+        <Trans comment="Person of a device: question below the heading; {label}: the device's name">
+          Wer hat {label} geführt?
+        </Trans>
+      }
+      actions={
+        <>
+          <Button onClick={props.onClose}>
+            <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
+          </Button>
+          <Button variant="primary" type="submit" form={formId}>
+            <Trans comment="Button that saves who carried the device">Zuordnen</Trans>
+          </Button>
+        </>
+      }
+    >
+      {props.open && <Choice id={formId} device={props.device} sessionId={props.sessionId} onDone={props.onClose} />}
+    </Dialog>
+  );
+}
+
+/** The dialog's form, made anew each time it opens, so it starts from who carries the device now. */
+function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDone: () => void }) {
+  const { t } = useLingui();
+  const { data: researchers, error } = useQuery(researchersQuery(usePlatform()));
+  const change = useDeviceChange(props.sessionId);
+  const [chosen, setChosen] = useState(props.device.personId ?? NOBODY);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (change.isPending) return;
+    const { id } = props.device;
+    change.mutate((platform) => platform.setDevicePerson(id, chosen || null), { onSuccess: props.onDone });
+  };
+  const nobody = {
+    value: NOBODY,
+    label: t({ comment: "Person of a device: the choice that names nobody", message: "Niemand" }),
+  };
+  return (
+    <form id={props.id} className={styles.devicePerson} onSubmit={submit}>
+      {researchers && (
+        <RadioGroup
+          legend={t({ comment: "Person of a device: name of the group of choices", message: "Forschende" })}
+          value={chosen}
+          onChange={setChosen}
+          options={[
+            ...researchers.map(({ id, name, short }) => ({ value: id, label: name, description: short })),
+            nobody,
+          ]}
+        />
+      )}
+      <p className={styles.where}>
+        {researchers?.length === 0 && <Trans>In diesem Projekt ist noch niemand eingetragen.</Trans>}{" "}
+        <Link to="/project/researchers">
+          <Trans comment="Link in the dialog that names who carried a device; leads to the list of researchers">
+            Forschende eintragen und bearbeiten
+          </Trans>
+        </Link>
+      </p>
+      {(error ?? change.error) && <ErrorNote error={(error ?? change.error)!} />}
+    </form>
+  );
+}

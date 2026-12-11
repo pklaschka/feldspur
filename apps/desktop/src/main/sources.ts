@@ -90,6 +90,36 @@ export function mergeDevices(s: ProjectStore, fromId: string, intoId: string): s
   return from.sessionId;
 }
 
+/**
+ * Take a device out of the session together with all its files; the original files stay where they are.
+ *
+ * @returns The session id.
+ */
+export function removeDevice(s: ProjectStore, deviceId: string): string {
+  const device = s.getDevice(deviceId);
+  s.transaction(() => {
+    const own = s.listSources(device.sessionId).filter((source) => source.deviceId === deviceId);
+    // Parts go with their page; removing the page first would leave them without one for a moment.
+    for (const source of own.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+      removeSource(s, source.id);
+    }
+    // A device without files is not removed by its last file.
+    s.deleteDeviceIfEmpty(deviceId);
+  });
+  return device.sessionId;
+}
+
+/**
+ * Name the researcher who carried a device, or nobody (`null`).
+ *
+ * @returns The session id.
+ * @throws `core/db.notFound` if the person does not exist.
+ */
+export function setDevicePerson(s: ProjectStore, deviceId: string, personId: string | null): string {
+  if (personId) s.getPerson(personId);
+  return s.updateDevice(deviceId, { personId }).sessionId;
+}
+
 const IMAGE_KINDS = new Set(["photo", "diary"]);
 const AV_KINDS = new Set(["audio", "video"]);
 

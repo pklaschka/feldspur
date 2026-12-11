@@ -5,7 +5,8 @@
 import { ProjectStore } from "@feldspur/core";
 import { setProjectDataset } from "@feldspur/media/dataset";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { cleanResearcher, initials, researcherRows } from "../src/main/researchers.ts";
+import { cleanResearcher, researcherRows } from "../src/main/researchers.ts";
+import { initials } from "../src/main/short.ts";
 
 let store: ProjectStore;
 beforeEach(() => {

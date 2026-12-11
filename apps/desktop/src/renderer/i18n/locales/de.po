@@ -72,6 +72,11 @@ msgstr "{anchors, plural, one {# Anker} other {# Anker}}"
 msgid "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 msgstr "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 
+#. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
+msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
@@ -96,6 +101,11 @@ msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
 msgid "{count, plural, one {# Notiz} other {# Notizen}}"
 msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
+
+#. Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
+msgstr "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
 
 #. Part of the line in a device's head that counts its files per kind
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
@@ -353,12 +363,18 @@ msgstr "{who} entfernen"
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
@@ -381,6 +397,11 @@ msgstr "Alle"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
+
+#. Merging devices: sentence below the heading; {label}: the device that goes
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+msgid "Alle Dateien von {label} gehören danach zum gewählten Gerät und bekommen dessen Uhr. {label} selbst verschwindet."
+msgstr "Alle Dateien von {label} gehören danach zum gewählten Gerät und bekommen dessen Uhr. {label} selbst verschwindet."
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -708,6 +729,10 @@ msgstr "Das ist keine Tagebuchseite."
 msgid "Das Kontextstück gehört zu einem anderen Einsatz."
 msgstr "Das Kontextstück gehört zu einem anderen Einsatz."
 
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat."
+msgstr "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
@@ -949,6 +974,11 @@ msgstr "Die Tonspuren dieses Einsatzes werden schon analysiert."
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "Die Zeit kommt von der Hauptseite."
 
+#. Message after re-reading time evidence of a device when nothing differs
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Die Zeitbelege stimmen schon mit den Dateien überein."
+msgstr "Die Zeitbelege stimmen schon mit den Dateien überein."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
@@ -1024,6 +1054,10 @@ msgstr "Ein Einsatz ist ein Tag im Feld. Leg den ersten an, dann sammelst du sei
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
 msgstr "Ein Gerät lässt sich nicht mit sich selbst zusammenlegen."
+
+#: apps/desktop/src/renderer/project/Researchers.tsx
+msgid "Ein Gerät ordnest du im Raum „Material“ zu, über die drei Punkte am Gerät."
+msgstr "Ein Gerät ordnest du im Raum „Material“ zu, über die drei Punkte am Gerät."
 
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit."
@@ -1340,8 +1374,10 @@ msgstr "Format des Zitats"
 
 #. Heading of the list of researchers of a project
 #. Part of “Projekt und Datensatz”
+#. Person of a device: name of the group of choices
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 #: apps/desktop/src/renderer/project/Researchers.tsx
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 msgid "Forschende"
 msgstr "Forschende"
 
@@ -1354,6 +1390,11 @@ msgstr "Forschende an den Geräten"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Forschende des Projekts"
 msgstr "Forschende des Projekts"
+
+#. Link in the dialog that names who carried a device; leads to the list of researchers
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "Forschende eintragen und bearbeiten"
+msgstr "Forschende eintragen und bearbeiten"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -1444,6 +1485,11 @@ msgstr "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Vers
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "gerade {file}"
 msgstr "gerade {file}"
+
+#. Entry in a device's menu: removes the device and its files from the session; the originals stay
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Gerät aus dem Einsatz nehmen"
+msgstr "Gerät aus dem Einsatz nehmen"
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -1614,6 +1660,10 @@ msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben,
 msgid "In diesem Ordner liegt keine {name}."
 msgstr "In diesem Ordner liegt keine {name}."
 
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "In diesem Projekt ist noch niemand eingetragen."
+msgstr "In diesem Projekt ist noch niemand eingetragen."
+
 #. Heading on the sheet with all keys: keys of the open room
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "In diesem Raum"
@@ -1755,6 +1805,11 @@ msgstr "Leertaste"
 msgid "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 msgstr "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 
+#. Time zone of a device: sentence below the heading; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
+msgstr "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
+
 #. Session details: button that copies the project's people into the session
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Liste des Projekts übernehmen"
@@ -1791,6 +1846,11 @@ msgstr "Material öffnen"
 msgid "Mehr zu „{title}“"
 msgstr "Mehr zu „{title}“"
 
+#. Name of the button with three dots in a device's head; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Mehr zu {label}"
+msgstr "Mehr zu {label}"
+
 #. Name of the button with three dots at the end of a researcher's row; {name}: the person's name
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Mehr zu {name}"
@@ -1820,6 +1880,16 @@ msgstr "Minimieren"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Minuten"
 msgstr "Minuten"
+
+#. Heading of the dialog that puts a device's files under another device
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+msgid "Mit anderem Gerät zusammenlegen"
+msgstr "Mit anderem Gerät zusammenlegen"
+
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Mit anderem Gerät zusammenlegen…"
+msgstr "Mit anderem Gerät zusammenlegen…"
 
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
@@ -1870,6 +1940,11 @@ msgstr "Name"
 #: apps/desktop/src/renderer/project/SessionName.tsx
 msgid "Name des Einsatzes"
 msgstr "Name des Einsatzes"
+
+#. Name of the text field that replaces a device's name while renaming
+#: apps/desktop/src/renderer/rooms/material/DeviceName.tsx
+msgid "Name des Geräts"
+msgstr "Name des Geräts"
 
 #. Dataset details: in front of the suggested title
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -1927,6 +2002,11 @@ msgstr "Nichts gefunden für „{short}“."
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Nichts Neues eingesammelt."
 msgstr "Nichts Neues eingesammelt."
+
+#. Person of a device: the choice that names nobody
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "Niemand"
+msgstr "Niemand"
 
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
@@ -2121,6 +2201,16 @@ msgstr "Person bearbeiten"
 msgid "Person hinzufügen"
 msgstr "Person hinzufügen"
 
+#. Heading of the dialog that names who carried a device
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "Person zuordnen"
+msgstr "Person zuordnen"
+
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Person zuordnen…"
+msgstr "Person zuordnen…"
+
 #. Dataset details: heading of the group about people
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Personen"
@@ -2258,6 +2348,16 @@ msgstr "Sicherungen, neueste zuerst"
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
 msgstr "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
+
+#. Timestamps marked as UTC: the device wrote local time under that mark
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Sind Ortszeit, so lesen, wie sie dastehen"
+msgstr "Sind Ortszeit, so lesen, wie sie dastehen"
+
+#. Timestamps marked as UTC: believe the mark
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Sind UTC, in Ortszeit umrechnen"
+msgstr "Sind UTC, in Ortszeit umrechnen"
 
 #. Heading of the note on how backups work
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -2403,6 +2503,11 @@ msgstr "Über Feldspur"
 msgid "Überall"
 msgstr "Überall"
 
+#. Button that saves the settings of a device's clock
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Übernehmen"
+msgstr "Übernehmen"
+
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -2425,8 +2530,10 @@ msgstr "Um {query} Uhr liegt in diesem Einsatz kein Eintrag."
 msgid "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgstr "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 
+#. Entry in a device's menu in the room “Material”
 #. Entry in a session's menu: renames the session
 #: apps/desktop/src/renderer/project/SessionMenu.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "Umbenennen"
 msgstr "Umbenennen"
 
@@ -2542,6 +2649,10 @@ msgstr "Vorschlag: {span} nach"
 msgid "Vorschlag: {span} vor"
 msgstr "Vorschlag: {span} vor"
 
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+msgid "Wähl das Gerät, zu dem die Dateien gehören sollen."
+msgstr "Wähl das Gerät, zu dem die Dateien gehören sollen."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
 msgstr "Wähle einen anderen Ordner oder gib ohne Originale aus."
@@ -2625,6 +2736,11 @@ msgstr "Wer beigetragen hat, ohne Urheber*in zu sein."
 msgid "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
 msgstr "Wer die Daten bekommt und unter welchen Bedingungen. Nichts ist vorgewählt."
 
+#. Person of a device: question below the heading; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "Wer hat {label} geführt?"
+msgstr "Wer hat {label} geführt?"
+
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Wer im Feld war und welches Gerät geführt hat."
 msgstr "Wer im Feld war und welches Gerät geführt hat."
@@ -2638,6 +2754,11 @@ msgstr "Wert für {shownName}"
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "Widerspruch"
 msgstr "Widerspruch"
+
+#. Time zone of a device: the default choice; {sessionZone}: the session's zone with its offset
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Wie der Einsatz ({sessionZone})"
+msgstr "Wie der Einsatz ({sessionZone})"
 
 #. Session details: {fromProject}: the project's dataset details in one line
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
@@ -2707,10 +2828,32 @@ msgstr "Zeitachse"
 msgid "Zeitbeleg"
 msgstr "Zeitbeleg"
 
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Zeitbelege neu lesen"
+msgstr "Zeitbelege neu lesen"
+
+#. Time zone of a device: name of the choice for timestamps that are marked as UTC
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Zeitstempel in UTC (Metadaten, Dateiname)"
+msgstr "Zeitstempel in UTC (Metadaten, Dateiname)"
+
 #. Session details: label of the choice of time zone
+#. Time zone of a device: label of the choice of zone
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Zeitzone"
 msgstr "Zeitzone"
+
+#. Heading of the dialog for the time zone of a device's clock
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Zeitzone der Geräteuhr"
+msgstr "Zeitzone der Geräteuhr"
+
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Zeitzone der Geräteuhr…"
+msgstr "Zeitzone der Geräteuhr…"
 
 #. {status}: HTTP-Statuscode
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -2728,6 +2871,11 @@ msgstr "Zenodo ist nicht erreichbar."
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
+
+#. Merging devices: name of the group of choices
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+msgid "Zielgerät"
+msgstr "Zielgerät"
 
 #. Button: copies the citation shown above to the clipboard
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -2778,6 +2926,11 @@ msgstr "Zum Inhalt springen"
 msgid "Zum Start"
 msgstr "Zum Start"
 
+#. Button that saves who carried the device
+#: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
+msgid "Zuordnen"
+msgstr "Zuordnen"
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Zur Ausgabe"
 msgstr "Zur Ausgabe"
@@ -2790,3 +2943,8 @@ msgstr "Zur Übersicht"
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Zur Zeitachse"
 msgstr "Zur Zeitachse"
+
+#. Button that puts the device's files under the chosen device
+#: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
+msgid "Zusammenlegen"
+msgstr "Zusammenlegen"

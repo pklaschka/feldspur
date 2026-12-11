@@ -24,6 +24,7 @@ import {
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
 import { quickStates } from "./originals.ts";
+import { shortOf } from "./short.ts";
 import { projectFormat } from "./montage-format.ts";
 import type {
   AnchorRow,
@@ -122,7 +123,9 @@ export function dominantKind(kinds: readonly SourceKind[]): SourceKind {
 export function buildSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
   const res = resolveTimeline(input);
-  const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
+  const people = store.listPersons();
+  const persons = new Map(people.map((p) => [p.id, p.name]));
+  const shorts = new Map(people.map((p) => [p.id, shortOf(p)]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
 
@@ -238,7 +241,9 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       id: d.id,
       label: d.label,
       kind: dominantKind(kinds),
+      personId: d.personId,
       personName: d.personId ? (persons.get(d.personId) ?? "") : "",
+      personShort: d.personId ? (shorts.get(d.personId) ?? "") : "",
       isReference: d.isReference,
       offsetMs: c?.offsetMs ?? null,
       offsetBasis: c?.basis ?? "unknown",

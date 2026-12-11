@@ -57,6 +57,9 @@ export function Researchers() {
               onRemove={(id) => remove.mutate(id)}
             />
           )}
+          <p className={styles.how}>
+            <Trans>Ein Gerät ordnest du im Raum „Material“ zu, über die drei Punkte am Gerät.</Trans>
+          </p>
         </Sheet>
       </WithAside>
       <ResearcherDialog open={editing !== null} researcher={editing?.researcher} onClose={() => setEditing(null)} />
@@ -241,6 +244,9 @@ function WhereNamesShow() {
       <div className={styles.where}>
         <p>
           <Trans>Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat.</Trans>
+        </p>
+        <p>
+          <Trans>Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat.</Trans>
         </p>
         <p>
           <Trans>

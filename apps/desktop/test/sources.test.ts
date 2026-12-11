@@ -12,7 +12,9 @@ import {
   linkFollowUps,
   mergeDevices,
   moveSource,
+  removeDevice,
   removeSource,
+  setDevicePerson,
   setFollows,
   setPartOf,
   setSourceKind,
@@ -139,6 +141,59 @@ describe("Maintaining sources", () => {
     expect(store.getDevice(gopro.id).isReference).toBe(true);
     // When: a device is to be merged with itself, the app rejects it
     expect(() => mergeDevices(store, gopro.id, gopro.id)).toThrow();
+  });
+
+  it("takes a device out of the session with all its files, and undo brings both back", () => {
+    // Given: the recorder with three files, among four devices
+    const { session, rec } = seed();
+    // When: the recorder is taken out in one step
+    store.history.record("Gerät aus dem Einsatz genommen", () => removeDevice(store, rec.id));
+    // Then: the device and its files are gone, the others stay
+    expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Tagebuch", "Scan", "GoPro"]);
+    expect(store.listSources(session.id).map((x) => x.fileName)).not.toContain("REC001.WAV");
+    // When: undone
+    store.history.undo();
+    // Then: both are back
+    expect(store.listDevices(session.id).map((d) => d.label)).toContain("Rekorder");
+    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(3);
+  });
+
+  it("takes out a device whose page has further images", () => {
+    // Given: a second image of the diary page, on the same device
+    const { session, diaryA, p1 } = seed();
+    const extra = store.addSource({
+      sessionId: session.id,
+      deviceId: diaryA.id,
+      kind: "diary",
+      fileName: "S01b.jpg",
+      originalPath: "/x",
+      sizeBytes: 1,
+      sha256: sha(),
+      durationMs: null,
+      metadata: {},
+    });
+    setPartOf(store, extra.id, p1.id);
+    // When
+    removeDevice(store, diaryA.id);
+    // Then
+    expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Rekorder", "Scan", "GoPro"]);
+  });
+
+  it("names who carried a device, with the short label for the room", () => {
+    // Given: a researcher without a short label of their own
+    const { session, gopro } = seed();
+    const person = store.addPerson({ name: "Testperson B" });
+    // When: the GoPro is theirs
+    setDevicePerson(store, gopro.id, person.id);
+    // Then: the view names them with their initials
+    const row = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
+    expect(row()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
+    // When: nobody carries it
+    setDevicePerson(store, gopro.id, null);
+    // Then
+    expect(row()).toMatchObject({ personId: null, personName: "", personShort: "" });
+    // A person who does not exist cannot be named.
+    expect(() => setDevicePerson(store, gopro.id, "nobody")).toThrow("core/db.notFound");
   });
 
   it("joins images into a page", () => {

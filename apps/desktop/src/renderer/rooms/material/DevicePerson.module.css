@@ -1,0 +1,14 @@
+/* The form in the dialog “Person zuordnen” (`DevicePerson.tsx`): the choices and below them where they come from. */
+@layer app {
+  .devicePerson {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  .where {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

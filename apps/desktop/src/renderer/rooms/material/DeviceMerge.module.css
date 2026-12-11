@@ -1,0 +1,14 @@
+/* The form in the dialog “Mit anderem Gerät zusammenlegen” (`DeviceMerge.tsx`). */
+@layer app {
+  .deviceMerge {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  .missing {
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
+}

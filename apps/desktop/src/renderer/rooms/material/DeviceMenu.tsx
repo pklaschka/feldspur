@@ -1,0 +1,135 @@
+/**
+ * The menu of a device in the room “Material” (“⋯” in the head of its sheet) and the dialogs its entries open.
+ *
+ * The entries are not commands: a command acts on what is chosen in the room, and a device is never chosen; each
+ * entry belongs to the device whose menu it is in.
+ */
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import { errorLine } from "../../errors/index.ts";
+import { utcOffset } from "../../i18n/index.ts";
+import { setSessionView, usePlatform } from "../../platform/index.ts";
+import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { DeviceClock } from "./DeviceClock.tsx";
+import { DeviceMerge } from "./DeviceMerge.tsx";
+import { DevicePerson } from "./DevicePerson.tsx";
+import { useDeviceChange } from "./useDeviceChange.ts";
+
+/** The dialogs of the menu; at most one is open. */
+const DESK = {
+  /** Who carried the device. */
+  person: "person",
+  /** The time zone of its clock and how its UTC timestamps are read. */
+  clock: "clock",
+  /** Putting its files under another device. */
+  merge: "merge",
+} as const satisfies Record<string, string>;
+
+/** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
+function useReread(device: DeviceRow, sessionId: string) {
+  const { i18n, t } = useLingui();
+  const platform = usePlatform();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => platform.rereadDevice(device.id),
+    onSuccess: ({ view, changed, missing }) => {
+      setSessionView(client, sessionId, view);
+      const count = missing.length;
+      const labels = missing.join(", ");
+      // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
+      if (count > 0) {
+        showToast({
+          text: t({
+            comment:
+              "Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names",
+            message: `${plural(count, { one: "# Original", other: "# Originale" })} nicht gefunden: ${labels}. Ihre Zeitbelege bleiben, wie sie sind.`,
+          }),
+        });
+      } else if (changed === 0) {
+        showToast({
+          text: t({
+            comment: "Message after re-reading time evidence of a device when nothing differs",
+            message: "Die Zeitbelege stimmen schon mit den Dateien überein.",
+          }),
+        });
+      }
+    },
+    onError: (error) => showToast({ text: errorLine(error, i18n) }),
+  });
+}
+
+/**
+ * The button “⋯” in the head of a device's sheet with its menu: rename, name who carried it, set the time zone of its
+ * clock, merge it with another device, re-read its time evidence, remove its confirmations, and take it out of the
+ * session. Dialogs the entries open are drawn here too. Removing does not ask first; the message that follows it
+ * offers “Rückgängig”.
+ *
+ * @param props.view The session the device belongs to: its other devices and its time zone.
+ * @param props.onRename Called for “Umbenennen”; the caller turns the device's name into a field.
+ */
+// long-function: one menu whose entries read best in the order they are shown
+export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRename: () => void }) {
+  const { i18n, t } = useLingui();
+  const { device, view } = props;
+  const { id, label, checkedCount } = device;
+  const sessionId = view.session.id;
+  const [desk, setDesk] = useState<keyof typeof DESK | null>(null);
+  const change = useDeviceChange(sessionId);
+  const reread = useReread(device, sessionId);
+  const direct = (call: Parameters<typeof change.mutate>[0]) =>
+    change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const close = () => setDesk(null);
+  return (
+    <>
+      <MenuButton
+        iconOnly
+        variant="ghost"
+        size="sm"
+        align="end"
+        label={t({
+          comment: "Name of the button with three dots in a device's head; {label}: the device's name",
+          message: `Mehr zu ${label}`,
+        })}
+      >
+        {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
+        <MenuItem icon="pen" onSelect={props.onRename}>{t`Umbenennen`}</MenuItem>
+        <MenuItem detail={device.personShort} onSelect={() => setDesk("person")}>{t`Person zuordnen…`}</MenuItem>
+        <MenuItem
+          detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
+          onSelect={() => setDesk("clock")}
+        >{t`Zeitzone der Geräteuhr…`}</MenuItem>
+        <MenuSeparator />
+        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setDesk("merge")}>
+          {t`Mit anderem Gerät zusammenlegen…`}
+        </MenuItem>
+        <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
+        {/* lingui-reset */}
+        {checkedCount > 0 && (
+          <MenuItem onSelect={() => direct((platform) => platform.clearDeviceChecks(id))}>
+            {t({
+              comment:
+                "Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it",
+              message: plural(checkedCount, {
+                one: "Bestätigung entfernen (# Datei)",
+                other: "Bestätigungen entfernen (# Dateien)",
+              }),
+            })}
+          </MenuItem>
+        )}
+        <MenuSeparator />
+        <MenuItem onSelect={() => direct((platform) => platform.removeDevice(id))}>
+          {t({
+            comment: "Entry in a device's menu: removes the device and its files from the session; the originals stay",
+            message: "Gerät aus dem Einsatz nehmen",
+          })}
+        </MenuItem>
+      </MenuButton>
+      <DevicePerson device={device} sessionId={sessionId} open={desk === "person"} onClose={close} />
+      <DeviceClock device={device} session={view.session} open={desk === "clock"} onClose={close} />
+      <DeviceMerge device={device} view={view} open={desk === "merge"} onClose={close} />
+    </>
+  );
+}

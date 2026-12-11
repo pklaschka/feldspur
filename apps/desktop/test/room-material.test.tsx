@@ -193,7 +193,8 @@ describe("the room in the app", () => {
   it("unfolds a device's photos on request and folds them again", async () => {
     // Given
     const { host } = await open();
-    const fold = () => host.querySelector<HTMLElement>("main section:nth-of-type(4) button[aria-expanded]");
+    // The link below the table, not the menu in the head, which is a button that expands as well.
+    const fold = () => host.querySelector<HTMLElement>("main section:nth-of-type(4) p button[aria-expanded]");
     expect(fold()?.textContent).toBe("8 weitere zeigen");
 
     // When

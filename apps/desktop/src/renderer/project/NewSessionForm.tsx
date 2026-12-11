@@ -9,7 +9,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { NewSessionInput } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Field, TextInput } from "../ui/index.ts";
-import { today } from "./timeZones.ts";
+import { today } from "./today.ts";
 import { useProject } from "./useProject.ts";
 import { addedSession, useSessions } from "./useSessions.ts";
 import styles from "./NewSessionForm.module.css";

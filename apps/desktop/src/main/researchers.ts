@@ -8,6 +8,7 @@ import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, orcidChecksumOk, parsePeople, projectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherRow } from "../shared/api.ts";
+import { initials, SHORT_LENGTH, shortOf } from "./short.ts";
 import { dominantKind } from "./view.ts";
 
 const E = defineErrors("main/researchers", {
@@ -16,22 +17,6 @@ const E = defineErrors("main/researchers", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ResearchersErrors = ErrorsOf<typeof E>;
-
-/** At most this many characters: the label stands in narrow places. */
-const SHORT_LENGTH = 4;
-
-/**
- * The short label Feldspur suggests for a name: the initials of its words, such as “TB” for “Testperson B”.
- *
- * @returns Up to `SHORT_LENGTH` capital letters; empty for a name without letters or digits.
- */
-export function initials(name: string): string {
-  const words = name.split(/[\s-]+/).filter(Boolean);
-  return words
-    .map((word) => [...word][0]!.toLocaleUpperCase())
-    .join("")
-    .slice(0, SHORT_LENGTH);
-}
 
 /**
  * Checks and tidies what was entered for a researcher.
@@ -99,7 +84,7 @@ export function researcherRows(s: ProjectStore): ResearcherRow[] {
     return {
       id: person.id,
       name: person.name,
-      short: person.short || initials(person.name),
+      short: shortOf(person),
       orcid: person.orcid,
       note: person.role,
       creator: entered.length ? entered.includes(person.name) : own.length > 0,

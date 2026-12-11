@@ -86,7 +86,7 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für
-  Befehle nehmen `CommandMenuItem`. Keine Untermenüs.
+  Befehle nehmen `CommandMenuItem`. Keine Untermenüs. `detail` zeigt am rechten Rand, was gerade gilt („TB“).
 - **`showToast({ text, action })`** zeigt eine Meldung, `ToastRegion` (einmal, am Ende der App) zeichnet sie. Nur
   für das, was man verpassen darf: Die Meldung geht nach acht Sekunden, außer Zeiger oder Fokus ruhen auf ihr. Was
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo

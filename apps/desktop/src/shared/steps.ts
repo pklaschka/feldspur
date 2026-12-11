@@ -26,6 +26,7 @@ export const NOTIFYING_STEP = {
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
   noteDeleted: "Notiz gelöscht",
   devicesMerged: "Geräte zusammengeführt",
+  deviceRemoved: "Gerät aus dem Einsatz genommen",
   conflictDecided: "Widerspruch entschieden",
   conflictDecidedAgain: "Widerspruch neu entschieden",
   conflictsDecided: "Widersprüche entschieden",

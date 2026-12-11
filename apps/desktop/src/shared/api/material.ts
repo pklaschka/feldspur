@@ -257,7 +257,11 @@ export interface DeviceRow {
   label: string;
   /** Predominant source kind, for icon and colour. */
   kind: SourceKind;
+  /** The researcher who carried the device; null if nobody is named. */
+  personId: string | null;
   personName: string;
+  /** The researcher's short label (“TB”); empty if nobody is named. */
+  personShort: string;
   /** Reference clock of the session. */
   isReference: boolean;
   /** Offset from the reference clock; positive = runs ahead, null = unknown. */

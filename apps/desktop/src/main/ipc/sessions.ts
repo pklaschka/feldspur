@@ -25,7 +25,9 @@ import {
   linkFollowUps,
   mergeDevices,
   moveSource,
+  removeDevice,
   removeSource,
+  setDevicePerson,
   setFollows,
   setPartOf,
   setSourceKind,
@@ -155,6 +157,14 @@ export function registerSessionsIpc(): void {
   );
   undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (s, fromId: string, intoId: string) =>
     mergeDevices(s, fromId, intoId),
+  );
+  undoableView(
+    IPC.removeDevice,
+    (s, deviceId: string) => `${NOTIFYING_STEP.deviceRemoved}: ${s.getDevice(deviceId).label}`,
+    (s, deviceId: string) => removeDevice(s, deviceId),
+  );
+  undoableView(IPC.setDevicePerson, "Person zugeordnet", (s, deviceId: string, personId: string | null) =>
+    setDevicePerson(s, deviceId, personId),
   );
   undoableView(IPC.setPartOf, "Seite zugeordnet", (s, sourceId: string, mainId: string | null) =>
     setPartOf(s, sourceId, mainId),
