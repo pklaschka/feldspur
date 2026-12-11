@@ -155,12 +155,12 @@ export interface MaterialApi {
    * where they are. Not an undo step.
    */
   importPaths(sessionId: string, paths: string[]): Promise<ImportResult>;
-  /** Cancel the running collection; nothing is taken over. */
+  /** Cancel the collecting run; nothing is taken over. */
   cancelImport(sessionId: string): Promise<void>;
-  /** The collection that runs right now; `null` while none runs. */
+  /** The collecting run right now; `null` while none runs. */
   getCollecting(): Promise<Collecting | null>;
   /**
-   * Hears the running collection in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
+   * Hears the collecting run in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
    * once it is over (taken over, cancelled or failed).
    *
    * @returns Stops listening.

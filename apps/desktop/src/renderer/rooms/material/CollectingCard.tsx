@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import type { ProjectInfo } from "../../../shared/api.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Progress } from "../../ui/index.ts";
-import { collectedShare, useCollect } from "./collect.ts";
+import { readingFraction, useCollect } from "./collect.ts";
 import styles from "./CollectingCard.module.css";
 
 /**
- * The running collection as a small card for the bar on the left, visible in every room and on every page: that
+ * The collecting run as a small card for the bar on the left, visible in every room and on every page: that
  * Feldspur is collecting, into which session, how many files are read, and a bar. The card is a link to that
- * session's room “Material”, where the collection can be cancelled. Draws nothing while no collection runs.
+ * session's room “Material”, where the collecting run can be cancelled. Draws nothing while nothing is being collected.
  *
  * @param props.sessions The project's sessions, for the name of the one being collected into.
  */
@@ -41,7 +41,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
           </span>
         )}
       </span>
-      <Progress label={t`Einsammeln`} value={collectedShare(progress)} className={styles.bar} />
+      <Progress label={t`Einsammeln`} value={readingFraction(progress)} className={styles.bar} />
     </Link>
   );
 }

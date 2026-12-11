@@ -2,12 +2,12 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatBytes } from "../../i18n/index.ts";
 import type { Collecting as Running } from "../../../shared/api.ts";
 import { Button, Progress, Sheet } from "../../ui/index.ts";
-import { collectedShare, fileOf } from "./collect.ts";
+import { readingFraction, fileNameOf } from "./collect.ts";
 import { tallyList } from "./collectText.ts";
 import styles from "./Collecting.module.css";
 
 /**
- * The running collection in the room “Material”: first Feldspur searches for files (the count grows), then it reads
+ * The collecting run in the room “Material”: first Feldspur searches for files (the count grows), then it reads
  * each one. Says how many files are read and which one is being read, shows a bar that follows the bytes read (the
  * checksums of large videos decide the duration), counts what was found per kind so far, and offers “Abbrechen”.
  * Nothing reaches the session before everything is read, so cancelling leaves nothing behind.
@@ -29,10 +29,10 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
           {reading && !cancelling && <Detail progress={reading} />}
         </p>
         <Button size="sm" disabled={cancelling} onClick={props.onCancel}>
-          <Trans comment="Button: stops the running collection; nothing is taken over">Abbrechen</Trans>
+          <Trans comment="Button: stops the collecting run; nothing is taken over">Abbrechen</Trans>
         </Button>
       </div>
-      <Progress label={t`Einsammeln`} value={collectedShare(progress)} />
+      <Progress label={t`Einsammeln`} value={readingFraction(progress)} />
       <p className={styles.aside}>
         {found && (
           <Trans comment="While collecting; {found}: what was read so far, such as “2 Videos und 14 Fotos”">
@@ -77,7 +77,7 @@ function Detail(props: { progress: NonNullable<Running["progress"]> }) {
   const { i18n } = useLingui();
   const { done, total, bytesDone, bytesTotal, path, reused } = props.progress;
   const [read, all] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
-  const file = fileOf(path);
+  const file = fileNameOf(path);
   return (
     <span className={styles.detail}>
       <span>
