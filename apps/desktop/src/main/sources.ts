@@ -19,6 +19,8 @@ const E = defineErrors("main/sources", {
   partOfSelf: input(),
   imagesOtherSessions: state(),
   onlyImagesJoin: state(),
+  nothingChosen: input(),
+  filesOtherSessions: state(),
   onlyImagesSwitch: state(),
   kindFromMainPage: state(),
   hasDiaryEntries: state<{ label: string; count: number }>(),
@@ -69,6 +71,74 @@ export function moveSource(s: ProjectStore, sourceId: string, target: string | {
     if (from && s.deleteDeviceIfEmpty(from.id) && from.isReference) s.setReferenceDevice(deviceId);
   });
   return src.sessionId;
+}
+
+/**
+ * The session several chosen files belong to. One step acts on one session: files of several, or none at all, are
+ * refused.
+ */
+function sessionOf(s: ProjectStore, sourceIds: readonly string[]): string {
+  const sessions = new Set(sourceIds.map((id) => s.getSource(id).sessionId));
+  if (sessions.size === 0) throw E.nothingChosen();
+  if (sessions.size > 1) throw E.filesOtherSessions();
+  return [...sessions][0]!;
+}
+
+/**
+ * Take several files out of the session at once; the originals stay where they are. A further image of a page that
+ * goes too is taken with its page.
+ *
+ * @returns The session id.
+ */
+export function removeSources(s: ProjectStore, sourceIds: readonly string[]): string {
+  const sessionId = sessionOf(s, sourceIds);
+  s.transaction(() => {
+    // Parts first: removing their page before them would leave them without one for a moment.
+    const chosen = sourceIds.map((id) => s.getSource(id));
+    for (const source of chosen.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+      removeSource(s, source.id);
+    }
+  });
+  return sessionId;
+}
+
+/**
+ * Put several files under another device at once. `target` is a device id, or `{ newLabel }` for one new device that
+ * takes them all. Devices left empty disappear.
+ *
+ * @returns The session id.
+ */
+export function moveSources(
+  s: ProjectStore,
+  sourceIds: readonly string[],
+  target: string | { newLabel: string },
+): string {
+  const sessionId = sessionOf(s, sourceIds);
+  s.transaction(() => {
+    let to = target;
+    for (const id of sourceIds) {
+      moveSource(s, id, to);
+      // The first file creates the new device; the others follow it there.
+      if (typeof to !== "string") to = s.getSource(id).deviceId!;
+    }
+  });
+  return sessionId;
+}
+
+/**
+ * Treat several images as diary pages or as photos at once (`setSourceKind`). Further images of a page follow their
+ * page and are skipped when chosen along with it.
+ *
+ * @returns The session id.
+ */
+export function setSourcesKind(s: ProjectStore, sourceIds: readonly string[], kind: "diary" | "photo"): string {
+  const sessionId = sessionOf(s, sourceIds);
+  s.transaction(() => {
+    for (const id of sourceIds) {
+      if (!s.getSource(id).partOf) setSourceKind(s, id, kind);
+    }
+  });
+  return sessionId;
 }
 
 /**

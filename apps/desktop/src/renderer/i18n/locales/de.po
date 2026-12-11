@@ -81,6 +81,21 @@ msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bes
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
+#. Moving several files: sentence below the heading; #: how many
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{count, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+msgstr "{count, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+
+#. In the bar shown while files are chosen; #: how many
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "{count, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
+msgstr "{count, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
+
+#. Shown under the pointer while files are dragged; #: how many
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "{count, plural, one {# Datei} other {# Dateien}}"
+msgstr "{count, plural, one {# Datei} other {# Dateien}}"
+
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
@@ -145,6 +160,11 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
+
+#. In a device's head while chosen files are dragged over it; #: how many
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
+msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
 #. Entering a time by hand, below the file name; {device}: name of the device
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
@@ -219,6 +239,11 @@ msgstr "{from} – {to}"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
+
+#. Name of the box that chooses a file for a step on several; {label}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "{label} auswählen"
+msgstr "{label} auswählen"
 
 #. Continuing a recording: sentence below the heading; {label}: the recording's short label
 #: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
@@ -385,6 +410,16 @@ msgstr "{unsynced, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleic
 msgid "{who} entfernen"
 msgstr "{who} entfernen"
 
+#. Hint in the bar of chosen files; {shift}, {mod}: names of the Shift key and of Ctrl (Cmd on the Mac)
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "<0>{shift}</0> + Klick wählt einen Bereich, <1>{mod}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
+msgstr "<0>{shift}</0> + Klick wählt einen Bereich, <1>{mod}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
+
+#. Zone above the list of devices while files are chosen; the bold part names it
+#: apps/desktop/src/renderer/rooms/material/NewDeviceZone.tsx
+msgid "<0>Neues Gerät:</0> Zieh die Auswahl hierher, wenn sie von einem Gerät stammt, das noch nicht in der Liste steht."
+msgstr "<0>Neues Gerät:</0> Zieh die Auswahl hierher, wenn sie von einem Gerät stammt, das noch nicht in der Liste steht."
+
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
@@ -439,6 +474,11 @@ msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgid "Alle Dateien von {label} gehören danach zum gewählten Gerät und bekommen dessen Uhr. {label} selbst verschwindet."
 msgstr "Alle Dateien von {label} gehören danach zum gewählten Gerät und bekommen dessen Uhr. {label} selbst verschwindet."
 
+#. Name of the box above a device's files that chooses all of them; {name}: the device
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Alle Dateien von {name} auswählen"
+msgstr "Alle Dateien von {name} auswählen"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Alle einblenden"
@@ -479,6 +519,11 @@ msgstr "Als CSV speichern…"
 msgid "Als Foto führen"
 msgstr "Als Foto führen"
 
+#. Button in the bar of chosen files: the chosen diary pages become photos
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Als Fotos führen"
+msgstr "Als Fotos führen"
+
 #. Field calendar: saves the calendar as an SVG file
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Als Grafik speichern…"
@@ -514,6 +559,11 @@ msgstr "Als Tabelle für Word kopieren"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Als Tagebuchseite führen"
 msgstr "Als Tagebuchseite führen"
+
+#. Button in the bar of chosen files: the chosen photos become diary pages
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Als Tagebuchseiten führen"
+msgstr "Als Tagebuchseiten führen"
 
 #. Heading of the dialog that makes an image a further image of a page
 #: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
@@ -554,8 +604,10 @@ msgstr "Andere ausblenden"
 msgid "Andere Datei als Kopie öffnen…"
 msgstr "Andere Datei als Kopie öffnen…"
 
+#. Button in the bar of chosen files: opens the list of devices
 #. Heading of the dialog that puts a file under another device
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Anderes Gerät"
 msgstr "Anderes Gerät"
 
@@ -648,8 +700,10 @@ msgstr "Aufnahmen abtippen"
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 
+#. Button in the bar of chosen files: removes them from the session; the originals stay
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
@@ -685,6 +739,16 @@ msgstr "Ausgabe veraltet"
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Ausschneiden"
 msgstr "Ausschneiden"
+
+#. Name of the bar shown while files are chosen
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Auswahl"
+msgstr "Auswahl"
+
+#. Link in the bar of chosen files: nothing is chosen afterwards
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Auswahl aufheben"
+msgstr "Auswahl aufheben"
 
 #. Backups: reason of a backup Feldspur wrote by itself
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -1012,6 +1076,10 @@ msgstr "Die Einzelheiten nennen, was {tool} gemeldet hat."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Geräte gehören zu verschiedenen Einsätzen."
 msgstr "Die Geräte gehören zu verschiedenen Einsätzen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die gewählten Dateien gehören zu verschiedenen Einsätzen."
+msgstr "Die gewählten Dateien gehören zu verschiedenen Einsätzen."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Kopie braucht einen anderen Namen als die Sicherung."
@@ -1847,6 +1915,10 @@ msgid "Kein Projekt geöffnet."
 msgstr "Kein Projekt geöffnet."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Keine Datei gewählt."
+msgstr "Keine Datei gewählt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
 msgstr "Keine Quellen gewählt."
 
@@ -2120,6 +2192,11 @@ msgstr "Neuer Einsatz…"
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "Neues Gerät"
 msgstr "Neues Gerät"
+
+#. Entry in the list of devices for the chosen files: asks for the name of a new device
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Neues Gerät…"
+msgstr "Neues Gerät…"
 
 #. Command, button and menu entry: opens the system's save dialog for a new project file
 #: apps/desktop/src/renderer/project/commands.ts
@@ -2594,7 +2671,9 @@ msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 
 #. Name of a key as printed on the keyboard
+#. Name of the Ctrl key
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Strg"
 msgstr "Strg"
 
@@ -2743,7 +2822,9 @@ msgid "Umbenennen"
 msgstr "Umbenennen"
 
 #. Name of a key as printed on the keyboard
+#. Name of the Shift key
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Umschalt"
 msgstr "Umschalt"
 
@@ -2873,13 +2954,13 @@ msgstr "Vorschlag: {span} vor"
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."
 msgstr "Wähl das Bild, zu dessen Seite dieses gehört."
 
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "Wähl das Gerät, zu dem die Datei gehören soll."
-msgstr "Wähl das Gerät, zu dem die Datei gehören soll."
-
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Wähl das Gerät, zu dem die Dateien gehören sollen."
 msgstr "Wähl das Gerät, zu dem die Dateien gehören sollen."
+
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "Wähl das Zielgerät."
+msgstr "Wähl das Zielgerät."
 
 #: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
 msgid "Wähl die Aufnahme, an die diese anschließt."

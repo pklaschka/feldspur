@@ -27,7 +27,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const change = useSessionChange(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
-  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceId: id } });
+  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
   const context = contextOffer(row, view);
   const key = contextKey.source(id);
   return (

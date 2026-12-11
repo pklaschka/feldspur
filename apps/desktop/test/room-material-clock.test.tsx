@@ -34,7 +34,7 @@ const choice = (text: string) =>
     .querySelector("input");
 const submit = () => click(dialog()!.querySelector('button[type="submit"]'));
 /** The links in the row of a file without a time of day, by position. */
-const rowLink = (id: string, position: number) => line(id).querySelectorAll("td:nth-of-type(4) button")[position];
+const rowLink = (id: string, position: number) => line(id).querySelectorAll("td > span > button")[position];
 const open = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 

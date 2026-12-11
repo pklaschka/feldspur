@@ -28,7 +28,8 @@ export function FileDesks(props: { view: SessionView }) {
   const desk = material.useValue((state) => state.desk);
   const change = useSessionChange(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
-  const row = view.rows.find((candidate) => candidate.id === desk?.sourceId);
+  const rows = view.rows.filter((candidate) => desk?.sourceIds.includes(candidate.id));
+  const row = rows[0];
   const task = row ? desk?.task : undefined;
   const label = row?.label ?? "";
   const close = () => {
@@ -38,7 +39,7 @@ export function FileDesks(props: { view: SessionView }) {
   const act = (call: Parameters<typeof change.mutate>[0]) => change.mutate(call, { onSuccess: close });
   return (
     <>
-      <FileMove row={task === "move" ? row : undefined} view={view} onClose={close} />
+      <FileMove rows={task === "move" ? rows : []} fresh={desk?.fresh} view={view} onClose={close} />
       <TimeEntry row={task === "clock" ? row : undefined} view={view} onClose={close} />
       <ChoiceDialog
         open={task === "page"}

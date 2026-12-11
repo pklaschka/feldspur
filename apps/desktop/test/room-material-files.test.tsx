@@ -128,39 +128,39 @@ describe("entries of a file that act at once", () => {
 describe("the dialogs of a file", () => {
   it("puts the file under another device", async () => {
     // Given: V-02 on the tripod's camera
-    const moveSource = vi.fn(async (_id: string, _to: string | { newLabel: string }) => view);
-    await open({ moveSource });
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    await open({ moveSources });
     await choose("v2", "Anderes Gerät");
     // The file's own device is not offered; a new one is.
     expect(choices()).toEqual(["Rekorder", "Handy Testperson A", "Fotos Gehege", "Tagebuch", "Neues Gerät"]);
     // When: sent without a choice, then with the recorder
     await submit();
-    expect(moveSource).not.toHaveBeenCalled();
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Gerät");
+    expect(moveSources).not.toHaveBeenCalled();
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Zielgerät");
     await click(radios()[0]);
     await submit();
     await settle();
     // Then
-    expect(moveSource).toHaveBeenCalledWith("v2", "recorder");
+    expect(moveSources).toHaveBeenCalledWith(["v2"], "recorder");
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 
   it("creates a new device for the file once it has a name", async () => {
-    const moveSource = vi.fn(async (_id: string, _to: string | { newLabel: string }) => view);
-    await open({ moveSource });
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    await open({ moveSources });
     await choose("v2", "Anderes Gerät");
     await click(radios().at(-1));
     // When: sent without a name
     await submit();
     // Then: the field asks for one
-    expect(moveSource).not.toHaveBeenCalled();
+    expect(moveSources).not.toHaveBeenCalled();
     expect(dialog().textContent).toContain("Gib dem neuen Gerät einen Namen.");
     // When: named
     await type(dialog().querySelector<HTMLInputElement>('input:not([type="radio"])')!, " GoPro ");
     await submit();
     await settle();
     // Then
-    expect(moveSource).toHaveBeenCalledWith("v2", { newLabel: "GoPro" });
+    expect(moveSources).toHaveBeenCalledWith(["v2"], { newLabel: "GoPro" });
   });
 
   it("joins an image to the chosen page", async () => {

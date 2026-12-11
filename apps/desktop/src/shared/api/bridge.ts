@@ -187,6 +187,12 @@ export interface MaterialApi {
   removeSource(sourceId: string): Promise<SessionView>;
   /** Move a source to another device; { newLabel } creates a new device. */
   moveSource(sourceId: string, target: string | { newLabel: string }): Promise<SessionView>;
+  /** Take several files out of the session at once (one undo step with a message); the originals stay. */
+  removeSources(sourceIds: string[]): Promise<SessionView>;
+  /** Put several files under another device at once (one undo step); { newLabel } creates one device for all. */
+  moveSources(sourceIds: string[], target: string | { newLabel: string }): Promise<SessionView>;
+  /** Treat several images as diary pages or as photos at once (one undo step). */
+  setSourcesKind(sourceIds: string[], kind: "diary" | "photo"): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
   /** Take a device out of the session with all its files; the originals stay. An undo step with a message. */

@@ -77,3 +77,20 @@ export function neighboursOf(row: SourceRow, view: SessionView): { before: Sourc
   const at = siblings.findIndex((other) => other.id === row.id);
   return { before: siblings[at - 1] ?? null, after: siblings[at + 1] ?? null };
 }
+
+/** The chosen files that are still in the session, in the order of the list. */
+export function chosenRows(view: SessionView, chosen: readonly string[]): SourceRow[] {
+  const ids = new Set(chosen);
+  return view.rows.filter((row) => ids.has(row.id));
+}
+
+/**
+ * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
+ * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
+ */
+export function commonSwitch(rows: readonly SourceRow[]): "diary" | "photo" | null {
+  const pages = rows.filter((row) => !row.partOf);
+  if (pages.length === 0 || !pages.every(isImage)) return null;
+  if (pages.every((row) => row.kind === "photo")) return "diary";
+  return pages.every((row) => row.kind === "diary") ? "photo" : null;
+}
