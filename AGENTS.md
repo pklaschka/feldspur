@@ -262,6 +262,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).
+- **Wer die Arbeit macht, führt auch den Stand.** Läuft etwas länger im Hauptprozess (Einsammeln, Prüfen, Ausgabe),
+  hält er selbst fest, dass und wie weit es läuft, sagt den Stand vollständig an und nennt ihn auf Nachfrage. Die
+  Oberfläche setzt „läuft gerade“ nie aus eigenen Annahmen und einzelnen Meldungen zusammen; `platform` spiegelt die
+  Ansage, das anfragende Modul hat eine gewöhnliche Mutation. Muster: `renderer/platform/README.md`, „Laufende
+  Vorgänge“. (#342)
+- **Ein Diagramm zeigt jeden Beteiligten einzeln.** Komponente, Hook, `platform`, Zwischenspeicher und Hauptprozess
+  sind eigene Teilnehmer; sieht der Fluss im Diagramm verdreht aus, ist meist der Code verdreht. (#342)
 
 ## Tests lesbar schreiben
 

@@ -13,11 +13,12 @@ import type {
   AnchorInput,
   DecideInput,
   FolderCheckProgress,
-  ImportProgress,
+  Collecting,
   LevelInput,
   OriginalsCheck,
   OriginalsProgress,
   OriginalsSearch,
+  PickKind,
   TimeInput,
 } from "./material.ts";
 import type {
@@ -144,16 +145,27 @@ export interface SessionApi {
 
 /** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */
 export interface MaterialApi {
-  /** “Quellen hinzufügen” (add sources) dialog (files and folders); empty on cancel. */
-  pickFiles(): Promise<string[]>;
+  /**
+   * The system's dialog for choosing what to collect; empty on cancel. Files and folders are asked for separately:
+   * on Windows and Linux one dialog cannot offer both.
+   */
+  pickFiles(what: PickKind): Promise<string[]>;
   /**
    * Collecting: read files and folders (checksum, metadata) and add them as sources to the session. The originals stay
    * where they are. Not an undo step.
    */
   importPaths(sessionId: string, paths: string[]): Promise<ImportResult>;
-  /** Cancel the running collection; nothing is taken over. */
+  /** Cancel the collecting run; nothing is taken over. */
   cancelImport(sessionId: string): Promise<void>;
-  onImportProgress(cb: (p: ImportProgress) => void): () => void;
+  /** The collecting run right now; `null` while none runs. */
+  getCollecting(): Promise<Collecting | null>;
+  /**
+   * Hears the collecting run in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
+   * once it is over (taken over, cancelled or failed).
+   *
+   * @returns Stops listening.
+   */
+  onCollecting(cb: (collecting: Collecting | null) => void): () => void;
   /** Make this device the session's reference clock. */
   setReference(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;

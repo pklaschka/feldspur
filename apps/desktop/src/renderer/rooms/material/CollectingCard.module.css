@@ -1,0 +1,38 @@
+/* The collecting run in the bar on the left (`CollectingCard.tsx`): a card on the umber, one step lighter. */
+@layer app {
+  .collectingCard {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--rail-hover);
+    color: var(--rail-ink);
+    font-size: var(--text-small);
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    &:hover {
+      background-color: var(--rail-active);
+    }
+  }
+
+  /* The session and the count, quieter than the title; a long name is cut. */
+  .where {
+    display: grid;
+    color: var(--rail-muted);
+
+    & > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* On the dark bar the track is the bar's own lightest tone and the fill its ink. */
+  .bar {
+    --track: var(--rail-active);
+    --fill: var(--rail-ink);
+
+    margin-block-start: var(--space-1);
+  }
+}

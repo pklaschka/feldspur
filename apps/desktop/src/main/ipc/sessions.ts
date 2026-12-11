@@ -10,8 +10,16 @@
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
+import { collectingNow, reportCollecting } from "../collecting.ts";
 import { tallyRows } from "../import-tally.ts";
-import { IPC, type ImportResult, type NewSessionInput, type SessionPatch } from "../../shared/api.ts";
+import {
+  IPC,
+  PICK_KINDS,
+  type ImportResult,
+  type NewSessionInput,
+  type PickKind,
+  type SessionPatch,
+} from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import {
@@ -52,26 +60,30 @@ export function registerSessionsIpc(): void {
 
   handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
 
-  handle(IPC.pickFiles, async () => {
+  handle(IPC.pickFiles, async (_e, what: PickKind) => {
     const r = await dialog.showOpenDialog(parentWindow(), {
-      title: "Quellen hinzufügen",
-      properties: ["openFile", "openDirectory", "multiSelections"],
+      title: PICK_KINDS[what],
+      properties: [what === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
     return r.canceled ? [] : r.filePaths;
   });
 
+  handle(IPC.getCollecting, () => collectingNow());
   handle(IPC.cancelImport, (_e, sessionId: string) => {
     importing.get(sessionId)?.abort();
+    reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   // Collecting in two parts: first read (checksum, metadata; takes time and can be cancelled), then take over in one
   // go. Deliberately not `undoable`: collecting is not an undo step and clears the history
   // (`packages/core/src/db/history.ts`); in the change log it appears as “Dateien eingesammelt” (files collected).
-  handle(IPC.importPaths, async (e, sessionId: string, paths: string[]): Promise<ImportResult> => {
+  handle(IPC.importPaths, async (_e, sessionId: string, paths: string[]): Promise<ImportResult> => {
     const s = requireStore();
-    if (importing.has(sessionId)) throw E.importRunning();
+    // One at a time, for all sessions: the UI shows one collecting run.
+    if (importing.size > 0) throw E.importRunning();
     const timeZone = s.getSession(sessionId).timeZone;
     const ctrl = new AbortController();
     importing.set(sessionId, ctrl);
+    reportCollecting({ sessionId, progress: null, cancelling: false });
     const skipped: FeldspurError[] = [];
     let last: ScanProgress | null = null;
     let plan;
@@ -83,7 +95,7 @@ export function registerSessionsIpc(): void {
         onSkipped: (_path, error) => skipped.push(error),
         onProgress: (p) => {
           last = p;
-          if (!e.sender.isDestroyed()) e.sender.send(IPC.importProgress, { sessionId, ...p });
+          reportCollecting((now) => ({ ...now, progress: p }));
         },
       });
     } catch (err) {
@@ -95,6 +107,8 @@ export function registerSessionsIpc(): void {
       throw err;
     } finally {
       importing.delete(sessionId);
+      // Over, however it ended. Taking the files over below is one quick step without anything to report.
+      reportCollecting(null);
     }
     if (currentStore() !== s) throw E.projectSwitchedDuringImport();
     const res = applyImport(s, sessionId, plan);

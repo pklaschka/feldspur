@@ -20,6 +20,9 @@ export const KIND_ICON = {
   other: "file",
 } as const satisfies Record<Kind, IconName>;
 
+/** The kinds of files in the order the room names them. */
+export const KINDS = Object.keys(KIND_ICON) as Kind[];
+
 /**
  * A count of files of one kind in words, such as “5 Fotos”; shown with `i18n._(…)`.
  *

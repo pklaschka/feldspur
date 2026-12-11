@@ -1,0 +1,44 @@
+/* The area that takes dropped files (`DropZone.tsx`): the whole room; `.hint` appears while files hover over it. */
+@layer app {
+  .dropZone {
+    /* How far the frame stands in from the room's edges. */
+    --inset: var(--space-2);
+    /* The dashed frame is thicker than a line, so it reads at a glance. */
+    --frame: 2px;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100%;
+
+    /* The frame lies over the room and takes no pointer: the drop goes to the area itself. */
+    &[data-over]::after {
+      content: "";
+      position: absolute;
+      inset: var(--inset);
+      z-index: 2;
+      border: var(--frame) dashed var(--accent);
+      border-radius: var(--radius-surface);
+      background-color: color-mix(in oklab, var(--accent-soft) 60%, transparent);
+      pointer-events: none;
+    }
+  }
+
+  /* One line at the foot of the frame; it stays in view while the room is scrolled. */
+  .hint {
+    position: sticky;
+    inset-block-end: var(--space-6);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    align-self: center;
+    border-radius: var(--radius-round);
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: var(--weight-strong);
+    box-shadow: var(--shadow-floating);
+    pointer-events: none;
+  }
+}

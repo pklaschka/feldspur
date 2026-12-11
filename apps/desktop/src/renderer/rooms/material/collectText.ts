@@ -1,0 +1,83 @@
+/**
+ * The sentences about collecting: what was taken over, said once at the end without judging it (#197), and what
+ * reading could not find out about a file. Pure functions; the catalog is passed in.
+ */
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { formatClock } from "@feldspur/core/time";
+import type { ImportWarning, ScanTally } from "@feldspur/media";
+import type { ImportResult } from "../../../shared/api.ts";
+import { KIND_COUNT, KINDS } from "./kinds.ts";
+
+/** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
+export function tallyList(found: ScanTally, i18n: I18n): string {
+  const parts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
+    i18n._(KIND_COUNT[kind](found.kinds[kind] ?? 0)),
+  );
+  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(parts);
+}
+
+/** What `importPaths` answers when files were taken over. */
+type Taken = Exclude<ImportResult, { cancelled: unknown }>;
+
+/**
+ * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
+ * clocks, and what was already there. It states and does not praise.
+ */
+export function collectedText(result: Taken, i18n: I18n): string {
+  const { added, duplicates, relinked, found } = result;
+  const sentences: string[] = [];
+  if (added === 0) {
+    sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
+  } else {
+    const list = tallyList(found, i18n);
+    const [from, to] = [found.fromMs, found.toMs].map((ms) => (ms === null ? "" : formatClock(ms).slice(0, 5)));
+    sentences.push(
+      found.fromMs === null || found.toMs === null
+        ? i18n._(
+            msg({
+              comment: "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”",
+              message: `Eingesammelt: ${list}.`,
+            }),
+          )
+        : i18n._(
+            msg({
+              comment:
+                "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”; {from}, {to}: times of day as hh:mm, read from the devices' own clocks",
+              message: `Eingesammelt: ${list}, von ${from} bis ${to} Uhr nach den Uhren der Geräte.`,
+            }),
+          ),
+    );
+  }
+  if (duplicates > 0) {
+    sentences.push(
+      i18n._(
+        msg({
+          comment: "Message after collecting: files that are in the session already and were not added again",
+          message: plural(duplicates, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
+        }),
+      ),
+    );
+  }
+  if (relinked > 0) {
+    sentences.push(
+      i18n._(
+        msg({
+          comment: "Message after collecting: files whose original was missing and has now been found again",
+          message: plural(relinked, {
+            one: "# fehlendes Original ist wieder da.",
+            other: "# fehlende Originale sind wieder da.",
+          }),
+        }),
+      ),
+    );
+  }
+  return sentences.join(" ");
+}
+
+/** What reading could not find out about a file that was taken over all the same, as a sentence. */
+export const WARNING_TEXT = {
+  durationUnreadable: msg`Die Länge ließ sich nicht lesen.`,
+  probeFailed: msg`Die Datei ließ sich nicht untersuchen; Länge und Uhrzeit fehlen womöglich.`,
+  noTime: msg`Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext.`,
+} as const satisfies Record<ImportWarning, MessageDescriptor>;

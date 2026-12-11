@@ -301,9 +301,31 @@ export interface ProposalRow {
 
 export type { ScanTally } from "@feldspur/media";
 
-/** Progress while collecting (see ScanProgress in @feldspur/media). */
-export interface ImportProgress extends ScanProgress {
+/**
+ * What the dialog for collecting lets choose, each with the title of its window. This list is the source of
+ * `PickKind`.
+ */
+export const PICK_KINDS = {
+  /** Single files, several at once. */
+  files: "Dateien einsammeln",
+  /** Whole folders; everything inside is collected. */
+  folders: "Ordner einsammeln",
+} as const satisfies Record<string, string>;
+
+/** What the dialog for collecting lets choose: a key of `PICK_KINDS`. */
+export type PickKind = keyof typeof PICK_KINDS;
+
+/**
+ * The collecting run in the main process. The main process says it in full whenever it changes
+ * (`onCollecting`) and on request (`getCollecting`); at most one runs at a time.
+ */
+export interface Collecting {
+  /** The session the files go to. */
   sessionId: string;
+  /** How far reading has come (see `ScanProgress` in `@feldspur/media`); `null` until the first file is found. */
+  progress: ScanProgress | null;
+  /** “Abbrechen” was asked for; it is over once reading has stopped. */
+  cancelling: boolean;
 }
 
 /** Result of a full check of the originals (existence, size, SHA-256). */

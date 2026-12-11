@@ -13,6 +13,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `historyQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
   Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
+- `collectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
+  gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `collectedQuery()`,
+  `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses).
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.
@@ -26,3 +29,21 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - Über die Brücke gehen Zahlen und Texte, keine `Temporal`-Objekte (sie überstehen IPC nicht).
 - Zustand (die Bibliothek) und Immer stehen nur hier und in den `store.ts` der Räume
   (Lint: `feldspur/library-homes`). Ein Store zeigt nach außen benannte Aktionen oder `send`, nie `setState`.
+
+## Laufende Vorgänge
+
+Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, später Originale prüfen und Ausgabe), gehört dem
+Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen. Jeder solche Vorgang hat
+dieselben drei Teile:
+
+1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
+   für welchen Einsatz, Fortschritt, „bricht ab“, am Ende `null`. Auf Nachfrage nennt er ihn (`getCollecting`), damit
+   auch ein neu geladenes Fenster ihn kennt.
+2. **`platform` spiegelt ihn**: eine Abfrage (`collectingQuery`) und ein Hörer für die ganze App (`followCollecting`
+   im `PlatformProvider`). Keine Komponente und kein Hook hört selbst auf einen Kanal des Hauptprozesses.
+3. **Anfragen ist eine gewöhnliche Mutation** im Hook des Moduls, dem der Vorgang gehört
+   (`rooms/material/collect.ts`): Hauptprozess rufen, Antwort einsetzen. Die Callbacks stehen an der Mutation, nicht
+   am Aufruf, damit sie auch laufen, wenn der Raum inzwischen verlassen wurde.
+
+`platform` deutet dabei nichts: keine Bedingungen über den Inhalt einer Antwort (ob sie einen Hinweis verdient), keine
+Texte, keine Mutationen. Das gehört dem Modul, das anfragt.

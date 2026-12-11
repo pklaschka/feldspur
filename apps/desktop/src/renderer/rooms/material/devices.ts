@@ -4,6 +4,7 @@
  */
 import type { DeviceRow, SessionView, SourceRow } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
+import { KINDS } from "./kinds.ts";
 
 /** A file as the list shows it. */
 interface ListedFile {
@@ -144,13 +145,11 @@ export function clockState(device: DeviceRow, view: SessionView): ClockState {
 
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
-  /** Files per kind, only kinds that occur, in the order of `SourceRow["kind"]` as the devices list them. */
+  /** Files per kind, only kinds that occur, in the order of `KINDS`. */
   kinds: { kind: SourceRow["kind"]; count: number }[];
   /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
   durationMs: number;
 }
-
-const KIND_ORDER: readonly SourceRow["kind"][] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
 /**
  * Counts a device's files per kind and sums the length of its recordings.
@@ -158,7 +157,7 @@ const KIND_ORDER: readonly SourceRow["kind"][] = ["video", "audio", "photo", "di
  * @param rows All files of the device, unfiltered: the head describes the device, not the filter.
  */
 export function deviceTally(rows: readonly SourceRow[]): DeviceTally {
-  const kinds = KIND_ORDER.map((kind) => ({ kind, count: rows.filter((row) => row.kind === kind).length }));
+  const kinds = KINDS.map((kind) => ({ kind, count: rows.filter((row) => row.kind === kind).length }));
   return {
     kinds: kinds.filter((entry) => entry.count > 0),
     durationMs: rows.reduce((sum, row) => sum + (row.durationMs ?? 0), 0),
