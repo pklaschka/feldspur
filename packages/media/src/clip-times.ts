@@ -17,12 +17,15 @@
  * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
 import type { StampMeaning } from "@feldspur/core/model";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
 
-const QUARTER_HOUR = 15 * 60_000;
-const DAY = 86_400_000;
+const QUARTER_HOUR = toMilliseconds({ minutes: 15 });
+const DAY = toMilliseconds({ hours: 24 });
+/** The widest gap between time zones: an offset beyond it is no time zone. */
+const MAX_ZONE_OFFSET_MS = toMilliseconds({ hours: 14 });
 /**
  * This far creation_time may deviate from the end according to the file name: phones write the date only after saving.
  */
@@ -49,7 +52,7 @@ const isCreationTime = (e: EvidenceDraft) =>
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function gridResidual(x: number, grid: boolean): number {
   if (!grid) return Math.abs(x);
-  if (Math.abs(x) > 14 * 3_600_000 + END_TOLERANCE_MS) return Infinity;
+  if (Math.abs(x) > MAX_ZONE_OFFSET_MS + END_TOLERANCE_MS) return Infinity;
   const r = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
   return Math.min(r, QUARTER_HOUR - r);
 }
