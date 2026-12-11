@@ -1810,6 +1810,10 @@ msgstr "Feldspur prüft die Originale: {at} von {total}."
 msgid "Feldspur prüft die Originale."
 msgstr "Feldspur prüft die Originale."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur sammelt gerade schon ein."
+msgstr "Feldspur sammelt gerade schon ein."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur schlägt bei Zenodo nach …"
@@ -2238,10 +2242,6 @@ msgstr "In diesem Raum"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "In diesen Einsatz wird schon eingesammelt."
-msgstr "In diesen Einsatz wird schon eingesammelt."
 
 #. Button in the note about files of another day: opens the dialog that moves them
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx

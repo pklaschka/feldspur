@@ -123,7 +123,7 @@ msgstr "{count, plural, one {# file chosen} other {# files chosen}}"
 #. Moving files into another session: sentence below the heading; #: how many files
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "{count, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
-msgstr "{count, plural, one {# file moves with its time evidence, transcript and notes and gets a new short label there.} other {# files move with their time evidence, transcript and notes and get new short labels there.}}"
+msgstr ""
 
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
@@ -133,7 +133,7 @@ msgstr "{count, plural, one {# file} other {# files}}"
 #. Note after collecting; #: how many files; {date}: a calendar day other than the session's
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "{count, plural, one {# der neuen Dateien stammt vom {date}.} other {# der neuen Dateien stammen vom {date}.}}"
-msgstr "{count, plural, one {# of the new files is from {date}.} other {# of the new files are from {date}.}}"
+msgstr ""
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -266,7 +266,7 @@ msgstr "{farFromDate, plural, one {# source far from the date} other {# sources 
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
-msgstr "{fileName} is already in the other session."
+msgstr ""
 
 #. {fileName}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -755,7 +755,7 @@ msgstr "Open another file as copy…"
 #. Button in the bar of chosen files: opens the dialog that moves them into another session
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Anderer Einsatz…"
-msgstr "Another session…"
+msgstr ""
 
 #. Button in the bar of chosen files: opens the list of devices
 #. Heading of the dialog that puts a file under another device
@@ -807,7 +807,7 @@ msgstr "Anchor"
 #. Moving files into another session: what is lost, below the choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
-msgstr "Anchors and continuations to files that stay here are dropped. You sync the device's clock anew in the other session."
+msgstr ""
 
 #. Backups: column with the reason of the backup
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -943,7 +943,7 @@ msgstr "On opening, on closing and every 30 minutes if something has changed. Al
 #. Moving files: below the choice of a new session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "bekommt den Tag der Dateien, Ort und Zeitzone von diesem Einsatz"
-msgstr "gets the day of the files, place and time zone from this session"
+msgstr ""
 
 #. Button that moves a device's files to the right day
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
@@ -1006,7 +1006,7 @@ msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bitte einen Namen für den neuen Einsatz angeben."
-msgstr "Please give the new session a name."
+msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bitte erneut ausgeben."
@@ -1275,7 +1275,7 @@ msgstr "The file could not be examined; length and time of day may be missing."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Dateien liegen schon in diesem Einsatz."
-msgstr "The files are already in this session."
+msgstr ""
 
 #. Overview: shown while the main process counts the sessions' key figures
 #: apps/desktop/src/renderer/project/Overview.tsx
@@ -1425,7 +1425,7 @@ msgstr "This field session"
 #. Note about files of another day; {own}: the session's calendar day
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "Dieser Einsatz ist vom {own}. Gehören sie in einen eigenen Einsatz?"
-msgstr "This session is from {own}. Do they belong in a session of their own?"
+msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dieser Eintrag ist nicht mehr da."
@@ -1810,6 +1810,10 @@ msgstr ""
 msgid "Feldspur prüft die Originale."
 msgstr ""
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur sammelt gerade schon ein."
+msgstr "Feldspur is already collecting."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur is asking Zenodo …"
@@ -2040,7 +2044,7 @@ msgstr "Give the field session a name."
 
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Gib dem neuen Einsatz einen Namen."
-msgstr "Give the new session a name."
+msgstr ""
 
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "Gib dem neuen Gerät einen Namen."
@@ -2119,7 +2123,7 @@ msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. 
 #. Button in the note about files of another day: they stay, the note goes
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "Hier lassen"
-msgstr "Leave here"
+msgstr ""
 
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
@@ -2203,12 +2207,12 @@ msgstr "Search all field sessions"
 #. Heading of the dialog that moves files into another session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "In anderen Einsatz legen"
-msgstr "Move to another session"
+msgstr ""
 
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "In anderen Einsatz legen…"
-msgstr "Move to another session…"
+msgstr ""
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
@@ -2239,14 +2243,10 @@ msgstr "In this room"
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr ""
 
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "In diesen Einsatz wird schon eingesammelt."
-msgstr ""
-
 #. Button in the note about files of another day: opens the dialog that moves them
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "In neuen Einsatz legen…"
-msgstr "Move to a new session…"
+msgstr ""
 
 #. Dataset details: heading of the group about the content
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -3385,7 +3385,7 @@ msgstr "Zoom Out"
 #. Button that moves the files into the chosen session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Verlegen"
-msgstr "Move"
+msgstr ""
 
 #. Button that puts the file under the chosen device
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
@@ -3483,7 +3483,7 @@ msgstr "Choose the target device."
 
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Wähl den Zieleinsatz."
-msgstr "Choose the target session."
+msgstr ""
 
 #: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
 msgid "Wähl die Aufnahme, an die diese anschließt."
@@ -3491,7 +3491,7 @@ msgstr "Choose the recording this one follows."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
-msgstr "Deselect the file or take it out of this session, then the rest will go."
+msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
@@ -3739,7 +3739,7 @@ msgstr "Drag everything here that this field session produced."
 #. Moving files into another session: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Zieleinsatz"
-msgstr "Target session"
+msgstr ""
 
 #. Merging devices: name of the group of choices
 #. Moving a file: name of the group of choices

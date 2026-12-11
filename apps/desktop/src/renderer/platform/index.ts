@@ -1,16 +1,6 @@
 /** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
 export { bridge } from "./bridge.ts";
-export {
-  cancelCollecting,
-  collectedQuery,
-  collectingQuery,
-  collectMutation,
-  dismissCollected,
-  keepOtherDay,
-  type Collected,
-  type Collecting,
-  type Taken,
-} from "./collecting.ts";
+export { collectedQuery, collectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
   originalsOutcomeQuery,
   originalsRunQuery,

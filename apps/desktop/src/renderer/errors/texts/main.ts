@@ -161,7 +161,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
   }),
 
-  "main/ipc/sessions.importRunning": { title: msg`In diesen Einsatz wird schon eingesammelt.` },
+  "main/ipc/sessions.importRunning": { title: msg`Feldspur sammelt gerade schon ein.` },
   "main/ipc/sessions.projectSwitchedDuringImport": {
     title: msg`Das Projekt wurde während des Einsammelns gewechselt.`,
     hint: msg`Es wurde nichts übernommen.`,
