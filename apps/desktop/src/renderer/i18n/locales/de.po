@@ -201,15 +201,15 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
-#. Entering a time by hand, below the file name; {device}: name of the device
+#. Entering a time by hand, below the file name; {deviceName}: name of the device
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
-msgid "{device} · keine lesbare Uhrzeit in der Datei"
-msgstr "{device} · keine lesbare Uhrzeit in der Datei"
+msgid "{deviceName} · keine lesbare Uhrzeit in der Datei"
+msgstr "{deviceName} · keine lesbare Uhrzeit in der Datei"
 
-#. Entering a time by hand, below the file name; {device}: name of the device, {clock}: time of day
+#. Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
-msgid "{device} · liegt bisher bei {clock}"
-msgstr "{device} · liegt bisher bei {clock}"
+msgid "{deviceName} · liegt bisher bei {currentTime}"
+msgstr "{deviceName} · liegt bisher bei {currentTime}"
 
 #. While searching a folder for originals, first step; the count of files looked at grows
 #: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
@@ -750,10 +750,10 @@ msgstr "Ansicht"
 msgid "APA"
 msgstr "APA"
 
-#. Entering a time by hand: how precise the time is; {span}: a length such as “5 Min.”
+#. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "auf {span}"
-msgstr "auf {span}"
+msgid "auf {tolerance}"
+msgstr "auf {tolerance}"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
@@ -967,10 +967,10 @@ msgstr "da, noch nicht geprüft"
 msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
 
-#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
-msgid "Danach liegt {b} um {bAt}, davor nichts von diesem Gerät."
-msgstr "Danach liegt {b} um {bAt}, davor nichts von diesem Gerät."
+msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
+msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
@@ -989,10 +989,10 @@ msgstr "das Ergebnis abspielen, bevor es ausgegeben wird"
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 
-#. Entering a time by hand: what follows for a photo; {time}: time of day, {span}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a photo; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Das Foto liegt dann bei <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
-msgstr "Das Foto liegt dann bei <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
+msgid "Das Foto liegt dann bei <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
+msgstr "Das Foto liegt dann bei <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Gerät gehört zu einem anderen Einsatz."
@@ -1117,15 +1117,15 @@ msgstr "Datum der Geräteuhr war falsch"
 msgid "Datum der Geräteuhr war falsch…"
 msgstr "Datum der Geräteuhr war falsch…"
 
-#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
-msgid "Davor liegt {a} um {aAt}, danach {b} um {bAt}."
-msgstr "Davor liegt {a} um {aAt}, danach {b} um {bAt}."
+msgid "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
+msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
 
-#. Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day
+#. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
-msgid "Davor liegt {a} um {aAt}, danach nichts mehr von diesem Gerät."
-msgstr "Davor liegt {a} um {aAt}, danach nichts mehr von diesem Gerät."
+msgid "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
+msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
 
 #. {need}: the missing placeholder of the pattern, e.g. “YYYY”
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -1169,10 +1169,10 @@ msgstr "Die automatische Sicherung ist fehlgeschlagen."
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
 
-#. Entering a time by hand: what follows for a recording or other file; {time}: time of day, {span}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a recording or other file; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Die Datei beginnt dann um <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
-msgstr "Die Datei beginnt dann um <0>{time}</0> auf der Zeitachse, als „von Hand, ± {span}“. So steht es auch im Begleitprotokoll."
+msgid "Die Datei beginnt dann um <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
+msgstr "Die Datei beginnt dann um <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
 
 #. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -3110,10 +3110,10 @@ msgstr "Uhrzeit eintragen"
 msgid "Uhrzeit eintragen…"
 msgstr "Uhrzeit eintragen…"
 
-#. Heading of the dialog that enters a time of day by hand; {label}: the file's short label
+#. Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Uhrzeit für {label} eintragen"
-msgstr "Uhrzeit für {label} eintragen"
+msgid "Uhrzeit für {fileLabel} eintragen"
+msgstr "Uhrzeit für {fileLabel} eintragen"
 
 #. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
