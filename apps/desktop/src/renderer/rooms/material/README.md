@@ -54,14 +54,14 @@ Ergebnis einer Suche.
   Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
-- Die Dialoge der Dateien zeichnet der Raum einmal (`FileDesks`); welche Datei gemeint ist, steht im Store (`desk`).
+- Die Dialoge der Dateien zeichnet der Raum einmal (`FileDialogs`); welche Datei gemeint ist, steht im Store (`shownFileDialog`).
 - Mehrere Dateien: Die Auswahl steht im Store (`chosen`, `anchor`); ein Bereich (Umschalt) reicht über die Dateien, wie
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste
   (`SelectionBar`) und läuft im Hauptprozess als ein Schritt (`moveSources`, `removeSources`, `setSourcesKind`).
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
 - Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
-  (`useNewInView`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
+  (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
 - „Uhrzeit eintragen“ (`TimeEntry`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
   bis jemand sie wählt. Eine Datei ohne Uhrzeit bietet den Dialog und „Als Kontext führen“ gleich in ihrer Zeile an
   (`UntimedLinks`). Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.

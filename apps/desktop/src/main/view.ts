@@ -24,7 +24,7 @@ import {
   effectiveGainDb,
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
-import { quickStates } from "./originals.ts";
+import { readQuickStates } from "./originals.ts";
 import { shortOf } from "./short.ts";
 import { projectFormat } from "./montage-format.ts";
 import type {
@@ -122,7 +122,7 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  *
  * @returns `null` if none of the evidence is a creation time.
  */
-function stampRead(evidence: readonly TimeEvidence[]): "start" | "end" | null {
+function detectStampMeaning(evidence: readonly TimeEvidence[]): "start" | "end" | null {
   const stamps = evidence.filter((e) => e.kind === "metadata" && e.raw.startsWith("creation_time="));
   if (stamps.length === 0) return null;
   return stamps.some((e) => e.atMediaMs > 0) ? "end" : "start";
@@ -155,7 +155,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const s = sourceById.get(id);
     return s ? diaryPageLabel(s, region) : "?";
   };
-  const files = quickStates(input.sources);
+  const files = readQuickStates(input.sources);
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const e of input.diaryEntries)
@@ -268,8 +268,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       timestampsAreUtc: d.timestampsAreUtc,
       timeZone: d.timeZone,
       dateShiftDays: d.dateShiftDays,
-      stampMeans: d.stampMeans,
-      stampRead: stampRead(input.evidence.filter((e) => own.has(e.sourceId))),
+      stampMeaning: d.stampMeaning,
+      detectedStampMeaning: detectStampMeaning(input.evidence.filter((e) => own.has(e.sourceId))),
     };
   };
   const allDevices = input.devices.map(toRow);

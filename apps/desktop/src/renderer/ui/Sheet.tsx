@@ -25,7 +25,7 @@ export interface SheetProps {
    * Handlers and `data-` attributes for the sheet's own element, for a sheet that is more than a surface: one that
    * takes a drop, for example.
    */
-  element?: Omit<ComponentProps<"section">, "className" | "children" | "aria-labelledby">;
+  sectionProps?: Omit<ComponentProps<"section">, "className" | "children" | "aria-labelledby">;
   className?: string;
   children?: ReactNode;
 }
@@ -35,7 +35,7 @@ export function Sheet(props: SheetProps) {
   const headingId = useId();
   return (
     <section
-      {...props.element}
+      {...props.sectionProps}
       aria-labelledby={props.heading ? headingId : undefined}
       data-quiet={props.quiet || undefined}
       data-flush={props.flush || undefined}
