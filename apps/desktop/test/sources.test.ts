@@ -90,6 +90,18 @@ function seed() {
 }
 
 describe("Maintaining sources", () => {
+  it("tells the UI what each position rests on as a kind", () => {
+    const { session, a1, a2, p1, g1 } = seed();
+    setFollows(store, a2.id, a1.id);
+    // When: the view is built
+    const basisOf = Object.fromEntries(buildSessionView(store, session.id).rows.map((r) => [r.id, r.basisKind]));
+    // Then: evidence gives its kind, a follow-up recording says so, and what has no position has no basis
+    expect(basisOf[a1.id]).toBe("metadata");
+    expect(basisOf[a2.id]).toBe("follows");
+    expect(basisOf[p1.id]).toBeNull();
+    expect(basisOf[g1.id]).toBeNull();
+  });
+
   it("removes a source and the device that is then empty", () => {
     const { session, p1b, diaryB } = seed();
     // When: the only page of a diary is removed, the diary is gone too

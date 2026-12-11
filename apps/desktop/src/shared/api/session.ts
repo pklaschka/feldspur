@@ -12,7 +12,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { DatasetInfo, FieldSession } from "@feldspur/core";
-import type { MontageFormat, ScanTally } from "@feldspur/media";
+import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
 import type { AnchorRow, ConflictGroupRow, DeviceRow, ProposalRow, SourceRow } from "./material.ts";
 import type { ProjectInfo } from "./project.ts";
 import type { EpisodeRow, GapRow } from "./timeline.ts";
@@ -83,8 +83,8 @@ interface ImportOutcome {
   relinked: number;
   /** Newly added sources per kind, with devices and time span according to device time (issue #197). */
   found: ScanTally;
-  /** Notes on files read (length unreadable, no time information). */
-  warnings: { fileName: string; message: string }[];
+  /** What reading could not find out about files that were taken over, one entry per file and finding. */
+  warnings: { fileName: string; kind: ImportWarning }[];
   /**
    * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
    * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns
