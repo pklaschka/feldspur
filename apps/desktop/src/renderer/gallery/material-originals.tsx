@@ -2,14 +2,20 @@
  * States of the gallery for the originals in the room “Material” (stage 3, #251): missing and changed originals, a
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
-import type { OriginalsProgress, OriginalsSearch } from "../../shared/api.ts";
+import type { OriginalsRun, OriginalsSearch } from "../../shared/api.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
-const NEVER = new Promise<never>(() => {});
 
+/** A check of the session's originals at the seventh of 23 files. */
+const CHECKING: OriginalsRun = {
+  sessionId: SESSION_ID,
+  task: "check",
+  progress: { phase: "check", done: 6, total: 23, fileName: "C0002.MP4" },
+  cancelling: false,
+};
 /** “Originale prüfen” above the list, and “Originale suchen…” in the note about originals not at their place. */
 const CHECK_SELECTOR = "[data-dropzone] span > button:nth-of-type(1)";
 const SEARCH_SELECTOR = "[data-dropzone] svg + div + div > button";
@@ -45,17 +51,8 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     id: "material-originals-checking",
     group: "rooms/material",
     title: "Material: every original is read again, seven of 23",
-    render: after(
-      [{ click: CHECK_SELECTOR }],
-      app(ROOM, {
-        checkOriginals: () => NEVER,
-        onOriginalsProgress: (report) => {
-          const progress = { sessionId: SESSION_ID, phase: "check", done: 7, total: 23, fileName: "C0002.MP4" };
-          setTimeout(() => report(progress as OriginalsProgress), 0);
-          return () => {};
-        },
-      }),
-    ),
+    // The main process says what runs; the room only shows it.
+    render: app(ROOM, { getOriginalsRun: async () => CHECKING }),
   },
   {
     id: "material-originals-all-there",
@@ -66,7 +63,6 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
       app(ROOM, {
         getSession: async () => ALL_THERE,
         checkOriginals: async () => ({ checks: [], blocking: [], warnings: [] }),
-        onOriginalsProgress: () => () => {},
       }),
     ),
   },
@@ -78,7 +74,6 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
       [{ click: SEARCH_SELECTOR }],
       app(ROOM, {
         searchOriginals: async () => ({ view: AFTER_SEARCH, result: SEARCHED }),
-        onOriginalsProgress: () => () => {},
       }),
     ),
   },

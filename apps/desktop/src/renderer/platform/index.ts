@@ -2,14 +2,11 @@
 export { bridge } from "./bridge.ts";
 export { collectedQuery, collectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
+  ORIGINALS_RUN_MUTATION,
   originalsOutcomeQuery,
   originalsRunQuery,
   setOriginalsOutcome,
-  setOriginalsRun,
-  projectOriginalsRunQuery,
-  setProjectOriginalsRun,
   type OriginalsOutcome,
-  type OriginalsRun,
 } from "./originals.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";

@@ -554,10 +554,12 @@ msgstr "<0>New device:</0> Drag the selection here if it comes from a device tha
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/ChoiceDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -1038,6 +1040,11 @@ msgstr ""
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Breite der Leiste"
 msgstr "Width of the sidebar"
+
+#. While a check of the originals is being stopped
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Bricht ab…"
+msgstr ""
 
 #. Column “Original” of the files' table: how the original file stands
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -1811,6 +1818,10 @@ msgid "Feldspur prüft die Originale."
 msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur prüft oder sucht gerade schon Originale."
+msgstr ""
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur sammelt gerade schon ein."
 msgstr "Feldspur is already collecting."
 
@@ -1828,6 +1839,8 @@ msgid "Feldspur sucht Dateien."
 msgstr "Feldspur is looking for files."
 
 #. While searching a folder, second step: files of the right size are compared by checksum
+#. While searching a folder, second step: files of the right size are compared by checksum
+#: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
 msgid "Feldspur vergleicht Prüfsummen."
 msgstr ""
@@ -3127,6 +3140,10 @@ msgstr "What an entry refers to begins this many minutes before the noted time."
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
 msgstr "That is what the device's clock shows, nothing is moved."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Sobald das fertig ist, geht es weiter."
+msgstr ""
 
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."

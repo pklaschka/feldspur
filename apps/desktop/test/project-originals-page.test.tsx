@@ -77,7 +77,7 @@ describe("the folders and the originals at risk", () => {
 describe("checking and searching", () => {
   it("reads every original again and shows the new state", async () => {
     const checkProjectOriginals = vi.fn(async () => ({ ...AT_RISK, atRisk: [], folders: [] }));
-    await open({ checkProjectOriginals, onOriginalsProgress: () => () => {} });
+    await open({ checkProjectOriginals });
     await click(button("Alle Prüfsummen prüfen"));
     expect(checkProjectOriginals).toHaveBeenCalledOnce();
     expect(main().textContent).not.toContain("verändert.");
@@ -85,7 +85,7 @@ describe("checking and searching", () => {
 
   it("searches only for the files of one folder from its row", async () => {
     const searchProjectOriginals = vi.fn(async () => ({ originals: AFTER_SEARCH, result: SEARCHED }));
-    await open({ searchProjectOriginals, onOriginalsProgress: () => () => {} });
+    await open({ searchProjectOriginals });
     await click(button("Ordner suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith("/Volumes/Feld-SSD/Zoo/2026-09-14_Gehege");
     expect(main().textContent).toContain("1 Original wieder verknüpft: V-04.");
@@ -97,9 +97,34 @@ describe("checking and searching", () => {
 
   it("searches for all originals from the head", async () => {
     const searchProjectOriginals = vi.fn(async () => null);
-    await open({ searchProjectOriginals, onOriginalsProgress: () => () => {} });
+    await open({ searchProjectOriginals });
     await click(button("Originale suchen…"));
     expect(searchProjectOriginals).toHaveBeenCalledWith(undefined);
+  });
+
+  it("shows a check that already runs when the page opens, and stops it", async () => {
+    const cancelOriginalsRun = vi.fn(async () => {});
+    await open({
+      getOriginalsRun: async () => ({
+        sessionId: null,
+        task: "check",
+        progress: { phase: "check", done: 3, total: 27, fileName: "C0003.MP4" },
+        cancelling: false,
+      }),
+      cancelOriginalsRun,
+    });
+    expect(main().textContent).toContain("Feldspur prüft die Originale: 4 von 27.");
+    expect(button("Alle Prüfsummen prüfen")?.disabled).toBe(true);
+    await click(button("Abbrechen"));
+    expect(cancelOriginalsRun).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a check of one session to the room", async () => {
+    await open({
+      getOriginalsRun: async () => ({ sessionId: SESSION_ID, task: "check", progress: null, cancelling: false }),
+    });
+    expect(main().textContent).not.toContain("Feldspur prüft");
+    expect(button("Alle Prüfsummen prüfen")?.disabled).toBe(true);
   });
 });
 

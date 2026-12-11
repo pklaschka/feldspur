@@ -6,10 +6,9 @@
  * The values come from the main process (`apps/desktop/src/main/project-originals.ts`).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import type { OriginalsRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
 import { ErrorNote, mismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
-import type { OriginalsRun } from "../platform/index.ts";
 import { Button, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
 import { OriginalFolders } from "./OriginalFolders.tsx";
 import { OriginalsAtRisk } from "./OriginalsAtRisk.tsx";
@@ -24,7 +23,7 @@ import styles from "./Originals.module.css";
  */
 export function Originals() {
   const project = useProjectOriginals();
-  const { originals, run } = project;
+  const { originals, run, busy } = project;
   const failed = project.error ?? project.check.error ?? project.search.error;
   const none = originals?.total === 0;
   return (
@@ -36,12 +35,12 @@ export function Originals() {
         actions={
           !none && (
             <>
-              <Button icon="shield" disabled={!!run} onClick={project.check.start}>
+              <Button icon="shield" disabled={busy} onClick={project.check.start}>
                 <Trans comment="Button: reads every original of the project again and compares its checksum">
                   Alle Prüfsummen prüfen
                 </Trans>
               </Button>
-              <Button variant="primary" icon="folder" disabled={!!run} onClick={() => project.search.start()}>
+              <Button variant="primary" icon="folder" disabled={busy} onClick={() => project.search.start()}>
                 <Trans comment="Button: opens a folder dialog and looks there for originals Feldspur does not find">
                   Originale suchen…
                 </Trans>
@@ -51,9 +50,9 @@ export function Originals() {
         }
       >
         <div className={styles.content}>
-          {run && <Running run={run} />}
+          {run && <Running run={run} onCancel={project.cancel} />}
           {project.search.found && <Found result={project.search.found} onDismiss={project.search.dismiss} />}
-          {originals && <Body originals={originals} actions={project} busy={!!run} />}
+          {originals && <Body originals={originals} actions={project} busy={busy} />}
         </div>
       </Sheet>
       <Hints none={none} />
@@ -130,46 +129,73 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
   );
 }
 
-/** A check or search while it runs: what Feldspur does, the file in hand, a bar. */
-function Running(props: { run: OriginalsRun }) {
+/**
+ * A check or search while it runs: what Feldspur does, the file in hand, a bar; a check can be stopped (what was read
+ * so far counts).
+ */
+function Running(props: { run: OriginalsRun; onCancel: () => void }) {
   const { t } = useLingui();
-  const { task, progress } = props.run;
-  // While the folder dialog of a search is open, nothing runs yet.
-  if (task === "search" && !progress) return null;
+  const { task, progress, cancelling } = props.run;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const at = Math.min(done + 1, total);
   const share = task === "check" && total > 0 ? done / total : undefined;
   return (
     <div className={styles.running} role="status">
-      <p>
-        <strong>
-          {task === "check" ? (
-            total > 0 ? (
-              <Trans comment="While every original is read again; {at}, {total}: counts of files">
-                Feldspur prüft die Originale: {at} von {total}.
-              </Trans>
-            ) : (
-              <Trans comment="While every original is read again, before the first report">
-                Feldspur prüft die Originale.
-              </Trans>
-            )
+      <div className={styles.runningLine}>
+        <p>
+          <strong>
+            <Headline run={props.run} />
+          </strong>{" "}
+          {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
+        </p>
+        {task === "check" &&
+          (cancelling ? (
+            <span className={styles.muted}>
+              <Trans comment="While a check of the originals is being stopped">Bricht ab…</Trans>
+            </span>
           ) : (
-            <Plural
-              comment="While searching a folder for originals, first step; the count of files looked at grows"
-              value={done}
-              one="Feldspur durchsucht den Ordner: # Datei angesehen."
-              other="Feldspur durchsucht den Ordner: # Dateien angesehen."
-            />
-          )}
-        </strong>{" "}
-        {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
-      </p>
+            <Button size="sm" onClick={props.onCancel}>
+              <Trans comment="Button: stops the check of all originals; what was read so far counts">Abbrechen</Trans>
+            </Button>
+          ))}
+      </div>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
         value={share}
       />
     </div>
+  );
+}
+
+/** The sentence that says what Feldspur is doing right now. */
+function Headline(props: { run: OriginalsRun }) {
+  const { task, progress } = props.run;
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const at = Math.min(done + 1, total);
+  if (task === "check") {
+    return total > 0 ? (
+      <Trans comment="While every original is read again; {at}, {total}: counts of files">
+        Feldspur prüft die Originale: {at} von {total}.
+      </Trans>
+    ) : (
+      <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
+    );
+  }
+  if (progress?.phase === "check") {
+    return (
+      <Trans comment="While searching a folder, second step: files of the right size are compared by checksum">
+        Feldspur vergleicht Prüfsummen.
+      </Trans>
+    );
+  }
+  return (
+    <Plural
+      comment="While searching a folder for originals, first step; the count of files looked at grows"
+      value={done}
+      one="Feldspur durchsucht den Ordner: # Datei angesehen."
+      other="Feldspur durchsucht den Ordner: # Dateien angesehen."
+    />
   );
 }
 

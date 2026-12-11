@@ -5,14 +5,14 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { OriginalAtRisk, OriginalsProgress, SessionView } from "../../shared/api.ts";
+import type { OriginalAtRisk, SessionView } from "../../shared/api.ts";
 import { errorLine } from "../errors/index.ts";
 import {
   invalidateProjectOriginals,
+  ORIGINALS_RUN_MUTATION,
+  originalsRunQuery,
   projectOriginalsQuery,
-  projectOriginalsRunQuery,
   setProjectOriginals,
-  setProjectOriginalsRun,
   setSessionView,
   usePlatform,
 } from "../platform/index.ts";
@@ -21,56 +21,48 @@ import { showToast } from "../ui/index.ts";
 /**
  * The originals of the project with the page's calls.
  *
- * @returns `originals` (undefined until the first reply) with the query's `error`; `run`: a check or search that has
- *   not answered yet (`null`: none); `check` and `search` (a search takes the folder a table row stands for, or
+ * @returns `originals` (undefined until the first reply) with the query's `error`; `run`: a check or search over the
+ *   whole project that runs, as the main process says it (`null`: none); `busy`: some run on originals is going on or
+ *   was just asked for, here or in a room; `check` and `search` (a search takes the folder a table row stands for, or
  *   nothing for all originals), each with the `error` of its last call; `search.found` holds what the last search
- *   came to until `search.dismiss`; `relink` and `accept` take a file at risk and answer with a message at the lower
- *   edge.
+ *   came to until `search.dismiss`; `cancel` asks a running check to stop; `relink` and `accept` take a file at risk
+ *   and answer with a message at the lower edge.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
   const { data: originals, error } = useQuery(projectOriginalsQuery(platform));
-  const { data: run } = useQuery(projectOriginalsRunQuery());
-  return { originals, error, run, ...useRuns(), ...useFileChanges() };
+  return { originals, error, ...useRuns(), ...useFileChanges() };
 }
 
-/** Checking and searching over the whole project; a call while one runs does nothing. */
+/** Checking and searching over the whole project; a call while any run on originals goes on does nothing. */
 function useRuns() {
   const platform = usePlatform();
   const client = useQueryClient();
-  // The callbacks belong to the mutations: they also run when the page has been left meanwhile.
-  const begin = (task: OriginalsProgress["phase"]) => {
-    setProjectOriginalsRun(client, { task, progress: null });
-    const stop = platform.onOriginalsProgress((progress) =>
-      setProjectOriginalsRun(client, (now) => (now ? { ...now, progress } : now)),
-    );
-    return { stop };
-  };
-  const end = (_result: unknown, _error: unknown, _input: unknown, context: { stop: () => void } | undefined) => {
-    context?.stop();
-    setProjectOriginalsRun(client, null);
-  };
+  const { data: running = null } = useQuery(originalsRunQuery(platform));
+  // On the mutations, not on the calls: they also run when the page has been left meanwhile.
   const check = useMutation({
+    mutationKey: ORIGINALS_RUN_MUTATION,
     mutationFn: () => platform.checkProjectOriginals(),
-    onMutate: () => begin("check"),
-    onSettled: end,
     onSuccess: (next) => setProjectOriginals(client, next),
   });
   const search = useMutation({
+    mutationKey: ORIGINALS_RUN_MUTATION,
     mutationFn: (dir?: string) => platform.searchProjectOriginals(dir),
-    onMutate: () => begin("search"),
-    onSettled: end,
     onSuccess: (found) => found && setProjectOriginals(client, found.originals),
   });
-  const idle = () => !client.getQueryData(projectOriginalsRunQuery().queryKey);
+  // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
+  const busy = () => running !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
   return {
-    check: { start: () => idle() && check.mutate(), error: check.error },
+    run: running?.sessionId === null ? running : null,
+    busy: running !== null || check.isPending || search.isPending,
+    check: { start: () => !busy() && check.mutate(), error: check.error },
     search: {
-      start: (dir?: string) => idle() && search.mutate(dir),
+      start: (dir?: string) => !busy() && search.mutate(dir),
       error: search.error,
       found: search.data?.result ?? null,
       dismiss: () => search.reset(),
     },
+    cancel: () => void platform.cancelOriginalsRun(),
   };
 }
 

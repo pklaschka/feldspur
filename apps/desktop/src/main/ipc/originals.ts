@@ -8,6 +8,7 @@ import { dirname } from "node:path";
 import { dialog } from "electron";
 import { IPC } from "../../shared/api.ts";
 import { acceptNewVersion, allSources, searchAmong } from "../originals.ts";
+import { asOriginalsRun, cancelOriginalsRun } from "../originals-run.ts";
 import { checkProjectOriginals, projectOriginals } from "../project-originals.ts";
 import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
 import { buildSessionView } from "../view.ts";
@@ -16,18 +17,25 @@ import { handle } from "./handle.ts";
 export function registerOriginalsIpc(): void {
   handle(IPC.projectOriginals, () => projectOriginals(requireStore()));
 
-  handle(IPC.checkProjectOriginals, async (e) => {
+  handle(IPC.checkProjectOriginals, async () => {
     const s = requireStore();
-    const check = checkProjectOriginals(s, {
-      onProgress: (done, total, sessionId, fileName) => {
-        if (!e.sender.isDestroyed())
-          e.sender.send(IPC.originalsProgress, { sessionId, phase: "check", done, total, fileName });
-      },
+    return asOriginalsRun({ sessionId: null, task: "check" }, async (progress, signal) => {
+      const check = checkProjectOriginals(s, {
+        signal,
+        onProgress: (done, total, _sessionId, fileName) => progress({ phase: "check", done, total, fileName }),
+      });
+      try {
+        return await whileOpen(s, check);
+      } catch (err) {
+        // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
+        if (signal.aborted) return projectOriginals(stillOpen(s));
+        throw err;
+      }
     });
-    return whileOpen(s, check);
   });
+  handle(IPC.cancelOriginalsRun, () => cancelOriginalsRun());
 
-  handle(IPC.searchProjectOriginals, async (e, dir?: string) => {
+  handle(IPC.searchProjectOriginals, async (_e, dir?: string) => {
     const s = requireStore();
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Ordner mit den Originalen wählen",
@@ -40,11 +48,12 @@ export function registerOriginalsIpc(): void {
     stillOpen(s);
     // From a row of the table only the originals stored in that folder are meant.
     const sources = allSources(s).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
-    const search = searchAmong(s, sources, chosen, (done, phase, fileName) => {
-      if (!e.sender.isDestroyed())
-        e.sender.send(IPC.originalsProgress, { sessionId: "", phase, done, total: 0, fileName });
-    });
-    const result = await whileOpen(s, search);
+    const result = await asOriginalsRun({ sessionId: null, task: "search" }, (progress) =>
+      whileOpen(
+        s,
+        searchAmong(s, sources, chosen, (done, phase, fileName) => progress({ phase, done, total: 0, fileName })),
+      ),
+    );
     return { originals: projectOriginals(s), result };
   });
 

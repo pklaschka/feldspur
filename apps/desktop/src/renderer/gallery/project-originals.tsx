@@ -3,16 +3,13 @@
  * originals, everything in order after a full check, a check while it runs, what a search came to, and a project
  * without originals.
  */
-import type { OriginalsProgress, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import type { OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
 const PART = "/project/originals";
-const NEVER = new Promise<never>(() => {});
 const SSD = "/Volumes/Feld-SSD/Zoo";
-/** “Alle Prüfsummen prüfen” at the top of the sheet. */
-const CHECK = "main section header button:nth-of-type(1)";
 
 /** Three folders: the first day's with one changed and two missing files, the second's in order, the diary's. */
 export const AT_RISK: ProjectOriginals = {
@@ -105,18 +102,15 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     id: "project-originals-checking",
     group: "project",
     title: "“Projekt und Datensatz”: every original is read again, 12 of 27",
-    render: after(
-      [{ click: CHECK }],
-      app(PART, {
-        projectOriginals: async () => UNCHECKED,
-        checkProjectOriginals: () => NEVER,
-        onOriginalsProgress: (report) => {
-          const progress = { sessionId: "session-2", phase: "check", done: 11, total: 27, fileName: "C0011.MP4" };
-          setTimeout(() => report(progress as OriginalsProgress), 0);
-          return () => {};
-        },
+    render: app(PART, {
+      projectOriginals: async () => UNCHECKED,
+      getOriginalsRun: async () => ({
+        sessionId: null,
+        task: "check",
+        progress: { phase: "check", done: 11, total: 27, fileName: "C0011.MP4" },
+        cancelling: false,
       }),
-    ),
+    }),
   },
   {
     id: "project-originals-searched",
@@ -127,7 +121,6 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
       app(PART, {
         projectOriginals: async () => AT_RISK,
         searchProjectOriginals: async () => ({ originals: AFTER_SEARCH, result: SEARCHED }),
-        onOriginalsProgress: () => () => {},
       }),
     ),
   },

@@ -6,7 +6,7 @@
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Mismatch, OriginalsProgress, OriginalsSearch, SessionView } from "../src/shared/api.ts";
+import type { Mismatch, OriginalsRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
 import { mismatchText } from "../src/renderer/errors/index.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -44,11 +44,11 @@ describe("why a file is not the original", () => {
 
 /** The room with a main process that answers checks and searches when the test says so. */
 async function originalsApp(session: SessionView, calls: Partial<Platform> = {}) {
-  let report: (progress: OriginalsProgress) => void = () => {};
+  let report: (run: OriginalsRun | null) => void = () => {};
   const getSession = vi.fn(async (_id: string) => session);
   const main = {
     getSession,
-    onOriginalsProgress: vi.fn((heard: (progress: OriginalsProgress) => void) => {
+    onOriginalsRun: vi.fn((heard: (run: OriginalsRun | null) => void) => {
       report = heard;
       return () => {};
     }),
@@ -61,9 +61,9 @@ async function originalsApp(session: SessionView, calls: Partial<Platform> = {})
     getSession,
     room,
     button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
-    report: (progress: OriginalsProgress) =>
+    report: (run: OriginalsRun | null) =>
       act(async () => {
-        report(progress);
+        report(run);
         await settle();
       }),
   };
@@ -99,7 +99,9 @@ describe("originals in the room", () => {
 
     // When
     await click(button("Originale prüfen"));
-    await report({ sessionId: SESSION_ID, phase: "check", done: 6, total: 23, fileName: "C0002.MP4" });
+    // The main process says what runs.
+    const progress = { phase: "check", done: 6, total: 23, fileName: "C0002.MP4" } as const;
+    await report({ sessionId: SESSION_ID, task: "check", progress, cancelling: false });
 
     // Then
     expect(checkOriginals).toHaveBeenCalledWith(SESSION_ID, false);
@@ -108,6 +110,7 @@ describe("originals in the room", () => {
 
     // When: the check ends and every original was found again
     getSession.mockResolvedValue(ALL_THERE);
+    await report(null);
     await act(async () => {
       answer();
       await settle();
@@ -117,6 +120,22 @@ describe("originals in the room", () => {
     expect(room().querySelector("progress")).toBeNull();
     expect(room().textContent).toContain("Alle Originale sind da und unverändert.");
     expect(room().textContent).not.toContain("Originaldateien nicht");
+  });
+
+  it("shows a check that already runs when the room opens, and starts no second one", async () => {
+    // Given: the main process says a check of this session runs (after a reload, for example)
+    const run: OriginalsRun = {
+      sessionId: SESSION_ID,
+      task: "check",
+      progress: { phase: "check", done: 2, total: 23, fileName: "C0001.MP4" },
+      cancelling: false,
+    };
+    const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
+    const { room, button } = await originalsApp(view, { getOriginalsRun: async () => run, checkOriginals });
+
+    // Then
+    expect(room().textContent).toContain("Feldspur prüft die Originale: 3 von 23.");
+    expect(button("Originale prüfen")?.disabled).toBe(true);
   });
 
   it("links what a search found and says why it passed over a file of the same name", async () => {

@@ -26,6 +26,14 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The sentence with the file in hand, and at its end the way to stop. */
+  .runningLine {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
   /* The file in hand, after the sentence; a long name breaks anywhere. */
   .file {
     color: var(--ink-2);

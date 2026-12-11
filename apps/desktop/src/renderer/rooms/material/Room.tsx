@@ -55,8 +55,8 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   useCommand(MATERIAL_COMMANDS.collectFiles, () => void pick("files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => void pick("folders"), !running);
   const originals = useOriginals(sessionId);
-  useCommand(MATERIAL_COMMANDS.checkOriginals, originals.check, !originals.run);
-  useCommand(MATERIAL_COMMANDS.searchOriginals, originals.search, !originals.run);
+  useCommand(MATERIAL_COMMANDS.checkOriginals, originals.check, !originals.busy);
+  useCommand(MATERIAL_COMMANDS.searchOriginals, originals.search, !originals.busy);
   const here = running?.sessionId === sessionId ? running : null;
   const empty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
@@ -97,7 +97,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             rows={view.rows}
             outcome={originals.outcome}
             onDismiss={originals.dismiss}
-            busy={!!originals.run}
+            busy={originals.busy}
           />
         )}
         {empty ? !here && <Empty /> : <Devices view={view} />}
