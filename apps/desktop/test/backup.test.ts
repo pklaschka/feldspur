@@ -81,9 +81,9 @@ describe("Automatic backup", () => {
     addSession("Zum Schluss");
     auto.detach();
     const [last] = automatic();
-    const copy = ProjectStore.open(last!.path);
-    expect(copy.listSessions().map((s) => s.title)).toEqual(["Zum Schluss"]);
-    copy.close();
+    const reopened = ProjectStore.open(last!.path);
+    expect(reopened.listSessions().map((s) => s.title)).toEqual(["Zum Schluss"]);
+    reopened.close();
   });
 
   it("keeps only the last ten", () => {

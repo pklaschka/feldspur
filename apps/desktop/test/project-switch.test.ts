@@ -12,12 +12,12 @@ import { fakeWebContents } from "./fake-webcontents.ts";
  * calls that compute for a long time and then save.
  */
 const dir = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
-const e = vi.hoisted(() => ({
+const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
-  dialog: null as null | ((r: { canceled: boolean; filePath?: string; filePaths: string[] }) => void),
+  dialog: null as null | ((dialogResult: { canceled: boolean; filePath?: string; filePaths: string[] }) => void),
 }));
 const waitForDialog = () =>
-  new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (e.dialog = res));
+  new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (electron.dialog = res));
 vi.mock("electron", () => ({
   app: {
     getPath: () => dir,
@@ -28,7 +28,7 @@ vi.mock("electron", () => ({
   },
   ipcMain: {
     on: () => {},
-    handle: (channel: string, fn: (...args: unknown[]) => unknown) => e.handlers.set(channel, fn),
+    handle: (channel: string, fn: (...args: unknown[]) => unknown) => electron.handlers.set(channel, fn),
   },
   dialog: { showSaveDialog: waitForDialog, showOpenDialog: waitForDialog },
   clipboard: {},
@@ -44,22 +44,22 @@ vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 
 /** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
 const call = async (channel: string, ...args: unknown[]) => {
-  const reply = (await e.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
   throw fromWire(reply.error);
 };
 
 /** Close the open dialog with this choice as soon as it has opened. */
 async function answerDialog(path: string): Promise<void> {
-  await vi.waitFor(() => expect(e.dialog).not.toBeNull());
-  e.dialog!({ canceled: false, filePath: path, filePaths: [path] });
-  e.dialog = null;
+  await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
+  electron.dialog!({ canceled: false, filePath: path, filePaths: [path] });
+  electron.dialog = null;
 }
 
-let n = 0;
+let callCount = 0;
 beforeEach(() => {
-  e.dialog = null;
-  openStore(join(dir, `Erstes-${++n}.feldspur`), true);
+  electron.dialog = null;
+  openStore(join(dir, `Erstes-${++callCount}.feldspur`), true);
 });
 afterAll(() => {
   closeStore();
@@ -75,12 +75,12 @@ describe("project switch during a file dialog", () => {
     ${"save change log"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
     ${"export"}          | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
   `("$call ends with an understandable message and writes nothing", async ({ channel, args, picked }) => {
-    const chosen = join(dir, `${n}-${picked}`);
+    const chosen = join(dir, `${callCount}-${picked}`);
     // Given: the dialog is open
     const pending = call(channel, ...args);
-    await vi.waitFor(() => expect(e.dialog).not.toBeNull());
+    await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
     // When: meanwhile another project is opened and then something is chosen in the dialog
-    openStore(join(dir, `Zweites-${n}.feldspur`), true);
+    openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
     await answerDialog(chosen);
     // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
@@ -101,9 +101,9 @@ describe("project switch during a file dialog", () => {
 describe("project switch while a call is computing", () => {
   it("measuring loudness names the switch instead of an error from the closed project", async () => {
     // Given: an audio recording whose level is being measured (the file is made up, measuring fails)
-    const s = requireStore();
-    const source = s.addSource({
-      sessionId: s.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,
+    const currentStore = requireStore();
+    const source = currentStore.addSource({
+      sessionId: currentStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,
       deviceId: null,
       kind: "audio",
       fileName: "ZOOM0001.WAV",
@@ -115,7 +115,7 @@ describe("project switch while a call is computing", () => {
     });
     const pending = call(IPC.measureLevel, source.id);
     // When: meanwhile another project is opened
-    openStore(join(dir, `Zweites-${n}.feldspur`), true);
+    openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
   });

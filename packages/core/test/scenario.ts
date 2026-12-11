@@ -53,7 +53,7 @@ export function testMarket() {
     dev("diary", "Tagebuch"),
     dev("leih", "Leihkamera"),
   ];
-  const src = (
+  const source = (
     id: string,
     label: string,
     kind: Source["kind"],
@@ -85,16 +85,16 @@ export function testMarket() {
     contextMade: "",
   });
   const sources = [
-    src("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),
-    src("C0012.MP4", "V-01", "video", "camA", 60_000),
-    src("C0013.MP4", "V-02", "video", "camA", 60_000),
-    src("IMG_0231.jpg", "F-001", "photo", "phoneA", null),
-    src("IMG_0232.jpg", "F-002", "photo", "phoneA", null),
-    src("IMG_20260914_104050.jpg", "F-003", "photo", "phoneB", null),
-    src("Tagebuch_S01.jpg", "T-01", "diary", "diary", null),
-    src("Tagebuch_S02.jpg", "T-02", "diary", "diary", null),
+    source("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),
+    source("C0012.MP4", "V-01", "video", "camA", 60_000),
+    source("C0013.MP4", "V-02", "video", "camA", 60_000),
+    source("IMG_0231.jpg", "F-001", "photo", "phoneA", null),
+    source("IMG_0232.jpg", "F-002", "photo", "phoneA", null),
+    source("IMG_20260914_104050.jpg", "F-003", "photo", "phoneB", null),
+    source("Tagebuch_S01.jpg", "T-01", "diary", "diary", null),
+    source("Tagebuch_S02.jpg", "T-02", "diary", "diary", null),
   ];
-  const ev = (
+  const timeEvidence = (
     sourceId: string,
     kind: TimeEvidence["kind"],
     local: number,
@@ -115,12 +115,12 @@ export function testMarket() {
     ...extra,
   });
   const evidence = [
-    ev("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
-    ev("C0012.MP4", "metadata", T(10, 18, 47), 1000),
-    ev("C0013.MP4", "metadata", T(10, 42, 57), 1000),
-    ev("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
-    ev("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
-    ev("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
+    timeEvidence("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
+    timeEvidence("C0012.MP4", "metadata", T(10, 18, 47), 1000),
+    timeEvidence("C0013.MP4", "metadata", T(10, 42, 57), 1000),
+    timeEvidence("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
+    timeEvidence("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
+    timeEvidence("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
   ];
   // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [

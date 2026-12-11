@@ -23,8 +23,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-let n = 0;
-const sha = () => (++n).toString(16).padStart(64, "0");
+let shaCount = 0;
+const nextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 const HOUR = 3_600_000;
 
 /** Made-up session of 14.09.: a recorder (reference) with two files of that day and one of the next, a diary page. */
@@ -45,7 +45,7 @@ function seed() {
       deviceId: rec.id,
       kind: "audio",
       fileName,
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: HOUR,
     });
     store.addEvidence({
@@ -67,7 +67,7 @@ function seed() {
     deviceId: book.id,
     kind: "diary",
     fileName: "S1.jpg",
-    sha256: sha(),
+    sha256: nextSha256(),
     durationMs: null,
   });
   return { session, rec, book, a1, a2, b1, b2, page };
@@ -151,7 +151,7 @@ describe("moveSourcesToSession", () => {
       deviceId: book.id,
       kind: "diary",
       fileName: "S1b.jpg",
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: null,
     });
     store.updateSource(part.id, { partOf: page.id });

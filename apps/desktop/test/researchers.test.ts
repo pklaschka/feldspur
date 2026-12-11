@@ -14,8 +14,8 @@ beforeEach(() => {
 });
 afterEach(() => store.close());
 
-let n = 0;
-const sha = () => (++n).toString(16).padStart(64, "0");
+let shaCount = 0;
+const nextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 
 /** Two sessions; Testperson A carries a phone in both and a recorder in the first, Testperson B carries nothing. */
 function seed() {
@@ -31,7 +31,7 @@ function seed() {
       fileName: `${title}.mp4`,
       originalPath: "/x",
       sizeBytes: 1,
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: 60_000,
       metadata: {},
     });

@@ -127,8 +127,8 @@ describe("choosing an entry", () => {
     const editText = vi.fn(async () => {});
     await openApp("/overview", PROJECT, {
       setMenu: async (menus) => void sent.push(menus),
-      onMenuCommand: (cb) => {
-        choose = cb;
+      onMenuCommand: (callback) => {
+        choose = callback;
         return () => {};
       },
       editText,

@@ -67,12 +67,12 @@ describe("the parts of “Projekt und Datensatz”", () => {
 });
 
 describe("backups", () => {
-  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
   const rows = () => [...main().querySelectorAll("tbody tr")].map((row) => row.textContent);
 
   it("lists them newest first with reason and size, and says how Feldspur backs up", async () => {
-    await open();
+    await openPage();
     expect(rows().slice(0, 4)).toEqual([
       "30.11.2026, 14:02automatisch4,2 MBAls Kopie öffnen…",
       "30.11.2026, 13:31automatisch4,2 MBAls Kopie öffnen…",
@@ -87,9 +87,9 @@ describe("backups", () => {
   });
 
   it("opens a backup as a copy, which becomes the open project", async () => {
-    const copy = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
-    const openBackupCopy = vi.fn(async () => copy);
-    await open({ openBackupCopy });
+    const otherProject = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
+    const openBackupCopy = vi.fn(async () => otherProject);
+    await openPage({ openBackupCopy });
     await click(main().querySelectorAll("tbody button")[2]);
     expect(openBackupCopy).toHaveBeenCalledWith(BACKUPS.backups[2]!.path);
     expect(document.querySelector("nav")?.textContent).toContain("Zoo_Stand");
@@ -97,7 +97,7 @@ describe("backups", () => {
 
   it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {
     const openBackupCopy = vi.fn(async () => null);
-    await open({ openBackupCopy });
+    await openPage({ openBackupCopy });
     await click(button("Andere Datei als Kopie öffnen…"));
     expect(openBackupCopy).toHaveBeenCalledWith(undefined);
     expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
@@ -110,14 +110,14 @@ describe("backups", () => {
       list = { ...BACKUPS, backups: [created, ...BACKUPS.backups] };
       return created.path;
     });
-    await open({ backups: async () => list, createBackup });
+    await openPage({ backups: async () => list, createBackup });
     await click(button("Sicherung erstellen…"));
     expect(statuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
     expect(rows()[0]).toBe("01.12.2026, 09:00von Hand4,1 MBAls Kopie öffnen…");
   });
 
   it("says so when there are none, and shows why the last automatic backup failed", async () => {
-    await open({
+    await openPage({
       backups: async () => ({
         ...BACKUPS,
         backups: [],
@@ -136,19 +136,19 @@ describe("backups", () => {
   });
 
   it("shows why a backup could not be opened", async () => {
-    await open({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
+    await openPage({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
     await click(main().querySelector("tbody button"));
     expect(main().textContent).toContain("Einzelheiten");
   });
 });
 
 describe("change log", () => {
-  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
   const steps = () => [...main().querySelectorAll("ol > li")];
 
   it("lists the steps newest first and names those without a label after what they changed", async () => {
-    await open();
+    await openPage();
     expect(steps().map((step) => step.querySelector("summary")?.textContent.replace(/^[\d.,: ]+/, ""))).toEqual([
       "Angaben zum Datensatz geändert1 Änderung",
       "Zeitbeleg gewählt2 Änderungen",
@@ -158,7 +158,7 @@ describe("change log", () => {
   });
 
   it("shows per changed row the fields before and after, a decision in words", async () => {
-    await open();
+    await openPage();
     const rows = [...steps()[1]!.querySelectorAll("ul > li")];
     expect(rows[0]?.querySelector("div")?.textContent).toBe("Zeitbeleg geändert#ev-12");
     expect([...rows[0]!.querySelectorAll("dl > div")].map((f) => f.textContent)).toEqual([
@@ -175,7 +175,7 @@ describe("change log", () => {
     const page = (from: number) =>
       Array.from({ length: 50 }, (_, i) => ({ ...CHANGE_LOG[0]!, step: from - i, label: `Schritt ${from - i}` }));
     const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : page(300)));
-    await open({ changeLog });
+    await openPage({ changeLog });
     expect(steps()).toHaveLength(50);
     await click(button("Frühere Einträge zeigen"));
     expect(changeLog).toHaveBeenLastCalledWith({ limit: 50, before: 251 });
@@ -186,7 +186,7 @@ describe("change log", () => {
   it("saves the log as CSV and says where; a cancelled dialog says nothing", async () => {
     let path: string | null = null;
     const exportChangeLog = vi.fn(async () => path);
-    await open({ exportChangeLog });
+    await openPage({ exportChangeLog });
     await click(button("Als CSV speichern…"));
     expect(statuses()).toEqual([]);
     path = "/Beispiel/Zoo-Protokoll.csv";
@@ -195,7 +195,7 @@ describe("change log", () => {
   });
 
   it("says so when nothing was changed yet", async () => {
-    await open({ changeLog: async () => [] });
+    await openPage({ changeLog: async () => [] });
     expect(main().textContent).toContain("Noch keine Änderungen.");
   });
 });

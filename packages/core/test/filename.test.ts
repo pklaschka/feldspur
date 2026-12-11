@@ -7,8 +7,8 @@ import { compileFilenamePattern, timeFromFilename } from "../src/filename.ts";
 import { formatLocal } from "../src/time.ts";
 
 const at = (name: string, pattern?: string) => {
-  const r = timeFromFilename(name, pattern);
-  return r && { time: formatLocal(r.localMs), unc: r.uncertaintyMs };
+  const parsed = timeFromFilename(name, pattern);
+  return parsed && { time: formatLocal(parsed.localMs), unc: parsed.uncertaintyMs };
 };
 
 describe("time of day from file names", () => {

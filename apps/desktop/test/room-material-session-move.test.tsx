@@ -42,12 +42,12 @@ const moved = (ids: string[]): SessionMoved => ({
   sessionId: "session-2",
 });
 const mover = () => vi.fn(async (ids: string[], _target: Target) => moved(ids));
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 
 describe("moving chosen files into another session", () => {
   it("offers the other sessions with their day, and a new one", async () => {
-    await open();
+    await openRoom();
     await click(box("v1"));
     await click(button(bar()!, "Anderer Einsatz"));
     expect(dialog()!.textContent).toContain("1 Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
@@ -60,7 +60,7 @@ describe("moving chosen files into another session", () => {
 
   it("moves them as one call, lets the selection go and closes", async () => {
     const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
+    await openRoom({ moveSourcesToSession });
     await click(box("v1"));
     await click(box("v2"));
     await click(button(bar()!, "Anderer Einsatz"));
@@ -75,7 +75,7 @@ describe("moving chosen files into another session", () => {
 
   it("asks for a choice before it sends", async () => {
     const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
+    await openRoom({ moveSourcesToSession });
     await click(box("v1"));
     await click(button(bar()!, "Anderer Einsatz"));
     await submit();
@@ -87,7 +87,7 @@ describe("moving chosen files into another session", () => {
 describe("moving one file from its menu", () => {
   it("creates a new session under the name given", async () => {
     const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
+    await openRoom({ moveSourcesToSession });
     await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
     await click(line("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
     await click(radios().at(-1));
@@ -103,7 +103,7 @@ describe("moving one file from its menu", () => {
     const moveSourcesToSession = vi.fn(async (_ids: string[], _target: Target): Promise<SessionMoved> => {
       throw new Error("kaputt");
     });
-    await open({ moveSourcesToSession });
+    await openRoom({ moveSourcesToSession });
     await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
     await click(line("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
     await click(radios()[0]);
@@ -128,7 +128,7 @@ describe("files of another day after collecting", () => {
     view,
   });
   const collect = async (result: ImportResult, calls: Parameters<typeof openApp>[2] = {}) => {
-    await open({
+    await openRoom({
       pickFiles: async () => ["/Volumes/Feld"],
       importPaths: async () => result,
       ...calls,

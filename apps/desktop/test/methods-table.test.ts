@@ -154,23 +154,23 @@ describe("output per session", () => {
     ${"Episoden"} | ${"1:30:00, Episoden"}
   `("names for sources far from the date in $montage: $scope (#226)", ({ montage, scope }) => {
     // Given: two sources lie far from the session's date
-    const e = session(1);
-    const far = { ...e, output: { ...e.output, farFromDate: 2, mode: montage } };
+    const summary = session(1);
+    const far = { ...summary, output: { ...summary.output, farFromDate: 2, mode: montage } };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
     expect(outputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
   });
 
   it("omits the montage video when exporting without video, and names context items", () => {
-    const e = session(1);
-    const without = { ...e, output: { ...e.output, video: false, context: 3, lines: 1 } };
+    const summary = session(1);
+    const without = { ...summary, output: { ...summary.output, video: false, context: 3, lines: 1 } };
     expect(outputTable([without]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "1 Zeile, 3 Kontextstücke", "FS-AAA1-BBB1-CCC1"],
     ]);
   });
 
   it("skips sessions from which nothing can be exported", () => {
-    const e = session(1);
-    expect(outputTable([{ ...e, output: { ...e.output, durationMs: 0 } }]).rows).toEqual([]);
+    const summary = session(1);
+    expect(outputTable([{ ...summary, output: { ...summary.output, durationMs: 0 } }]).rows).toEqual([]);
   });
 });
 

@@ -35,8 +35,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-let n = 0;
-const sha = () => (++n).toString(16).padStart(64, "0");
+let shaCount = 0;
+const nextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 
 /** Made-up session: recorder with three split files, two diaries, a GoPro. */
 function seed() {
@@ -52,7 +52,7 @@ function seed() {
   const gopro = store.addDevice({ sessionId: session.id, label: "GoPro" });
   const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
   const audio = (fileName: string, durationMs: number) =>
-    store.addSource({ ...base, deviceId: rec.id, kind: "audio", fileName, sha256: sha(), durationMs });
+    store.addSource({ ...base, deviceId: rec.id, kind: "audio", fileName, sha256: nextSha256(), durationMs });
   const a1 = audio("REC001.WAV", 3_600_000);
   const a2 = audio("REC002.WAV", 3_600_000);
   const a3 = audio("REC003.WAV", 1_200_000);
@@ -72,7 +72,7 @@ function seed() {
     });
   }
   const page = (fileName: string, deviceId: string) =>
-    store.addSource({ ...base, deviceId, kind: "diary", fileName, sha256: sha(), durationMs: null });
+    store.addSource({ ...base, deviceId, kind: "diary", fileName, sha256: nextSha256(), durationMs: null });
   const p1 = page("S01.jpg", diaryA.id);
   const p1b = page("Scan_0007.jpg", diaryB.id);
   const g1 = store.addSource({
@@ -80,7 +80,7 @@ function seed() {
     deviceId: gopro.id,
     kind: "video",
     fileName: "GX010042.MP4",
-    sha256: sha(),
+    sha256: nextSha256(),
     durationMs: 500_000,
   });
   const g2 = store.addSource({
@@ -88,7 +88,7 @@ function seed() {
     deviceId: gopro.id,
     kind: "video",
     fileName: "GX020042.MP4",
-    sha256: sha(),
+    sha256: nextSha256(),
     durationMs: 200_000,
   });
   return { session, rec, diaryA, diaryB, gopro, a1, a2, a3, p1, p1b, g1, g2 };
@@ -206,7 +206,7 @@ describe("Maintaining sources", () => {
       fileName: "S01b.jpg",
       originalPath: "/x",
       sizeBytes: 1,
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: null,
       metadata: {},
     });
@@ -251,21 +251,21 @@ describe("Maintaining sources", () => {
     const { p1, session } = seed();
     // Given: a photo F-001 alone on the device Fotos
     const photos = store.addDevice({ sessionId: session.id, label: "Fotos" });
-    const f = store.addSource({
+    const file = store.addSource({
       sessionId: session.id,
       deviceId: photos.id,
       kind: "photo",
       originalPath: "/x",
       fileName: "IMG_0001.jpg",
       sizeBytes: 1,
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: null,
       metadata: {},
     });
-    expect(f.label).toBe("F-001");
+    expect(file.label).toBe("F-001");
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
-    setPartOf(store, f.id, p1.id);
-    expect(store.getSource(f.id)).toMatchObject({ kind: "diary", label: "T-03" });
+    setPartOf(store, file.id, p1.id);
+    expect(store.getSource(file.id)).toMatchObject({ kind: "diary", label: "T-03" });
     expect(store.listDevices(session.id).some((d) => d.id === photos.id)).toBe(false);
   });
 
@@ -309,7 +309,13 @@ describe("treating an image as a diary page or a photo", () => {
       offsetBasis: "reference",
     });
     const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, durationMs: null, metadata: { exif } };
-    const photo = store.addSource({ ...base, deviceId: phone.id, kind: "photo", fileName: "IMG_1.jpg", sha256: sha() });
+    const photo = store.addSource({
+      ...base,
+      deviceId: phone.id,
+      kind: "photo",
+      fileName: "IMG_1.jpg",
+      sha256: nextSha256(),
+    });
     store.addEvidence({
       sourceId: photo.id,
       kind: "metadata",
@@ -318,7 +324,13 @@ describe("treating an image as a diary page or a photo", () => {
       uncertaintyMs: 1000,
       detail: "EXIF",
     });
-    const part = store.addSource({ ...base, deviceId: phone.id, kind: "photo", fileName: "IMG_2.jpg", sha256: sha() });
+    const part = store.addSource({
+      ...base,
+      deviceId: phone.id,
+      kind: "photo",
+      fileName: "IMG_2.jpg",
+      sha256: nextSha256(),
+    });
     setPartOf(store, part.id, photo.id);
     return { session, phone, photo, part };
   }
@@ -348,7 +360,13 @@ describe("treating an image as a diary page or a photo", () => {
   it("several images become diary pages at once; a further image chosen with its page follows it", () => {
     const { session, phone, photo, part } = seedPhoto();
     const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, durationMs: null, metadata: {} };
-    const other = store.addSource({ ...base, deviceId: phone.id, kind: "photo", fileName: "IMG_3.jpg", sha256: sha() });
+    const other = store.addSource({
+      ...base,
+      deviceId: phone.id,
+      kind: "photo",
+      fileName: "IMG_3.jpg",
+      sha256: nextSha256(),
+    });
 
     // When: the page, its further image and another photo are switched together
     setSourcesKind(store, [photo.id, part.id, other.id], "diary");
@@ -377,15 +395,15 @@ describe("treating an image as a diary page or a photo", () => {
     expect(row().startMs).toBeNull();
     expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
     // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
-    const e = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
-    patchEntry(store, e.id, { notedAt: "14:30" });
+    const entry = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
+    patchEntry(store, entry.id, { notedAt: "14:30" });
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
     );
 
     // When: the note is deleted and the page becomes a photo again
-    store.deleteDiaryEntry(e.id);
+    store.deleteDiaryEntry(entry.id);
     setSourceKind(store, photo.id, "photo");
     // Then: it is called F-001 again and is positioned by EXIF
     const back = store.getSource(photo.id);
@@ -405,16 +423,16 @@ describe("treating an image as a diary page or a photo", () => {
       originalPath: "/x",
       fileName: "pics_20260914_101500.png",
       sizeBytes: 1,
-      sha256: sha(),
+      sha256: nextSha256(),
       durationMs: null,
       metadata: {},
     });
     // When: it becomes a photo
     setSourceKind(store, scan.id, "photo");
     // Then: it is called F-001, lies with the photos, and the time from the name counts as evidence
-    const src = store.getSource(scan.id);
-    expect(src.label).toBe("F-001");
-    expect(store.getDevice(src.deviceId!).label).toMatch(/^Fotos/);
+    const source = store.getSource(scan.id);
+    expect(source.label).toBe("F-001");
+    expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);
     expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
     const evs = store.listEvidence(session.id).filter((e) => e.sourceId === scan.id);
     expect(evs.map((e) => e.kind)).toEqual(["filename"]);

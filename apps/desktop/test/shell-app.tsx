@@ -106,7 +106,8 @@ const mounted: (() => void)[] = [];
 /** Unmounts every app a test opened and closes the messages still showing. */
 export function closeApps(): void {
   act(() => {
-    for (const close of document.querySelectorAll<HTMLElement>("[data-toast] button:last-of-type")) close.click();
+    for (const closeButton of document.querySelectorAll<HTMLElement>("[data-toast] button:last-of-type"))
+      closeButton.click();
   });
   while (mounted.length) mounted.pop()!();
 }

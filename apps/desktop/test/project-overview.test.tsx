@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 afterEach(closeApps);
 
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
 const rows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
 const sheet = (heading: string) =>
@@ -71,7 +71,7 @@ describe("arithmetic of the field calendar", () => {
 
 describe("field calendar", () => {
   it("shows one row per session with what was counted and what each still needs", async () => {
-    await open();
+    await openPage();
     expect(sheet("Feldkalender")).toBeDefined();
     expect(rows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
@@ -87,7 +87,7 @@ describe("field calendar", () => {
   });
 
   it("draws the marks of a day into its track", async () => {
-    await open();
+    await openPage();
     const track = rows()[0]!.querySelector("button")!;
     expect(track.getAttribute("aria-label")).toBe(
       "14.09.2026 Zoo, erster Tag: Zeitachse an der angeklickten Uhrzeit öffnen",
@@ -99,27 +99,27 @@ describe("field calendar", () => {
   });
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
-    const { history } = await open({ getSession: async () => ({ rows: [] }) as never });
+    const { history } = await openPage({ getSession: async () => ({ rows: [] }) as never });
     await click(rows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
     expect(history.location.search).toBe(`?timeOfDay=${dayStart("2026-09-14") + 10 * HOUR}`);
   });
 
   it("groups by place on request and remembers the choice", async () => {
-    await open();
+    await openPage();
     await click(document.querySelector('main [role="switch"]'));
     const captions = [...document.querySelectorAll("main ul > li")]
       .filter((li) => !li.querySelector("a") && !li.hasAttribute("aria-hidden"))
       .map((li) => li.textContent);
     expect(captions).toEqual(["Zoo2 Einsätze", "Elefantenhaus1 Einsatz"]);
     closeApps();
-    await open();
+    await openPage();
     expect(document.querySelector<HTMLInputElement>('main [role="switch"]')?.checked).toBe(true);
   });
 
   it("saves the sessions with a tick as a graphic and says where", async () => {
     const saveFieldCalendar = vi.fn(async () => "/Bilder/Feldkalender.svg");
-    await open({ saveFieldCalendar });
+    await openPage({ saveFieldCalendar });
     await click(rows()[2]!.querySelector('input[type="checkbox"]'));
     await click(button("Als Grafik speichern…"));
     expect(saveFieldCalendar).toHaveBeenCalledWith(calendarDays([FIRST, SECOND]));
@@ -133,7 +133,7 @@ describe("field calendar", () => {
 
 describe("key figures", () => {
   it("shows the two tables over all sessions and the line that names the software", async () => {
-    await open();
+    await openPage();
     const metrics = sheet("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu allen 3 Einsätzen");
     expect(metrics.querySelectorAll("table")).toHaveLength(2);
@@ -142,7 +142,7 @@ describe("key figures", () => {
   });
 
   it("counts only the sessions with a tick", async () => {
-    await open();
+    await openPage();
     await click(rows()[1]!.querySelector('input[type="checkbox"]'));
     const metrics = sheet("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu 2 von 3 Einsätzen mit Häkchen");
@@ -157,7 +157,7 @@ describe("key figures", () => {
   it("copies the tables as HTML with text, or as Markdown, and says so", async () => {
     const copyTable = vi.fn(async (_html: string, _text: string) => {});
     const copyText = vi.fn(async (_text: string) => {});
-    await open({ copyTable, copyText });
+    await openPage({ copyTable, copyText });
     await click(button("Als Tabelle für Word kopieren"));
     expect(copyTable.mock.calls[0]![0]).toContain("<table");
     expect(copyTable.mock.calls[0]![1]).toContain("FS-RBAV-DDHU-CP6G");
@@ -168,7 +168,7 @@ describe("key figures", () => {
   });
 
   it("says when copying failed", async () => {
-    await open({ copyTable: () => Promise.reject(new Error("no clipboard")) });
+    await openPage({ copyTable: () => Promise.reject(new Error("no clipboard")) });
     await click(button("Als Tabelle für Word kopieren"));
     expect(statuses()).toEqual(["Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."]);
   });
@@ -176,12 +176,12 @@ describe("key figures", () => {
 
 describe("overview while counting", () => {
   it("says that the sessions are being counted", async () => {
-    await open({ projectOverview: () => new Promise(() => {}) });
+    await openPage({ projectOverview: () => new Promise(() => {}) });
     expect(statuses()).toEqual(["Die Einsätze werden gezählt …"]);
   });
 
   it("shows the error when counting fails", async () => {
-    await open({ projectOverview: () => Promise.reject(new Error("kaputt")) });
+    await openPage({ projectOverview: () => Promise.reject(new Error("kaputt")) });
     await act(settle);
     expect(document.querySelector("main")?.textContent).toContain("Das hat nicht geklappt");
   });

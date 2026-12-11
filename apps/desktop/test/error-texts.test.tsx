@@ -201,8 +201,8 @@ describe("Message", () => {
     const copyText = vi.fn(async () => {});
     const host = await show(bug("main/context", "Unknown context item: k-17"), { copyText });
     // When: someone copies the details
-    const copy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
-    await act(async () => copy.click());
+    const copyButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
+    await act(async () => copyButton.click());
     // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("Unknown context item: k-17"));

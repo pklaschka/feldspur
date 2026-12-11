@@ -22,21 +22,27 @@ function photo(evs: Ev[], device: Partial<Device> = {}, date = "2026-09-14", tim
   input.session = { ...input.session, date, timeZone };
   input.devices.push({ ...input.devices[1]!, id: "cam", label: "Kamera Stativ", ...device });
   input.sources.push({ ...input.sources[3]!, id: "P.jpg", label: "F-009", deviceId: "cam" });
-  for (const e of evs)
+  for (const evidence of evs)
     input.evidence.push({
       sourceId: "P.jpg",
-      clock: e.kind === "manual" || e.kind === "spoken" || e.kind === "checked" ? "true" : "device",
+      clock:
+        evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked" ? "true" : "device",
       atMediaMs: 0,
       utcMs: null,
       uncertaintyMs: 1_000,
-      detail: e.kind,
+      detail: evidence.kind,
       raw: "",
       enabled: true,
-      ...e,
+      ...evidence,
     });
-  const res = resolveTimeline(input);
-  const p = res.placements.get("P.jpg")!;
-  return { input, res, p, of: (id: string) => p.comparison.find((c) => c.evidenceId === id)! };
+  const resolved = resolveTimeline(input);
+  const placement = resolved.placements.get("P.jpg")!;
+  return {
+    input,
+    res: resolved,
+    p: placement,
+    of: (id: string) => placement.comparison.find((c) => c.evidenceId === id)!,
+  };
 }
 
 const known = { isReference: true, offsetBasis: "reference" } as const;
@@ -61,11 +67,11 @@ describe("rounding and uncertainty", () => {
     const ok = photo([{ id: "exif", kind: "metadata", localMs: T(10, 32, 58) }, minuteName(10, 32)], known);
     expect(verdict(ok.of("name"))).toBe("agrees");
     // When: the metadata lie 8 s after the minute, it is rounding, not a contradiction
-    const r = photo([{ id: "exif", kind: "metadata", localMs: T(10, 33, 8) }, minuteName(10, 32)], known);
-    expect(verdict(r.of("name"))).toBe("rounding");
-    expect(r.p.status).toBe("ok");
-    expect(r.p.conflict.state).toBe("none");
-    expect(r.p.notes.join()).not.toContain("Widerspruch");
+    const scenario = photo([{ id: "exif", kind: "metadata", localMs: T(10, 33, 8) }, minuteName(10, 32)], known);
+    expect(verdict(scenario.of("name"))).toBe("rounding");
+    expect(scenario.p.status).toBe("ok");
+    expect(scenario.p.conflict.state).toBe("none");
+    expect(scenario.p.notes.join()).not.toContain("Widerspruch");
   });
 
   it("3: above one minute it is a clear contradiction", () => {
@@ -147,9 +153,9 @@ describe("time zones and UTC", () => {
   });
 
   it("9: in winter the gap is one hour", () => {
-    const d: [number, number, number] = [2026, 1, 14];
+    const dateParts: [number, number, number] = [2026, 1, 14];
     const { of } = photo(
-      [stamp(9, 18, 47, d), { id: "name", kind: "filename", localMs: localMs(2026, 1, 14, 10, 18, 47) }],
+      [stamp(9, 18, 47, dateParts), { id: "name", kind: "filename", localMs: localMs(2026, 1, 14, 10, 18, 47) }],
       { ...known, timestampsAreUtc: true },
       "2026-01-14",
     );

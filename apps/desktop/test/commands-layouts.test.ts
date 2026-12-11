@@ -45,17 +45,17 @@ interface Press {
 }
 
 /** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
-function press(layout: string, platform: KeyPlatform, p: Press, fired: string[]): string[] {
-  const char = LAYOUTS[layout]![CODES.indexOf(p.code)] ?? "";
+function press(layout: string, platform: KeyPlatform, keyPress: Press, fired: string[]): string[] {
+  const char = LAYOUTS[layout]![CODES.indexOf(keyPress.code)] ?? "";
   fired.length = 0;
   document.dispatchEvent(
     new KeyboardEvent("keydown", {
-      key: p.shift ? char.toUpperCase() : char,
-      code: p.code,
-      ctrlKey: p.mod && platform !== "mac",
-      metaKey: p.mod && platform === "mac",
-      shiftKey: p.shift,
-      altKey: p.alt,
+      key: keyPress.shift ? char.toUpperCase() : char,
+      code: keyPress.code,
+      ctrlKey: keyPress.mod && platform !== "mac",
+      metaKey: keyPress.mod && platform === "mac",
+      shiftKey: keyPress.shift,
+      altKey: keyPress.alt,
       bubbles: true,
       cancelable: true,
     }),

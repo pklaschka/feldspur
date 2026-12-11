@@ -191,9 +191,9 @@ try {
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
   if (logs.length) throw new Error("Errors in the UI console");
   console.log("Rauchtest ok");
-} catch (e) {
+} catch (error) {
   failed = true;
-  console.error(e);
+  console.error(error);
   if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
   if (process.env.FELDSPUR_SCREENSHOT) {
     await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-fehler.png") }).catch(() => {});

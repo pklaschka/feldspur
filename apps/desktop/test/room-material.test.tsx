@@ -201,7 +201,8 @@ describe("the room in the app", () => {
     closeApps();
     resetRoomStores();
   });
-  const open = (at = ROOM, session: SessionView = view) => openApp(at, PROJECT, { getSession: async () => session });
+  const openRoom = (at = ROOM, session: SessionView = view) =>
+    openApp(at, PROJECT, { getSession: async () => session });
   const devices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
   const files = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
   const filter = (host: Element, name: string) =>
@@ -211,7 +212,7 @@ describe("the room in the app", () => {
 
   it("lists the session's devices, each with its files in a table", async () => {
     // When
-    const { host } = await open();
+    const { host } = await openRoom();
 
     // Then
     expect(devices(host)).toEqual(["Rekorder", "Kamera Stativ", "Handy Testperson A", "Fotos Gehege", "Tagebuch"]);
@@ -221,7 +222,7 @@ describe("the room in the app", () => {
 
   it("narrows the list to the chosen filter and marks the choice", async () => {
     // Given
-    const { host } = await open();
+    const { host } = await openRoom();
 
     // When
     await click(filter(host, "ohne Uhrzeit"));
@@ -233,7 +234,7 @@ describe("the room in the app", () => {
 
   it("unfolds a device's photos on request and folds them again", async () => {
     // Given
-    const { host } = await open();
+    const { host } = await openRoom();
     // The link below the table, not the menu in the head, which is a button that expands as well.
     const fold = () => host.querySelector<HTMLElement>("main section:nth-of-type(4) p button[aria-expanded]");
     expect(fold()?.textContent).toBe("8 weitere zeigen");
@@ -248,7 +249,7 @@ describe("the room in the app", () => {
 
   it("marks the file the address points at, even when it would be folded away", async () => {
     // When
-    const { host } = await open(`${ROOM}?source=f12`);
+    const { host } = await openRoom(`${ROOM}?source=f12`);
 
     // Then
     expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");

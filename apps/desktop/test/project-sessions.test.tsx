@@ -230,7 +230,7 @@ describe("renaming a session", () => {
 });
 
 describe("session details", () => {
-  const open = async (calls: Parameters<typeof openApp>[2] = {}) => {
+  const openPage = async (calls: Parameters<typeof openApp>[2] = {}) => {
     const app = await openApp("/session/s1/material", PROJECT, {
       getSession: async () => viewOf(S1, { DOI: "10.1234/zoo" }),
       ...calls,
@@ -240,7 +240,7 @@ describe("session details", () => {
   };
 
   it("shows what the project has", async () => {
-    await open();
+    await openPage();
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Einsatzdaten");
     expect(field("Name").value).toBe("Zoo, erster Tag");
     expect(field("Datum").value).toBe("2026-09-14");
@@ -264,7 +264,7 @@ describe("session details", () => {
       .fn()
       .mockResolvedValueOnce({ view: viewOf(after, { DOI: "10.1234/zoo" }), project: projectWith(after, S2) })
       .mockResolvedValueOnce({ view: viewOf(S1, { DOI: "10.1234/zoo" }), project: PROJECT });
-    await open({ updateSession });
+    await openPage({ updateSession });
     await type(field("Ort"), "Gehege");
     expect(updateSession).not.toHaveBeenCalled();
     await leave(field("Ort"));
@@ -282,14 +282,14 @@ describe("session details", () => {
 
   it("saves a time zone as soon as it is chosen", async () => {
     const updateSession = vi.fn(async () => ({ view: viewOf({ ...S1, timeZone: "Europe/Lisbon" }), project: PROJECT }));
-    await open({ updateSession });
+    await openPage({ updateSession });
     await type(field("Zeitzone"), "Europe/Lisbon");
     expect(updateSession).toHaveBeenCalledWith("s1", { timeZone: "Europe/Lisbon" });
   });
 
   it("says what is wrong with a field instead of saving it", async () => {
     const updateSession = vi.fn();
-    await open({ updateSession });
+    await openPage({ updateSession });
     await type(field("Name"), "");
     await type(field("Tagebuch reicht zurück"), "lange");
     await leave(field("Tagebuch reicht zurück"));
@@ -300,7 +300,7 @@ describe("session details", () => {
 
   it("saves what was typed when the dialog is closed with Fertig", async () => {
     const updateSession = vi.fn(async () => ({ view: viewOf({ ...S1, title: "Otter" }), project: PROJECT }));
-    await open({ updateSession });
+    await openPage({ updateSession });
     await type(field("Name"), "Otter");
     await click(dialogButton("Fertig"));
     expect(updateSession).toHaveBeenCalledTimes(1);
@@ -310,7 +310,7 @@ describe("session details", () => {
 
   it("removes an extra field at once and adds an empty one without saving", async () => {
     const updateSession = vi.fn(async () => ({ view: viewOf(S1), project: PROJECT }));
-    await open({ updateSession });
+    await openPage({ updateSession });
     await click(dialogButton("Feld hinzufügen"));
     expect(openDialog()!.querySelectorAll("fieldset input")).toHaveLength(4);
     expect(updateSession).not.toHaveBeenCalled();

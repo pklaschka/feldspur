@@ -19,19 +19,19 @@ const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
-    const r = computeEpisodes([audio], resolved, idle, { padMs: 0 });
-    expect(spans(r)).toEqual([
+    const result = computeEpisodes([audio], resolved, idle, { padMs: 0 });
+    expect(spans(result)).toEqual([
       [0, 10],
       [50, 60],
     ]);
   });
 
   it("a minute included by hand becomes a mini episode in the silence", () => {
-    const r = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
     });
-    expect(spans(r)).toEqual([
+    expect(spans(result)).toEqual([
       [0, 10],
       [30, 31],
       [50, 60],
@@ -39,27 +39,27 @@ describe("Episodes by hand", () => {
   });
 
   it("boundaries can be moved inwards and outwards", () => {
-    const r = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 8 * MIN, toMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMs: 48 * MIN, toMs: 50 * MIN, mode: "include" },
       ],
     });
-    expect(spans(r)).toEqual([
+    expect(spans(result)).toEqual([
       [0, 8],
       [48, 60],
     ]);
   });
 
   it("the later adjustment applies: first out, then partly back in", () => {
-    const r = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolved, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 5 * MIN, toMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMs: 5 * MIN, toMs: 7 * MIN, mode: "include" },
       ],
     });
-    expect(spans(r)[0]).toEqual([0, 7]);
+    expect(spans(result)[0]).toEqual([0, 7]);
   });
 });

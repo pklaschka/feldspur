@@ -101,7 +101,7 @@ describe("migrations of the project file", () => {
     "lift an empty file from state %i to today's without errors",
     (version) => {
       const db = new Database(file);
-      for (let v = 0; v < version; v++) db.exec(MIGRATIONS[v]!);
+      for (let userVersion = 0; userVersion < version; userVersion++) db.exec(MIGRATIONS[userVersion]!);
       db.pragma(`user_version = ${version}`);
       db.prepare("INSERT INTO project_meta (key, value) VALUES ('name', 'Alt')").run();
       db.close();

@@ -53,8 +53,8 @@ describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", ()
   it("checks the originals first (progress in bytes) and then exports", async () => {
     const { steps, wc } = recorder();
     // When: exporting
-    const r = await runExport(store, wc, sessionId, join(dir, "ok"), { video: false });
-    expect("files" in r).toBe(true);
+    const result = await runExport(store, wc, sessionId, join(dir, "ok"), { video: false });
+    expect("files" in result).toBe(true);
     // Then: the check is the first step and counts the file's bytes
     expect(steps[0]?.step).toBe(EXPORT_CHECK_STEP);
     const checks = steps.filter((p) => p.step === EXPORT_CHECK_STEP);
@@ -72,8 +72,8 @@ describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", ()
     closeSync(fd);
     // When: exporting, the export stops without creating the folder, and names it
     const parent = join(dir, "veraendert");
-    const r = await runExport(store, recorder().wc, sessionId, parent, { video: false });
-    expect(r).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
+    const result = await runExport(store, recorder().wc, sessionId, parent, { video: false });
+    expect(result).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
     expect(existsSync(parent)).toBe(false);
     expect(exportRunning()).toBe(false);
 
@@ -90,11 +90,11 @@ describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", ()
     renameSync(video, away);
     try {
       // When: exporting anyway, the export stops without writing
-      const r = await runExport(store, recorder().wc, sessionId, join(dir, "fehlt"), {
+      const result = await runExport(store, recorder().wc, sessionId, join(dir, "fehlt"), {
         video: true,
         acceptOriginals: true,
       });
-      expect(r).toMatchObject({ originals: { blocking: [expect.any(String)] } });
+      expect(result).toMatchObject({ originals: { blocking: [expect.any(String)] } });
       expect(existsSync(join(dir, "fehlt"))).toBe(false);
     } finally {
       renameSync(away, video);
@@ -107,12 +107,12 @@ describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", ()
     writeSync(fd, Buffer.from("feldspur"), 0, 8, 2000);
     closeSync(fd);
     // When: cancelled during the check
-    const wc = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel === IPC.exportProgress && p.step === EXPORT_CHECK_STEP) cancelExport(sessionId);
+    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
+      if (channel === IPC.exportProgress && progress.step === EXPORT_CHECK_STEP) cancelExport(sessionId);
     });
-    const r = await runExport(store, wc, sessionId, join(dir, "abbruch"), { video: false });
+    const result = await runExport(store, wc, sessionId, join(dir, "abbruch"), { video: false });
     // Then: the app reports the cancellation and has written nothing
-    expect(r).toEqual({ cancelled: true });
+    expect(result).toEqual({ cancelled: true });
     expect(existsSync(join(dir, "abbruch"))).toBe(false);
     expect(exportRunning()).toBe(false);
   });

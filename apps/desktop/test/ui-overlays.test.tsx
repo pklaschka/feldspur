@@ -254,9 +254,9 @@ describe("Messages after an action", () => {
 
   it("never more than three at once, and none while a dialog is open", async () => {
     const { host } = await region();
-    const close: Array<() => void> = [];
+    const closeCalls: Array<() => void> = [];
     await interact(() => {
-      for (const text of ["eins", "zwei", "drei", "vier"]) close.push(showToast({ text, persistent: true }));
+      for (const text of ["eins", "zwei", "drei", "vier"]) closeCalls.push(showToast({ text, persistent: true }));
     });
     expect(texts(host)).toEqual(["zwei", "drei", "vier"]);
 
@@ -272,6 +272,6 @@ describe("Messages after an action", () => {
       document.dispatchEvent(new Event("close"));
     });
     expect(texts(host)).toEqual(["zwei", "drei", "vier"]);
-    await interact(() => close.forEach((dismiss) => dismiss()));
+    await interact(() => closeCalls.forEach((dismiss) => dismiss()));
   });
 });

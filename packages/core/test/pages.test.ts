@@ -34,16 +34,16 @@ describe("page numbering in the diary", () => {
   });
 
   it("counts double pages from the entered page", () => {
-    const s = scan({ pageSpread: true, firstPage: 7 });
-    expect(diaryPageLabel(s, { x: 0, w: 0.45 })).toBe("T-01 · S. 7");
-    expect(diaryPageLabel(s, { x: 0.55, w: 0.45 })).toBe("T-01 · S. 8");
-    expect(diaryPageLabel(s, { x: 0, w: 1 })).toBe("T-01 · S. 7–8");
-    expect(diaryPageLabel(s)).toBe("T-01 · S. 7–8");
+    const scanFile = scan({ pageSpread: true, firstPage: 7 });
+    expect(diaryPageLabel(scanFile, { x: 0, w: 0.45 })).toBe("T-01 · S. 7");
+    expect(diaryPageLabel(scanFile, { x: 0.55, w: 0.45 })).toBe("T-01 · S. 8");
+    expect(diaryPageLabel(scanFile, { x: 0, w: 1 })).toBe("T-01 · S. 7–8");
+    expect(diaryPageLabel(scanFile)).toBe("T-01 · S. 7–8");
   });
 
   it("counts on per page in PDFs", () => {
-    const s = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(diaryPageLabel(s, { page: 2, x: 0.6, w: 0.3 })).toBe("T-01 · S. 6");
+    const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
+    expect(diaryPageLabel(scanFile, { page: 2, x: 0.6, w: 0.3 })).toBe("T-01 · S. 6");
     expect(diaryPageLabel(scan({ fileName: "Heft.pdf", firstPage: 10 }), { page: 2, x: 0, w: 1 })).toBe("T-01 · S. 12");
   });
 
@@ -68,10 +68,10 @@ describe("page numbering in the diary", () => {
   });
 
   it("takes a page number entered on the entry before the scan's numbering", () => {
-    const s = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(diaryPageLabel(s, { page: 2, x: 0.6, w: 0.3, pageNo: 9 })).toBe("T-01 · S. 9");
-    expect(regionPageNo(s, { page: 2, x: 0.6, w: 0.3 })).toBe(6);
-    expect(regionPageNo(s, { page: 2, x: 0, w: 1 })).toBeNull(); // across both halves
+    const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
+    expect(diaryPageLabel(scanFile, { page: 2, x: 0.6, w: 0.3, pageNo: 9 })).toBe("T-01 · S. 9");
+    expect(regionPageNo(scanFile, { page: 2, x: 0.6, w: 0.3 })).toBe(6);
+    expect(regionPageNo(scanFile, { page: 2, x: 0, w: 1 })).toBeNull(); // across both halves
     expect(regionPageNo(scan(), { x: 0, w: 1 })).toBeNull();
   });
 

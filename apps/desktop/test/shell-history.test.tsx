@@ -28,20 +28,20 @@ const result = (label: string | null, more: Partial<HistoryResult> = {}): Histor
 const button = (host: Element, name: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
 const inToast = (name: string) =>
   [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((b) => b.textContent === name);
-const open = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
+const openShell = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
 
 describe("undo and redo in the header", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
   it("greys out both buttons while there is nothing to undo or redo", async () => {
-    const { host } = await open("/overview", { historyState: async () => state(null) });
+    const { host } = await openShell("/overview", { historyState: async () => state(null) });
     expect(button(host, "Rückgängig").disabled).toBe(true);
     expect(button(host, "Wiederholen").disabled).toBe(true);
   });
 
   it("names on each button the step it would take back or do again", async () => {
-    const { host } = await open("/overview", {
+    const { host } = await openShell("/overview", {
       historyState: async () => state("Quelle entfernt: A-01", "Anker gesetzt"),
     });
     expect(button(host, "Rückgängig").getAttribute("aria-description")).toBe("Quelle entfernt: A-01");
@@ -52,7 +52,7 @@ describe("undo and redo in the header", () => {
   it("undoes with Ctrl+Z in the open session, shows the new state and says what was undone", async () => {
     const renamed = { ...project, sessions: [{ ...project.sessions[0]!, title: "Zoo" }] };
     const undo = vi.fn(async () => result("Einsatzdaten geändert", { project: renamed }));
-    const { host } = await open("/session/s1/material", {
+    const { host } = await openShell("/session/s1/material", {
       historyState: async () => state("Einsatzdaten geändert"),
       undo,
     });
@@ -64,7 +64,7 @@ describe("undo and redo in the header", () => {
 
   it("does the step again from the message, and offers to undo it once more", async () => {
     const redo = vi.fn(async () => result("Einsatzdaten geändert"));
-    const { host } = await open("/overview", {
+    const { host } = await openShell("/overview", {
       historyState: async () => state("Einsatzdaten geändert"),
       undo: async () => result("Einsatzdaten geändert"),
       redo,
@@ -77,7 +77,7 @@ describe("undo and redo in the header", () => {
   });
 
   it("leads with “Zeigen” to the spot that changed, in the room where it is looked at", async () => {
-    const { host, history } = await open("/session/s1/material", {
+    const { host, history } = await openShell("/session/s1/material", {
       historyState: async () => state("Notiz gelöscht"),
       undo: async () => result("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMs: 61_000 } }),
     });
@@ -88,7 +88,7 @@ describe("undo and redo in the header", () => {
   });
 
   it("offers no “Zeigen” when the spot is in another session", async () => {
-    const { host } = await open("/session/s1/material", {
+    const { host } = await openShell("/session/s1/material", {
       historyState: async () => state("Notiz gelöscht"),
       undo: async () => result("Notiz gelöscht", { view, target: { kind: "note", sourceId: "elsewhere" } }),
     });
@@ -98,7 +98,7 @@ describe("undo and redo in the header", () => {
 
   it("leaves Ctrl+Z to a text field, where it takes back typing", async () => {
     const undo = vi.fn(async () => result("Quelle entfernt"));
-    const { host } = await open("/overview", { historyState: async () => state("Quelle entfernt"), undo });
+    const { host } = await openShell("/overview", { historyState: async () => state("Quelle entfernt"), undo });
     const field = host.appendChild(document.createElement("input"));
     field.focus();
     await act(async () => {
@@ -108,7 +108,7 @@ describe("undo and redo in the header", () => {
   });
 
   it("says why when a step cannot be undone right now", async () => {
-    const { host } = await open("/overview", {
+    const { host } = await openShell("/overview", {
       historyState: async () => state("Quelle entfernt"),
       undo: () => Promise.reject(new Error("kaputt")),
     });
@@ -125,7 +125,7 @@ describe("message after a step that replaces asking beforehand", () => {
   /** Opens the app and then makes a change (here: opening the same project again), after which the history is `after`. */
   async function change(after: ReturnType<typeof state>, undo = vi.fn(async () => result(after.undo))) {
     let now = state(null, null, 1);
-    const { host } = await open("/overview", {
+    const { host } = await openShell("/overview", {
       historyState: async () => now,
       openProject: async () => project,
       undo,

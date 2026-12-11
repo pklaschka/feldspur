@@ -36,7 +36,7 @@ describe("comparing dataset details", () => {
 
 describe("“Projekt und Datensatz”", () => {
   // The stand-in keeps what was saved, as the project does: the overview is asked anew after every step.
-  const open = async (dataset: Dataset = {}) => {
+  const openPage = async (dataset: Dataset = {}) => {
     let stored = dataset;
     const setProjectDataset = vi.fn(async (next: Dataset) => (stored = next));
     await openApp("/project", PROJECT, {
@@ -47,7 +47,7 @@ describe("“Projekt und Datensatz”", () => {
   };
 
   it("shows what the project has, and in the preview how the export will say it", async () => {
-    await open(DATASET);
+    await openPage(DATASET);
     expect(field("Titel des Datensatzes").value).toBe("Zoobesuche: Begegnungen am Gehege");
     expect(named("Person 1: ORCID iD").value).toBe("0000-0002-1825-0097");
     expect(button("CC BY-NC-ND 4.0")?.getAttribute("aria-pressed")).toBe("true");
@@ -62,7 +62,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("saves a field when it is left and says so; the preview follows while typing", async () => {
-    const save = await open();
+    const save = await openPage();
     await type(field("Titel des Datensatzes"), " Zoobesuche ");
     expect(preview()).toEqual(["Titel des Datensatzes: Zoobesuche"]);
     expect(save).not.toHaveBeenCalled();
@@ -76,7 +76,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("offers the project's name as the title and the researchers at the devices as creators", async () => {
-    const save = await open();
+    const save = await openPage();
     await click(button("Zoobesuche"));
     expect(save).toHaveBeenLastCalledWith({ title: "Zoobesuche" });
     await click(button("Testperson B"));
@@ -86,7 +86,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("enters a licence with one click and takes it out with a second one", async () => {
-    const save = await open();
+    const save = await openPage();
     await click(button("CC BY 4.0"));
     expect(field("Lizenz").value).toBe("CC BY 4.0");
     expect(save).toHaveBeenLastCalledWith({ license: "CC BY 4.0" });
@@ -95,7 +95,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("starts an access that needs writing on in the field instead of saving it", async () => {
-    const save = await open();
+    const save = await openPage();
     await click(button("Gesperrt bis …"));
     expect(field("Zugang").value).toBe("Gesperrt bis ");
     expect(document.activeElement).toBe(field("Zugang"));
@@ -103,7 +103,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("keeps people as rows, saves them one per line and drops rows without a name", async () => {
-    const save = await open();
+    const save = await openPage();
     await type(named("Person 1: Name"), "Jo Muster");
     await type(named("Person 1: ORCID iD"), "https://orcid.org/0000 0002 1825 0097");
     await leave(named("Person 1: ORCID iD"));
@@ -119,7 +119,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("says what is wrong with an ORCID iD once its row is left, and keeps a misformed one out", async () => {
-    const save = await open();
+    const save = await openPage();
     const notify = vi.fn((_text: string) => {});
     (document as unknown as { ariaNotify?: unknown }).ariaNotify = notify;
     onTestFinished(() => void delete (document as unknown as { ariaNotify?: unknown }).ariaNotify);
@@ -142,7 +142,7 @@ describe("“Projekt und Datensatz”", () => {
   });
 
   it("moves an ORCID iD typed into the name to its own field", async () => {
-    await open();
+    await openPage();
     await type(named("Person 1: Name"), "Jo Muster (ORCID 0000-0002-1825-0097)");
     await leave(named("Person 1: Name"));
     expect(named("Person 1: Name").value).toBe("Jo Muster");
@@ -162,7 +162,7 @@ describe("“Projekt und Datensatz”", () => {
 
 describe("dataset details of one session", () => {
   const ROOM = `/session/${SESSION_ID}/material`;
-  const open = async (own: Dataset = {}, project: Dataset = DATASET) => {
+  const openPage = async (own: Dataset = {}, project: Dataset = DATASET) => {
     const view = { ...VIEW, session: { ...VIEW.session, dataset: own } };
     const updateSession = vi.fn(async (_id: string, patch: { dataset?: Dataset }) => ({
       project: PROJECT,
@@ -182,7 +182,7 @@ describe("dataset details of one session", () => {
     )!;
 
   it("starts as one line that names what applies from the project", async () => {
-    await open();
+    await openPage();
     expect(part().querySelector("p")?.textContent).toMatch(
       /^Wie im Projekt: Titel des Datensatzes: Zoobesuche: Begegnungen am Gehege · Urheber\*innen: Testperson A/,
     );
@@ -190,12 +190,12 @@ describe("dataset details of one session", () => {
   });
 
   it("says so when the project has nothing either", async () => {
-    await open({}, {});
+    await openPage({}, {});
     expect(part().querySelector("p")?.textContent).toBe("Im Projekt ist noch nichts eingetragen.");
   });
 
   it("opens the fields on request, with the project's entries in grey, and saves only what differs", async () => {
-    const update = await open();
+    const update = await openPage();
     await click(button("Für diesen Einsatz ändern"));
     expect(field("Lizenz").value).toBe("");
     expect(field("Lizenz").placeholder).toBe("CC BY-NC-ND 4.0");
@@ -208,7 +208,7 @@ describe("dataset details of one session", () => {
   });
 
   it("is open from the start when the session says something of its own, and can take over the project's people", async () => {
-    const update = await open({ keywords: "Elefantenhaus" });
+    const update = await openPage({ keywords: "Elefantenhaus" });
     expect(preview()).toContain("Schlagworte: Elefantenhaus nur dieser Einsatz");
     await click(button("Liste des Projekts übernehmen"));
     expect(named("Person 1: Name").value).toBe("Testperson A");

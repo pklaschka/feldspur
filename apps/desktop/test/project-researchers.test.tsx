@@ -24,19 +24,19 @@ const menuItem = async (row: number, position: number) => {
   await click(rows()[row]!.querySelector('button[aria-haspopup="menu"]'));
   await click(rows()[row]!.querySelectorAll('[role="menuitem"]')[position]!);
 };
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/researchers", PROJECT, { researchers: async () => RESEARCHERS, ...calls });
 
 describe("the list of researchers", () => {
   it("has a tab of its own after the dataset details", async () => {
-    await open();
+    await openPage();
     const tabs = [...main().querySelectorAll("nav a")].map((a) => a.textContent);
     expect(tabs.slice(0, 2)).toEqual(["Angaben zum Datensatz", "Forschende"]);
     expect(main().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Forschende");
   });
 
   it("shows short label, name with remark, ORCID iD and devices of each person", async () => {
-    await open();
+    await openPage();
     expect(rows().map(cells)).toEqual([
       [
         "TA",
@@ -50,7 +50,7 @@ describe("the list of researchers", () => {
   });
 
   it("says so when nobody is entered", async () => {
-    await open({ researchers: async () => [] });
+    await openPage({ researchers: async () => [] });
     expect(main().querySelector("table")).toBeNull();
     expect(main().textContent).toContain("Noch niemand eingetragen.");
   });
@@ -62,7 +62,7 @@ describe("adding and changing a researcher", () => {
   it("adds the person from the dialog and shows the list the main process returns", async () => {
     // Given: the list and a main process that takes a new person
     const addResearcher = vi.fn(async (_input: ResearcherInput) => [...RESEARCHERS, added]);
-    await open({ addResearcher });
+    await openPage({ addResearcher });
     // When: the dialog is filled in and sent
     await click(main().querySelector("section header button"));
     await type(fields()[0]!, "Testperson D");
@@ -76,7 +76,7 @@ describe("adding and changing a researcher", () => {
 
   it("asks for the name and sends nothing without one", async () => {
     const addResearcher = vi.fn(async () => RESEARCHERS);
-    await open({ addResearcher });
+    await openPage({ addResearcher });
     await click(main().querySelector("section header button"));
     await submit();
     expect(addResearcher).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe("adding and changing a researcher", () => {
   it("stays open and says why when the main process rejects the ORCID iD", async () => {
     // Given: a main process that rejects the iD
     const given = "0000-0002-1825-0098";
-    await open({
+    await openPage({
       addResearcher: async () => {
         throw failure("main/researchers.orcidInvalid", "input", { given });
       },
@@ -105,7 +105,7 @@ describe("adding and changing a researcher", () => {
   it("opens the dialog with the person's values and sends the change with their id", async () => {
     // Given: the list
     const updateResearcher = vi.fn(async (_id: string, _input: ResearcherInput) => RESEARCHERS);
-    await open({ updateResearcher });
+    await openPage({ updateResearcher });
     // When: “Bearbeiten…” on the third row, a new remark, sent
     await menuItem(2, 0);
     expect(fields().map((field) => field.value)).toEqual(["Testperson C", "TC", "", "nur am 10.09. dabei"]);
@@ -126,7 +126,7 @@ describe("removing a researcher", () => {
   it("removes the person at once and shows the list that is left", async () => {
     // Given: the list
     const removeResearcher = vi.fn(async (_id: string) => RESEARCHERS.slice(0, 2));
-    await open({ removeResearcher });
+    await openPage({ removeResearcher });
     // When: “Entfernen” on the third row
     await menuItem(2, 1);
     await settle();

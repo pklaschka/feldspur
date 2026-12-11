@@ -98,8 +98,9 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
     });
     return result.violations;
   });
-  for (const v of violations) {
-    for (const node of v.nodes) findings.push(`${name}: ${v.id} (${v.help}) an ${node.target.join(" ")}`);
+  for (const violation of violations) {
+    for (const node of violation.nodes)
+      findings.push(`${name}: ${violation.id} (${violation.help}) an ${node.target.join(" ")}`);
   }
   if (shots) await page.screenshot({ path: join(shots, `${name}.png`) });
   runs++;

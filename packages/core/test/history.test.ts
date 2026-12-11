@@ -10,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
 import { T } from "./scenario.ts";
 
-const sha = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
 
 function setup() {
   const store = ProjectStore.open(":memory:");
@@ -23,7 +23,7 @@ function setup() {
     fileName: "ZOOM0001.m4a",
     originalPath: "/x",
     sizeBytes: 1,
-    sha256: sha(1),
+    sha256: fakeSha256(1),
     durationMs: 60_000,
     metadata: {},
   });
@@ -228,7 +228,8 @@ describe("permanent change log", () => {
   it("pages to older steps with before", () => {
     // Given: three renames after creating
     const { store, device } = setup();
-    for (const l of ["B", "C", "D"]) store.history.record(`→ ${l}`, () => store.updateDevice(device.id, { label: l }));
+    for (const line of ["B", "C", "D"])
+      store.history.record(`→ ${line}`, () => store.updateDevice(device.id, { label: line }));
     // When: two entries are fetched, the newest ones
     const first = store.history.changeLog({ limit: 2 });
     expect(first.map((s) => s.label)).toEqual(["→ D", "→ C"]);
@@ -267,7 +268,7 @@ describe("deleting a session", () => {
       fileName: "C0001.MP4",
       originalPath: "/v",
       sizeBytes: 1,
-      sha256: sha(2),
+      sha256: fakeSha256(2),
       durationMs: 60_000,
       metadata: {},
     });
@@ -278,7 +279,7 @@ describe("deleting a session", () => {
       fileName: "Tagebuch_S01.jpg",
       originalPath: "/t",
       sizeBytes: 1,
-      sha256: sha(3),
+      sha256: fakeSha256(3),
       durationMs: null,
       metadata: {},
     });

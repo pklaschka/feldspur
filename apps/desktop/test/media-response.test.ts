@@ -43,10 +43,10 @@ describe("Serving originals", () => {
 
   it("serves ranges with 206", async () => {
     // When: bytes 2–5 are requested, then 206 with exactly this range
-    const r = fileResponse(file, "x.m4a", "bytes=2-5");
-    expect(r.status).toBe(206);
-    expect(r.headers.get("Content-Range")).toBe("bytes 2-5/10");
-    expect(await r.text()).toBe("2345");
+    const result = fileResponse(file, "x.m4a", "bytes=2-5");
+    expect(result.status).toBe(206);
+    expect(result.headers.get("Content-Range")).toBe("bytes 2-5/10");
+    expect(await result.text()).toBe("2345");
     // When: without a range, then 200 and the whole file
     const all = fileResponse(file, "x.m4a", null);
     expect(all.status).toBe(200);

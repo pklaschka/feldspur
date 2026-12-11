@@ -10,7 +10,7 @@ import { highlight, indexSession, search, searchSessions, spotOf } from "../src/
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
-const h = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
+const timeOfDayMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
@@ -28,13 +28,25 @@ const view = {
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startMs: h(10, 0),
+      startMs: timeOfDayMs(10, 0),
     },
     { id: "t1", label: "T-01", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "", startMs: null },
   ],
   transcript: [
-    { sourceId: "a1", atMs: 5_000, timeOfDayMs: h(10, 0) + 5_000, speaker: "S1", text: "Wir treffen uns am Brunnen." },
-    { sourceId: "a1", atMs: 65_000, timeOfDayMs: h(10, 1) + 5_000, speaker: "S2", text: "Die Straße ist gesperrt." },
+    {
+      sourceId: "a1",
+      atMs: 5_000,
+      timeOfDayMs: timeOfDayMs(10, 0) + 5_000,
+      speaker: "S1",
+      text: "Wir treffen uns am Brunnen.",
+    },
+    {
+      sourceId: "a1",
+      atMs: 65_000,
+      timeOfDayMs: timeOfDayMs(10, 1) + 5_000,
+      speaker: "S2",
+      text: "Die Straße ist gesperrt.",
+    },
   ],
   notes: [{ id: "n1", sourceId: "a1", fromMs: 120_000, toMs: null, text: "Hier noch abtippen", done: false }],
   diary: [
@@ -44,11 +56,11 @@ const view = {
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAt: "10:30",
-      window: { fromMs: h(10, 15), toMs: h(10, 30) },
+      window: { fromMs: timeOfDayMs(10, 15), toMs: timeOfDayMs(10, 30) },
       regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
     },
   ],
-  episodes: [{ index: 1, startMs: h(10, 0), endMs: h(10, 30), sourceLabels: ["A-01"] }],
+  episodes: [{ index: 1, startMs: timeOfDayMs(10, 0), endMs: timeOfDayMs(10, 30), sourceLabels: ["A-01"] }],
 } as unknown as SessionView;
 
 /** The index of a session whose transcript has exactly these lines. */
@@ -114,7 +126,7 @@ describe("what a search finds", () => {
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, timeOfDayMs: h(hh, mm) + ss * 1000 }],
+        transcript: [{ ...view.transcript[0]!, timeOfDayMs: timeOfDayMs(hh, mm) + ss * 1000 }],
       },
       WORDS,
     );
@@ -128,7 +140,7 @@ describe("what a search finds", () => {
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", timeOfDayMs: h(10, 2) });
+    expect(note).toMatchObject({ kind: "note", timeOfDayMs: timeOfDayMs(10, 2) });
     expect(spotOf(note!)).toEqual({ source: "a1", at: 120_000 });
     expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
@@ -184,7 +196,7 @@ describe("search dialog", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  const open = async (at: string) => {
+  const openSearch = async (at: string) => {
     const app = await openApp(at, project, { getSession: async (id) => (id === "s2" ? view : (other as SessionView)) });
     await press({ key: "k", code: "KeyK", ctrlKey: true });
     const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
@@ -207,7 +219,7 @@ describe("search dialog", () => {
   };
 
   it("opens with Ctrl+K, also from the button in the header, and searches the open session first", async () => {
-    const { dialog, host } = await open("/session/s2/material");
+    const { dialog, host } = await openSearch("/session/s2/material");
     expect(dialog.open).toBe(true);
     expect(dialog.querySelector<HTMLInputElement>("input[type=radio]:checked")?.parentElement?.textContent).toBe(
       "Dieser Einsatz",
@@ -218,7 +230,7 @@ describe("search dialog", () => {
   });
 
   it("lists the hits of the open session and says how many there are", async () => {
-    const { dialog, field, type, options } = await open("/session/s2/material");
+    const { dialog, field, type, options } = await openSearch("/session/s2/material");
     await type("brunnen");
     expect(options().map((o) => o.textContent)).toEqual([
       "A-0110:00:05S1Wir treffen uns am Brunnen.",
@@ -232,7 +244,7 @@ describe("search dialog", () => {
   });
 
   it("searches all sessions when asked to, the open one first, each under its own heading", async () => {
-    const { dialog, type, options } = await open("/session/s2/material");
+    const { dialog, type, options } = await openSearch("/session/s2/material");
     await click(dialog.querySelectorAll("input[type=radio]")[1]);
     await type("brunnen");
     expect([...dialog.querySelectorAll('[role="group"]')].map((g) => g.firstElementChild?.textContent)).toEqual([
@@ -243,7 +255,7 @@ describe("search dialog", () => {
   });
 
   it("searches all sessions from the overview, where no session is open", async () => {
-    const { dialog, host } = await open("/overview");
+    const { dialog, host } = await openSearch("/overview");
     const [here, all] = [...dialog.querySelectorAll<HTMLInputElement>("input[type=radio]")];
     expect(here!.disabled).toBe(true);
     expect(all!.checked).toBe(true);
@@ -253,7 +265,7 @@ describe("search dialog", () => {
   });
 
   it("walks through the hits with the arrow keys and leads with Enter to the spot in its room", async () => {
-    const { dialog, field, type, key, options, history } = await open("/session/s2/material");
+    const { dialog, field, type, key, options, history } = await openSearch("/session/s2/material");
     await type("brunnen");
     await key({ key: "ArrowDown" });
     await key({ key: "ArrowDown" });
@@ -267,13 +279,13 @@ describe("search dialog", () => {
   });
 
   it("shows the hit in the preview with Alt+Enter, and a click leads to a hit in another session", async () => {
-    const first = await open("/session/s2/material");
+    const first = await openSearch("/session/s2/material");
     await first.type("marktplatz");
     await first.key({ key: "Enter", altKey: true });
     expect(first.history.location.pathname).toBe("/session/s2/preview");
     expect(first.history.location.search).toBe("?source=a1");
     closeApps();
-    const second = await open("/overview");
+    const second = await openSearch("/overview");
     await second.type("trocken");
     await click(second.options()[0]);
     expect(second.history.location.pathname).toBe("/session/s1/transcription");
@@ -285,7 +297,7 @@ describe("search dialog", () => {
     ${"23:59"}     | ${"/session/s2/material"} | ${"Um 23:59 Uhr liegt in diesem Einsatz kein Eintrag."}
     ${"23:59"}     | ${"/overview"}            | ${"Um 23:59 Uhr liegt in keinem Einsatz ein Eintrag."}
   `("says for “$query” at $at what was searched: $said", async ({ query, at, said }) => {
-    const { dialog, type, field } = await open(at);
+    const { dialog, type, field } = await openSearch(at);
     await type(query);
     expect(dialog.querySelector('[role="status"]')?.textContent).toBe(said);
     expect(dialog.textContent).toContain(
@@ -295,7 +307,7 @@ describe("search dialog", () => {
   });
 
   it("keeps one status region while the result changes, so a screen reader hears “nothing found” too", async () => {
-    const { dialog, type } = await open("/session/s2/material");
+    const { dialog, type } = await openSearch("/session/s2/material");
     // Given: the status says how many hits there are
     await type("brunnen");
     const status = dialog.querySelector('[role="status"]');
@@ -307,7 +319,7 @@ describe("search dialog", () => {
   });
 
   it("starts fresh every time it opens", async () => {
-    const { dialog, type } = await open("/session/s2/material");
+    const { dialog, type } = await openSearch("/session/s2/material");
     await type("brunnen");
     await act(async () => dialog.close());
     await press({ key: "k", code: "KeyK", ctrlKey: true });
