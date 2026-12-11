@@ -8,7 +8,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { contextOffer, pagesFor, predecessorsFor } from "../src/renderer/rooms/material/fileTasks.ts";
+import { contextChoiceFor, pagesFor, predecessorsFor } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -53,10 +53,10 @@ describe("what a file can hang on", () => {
   });
 
   it("keeps recordings and further images of a page out of the context", () => {
-    expect(contextOffer(row("v1"), view)).toBe("recording");
-    expect(contextOffer(row("t1b"), view)).toBe("none");
-    expect(contextOffer(row("t2"), view)).toBe("back");
-    expect(contextOffer(row("f14"), view)).toBe("offer");
+    expect(contextChoiceFor(row("v1"), view)).toBe("recording");
+    expect(contextChoiceFor(row("t1b"), view)).toBe("none");
+    expect(contextChoiceFor(row("t2"), view)).toBe("back");
+    expect(contextChoiceFor(row("f14"), view)).toBe("offer");
   });
 });
 
