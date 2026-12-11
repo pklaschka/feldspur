@@ -1,0 +1,18 @@
+/*
+ * The name of a device in the head of its sheet (`DeviceName.tsx`), or while renaming a field in its place.
+ */
+@layer app {
+  .deviceName {
+    outline: none;
+  }
+
+  .renaming {
+    /* About as wide as a device's name, so the head does not jump much. */
+    --width: 16rem;
+
+    inline-size: var(--width);
+    /* The field is taller than the line of the name; pulled in, the head keeps its height. */
+    margin-block: calc(-1 * var(--space-1));
+    font: inherit;
+  }
+}

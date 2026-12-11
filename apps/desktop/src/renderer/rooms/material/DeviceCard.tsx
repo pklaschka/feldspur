@@ -3,15 +3,20 @@
  * (`FileRow`). A long row of photos is folded; the line below the table unfolds it.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
-import { Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
+import { errorLine } from "../../errors/index.ts";
+import { Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
 import { ClockBadge } from "./ClockBadge.tsx";
 import { clockState, deviceTally, type DeviceGroup } from "./devices.ts";
+import { DeviceMenu } from "./DeviceMenu.tsx";
+import { DeviceName } from "./DeviceName.tsx";
 import { FileRow } from "./FileRow.tsx";
 import { KIND_ICON } from "../../platform/index.ts";
 import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
+import { useDeviceChange } from "./useDeviceChange.ts";
 import styles from "./DeviceCard.module.css";
 
 /** Properties of `DeviceCard`. */
@@ -27,17 +32,28 @@ export interface DeviceCardProps {
  * A device of the session with its files: the head names the device, says how its clock stands (“Referenzuhr”, “geht
  * 2:47 vor · 1 Anker”, “Uhr nicht abgeglichen”) and counts what it holds; below it a table lists the files with
  * length, position, time evidence and the state of the original. From five photos on, a device's photos are folded
- * down to those that need a look; a link below the table shows them all. Files that belong to no device come as a
- * group of their own (`group.device` is `null`).
+ * down to those that need a look; a link below the table shows them all. The button “⋯” opens the device's menu
+ * (`DeviceMenu`); “Umbenennen” turns the name into a field. Files that belong to no device come as a group of their
+ * own (`group.device` is `null`), without a menu.
  */
 export function DeviceCard(props: DeviceCardProps) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const { group, view } = props;
   const { device } = group;
   const own = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
-  const person = device?.personName;
+  const person = device?.personShort || device?.personName;
+  const [renaming, setRenaming] = useState(false);
+  const change = useDeviceChange(view.session.id);
+  const rename = (next: string | null) => {
+    setRenaming(false);
+    if (!device || !next) return;
+    // The field is gone and the old name is back; without a message the new one would seem lost.
+    change.mutate((platform) => platform.renameDevice(device.id, next), {
+      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    });
+  };
   return (
     <Sheet
       flush
@@ -45,9 +61,10 @@ export function DeviceCard(props: DeviceCardProps) {
       heading={
         <span className={styles.name} data-kind={device?.kind ?? "other"}>
           <Icon name={KIND_ICON[device?.kind ?? "other"]} />
-          {name}
+          <DeviceName name={name} renaming={renaming} onDone={rename} />
         </span>
       }
+      actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
       description={
         <span className={styles.facts}>
           {device && <ClockBadge state={clockState(device, view)} />}

@@ -7,23 +7,27 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Aufbau:**
 
-| Datei                             | Aufgabe                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------ |
-| `Room.tsx`                        | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“ |
-| `Filters.tsx`, `filter.ts`        | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht     |
-| `DeviceCard.tsx`, `devices.ts`    | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr  |
-| `ClockBadge.tsx`                  | was der Kopf über die Uhr eines Geräts sagt                                          |
-| `FileRow.tsx`                     | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals               |
-| `kinds.ts`                        | Symbol und Zählwort je Art von Datei                                                 |
-| `collect.ts`, `collectText.ts`    | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu              |
-| `DropZone.tsx`, `Empty.tsx`       | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                  |
-| `Collecting.tsx`, `Collected.tsx` | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                |
-| `CollectingCard.tsx`              | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar              |
-| `commands.ts`                     | Befehle des Raums                                                                    |
-| `store.ts`                        | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                  |
+| Datei                                                    | Aufgabe                                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Room.tsx`                                               | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“ |
+| `Filters.tsx`, `filter.ts`                               | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht     |
+| `DeviceCard.tsx`, `devices.ts`                           | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr  |
+| `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                          |
+| `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                      |
+| `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone und UTC, zusammenlegen                       |
+| `useDeviceChange.ts`                                     | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht     |
+| `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals               |
+| `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                           |
+| `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu              |
+| `DropZone.tsx`, `Empty.tsx`                              | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                  |
+| `Collecting.tsx`, `Collected.tsx`                        | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                |
+| `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar              |
+| `commands.ts`                                            | Befehle des Raums                                                                    |
+| `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                  |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
-leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen.
+leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen; Menü eines Geräts, Umbenennen, Person
+zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen.
 
 **Regeln im Raum:**
 
@@ -38,5 +42,9 @@ leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen.
 - Alle Tabellen haben dieselben Spaltenbreiten (`DeviceCard.module.css`), damit das Auge über die Geräte hinweg lesen
   kann.
 
-**Noch offen in Stufe 3 (#251):** Menüs an Gerät und Datei, Originale suchen und neu zuordnen,
-Mehrfachauswahl. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.
+- Die Einträge im Menü eines Geräts sind keine Befehle: Ein Befehl wirkt auf das, was im Raum gewählt ist, und ein
+  Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
+  lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
+
+**Noch offen in Stufe 3 (#251):** Menü an der Datei, Originale suchen und neu zuordnen, Mehrfachauswahl, „Datum der
+Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

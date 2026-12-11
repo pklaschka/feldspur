@@ -197,6 +197,10 @@ export interface MaterialApi {
   moveSource(sourceId: string, target: string | { newLabel: string }): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
+  /** Take a device out of the session with all its files; the originals stay. An undo step with a message. */
+  removeDevice(deviceId: string): Promise<SessionView>;
+  /** Name the researcher who carried the device; null = nobody. */
+  setDevicePerson(deviceId: string, personId: string | null): Promise<SessionView>;
   /** Attach an image as a further part of a page to mainId; null detaches it. */
   setPartOf(sourceId: string, mainId: string | null): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */

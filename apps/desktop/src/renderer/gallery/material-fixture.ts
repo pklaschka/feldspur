@@ -169,7 +169,10 @@ export const SOURCES: SourceRow[] = [
   }),
 ];
 
-const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "kind" | "personName">): DeviceRow => ({
+const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "kind" | "personShort">): DeviceRow => ({
+  // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
+  personId: given.personShort === "TA" ? "p1" : "p2",
+  personName: `Testperson ${given.personShort.slice(1)}`,
   isReference: false,
   offsetMs: null,
   offsetBasis: "unknown",
@@ -183,18 +186,27 @@ const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "ki
 
 /** The devices of the sample session, the diary included. */
 export const DEVICES: DeviceRow[] = [
-  device({ id: "recorder", label: "Rekorder", kind: "audio", personName: "TB", isReference: true, offsetMs: 0 }),
+  device({ id: "recorder", label: "Rekorder", kind: "audio", personShort: "TB", isReference: true, offsetMs: 0 }),
   device({
     id: "tripod",
     label: "Kamera Stativ",
     kind: "video",
-    personName: "TB",
+    personShort: "TB",
     offsetMs: 167_000,
     offsetBasis: "anchor",
   }),
-  device({ id: "phone", label: "Handy Testperson A", kind: "video", personName: "TA" }),
-  device({ id: "camera", label: "Fotos Gehege", kind: "photo", personName: "TB" }),
-  device({ id: "diary", label: "Tagebuch", kind: "diary", personName: "TA" }),
+  // A phone that names its files in UTC: only such a device is asked how to read them.
+  device({
+    id: "phone",
+    label: "Handy Testperson A",
+    kind: "video",
+    personShort: "TA",
+    hasUtcStamps: true,
+    timestampsAreUtc: true,
+    checkedCount: 1,
+  }),
+  device({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
+  device({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
 ];
 
 /** The one anchor set so far: a clap heard by the recorder and seen by the camera on the tripod. */

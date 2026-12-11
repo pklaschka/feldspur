@@ -5,10 +5,9 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { setLocale } from "../src/renderer/i18n/index.ts";
 import { extraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { changes } from "../src/renderer/project/SessionDetails.tsx";
-import { timeZones, utcOffset } from "../src/renderer/project/timeZones.ts";
+import { setLocale, timeZones, utcOffset } from "../src/renderer/i18n/index.ts";
 import { addedSession } from "../src/renderer/project/useSessions.ts";
 import { notifies } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";

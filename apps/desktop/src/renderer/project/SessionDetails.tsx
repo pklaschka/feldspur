@@ -12,6 +12,7 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset } from "@feldspur/media/dataset";
 import { useRef, useState } from "react";
 import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api.ts";
+import { timeZones, zoneName } from "../i18n/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { sessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
@@ -19,7 +20,6 @@ import { isSameDataset } from "./DatasetFields.tsx";
 import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
-import { timeZones, utcOffset } from "./timeZones.ts";
 import { useSessions } from "./useSessions.ts";
 import styles from "./SessionDetails.module.css";
 
@@ -234,7 +234,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
           >
             {timeZones(draft.timeZone).map((zone) => (
               <option key={zone} value={zone}>
-                {[zone.replaceAll("_", " "), utcOffset(zone, draft.date)].filter(Boolean).join(" · ")}
+                {zoneName(zone, draft.date)}
               </option>
             ))}
           </Select>

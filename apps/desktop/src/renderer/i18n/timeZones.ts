@@ -1,13 +1,13 @@
 /**
- * The time zones a session can be set to: every zone the system knows (IANA names such as “Europe/Berlin”), each with
+ * The time zones a session or the clock of a device can be set to: every zone the system knows (IANA names such as “Europe/Berlin”), each with
  * its offset from UTC on the day of the session, because that is what decides how a UTC timestamp reads on site.
  */
 
 /**
  * All time zones the system knows, sorted by name.
  *
- * @param current The zone the session is set to; it is listed even if the system does not know it (a project from
- *   another computer), so that opening the dialog never changes it.
+ * @param current The zone that is set now; it is listed even if the system does not know it (a project from another
+ *   computer), so that opening the dialog never changes it.
  */
 export function timeZones(current: string): string[] {
   const zones = Intl.supportedValuesOf("timeZone");
@@ -33,7 +33,11 @@ export function utcOffset(zone: string, date: string): string {
   }
 }
 
-/** Today's calendar day on this computer, “2026-09-14”: the date a new session starts with. */
-export function today(): string {
-  return Temporal.Now.plainDateISO().toString();
+/**
+ * A zone as a list of zones names it: “Europe/Berlin · UTC+2”, with the offset on a day.
+ *
+ * @param date Calendar day, “2026-09-14”, usually the day of the session.
+ */
+export function zoneName(zone: string, date: string): string {
+  return [zone.replaceAll("_", " "), utcOffset(zone, date)].filter(Boolean).join(" · ");
 }

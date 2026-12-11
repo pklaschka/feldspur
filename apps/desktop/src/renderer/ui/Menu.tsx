@@ -150,6 +150,8 @@ export interface MenuItemProps {
   keys?: string;
   /** Value for `aria-keyshortcuts` belonging to `keys`. */
   ariaKeys?: string;
+  /** What is set now, in a word at the right edge (“TB”, “UTC+2”); read as part of the entry's name. */
+  detail?: ReactNode;
   /** For an option that is on or off; the entry then shows a check mark instead of an icon. */
   checked?: boolean;
   disabled?: boolean;
@@ -183,6 +185,7 @@ export function MenuItem(props: MenuItemProps) {
         {props.checked ? <Icon name="check" /> : !checkable && props.icon && <Icon name={props.icon} />}
       </span>
       <span className={styles.text}>{props.children}</span>
+      {props.detail && <span className={styles.detail}>{props.detail}</span>}
       {props.keys && (
         // The key is told to screen readers by `aria-keyshortcuts`.
         <span aria-hidden="true">

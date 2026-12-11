@@ -69,6 +69,13 @@
     gap: var(--space-1);
   }
 
+  /* Below the table: how a device gets its researcher. */
+  .how {
+    margin-block-start: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
   .where {
     display: grid;
     gap: var(--space-2);

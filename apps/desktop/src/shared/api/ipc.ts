@@ -19,8 +19,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
  * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
- * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename` and
- *   `device:merge`
+ * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
+ *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:` and `progress`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
@@ -72,6 +72,8 @@ export const IPC = {
   removeSource: "source:remove",
   moveSource: "source:move",
   mergeDevices: "device:merge",
+  removeDevice: "device:remove",
+  setDevicePerson: "device:set-person",
   setPartOf: "source:part-of",
   setSourceKind: "source:kind",
   setFollows: "source:follows",
