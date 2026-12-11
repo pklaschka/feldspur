@@ -120,6 +120,10 @@ export type OffsetBasis = z.infer<typeof OffsetBasis>;
  * Device (`Device`): anything with its own clock, including the diary. Belongs to exactly one session. This is where it
  * is defined how the timestamps of its sources are read: clock offset, UTC or local time, time zone, file name pattern.
  */
+/** What a recording's creation time means, see `Device.stampMeans`. */
+export const StampMeans = z.enum(["auto", "start", "end"]);
+export type StampMeans = z.infer<typeof StampMeans>;
+
 export const Device = z.object({
   id: Id,
   sessionId: Id,
@@ -150,6 +154,17 @@ export const Device = z.object({
   timeZone: z.string().nullable().default(null),
   /** Own file name pattern, e.g. "REC_YYYYMMDD_hhmm". */
   filenamePattern: z.string().nullable().default(null),
+  /**
+   * The device clock stood on a wrong day (reset after a battery change, never set): this many days are added to
+   * everything it shows. Real day minus shown day; the time of day stays. Independent of the clock offset, which
+   * says how far the clock is off once the day is right.
+   */
+  dateShiftDays: z.number().int().default(0),
+  /**
+   * What the creation time in the device's recordings means: the start, the end, or (“auto”) whatever file names
+   * and overlaps suggest when collecting (`deviceWritesEnd` in @feldspur/media).
+   */
+  stampMeans: StampMeans.default("auto"),
 });
 export type Device = z.infer<typeof Device>;
 

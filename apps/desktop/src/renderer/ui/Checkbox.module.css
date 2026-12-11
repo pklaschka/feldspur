@@ -10,6 +10,7 @@
     --box: 18px; /* box and dot */
     --stroke: 1.5px; /* their border, a little stronger than a hairline so that it reads as a control */
     --tick: 12px; /* the tick in the box */
+    --dash: 2px; /* the dash of a box that stands for “some” */
     --pip: 8px; /* the filled middle of a chosen dot */
     --first-line: 3px; /* moves the dot down onto the first line of its label */
     --tick-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E");
@@ -67,6 +68,18 @@
       background-color: var(--accent);
 
       &::before {
+        scale: 1;
+      }
+    }
+
+    /* Some, not all: a dash instead of the tick. */
+    &:indeterminate {
+      border-color: var(--accent);
+      background-color: var(--accent);
+
+      &::before {
+        block-size: var(--dash);
+        mask: none;
         scale: 1;
       }
     }

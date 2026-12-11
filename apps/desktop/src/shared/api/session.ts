@@ -91,6 +91,8 @@ interface ImportOutcome {
    * it into a `FeldspurError` with `fromWire` before showing it.
    */
   skipped: WireError | null;
+  /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
+  otherDays: OtherDay[];
   view: SessionView;
 }
 
@@ -109,6 +111,24 @@ export type HistoryTarget =
       /** The scan its first area is on; only shown when this source belongs to the open session. */
       sourceId: string;
     };
+
+/** Reply to moving files into another session. */
+export interface SessionMoved {
+  /** The session the files were in, as it is now. */
+  view: SessionView;
+  /** The project: a new session may have come with the move. */
+  project: ProjectInfo;
+  /** The session the files are in now. */
+  sessionId: string;
+}
+
+/** Newly collected files that lie on another day than their session. */
+export interface OtherDay {
+  /** The calendar day, “2026-09-15”. */
+  date: string;
+  /** The files of that day. */
+  sourceIds: string[];
+}
 
 /** Reply to undo/redo. */
 export interface HistoryResult {

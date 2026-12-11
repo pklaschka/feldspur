@@ -20,7 +20,15 @@ import {
 } from "@feldspur/core";
 import { digitsDurationMs } from "../shared/duration-digits.ts";
 import { kindHolds, kindName, kindVerb } from "../shared/conflict-text.ts";
-import type { AnchorInput, DecideInput, LevelInput, PageNumberingInput, TimeInput } from "../shared/api.ts";
+import {
+  PRECISION_MS,
+  type AnchorInput,
+  type DecideInput,
+  type LevelInput,
+  type PageNumberingInput,
+  type TimeInput,
+  type TimeOrigin,
+} from "../shared/api.ts";
 import { nowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
@@ -52,8 +60,12 @@ const E = defineErrors("main/edits", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EditsErrors = ErrorsOf<typeof E>;
 
-/** ± per precision level. */
-const PRECISION_MS = { exact: 1_000, approx: 60_000, rough: 15 * 60_000 } as const;
+/** How the accompanying log names where a time of day entered by hand comes from. */
+const ORIGIN_WORDS = {
+  estimated: "geschätzt",
+  read: "abgelesen",
+  diary: "aus dem Tagebuch",
+} as const satisfies Record<TimeOrigin, string>;
 
 /**
  * Split a time of day "10:15", "10:15:30" or "10.15" into hour/minute/second and check the ranges (hour 0–23, minute
@@ -161,6 +173,13 @@ function syncDeviceClock(s: ProjectStore, sourceId: Id, atMediaMs: number, local
   });
 }
 
+/** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
+function timeDetail(input: TimeInput, where: string): string {
+  const origin = input.kind === "manual" && input.origin ? `, ${ORIGIN_WORDS[input.origin]}` : "";
+  const how = input.kind === "spoken" ? `Angesagt${where}` : `Von Hand${where}${origin}`;
+  return how + (input.note ? `: ${input.note}` : "");
+}
+
 /** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
 export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
   const src = s.getSource(input.sourceId);
@@ -187,7 +206,7 @@ export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
     atMediaMs: at,
     localMs: local,
     uncertaintyMs,
-    detail: (input.kind === "spoken" ? `Angesagt${where}` : `Von Hand${where}`) + (input.note ? `: ${input.note}` : ""),
+    detail: timeDetail(input, where),
     raw: input.clock.trim(),
   });
   return session.id;

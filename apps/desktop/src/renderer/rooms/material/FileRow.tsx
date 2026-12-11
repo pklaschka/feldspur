@@ -9,10 +9,12 @@ import { formatClock } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatSpan } from "../../i18n/index.ts";
-import { Badge, Icon, LinkButton } from "../../ui/index.ts";
+import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
+import { startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import { needsRelink, useRelink } from "./originals.ts";
 import styles from "./FileRow.module.css";
+import { UntimedLinks } from "./UntimedLinks.tsx";
 
 /**
  * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
@@ -73,22 +75,47 @@ export interface FileRowProps {
   other: string;
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
   view: SessionView;
+  /** The file is among the chosen ones. */
+  chosen: boolean;
+  /** The file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
+  onChoose: (id: string, range: boolean) => void;
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
 export const fileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
- * One row of a device's table of files: short label, file name, length, position on the timeline, what that position
- * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose time evidence is in conflict say
- * so with a badge. Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline, what that position
+ * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose
+ * time evidence is in conflict say so with a badge; the one without a time also offers what to do about it
+ * (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
-  const { i18n } = useLingui();
   const { row } = props;
-  const original = FILE_STATE[row.file];
+  const { label } = row;
   return (
-    <tr id={fileRowId(row.id)} className={styles.fileRow} aria-current={props.current ? "true" : undefined}>
+    <tr
+      id={fileRowId(row.id)}
+      className={styles.fileRow}
+      aria-current={props.current ? "true" : undefined}
+      data-chosen={props.chosen || undefined}
+      // A chosen row can be dragged onto another device; it takes all chosen files with it.
+      draggable={props.chosen || undefined}
+      onDragStart={startChosenDrag}
+      onClick={(event) => {
+        // Ctrl (Cmd on the Mac) or Shift with a click anywhere in the row chooses; controls keep their own click.
+        if (!(event.ctrlKey || event.metaKey || event.shiftKey)) return;
+        if ((event.target as Element).closest("button, a, input, label")) return;
+        props.onChoose(row.id, event.shiftKey);
+      }}
+    >
+      <td className={styles.choose}>
+        <Checkbox labelHidden checked={props.chosen} onChange={(_on, range) => props.onChoose(row.id, range)}>
+          <Trans comment="Name of the box that chooses a file for a step on several; {label}: the file's short label">
+            {label} auswählen
+          </Trans>
+        </Checkbox>
+      </td>
       <th scope="row" className={styles.label} data-kind={row.kind} data-nested={props.nested || undefined}>
         {row.label}
       </th>
@@ -100,29 +127,10 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         <Placement row={row} />
       </td>
       <td>
-        {row.basisKind && i18n._(BASIS_TEXT[row.basisKind](props.other))}
-        {row.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(row.basisKind) && (
-          <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
-            , Uhr korrigiert
-          </Trans>
-        )}{" "}
-        {(row.conflict.state === "open" || row.conflict.state === "stale") && (
-          <Badge tone="bad">
-            <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
-          </Badge>
-        )}
+        <Basis row={row} other={props.other} view={props.view} />
       </td>
       <td>
-        {needsRelink(row) ? (
-          <Relink row={row} sessionId={props.view.session.id} text={i18n._(original.text)} tone={original.tone} />
-        ) : original.tone ? (
-          <Badge tone={original.tone}>{i18n._(original.text)}</Badge>
-        ) : (
-          <span className={styles.original}>
-            {row.file === "ok" && <Icon name="check" />}
-            {i18n._(original.text)}
-          </span>
-        )}
+        <OriginalState row={row} sessionId={props.view.session.id} />
       </td>
       <td data-align="end" className={styles.more}>
         <FileMenu row={row} view={props.view} other={props.other} />
@@ -130,6 +138,52 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
     </tr>
   );
 });
+
+/**
+ * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, and a
+ * badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
+ */
+function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
+  const { i18n } = useLingui();
+  const { row } = props;
+  return (
+    <>
+      {row.startMs === null && row.status !== "context" && (
+        <span className={styles.untimed}>
+          <UntimedLinks row={row} view={props.view} />
+        </span>
+      )}
+      {row.basisKind && i18n._(BASIS_TEXT[row.basisKind](props.other))}
+      {row.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(row.basisKind) && (
+        <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
+          , Uhr korrigiert
+        </Trans>
+      )}{" "}
+      {(row.conflict.state === "open" || row.conflict.state === "stale") && (
+        <Badge tone="bad">
+          <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
+        </Badge>
+      )}
+    </>
+  );
+}
+
+/** The column “Original”: how the original file stands, as a badge when that needs a look. */
+function OriginalState(props: { row: SourceRow; sessionId: string }) {
+  const { i18n } = useLingui();
+  const { file } = props.row;
+  const original = FILE_STATE[file];
+  if (needsRelink(props.row)) {
+    return <Relink row={props.row} sessionId={props.sessionId} text={i18n._(original.text)} tone={original.tone} />;
+  }
+  if (original.tone) return <Badge tone={original.tone}>{i18n._(original.text)}</Badge>;
+  return (
+    <span className={styles.original}>
+      {file === "ok" && <Icon name="check" />}
+      {i18n._(original.text)}
+    </span>
+  );
+}
 
 /** Where the file lies on the timeline: a time of day, a span, or why it has none. */
 function Placement(props: { row: SourceRow }) {

@@ -3,9 +3,12 @@
  * clock, a camera that runs ahead, a phone with a suggestion and a conflict, a camera full of photos whose clock is
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
+import { dayStartMs } from "@feldspur/core/time";
 import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
 
-const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + minutes) * 60 + seconds) * 1000;
+/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
+export const clock = (hours: number, minutes: number, seconds = 0) =>
+  dayStartMs("2026-09-14") + ((hours * 60 + minutes) * 60 + seconds) * 1000;
 const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
@@ -181,6 +184,9 @@ const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "ki
   checkedCount: 0,
   timestampsAreUtc: false,
   timeZone: null,
+  dateShiftDays: 0,
+  stampMeans: "auto",
+  stampRead: given.kind === "video" || given.kind === "audio" ? "start" : null,
   ...given,
 });
 
@@ -204,6 +210,8 @@ export const DEVICES: DeviceRow[] = [
     hasUtcStamps: true,
     timestampsAreUtc: true,
     checkedCount: 1,
+    // Collecting took its creation times for the end of recording (as phones write them).
+    stampRead: "end",
   }),
   device({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
   device({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),

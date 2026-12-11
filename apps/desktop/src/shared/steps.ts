@@ -15,6 +15,8 @@
 export const NOTIFYING_STEP = {
   sessionDeleted: "Einsatz gelöscht",
   sourceRemoved: "Quelle entfernt",
+  sourcesRemoved: "Dateien aus dem Einsatz genommen",
+  sourcesToSession: "Dateien in anderen Einsatz gelegt",
   evidenceReread: "Zeitbelege neu gelesen",
   checksCleared: "Bestätigungen entfernt",
   anchorRemoved: "Anker entfernt",

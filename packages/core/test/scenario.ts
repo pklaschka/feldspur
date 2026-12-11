@@ -41,6 +41,8 @@ export function testMarket() {
     timestampsAreUtc: false,
     timeZone: null,
     filenamePattern: null,
+    dateShiftDays: 0,
+    stampMeans: "auto",
     ...extra,
   });
   const devices = [

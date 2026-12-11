@@ -1,0 +1,36 @@
+/* The file a time of day is entered for (`TimeEntrySubject.tsx`): its picture beside its name and what is known. */
+@layer app {
+  /* The file: its picture, where there is one, beside its name and what is known about it. */
+  .timeEntrySubject {
+    /* Width of the picture; its height follows the picture's own shape up to a square. */
+    --picture: calc(36 * var(--grid));
+
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+
+    & > img {
+      flex: none;
+      inline-size: var(--picture);
+      max-block-size: var(--picture);
+      border: var(--hairline) solid var(--line);
+      border-radius: var(--radius-control);
+      object-fit: cover;
+    }
+  }
+
+  .facts {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  .fileName {
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: var(--text-body);
+  }
+}

@@ -1,0 +1,9 @@
+/* The form in the dialog “Datum der Geräteuhr war falsch” (`DeviceDate.tsx`). */
+@layer app {
+  .deviceDate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+}

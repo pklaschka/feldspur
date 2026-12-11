@@ -2,14 +2,19 @@
  * Checkbox and radio buttons: choices that apply together with the form around them (where a change applies at once,
  * use `Switch`). Native controls, drawn in `Checkbox.module.css`; the label stands behind the control and is part of the target.
  */
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./Checkbox.module.css";
 import { cx } from "./cx.ts";
 
 /** Properties of `Checkbox`. */
 export interface CheckboxProps {
   checked: boolean;
-  onChange: (checked: boolean) => void;
+  /** `range` says that Shift was held: in a list, the caller may then choose everything up to this box. */
+  onChange: (checked: boolean, range: boolean) => void;
+  /** Some of what the box stands for is chosen, not all: drawn with a dash. Only for a box above a list. */
+  indeterminate?: boolean;
+  /** The label is only read out, for a box in a table cell whose row says what it is. */
+  labelHidden?: boolean;
   disabled?: boolean;
   /**
    * Always on and not to be changed, such as the session transcript in the output: shown with a lock instead of a
@@ -23,17 +28,23 @@ export interface CheckboxProps {
 
 /** A checkbox with its label. */
 export function Checkbox(props: CheckboxProps) {
+  const box = useRef<HTMLInputElement>(null);
+  // “Some, not all” exists only as a property of the element, not as an attribute.
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = Boolean(props.indeterminate);
+  }, [props.indeterminate]);
   return (
     <label className={cx(styles.checkbox, props.className)}>
       <input
+        ref={box}
         type="checkbox"
         className={styles.box}
         data-locked={props.locked || undefined}
         checked={props.locked ? true : props.checked}
         disabled={props.disabled || props.locked}
-        onChange={(event) => props.onChange(event.target.checked)}
+        onChange={(event) => props.onChange(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey === true)}
       />
-      <span>{props.children}</span>
+      <span data-visually-hidden={props.labelHidden || undefined}>{props.children}</span>
     </label>
   );
 }

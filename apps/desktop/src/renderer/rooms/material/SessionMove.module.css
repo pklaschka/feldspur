@@ -1,0 +1,20 @@
+/* The form in the dialog “In anderen Einsatz legen” (`SessionMove.tsx`): the sessions, the name of a new one. */
+@layer app {
+  .sessionMove {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  /* What the move costs: said quietly, it is rarely much. */
+  .cut {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .missing {
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
+}

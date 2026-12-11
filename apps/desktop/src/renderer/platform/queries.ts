@@ -81,6 +81,18 @@ export function setResearchers(client: QueryClient, researchers: ResearcherRow[]
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
 }
 
+/**
+ * Marks the cached views of every session but one as out of date; they are fetched anew when next shown. For steps
+ * that reach beyond the open session: files moved into another one, and undo or redo, which span the project.
+ *
+ * @param keep The session whose view the step's reply already brought; `null` if none.
+ */
+export function staleOtherSessions(client: QueryClient, keep: string | null): void {
+  void client.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === "view" && queryKey[1] !== keep,
+  });
+}
+
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
 export function backupsQuery(platform: Platform) {
   return queryOptions({ queryKey: ["backups"], queryFn: () => platform.backups(), staleTime: 0 });

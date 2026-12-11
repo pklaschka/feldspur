@@ -6,6 +6,7 @@ export {
   collectingQuery,
   collectMutation,
   dismissCollected,
+  keepOtherDay,
   type Collected,
   type Collecting,
   type Taken,
@@ -21,6 +22,7 @@ export {
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
+export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
 export {
@@ -37,6 +39,7 @@ export {
   setProject,
   setResearchers,
   setSessionView,
+  staleOtherSessions,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { readStored, writeStored } from "./stored.ts";

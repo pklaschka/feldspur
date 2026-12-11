@@ -10,11 +10,15 @@
     --label-width: 6.5rem;
     --length-width: 5.5rem;
     --placement-width: 11.5rem;
-    --evidence-width: 15rem;
+    --evidence-width: 16.5rem;
     /* Room for a badge with “Datei wählen…” beside it. */
     --original-width: 13rem;
     /* The column of the files' menus: the button and the room around it. */
     --more-width: 3.5rem;
+    --choose-width: 3rem;
+
+    /* How far the frame of a drop stands off the device. */
+    --frame-gap: var(--grid);
 
     container-type: inline-size;
   }
@@ -102,6 +106,26 @@
       --evidence-width: 11rem;
       --original-width: 8rem;
     }
+  }
+
+  /* While the chosen files hover over the device, it is framed. */
+  .deviceCard[data-over] {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--frame-gap);
+  }
+
+  /* The sentence that takes the place of the facts while files hover over the device. */
+  .dropNote {
+    color: var(--accent);
+  }
+
+  .chooseColumn {
+    inline-size: var(--choose-width);
+  }
+
+  /* The box above the files stands in the head row without making it taller. */
+  .chooseAll {
+    padding-block: 0;
   }
 
   .labelColumn {

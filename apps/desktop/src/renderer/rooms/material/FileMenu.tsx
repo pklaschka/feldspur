@@ -7,13 +7,13 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
-import { contextOffer, isImage, isRecording, pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { contextOffer, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
 import { needsRelink, useRelink } from "./originals.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /**
- * The button “⋯” at the end of a file's row with its menu: put the file under another device, join an image to a
+ * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a
  * page or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep
  * the file as context or bring it back, choose the file of an original that is not at its place, and take it out of
  * the session. Which entries appear depends on the kind of
@@ -30,7 +30,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { relink } = useRelink(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
-  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceId: id } });
+  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
   const context = contextOffer(row, view);
   const key = contextKey.source(id);
   return (
@@ -45,6 +45,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      {takesClock(row) && <MenuItem onSelect={() => ask("clock")}>{t`Uhrzeit eintragen…`}</MenuItem>}
       {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
@@ -96,6 +97,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </>
       )}
       <MenuSeparator />
+      {!row.partOf && <MenuItem onSelect={() => ask("session")}>{t`In anderen Einsatz legen…`}</MenuItem>}
       <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>
