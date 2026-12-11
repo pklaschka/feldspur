@@ -25,6 +25,7 @@ const TAKEN: ImportResult = {
   found: TALLY,
   warnings: [],
   skipped: null,
+  skippedPaths: [],
   otherDays: [],
   view,
 };
@@ -273,6 +274,48 @@ describe("collecting in the app", () => {
 
     // Then
     expect(room().textContent).not.toContain("DSC_0090.MOV");
+  });
+
+  it("says how to convert a format it cannot show, and tries a file that could not be read again", async () => {
+    // Given: a HEIC photo skipped for its format, a video that could not be read
+    const openCitationLink = vi.fn(async () => {});
+    const { room, button, end, main } = await collectingApp(view, { openCitationLink });
+    await click(button("Dateien einsammeln…"));
+    const part = (code: string, params: Record<string, string>) => ({
+      code,
+      origin: "media/import",
+      kind: "outside" as const,
+      params,
+      message: "",
+    });
+    const skipped = {
+      code: "main/ipc/sessions.filesSkipped",
+      origin: "main/ipc/sessions",
+      kind: "outside" as const,
+      params: { count: 2, total: 7 },
+      message: "",
+      errors: [
+        part("media/import.formatNotShown", { fileName: "IMG_0418.HEIC", kind: "photo" }),
+        part("media/import.fileDamaged", { fileName: "DSC_0090.MOV" }),
+      ],
+    };
+    await end({ ...TAKEN, skipped, skippedPaths: ["/Feld/IMG_0418.HEIC", "/Feld/DSC_0090.MOV"] });
+    expect(room().textContent).toContain(
+      "IMG_0418.HEIC: Dieses Format kann Feldspur nicht zeigen oder abspielen. Speichere das Foto als JPEG und leg es neu hinein.",
+    );
+    expect(room().textContent).toContain("DSC_0090.MOV: Die Datei ist beschädigt oder unvollständig kopiert.");
+
+    // When: “So geht es” and “Welche Formate gehen?”
+    await click(button("So geht es"));
+    await click(button("Welche Formate gehen?"));
+    // Then: both open the handbook at the formats
+    expect(openCitationLink).toHaveBeenCalledTimes(2);
+    expect(openCitationLink).toHaveBeenLastCalledWith(expect.stringContaining("#sec-formate"));
+
+    // When: “Erneut versuchen”
+    await click(button("Erneut versuchen"));
+    // Then: only that file is collected again
+    expect(main.importPaths).toHaveBeenLastCalledWith(SESSION_ID, ["/Feld/DSC_0090.MOV"]);
   });
 
   it("cancels on request and says that nothing was taken over", async () => {

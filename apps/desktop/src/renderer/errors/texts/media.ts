@@ -16,6 +16,34 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   "media/import.fileUnreadable": ({ fileName }) => ({
     title: msg({ comment: "{fileName}: Dateiname", message: `${fileName}: Die Datei ließ sich nicht lesen.` }),
   }),
+  "media/import.formatNotShown": ({ fileName, kind }) => ({
+    title: msg({
+      comment: "{fileName}: file name; a HEIC photo, HEVC or AVI video, WMA recording or the like was skipped",
+      message: `${fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen.`,
+    }),
+    hint:
+      kind === "photo"
+        ? msg({
+            comment: "Below a skipped photo in a format Feldspur cannot show",
+            message: "Speichere das Foto als JPEG und leg es neu hinein.",
+          })
+        : kind === "video"
+          ? msg({
+              comment: "Below a skipped video in a format Feldspur cannot play",
+              message: "Wandle das Video in MP4 mit H.264 um und leg es neu hinein.",
+            })
+          : msg({
+              comment: "Below a skipped recording in a format Feldspur cannot play",
+              message: "Wandle die Aufnahme in WAV um und leg sie neu hinein.",
+            }),
+  }),
+  "media/import.fileDamaged": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: file name of a video or recording that could not be read",
+      message: `${fileName}: Die Datei ist beschädigt oder unvollständig kopiert.`,
+    }),
+    hint: msg`Kopiere sie noch einmal von der Karte.`,
+  }),
   "media/import.folderUnreadable": ({ folderName }) => ({
     title: msg({
       comment: "{folderName}: name of a folder",

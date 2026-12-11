@@ -33,6 +33,12 @@
     list-style: disc;
   }
 
+  /* Ways on below the whole note, such as a link into the handbook. */
+  .actions {
+    margin-block-start: var(--space-2);
+    font-size: var(--text-small);
+  }
+
   .details {
     margin-block-start: var(--space-2);
     color: var(--ink-2);

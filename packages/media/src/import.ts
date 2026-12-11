@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { utcToLocal, type Device, type Id, type ProjectStore, type Source, type SourceKind } from "@feldspur/core";
-import { classify, filenameFamily, isIgnored } from "./classify.ts";
+import { classify, filenameFamily, isIgnored, shownInApp } from "./classify.ts";
 import {
   evidenceAppliesTo,
   evidenceFromExif,
@@ -25,11 +25,18 @@ import { refineClipTimes } from "./clip-times.ts";
 import { sha256File } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
-import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, FeldspurError, input, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("media/import", {
   fileUnreadable: outside<{ fileName: string }>(),
   folderUnreadable: outside<{ folderName: string }>(),
+  /**
+   * A format the app window cannot show or play (HEIC, TIFF, AVI, HEVC, …; handbook “Formate”): skipped, the
+   * researcher converts it and collects the copy. `kind` says what to convert it into.
+   */
+  formatNotShown: input<{ fileName: string; kind: "photo" | "video" | "audio" }>(),
+  /** ffprobe could not read the audio or video file: damaged or copied only in part. */
+  fileDamaged: outside<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type ImportErrors = ErrorsOf<typeof E>;
@@ -61,8 +68,6 @@ export interface ImportCandidate {
 export const IMPORT_WARNINGS = {
   /** ffprobe read the file, but it names no length. */
   durationUnreadable: "length unreadable",
-  /** ffprobe could not read the file at all; the source is taken over without length and metadata. */
-  probeFailed: "ffprobe failed",
   /** Neither metadata nor file name carry a time; the source has no position yet. */
   noTime: "no time found",
 } as const satisfies Record<string, string>;
@@ -334,6 +339,8 @@ export async function inspectFile(
   const st = await stat(path);
   const warnings: ImportWarning[] = [];
   let kind = classify(fileName);
+  const media = kind === "video" || kind === "audio" ? kind : "photo";
+  if (!shownInApp(fileName)) throw E.formatNotShown({ fileName, kind: media });
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
 
@@ -346,8 +353,12 @@ export async function inspectFile(
     } catch (e) {
       opts.signal?.throwIfAborted();
       log("collect", `${fileName}: ffprobe: ${errorLine(e)}`);
-      warnings.push("probeFailed");
+      // Without ffprobe nothing is damaged: that error goes on as it is.
+      if (e instanceof FeldspurError && e.code === "media/process.toolNotStarted") throw e;
+      throw E.fileDamaged({ fileName }, { cause: e });
     }
+    // HEVC plays only where the system brings a decoder; Feldspur does not count on it (Zuri, 11.12.2026).
+    if (probe.videoCodec === "hevc") throw E.formatNotShown({ fileName, kind: "video" });
   } else if (kind === "photo" || kind === "diary") {
     exif = await readImageExif(path);
     // Second estimate, now with EXIF: an image with camera data is a photo, even if the name sounds like a scan.
@@ -445,7 +456,9 @@ export async function scanPaths(paths: string[], opts: ScanOptions = {}): Promis
       opts.signal?.throwIfAborted();
       if (!opts.onSkipped) throw e;
       log("collect", `skipped ${f.path}: ${errText(e)}`);
-      opts.onSkipped(f.path, E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
+      // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
+      const own = e instanceof FeldspurError && (E.formatNotShown.is(e) || E.fileDamaged.is(e));
+      opts.onSkipped(f.path, own ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
     }
     bytesDone += f.size;
   }

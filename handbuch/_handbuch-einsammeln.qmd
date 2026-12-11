@@ -141,14 +141,14 @@ aufzunehmen.
 
 ### Formate {#sec-formate}
 
-Feldspur nimmt jede Datei auf und liest ihre Zeit, so gut es geht. Ansehen, abhören und mitschreiben kannst du aber
-nur Formate, die das Programmfenster selbst darstellen kann; eigene Kopien legt Feldspur dafür nicht an. Wandle andere
-Formate vorher selbst um, und sammle die umgewandelte Datei zusätzlich ein oder statt des Originals. Ins Montagevideo
-kommen auch die Videos und Tonaufnahmen aus der rechten Spalte, weil FFmpeg sie liest.
+Feldspur sammelt nur Formate ein, die das Programmfenster selbst zeigen und abspielen kann; eigene Kopien legt es
+dafür nicht an. Dateien in den Formaten der rechten Spalte überspringt es beim Einsammeln und sagt dir, in welches
+Format du sie umwandelst. Das gilt auch für Videos und Tonaufnahmen, die sich nicht lesen lassen, weil sie beschädigt
+oder unvollständig kopiert sind: Kopiere sie noch einmal von der Karte und versuche es erneut.
 
 | Art | Geht direkt | Selbst umwandeln |
 |:-----|:---------|:---------|
-| Video | MP4, MOV, M4V, MKV und WebM mit H.264, VP9 oder AV1 | MTS/M2TS, AVI; HEVC (H.265) je nach Rechner |
+| Video | MP4, MOV, M4V, MKV und WebM mit H.264, VP9 oder AV1 | MTS/M2TS, AVI; HEVC (H.265) |
 | Audio | WAV, MP3, M4A/AAC, FLAC, OGG, Opus | WMA, AMR |
 | Fotos und Scans | JPEG, PNG, WebP, GIF, PDF | HEIC/HEIF, TIFF, DNG und andere RAW-Formate |
 
@@ -156,10 +156,11 @@ kommen auch die Videos und Tonaufnahmen aus der rechten Spalte, weil FFmpeg sie 
 
 Zum Umwandeln eignen sich z. B. HandBrake oder FFmpeg für Video und Audio (Ziel: MP4 mit H.264 und AAC, oder WAV)
 sowie die Fotos-App, Vorschau (macOS) oder darktable für Bilder (Ziel: JPEG). Achte darauf, dass das Werkzeug die
-Aufnahmezeit mitnimmt; sonst trägst du sie in Feldspur von Hand ein (@sec-abgleichen). Das Original bleibt die
-Quelle, auf die sich das Begleitprotokoll bezieht, wenn du es mit einsammelst.
+Aufnahmezeit mitnimmt; sonst trägst du sie in Feldspur von Hand ein (@sec-abgleichen). Als Original führt Feldspur
+dann die umgewandelte Datei; heb die ursprüngliche trotzdem auf.
 
 ::: {.callout-note}
-HEVC-Videos von neueren Handys spielt Feldspur unter macOS und Windows meist ab, weil es dort den Decoder des
-Systems nutzt. Unter Linux fehlt er in der Regel. Bleibt das Bild schwarz, wandle das Video in H.264 um.
+HEVC-Videos von neueren Handys überspringt Feldspur auf jedem Rechner, auch wenn macOS und Windows sie oft abspielen
+könnten: Unter Linux fehlt der Decoder in der Regel, und ein Projekt soll überall gleich laufen. Stell das Handy auf
+„Maximale Kompatibilität“ (H.264), oder wandle die Videos vorher um.
 :::

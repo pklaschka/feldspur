@@ -78,6 +78,5 @@ export function collectedText(result: Taken, i18n: I18n): string {
 /** What reading could not find out about a file that was taken over all the same, as a sentence. */
 export const WARNING_TEXT = {
   durationUnreadable: msg`Die Länge ließ sich nicht lesen.`,
-  probeFailed: msg`Die Datei ließ sich nicht untersuchen; Länge und Uhrzeit fehlen womöglich.`,
   noTime: msg`Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext.`,
 } as const satisfies Record<ImportWarning, MessageDescriptor>;

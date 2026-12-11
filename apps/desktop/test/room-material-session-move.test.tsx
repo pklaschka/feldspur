@@ -123,6 +123,7 @@ describe("files of another day after collecting", () => {
     found: TALLY,
     warnings: [],
     skipped: null,
+    skippedPaths: [],
     otherDays: [{ date: "2026-09-15", sourceIds }],
     view,
   });

@@ -87,6 +87,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             present={new Set(view.rows.map((row) => row.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
+            onRetry={(paths) => start(sessionId, paths)}
             onMoveDay={(day) =>
               material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, fresh: true } })
             }

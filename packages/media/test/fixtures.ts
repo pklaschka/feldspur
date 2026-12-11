@@ -31,7 +31,16 @@ export function h264(): string[] {
   return h264Args;
 }
 
-export function makeVideo(path: string, opts: { seconds: number; creationTime?: string }) {
+/** Whether the installed ffmpeg can write HEVC (libx265), for the test that HEVC is skipped. */
+export function hasX265(): boolean {
+  try {
+    return / libx265 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }));
+  } catch {
+    return false;
+  }
+}
+
+export function makeVideo(path: string, opts: { seconds: number; creationTime?: string; codec?: "hevc" }) {
   ff(
     "-f",
     "lavfi",
@@ -41,7 +50,7 @@ export function makeVideo(path: string, opts: { seconds: number; creationTime?: 
     "lavfi",
     "-i",
     `sine=frequency=440:duration=${opts.seconds}`,
-    ...h264(),
+    ...(opts.codec === "hevc" ? ["-c:v", "libx265", "-preset", "ultrafast"] : h264()),
     "-c:a",
     "aac",
     "-shortest",

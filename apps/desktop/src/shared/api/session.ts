@@ -91,6 +91,8 @@ interface ImportOutcome {
    * it into a `FeldspurError` with `fromWire` before showing it.
    */
   skipped: WireError | null;
+  /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */
+  skippedPaths: string[];
   /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
   otherDays: OtherDay[];
   view: SessionView;

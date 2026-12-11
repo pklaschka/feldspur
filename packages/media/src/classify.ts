@@ -52,6 +52,17 @@ const EXT: Record<string, SourceKind> = {
   pdf: "diary",
 };
 
+/**
+ * Extensions Feldspur takes over but the app window cannot show or play (handbook, “Formate”): the researcher converts
+ * them herself and collects the copy as well. HEVC inside an MP4 or MOV is decided by the codec, not here.
+ */
+const NOT_SHOWN = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
+
+/** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
+export function shownInApp(fileName: string): boolean {
+  return !NOT_SHOWN.has(extensionOf(fileName));
+}
+
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
 const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
 

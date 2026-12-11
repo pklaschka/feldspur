@@ -3,6 +3,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
+import { handbookAt } from "../../../shared/handbook.ts";
+import { usePlatform } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { WARNING_TEXT } from "./collectText.ts";
 import { OtherDays } from "./OtherDays.tsx";
@@ -21,6 +23,7 @@ import styles from "./Collected.module.css";
  * @param props.onClose Takes the note away.
  * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
  * @param props.onKeepDay Called with the other day whose files stay.
+ * @param props.onRetry Collects the given skipped paths again.
  */
 export function Collected(props: {
   collected: Outcome;
@@ -29,6 +32,7 @@ export function Collected(props: {
   onClose: () => void;
   onMoveDay: (day: OtherDay) => void;
   onKeepDay: (day: OtherDay) => void;
+  onRetry: (paths: string[]) => void;
 }) {
   const { collected } = props;
   const close = (
@@ -69,7 +73,9 @@ export function Collected(props: {
   if (!remarks && days.length === 0) return null;
   return (
     <div className={styles.collected}>
-      {collected.skipped && <ErrorNote error={fromWire(collected.skipped)} />}
+      {collected.skipped && (
+        <Skipped error={collected.skipped} paths={collected.skippedPaths} onRetry={props.onRetry} />
+      )}
       {collected.warnings.length > 0 && <Warnings warnings={collected.warnings} />}
       <OtherDays days={days} sessionDate={props.sessionDate} onMove={props.onMoveDay} onKeep={props.onKeepDay} />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
@@ -103,5 +109,58 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
         ))}
       </ul>
     </Note>
+  );
+}
+
+/** Handbook section with the formats the app window shows, and how to convert the others. */
+const FORMATS = "sec-formate";
+const FORMAT_NOT_SHOWN = "media/import.formatNotShown";
+
+/**
+ * The files that were skipped, each with its reason and a way on: “So geht es” (how to convert) for a format Feldspur
+ * cannot show, “Erneut versuchen” (try again) for a file that could not be read; below all of them “Welche Formate
+ * gehen?” once a format was the reason.
+ *
+ * @param props.paths The skipped paths, in the order of the individual errors.
+ */
+function Skipped(props: {
+  error: Extract<Outcome, { kind: "done" }>["skipped"] & object;
+  paths: readonly string[];
+  onRetry: (paths: string[]) => void;
+}) {
+  const platform = usePlatform();
+  const error = fromWire(props.error);
+  const handbook = () => void platform.openCitationLink(handbookAt(FORMATS));
+  const formats = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
+  return (
+    <ErrorNote
+      error={error}
+      partAction={(code, index) => {
+        if (code === FORMAT_NOT_SHOWN) {
+          return (
+            <LinkButton onClick={handbook}>
+              <Trans comment="Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting">
+                So geht es
+              </Trans>
+            </LinkButton>
+          );
+        }
+        const path = props.paths[index];
+        return path === undefined ? null : (
+          <LinkButton onClick={() => props.onRetry([path])}>
+            <Trans comment="Link behind a skipped file: collects this file again">Erneut versuchen</Trans>
+          </LinkButton>
+        );
+      }}
+      actions={
+        formats && (
+          <LinkButton onClick={handbook}>
+            <Trans comment="Link: opens the handbook's list of file formats in the browser">
+              Welche Formate gehen?
+            </Trans>
+          </LinkButton>
+        )
+      }
+    />
   );
 }

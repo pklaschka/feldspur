@@ -268,6 +268,11 @@ msgstr "{farFromDate, plural, one {# source far from the date} other {# sources 
 msgid "{fileName} liegt in dem anderen Einsatz schon."
 msgstr ""
 
+#. {fileName}: file name of a video or recording that could not be read
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{fileName}: Die Datei ist beschädigt oder unvollständig kopiert."
+msgstr ""
+
 #. {fileName}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Datei ließ sich nicht lesen."
@@ -282,6 +287,11 @@ msgstr "{fileName}: The original file cannot be found."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: The audio track could not be read."
+
+#. {fileName}: file name; a HEIC photo, HEVC or AVI video, WMA recording or the like was skipped
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
+msgstr ""
 
 #. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
 #: apps/desktop/src/renderer/project/SessionSpan.tsx
@@ -1276,10 +1286,6 @@ msgstr ""
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr ""
 
-#: apps/desktop/src/renderer/rooms/material/collectText.ts
-msgid "Die Datei ließ sich nicht untersuchen; Länge und Uhrzeit fehlen womöglich."
-msgstr "The file could not be examined; length and time of day may be missing."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Dateien liegen schon in diesem Einsatz."
 msgstr ""
@@ -1696,6 +1702,11 @@ msgstr "done"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Erneut nachschlagen"
 msgstr "Look up again"
+
+#. Link behind a skipped file: collects this file again
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "Erneut versuchen"
+msgstr ""
 
 #. Citation dialog: label of the date this version was released
 #: apps/desktop/src/renderer/shell/Citation.tsx
@@ -2326,6 +2337,10 @@ msgstr "Context"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
+msgstr ""
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Kopiere sie noch einmal von der Karte."
 msgstr ""
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
@@ -3112,6 +3127,11 @@ msgstr "Are local time, read them as they stand"
 msgid "Sind UTC, in Ortszeit umrechnen"
 msgstr "Are UTC, convert to local time"
 
+#. Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "So geht es"
+msgstr ""
+
 #. Heading of the note on how backups work
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "So sichert Feldspur"
@@ -3148,6 +3168,11 @@ msgstr ""
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "If a field session should say something different, enter it in its session details."
+
+#. Below a skipped photo in a format Feldspur cannot show
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Speichere das Foto als JPEG und leg es neu hinein."
+msgstr ""
 
 #. Button that saves the changed researcher
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -3528,6 +3553,16 @@ msgstr "select"
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr ""
 
+#. Below a skipped video in a format Feldspur cannot play
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wandle das Video in MP4 mit H.264 um und leg es neu hinein."
+msgstr ""
+
+#. Below a skipped recording in a format Feldspur cannot play
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wandle die Aufnahme in WAV um und leg sie neu hinein."
+msgstr ""
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."
 msgstr "What can be seen and heard, where and why it was made."
@@ -3576,6 +3611,8 @@ msgid "weiteres Bild zu {other}"
 msgstr "further image of {other}"
 
 #. Link: opens the handbook's list of file formats in the browser
+#. Link: opens the handbook's list of file formats in the browser
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Welche Formate gehen?"
 msgstr "Which formats work?"

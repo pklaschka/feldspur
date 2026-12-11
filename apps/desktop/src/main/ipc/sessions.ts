@@ -92,6 +92,7 @@ export function registerSessionsIpc(): void {
     importing.set(sessionId, ctrl);
     reportCollecting({ sessionId, progress: null, cancelling: false });
     const skipped: FeldspurError[] = [];
+    const skippedPaths: string[] = [];
     let last: ScanProgress | null = null;
     let plan;
     try {
@@ -99,7 +100,10 @@ export function registerSessionsIpc(): void {
         timeZone,
         signal: ctrl.signal,
         cache: scanCache,
-        onSkipped: (_path, error) => skipped.push(error),
+        onSkipped: (path, error) => {
+          skipped.push(error);
+          skippedPaths.push(path);
+        },
         onProgress: (p) => {
           last = p;
           reportCollecting((now) => ({ ...now, progress: p }));
@@ -140,6 +144,7 @@ export function registerSessionsIpc(): void {
       skipped: skipped.length
         ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
         : null,
+      skippedPaths,
       view,
     };
   });
