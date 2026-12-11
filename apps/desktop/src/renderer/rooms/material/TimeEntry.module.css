@@ -16,25 +16,25 @@
   }
 
   /* The time and the day it is on, on one line. */
-  .clock {
+  .timeOfDayField {
     display: flex;
     gap: var(--space-2);
     align-items: center;
   }
 
-  .day {
+  .sessionDate {
     color: var(--ink-2);
     font-size: var(--text-small);
   }
 
   /* A row of choices as wide as its words, not as the column it stands in. */
-  .choice {
+  .segmentedChoice {
     justify-self: start;
     inline-size: fit-content;
   }
 
   /* “Lieber als Kontext führen” stands apart from the buttons, at the other end of their row. */
-  .instead {
+  .keepAsContext {
     margin-inline-end: auto;
     align-self: center;
   }
