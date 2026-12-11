@@ -72,6 +72,7 @@ export const IPC = {
   moveSource: "source:move",
   removeSources: "sources:remove",
   moveSources: "sources:move",
+  moveSourcesToSession: "sources:to-session",
   setSourcesKind: "sources:kind",
   mergeDevices: "device:merge",
   removeDevice: "device:remove",

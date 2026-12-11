@@ -13,7 +13,7 @@
 import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
-import type { ImportProgress, ImportResult } from "../../shared/api.ts";
+import type { ImportProgress, ImportResult, OtherDay } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY, setSessionView } from "./queries.ts";
 
@@ -29,8 +29,16 @@ export interface Collecting {
 
 /** How a session's last collection ended, as far as it still needs a look. */
 export type Collected =
-  /** Taken over, but not without remarks: files that were skipped, or files about which something stayed unknown. */
-  | { kind: "done"; warnings: { fileName: string; kind: ImportWarning }[]; skipped: WireError | null }
+  /**
+   * Taken over, but not without remarks: files that were skipped, files about which something stayed unknown, or
+   * files of another day than the session's.
+   */
+  | {
+      kind: "done";
+      warnings: { fileName: string; kind: ImportWarning }[];
+      skipped: WireError | null;
+      otherDays: OtherDay[];
+    }
   /** Cancelled: nothing was taken over. */
   | { kind: "cancelled"; read: number; total: number }
   /** Failed as a whole: nothing was taken over. */
@@ -88,6 +96,20 @@ export function dismissCollected(client: QueryClient, sessionId: string): void {
 }
 
 /**
+ * The files of another day stay in the session: forgets the question about that day, and the whole note if nothing
+ * else is left to say.
+ *
+ * @param date The calendar day, “2026-09-15”.
+ */
+export function keepOtherDay(client: QueryClient, sessionId: string, date: string): void {
+  const now = client.getQueryData(collectedQuery(sessionId).queryKey);
+  if (now?.kind !== "done") return;
+  const otherDays = now.otherDays.filter((day) => day.date !== date);
+  const empty = otherDays.length === 0 && now.warnings.length === 0 && !now.skipped;
+  setCollected(client, sessionId, empty ? null : { ...now, otherDays });
+}
+
+/**
  * One collection from start to end, for `useMutation`: asks the main process to read the files and keeps the cache
  * in step with what it reports (running, progress, the new view, how it ended). The callbacks belong to the mutation,
  * not to a component, so they also run when the room that started it has been left meanwhile.
@@ -113,8 +135,9 @@ export function collectMutation(platform: Platform, client: QueryClient, onTaken
     onSuccess: (result, { sessionId }) => {
       if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
       setSessionView(client, sessionId, result.view);
-      if (result.warnings.length > 0 || result.skipped)
-        setCollected(client, sessionId, { kind: "done", warnings: result.warnings, skipped: result.skipped });
+      const { warnings, skipped, otherDays } = result;
+      if (warnings.length > 0 || skipped || otherDays.length > 0)
+        setCollected(client, sessionId, { kind: "done", warnings, skipped, otherDays });
       onTaken?.(result);
     },
     onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),

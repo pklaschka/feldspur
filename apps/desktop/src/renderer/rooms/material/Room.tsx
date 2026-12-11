@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import type { PickKind, SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { errorLine } from "../../errors/index.ts";
-import { collectedQuery, dismissCollected, sessionViewQuery, usePlatform } from "../../platform/index.ts";
+import { collectedQuery, dismissCollected, keepOtherDay, sessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
@@ -71,7 +71,18 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           </div>
         )}
         {here && <Collecting running={here} onCancel={cancel} />}
-        {collected && <Collected collected={collected} onClose={() => dismissCollected(client, sessionId)} />}
+        {collected && (
+          <Collected
+            collected={collected}
+            sessionDate={view.session.date}
+            present={new Set(view.rows.map((row) => row.id))}
+            onClose={() => dismissCollected(client, sessionId)}
+            onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
+            onMoveDay={(day) =>
+              material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, fresh: true } })
+            }
+          />
+        )}
         {empty ? !here && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>

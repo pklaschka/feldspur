@@ -6,6 +6,7 @@ export {
   collectingQuery,
   collectMutation,
   dismissCollected,
+  keepOtherDay,
   type Collected,
   type Collecting,
   type Taken,
@@ -30,6 +31,7 @@ export {
   setProject,
   setResearchers,
   setSessionView,
+  staleOtherSessions,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { readStored, writeStored } from "./stored.ts";

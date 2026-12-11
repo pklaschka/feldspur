@@ -70,6 +70,7 @@ describe("the menu of a file", () => {
       "Als weiteres Bild zu einer Seite…",
       "Als Tagebuchseite führen",
       "Als Kontext führen",
+      "In anderen Einsatz legen…",
       "Aus dem Einsatz nehmen",
     ]);
   });
@@ -81,6 +82,7 @@ describe("the menu of a file", () => {
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Nicht mehr Fortsetzung von V-04",
+      "In anderen Einsatz legen…",
       "Aus dem Einsatz nehmen",
     ]);
   });

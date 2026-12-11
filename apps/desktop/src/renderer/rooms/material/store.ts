@@ -15,14 +15,16 @@ const FILE_TASK = {
   follows: "follows",
   /** Entering a time of day by hand. */
   clock: "clock",
+  /** Moving the file into another session, or a new one. */
+  session: "session",
 } as const satisfies Record<string, string>;
 
 /** A dialog that is open: what it is for and which file it is about. */
 export interface FileDesk {
   task: keyof typeof FILE_TASK;
-  /** The file it is about; “another device” takes several, every other dialog the first. */
+  /** The file it is about; “another device” and “another session” take several, every other dialog the first. */
   sourceIds: readonly string[];
-  /** For “another device”: the dialog starts on “Neues Gerät”, with the field for its name. */
+  /** For “another device” and “another session”: the dialog starts on the new one, with the field for its name. */
   fresh?: boolean;
 }
 

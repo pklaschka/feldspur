@@ -84,7 +84,18 @@ const WITH_REMARKS: ImportResult = {
       unreadable("DSC_0090.MOV", "EIO", "i/o error, read"),
     ],
   },
+  otherDays: [],
   view: VIEW,
+};
+
+/** Three photos taken over that the camera dates to the day after the session. */
+const WITH_OTHER_DAY: ImportResult = {
+  ...WITH_REMARKS,
+  added: 3,
+  duplicates: 0,
+  warnings: [],
+  skipped: null,
+  otherDays: [{ date: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };
 
 /** The menu of the third device (the phone) and one of its entries by position. */
@@ -183,6 +194,19 @@ const FILE_STATES: readonly GalleryState[] = [
     render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 3) }, { click: SEND }], app(ROOM)),
   },
   {
+    id: "material-file-session",
+    group: "rooms/material",
+    title: "Material: moving a file into a new session",
+    render: after(
+      [
+        { click: fileMenu("v2") },
+        { click: `main #file-v2 [role="menu"] [role="menuitem"]:nth-last-of-type(2)` },
+        { click: "dialog[open] fieldset label:last-of-type input" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
     id: "material-file-clock",
     group: "rooms/material",
     title: "Material: entering a time of day for a photo that has none",
@@ -274,6 +298,12 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: collected, two files unreadable and one without a time of day",
     render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected(WITH_REMARKS))),
+  },
+  {
+    id: "material-collected-days",
+    group: "rooms/material",
+    title: "Material: collected, three of the new files are from the day after the session",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected(WITH_OTHER_DAY))),
   },
   {
     id: "material-cancelled",

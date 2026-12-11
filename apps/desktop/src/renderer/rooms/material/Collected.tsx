@@ -1,21 +1,35 @@
 import { fromWire } from "@feldspur/core/errors";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
+import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { WARNING_TEXT } from "./collectText.ts";
+import { OtherDays } from "./OtherDays.tsx";
 import styles from "./Collected.module.css";
 
 /**
  * What still needs a look after a collection, in the room “Material” above the devices: files that could not be read
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
- * (no time of day, no length), that the collection was cancelled, or that it failed as a whole. A collection that
- * went through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or
- * until the next collection starts.
+ * (no time of day, no length), files of another day than the session's (with the question whether they belong into a
+ * session of their own), that the collection was cancelled, or that it failed as a whole. A collection that went
+ * through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or until
+ * the next collection starts.
  *
+ * @param props.sessionDate The session's calendar day, “2026-09-14”.
+ * @param props.present Ids of the files in the session now: files of another day that are gone are not asked about.
  * @param props.onClose Takes the note away.
+ * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
+ * @param props.onKeepDay Called with the other day whose files stay.
  */
-export function Collected(props: { collected: Outcome; onClose: () => void }) {
+export function Collected(props: {
+  collected: Outcome;
+  sessionDate: string;
+  present: ReadonlySet<string>;
+  onClose: () => void;
+  onMoveDay: (day: OtherDay) => void;
+  onKeepDay: (day: OtherDay) => void;
+}) {
   const { collected } = props;
   const close = (
     <LinkButton onClick={props.onClose}>
@@ -48,11 +62,18 @@ export function Collected(props: { collected: Outcome; onClose: () => void }) {
       </Note>
     );
   }
+  const days = collected.otherDays
+    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => props.present.has(id)) }))
+    .filter((day) => day.sourceIds.length > 0);
+  const remarks = collected.skipped !== null || collected.warnings.length > 0;
+  if (!remarks && days.length === 0) return null;
   return (
     <div className={styles.collected}>
       {collected.skipped && <ErrorNote error={fromWire(collected.skipped)} />}
       {collected.warnings.length > 0 && <Warnings warnings={collected.warnings} />}
-      <p className={styles.close}>{close}</p>
+      <OtherDays days={days} sessionDate={props.sessionDate} onMove={props.onMoveDay} onKeep={props.onKeepDay} />
+      {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
+      {remarks && <p className={styles.close}>{close}</p>}
     </div>
   );
 }
