@@ -5,7 +5,7 @@
  * `apps/desktop/src/main/ipc/sessions.ts`, tested in `apps/desktop/test/import-tally.test.ts`.
  */
 import type { SourceKind } from "@feldspur/core/model";
-import { formatLocal } from "@feldspur/core/time";
+import { toCalendarDay } from "@feldspur/core/time";
 import type { OtherDay, ScanTally, SourceRow } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
@@ -41,7 +41,7 @@ export function findOtherDays(rows: readonly SourceRow[], ids: ReadonlySet<strin
   const days = new Map<string, string[]>();
   for (const row of rows) {
     if (!ids.has(row.id) || row.startMs === null) continue;
-    const date = formatLocal(row.startMs).slice(0, 10);
+    const date = toCalendarDay(row.startMs);
     if (date !== sessionDate) days.set(date, [...(days.get(date) ?? []), row.id]);
   }
   return [...days].map(([date, sourceIds]) => ({ date, sourceIds })).toSorted((a, b) => a.date.localeCompare(b.date));
