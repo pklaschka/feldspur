@@ -518,7 +518,7 @@ export async function exportSession(
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
-      for (const copy of copies) outPath(outDir, copy.path);
+      for (const copiedFile of copies) outPath(outDir, copiedFile.path);
       mark(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
         previousFiles: options.previousFiles,

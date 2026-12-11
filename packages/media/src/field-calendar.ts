@@ -124,9 +124,9 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
   let earliestMs = Infinity;
   let latestMs = -Infinity;
   for (const day of days)
-    for (const mark of day.marks) {
-      earliestMs = Math.min(earliestMs, ofDay(day.date, mark.fromMs));
-      latestMs = Math.max(latestMs, ofDay(day.date, mark.toMs));
+    for (const calendarMark of day.marks) {
+      earliestMs = Math.min(earliestMs, ofDay(day.date, calendarMark.fromMs));
+      latestMs = Math.max(latestMs, ofDay(day.date, calendarMark.toMs));
     }
   if (!Number.isFinite(earliestMs)) [earliestMs, latestMs] = [8 * HOUR, 18 * HOUR];
   let fromMs = Math.floor(earliestMs / HOUR) * HOUR;
@@ -205,17 +205,17 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
       `<text x="16" y="${y + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
       `<text x="16" y="${y + 30}" fill="#5b5d53">${esc(fit(day.place ? `${germanDate(day.date)} · ${day.place}` : germanDate(day.date), MAX_CHARS))}</text>`,
     );
-    for (const mark of day.marks) {
-      const lane = CALENDAR_KINDS.indexOf(mark.kind);
+    for (const calendarMark of day.marks) {
+      const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
       const laneY = y + 9 + lane * LANE;
-      const startX = x(ofDay(day.date, mark.fromMs));
-      const endX = x(ofDay(day.date, mark.toMs));
+      const startX = x(ofDay(day.date, calendarMark.fromMs));
+      const endX = x(ofDay(day.date, calendarMark.toMs));
       out.push(
-        mark.kind === "photo"
+        calendarMark.kind === "photo"
           ? diamond(startX, laneY + (LANE - 1) / 2)
-          : mark.fromMs === mark.toMs
-            ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[mark.kind]}"/>`
-            : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[mark.kind]}"/>`,
+          : calendarMark.fromMs === calendarMark.toMs
+            ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[calendarMark.kind]}"/>`
+            : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[calendarMark.kind]}"/>`,
       );
     }
   });
