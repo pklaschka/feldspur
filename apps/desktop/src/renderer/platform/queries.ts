@@ -76,7 +76,8 @@ export function researchersQuery(platform: Platform) {
  */
 export function setResearchers(client: QueryClient, researchers: ResearcherRow[]): void {
   client.setQueryData(RESEARCHERS_KEY, researchers);
-  void client.invalidateQueries({ queryKey: [SESSION_KEY] });
+  // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
+  staleOtherSessions(client, null);
   // The overview offers the researchers at the devices as creators of the dataset.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
 }

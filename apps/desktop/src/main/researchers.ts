@@ -8,7 +8,7 @@ import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, orcidChecksumOk, parsePeople, projectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherRow } from "../shared/api.ts";
-import { initials, SHORT_LENGTH, shortOf } from "./short.ts";
+import { clipShort, initials, shortOf } from "./short.ts";
 import { dominantKind } from "./view.ts";
 
 const E = defineErrors("main/researchers", {
@@ -31,7 +31,7 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const typed = given.orcid.trim();
   const orcid = typed ? normalizeOrcid(typed) : "";
   if (orcid === null || (orcid && !orcidChecksumOk(orcid))) throw E.orcidInvalid({ given: typed });
-  return { name, short: given.short.trim().slice(0, SHORT_LENGTH) || initials(name), orcid, note: given.note.trim() };
+  return { name, short: clipShort(given.short.trim()) || initials(name), orcid, note: given.note.trim() };
 }
 
 /** A device as a session holds it, with what the list needs to group it. */
