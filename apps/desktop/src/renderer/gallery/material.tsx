@@ -179,7 +179,7 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "material-file-clock",
+    id: "material-file-time-entry",
     group: "rooms/material",
     title: "Material: entering a time of day for a photo that has none",
     render: after(
@@ -191,7 +191,7 @@ const FILE_STATES: readonly GalleryState[] = [
     ),
   },
   {
-    id: "material-file-clock-recording",
+    id: "material-file-time-entry-recording",
     group: "rooms/material",
     title: "Material: entering a time of day for a recording, sent without a time",
     render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 1) }, { click: SEND }], app(ROOM)),
