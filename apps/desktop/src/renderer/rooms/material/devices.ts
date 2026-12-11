@@ -42,14 +42,17 @@ function needsLook(row: SourceRow): boolean {
 /** The files in their order, each further image of a page directly below its page. */
 function withParts(rows: readonly SourceRow[]): ListedFile[] {
   const ids = new Set(rows.map((row) => row.id));
-  const listed: ListedFile[] = [];
+  // Parts by their page, gathered once: a camera with hundreds of images would otherwise be searched per page.
+  const partsOf = new Map<string, SourceRow[]>();
   for (const row of rows) {
-    // A part whose page is not in the list (filtered out) stands for itself.
-    if (row.partOf && ids.has(row.partOf)) continue;
-    listed.push({ row, nested: false });
-    for (const part of rows) if (part.partOf === row.id) listed.push({ row: part, nested: true });
+    if (row.partOf && ids.has(row.partOf)) partsOf.set(row.partOf, [...(partsOf.get(row.partOf) ?? []), row]);
   }
-  return listed;
+  return rows.flatMap((row): ListedFile[] => {
+    // A part whose page is not in the list (filtered out) stands for itself.
+    if (row.partOf && ids.has(row.partOf)) return [];
+    const parts = partsOf.get(row.id) ?? [];
+    return [{ row, nested: false }, ...parts.map((part) => ({ row: part, nested: true }))];
+  });
 }
 
 /**
