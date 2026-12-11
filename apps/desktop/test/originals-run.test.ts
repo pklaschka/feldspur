@@ -8,7 +8,10 @@ import type { OriginalsRun } from "../src/shared/api.ts";
 const sent: (OriginalsRun | null)[] = [];
 vi.mock("../src/main/state.ts", () => ({
   mainWindow: () => ({
-    webContents: { isDestroyed: () => false, send: (_channel: string, run: OriginalsRun | null) => sent.push(run) },
+    webContents: {
+      isDestroyed: () => false,
+      send: (_channel: string, announcedRun: OriginalsRun | null) => sent.push(announcedRun),
+    },
   }),
 }));
 const { trackOriginalsRun, originalsRunNow } = await import("../src/main/originals-run.ts");
