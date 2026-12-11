@@ -77,9 +77,19 @@ msgstr "{app} places everything on the timeline by time of day. There you sync t
 msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 msgstr "{checkedCount, plural, one {Remove confirmation (# file)} other {Remove confirmations (# files)}}"
 
+#. In the bar shown while files are chosen; #: how many
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
+msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# change} other {# changes}}"
+
+#. Shown under the pointer while files are dragged; #: how many
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "{count, plural, one {# Datei} other {# Dateien}}"
+msgstr "{count, plural, one {# file} other {# files}}"
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -146,6 +156,11 @@ msgstr "{count, plural, one {One} other {#}} of {total} files could not be colle
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {One} other {#}} of {total} audio tracks could not be analyzed."
 
+#. In a device's head while chosen files are dragged over it; #: how many
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
+msgstr "{count, plural, one {Letting go puts # file under this device. It gets its clock.} other {Letting go puts # files under this device. They get its clock.}}"
+
 #. Entering a time by hand, below the file name; {deviceName}: name of the device
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "{deviceName} · keine lesbare Uhrzeit in der Datei"
@@ -174,6 +189,26 @@ msgstr "{duplicates, plural, one {# file was already there.} other {# files were
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# source far from the date} other {# sources far from the date}}"
+
+#. Moving several files: sentence below the heading; #: how many
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+msgstr "{fileCount, plural, one {# file will then belong to the chosen device and get its clock.} other {# files will then belong to the chosen device and get its clock.}}"
+
+#. Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
+msgstr "{fileLabel} then starts exactly where the chosen recording ends. This is how recorders and cameras split long recordings."
+
+#. Moving a file: sentence below the heading; {fileLabel}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "{fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
+msgstr "{fileLabel} then belongs to the chosen device and gets its clock."
+
+#. Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
+msgstr "{fileLabel} then shows the same page as the chosen image and stands in the same place."
 
 #. {fileName}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -220,15 +255,10 @@ msgstr "{from} – {to}"
 msgid "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{label} · {count, plural, one {# field session} other {# field sessions}}"
 
-#. Continuing a recording: sentence below the heading; {label}: the recording's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
-msgstr "{label} then starts exactly where the chosen recording ends. This is how recorders and cameras split long recordings."
-
-#. Moving a file: sentence below the heading; {label}: the file's short label
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "{label} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
-msgstr "{label} then belongs to the chosen device and gets its clock."
+#. Name of the box that chooses a file for a step on several; {label}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "{label} auswählen"
+msgstr "Choose {label}"
 
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -264,11 +294,6 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Ton- oder Videoaufnahme."
 msgstr ""
-
-#. Joining an image to a page: sentence below the heading; {label}: the image's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
-msgstr "{label} then shows the same page as the chosen image and stands in the same place."
 
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -385,6 +410,16 @@ msgstr "{unsynced, plural, one {# clock not synced} other {# clocks not synced}}
 msgid "{who} entfernen"
 msgstr "Remove {who}"
 
+#. Hint in the bar of chosen files; {shiftKey}, {ctrlKey}: names of the Shift key and of Ctrl (Cmd on the Mac)
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "<0>{shiftKey}</0> + Klick wählt einen Bereich, <1>{ctrlKey}</1> + Klick einzelne Dateien. Zieh die Auswahl auf ein anderes Gerät."
+msgstr "<0>{shiftKey}</0> + click chooses a range, <1>{ctrlKey}</1> + click single files. Drag the selection onto another device."
+
+#. Zone above the list of devices while files are chosen; the bold part names it
+#: apps/desktop/src/renderer/rooms/material/NewDeviceZone.tsx
+msgid "<0>Neues Gerät:</0> Zieh die Auswahl hierher, wenn sie von einem Gerät stammt, das noch nicht in der Liste steht."
+msgstr "<0>New device:</0> Drag the selection here if it comes from a device that is not in the list yet."
+
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
@@ -439,6 +474,11 @@ msgstr "Everything else has been collected. What did not work is listed below."
 msgid "Alle Dateien von {label} gehören danach zum gewählten Gerät und bekommen dessen Uhr. {label} selbst verschwindet."
 msgstr "All files of {label} then belong to the chosen device and get its clock. {label} itself disappears."
 
+#. Name of the box above a device's files that chooses all of them; {name}: the device
+#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+msgid "Alle Dateien von {name} auswählen"
+msgstr "Choose all files of {name}"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Alle einblenden"
@@ -479,6 +519,11 @@ msgstr "Save as CSV…"
 msgid "Als Foto führen"
 msgstr "Treat as photo"
 
+#. Button in the bar of chosen files: the chosen diary pages become photos
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Als Fotos führen"
+msgstr "Treat as photos"
+
 #. Field calendar: saves the calendar as an SVG file
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Als Grafik speichern…"
@@ -515,8 +560,13 @@ msgstr "Copy as table for Word"
 msgid "Als Tagebuchseite führen"
 msgstr "Treat as diary page"
 
+#. Button in the bar of chosen files: the chosen photos become diary pages
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Als Tagebuchseiten führen"
+msgstr "Treat as diary pages"
+
 #. Heading of the dialog that makes an image a further image of a page
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Als weiteres Bild zu einer Seite"
 msgstr "As a further image of a page"
 
@@ -554,8 +604,10 @@ msgstr "Hide Others"
 msgid "Andere Datei als Kopie öffnen…"
 msgstr "Open another file as copy…"
 
+#. Button in the bar of chosen files: opens the list of devices
 #. Heading of the dialog that puts a file under another device
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Anderes Gerät"
 msgstr "Other device"
 
@@ -634,7 +686,7 @@ msgid "Auf Zenodo ansehen"
 msgstr "View on Zenodo"
 
 #. Continuing a recording: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Aufnahme davor"
 msgstr "Recording before"
 
@@ -648,8 +700,10 @@ msgstr "type up the recordings"
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr ""
 
+#. Button in the bar of chosen files: removes them from the session; the originals stay
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Take out of the field session"
 
@@ -685,6 +739,16 @@ msgstr "Output out of date"
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Ausschneiden"
 msgstr "Cut"
+
+#. Name of the bar shown while files are chosen
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Auswahl"
+msgstr "Selection"
+
+#. Link in the bar of chosen files: nothing is chosen afterwards
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Auswahl aufheben"
+msgstr "Clear selection"
 
 #. Backups: reason of a backup Feldspur wrote by itself
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -1012,6 +1076,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Geräte gehören zu verschiedenen Einsätzen."
 msgstr ""
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die gewählten Dateien gehören zu verschiedenen Einsätzen."
+msgstr "The chosen files belong to different sessions."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Kopie braucht einen anderen Namen als die Sicherung."
@@ -1529,7 +1597,7 @@ msgid "Forschende eintragen und bearbeiten"
 msgstr "Enter and edit researchers"
 
 #. Button that marks the recording as the continuation of the chosen one
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Fortsetzen"
 msgstr "Continue"
 
@@ -1847,6 +1915,10 @@ msgid "Kein Projekt geöffnet."
 msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Keine Datei gewählt."
+msgstr "No file chosen."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Quellen gewählt."
 msgstr ""
 
@@ -2120,6 +2192,11 @@ msgstr "New field session…"
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "Neues Gerät"
 msgstr "New device"
+
+#. Entry in the list of devices for the chosen files: asks for the name of a new device
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Neues Gerät…"
+msgstr "New device…"
 
 #. Command, button and menu entry: opens the system's save dialog for a new project file
 #: apps/desktop/src/renderer/project/commands.ts
@@ -2470,7 +2547,7 @@ msgid "Schon eingetragen"
 msgstr "Already entered"
 
 #. Joining an image to a page: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Seite"
 msgstr "Page"
 
@@ -2489,7 +2566,7 @@ msgid "setzt {other} fort"
 msgstr "continues {other}"
 
 #. Heading of the dialog that marks a recording as the continuation of another
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Setzt eine Aufnahme fort"
 msgstr "Continues a recording"
 
@@ -2594,7 +2671,9 @@ msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 msgstr ""
 
 #. Name of a key as printed on the keyboard
+#. Name of the Ctrl key
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Strg"
 msgstr "Ctrl"
 
@@ -2743,7 +2822,9 @@ msgid "Umbenennen"
 msgstr "Rename"
 
 #. Name of a key as printed on the keyboard
+#. Name of the Shift key
 #: apps/desktop/src/renderer/commands/label.ts
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "Umschalt"
 msgstr "Shift"
 
@@ -2869,19 +2950,19 @@ msgstr "Suggestion: {span} behind"
 msgid "Vorschlag: {span} vor"
 msgstr "Suggestion: {span} ahead"
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."
 msgstr "Choose the image whose page this one belongs to."
-
-#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
-msgid "Wähl das Gerät, zu dem die Datei gehören soll."
-msgstr "Choose the device the file should belong to."
 
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Wähl das Gerät, zu dem die Dateien gehören sollen."
 msgstr "Choose the device the files should belong to."
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileMove.tsx
+msgid "Wähl das Zielgerät."
+msgstr "Choose the target device."
+
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl die Aufnahme, an die diese anschließt."
 msgstr "Choose the recording this one follows."
 
@@ -3173,7 +3254,7 @@ msgstr "Go to the start"
 #. Button that makes the image a further image of the chosen page
 #. Button that saves who carried the device
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Zuordnen"
 msgstr "Assign"
 

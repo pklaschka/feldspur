@@ -1,6 +1,6 @@
 /**
  * What can be done with one file of the session, worked out from the session's view: which files it can hang on, and
- * whether it can leave the chronology. Pure functions; the menu (`FileMenu.tsx`) and the dialogs (`FileDesks.tsx`)
+ * whether it can leave the chronology. Pure functions; the menu (`FileMenu.tsx`) and the dialogs (`FileDialogs.tsx`)
  * only show what these return.
  */
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
@@ -79,4 +79,21 @@ export function timedNeighboursOf(
     .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === row.id);
   return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
+}
+
+/** The chosen files that are still in the session, in the order of the list. */
+export function chosenRows(view: SessionView, chosen: readonly string[]): SourceRow[] {
+  const ids = new Set(chosen);
+  return view.rows.filter((row) => ids.has(row.id));
+}
+
+/**
+ * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
+ * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
+ */
+export function kindToSwitchAllTo(rows: readonly SourceRow[]): "diary" | "photo" | null {
+  const pages = rows.filter((row) => !row.partOf);
+  if (pages.length === 0 || !pages.every(isImage)) return null;
+  if (pages.every((row) => row.kind === "photo")) return "diary";
+  return pages.every((row) => row.kind === "diary") ? "photo" : null;
 }

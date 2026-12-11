@@ -124,29 +124,62 @@ describe("a device's head", () => {
 });
 
 describe("the room's own state", () => {
-  const START: MaterialState = { filter: "all", unfolded: [], desk: null };
+  const START: MaterialState = {
+    filter: "all",
+    unfoldedDeviceIds: [],
+    shownFileDialog: null,
+    chosenIds: [],
+    rangeAnchorId: null,
+  };
 
   it("remembers the filter and which devices are unfolded", () => {
     // Given
     const state = structuredClone(START);
 
     // When
-    step(state, { type: "filter", filter: "photo" });
-    step(state, { type: "fold", deviceId: "d1", unfolded: true });
-    step(state, { type: "fold", deviceId: "d1", unfolded: true });
-    step(state, { type: "fold", deviceId: "d2", unfolded: true });
-    step(state, { type: "fold", deviceId: "d1", unfolded: false });
+    step(state, { type: "setFilter", filter: "photo" });
+    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d2", unfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: false });
 
     // Then
-    expect(state).toEqual({ filter: "photo", unfolded: ["d2"], desk: null });
+    expect(state).toMatchObject({ filter: "photo", unfoldedDeviceIds: ["d2"], shownFileDialog: null });
+  });
+
+  it("chooses single files, a range from the file chosen last, and all files of a list", () => {
+    // Given: five files shown in this order
+    const state = structuredClone(START);
+    const order = ["a", "b", "c", "d", "e"];
+
+    // When: one is chosen and a later one with Shift
+    step(state, { type: "toggleChosen", id: "b" });
+    step(state, { type: "chooseRangeTo", id: "d", order });
+    // Then: everything between them is chosen
+    expect(state.chosenIds).toEqual(["b", "c", "d"]);
+
+    // When: one of them is clicked again by itself, it is let go
+    step(state, { type: "toggleChosen", id: "c" });
+    expect(state.chosenIds).toEqual(["b", "d"]);
+
+    // When: a range is asked for without a file to start from, only the clicked file is chosen
+    step(state, { type: "chooseRangeTo", id: "e", order });
+    expect(state.chosenIds).toEqual(["b", "d", "e"]);
+
+    // When: a whole list is chosen and let go again
+    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: true });
+    expect(state.chosenIds).toEqual(["d", "e", "a", "b"]);
+    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: false });
+    step(state, { type: "chooseNone" });
+    expect(state.chosenIds).toEqual([]);
   });
 
   it("remembers which dialog about a file is open", () => {
     const state = structuredClone(START);
-    step(state, { type: "desk", desk: { task: "move", sourceId: "v2" } });
-    expect(state.desk).toEqual({ task: "move", sourceId: "v2" });
-    step(state, { type: "desk", desk: null });
-    expect(state.desk).toBeNull();
+    step(state, { type: "openFileDialog", dialog: { kind: "deviceMove", sourceIds: ["v2"] } });
+    expect(state.shownFileDialog).toEqual({ kind: "deviceMove", sourceIds: ["v2"] });
+    step(state, { type: "closeFileDialog" });
+    expect(state.shownFileDialog).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@
  * Sheet (= „Blatt“, DESIGN.md “Cards / Containers”): a paper surface on the sage ground, on which one works and
  * reads. No sheet inside a sheet; what needs structure inside gets a heading or a line.
  */
-import { useId, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Sheet.module.css";
 
@@ -21,6 +21,11 @@ export interface SheetProps {
    * room; the content brings its own.
    */
   flush?: boolean;
+  /**
+   * Handlers and `data-` attributes for the sheet's own element, for a sheet that is more than a surface: one that
+   * takes a drop, for example.
+   */
+  sectionProps?: Omit<ComponentProps<"section">, "className" | "children" | "aria-labelledby">;
   className?: string;
   children?: ReactNode;
 }
@@ -30,6 +35,7 @@ export function Sheet(props: SheetProps) {
   const headingId = useId();
   return (
     <section
+      {...props.sectionProps}
       aria-labelledby={props.heading ? headingId : undefined}
       data-quiet={props.quiet || undefined}
       data-flush={props.flush || undefined}

@@ -192,6 +192,35 @@ const FILE_STATES: readonly GalleryState[] = [
   },
 ];
 
+/** The box that chooses a file, by the file's id in the fixture. */
+const fileCheckbox = (id: string) => `main #file-${id} input[type="checkbox"]`;
+
+/** Several files chosen, and what the bar offers for them. */
+const CHOSEN_STATES: readonly GalleryState[] = [
+  {
+    id: "material-chosen",
+    group: "rooms/material",
+    title: "Material: three files of two devices are chosen",
+    render: after(
+      [{ click: fileCheckbox("v1") }, { click: fileCheckbox("v2") }, { click: fileCheckbox("f14") }],
+      app(ROOM),
+    ),
+  },
+  {
+    id: "material-chosen-photos",
+    group: "rooms/material",
+    title: "Material: photos are chosen and can become diary pages; the list of devices is open",
+    render: after(
+      [
+        { click: UNFOLD_SELECTOR },
+        { click: 'main section:nth-of-type(3) thead input[type="checkbox"]' },
+        { click: 'main section[aria-label] button[aria-haspopup="menu"]' },
+      ],
+      app(ROOM),
+    ),
+  },
+];
+
 /** All states of the room “Material”. */
 export const MATERIAL_STATES: readonly GalleryState[] = [
   {
@@ -214,6 +243,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   ...DEVICE_STATES,
   ...FILE_STATES,
+  ...CHOSEN_STATES,
   {
     id: "material-empty",
     group: "rooms/material",

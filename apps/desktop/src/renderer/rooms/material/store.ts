@@ -6,21 +6,24 @@ import { createRoomStore } from "../../platform/index.ts";
 import type { FilterId } from "./filter.ts";
 
 /** What a dialog of the room can be open for; each is about one file. */
-const FILE_TASK = {
+const FILE_DIALOG_KIND = {
   /** Putting the file under another device, or a new one. */
-  move: "move",
+  deviceMove: "deviceMove",
   /** Making an image a further image of a diary page or photo. */
-  page: "page",
+  pageImage: "pageImage",
   /** Marking a recording as the continuation of another. */
-  follows: "follows",
+  continuation: "continuation",
   /** Entering a time of day by hand. */
   timeEntry: "timeEntry",
 } as const satisfies Record<string, string>;
 
 /** A dialog that is open: what it is for and which file it is about. */
-export interface FileDesk {
-  task: keyof typeof FILE_TASK;
-  sourceId: string;
+export interface FileDialogRequest {
+  kind: keyof typeof FILE_DIALOG_KIND;
+  /** The file it is about; “another device” takes several, every other dialog the first. */
+  sourceIds: readonly string[];
+  /** For “another device”: the dialog starts on “Neues Gerät”, with the field for its name. */
+  startOnNew?: boolean;
 }
 
 /** What the room remembers while a session is open. */
@@ -28,33 +31,88 @@ export interface MaterialState {
   /** The filter above the list. */
   filter: FilterId;
   /** Ids of the devices whose folded files are shown. */
-  unfolded: string[];
+  unfoldedDeviceIds: string[];
   /** The dialog about a file that is open; the rows only say which, the room draws it once. */
-  desk: FileDesk | null;
+  shownFileDialog: FileDialogRequest | null;
+  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `chosenRows` drops them. */
+  chosenIds: string[];
+  /** The file chosen last by itself: a range (Shift) reaches from it to the next one. */
+  rangeAnchorId: string | null;
 }
 
 /** What can happen in the room. */
 export type MaterialEvent =
-  | { type: "filter"; filter: FilterId }
+  | { type: "setFilter"; filter: FilterId }
   /** Shows or folds the files of a device that the list leaves out by default. */
-  | { type: "fold"; deviceId: string; unfolded: boolean }
-  /** Opens a dialog about a file, or closes the open one (`null`). */
-  | { type: "desk"; desk: FileDesk | null };
+  | { type: "setUnfolded"; deviceId: string; unfolded: boolean }
+  /** Opens a dialog about one or more files; an open one gives way. */
+  | { type: "openFileDialog"; dialog: FileDialogRequest }
+  /** Closes the dialog about files that is open. */
+  | { type: "closeFileDialog" }
+  /** Chooses a file that is not chosen, or lets a chosen one go. */
+  | { type: "toggleChosen"; id: string }
+  /**
+   * Chooses every file from the one chosen last up to this one (Shift). `order` is the list as it is shown, which only
+   * the page knows.
+   */
+  | { type: "chooseRangeTo"; id: string; order: readonly string[] }
+  /** Chooses several files at once or lets them go: the box above a device's files. */
+  | { type: "chooseAll"; ids: readonly string[]; chosen: boolean }
+  /** Lets every file go. */
+  | { type: "chooseNone" };
 
-const START: MaterialState = { filter: "all", unfolded: [], desk: null };
+const START: MaterialState = {
+  filter: "all",
+  unfoldedDeviceIds: [],
+  shownFileDialog: null,
+  chosenIds: [],
+  rangeAnchorId: null,
+};
+
+/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
+function idsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
+  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
+  if (from < 0 || to < 0) return [toId];
+  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
+}
 
 /** The next state of the room after an event. */
 export function step(state: MaterialState, event: MaterialEvent): void {
-  if (event.type === "filter") {
-    state.filter = event.filter;
-    return;
+  switch (event.type) {
+    case "setFilter":
+      state.filter = event.filter;
+      return;
+    case "openFileDialog":
+      state.shownFileDialog = event.dialog;
+      return;
+    case "closeFileDialog":
+      state.shownFileDialog = null;
+      return;
+    case "setUnfolded": {
+      const rest = state.unfoldedDeviceIds.filter((id) => id !== event.deviceId);
+      state.unfoldedDeviceIds = event.unfolded ? [...rest, event.deviceId] : rest;
+      return;
+    }
+    case "toggleChosen": {
+      const wasChosen = state.chosenIds.includes(event.id);
+      state.chosenIds = wasChosen ? state.chosenIds.filter((id) => id !== event.id) : [...state.chosenIds, event.id];
+      state.rangeAnchorId = wasChosen ? null : event.id;
+      return;
+    }
+    case "chooseRangeTo": {
+      const inRange = idsInRange(event.order, state.rangeAnchorId, event.id);
+      state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
+      return;
+    }
+    case "chooseAll": {
+      const rest = state.chosenIds.filter((id) => !event.ids.includes(id));
+      state.chosenIds = event.chosen ? [...rest, ...event.ids] : rest;
+      return;
+    }
+    case "chooseNone":
+      state.chosenIds = [];
+      state.rangeAnchorId = null;
   }
-  if (event.type === "desk") {
-    state.desk = event.desk;
-    return;
-  }
-  const rest = state.unfolded.filter((id) => id !== event.deviceId);
-  state.unfolded = event.unfolded ? [...rest, event.deviceId] : rest;
 }
 
 /** The store of the room “Material”. */

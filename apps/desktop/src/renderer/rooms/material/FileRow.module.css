@@ -18,8 +18,13 @@
       vertical-align: middle;
     }
 
+    /* A chosen row keeps its colour under the pointer. */
+    &[data-chosen] {
+      background-color: var(--accent-soft);
+    }
+
     /* The row the address points at stays marked (`aria-current`, coloured by the table); this is the pointer's row. */
-    &:hover:not([aria-current]) {
+    &:hover:not([aria-current], [data-chosen]) {
       background-color: var(--panel-2);
     }
   }
@@ -88,6 +93,12 @@
     & > button {
       min-block-size: var(--target);
     }
+  }
+
+  /* The cell of the box that chooses the file: the box stands in the row without making it taller. */
+  .choose {
+    padding-block: 0;
+    user-select: none;
   }
 
   /* The cell of the menu: the button stands in the row without making it taller. */

@@ -246,6 +246,8 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/session.timeZoneUnknown": timeZoneUnknown,
   "main/session.lookback": LOOKBACK,
 
+  "main/sources.nothingChosen": { title: msg`Keine Datei gewählt.` },
+  "main/sources.filesOtherSessions": { title: msg`Die gewählten Dateien gehören zu verschiedenen Einsätzen.` },
   "main/sources.deviceOtherSession": { title: msg`Das Gerät gehört zu einem anderen Einsatz.` },
   "main/sources.deviceNameMissing": { title: msg`Bitte einen Namen für das neue Gerät angeben.` },
   "main/sources.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },

@@ -3,27 +3,32 @@
  * originals follow in the next steps of stage 3 (#251). What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
+import { errorLine } from "../../errors/index.ts";
 import { collectedQuery, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
-import { CommandButton } from "../../ui/index.ts";
+import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
 import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { FileDesks } from "./FileDesks.tsx";
+import { FileDialogs } from "./FileDialogs.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
 import { deviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { fileRowId } from "./FileRow.tsx";
+import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
+import { NewDeviceZone } from "./NewDeviceZone.tsx";
+import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./Room.module.css";
 
 /**
@@ -32,7 +37,8 @@ import styles from "./Room.module.css";
  * the room or through the buttons “Dateien einsammeln…” and “Ordner einsammeln…”; while Feldspur reads them, the room shows
  * the progress, and afterwards what still needs a look. When the address names a file (`?source=`, from the search
  * or “Zeigen”), its row is marked and scrolled into view, and its device shows all its files. A session without
- * files invites to collect. Reads the session's view itself; the route has loaded it.
+ * files invites to collect. While files are chosen (the boxes in the rows), a bar with what can be done to all of
+ * them takes the place of the filters (`SelectionBar`). Reads the session's view itself; the route has loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -43,12 +49,16 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => pick(sessionId, "folders"), !running);
-  const here = running?.sessionId === sessionId ? running : null;
-  const empty = view.rows.length === 0;
+  const runningHere = running?.sessionId === sessionId ? running : null;
+  const isEmpty = view.rows.length === 0;
+  // Files that left the session in the meantime (undo, another step) are no longer chosen.
+  const chosenIds = material.useValue((state) => state.chosenIds);
+  const chosenFiles = chosenRows(view, chosenIds);
   return (
     <DropZone busy={running !== null} onDrop={(paths) => start(sessionId, paths)}>
-      <div className={styles.room} data-empty={(empty && !here) || undefined}>
-        {!empty && (
+      <div className={styles.room} data-empty={(isEmpty && !runningHere) || undefined}>
+        {chosenFiles.length > 0 && <SelectionBar rows={chosenFiles} view={view} />}
+        {!isEmpty && chosenFiles.length === 0 && (
           <div className={styles.tools}>
             <Filters counts={filterCounts(view.rows)} />
             <span className={styles.collect}>
@@ -57,9 +67,9 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             </span>
           </div>
         )}
-        {here && <Collecting running={here} onCancel={cancel} />}
+        {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
         {collected && <Collected collected={collected} onClose={() => setCollected(client, sessionId, null)} />}
-        {empty ? !here && <Empty /> : <Devices view={view} />}
+        {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>
   );
@@ -67,13 +77,27 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
 
 /** The devices of the session, narrowed by the filter; follows the file the address points at. */
 function Devices({ view }: { view: SessionView }) {
+  const { i18n } = useLingui();
   const filter = material.useValue((state) => state.filter);
-  const unfolded = material.useValue((state) => state.unfolded);
+  const unfoldedDeviceIds = material.useValue((state) => state.unfoldedDeviceIds);
   const { source } = useSearch({ strict: false });
   const pointedAt = view.rows.find((row) => row.id === source);
   // The file the address points at must not be folded away.
-  const open = pointedAt?.deviceId ? [...unfolded, pointedAt.deviceId] : unfolded;
-  const groups = deviceGroups(view, pointedAt ? "all" : filter, open);
+  const shownDeviceIds = pointedAt?.deviceId ? [...unfoldedDeviceIds, pointedAt.deviceId] : unfoldedDeviceIds;
+  const groups = deviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
+  const chosenIds = new Set(material.useValue((state) => state.chosenIds));
+  // A range reaches over the files as they are shown, across devices.
+  const shownOrder = groups.flatMap((group) => group.shown.map(({ row }) => row.id));
+  const toggleChosen = (id: string, extendRange: boolean) =>
+    material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
+  const chosenFiles = chosenRows(view, [...chosenIds]);
+  const chosenFileIds = chosenFiles.map((row) => row.id);
+  const change = useSessionChange(view.session.id);
+  const moveChosenTo = (deviceId: string) =>
+    change.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
+      onSuccess: () => material.send({ type: "chooseNone" }),
+      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    });
   const pointedId = pointedAt?.id;
   useEffect(() => {
     if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
@@ -88,10 +112,30 @@ function Devices({ view }: { view: SessionView }) {
           </Trans>
         </p>
       )}
+      {chosenFiles.length > 0 && (
+        <NewDeviceZone
+          onOpenDialog={() =>
+            material.send({
+              type: "openFileDialog",
+              dialog: { kind: "deviceMove", sourceIds: chosenFileIds, startOnNew: true },
+            })
+          }
+        />
+      )}
       {groups.map((group) => (
-        <DeviceCard key={group.device?.id ?? "loose"} group={group} view={view} currentId={pointedAt?.id} />
+        <DeviceCard
+          key={group.device?.id ?? "loose"}
+          group={group}
+          view={view}
+          currentId={pointedAt?.id}
+          chosenIds={chosenIds}
+          onToggleChosen={toggleChosen}
+          // A device that holds every chosen file already is no place to drop them.
+          dropCount={chosenFiles.some((row) => row.deviceId !== group.device?.id) ? chosenFiles.length : 0}
+          onDropChosen={moveChosenTo}
+        />
       ))}
-      <FileDesks view={view} />
+      <FileDialogs view={view} />
     </>
   );
 }
