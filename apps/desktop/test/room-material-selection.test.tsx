@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { chosenRows, commonSwitch } from "../src/renderer/rooms/material/fileTasks.ts";
-import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -84,6 +84,36 @@ describe("choosing files in the list", () => {
     await click(barButton("Auswahl aufheben"));
     expect(bar()).toBeNull();
     expect(box("v1").checked).toBe(false);
+  });
+
+  it("lets everything go with Esc, but leaves Esc to an open dialog", async () => {
+    await open();
+    await click(box("v1"));
+    // Given: the dialog for another session lies on top
+    await click(barButton("Anderer Einsatz"));
+    await press({ key: "Escape", code: "Escape" });
+    expect(count()).toBe("1 Datei gewählt");
+    // When: the dialog is closed and Esc is pressed again
+    document.querySelector<HTMLDialogElement>("dialog[open]")!.close();
+    await settle();
+    await press({ key: "Escape", code: "Escape" });
+    expect(bar()).toBeNull();
+  });
+
+  it("rolls a file into view that has just come into the list", async () => {
+    // Given: a session that shows every file but one
+    const before = { ...view, rows: view.rows.filter((row) => row.id !== "v2") };
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    await open({ getSession: async () => before, removeSources: async () => view });
+    expect(scrolled).toEqual([]);
+    // When: a step answers with a view that holds the missing file
+    await click(box("v1"));
+    await click(barButton("Aus dem Einsatz nehmen"));
+    // Then: only the new file is rolled to
+    expect(scrolled).toEqual(["file-v2"]);
   });
 });
 

@@ -784,8 +784,8 @@ msgstr "Cut"
 msgid "Auswahl"
 msgstr "Selection"
 
-#. Link in the bar of chosen files: nothing is chosen afterwards
-#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#. Command and link in the bar of chosen files: nothing is chosen afterwards
+#: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Auswahl aufheben"
 msgstr "Clear selection"
 

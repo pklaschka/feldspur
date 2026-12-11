@@ -69,19 +69,19 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 
 ## Material (`rooms/material`, Stufe 3)
 
-| ✓   | Feinheit                                                                                                | Heute                            | Neu                                                 |
-| --- | ------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------- |
-| [x] | Zähler je Quellenart während des Lesens, danach der Tag in einem Satz, ohne Wertung (#197)              | `importText.ts`, `Collect.tsx`   | `rooms/material`; `importText.ts` wird übernommen   |
-| [x] | Einsammeln lässt sich abbrechen, auch nach einem Wechsel                                                | `importState.ts`                 | `rooms/material` über `platform`                    |
-| [x] | Lange Dateilisten: feste Höhe, Unterkante blendet aus, solange noch etwas folgt (#166)                  | `collectLayout.ts`, `styles.css` | `ui` (rollende Liste), ggf. mit TanStack Virtual    |
-| [ ] | Fußzeile der Karte nennt, wie viele Dateien noch zu prüfen sind oder keine Zeit haben                   | `collectLayout.ts`               | `rooms/material`                                    |
-| [ ] | Neue oder gesuchte Quelle rollt in den Blick                                                            | `Collect.tsx`                    | `rooms/material`                                    |
-| [x] | Menü „⋯“ je Quelle und Gerät: verschieben, verbinden, als Tagebuchseite oder Foto, Geräte zusammenlegen | `SourceMenu.tsx`                 | `rooms/material`, Befehle statt Menü-Handler        |
-| [ ] | Originale: Hinweis, wenn welche fehlen oder verändert sind; neuer Pfad gilt nur bei passender Prüfsumme | `Originals.tsx`                  | `rooms/material`                                    |
-| [ ] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                    |
-| [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | `ui` (Blatt mit Medium), genutzt in mehreren Räumen |
-| [ ] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline` (Tagebuch, Stufe 5)                |
-| [ ] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription` (Notizen, Stufe 6)            |
+| ✓   | Feinheit                                                                                                | Heute                            | Neu                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| [x] | Zähler je Quellenart während des Lesens, danach der Tag in einem Satz, ohne Wertung (#197)              | `importText.ts`, `Collect.tsx`   | `rooms/material`; `importText.ts` wird übernommen                     |
+| [x] | Einsammeln lässt sich abbrechen, auch nach einem Wechsel                                                | `importState.ts`                 | `rooms/material` über `platform`                                      |
+| [x] | Lange Dateilisten: feste Höhe, Unterkante blendet aus, solange noch etwas folgt (#166)                  | `collectLayout.ts`, `styles.css` | `ui` (rollende Liste), ggf. mit TanStack Virtual                      |
+| [x] | Fußzeile der Karte nennt, wie viele Dateien noch zu prüfen sind oder keine Zeit haben                   | `collectLayout.ts`               | `rooms/material`: Filter „ohne Uhrzeit“ und „Original fehlt“ mit Zahl |
+| [x] | Neue oder gesuchte Quelle rollt in den Blick                                                            | `Collect.tsx`                    | `rooms/material`                                                      |
+| [x] | Menü „⋯“ je Quelle und Gerät: verschieben, verbinden, als Tagebuchseite oder Foto, Geräte zusammenlegen | `SourceMenu.tsx`                 | `rooms/material`, Befehle statt Menü-Handler                          |
+| [ ] | Originale: Hinweis, wenn welche fehlen oder verändert sind; neuer Pfad gilt nur bei passender Prüfsumme | `Originals.tsx`                  | `rooms/material`                                                      |
+| [ ] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                                      |
+| [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | `ui` (Blatt mit Medium), genutzt in mehreren Räumen                   |
+| [ ] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline` (Tagebuch, Stufe 5)                                  |
+| [ ] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription` (Notizen, Stufe 6)                              |
 
 ## Zeitachse: Uhren (`rooms/timeline`, Stufe 4)
 

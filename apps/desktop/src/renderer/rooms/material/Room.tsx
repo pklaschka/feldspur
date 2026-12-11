@@ -22,6 +22,7 @@ import { deviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { fileRowId } from "./FileRow.tsx";
+import { useNewInView } from "./useNewInView.ts";
 import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
@@ -89,7 +90,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** The devices of the session, narrowed by the filter; follows the file the address points at. */
+/** The devices of the session, narrowed by the filter; follows the file the address points at and files that are new. */
 function Devices({ view }: { view: SessionView }) {
   const { i18n } = useLingui();
   const filter = material.useValue((state) => state.filter);
@@ -111,6 +112,11 @@ function Devices({ view }: { view: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
+  useNewInView(
+    view.session.id,
+    order,
+    view.rows.map((row) => row.id),
+  );
   useEffect(() => {
     if (pointedAt) document.getElementById(fileRowId(pointedAt.id))?.scrollIntoView({ block: "center" });
   }, [pointedAt]);
