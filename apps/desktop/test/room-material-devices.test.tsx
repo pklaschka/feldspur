@@ -97,6 +97,27 @@ describe("renaming a device", () => {
     expect(sheet().querySelector("h2 input")).toBeNull();
   });
 
+  it("leaves the list where it is when the address points at a file", async () => {
+    // Given: the address points at a file, which was scrolled into view once
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    // The marked file's row changes with the step; equal rows the cache would keep as they were.
+    const renamed = { ...view, rows: view.rows.map((row) => (row.id === "f12" ? { ...row, label: "F-012a" } : row)) };
+    await openApp(`${ROOM}?source=f12`, PROJECT, {
+      getSession: async () => view,
+      researchers: async () => RESEARCHERS,
+      renameDevice: async () => renamed,
+    });
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    // When: a change brings a new view of the session
+    await choose("Umbenennen");
+    await type(sheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
+    await key(sheet().querySelector("h2 input")!, "Enter");
+    await settle();
+    // Then: the list does not jump back to that file
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    scrolled.mockRestore();
+  });
+
   it("keeps the name on Esc", async () => {
     const renameDevice = vi.fn(async () => view);
     await open({ renameDevice });
