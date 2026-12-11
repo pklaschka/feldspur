@@ -46,11 +46,11 @@ function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: 
 /** The sources whose original is not found or changed, with why. */
 function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
   return sources.flatMap((src): OriginalAtRisk[] => {
-    const check = checks.get(src.id);
-    if (!check || check.state === "ok" || check.state === "unchecked") return [];
-    const state = check.state === "changed" ? "changed" : "missing";
+    const fileCheck = checks.get(src.id);
+    if (!fileCheck || fileCheck.state === "ok" || fileCheck.state === "unchecked") return [];
+    const state = fileCheck.state === "changed" ? "changed" : "missing";
     const { id: sourceId, sessionId, label, fileName } = src;
-    return [{ sourceId, sessionId, label, fileName, state, mismatch: check.mismatch }];
+    return [{ sourceId, sessionId, label, fileName, state, mismatch: fileCheck.mismatch }];
   });
 }
 
