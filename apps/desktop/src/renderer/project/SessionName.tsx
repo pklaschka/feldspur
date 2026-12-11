@@ -6,7 +6,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { errorLine } from "../errors/index.ts";
 import { showToast, TextInput } from "../ui/index.ts";
-import { useSessionDesk } from "./SessionDesk.tsx";
+import { useSessionActions } from "./SessionActions.tsx";
 import { useSessions } from "./useSessions.ts";
 import styles from "./SessionName.module.css";
 
@@ -16,10 +16,10 @@ import styles from "./SessionName.module.css";
  */
 export function SessionName(props: { session: ProjectSession }) {
   const { i18n, t } = useLingui();
-  const desk = useSessionDesk();
+  const sessionActions = useSessionActions();
   const { update } = useSessions();
   const { session } = props;
-  const editing = desk.renaming === session.id;
+  const editing = sessionActions.renamingSessionId === session.id;
   const heading = useRef<HTMLHeadingElement>(null);
   // After Enter or Esc focus has no field to stay in; it goes to the heading that took the field's place.
   const byKey = useRef(false);
@@ -37,7 +37,7 @@ export function SessionName(props: { session: ProjectSession }) {
         { onError: (error) => showToast({ text: errorLine(error, i18n) }) },
       );
     }
-    desk.stopRenaming();
+    sessionActions.stopRenaming();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;

@@ -77,7 +77,8 @@ export function OriginalsNote(props: {
 /** The note while originals are missing or changed: what that means, “Originale suchen…”, and a search's findings. */
 function NotAtPlace(props: { missing: number; changed: number; searched: ReactNode; busy: boolean }) {
   const { missing, changed } = props;
-  const only = () => material.send({ type: "filter", filter: missing ? "originalMissing" : "originalChanged" });
+  const showOnlyAffected = () =>
+    material.send({ type: "setFilter", filter: missing ? "originalMissing" : "originalChanged" });
   return (
     <Note
       tone="warn"
@@ -86,7 +87,7 @@ function NotAtPlace(props: { missing: number; changed: number; searched: ReactNo
     >
       <p className={styles.text}>
         <Detail missing={missing} changed={changed} />{" "}
-        <LinkButton onClick={only}>
+        <LinkButton onClick={showOnlyAffected}>
           {missing && changed ? (
             <Trans comment="Link in the note about originals: narrows the list to the files whose original is not found">
               Nur nicht gefundene zeigen

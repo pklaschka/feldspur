@@ -263,6 +263,16 @@ msgstr "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren 
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
+#. Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
+msgstr "{fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
+
+#. Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
+msgstr "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
@@ -338,11 +348,6 @@ msgstr "{label} · {fileName}"
 msgid "{label} auswählen"
 msgstr "{label} auswählen"
 
-#. Continuing a recording: sentence below the heading; {label}: the recording's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
-msgstr "{label} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange Aufnahmen."
-
 #. Moving a file: sentence below the heading; {label}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "{label} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
@@ -382,11 +387,6 @@ msgstr "{label} ist keine Tagebuchseite."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label} ist keine Ton- oder Videoaufnahme."
 msgstr "{label} ist keine Ton- oder Videoaufnahme."
-
-#. Joining an image to a page: sentence below the heading; {label}: the image's short label
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
-msgid "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
-msgstr "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
@@ -726,7 +726,7 @@ msgid "Als Tagebuchseiten führen"
 msgstr "Als Tagebuchseiten führen"
 
 #. Heading of the dialog that makes an image a further image of a page
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Als weiteres Bild zu einer Seite"
 msgstr "Als weiteres Bild zu einer Seite"
 
@@ -856,7 +856,7 @@ msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
 
 #. Continuing a recording: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Aufnahme davor"
 msgstr "Aufnahme davor"
 
@@ -1914,7 +1914,7 @@ msgid "Forschende eintragen und bearbeiten"
 msgstr "Forschende eintragen und bearbeiten"
 
 #. Button that marks the recording as the continuation of the chosen one
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Fortsetzen"
 msgstr "Fortsetzen"
 
@@ -3052,7 +3052,7 @@ msgid "Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin v
 msgstr "Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin vergleicht Feldspur nur die Größe."
 
 #. Joining an image to a page: name of the group of choices
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Seite"
 msgstr "Seite"
 
@@ -3071,7 +3071,7 @@ msgid "setzt {other} fort"
 msgstr "setzt {other} fort"
 
 #. Heading of the dialog that marks a recording as the continuation of another
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Setzt eine Aufnahme fort"
 msgstr "Setzt eine Aufnahme fort"
 
@@ -3511,7 +3511,7 @@ msgstr "Vorschlag: {span} nach"
 msgid "Vorschlag: {span} vor"
 msgstr "Vorschlag: {span} vor"
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."
 msgstr "Wähl das Bild, zu dessen Seite dieses gehört."
 
@@ -3527,7 +3527,7 @@ msgstr "Wähl das Zielgerät."
 msgid "Wähl den Zieleinsatz."
 msgstr "Wähl den Zieleinsatz."
 
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl die Aufnahme, an die diese anschließt."
 msgstr "Wähl die Aufnahme, an die diese anschließt."
 
@@ -3859,7 +3859,7 @@ msgstr "Zum Start"
 #. Button that makes the image a further image of the chosen page
 #. Button that saves who carried the device
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
-#: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Zuordnen"
 msgstr "Zuordnen"
 

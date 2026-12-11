@@ -1,6 +1,6 @@
 /**
  * What can be done with one file of the session, worked out from the session's view: which files it can hang on, and
- * whether it can leave the chronology. Pure functions; the menu (`FileMenu.tsx`) and the dialogs (`FileDesks.tsx`)
+ * whether it can leave the chronology. Pure functions; the menu (`FileMenu.tsx`) and the dialogs (`FileDialogs.tsx`)
  * only show what these return.
  */
 import type { SessionView, SourceRow } from "../../../shared/api.ts";

@@ -63,7 +63,10 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           )}
         </Button>
       )}
-      <Button size="sm" onClick={() => material.send({ type: "desk", desk: { task: "session", sourceIds: ids } })}>
+      <Button
+        size="sm"
+        onClick={() => material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: ids } })}
+      >
         <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
           Anderer Einsatz…
         </Trans>
@@ -127,7 +130,12 @@ function Devices(props: {
         ))}
       <MenuSeparator />
       <MenuItem
-        onSelect={() => material.send({ type: "desk", desk: { task: "move", sourceIds: props.ids, startOnNew: true } })}
+        onSelect={() =>
+          material.send({
+            type: "openFileDialog",
+            dialog: { kind: "deviceMove", sourceIds: props.ids, startOnNew: true },
+          })
+        }
       >
         <Trans comment="Entry in the list of devices for the chosen files: asks for the name of a new device">
           Neues Gerät…

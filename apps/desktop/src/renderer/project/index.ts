@@ -7,7 +7,7 @@ export { Researchers } from "./Researchers.tsx";
 export { ChangeLog } from "./ChangeLog.tsx";
 export { DatasetPart } from "./DatasetPage.tsx";
 export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
-export { SessionDeskProvider } from "./SessionDesk.tsx";
+export { SessionActionsProvider } from "./SessionActions.tsx";
 export { SessionMenu } from "./SessionMenu.tsx";
 export { SessionName } from "./SessionName.tsx";
 export { SessionSpan } from "./SessionSpan.tsx";

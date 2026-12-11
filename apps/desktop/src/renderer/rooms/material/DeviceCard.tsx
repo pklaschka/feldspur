@@ -23,7 +23,7 @@ import styles from "./DeviceCard.module.css";
 /** What a list of files needs to know about the chosen ones. */
 interface ChoiceProps {
   /** Ids of the chosen files. */
-  chosen: ReadonlySet<string>;
+  chosenIds: ReadonlySet<string>;
   /** A file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
   onChoose: (id: string, range: boolean) => void;
 }
@@ -92,7 +92,7 @@ export function DeviceCard(props: DeviceCardProps) {
           view={view}
           name={name}
           currentId={props.currentId}
-          chosen={props.chosen}
+          chosenIds={props.chosenIds}
           onChoose={props.onChoose}
         />
       )}
@@ -141,7 +141,7 @@ function Fold(props: { group: DeviceGroup; deviceId: string }) {
     <p className={styles.more}>
       <LinkButton
         aria-expanded={group.unfolded}
-        onClick={() => material.send({ type: "fold", deviceId: props.deviceId, unfolded: !group.unfolded })}
+        onClick={() => material.send({ type: "setUnfolded", deviceId: props.deviceId, unfolded: !group.unfolded })}
       >
         <FoldLabel group={group} />
       </LinkButton>
@@ -153,20 +153,20 @@ function Fold(props: { group: DeviceGroup; deviceId: string }) {
  * The head row of a device's table: the box that chooses all files shown, and the names of the columns.
  *
  * @param props.ids The files the table shows.
- * @param props.picked How many of them are chosen.
+ * @param props.chosenCount How many of them are chosen.
  */
-function FilesHead(props: { name: string; ids: readonly string[]; picked: number }) {
+function FilesHead(props: { name: string; ids: readonly string[]; chosenCount: number }) {
   const { t } = useLingui();
-  const { name, ids, picked } = props;
+  const { name, ids, chosenCount } = props;
   return (
     <thead>
       <tr>
         <th scope="col" className={styles.chooseAll}>
           <Checkbox
             labelHidden
-            checked={picked === ids.length}
-            indeterminate={picked > 0 && picked < ids.length}
-            onChange={(on) => material.send({ type: "chooseAll", ids, on })}
+            checked={chosenCount === ids.length}
+            indeterminate={chosenCount > 0 && chosenCount < ids.length}
+            onChange={(chosen) => material.send({ type: "chooseAll", ids, chosen })}
           >
             <Trans comment="Name of the box above a device's files that chooses all of them; {name}: the device">
               Alle Dateien von {name} auswählen
@@ -209,7 +209,7 @@ function Files(props: FilesProps) {
   const { name } = props;
   const labelOf = (id: string | null) => props.view.rows.find((row) => row.id === id)?.label ?? "";
   const ids = props.group.shown.map(({ row }) => row.id);
-  const picked = ids.filter((id) => props.chosen.has(id)).length;
+  const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
   return (
     <Table
       className={styles.files}
@@ -230,7 +230,7 @@ function Files(props: FilesProps) {
         <col className={styles.originalColumn} />
         <col className={styles.moreColumn} />
       </colgroup>
-      <FilesHead name={name} ids={ids} picked={picked} />
+      <FilesHead name={name} ids={ids} chosenCount={chosenCount} />
       <tbody>
         {props.group.shown.map(({ row, nested }) => (
           <FileRow
@@ -240,7 +240,7 @@ function Files(props: FilesProps) {
             current={row.id === props.currentId}
             other={labelOf(row.follows ?? row.partOf)}
             view={props.view}
-            chosen={props.chosen.has(row.id)}
+            chosen={props.chosenIds.has(row.id)}
             onChoose={props.onChoose}
           />
         ))}
