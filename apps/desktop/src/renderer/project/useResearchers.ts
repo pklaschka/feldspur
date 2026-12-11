@@ -1,0 +1,31 @@
+/**
+ * The researchers of the project and the calls that add, change and remove one. Each reply is the whole list and goes
+ * straight into the cache (`setResearchers`); every call is one step of the project's history, so it can be undone.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ResearcherInput, ResearcherRow } from "../../shared/api.ts";
+import { researchersQuery, setResearchers, usePlatform } from "../platform/index.ts";
+
+/**
+ * The list of researchers with its calls.
+ *
+ * @returns `researchers` (undefined until the first reply) with the query's `error`; `save` (takes the entered values
+ *   and, to change a person instead of adding one, their `id`) and `remove` (takes the id), each with its own `error`
+ *   and `isPending`.
+ */
+export function useResearchers() {
+  const platform = usePlatform();
+  const client = useQueryClient();
+  const { data: researchers, error } = useQuery(researchersQuery(platform));
+  const insert = (rows: ResearcherRow[]) => setResearchers(client, rows);
+  const save = useMutation({
+    mutationFn: (change: { id?: string; input: ResearcherInput }) =>
+      change.id ? platform.updateResearcher(change.id, change.input) : platform.addResearcher(change.input),
+    onSuccess: insert,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => platform.removeResearcher(id),
+    onSuccess: insert,
+  });
+  return { researchers, error, save, remove };
+}

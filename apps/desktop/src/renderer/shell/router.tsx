@@ -4,7 +4,7 @@
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
- * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, backups, change log).
+ * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log).
  * - `/session/<session>/<room>`: a room of a session.
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.
@@ -24,7 +24,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { Backups, ChangeLog, DatasetPart } from "../project/index.ts";
+import { Backups, ChangeLog, DatasetPart, Researchers } from "../project/index.ts";
 import { projectQuery, recentProjectsQuery, sessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -101,6 +101,11 @@ const projectIndexRoute = createRoute({
 
 // The parts of “Projekt und Datensatz”, in the order of `PART_LABEL` in `project/ProjectSettings.tsx`.
 const datasetRoute = createRoute({ getParentRoute: () => projectRoute, path: "dataset", component: DatasetPart });
+const researchersRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "researchers",
+  component: Researchers,
+});
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
 const logRoute = createRoute({ getParentRoute: () => projectRoute, path: "log", component: ChangeLog });
 
@@ -136,7 +141,7 @@ const routeTree = rootRoute.addChildren([
   startRoute,
   frameRoute.addChildren([
     overviewRoute,
-    projectRoute.addChildren([projectIndexRoute, datasetRoute, backupsRoute, logRoute]),
+    projectRoute.addChildren([projectIndexRoute, datasetRoute, researchersRoute, backupsRoute, logRoute]),
     sessionRoute.addChildren([sessionIndexRoute, roomRoute]),
   ]),
 ]);

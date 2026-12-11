@@ -41,8 +41,15 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): drei Teile mit eigener Adresse unter `/project`
-(`/project/dataset`, `/project/backups`, `/project/log`); `/project` allein führt zu den Angaben zum Datensatz.
+**Projekt und Datensatz** (`ProjectSettings.tsx`): vier Teile mit eigener Adresse unter `/project`
+(`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`); `/project` allein führt zu den
+Angaben zum Datensatz.
+
+- **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
+  und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
+  einem Eintrag zusammen. Hinzufügen und Ändern laufen über einen Dialog, den Namen und die ORCID iD prüft der
+  Hauptprozess (`main/researchers.ts`). Entfernen fragt nicht nach, sondern meldet sich mit „Rückgängig“; die Geräte
+  der Person bleiben und gehören dann niemandem.
 
 - **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert.

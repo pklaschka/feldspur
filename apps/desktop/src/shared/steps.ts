@@ -30,4 +30,5 @@ export const NOTIFYING_STEP = {
   conflictDecidedAgain: "Widerspruch neu entschieden",
   conflictsDecided: "Widersprüche entschieden",
   decisionWithdrawn: "Entscheidung zurückgenommen",
+  researcherRemoved: "Person entfernt",
 } as const;

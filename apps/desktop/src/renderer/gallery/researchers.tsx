@@ -1,0 +1,93 @@
+/**
+ * States of the gallery for the part “Forschende” of “Projekt und Datensatz”: the list, a project without
+ * researchers, the row's menu, and the dialog while adding and after the main process rejected an ORCID iD.
+ */
+import type { ResearcherRow } from "../../shared/api.ts";
+import { after, app } from "./acting.tsx";
+import { failure } from "./errors.tsx";
+import type { GalleryState } from "./states.tsx";
+
+const PART = "/project/researchers";
+
+/** Three researchers: one the dataset names, one with devices in several sessions, one without a device. */
+export const RESEARCHERS: ResearcherRow[] = [
+  {
+    id: "p1",
+    name: "Testperson A",
+    short: "TA",
+    orcid: "0000-0002-1825-0097",
+    note: "",
+    creator: true,
+    devices: [
+      { label: "Handy Testperson A", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Tagebuch", kind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
+    ],
+  },
+  {
+    id: "p2",
+    name: "Testperson B",
+    short: "TB",
+    orcid: "",
+    note: "",
+    creator: false,
+    devices: [
+      { label: "Audiorekorder ZOOM", kind: "audio", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Kamera Stativ", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
+      { label: "Fotos Marktstand", kind: "photo", sessions: ["Wochenmarkt Südstadt"] },
+    ],
+  },
+  { id: "p3", name: "Testperson C", short: "TC", orcid: "", note: "nur am 10.09. dabei", creator: false, devices: [] },
+];
+
+const listed = { researchers: async () => RESEARCHERS };
+const ADD = "main section header button";
+const ROW_MENU = 'main tbody tr:nth-of-type(2) button[aria-haspopup="menu"]';
+
+/** A main process that rejects every ORCID iD, as it does one with a wrong check digit. */
+const rejecting = {
+  ...listed,
+  addResearcher: async () => {
+    throw failure("main/researchers.orcidInvalid", "input", { given: "0000-0002-1825-0098" });
+  },
+};
+
+/** The states, in the order in which the work meets them. */
+export const RESEARCHER_STATES: readonly GalleryState[] = [
+  {
+    id: "project-researchers",
+    group: "project",
+    title: "“Projekt und Datensatz”: researchers with their devices",
+    render: app(PART, listed),
+  },
+  {
+    id: "project-researchers-empty",
+    group: "project",
+    title: "“Projekt und Datensatz”: nobody entered yet",
+    render: app(PART, { researchers: async () => [] }),
+  },
+  {
+    id: "project-researchers-menu",
+    group: "project",
+    title: "“Projekt und Datensatz”: the menu of a researcher",
+    render: after([{ click: ROW_MENU }], app(PART, listed)),
+  },
+  {
+    id: "project-researcher-new",
+    group: "project",
+    title: "“Projekt und Datensatz”: adding a researcher, sent without a name",
+    render: after([{ click: ADD }, { click: 'dialog[open] button[type="submit"]' }], app(PART, listed)),
+  },
+  {
+    id: "project-researcher-rejected",
+    group: "project",
+    title: "“Projekt und Datensatz”: the ORCID iD of a new researcher was rejected",
+    render: after(
+      [
+        { click: ADD },
+        { type: "Testperson D", into: "dialog[open] form input" },
+        { click: 'dialog[open] button[type="submit"]' },
+      ],
+      app(PART, rejecting),
+    ),
+  },
+];

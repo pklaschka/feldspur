@@ -99,8 +99,12 @@ export type FieldSession = z.infer<typeof FieldSession>;
 export const Person = z.object({
   id: Id,
   name: z.string().min(1),
-  /** Role in the session, e.g. "Forschende", "Hilfskraft". */
+  /** Role or remark in the person's own words, e.g. "Hilfskraft", "nur am 10.09. dabei". */
   role: z.string().default(""),
+  /** Short label the UI shows where the full name is too long, e.g. "TB". */
+  short: z.string().default(""),
+  /** ORCID iD in four blocks (`0000-0002-1825-0097`); empty if none is known. */
+  orcid: z.string().default(""),
 });
 export type Person = z.infer<typeof Person>;
 

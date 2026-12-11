@@ -52,6 +52,8 @@ export const persons = sqliteTable("persons", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   role: text("role").notNull().default(""),
+  short: text("short").notNull().default(""),
+  orcid: text("orcid").notNull().default(""),
 });
 
 export const devices = sqliteTable(

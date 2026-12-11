@@ -230,6 +230,15 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
   },
 
+  "main/researchers.nameMissing": { title: msg`Eine Person braucht einen Namen.` },
+  "main/researchers.orcidInvalid": ({ given }) => ({
+    title: msg({
+      comment: "{given}: what was typed as the ORCID iD",
+      message: `„${given}“ ist keine gültige ORCID iD.`,
+    }),
+    hint: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. Vergleiche die Ziffern mit dem ORCID-Profil.`,
+  }),
+
   "main/session.titleEmpty": { title: msg`Der Titel darf nicht leer sein.` },
   "main/session.dateFormat": ({ given }) => ({
     title: msg({ comment: "{given}: was eingetippt wurde", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),

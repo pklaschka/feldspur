@@ -256,6 +256,28 @@ export class ProjectStore {
     return p;
   }
 
+  getPerson(id: Id): Person {
+    const row = this.db.select().from(schema.persons).where(eq(schema.persons.id, id)).get();
+    if (!row) throw E.notFound({ what: "person", id });
+    return Person.parse(row);
+  }
+
+  updatePerson(id: Id, patch: Partial<Omit<Person, "id">>): Person {
+    const next = Person.parse({ ...this.getPerson(id), ...patch });
+    this.db.update(schema.persons).set(next).where(eq(schema.persons.id, id)).run();
+    return next;
+  }
+
+  /** Removes a person; the devices the person carried stay and belong to nobody. */
+  deletePerson(id: Id): void {
+    this.getPerson(id);
+    this.transaction(() => {
+      // Written out although the schema would do it (`ON DELETE SET NULL`): so the history logs it in this order.
+      this.db.update(schema.devices).set({ personId: null }).where(eq(schema.devices.personId, id)).run();
+      this.db.delete(schema.persons).where(eq(schema.persons.id, id)).run();
+    });
+  }
+
   listPersons(): Person[] {
     return this.db
       .select()

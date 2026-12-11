@@ -19,6 +19,7 @@ import {
   type Placement,
   type ProjectStore,
   type Source,
+  type SourceKind,
   effectiveGainDb,
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
@@ -102,6 +103,19 @@ function groupConflicts(
         cause: cs.every((c) => c.other.cause === f.other.cause) ? (f.other.cause ?? null) : null,
       };
     });
+}
+
+/** The kinds of sources in the order in which one of them stands for a whole device. */
+const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] as const;
+
+/**
+ * The kind that stands for a device, for its icon and colour: the first of video, audio, photo, diary … that one of
+ * its sources has.
+ *
+ * @param kinds The kinds of the device's sources; `other` for a device without sources.
+ */
+export function dominantKind(kinds: readonly SourceKind[]): SourceKind {
+  return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
 }
 
 /** Load a session, compute the time resolution and prepare it as table rows. */
@@ -220,12 +234,10 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const mine = input.sources.filter((s) => s.deviceId === d.id);
     const own = new Set(mine.map((s) => s.id));
     const kinds = mine.map((s) => s.kind);
-    const kind =
-      (["video", "audio", "photo", "diary", "gps", "note", "other"] as const).find((k) => kinds.includes(k)) ?? "other";
     return {
       id: d.id,
       label: d.label,
-      kind,
+      kind: dominantKind(kinds),
       personName: d.personId ? (persons.get(d.personId) ?? "") : "",
       isReference: d.isReference,
       offsetMs: c?.offsetMs ?? null,

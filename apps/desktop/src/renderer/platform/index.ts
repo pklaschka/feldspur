@@ -3,6 +3,7 @@ export { bridge } from "./bridge.ts";
 export { collectedQuery, collectingQuery, setCollected, type Collected } from "./collecting.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
+export { KIND_ICON } from "./kinds.ts";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
 export {
@@ -14,8 +15,10 @@ export {
   projectOverviewQuery,
   projectQuery,
   recentProjectsQuery,
+  researchersQuery,
   sessionViewQuery,
   setProject,
+  setResearchers,
   setSessionView,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";

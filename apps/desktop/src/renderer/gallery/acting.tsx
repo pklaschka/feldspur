@@ -20,6 +20,7 @@ const REPLIES: Partial<Platform> = {
   onMenuCommand: () => () => {},
   getSession: async () => VIEW,
   projectOverview: async () => OVERVIEW,
+  researchers: async () => [],
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */

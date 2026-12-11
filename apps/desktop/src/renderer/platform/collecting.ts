@@ -13,6 +13,7 @@ import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
 import type { Collecting } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
+import { SESSION_KEY } from "./queries.ts";
 
 /** How a session's last collecting run ended, as far as it still needs a look. */
 export type Collected =
@@ -24,7 +25,7 @@ export type Collected =
   | { kind: "failed"; error: unknown };
 
 const COLLECTING_KEY = ["collecting"] as const;
-const collectedKey = (sessionId: string) => ["session", sessionId, "collected"] as const;
+const collectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
 
 /** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
 export function collectingQuery(platform: Platform) {

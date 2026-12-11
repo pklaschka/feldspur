@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo, SessionView } from "../../shared/api.ts";
+import type { ProjectInfo, ResearcherRow, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;
@@ -28,6 +28,8 @@ export function createQueryClient(): QueryClient {
 }
 
 const PROJECT_KEY = ["project"] as const;
+/** First part of the key of everything that belongs to one session. */
+export const SESSION_KEY = "session";
 
 /** The open project with the list of its sessions; `null` while none is open. */
 export function projectQuery(platform: Platform) {
@@ -56,6 +58,28 @@ const OVERVIEW_KEY = ["overview"] as const;
  */
 export function projectOverviewQuery(platform: Platform) {
   return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
+}
+
+const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
+
+/**
+ * The researchers of the project with the devices they carried. Its key lies below that of the overview, so undo and
+ * redo, which count the project anew, also ask for them again.
+ */
+export function researchersQuery(platform: Platform) {
+  return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.researchers(), staleTime: 0 });
+}
+
+/**
+ * Inserts the researchers returned by a changing call. The sessions' views name who carried a device and the overview
+ * names the dataset's creators, so both are asked for again.
+ */
+export function setResearchers(client: QueryClient, researchers: ResearcherRow[]): void {
+  client.setQueryData(RESEARCHERS_KEY, researchers);
+  // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
+  void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === "view" });
+  // The overview offers the researchers at the devices as creators of the dataset.
+  void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
 }
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
@@ -107,7 +131,7 @@ export function setSessionView(client: QueryClient, sessionId: string, view: Ses
   client.setQueryData(sessionViewKey(sessionId), view);
 }
 
-const sessionViewKey = (sessionId: string) => ["session", sessionId, "view"] as const;
+const sessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function sessionViewQuery(platform: Platform, sessionId: string) {

@@ -222,4 +222,9 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sessions ADD COLUMN dataset TEXT NOT NULL DEFAULT '{}';
   `,
+  // 17: researchers get a short label (“TB”) and an ORCID iD; they are managed in “Projekt und Datensatz” (#251)
+  `
+  ALTER TABLE persons ADD COLUMN short TEXT NOT NULL DEFAULT '';
+  ALTER TABLE persons ADD COLUMN orcid TEXT NOT NULL DEFAULT '';
+  `,
 ];
