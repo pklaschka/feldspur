@@ -114,6 +114,17 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     ]);
   });
 
+  it("names what it could not find out about a file as a kind, not as a sentence", async () => {
+    // Given: a photo whose name and metadata carry no time
+    const sub = join(dir, "untimed");
+    mkdirSync(sub);
+    writeFileSync(join(sub, "Skizze.jpg"), "no image data");
+    // When: it is read
+    const [c] = await scanPaths([sub]);
+    // Then: the finding is a key the UI has a sentence for
+    expect(c!.warnings).toEqual(["noTime"]);
+  });
+
   it("reads creation_time with “Z” as UTC and converts to local time", async () => {
     // Given: a video with creation_time 11:29:15 Z
     const sub = join(dir, "utc");

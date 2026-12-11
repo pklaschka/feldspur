@@ -112,7 +112,7 @@ export function registerSessionsIpc(): void {
       found: tallyRows(view.rows, new Set(res.sources.map((x) => x.id))),
       duplicates: res.duplicates.length - relinked,
       relinked,
-      warnings: plan.flatMap((c) => c.warnings.map((message) => ({ fileName: c.fileName, message }))),
+      warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
       // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
       skipped: skipped.length
         ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))

@@ -16,6 +16,7 @@ import type {
   EvidenceComparison,
   LevelMode,
   OffsetBasis,
+  PlacementBasis,
   PlacementStatus,
   SourceKind,
 } from "@feldspur/core";
@@ -47,8 +48,12 @@ export interface SourceRow {
   deviceId: string | null;
   deviceLabel: string;
   personName: string;
-  /** “Zeit erkannt aus” (time detected from) */
-  basis: string;
+  /**
+   * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
+   * recording, see `follows`) or “part” (further image of a page, see `partOf`); null = no position yet. The UI writes
+   * the sentence.
+   */
+  basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
   startMs: number | null;
   endMs: number | null;
@@ -62,10 +67,8 @@ export interface SourceRow {
   sizeBytes: number;
   sha256: string;
   originalPath: string;
-  /** State of the original file (quick check: present, size, checksum already computed). */
+  /** State of the original file (quick check: present, size, checksum already computed). The UI writes the words. */
   file: FileState;
-  /** State in words, e.g. “Datei nicht gefunden” (file not found). */
-  fileDetail: string;
   /** ± uncertainty of the position in ms. */
   uncertaintyMs: number | null;
   /** All time evidence, the chosen one first. */

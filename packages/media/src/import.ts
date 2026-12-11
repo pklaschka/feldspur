@@ -50,9 +50,25 @@ export interface ImportCandidate {
   deviceLabel: string;
   /** Time evidence from metadata and file name; empty for diary and notes. */
   evidence: EvidenceDraft[];
-  /** Notes for the UI (“Keine Zeitangabe gefunden”, no time found). */
-  warnings: string[];
+  /** What reading the file could not find out; the UI writes the sentence. */
+  warnings: ImportWarning[];
 }
+
+/**
+ * What reading a file can fail to find out without the file being skipped. The value is the wording for the work log;
+ * the UI has its own sentence per key.
+ */
+export const IMPORT_WARNINGS = {
+  /** ffprobe read the file, but it names no length. */
+  durationUnreadable: "length unreadable",
+  /** ffprobe could not read the file at all; the source is taken over without length and metadata. */
+  probeFailed: "ffprobe failed",
+  /** Neither metadata nor file name carry a time; the source has no position yet. */
+  noTime: "no time found",
+} as const satisfies Record<string, string>;
+
+/** One thing reading a file could not find out: a key of `IMPORT_WARNINGS`. */
+export type ImportWarning = keyof typeof IMPORT_WARNINGS;
 
 /** State while collecting, for progress bar and remaining time. */
 export interface ScanProgress {
@@ -316,7 +332,7 @@ export async function inspectFile(
 ): Promise<ImportCandidate> {
   const fileName = basename(path);
   const st = await stat(path);
-  const warnings: string[] = [];
+  const warnings: ImportWarning[] = [];
   let kind = classify(fileName);
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
@@ -326,10 +342,11 @@ export async function inspectFile(
       probe = await probeMedia(path, { signal: opts.signal });
       // Video extension, but only an audio track: treat as an audio recording.
       if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
-      if (probe.durationMs === null) warnings.push("Länge nicht lesbar");
+      if (probe.durationMs === null) warnings.push("durationUnreadable");
     } catch (e) {
       opts.signal?.throwIfAborted();
-      warnings.push(`ffprobe: ${errorLine(e)}`);
+      log("collect", `${fileName}: ffprobe: ${errorLine(e)}`);
+      warnings.push("probeFailed");
     }
   } else if (kind === "photo" || kind === "diary") {
     exif = await readImageExif(path);
@@ -338,7 +355,7 @@ export async function inspectFile(
   }
 
   const evidence = evidenceAppliesTo(kind) ? timeEvidenceOf(fileName, probe, exif) : [];
-  if (evidenceAppliesTo(kind) && evidence.length === 0) warnings.push("Keine Zeitangabe gefunden");
+  if (evidenceAppliesTo(kind) && evidence.length === 0) warnings.push("noTime");
 
   const device = deviceGuess(fileName, kind, exif, probe);
   const metadata: Record<string, unknown> = {};
@@ -363,7 +380,7 @@ export async function inspectFile(
 /** One line for the log: what came out of reading a file. */
 function describeCandidate(c: ImportCandidate): string {
   const times = c.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "no time";
-  const warn = c.warnings.length ? `, notes: ${c.warnings.join("; ")}` : "";
+  const warn = c.warnings.length ? `, notes: ${c.warnings.map((w) => IMPORT_WARNINGS[w]).join("; ")}` : "";
   return `${c.kind}, device “${c.deviceLabel}”, SHA-256 ${c.sha256.slice(0, 12)}…, time: ${times}${warn}`;
 }
 

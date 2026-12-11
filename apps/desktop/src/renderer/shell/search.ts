@@ -120,7 +120,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
       };
     }),
-  // Not `row.basis`: the main process still writes it as a German sentence, which would be found in every language.
+  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per language.
   source: (view) =>
     view.rows.map((row) => ({
       kind: "source",
