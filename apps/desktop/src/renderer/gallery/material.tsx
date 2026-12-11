@@ -126,6 +126,54 @@ const DEVICE_STATES: readonly GalleryState[] = [
   },
 ];
 
+/** The menu of a file by its id in the fixture, and one of its entries by position. */
+const fileMenu = (id: string) => `main #file-${id} button[aria-haspopup="menu"]`;
+const fileEntry = (id: string, position: number) =>
+  `main #file-${id} [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+const SEND = 'dialog[open] button[type="submit"]';
+
+/** A file's menu and what its entries open. */
+const FILE_STATES: readonly GalleryState[] = [
+  {
+    id: "material-file-menu",
+    group: "rooms/material",
+    title: "Material: the menu of a photo without a time of day",
+    render: after([{ click: fileMenu("f14") }], app(ROOM)),
+  },
+  {
+    id: "material-file-menu-recording",
+    group: "rooms/material",
+    title: "Material: the menu of a recording that continues another",
+    render: after([{ click: fileMenu("v5") }], app(ROOM)),
+  },
+  {
+    id: "material-file-move",
+    group: "rooms/material",
+    title: "Material: putting a file under a new device, sent without a name",
+    render: after(
+      [
+        { click: fileMenu("v2") },
+        { click: fileEntry("v2", 1) },
+        { click: "dialog[open] fieldset label:last-of-type input" },
+        { click: SEND },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
+    id: "material-file-page",
+    group: "rooms/material",
+    title: "Material: choosing the page an image belongs to",
+    render: after([{ click: fileMenu("f14") }, { click: fileEntry("f14", 2) }], app(ROOM)),
+  },
+  {
+    id: "material-file-follows",
+    group: "rooms/material",
+    title: "Material: choosing the recording another continues, sent without a choice",
+    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 2) }, { click: SEND }], app(ROOM)),
+  },
+];
+
 /** All states of the room “Material”. */
 export const MATERIAL_STATES: readonly GalleryState[] = [
   {
@@ -147,6 +195,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     render: app(`${ROOM}?source=f12`),
   },
   ...DEVICE_STATES,
+  ...FILE_STATES,
   {
     id: "material-empty",
     group: "rooms/material",

@@ -1,6 +1,6 @@
-/* The form in the dialog “Mit anderem Gerät zusammenlegen” (`DeviceMerge.tsx`). */
+/* The form in the dialog “Anderes Gerät” (`FileMove.tsx`): the devices, and for a new one the field for its name. */
 @layer app {
-  .deviceMerge {
+  .fileMove {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);

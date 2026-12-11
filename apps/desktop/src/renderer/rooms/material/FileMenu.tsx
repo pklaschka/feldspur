@@ -1,0 +1,94 @@
+/**
+ * The menu of a file in the room “Material” (“⋯” at the end of its row). What needs a choice opens a dialog, which the
+ * room draws once (`FileDesks.tsx`); the row only says which one.
+ */
+import { contextKey } from "@feldspur/core/resolve";
+import { useLingui } from "@lingui/react/macro";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import { errorLine } from "../../errors/index.ts";
+import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { material, type FileDesk } from "./store.ts";
+import { useSessionChange } from "./useSessionChange.ts";
+
+/**
+ * The button “⋯” at the end of a file's row with its menu: put the file under another device, join an image to a
+ * page or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep
+ * the file as context or bring it back, and take it out of the session. Which entries appear depends on the kind of
+ * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
+ *
+ * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
+ */
+// long-function: one menu whose entries read best in the order they are shown
+export function FileMenu(props: { row: SourceRow; view: SessionView; other: string }) {
+  const { i18n, t } = useLingui();
+  const { row, view, other } = props;
+  const { id, label } = row;
+  const change = useSessionChange(view.session.id);
+  const act = (call: Parameters<typeof change.mutate>[0]) =>
+    change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceId: id } });
+  const context = contextChoiceFor(row, view);
+  const key = contextKey.source(id);
+  return (
+    <MenuButton
+      iconOnly
+      variant="ghost"
+      size="sm"
+      align="end"
+      label={t({
+        comment: "Name of the button with three dots at the end of a file's row; {label}: the file's short label",
+        message: `Mehr zu ${label}`,
+      })}
+    >
+      {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
+      {isImage(row) && row.partOf && (
+        <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
+          {t({
+            comment: "Entry in a file's menu: the image stops being a further image of a page; {other}: the page",
+            message: `Von Seite ${other} lösen`,
+          })}
+        </MenuItem>
+      )}
+      {isImage(row) && !row.partOf && (
+        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => ask("page")}>
+          {t`Als weiteres Bild zu einer Seite…`}
+        </MenuItem>
+      )}
+      {isImage(row) && !row.partOf && (
+        <MenuItem
+          onSelect={() => act((platform) => platform.setSourceKind(id, row.kind === "photo" ? "diary" : "photo"))}
+        >
+          {row.kind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
+        </MenuItem>
+      )}
+      {isRecording(row) && row.follows && (
+        <MenuItem onSelect={() => act((platform) => platform.setFollows(id, null))}>
+          {t({
+            comment: "Entry in a file's menu: the recording stops continuing another; {other}: the other recording",
+            message: `Nicht mehr Fortsetzung von ${other}`,
+          })}
+        </MenuItem>
+      )}
+      {isRecording(row) && !row.follows && (
+        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => ask("follows")}>
+          {t`Setzt eine Aufnahme fort…`}
+        </MenuItem>
+      )}
+      {context === "back" && (
+        <MenuItem onSelect={() => act((platform) => platform.setContext(key, false))}>
+          {t`Zurück in die Chronologie`}
+        </MenuItem>
+      )}
+      {context === "offer" && (
+        <MenuItem onSelect={() => act((platform) => platform.setContext(key, true))}>
+          {row.kind === "diary" ? t`Seite als Kontext führen` : t`Als Kontext führen`}
+        </MenuItem>
+      )}
+      <MenuSeparator />
+      <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
+      {/* lingui-reset */}
+    </MenuButton>
+  );
+}

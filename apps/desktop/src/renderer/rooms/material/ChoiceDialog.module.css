@@ -1,0 +1,19 @@
+/* The form in a dialog that asks for one of a few choices (`ChoiceDialog.tsx`). */
+@layer app {
+  .choiceDialog {
+    /* A session can hold many pages or recordings; the list scrolls, the buttons stay. */
+    --tallest: 50vh;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+    max-block-size: var(--tallest);
+    overflow-y: auto;
+  }
+
+  .missing {
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
+}

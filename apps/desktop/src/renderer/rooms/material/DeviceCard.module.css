@@ -12,6 +12,8 @@
     --placement-width: 11.5rem;
     --evidence-width: 15rem;
     --original-width: 10.5rem;
+    /* The column of the files' menus: the button and the room around it. */
+    --more-width: 3.5rem;
 
     container-type: inline-size;
   }
@@ -119,6 +121,10 @@
 
   .originalColumn {
     inline-size: var(--original-width);
+  }
+
+  .moreColumn {
+    inline-size: var(--more-width);
   }
 
   /* The line that unfolds the device's photos, in the file names' column. */

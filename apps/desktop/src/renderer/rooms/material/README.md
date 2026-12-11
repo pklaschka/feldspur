@@ -15,7 +15,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                          |
 | `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                      |
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone und UTC, zusammenlegen                       |
-| `useDeviceChange.ts`                                     | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht     |
+| `useSessionChange.ts`                                    | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht     |
 | `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals               |
 | `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                           |
 | `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu              |
@@ -27,7 +27,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen; Menü eines Geräts, Umbenennen, Person
-zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen.
+zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
+wählen, Fortsetzung wählen.
 
 **Regeln im Raum:**
 
@@ -46,5 +47,10 @@ zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen.
   Gerät wird nie gewählt. Was sofort wirkt (Gerät aus dem Einsatz nehmen, Bestätigungen entfernen, Zeitbelege neu
   lesen), fragt nicht nach, sondern meldet sich mit „Rückgängig“.
 
-**Noch offen in Stufe 3 (#251):** Menü an der Datei, Originale suchen und neu zuordnen, Mehrfachauswahl, „Datum der
+- Die Dialoge der Dateien zeichnet der Raum einmal (`FileDesks`); welche Datei gemeint ist, steht im Store (`desk`).
+  Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.
+- Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
+  Dialog mit Auswahlknöpfen (`ChoiceDialog`).
+
+**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Originale suchen und neu zuordnen, Mehrfachauswahl, „Datum der
 Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

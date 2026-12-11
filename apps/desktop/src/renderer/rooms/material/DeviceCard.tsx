@@ -16,7 +16,7 @@ import { FileRow } from "./FileRow.tsx";
 import { KIND_ICON } from "../../platform/index.ts";
 import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
-import { useDeviceChange } from "./useDeviceChange.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DeviceCard.module.css";
 
 /** Properties of `DeviceCard`. */
@@ -45,7 +45,7 @@ export function DeviceCard(props: DeviceCardProps) {
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const person = device?.personShort || device?.personName;
   const [renaming, setRenaming] = useState(false);
-  const change = useDeviceChange(view.session.id);
+  const change = useSessionChange(view.session.id);
   const rename = (next: string | null) => {
     setRenaming(false);
     if (!device || !next) return;
@@ -116,6 +116,7 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
         <col className={styles.placementColumn} />
         <col className={styles.evidenceColumn} />
         <col className={styles.originalColumn} />
+        <col className={styles.moreColumn} />
       </colgroup>
       <thead>
         <tr>
@@ -129,6 +130,13 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
           <th scope="col">{t`Zeitbeleg`}</th>
           <th scope="col">{t`Original`}</th>
           {/* lingui-reset */}
+          <th scope="col">
+            <span data-visually-hidden>
+              <Trans comment="Column of the files' table with the menu of each file; read by screen readers only">
+                Aktionen
+              </Trans>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -139,6 +147,7 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
             nested={nested}
             current={row.id === props.currentId}
             other={labelOf(row.follows ?? row.partOf)}
+            view={props.view}
           />
         ))}
       </tbody>

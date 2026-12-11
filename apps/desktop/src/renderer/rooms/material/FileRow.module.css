@@ -12,8 +12,10 @@
 
     font-variant-numeric: tabular-nums;
 
+    /* Middle, not baseline: a badge, an icon with a word and the menu's button would each sit on another line. */
     & > :is(th, td) {
       block-size: var(--row);
+      vertical-align: middle;
     }
 
     /* The row the address points at stays marked (`aria-current`, coloured by the table); this is the pointer's row. */
@@ -62,8 +64,9 @@
     white-space: nowrap;
   }
 
+  /* A block of its own: as an inline box it would sit on the text's baseline and make its row taller than the rest. */
   .original {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--space-1);
     color: var(--ink-2);
@@ -71,5 +74,10 @@
     & > svg {
       color: var(--good);
     }
+  }
+
+  /* The cell of the menu: the button stands in the row without making it taller. */
+  .more {
+    padding-block: 0;
   }
 }

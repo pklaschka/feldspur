@@ -26,7 +26,7 @@ const sheet = () =>
   [...document.querySelectorAll("main section")].find(
     (section) => section.querySelector("h2")?.textContent === PHONE.label,
   )!;
-const entries = () => [...sheet().querySelectorAll('[role="menuitem"]')];
+const entries = () => [...sheet().querySelectorAll('header [role="menuitem"]')];
 const dialog = () => document.querySelector("dialog[open]")!;
 const submit = () => click(dialog().querySelector('button[type="submit"]'));
 /** Opens the phone's menu and chooses the entry with this text. */
@@ -63,7 +63,7 @@ describe("the menu of a device", () => {
       (section) => section.querySelector("h2")?.textContent === "Tagebuch",
     )!;
     await click(diary.querySelector('header button[aria-haspopup="menu"]'));
-    expect([...diary.querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent)).toEqual([
+    expect([...diary.querySelectorAll('header [role="menuitem"]')].map((entry) => entry.textContent)).toEqual([
       "Umbenennen",
       "Person zuordnen…TA",
       "Mit anderem Gerät zusammenlegen…",
@@ -76,7 +76,7 @@ describe("the menu of a device", () => {
     await open({ getSession: async () => loose });
     const last = [...document.querySelectorAll("main section")].at(-1)!;
     expect(last.querySelector("h2")?.textContent).toBe("Ohne Gerät");
-    expect(last.querySelector('button[aria-haspopup="menu"]')).toBeNull();
+    expect(last.querySelector('header button[aria-haspopup="menu"]')).toBeNull();
   });
 });
 

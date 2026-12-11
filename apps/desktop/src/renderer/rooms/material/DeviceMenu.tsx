@@ -16,7 +16,7 @@ import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.t
 import { DeviceClock } from "./DeviceClock.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
-import { useDeviceChange } from "./useDeviceChange.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 
 /** The dialogs of the menu; at most one is open. */
 const DESK = {
@@ -78,7 +78,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
   const [desk, setDesk] = useState<keyof typeof DESK | null>(null);
-  const change = useDeviceChange(sessionId);
+  const change = useSessionChange(sessionId);
   const reread = useReread(device, sessionId);
   const direct = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
