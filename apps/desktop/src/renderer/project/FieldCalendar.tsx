@@ -68,7 +68,7 @@ export function FieldCalendar(props: {
   // The axis spans all days, so it stays put while ticks are set and removed.
   const axis = calendarAxis(calendarDays(sessions));
   const shown = groups.flatMap((group) => group.sessions).filter((session) => !skipped.has(session.sessionId));
-  const save = useMutation({
+  const saveMutation = useMutation({
     // In the order shown, so grouped by place if that is on.
     mutationFn: () => platform.saveFieldCalendar(calendarDays(shown)),
   });
@@ -101,14 +101,18 @@ export function FieldCalendar(props: {
           >
             <Trans comment="Field calendar: switch that groups the sessions by their place">Nach Ort gruppieren</Trans>
           </Switch>
-          <Button size="sm" disabled={shown.length === 0 || save.isPending} onClick={() => save.mutate()}>
+          <Button
+            size="sm"
+            disabled={shown.length === 0 || saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+          >
             <Trans comment="Field calendar: saves the calendar as an SVG file">Als Grafik speichern…</Trans>
           </Button>
         </div>
       }
     >
-      {save.error && <ErrorNote error={save.error} />}
-      <Saved path={save.data ?? null} />
+      {saveMutation.error && <ErrorNote error={saveMutation.error} />}
+      <Saved path={saveMutation.data ?? null} />
       <ul ref={days} className={styles.days}>
         <AxisRow axis={axis} />
         {groups.map((group) => [

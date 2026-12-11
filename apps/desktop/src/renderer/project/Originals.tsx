@@ -142,9 +142,9 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
 function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
   const { t } = useLingui();
   const { task, progress, cancelling } = props.run;
-  const done = progress?.done ?? 0;
+  const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const doneShare = task === "checking" && total > 0 ? done / total : undefined;
+  const doneShare = task === "checking" && total > 0 ? doneCount / total : undefined;
   return (
     <div className={styles.running} role="status">
       <div className={styles.runningLine}>
@@ -176,9 +176,9 @@ function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
 /** The sentence that says what Feldspur is doing right now. */
 function Headline(props: { run: OriginalsRun }) {
   const { task, progress } = props.run;
-  const done = progress?.done ?? 0;
+  const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const currentNumber = Math.min(done + 1, total);
+  const currentNumber = Math.min(doneCount + 1, total);
   if (task === "checking") {
     return total > 0 ? (
       <Trans comment="While every original is read again; {currentNumber}: the file in hand, {total}: count of files">
@@ -198,7 +198,7 @@ function Headline(props: { run: OriginalsRun }) {
   return (
     <Plural
       comment="While searching a folder for originals, first step; the count of files looked at grows"
-      value={done}
+      value={doneCount}
       one="Feldspur durchsucht den Ordner: # Datei angesehen."
       other="Feldspur durchsucht den Ordner: # Dateien angesehen."
     />

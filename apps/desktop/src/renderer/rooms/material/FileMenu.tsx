@@ -29,7 +29,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
   const { relink, acceptNewVersion } = useRelink(view.session.id);
-  const act = (call: Parameters<typeof change.mutate>[0]) =>
+  const runChange = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
@@ -50,7 +50,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       {canEnterTimeByHand(row) && <MenuItem onSelect={() => openDialog("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
       {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMove")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
-        <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setPartOf(id, null))}>
           {t({
             comment: "Entry in a file's menu: the image stops being a further image of a page; {other}: the page",
             message: `Von Seite ${other} lösen`,
@@ -64,13 +64,13 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       )}
       {isImage(row) && !row.partOf && (
         <MenuItem
-          onSelect={() => act((platform) => platform.setSourceKind(id, row.kind === "photo" ? "diary" : "photo"))}
+          onSelect={() => runChange((platform) => platform.setSourceKind(id, row.kind === "photo" ? "diary" : "photo"))}
         >
           {row.kind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
         </MenuItem>
       )}
       {isRecording(row) && row.follows && (
-        <MenuItem onSelect={() => act((platform) => platform.setFollows(id, null))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setFollows(id, null))}>
           {t({
             comment: "Entry in a file's menu: the recording stops continuing another; {other}: the other recording",
             message: `Nicht mehr Fortsetzung von ${other}`,
@@ -83,12 +83,12 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {context === "back" && (
-        <MenuItem onSelect={() => act((platform) => platform.setContext(key, false))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setContext(key, false))}>
           {t`Zurück in die Chronologie`}
         </MenuItem>
       )}
       {context === "offer" && (
-        <MenuItem onSelect={() => act((platform) => platform.setContext(key, true))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setContext(key, true))}>
           {row.kind === "diary" ? t`Seite als Kontext führen` : t`Als Kontext führen`}
         </MenuItem>
       )}
@@ -103,7 +103,9 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       )}
       <MenuSeparator />
       {!row.partOf && <MenuItem onSelect={() => openDialog("sessionMove")}>{t`In anderen Einsatz legen…`}</MenuItem>}
-      <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
+      <MenuItem
+        onSelect={() => runChange((platform) => platform.removeSource(id))}
+      >{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>
   );

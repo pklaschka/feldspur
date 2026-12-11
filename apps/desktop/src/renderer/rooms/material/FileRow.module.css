@@ -31,26 +31,26 @@
 
   /* The short label in the colour of its kind, as on the timeline. */
   .label {
-    --kind: var(--k-other);
+    --kind: var(--kind-other);
 
     color: var(--kind);
     font-size: var(--text-small);
     white-space: nowrap;
 
     &[data-kind="video"] {
-      --kind: var(--k-video);
+      --kind: var(--kind-video);
     }
 
     &[data-kind="audio"] {
-      --kind: var(--k-audio);
+      --kind: var(--kind-audio);
     }
 
     &[data-kind="photo"] {
-      --kind: var(--k-photo);
+      --kind: var(--kind-photo);
     }
 
     &[data-kind="diary"] {
-      --kind: var(--k-diary);
+      --kind: var(--kind-diary);
     }
 
     &[data-nested] {

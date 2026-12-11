@@ -22,12 +22,14 @@ import styles from "./DatasetPreview.module.css";
  */
 export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInfo; settled?: unknown }) {
   const list = useSettle<HTMLDListElement>(props.settled);
-  const own = cleanDataset(props.value);
+  const ownDataset = cleanDataset(props.value);
   const base = cleanDataset(props.project);
   const lines = DATASET_FIELDS.flatMap(({ key }) => {
-    const text = own[key] ?? base[key];
+    const text = ownDataset[key] ?? base[key];
     const line = text ? datasetLines({ [key]: text })[0] : undefined;
-    return line ? [{ key, label: line[0], text: line[1], onlyHere: Boolean(props.project) && Boolean(own[key]) }] : [];
+    return line
+      ? [{ key, label: line[0], text: line[1], onlyHere: Boolean(props.project) && Boolean(ownDataset[key]) }]
+      : [];
   });
   if (lines.length === 0) {
     return (

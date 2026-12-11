@@ -35,9 +35,9 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
         <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
       </Caption>
       <MenuButton variant="rail" className={styles.switch} label={props.project.name}>
-        {others.map((r) => (
-          <MenuItem key={r.path} icon="file" onSelect={() => openRecent(r.path)}>
-            {r.name}
+        {others.map((recent) => (
+          <MenuItem key={recent.path} icon="file" onSelect={() => openRecent(recent.path)}>
+            {recent.name}
           </MenuItem>
         ))}
         {others.length > 0 && <MenuSeparator />}

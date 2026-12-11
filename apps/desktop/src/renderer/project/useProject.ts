@@ -23,19 +23,19 @@ export function useProject() {
     // The list of recent projects has a new first entry.
     void client.invalidateQueries({ queryKey: recentProjectsQuery(platform).queryKey });
   };
-  const open = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
+  const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
   const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
   const backup = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
   return {
     project,
-    open: () => open.mutate(),
+    open: () => openMutation.mutate(),
     create: () => create.mutate(),
     openRecent: (path: string) => recent.mutate(path),
     openBackup: () => backup.mutate(),
-    error: open.error ?? create.error ?? recent.error ?? backup.error,
+    error: openMutation.error ?? create.error ?? recent.error ?? backup.error,
     dismissError: () => {
-      open.reset();
+      openMutation.reset();
       create.reset();
       recent.reset();
       backup.reset();

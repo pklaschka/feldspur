@@ -35,10 +35,10 @@ export function OriginalsRunning(props: { run: OriginalsRun }) {
 /** The sentence that says what Feldspur is doing right now. */
 function Headline(props: { run: OriginalsRun }) {
   const { task, progress } = props.run;
-  const done = progress?.done ?? 0;
+  const doneCount = progress?.done ?? 0;
   if (task === "checking") {
     const total = progress?.total ?? 0;
-    const at = Math.min(done + 1, total);
+    const at = Math.min(doneCount + 1, total);
     return total > 0 ? (
       <Trans comment="While every original is read again; {at}, {total}: counts of files">
         Feldspur prüft die Originale: {at} von {total}.
@@ -57,7 +57,7 @@ function Headline(props: { run: OriginalsRun }) {
   return (
     <Plural
       comment="While searching a folder for originals, first step; the count of files looked at grows"
-      value={done}
+      value={doneCount}
       one="Feldspur durchsucht den Ordner: # Datei angesehen."
       other="Feldspur durchsucht den Ordner: # Dateien angesehen."
     />

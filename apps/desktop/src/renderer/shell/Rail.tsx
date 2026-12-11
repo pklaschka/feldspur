@@ -31,7 +31,7 @@ import styles from "./Rail.module.css";
 export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNode; onOverview: () => void }) {
   const { t } = useLingui();
   const overview = useCommandInfo(NAV_COMMANDS.overview);
-  const add = useCommandInfo(SESSION_COMMANDS.newSession);
+  const newSessionCommand = useCommandInfo(SESSION_COMMANDS.newSession);
   useCommand(NAV_COMMANDS.overview, props.onOverview);
   return (
     <nav
@@ -52,9 +52,9 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           <Trans comment="Caption above the list of sessions in the bar on the left">Einsätze</Trans>
         </Caption>
         <SessionList sessions={props.project.sessions} />
-        <button type="button" className={styles.entry} onClick={add.run}>
+        <button type="button" className={styles.entry} onClick={newSessionCommand.run}>
           <Icon name="plus" />
-          {add.label}
+          {newSessionCommand.label}
         </button>
         <div className={styles.foot}>
           <CollectingCard sessions={props.project.sessions} />
@@ -75,9 +75,9 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
 /** The sessions of the project, oldest first as the project lists them; the list scrolls when there are many. */
 function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
-  const open = useParams({ strict: false });
+  const openParams = useParams({ strict: false });
   // Switching the session keeps the room: whoever compares clocks across days stays at the clocks.
-  const room = open.room && roomById(open.room) ? open.room : FIRST_ROOM;
+  const room = openParams.room && roomById(openParams.room) ? openParams.room : FIRST_ROOM;
   if (!props.sessions.length) {
     return (
       <p className={styles.none}>
@@ -92,7 +92,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
           <Link
             to="/session/$sessionId/$room"
             params={{ sessionId: session.id, room }}
-            aria-current={open.sessionId === session.id ? "page" : undefined}
+            aria-current={openParams.sessionId === session.id ? "page" : undefined}
             className={styles.entry}
           >
             <span className={styles.session}>

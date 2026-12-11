@@ -18,7 +18,7 @@ export function useResearchers() {
   const client = useQueryClient();
   const { data: researchers, error } = useQuery(researchersQuery(platform));
   const insert = (rows: ResearcherRow[]) => setResearchers(client, rows);
-  const save = useMutation({
+  const saveMutation = useMutation({
     mutationFn: (change: { id?: string; input: ResearcherInput }) =>
       change.id ? platform.updateResearcher(change.id, change.input) : platform.addResearcher(change.input),
     onSuccess: insert,
@@ -27,5 +27,5 @@ export function useResearchers() {
     mutationFn: (id: string) => platform.removeResearcher(id),
     onSuccess: insert,
   });
-  return { researchers, error, save, remove };
+  return { researchers, error, save: saveMutation, remove };
 }

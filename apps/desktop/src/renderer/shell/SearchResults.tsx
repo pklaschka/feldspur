@@ -140,14 +140,14 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
   const query = props.query.trim();
   const { total, shown, sessionCount } = props;
   const nothing = query !== "" && total === 0;
-  const cut = total > shown;
+  const isCut = total > shown;
   return (
-    <div data-state={nothing ? "nothing" : cut ? "cut" : "counted"} className={styles.status}>
+    <div data-state={nothing ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
-      <p role="status" data-visually-hidden={!(nothing || cut) || undefined}>
+      <p role="status" data-visually-hidden={!(nothing || isCut) || undefined}>
         {!query ? null : nothing ? (
           <NothingFound query={query} sessionCount={sessionCount} />
-        ) : cut ? (
+        ) : isCut ? (
           <Trans comment="Search: below a list that was cut off; {shown} hits are listed, {total} were found">
             Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
           </Trans>

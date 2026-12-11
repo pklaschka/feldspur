@@ -17,8 +17,8 @@ import styles from "./DatasetFields.module.css";
 type Key = keyof DatasetInfo;
 
 /** Whether two sets of details say the same once blanks and empty fields are gone. */
-export function isSameDataset(a: DatasetInfo, b: DatasetInfo): boolean {
-  return JSON.stringify(cleanDataset(a)) === JSON.stringify(cleanDataset(b));
+export function isSameDataset(datasetA: DatasetInfo, datasetB: DatasetInfo): boolean {
+  return JSON.stringify(cleanDataset(datasetA)) === JSON.stringify(cleanDataset(datasetB));
 }
 
 /** Properties of `DatasetFields`. */

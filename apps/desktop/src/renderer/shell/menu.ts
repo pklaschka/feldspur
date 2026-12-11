@@ -78,7 +78,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
       enabled: active.has(item.id) || textEditOf(item.id) !== undefined,
     };
   };
-  const mac = platform === "mac";
+  const isMac = platform === "mac";
   const file = [
     command(PROJECT_COMMANDS.newProject),
     command(PROJECT_COMMANDS.openProject),
@@ -96,7 +96,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
     command(PROJECT_COMMANDS.openBackup),
   ];
   return [
-    ...(mac
+    ...(isMac
       ? [
           {
             label: "Feldspur",
@@ -106,7 +106,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
         ]
       : []),
     // On the Mac, quitting belongs to the app's own menu.
-    { label: i18n._(TITLE.file), entries: mac ? file : [...file, LINE, role("quit")] },
+    { label: i18n._(TITLE.file), entries: isMac ? file : [...file, LINE, role("quit")] },
     {
       label: i18n._(TITLE.edit),
       role: "editMenu",
@@ -146,7 +146,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
         command(HELP_COMMANDS.keys),
         LINE,
         command(HELP_COMMANDS.cite),
-        ...(mac ? [] : [LINE, role("about")]),
+        ...(isMac ? [] : [LINE, role("about")]),
       ],
     },
   ];
@@ -166,6 +166,6 @@ export function menuAction(id: string, focused: Element | null): MenuAction | nu
   const command = ALL_COMMANDS.find((item) => item.id === id);
   if (!command) return null;
   const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
-  const edit = textEditOf(id);
-  return edit && typing ? { edit } : { run: command };
+  const textEdit = textEditOf(id);
+  return textEdit && typing ? { edit: textEdit } : { run: command };
 }

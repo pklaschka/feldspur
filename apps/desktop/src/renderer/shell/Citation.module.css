@@ -59,10 +59,10 @@
     /* The DOI inside the citation; in the accent when it is the one of exactly this version. */
     & > mark {
       /* Room either side of the marked DOI, half a step of the grid. */
-      --pad: 2px;
+      --padding: 2px;
 
       border-radius: var(--radius-row);
-      padding-inline: var(--pad);
+      padding-inline: var(--padding);
       background-color: var(--sunken);
       color: var(--ink);
     }

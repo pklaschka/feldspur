@@ -25,9 +25,9 @@ const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
 /** A long day: 480 files, as many as a busy field day with several cameras brings (for “Harden”: long lists). */
 const MANY_FILES = {
   ...VIEW,
-  rows: Array.from({ length: 480 }, (_, n) => {
-    const row = VIEW.rows[n % VIEW.rows.length]!;
-    return { ...row, id: `${row.id}-${n}`, label: `${row.label}-${n}`, fileName: `${n}-${row.fileName}` };
+  rows: Array.from({ length: 480 }, (_, index) => {
+    const row = VIEW.rows[index % VIEW.rows.length]!;
+    return { ...row, id: `${row.id}-${index}`, label: `${row.label}-${index}`, fileName: `${index}-${row.fileName}` };
   }),
 };
 

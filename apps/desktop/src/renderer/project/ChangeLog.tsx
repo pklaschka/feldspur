@@ -140,15 +140,15 @@ function Change(props: { change: ChangeEntry }) {
         <dl className={styles.fields}>
           {fields.map((field) => {
             // A field that was empty before has nothing to cross out.
-            const was = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
-            const is = change.op !== "delete";
+            const wasBefore = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
+            const isAfter = change.op !== "delete";
             return (
               <div key={field.field}>
                 <dt>{FIELD_LABEL[field.field] ?? field.field}</dt>
                 <dd>
-                  {was && <del>{showValue(field.before, 80, field.field)}</del>}
-                  {was && is && " → "}
-                  {is && <ins>{showValue(field.after, 80, field.field)}</ins>}
+                  {wasBefore && <del>{showValue(field.before, 80, field.field)}</del>}
+                  {wasBefore && isAfter && " → "}
+                  {isAfter && <ins>{showValue(field.after, 80, field.field)}</ins>}
                 </dd>
               </div>
             );

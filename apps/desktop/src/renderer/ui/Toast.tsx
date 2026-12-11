@@ -60,9 +60,9 @@ export function ToastRegion() {
   useEffect(() => {
     const element = region.current;
     if (!element) return;
-    const open = element.matches(":popover-open");
-    if (toasts.length && !open) element.showPopover();
-    if (!toasts.length && open) element.hidePopover();
+    const isOpen = element.matches(":popover-open");
+    if (toasts.length && !isOpen) element.showPopover();
+    if (!toasts.length && isOpen) element.hidePopover();
     for (const toast of toasts) {
       if (announced.current.has(toast.id)) continue;
       announced.current.add(toast.id);

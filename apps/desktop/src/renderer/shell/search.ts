@@ -55,7 +55,7 @@ export interface SearchWords {
 }
 
 /** Form for comparing: without accents, lower case, ß as ss. */
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 
 /** A findable entry together with what a query is compared against. */

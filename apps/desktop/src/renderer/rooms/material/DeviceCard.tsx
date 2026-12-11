@@ -58,7 +58,7 @@ export function DeviceCard(props: DeviceCardProps) {
   const { i18n, t } = useLingui();
   const { group, view } = props;
   const { device } = group;
-  const own = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+  const ownRows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
@@ -88,7 +88,7 @@ export function DeviceCard(props: DeviceCardProps) {
       }
       actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
       description={
-        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={own} view={view} />
+        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={ownRows} view={view} />
       }
     >
       {group.shown.length > 0 && (

@@ -30,6 +30,6 @@ export const TEXT_CODES: readonly string[] = Object.keys(TEXTS);
 /** Text for a code with its values. */
 export function textFor(code: string, params: Record<string, string | number>): ErrorText {
   if (code === UNEXPECTED || !Object.hasOwn(TEXTS, code)) return UNEXPECTED_TEXT;
-  const text = (TEXTS as Record<string, ErrorText | ((p: never) => ErrorText)>)[code]!;
+  const text = (TEXTS as Record<string, ErrorText | ((values: never) => ErrorText)>)[code]!;
   return typeof text === "function" ? text(params as never) : text;
 }

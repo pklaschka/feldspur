@@ -28,19 +28,19 @@ const inDropZone = (target: EventTarget | null) =>
  * @returns The function that removes the guard.
  */
 export function guardStrayDrops(target: EventTarget, onStray: () => void): () => void {
-  let told = false;
+  let hasTold = false;
   const handle = (event: Event) => {
     const drag = event as DragEvent;
     if (!isFileDrag(drag)) return;
     // The drag ends with a drop or by leaving the window (then nothing is entered next).
-    const over = drag.type === "drop" || (drag.type === "dragleave" && drag.relatedTarget === null);
+    const isOver = drag.type === "drop" || (drag.type === "dragleave" && drag.relatedTarget === null);
     if (drag.type !== "dragleave" && !inDropZone(drag.target)) {
       drag.preventDefault();
       if (drag.dataTransfer && drag.type !== "drop") drag.dataTransfer.dropEffect = "none";
-      if (!told) onStray();
-      told = true;
+      if (!hasTold) onStray();
+      hasTold = true;
     }
-    if (over) told = false;
+    if (isOver) hasTold = false;
   };
   const types = ["dragenter", "dragover", "dragleave", "drop"] as const;
   for (const type of types) target.addEventListener(type, handle);

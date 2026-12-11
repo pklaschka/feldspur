@@ -46,7 +46,7 @@ export function History() {
   const undoLabel = t({ comment: "Button in a message: takes the step back", message: "Rückgängig" });
   const redoLabel = t({ comment: "Button in a message: does the undone step again", message: "Wiederholen" });
 
-  const step = useMutation({
+  const stepMutation = useMutation({
     mutationFn: (redo: boolean) => (redo ? platform.redo(sessionId) : platform.undo(sessionId)),
     onSuccess: (result, redo) => {
       setProject(client, result.project);
@@ -60,7 +60,7 @@ export function History() {
         text: redo
           ? t({ comment: "Message after redo; {label}: what the step did", message: `Wiederholt: ${label}` })
           : t({ comment: "Message after undo; {label}: what the step did", message: `Rückgängig gemacht: ${label}` }),
-        action: { label: redo ? undoLabel : redoLabel, run: () => step.mutate(!redo) },
+        action: { label: redo ? undoLabel : redoLabel, run: () => stepMutation.mutate(!redo) },
         secondary: place
           ? {
               label: t({ comment: "Button in a message: leads to the spot that changed", message: "Zeigen" }),
@@ -76,14 +76,14 @@ export function History() {
     },
     onError: (error) => showToast({ text: errorLine(error, i18n) }),
   });
-  useCommand(EDIT_COMMANDS.undo, () => step.mutate(false), Boolean(history?.undo) && !step.isPending);
-  useCommand(EDIT_COMMANDS.redo, () => step.mutate(true), Boolean(history?.redo) && !step.isPending);
+  useCommand(EDIT_COMMANDS.undo, () => stepMutation.mutate(false), Boolean(history?.undo) && !stepMutation.isPending);
+  useCommand(EDIT_COMMANDS.redo, () => stepMutation.mutate(true), Boolean(history?.redo) && !stepMutation.isPending);
 
   // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
   const announceStep = useEffectEvent((label: string) => {
-    showToast({ text: label, action: { label: undoLabel, run: () => step.mutate(false) } });
+    showToast({ text: label, action: { label: undoLabel, run: () => stepMutation.mutate(false) } });
   });
   useEffect(() => {
     if (!history) return;

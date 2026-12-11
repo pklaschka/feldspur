@@ -67,7 +67,7 @@ const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A", personName
 const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "TB" };
 const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
 
-const photo = (number: number, at: number | null, of: typeof PHONE | typeof CAMERA, name: string) =>
+const photo = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
   source({
     id: `f${number}`,
     label: `F-${String(number).padStart(3, "0")}`,
@@ -75,7 +75,7 @@ const photo = (number: number, at: number | null, of: typeof PHONE | typeof CAME
     fileName: name,
     startMs: at,
     sizeBytes: 4_200_000,
-    ...of,
+    ...device,
   });
 
 /** The files of the sample session, in the order of the timeline, files without a time of day last. */

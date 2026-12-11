@@ -38,19 +38,20 @@ const WITH_DETAILS: ReadonlySet<ErrorKind> = new Set(["bug", "outside"]);
 
 /** `error` is whatever a `catch`, a query or the router delivers; anything foreign counts as unexpected. */
 export function describeError(error: unknown, i18n: I18n): ShownError {
-  const e = toFeldspurError(error, "renderer");
-  const withDetails = WITH_DETAILS.has(e.kind) || e.errors.some((x) => WITH_DETAILS.has(x.kind));
+  const feldspurError = toFeldspurError(error, "renderer");
+  const withDetails =
+    WITH_DETAILS.has(feldspurError.kind) || feldspurError.errors.some((x) => WITH_DETAILS.has(x.kind));
   return {
-    ...texts(e, i18n),
-    kind: e.kind,
-    code: e.code,
-    details: withDetails ? detailsOf(e) : null,
-    parts: e.errors.map((x) => ({ ...texts(x, i18n), code: x.code })),
+    ...texts(feldspurError, i18n),
+    kind: feldspurError.kind,
+    code: feldspurError.code,
+    details: withDetails ? detailsOf(feldspurError) : null,
+    parts: feldspurError.errors.map((x) => ({ ...texts(x, i18n), code: x.code })),
   };
 }
 
-function texts(e: FeldspurError, i18n: I18n): { title: string; hint: string | null } {
-  const text = textFor(e.code, e.params);
+function texts(error: FeldspurError, i18n: I18n): { title: string; hint: string | null } {
+  const text = textFor(error.code, error.params);
   return { title: i18n._(text.title), hint: text.hint ? i18n._(text.hint) : null };
 }
 
@@ -58,17 +59,18 @@ function texts(e: FeldspurError, i18n: I18n): { title: string; hint: string | nu
  * Details for development, as text to copy. Deliberately not translated: whoever receives them searches the code with
  * them.
  */
-function detailsOf(e: FeldspurError, withStack = true): string {
-  const lines = [`code: ${e.code}`, `origin: ${e.origin}`];
-  if (e.channel) lines.push(`channel: ${e.channel}`);
-  if (Object.keys(e.params).length) lines.push(`params: ${JSON.stringify(e.params)}`);
-  lines.push(`message: ${e.message}`);
+function detailsOf(error: FeldspurError, withStack = true): string {
+  const lines = [`code: ${error.code}`, `origin: ${error.origin}`];
+  if (error.channel) lines.push(`channel: ${error.channel}`);
+  if (Object.keys(error.params).length) lines.push(`params: ${JSON.stringify(error.params)}`);
+  lines.push(`message: ${error.message}`);
   // A foreign error (`toFeldspurError`) is both the first link of the chain and the stack of the whole: once is enough.
-  if (e.causeChain) lines.push(...causeLines({ ...e.causeChain, stack: unlessSame(e.causeChain.stack, e.stack) }, ""));
-  if (withStack && e.stack) lines.push("", e.stack);
+  if (error.causeChain)
+    lines.push(...causeLines({ ...error.causeChain, stack: unlessSame(error.causeChain.stack, error.stack) }, ""));
+  if (withStack && error.stack) lines.push("", error.stack);
   // Individual errors all arise at the same place; their stack only says something for unexpected ones.
-  for (const [i, part] of e.errors.entries()) {
-    lines.push("", `--- Einzelfehler ${i + 1} von ${e.errors.length} ---`, detailsOf(part, part.kind === "bug"));
+  for (const [i, part] of error.errors.entries()) {
+    lines.push("", `--- Einzelfehler ${i + 1} von ${error.errors.length} ---`, detailsOf(part, part.kind === "bug"));
   }
   return lines.join("\n");
 }
@@ -77,16 +79,16 @@ function detailsOf(e: FeldspurError, withStack = true): string {
  * Cause chain as indented lines: per link `cause: Name [code]: message`, below it its stack and the errors of an
  * `AggregateError`.
  */
-function causeLines(c: CauseInfo, indent: string, label = "cause"): string[] {
-  const lines = [`${indent}${label}: ${causeLine(c)}`];
-  if (c.stack) lines.push(...stackBelowMessage(c.stack).map((l) => `${indent}  ${l.trim()}`));
-  for (const [i, x] of (c.errors ?? []).entries()) lines.push(...causeLines(x, `${indent}  `, `errors[${i}]`));
-  if (c.cause) lines.push(...causeLines(c.cause, indent));
+function causeLines(cause: CauseInfo, indent: string, label = "cause"): string[] {
+  const lines = [`${indent}${label}: ${causeLine(cause)}`];
+  if (cause.stack) lines.push(...stackBelowMessage(cause.stack).map((l) => `${indent}  ${l.trim()}`));
+  for (const [i, x] of (cause.errors ?? []).entries()) lines.push(...causeLines(x, `${indent}  `, `errors[${i}]`));
+  if (cause.cause) lines.push(...causeLines(cause.cause, indent));
   return lines;
 }
 
-function unlessSame(a: string | undefined, b: string | undefined): string | undefined {
-  return a === b ? undefined : a;
+function unlessSame(value: string | undefined, other: string | undefined): string | undefined {
+  return value === other ? undefined : value;
 }
 
 /** Only the lines with `at …`: the first line of a stack repeats name and message. */

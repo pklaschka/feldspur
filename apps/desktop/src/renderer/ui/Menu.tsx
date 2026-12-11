@@ -120,8 +120,8 @@ export function MenuButton(props: MenuButtonProps) {
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
       onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}
       onToggle={(event) => {
-        const open = event.newState === "open";
-        if (open && enterAt.current) focusEdge(enterAt.current);
+        const isOpen = event.newState === "open";
+        if (isOpen && enterAt.current) focusEdge(enterAt.current);
         enterAt.current = undefined;
       }}
     >

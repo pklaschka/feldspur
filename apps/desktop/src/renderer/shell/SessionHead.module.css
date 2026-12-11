@@ -70,15 +70,15 @@
 
   .tab {
     /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
-    --pad-min: 8px;
-    --pad-max: 14px;
-    --pad-share: 1.1vw;
+    --padding-min: 8px;
+    --padding-max: 14px;
+    --padding-share: 1.1vw;
 
     position: relative;
     display: grid;
     border-start-start-radius: var(--radius-control);
     border-start-end-radius: var(--radius-control);
-    padding: var(--space-2) clamp(var(--pad-min), var(--pad-share), var(--pad-max));
+    padding: var(--space-2) clamp(var(--padding-min), var(--padding-share), var(--padding-max));
     color: var(--ink-2);
     font-size: var(--text-body);
     white-space: nowrap;

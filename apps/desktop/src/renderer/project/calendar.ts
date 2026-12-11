@@ -21,13 +21,13 @@ export function calendarDays(sessions: readonly OverviewSession[]): CalendarDay[
  *   group the sessions keep their order.
  */
 export function placeGroups(sessions: readonly OverviewSession[]): { place: string; sessions: OverviewSession[] }[] {
-  const by = new Map<string, OverviewSession[]>();
+  const byPlace = new Map<string, OverviewSession[]>();
   for (const session of sessions) {
     const key = session.place.trim();
-    by.set(key, [...(by.get(key) ?? []), session]);
+    byPlace.set(key, [...(byPlace.get(key) ?? []), session]);
   }
-  return [...by.entries()]
-    .sort(([a], [b]) => Number(a === "") - Number(b === ""))
+  return [...byPlace.entries()]
+    .sort(([placeA], [placeB]) => Number(placeA === "") - Number(placeB === ""))
     .map(([place, list]) => ({ place, sessions: list }));
 }
 

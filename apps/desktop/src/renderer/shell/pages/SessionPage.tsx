@@ -32,9 +32,9 @@ export function SessionPage() {
       </Page>
     );
   }
-  const open = roomById(room);
+  const openRoom = roomById(room);
   return (
-    <Page label={open ? i18n._(open.label) : notFound} head={<SessionHead session={session} room={room} />}>
+    <Page label={openRoom ? i18n._(openRoom.label) : notFound} head={<SessionHead session={session} room={room} />}>
       <Outlet />
     </Page>
   );

@@ -23,14 +23,14 @@
   --accent-ink: oklch(98.7% 0.012 var(--hue-paper));
   --panel-2: oklch(96.8% 0.008 var(--hue-sage));
   --rail-ink: oklch(94.7% 0.02 var(--hue-paper));
-  --bg: oklch(93.5% 0.011 var(--hue-sage));
+  --background: oklch(93.5% 0.011 var(--hue-sage));
   --sunken: oklch(91.2% 0.014 var(--hue-sage));
   --line: oklch(88.7% 0.018 var(--hue-sage));
   --line-2: oklch(80.5% 0.022 var(--hue-sage));
   --rail-muted: oklch(78.9% 0.036 var(--hue-paper));
   /* Border of controls that are recognised by their border (field, checkbox, switch): at least 3:1 to the ground. */
-  --ctl: oklch(59.8% 0.022 var(--hue-sage));
-  --k-other: oklch(51% 0.015 var(--hue-sage));
+  --control-border: oklch(59.8% 0.022 var(--hue-sage));
+  --kind-other: oklch(51% 0.015 var(--hue-sage));
   --muted: oklch(47.3% 0.016 var(--hue-sage));
   --ink-2: oklch(38.7% 0.014 var(--hue-paper));
   --rail: oklch(29.5% 0.033 var(--hue-umber));
@@ -38,27 +38,27 @@
   /* The full colours: each set for its role and its contrast, so written out. Two roles that happen to share a value
      (sound and “good”) stay two values: neither follows from the other. */
   --accent: #a4441f;
-  --k-video: #3b5d85;
-  --k-audio: #44692f;
-  --k-photo: #7e4877;
-  --k-diary: #8e5524;
+  --kind-video: #3b5d85;
+  --kind-audio: #44692f;
+  --kind-photo: #7e4877;
+  --kind-diary: #8e5524;
   --good: #44692f;
   --warn: #8f5a07;
   --bad: #a3302f;
   /* Soft grounds: the hue of the full colour (turned a little toward yellow, as the hand-tuned values were), with one
      lightness and chroma for all. A `color-mix()` with the paper misses them, as it thins lightness and chroma
      together. */
-  --soft-l: 91.8%;
-  --soft-c: 0.029;
+  --soft-lightness: 91.8%;
+  --soft-chroma: 0.029;
   --soft-turn: 6;
-  --accent-soft: oklch(from var(--accent) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
-  --good-soft: oklch(from var(--good) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
-  --bad-soft: oklch(from var(--bad) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --accent-soft: oklch(from var(--accent) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --good-soft: oklch(from var(--good) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --bad-soft: oklch(from var(--bad) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
   /* The same for the kinds of files: the ground behind a kind's icon. */
-  --k-video-soft: oklch(from var(--k-video) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
-  --k-audio-soft: oklch(from var(--k-audio) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
-  --k-photo-soft: oklch(from var(--k-photo) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
-  --k-diary-soft: oklch(from var(--k-diary) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+  --kind-video-soft: oklch(from var(--kind-video) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-audio-soft: oklch(from var(--kind-audio) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-photo-soft: oklch(from var(--kind-photo) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
+  --kind-diary-soft: oklch(from var(--kind-diary) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
   /* Yellow this light needs more chroma to still read as yellow. */
   --warn-soft: oklch(from var(--warn) 93.2% 0.042 calc(h + 15));
   /* States of the bar: one and two steps lighter than the bar, a little more coloured when chosen. */
@@ -80,13 +80,13 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
      test). */
-  --st-time-of-day: #5f6b73;
-  --st-card: #6b7a80;
-  --st-episode: #1d2b33;
-  --st-start: #2a52be;
-  --st-photo: #8a4fbf;
-  --st-diary: #a8571f;
-  --st-sync: #107a5f;
+  --transcript-time-of-day: #5f6b73;
+  --transcript-card: #6b7a80;
+  --transcript-episode: #1d2b33;
+  --transcript-start: #2a52be;
+  --transcript-photo: #8a4fbf;
+  --transcript-diary: #a8571f;
+  --transcript-sync: #107a5f;
   /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
      size, small steps for running text and labels, large steps for headings, each rounded to half a pixel: 12, 13,
      14.5, 16, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
@@ -159,41 +159,41 @@
     --ink-2: oklch(83% 0.025 var(--hue-paper));
     --muted: oklch(69.1% 0.027 var(--hue-paper));
     --rail-muted: oklch(68.1% 0.032 var(--hue-paper));
-    --ctl: oklch(60.2% 0.027 var(--hue-paper));
+    --control-border: oklch(60.2% 0.027 var(--hue-paper));
     --line-2: oklch(38.7% 0.018 var(--hue-paper));
     --line: oklch(32% 0.014 var(--hue-paper));
     --panel-2: oklch(26.7% 0.011 var(--hue-paper));
     --panel: oklch(24.5% 0.009 var(--hue-paper));
-    --bg: oklch(21% 0.007 var(--hue-paper));
+    --background: oklch(21% 0.007 var(--hue-paper));
     --sunken: oklch(18.3% 0.007 var(--hue-paper));
     --rail: oklch(16.6% 0.008 var(--hue-umber));
     --accent: #e48f63;
     --accent-ink: #26140a;
-    --k-video: #91b2da;
-    --k-audio: #a0c584;
-    --k-photo: #d5a0cb;
-    --k-diary: #dcaa72;
-    --k-other: oklch(69.1% 0.027 var(--hue-paper));
+    --kind-video: #91b2da;
+    --kind-audio: #a0c584;
+    --kind-photo: #d5a0cb;
+    --kind-diary: #dcaa72;
+    --kind-other: oklch(69.1% 0.027 var(--hue-paper));
     --good: #a0c584;
     --warn: #e8b95e;
     --bad: #f08d87;
-    --soft-l: 30.8%;
-    --soft-c: 0.041;
+    --soft-lightness: 30.8%;
+    --soft-chroma: 0.041;
     --soft-turn: 2;
-    --warn-soft: oklch(from var(--warn) var(--soft-l) var(--soft-c) calc(h + var(--soft-turn)));
+    --warn-soft: oklch(from var(--warn) var(--soft-lightness) var(--soft-chroma) calc(h + var(--soft-turn)));
     /* Red this dark needs more chroma to still read as red. */
     --bad-soft: oklch(from var(--bad) 28.8% 0.048 calc(h - 1));
     --rail-step: 0.06;
     --rail-tint: 0.03;
     --shadow: 0 0 0;
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
-    --st-time-of-day: #a9b2b7;
-    --st-card: #a3b0b5;
-    --st-episode: #efe8dc;
-    --st-start: #9fb6f2;
-    --st-photo: #cfa6ee;
-    --st-diary: #e8a672;
-    --st-sync: #79cfb2;
+    --transcript-time-of-day: #a9b2b7;
+    --transcript-card: #a3b0b5;
+    --transcript-episode: #efe8dc;
+    --transcript-start: #9fb6f2;
+    --transcript-photo: #cfa6ee;
+    --transcript-diary: #e8a672;
+    --transcript-sync: #79cfb2;
     color-scheme: dark;
   }
 }

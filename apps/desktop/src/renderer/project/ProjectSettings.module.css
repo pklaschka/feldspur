@@ -19,10 +19,10 @@
 
   .tab {
     /* A tab is lower than a button: the row of tabs is a navigation, not a set of actions. */
-    --pad-block: 6px;
+    --padding-block: 6px;
 
     border-radius: var(--radius-control);
-    padding: var(--pad-block) var(--space-3);
+    padding: var(--padding-block) var(--space-3);
     color: var(--ink-2);
     transition: background-color var(--motion-fast) var(--ease-out);
 

@@ -54,7 +54,7 @@
 
     &.plain {
       /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
-      border-color: light-dark(var(--line-2), var(--ctl));
+      border-color: light-dark(var(--line-2), var(--control-border));
       background-color: var(--panel);
       color: var(--ink);
       box-shadow: var(--shadow-hint);
