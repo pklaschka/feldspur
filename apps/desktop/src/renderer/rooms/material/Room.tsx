@@ -32,9 +32,11 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // The file the address points at must not be folded away.
   const open = pointedAt?.deviceId ? [...unfolded, pointedAt.deviceId] : unfolded;
   const groups = deviceGroups(view, pointedAt ? "all" : filter, open);
+  const pointedId = pointedAt?.id;
   useEffect(() => {
-    if (pointedAt) document.getElementById(fileRowId(pointedAt.id))?.scrollIntoView({ block: "center" });
-  }, [pointedAt]);
+    if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
+    // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.
+  }, [pointedId]);
 
   if (view.rows.length === 0) {
     return (
