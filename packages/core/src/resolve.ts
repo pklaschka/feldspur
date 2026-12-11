@@ -35,7 +35,7 @@ import type {
   SyncAnchor,
   TimeEvidence,
 } from "./model.ts";
-import { formatDuration, localToUtc, utcToLocal, type LocalMs } from "./time.ts";
+import { addDays, formatDuration, localToUtc, toMilliseconds, utcToLocal, type LocalMs } from "./time.ts";
 
 /**
  * Status of a source in the UI: "ok" = certain, "check" = needs checking. "unplaced" (without position, “zuordnen”) is
@@ -221,16 +221,23 @@ export interface ResolveResult {
 }
 
 /** From this uncertainty on a position no longer counts as “certain”. */
-export const OK_UNCERTAINTY_MS = 2_000;
+export const OK_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 /** Evidence may differ by its uncertainties plus this tolerance without counting as a contradiction. */
-const CONFLICT_TOLERANCE_MS = 1_000;
+const CONFLICT_TOLERANCE_MS = toMilliseconds({ seconds: 1 });
 /** Rounding: at most this much above the allowed offset … */
-const ROUNDING_EXTRA_MS = 5_000;
+const ROUNDING_EXTRA_MS = toMilliseconds({ seconds: 5 });
 /** … and never more than one minute in total. */
-const ROUNDING_MAX_MS = 60_000;
+const ROUNDING_MAX_MS = toMilliseconds({ minutes: 1 });
 /** From this offset on a contradiction is “strong” (like the episode boundary for silence). */
-export const STRONG_CONFLICT_MS = 5 * 60_000;
-const QUARTER_HOUR = 15 * 60_000;
+export const STRONG_CONFLICT_MS = toMilliseconds({ minutes: 5 });
+const QUARTER_HOUR_MS = toMilliseconds({ minutes: 15 });
+/** Uncertainty of a time read to the minute (half a minute either way): “nur Minute”. */
+const MINUTE_ONLY_MS = toMilliseconds({ seconds: 30 });
+/** An even shift by hours (wrong time zone, summer time) shows only in precise values … */
+const HOURS_GRID_MAX_UNCERTAINTY_MS = toMilliseconds({ minutes: 2 });
+/** … and between half an hour and the widest gap between time zones. */
+const HOURS_SHIFT_MIN_MS = toMilliseconds({ minutes: 30 });
+const HOURS_SHIFT_MAX_MS = toMilliseconds({ hours: 14 });
 
 /** Limit up to which an offset still counts as rounding. */
 export function roundingLimit(allowedMs: number): number {
@@ -252,12 +259,12 @@ export function assessDeviation(
   if (absoluteMs <= roundingLimit(allowedMs)) return { verdict: "rounding" };
   const severity: ConflictSeverity = absoluteMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
   // An even shift only if the values are precise enough for a grid to stand out at all.
-  const rest = absoluteMs % QUARTER_HOUR;
+  const rest = absoluteMs % QUARTER_HOUR_MS;
   const hours =
-    allowedMs <= 2 * 60_000 &&
-    absoluteMs >= 30 * 60_000 &&
-    absoluteMs <= 14 * 3_600_000 &&
-    Math.min(rest, QUARTER_HOUR - rest) <= Math.max(allowedMs, 30_000);
+    allowedMs <= HOURS_GRID_MAX_UNCERTAINTY_MS &&
+    absoluteMs >= HOURS_SHIFT_MIN_MS &&
+    absoluteMs <= HOURS_SHIFT_MAX_MS &&
+    Math.min(rest, QUARTER_HOUR_MS - rest) <= Math.max(allowedMs, MINUTE_ONLY_MS);
   return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
 
@@ -273,11 +280,12 @@ const KIND_SENTENCE: Record<EvidenceKind, string> = {
 
 /** Precision in words: “sekundengenau”, “nur Minute”, “auf 15 Minuten genau”. */
 export function precisionText(uncertaintyMs: number): string {
-  if (uncertaintyMs < 1_500) return "sekundengenau";
-  if (uncertaintyMs === 30_000) return "nur Minute";
-  if (uncertaintyMs < 60_000) return `auf ${Math.round(uncertaintyMs / 1000)} Sekunden genau`;
-  if (uncertaintyMs < 3_600_000) {
-    const min = Math.round(uncertaintyMs / 60_000);
+  const span = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
+  if (span.total("seconds") < 1.5) return "sekundengenau";
+  if (uncertaintyMs === MINUTE_ONLY_MS) return "nur Minute";
+  if (span.total("minutes") < 1) return `auf ${Math.round(span.total("seconds"))} Sekunden genau`;
+  if (span.total("hours") < 1) {
+    const min = Math.round(span.total("minutes"));
     return min === 1 ? "auf 1 Minute genau" : `auf ${min} Minuten genau`;
   }
   return `auf ${formatDuration(uncertaintyMs)} genau`;
@@ -334,19 +342,17 @@ function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
   return clocks;
 }
 
-const DAY_MS = 86_400_000;
-
 /**
  * Session local time according to the device clock: timestamps marked as UTC converted depending on the device setting,
  * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
 export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
-  const dateShiftMs = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) * DAY_MS : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(evidence.utcMs, timeZone) + dateShiftMs;
+  const shiftDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
+  if (evidence.utcMs !== null && device?.timestampsAreUtc) return addDays(utcToLocal(evidence.utcMs, timeZone), shiftDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
-    return utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone) + dateShiftMs;
-  return evidence.localMs + dateShiftMs;
+    return addDays(utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone), shiftDays);
+  return addDays(evidence.localMs, shiftDays);
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
@@ -566,7 +572,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
       // Pages stand where notes were taken; the lookback belongs to the individual entry.
       startMs: Math.min(...placed.map((p) => p.notedAtMs)),
       endMs: Math.max(...placed.map((p) => p.notedAtMs)),
-      uncertaintyMs: 60_000,
+      uncertaintyMs: toMilliseconds({ minutes: 1 }),
       basis: {
         kind: "diary",
         detail: placed.length === 1 ? "Randnotiz im Tagebuch" : `${placed.length} Randnotizen im Tagebuch`,
@@ -637,7 +643,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         .map((c) => ({ evidenceId: c.evidenceId, differenceMs: c.differenceMs, severity: c.severity! }));
       const notes: string[] = [];
       if (!best.trusted) notes.push(hasReference ? "Uhr weicht ab?" : "Keine Referenzuhr gewählt");
-      if (best.uncertaintyMs >= 30_000 && best.uncertaintyMs < 60_000) notes.push("nur Minute");
+      if (best.uncertaintyMs >= MINUTE_ONLY_MS && best.uncertaintyMs < toMilliseconds({ minutes: 1 }))
+        notes.push("nur Minute");
       else if (best.uncertaintyMs > OK_UNCERTAINTY_MS) notes.push(`± ${formatDuration(best.uncertaintyMs)}`);
       for (const conflictItem of conflicts)
         notes.push(`Widerspruch ${formatDuration(conflictItem.differenceMs, { sign: true })}`);
