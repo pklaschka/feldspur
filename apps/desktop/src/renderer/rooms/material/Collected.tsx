@@ -7,11 +7,11 @@ import { WARNING_TEXT } from "./collectText.ts";
 import styles from "./Collected.module.css";
 
 /**
- * What still needs a look after a collection, in the room “Material” above the devices: files that could not be read
+ * What still needs a look after collecting, in the room “Material” above the devices: files that could not be read
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
- * (no time of day, no length), that the collection was cancelled, or that it failed as a whole. A collection that
+ * (no time of day, no length), that collecting was cancelled, or that it failed as a whole. A collecting run that
  * went through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or
- * until the next collection starts.
+ * until the next collecting run starts.
  *
  * @param props.onClose Takes the note away.
  */
@@ -36,11 +36,13 @@ export function Collected(props: { collected: Outcome; onClose: () => void }) {
       <Note
         role="status"
         actions={close}
-        title={<Trans comment="Note after a cancelled collection">Einsammeln abgebrochen, nichts übernommen.</Trans>}
+        title={
+          <Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>
+        }
       >
         {total > 0 && (
           <p>
-            <Trans comment="Note after a cancelled collection; {read}, {total}: counts of files">
+            <Trans comment="Note after a cancelled collecting run; {read}, {total}: counts of files">
               {read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.
             </Trans>
           </p>
