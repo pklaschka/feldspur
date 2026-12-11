@@ -45,7 +45,10 @@ try {
   if (!ids.length || ids.includes("")) throw new Error("The overview lists no states");
 
   for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    // With less motion every transition ends at once. The check is about the state a step leads to, and a menu that
+    // fades out as its dialog opens would otherwise be measured half-transparent, depending on how fast the window
+    // drew (seen when notes above the devices made the room “Material” slower to draw).
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     for (const lang of ["de", "en"]) {
       for (const id of ["", ...ids]) {
         const name = `${id || "uebersicht"}-${lang}-${scheme}`;
