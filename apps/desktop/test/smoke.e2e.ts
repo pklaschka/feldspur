@@ -43,8 +43,8 @@ try {
     await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
     await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
     await page.getByRole("button", { name: "Einsatz anlegen" }).click();
-    // Then: the room “Material”, which invites to collect files while the session has none
-    await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
+    // Then: the room “Material”, which says that the session has no files yet
+    await page.getByText("In diesem Einsatz ist noch nichts eingesammelt.").waitFor();
     sessionId = /session\/([^/]+)\//.exec(page.url())?.[1] ?? "";
     await page.getByRole("heading", { name: "Testmarkt", level: 1 }).waitFor();
   });
