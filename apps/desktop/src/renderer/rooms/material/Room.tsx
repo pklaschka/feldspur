@@ -78,7 +78,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onMoveDay={(day) =>
-              material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, fresh: true } })
+              material.send({ type: "desk", desk: { task: "session", sourceIds: day.sourceIds, startOnNew: true } })
             }
           />
         )}
@@ -126,7 +126,7 @@ function Devices({ view }: { view: SessionView }) {
       )}
       {rows.length > 0 && (
         <NewDeviceZone
-          onOpen={() => material.send({ type: "desk", desk: { task: "move", sourceIds: ids, fresh: true } })}
+          onOpen={() => material.send({ type: "desk", desk: { task: "move", sourceIds: ids, startOnNew: true } })}
         />
       )}
       {groups.map((group) => (

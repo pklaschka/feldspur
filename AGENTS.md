@@ -220,7 +220,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Ausweg genügt nicht. (#310)
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
-  Element, das er findet. (#311, Stufe 2.5)
+  Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
+  neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
+  `submitTried` statt `checked`. (#311, Stufe 2.5, #345)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
