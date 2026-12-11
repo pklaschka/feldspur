@@ -15,10 +15,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
 - `staleOtherSessions()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
-- `collectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“); `collectedQuery()`: wie das letzte
-  Einsammeln eines Einsatzes ausging. Beides wird nie geholt. `collectMutation()` ist das Einsammeln selbst für
-  `useMutation` und schreibt als Einziges mit, was der Hauptprozess meldet; `cancelCollecting()` bricht ab,
-  `dismissCollected()` räumt die gelesene Notiz weg, `keepOtherDay()` die Frage nach einem anderen Tag.
+- `collectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
+  gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `collectedQuery()`,
+  `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem
+  anderen Tag weg.
 - `originalsRunQuery()`, `setOriginalsRun()`: was an den Originalen eines Einsatzes läuft (prüfen, suchen) mit
   Fortschritt; `originalsOutcomeQuery()`, `setOriginalsOutcome()`: wie der letzte Lauf endete.
 - `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
@@ -37,3 +37,21 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - Über die Brücke gehen Zahlen und Texte, keine `Temporal`-Objekte (sie überstehen IPC nicht).
 - Zustand (die Bibliothek) und Immer stehen nur hier und in den `store.ts` der Räume
   (Lint: `feldspur/library-homes`). Ein Store zeigt nach außen benannte Aktionen oder `send`, nie `setState`.
+
+## Laufende Vorgänge
+
+Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, später Originale prüfen und Ausgabe), gehört dem
+Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen. Jeder solche Vorgang hat
+dieselben drei Teile:
+
+1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
+   für welchen Einsatz, Fortschritt, „bricht ab“, am Ende `null`. Auf Nachfrage nennt er ihn (`getCollecting`), damit
+   auch ein neu geladenes Fenster ihn kennt.
+2. **`platform` spiegelt ihn**: eine Abfrage (`collectingQuery`) und ein Hörer für die ganze App (`followCollecting`
+   im `PlatformProvider`). Keine Komponente und kein Hook hört selbst auf einen Kanal des Hauptprozesses.
+3. **Anfragen ist eine gewöhnliche Mutation** im Hook des Moduls, dem der Vorgang gehört
+   (`rooms/material/collect.ts`): Hauptprozess rufen, Antwort einsetzen. Die Callbacks stehen an der Mutation, nicht
+   am Aufruf, damit sie auch laufen, wenn der Raum inzwischen verlassen wurde.
+
+`platform` deutet dabei nichts: keine Bedingungen über den Inhalt einer Antwort (ob sie einen Hinweis verdient), keine
+Texte, keine Mutationen. Das gehört dem Modul, das anfragt.
