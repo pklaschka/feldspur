@@ -7,7 +7,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
-import type { PickKind, SessionView } from "../../../shared/api.ts";
+import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { errorLine } from "../../errors/index.ts";
 import { collectedQuery, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
@@ -45,11 +45,10 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const client = useQueryClient();
   const { data: view } = useSuspenseQuery(sessionViewQuery(platform, sessionId));
   const { data: collected } = useQuery(collectedQuery(sessionId));
-  const { running, start, cancel } = useCollect();
-  const pick = async (what: PickKind) => start(sessionId, await platform.pickFiles(what));
+  const { running, start, pick, cancel } = useCollect();
   // While collecting runs, the commands rest: their buttons are disabled.
-  useCommand(MATERIAL_COMMANDS.collectFiles, () => void pick("files"), !running);
-  useCommand(MATERIAL_COMMANDS.collectFolders, () => void pick("folders"), !running);
+  useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
+  useCommand(MATERIAL_COMMANDS.collectFolders, () => pick(sessionId, "folders"), !running);
   const here = running?.sessionId === sessionId ? running : null;
   const empty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
@@ -100,9 +99,11 @@ function Devices({ view }: { view: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
+  const pointedId = pointedAt?.id;
   useEffect(() => {
-    if (pointedAt) document.getElementById(fileRowId(pointedAt.id))?.scrollIntoView({ block: "center" });
-  }, [pointedAt]);
+    if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
+    // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.
+  }, [pointedId]);
   return (
     <>
       {groups.length === 0 && (

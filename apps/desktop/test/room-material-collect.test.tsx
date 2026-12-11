@@ -167,6 +167,19 @@ describe("collecting in the app", () => {
     expect(main.importPaths).not.toHaveBeenCalled();
   });
 
+  it("says so when the dialog itself fails, and starts nothing", async () => {
+    // Given
+    const pickFiles = async () => Promise.reject(new TypeError("no window"));
+    const { main, button } = await collectingApp(NO_FILES, { pickFiles });
+
+    // When
+    await click(button("Dateien einsammeln…"));
+
+    // Then
+    expect(main.importPaths).not.toHaveBeenCalled();
+    expect(toasts()).toHaveLength(1);
+  });
+
   it("takes files dropped on the room", async () => {
     // Given
     const { main, host } = await collectingApp(NO_FILES, { pathForFile: (file: File) => `/Feld/${file.name}` });
