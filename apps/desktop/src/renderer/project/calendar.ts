@@ -45,8 +45,11 @@ export type Axis = ReturnType<typeof calendarAxis>;
  * @param ms Clock time in ms since midnight of the session's date.
  */
 export function timeOfDayLabel(ms: number): string {
-  const minutes = Math.floor(Temporal.Duration.from({ milliseconds: Math.trunc(ms) }).total("minutes"));
-  return `${hourLabel(toMilliseconds({ hours: Math.floor(minutes / 60) }))}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
+  const sinceMidnight = Temporal.Duration.from({ milliseconds: Math.trunc(ms) });
+  const wholeHours = Math.floor(sinceMidnight.total("hours"));
+  // `PlainTime` wraps around midnight, so the evening before (negative) also gets its minute of the hour.
+  const minuteOfHour = Temporal.PlainTime.from("00:00").add(sinceMidnight).minute;
+  return `${hourLabel(toMilliseconds({ hours: wholeHours }))}:${String(minuteOfHour).padStart(2, "0")}`;
 }
 
 /**
