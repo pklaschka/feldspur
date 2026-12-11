@@ -26,12 +26,13 @@ const SHORT_LENGTH = 4;
  * @returns Up to `SHORT_LENGTH` capital letters; empty for a name without letters or digits.
  */
 export function initials(name: string): string {
-  const words = name.split(/[\s-]+/).filter(Boolean);
-  return words
-    .map((word) => [...word][0]!.toLocaleUpperCase())
-    .join("")
-    .slice(0, SHORT_LENGTH);
+  // Per word its first letter or digit: “(Gast)” gives “G”, punctuation alone gives nothing.
+  const firsts = name.split(/[\s-]+/).flatMap((word) => word.match(/[\p{L}\p{N}]/u) ?? []);
+  return clip(firsts.join("").toLocaleUpperCase());
 }
+
+/** At most `SHORT_LENGTH` characters, counted as people see them, so no letter is cut in half. */
+const clip = (text: string) => [...text].slice(0, SHORT_LENGTH).join("");
 
 /**
  * Checks and tidies what was entered for a researcher.
@@ -46,7 +47,7 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const typed = given.orcid.trim();
   const orcid = typed ? normalizeOrcid(typed) : "";
   if (orcid === null || (orcid && !orcidChecksumOk(orcid))) throw E.orcidInvalid({ given: typed });
-  return { name, short: given.short.trim().slice(0, SHORT_LENGTH) || initials(name), orcid, note: given.note.trim() };
+  return { name, short: clip(given.short.trim()) || initials(name), orcid, note: given.note.trim() };
 }
 
 /** A device as a session holds it, with what the list needs to group it. */
