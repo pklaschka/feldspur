@@ -82,7 +82,7 @@ function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: bo
         )}
       </td>
       <td>
-        <State {...props} />
+        <FolderState {...props} />
       </td>
     </tr>
   );
@@ -92,20 +92,20 @@ function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: bo
 function Sessions(props: { ids: string[] }) {
   const { i18n } = useLingui();
   const { project } = useProject();
-  const all = project?.sessions ?? [];
-  const sessions = all.filter((session) => props.ids.includes(session.id));
-  if (sessions.length > 1 && sessions.length === all.length) {
+  const allSessions = project?.sessions ?? [];
+  const sessions = allSessions.filter((session) => props.ids.includes(session.id));
+  if (sessions.length > 1 && sessions.length === allSessions.length) {
     return (
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
-  const only = sessions.length === 1 ? sessions[0] : undefined;
-  if (only) return `${formatDay(only.date, i18n.locale)} ${only.title}`;
+  const onlySession = sessions.length === 1 ? sessions[0] : undefined;
+  if (onlySession) return `${formatDay(onlySession.date, i18n.locale)} ${onlySession.title}`;
   return sessions.map((session) => formatDay(session.date, i18n.locale)).join(", ");
 }
 
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
-function State(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
+function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
   const { t } = useLingui();
   const { missingCount, changedCount, uncheckedCount, dir } = props.folder;
   if (missingCount + changedCount > 0) {
