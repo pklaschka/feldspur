@@ -26,8 +26,9 @@ export function Originals() {
   const { originals, run, busy } = project;
   const failed = project.error ?? project.check.error ?? project.search.error;
   const none = originals?.total === 0;
+  // A section of the page without a name of its own: the sheet inside is the named region.
   return (
-    <div className={styles.originals}>
+    <section className={styles.originals}>
       {failed ? <ErrorNote error={failed} /> : null}
       <Sheet
         heading={<Trans comment="Heading of the part on the original files of a project">Originaldateien</Trans>}
@@ -56,7 +57,7 @@ export function Originals() {
         </div>
       </Sheet>
       <Hints none={none} />
-    </div>
+    </section>
   );
 }
 
