@@ -21,6 +21,7 @@ import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
 import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
+import type { OriginalsRunErrors } from "../main/originals-run.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
 import type { ResearchersErrors } from "../main/researchers.ts";
 import type { DeviceClockErrors } from "../main/device-clock.ts";
@@ -45,6 +46,7 @@ export type MainErrors = BackupErrors &
   SyncIpcErrors &
   NotesErrors &
   OriginalsErrors &
+  OriginalsRunErrors &
   ProjectExportErrors &
   ResearchersErrors &
   DeviceClockErrors &

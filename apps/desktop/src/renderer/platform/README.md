@@ -19,8 +19,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `collectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem
   anderen Tag weg.
-- `originalsRunQuery()`, `setOriginalsRun()`: was an den Originalen eines Einsatzes läuft (prüfen, suchen) mit
-  Fortschritt; `originalsOutcomeQuery()`, `setOriginalsOutcome()`: wie der letzte Lauf endete.
+- `originalsRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
+  einmal gefragt, danach hält `followOriginalsRun()` es aktuell (`PlatformProvider`). `originalsOutcomeQuery()`,
+  `setOriginalsOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
 - `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher

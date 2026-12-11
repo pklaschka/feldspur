@@ -1710,6 +1710,10 @@ msgid "Feldspur prüft die Originale."
 msgstr "Feldspur prüft die Originale."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur prüft oder sucht gerade schon Originale."
+msgstr "Feldspur prüft oder sucht gerade schon Originale."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur sammelt gerade schon ein."
 msgstr "Feldspur sammelt gerade schon ein."
 
@@ -2938,6 +2942,10 @@ msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eint
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
 msgstr "So zeigt es die Geräteuhr, nichts wird verschoben."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Sobald das fertig ist, geht es weiter."
+msgstr "Sobald das fertig ist, geht es weiter."
 
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."

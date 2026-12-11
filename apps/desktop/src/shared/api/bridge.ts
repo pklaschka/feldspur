@@ -16,7 +16,7 @@ import type {
   Collecting,
   LevelInput,
   OriginalsCheck,
-  OriginalsProgress,
+  OriginalsRun,
   OriginalsSearch,
   PickKind,
   TimeInput,
@@ -285,7 +285,10 @@ export interface MaterialApi {
   searchOriginals(sessionId: string): Promise<{ view: SessionView; result: OriginalsSearch } | null>;
   /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
-  onOriginalsProgress(cb: (p: OriginalsProgress) => void): () => void;
+  /** The check or search of originals that runs right now; `null` while none runs. */
+  getOriginalsRun(): Promise<OriginalsRun | null>;
+  /** The check or search of originals in full, whenever it changes; `null` once it is over. */
+  onOriginalsRun(cb: (run: OriginalsRun | null) => void): () => void;
   /**
    * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
    * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable

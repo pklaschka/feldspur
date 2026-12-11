@@ -1,22 +1,25 @@
 /**
  * The originals from the room's side: checking all of them again, searching a folder for those that are not at their
- * place, choosing the file for one. Running checks and searches lie in the query cache (`platform/originals.ts`), so
- * they outlive the room; what happens at the end (new view, note) is settled here once.
+ * place, choosing the file for one. Each is an ordinary mutation that asks the main process and puts its answer into
+ * the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it arrives in the cache
+ * through `platform` (`originalsRunQuery`).
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { OriginalsProgress, SourceRow } from "../../../shared/api.ts";
+import type { SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import {
   originalsOutcomeQuery,
   originalsRunQuery,
   setOriginalsOutcome,
-  setOriginalsRun,
   setSessionView,
   usePlatform,
 } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
+
+/** Key of the mutations that start a run on originals, to tell whether one was just asked for. */
+const RUN_KEY = ["originals", "run"];
 
 /** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
 export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
@@ -25,60 +28,51 @@ export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || F
  * Checking and searching the originals of a session.
  *
  * @param sessionId The session whose originals are meant.
- * @returns `run`: what runs right now (`null`: nothing); `outcome`: how the last run ended, until `dismiss`;
+ * @returns `run`: what runs on this session's originals right now (`null`: nothing); `busy`: some run on originals is
+ *   going on or was just asked for, here or elsewhere; `outcome`: how the last run here ended, until `dismiss`;
  *   `check` and `search` start a run (a call while one runs does nothing).
  */
 export function useOriginals(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: run } = useQuery(originalsRunQuery(sessionId));
+  const { data: running = null } = useQuery(originalsRunQuery(platform));
   const { data: outcome } = useQuery(originalsOutcomeQuery(sessionId));
-  // The callbacks belong to the mutations, not to the component: they also run when the room has been left meanwhile.
-  const begin = (task: OriginalsProgress["phase"]) => {
-    setOriginalsOutcome(client, sessionId, null);
-    setOriginalsRun(client, sessionId, { task, progress: null });
-    const stop = platform.onOriginalsProgress((progress) => {
-      if (progress.sessionId !== sessionId) return;
-      setOriginalsRun(client, sessionId, (now) => (now ? { ...now, progress } : now));
-    });
-    return { stop };
-  };
-  const end = (_result: unknown, _error: unknown, _input: unknown, context: { stop: () => void } | undefined) => {
-    context?.stop();
-    setOriginalsRun(client, sessionId, null);
-  };
-  const failed = (error: unknown) => setOriginalsOutcome(client, sessionId, { kind: "failed", error });
+  // On the mutations, not on the calls: they also run when the room has been left meanwhile.
+  const failed = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
+  const begin = (id: string) => setOriginalsOutcome(client, id, null);
   const check = useMutation({
+    mutationKey: RUN_KEY,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
-    mutationFn: async () => {
-      await platform.checkOriginals(sessionId, false);
-      return platform.getSession(sessionId);
+    mutationFn: async (id: string) => {
+      await platform.checkOriginals(id, false);
+      return platform.getSession(id);
     },
-    onMutate: () => begin("check"),
-    onSettled: end,
-    onSuccess: (view) => {
-      setSessionView(client, sessionId, view);
-      setOriginalsOutcome(client, sessionId, { kind: "checked" });
+    onMutate: begin,
+    onSuccess: (view, id) => {
+      setSessionView(client, id, view);
+      setOriginalsOutcome(client, id, { kind: "checked" });
     },
     onError: failed,
   });
   const search = useMutation({
-    mutationFn: () => platform.searchOriginals(sessionId),
-    onMutate: () => begin("search"),
-    onSettled: end,
-    onSuccess: (found) => {
+    mutationKey: RUN_KEY,
+    mutationFn: (id: string) => platform.searchOriginals(id),
+    onMutate: begin,
+    onSuccess: (found, id) => {
       if (!found) return; // the folder dialog was cancelled
-      setSessionView(client, sessionId, found.view);
-      setOriginalsOutcome(client, sessionId, { kind: "searched", result: found.result });
+      setSessionView(client, id, found.view);
+      setOriginalsOutcome(client, id, { kind: "searched", result: found.result });
     },
     onError: failed,
   });
-  const idle = () => !client.getQueryData(originalsRunQuery(sessionId).queryKey);
+  // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
+  const busy = () => running !== null || client.isMutating({ mutationKey: RUN_KEY }) > 0;
   return {
-    run,
+    run: running?.sessionId === sessionId ? running : null,
+    busy: running !== null || check.isPending || search.isPending,
     outcome,
-    check: () => idle() && check.mutate(),
-    search: () => idle() && search.mutate(),
+    check: () => !busy() && check.mutate(sessionId),
+    search: () => !busy() && search.mutate(sessionId),
     dismiss: () => setOriginalsOutcome(client, sessionId, null),
   };
 }

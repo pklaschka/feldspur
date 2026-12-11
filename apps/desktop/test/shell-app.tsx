@@ -20,6 +20,7 @@ const REPLIES: Partial<Platform> = {
   citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
+  getOriginalsRun: async () => null,
   // A session in which nothing has been collected; every room reads its view.
   getSession: async (sessionId) =>
     ({

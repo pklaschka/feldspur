@@ -1,26 +1,17 @@
 /**
- * Checking and searching a session's originals in the TanStack Query cache: what runs and how the last run ended. Like
- * collecting (`collecting.ts`), both lie outside any component, so the progress is still there after a switch of room,
- * and the outcome is still there when the room opens again. The work runs in the main process; whoever starts it (the
- * room “Material”) writes what it hears in here.
+ * Checking and searching originals in the TanStack Query cache: what runs, and how the last run on a session ended.
+ * Both lie outside any component, so the progress is still there after a switch of room, and the outcome is still
+ * there when the room opens again.
  *
- * Neither is ever fetched: the main process pushes progress and answers once at the end, so the cache only holds what
- * was set.
+ * The run belongs to the main process, like the running collection (`collecting.ts`): it says the state in full
+ * whenever it changes, `followOriginalsRun` puts each report into the cache for the whole app, and components read the
+ * cache. Nothing in the UI makes that state up. How a run ended is the main process's answer to whoever asked; the
+ * asking mutation puts it in with `setOriginalsOutcome`, as it does with the session's new view.
  */
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { OriginalsProgress, OriginalsSearch } from "../../shared/api.ts";
+import type { OriginalsRun, OriginalsSearch } from "../../shared/api.ts";
+import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
-
-/** A run on a session's originals that has not answered yet. */
-export interface OriginalsRun {
-  /**
-   * What runs, in the main process's words for its progress: `check` reads every original again and compares size and
-   * checksum, `search` searches a chosen folder for originals that are missing or changed.
-   */
-  task: OriginalsProgress["phase"];
-  /** The last progress the main process reported; `null` until the first report. */
-  progress: OriginalsProgress | null;
-}
 
 /** How the last run on a session's originals ended, as far as it still has something to say. */
 export type OriginalsOutcome =
@@ -31,25 +22,26 @@ export type OriginalsOutcome =
   /** The run failed as a whole. */
   | { kind: "failed"; error: unknown };
 
-const runKey = (sessionId: string) => [SESSION_KEY, sessionId, "originals", "run"] as const;
+const RUN_KEY = ["originals", "run"] as const;
 const outcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "originals", "outcome"] as const;
 
-/** The run on the session's originals that has not answered yet; `null` while none runs. */
-export function originalsRunQuery(sessionId: string) {
-  return queryOptions({ queryKey: runKey(sessionId), queryFn: (): OriginalsRun | null => null, initialData: null });
+/** The check or search of originals that runs; `null` while none runs. Asked once, then kept in step. */
+export function originalsRunQuery(platform: Platform) {
+  return queryOptions({
+    queryKey: RUN_KEY,
+    queryFn: (): Promise<OriginalsRun | null> => platform.getOriginalsRun(),
+    staleTime: Infinity,
+  });
 }
 
 /**
- * Sets the run on a session's originals, or changes it.
+ * Listens to what the main process says about the running check or search and puts it into the cache, whichever part
+ * of the app started it. Called once for the app (`PlatformProvider`).
  *
- * @param next The new state, or a function from the current one (for progress, which only applies while it runs).
+ * @returns Stops listening.
  */
-export function setOriginalsRun(
-  client: QueryClient,
-  sessionId: string,
-  next: OriginalsRun | null | ((now: OriginalsRun | null) => OriginalsRun | null),
-): void {
-  client.setQueryData(runKey(sessionId), next);
+export function followOriginalsRun(platform: Platform, client: QueryClient): () => void {
+  return platform.onOriginalsRun((run) => client.setQueryData(RUN_KEY, run));
 }
 
 /** How the last run on the session's originals ended; `null` when there is nothing left to say. */
@@ -61,7 +53,10 @@ export function originalsOutcomeQuery(sessionId: string) {
   });
 }
 
-/** Remembers how the last run on a session's originals ended, or (`null`) that the note about it was read. */
+/**
+ * Puts in how a run on a session's originals ended, as the main process answered it; `null` when a new one starts or
+ * the note about the last one was read.
+ */
 export function setOriginalsOutcome(client: QueryClient, sessionId: string, outcome: OriginalsOutcome | null): void {
   client.setQueryData(outcomeKey(sessionId), outcome);
 }
