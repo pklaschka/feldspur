@@ -264,6 +264,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Vorgänge“. (#342)
 - **Ein Diagramm zeigt jeden Beteiligten einzeln.** Komponente, Hook, `platform`, Zwischenspeicher und Hauptprozess
   sind eigene Teilnehmer; sieht der Fluss im Diagramm verdreht aus, ist meist der Code verdreht. (#342)
+- **Invalidieren trifft nur, was veraltet ist.** Unter einem Schlüssel liegt im Zwischenspeicher mehr als Antworten
+  des Hauptprozesses: Hinweise, die nur dort leben (wie das letzte Einsammeln endete, unter `[SESSION_KEY, id, …]`),
+  fragt `invalidateQueries` neu ab und verliert sie. Ein breites Präfix daher nur mit Prädikat auf die gemeinte Art
+  (`queryKey[2] === "view"`); ein Test prüft, dass der Hinweis den Schritt übersteht. (Selbst-Review Stufe 3, #343)
 
 ## Tests lesbar schreiben
 
