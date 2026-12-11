@@ -45,7 +45,7 @@ export interface Mp4AudioTrack {
 /** Result of `readMp4Audio`. The viewer compares duration and number of audio tracks with what it expects. */
 export interface Mp4AudioInfo {
   /** Length of the movie in seconds (from mvhd). */
-  durationS: number;
+  durationSeconds: number;
   /** Total number of tracks (image and audio). */
   trackCount: number;
   audio: Mp4AudioTrack[];
@@ -122,12 +122,12 @@ export async function readMp4Audio(
   // Time unit of the whole movie (steps per second). Each track also has its own (`scale` from mdhd).
   const mvhd = topBoxes.find((k) => k[0] === "mvhd");
   let movieScale = 1000;
-  let durationS = 0;
+  let durationSeconds = 0;
   if (mvhd) {
     const mvhdStart = mvhd[1];
     const version = moovBytes[mvhdStart]!;
     movieScale = version === 1 ? u32(moovBytes, mvhdStart + 20) : u32(moovBytes, mvhdStart + 12);
-    durationS = (version === 1 ? u64(moovBytes, mvhdStart + 24) : u32(moovBytes, mvhdStart + 16)) / movieScale;
+    durationSeconds = (version === 1 ? u64(moovBytes, mvhdStart + 24) : u32(moovBytes, mvhdStart + 16)) / movieScale;
   }
 
   const traks = topBoxes.filter((k) => k[0] === "trak");
@@ -150,7 +150,7 @@ export async function readMp4Audio(
     // Edit list: empty entries shift backwards, media_time cuts off at the front (AAC priming).
     // The duration of an entry counts in the movie's time unit, media_time in the track's; −1 means “empty”.
     // Only evaluated up to the first non-empty entry.
-    let delayS = 0;
+    let delaySeconds = 0;
     let mediaStart = 0;
     const elst = findBox(moovBytes, from, to, ["edts", "elst"]);
     if (elst) {
@@ -164,7 +164,7 @@ export async function readMp4Audio(
             ? u64(moovBytes, entryOffset + 8) - (moovBytes[entryOffset + 8]! & 0x80 ? 2 ** 64 : 0)
             : i32(moovBytes, entryOffset + 4);
         entryOffset += version === 1 ? 20 : 12;
-        if (mediaTime === -1) delayS += segmentDuration / movieScale;
+        if (mediaTime === -1) delaySeconds += segmentDuration / movieScale;
         else {
           mediaStart = mediaTime;
           break;
@@ -278,7 +278,7 @@ export async function readMp4Audio(
       const samplesInEntry = u32(moovBytes, stts[0] + 8 + 8 * i);
       const sampleDuration = u32(moovBytes, stts[0] + 12 + 8 * i);
       for (let k = 0; k < samplesInEntry && sampleIndex < sampleCount; k++) {
-        times[sampleIndex] = delayS + (trackTime - mediaStart) / scale;
+        times[sampleIndex] = delaySeconds + (trackTime - mediaStart) / scale;
         durations[sampleIndex] = sampleDuration / scale;
         trackTime += sampleDuration;
         sampleIndex++;
@@ -299,5 +299,5 @@ export async function readMp4Audio(
       durations,
     });
   }
-  return { durationS, trackCount: traks.length, audio };
+  return { durationSeconds, trackCount: traks.length, audio };
 }
