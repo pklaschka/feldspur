@@ -44,11 +44,11 @@ describe("why a file is not the original", () => {
 
 /** The room with a main process that answers checks and searches when the test says so. */
 async function originalsApp(session: SessionView, calls: Partial<Platform> = {}) {
-  let report: (run: OriginalsRun | null) => void = () => {};
+  let report: (announcedRun: OriginalsRun | null) => void = () => {};
   const getSession = vi.fn(async (_id: string) => session);
   const main = {
     getSession,
-    onOriginalsRun: vi.fn((heard: (run: OriginalsRun | null) => void) => {
+    onOriginalsRun: vi.fn((heard: (announcedRun: OriginalsRun | null) => void) => {
       report = heard;
       return () => {};
     }),
@@ -61,9 +61,9 @@ async function originalsApp(session: SessionView, calls: Partial<Platform> = {})
     getSession,
     room,
     button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
-    report: (run: OriginalsRun | null) =>
+    report: (announcedRun: OriginalsRun | null) =>
       act(async () => {
-        report(run);
+        report(announcedRun);
         await settle();
       }),
   };
@@ -124,14 +124,14 @@ describe("originals in the room", () => {
 
   it("shows a check that already runs when the room opens, and starts no second one", async () => {
     // Given: the main process says a check of this session runs (after a reload, for example)
-    const run: OriginalsRun = {
+    const activeRun: OriginalsRun = {
       sessionId: SESSION_ID,
       task: "checking",
       progress: { phase: "checking", done: 2, total: 23, fileName: "C0001.MP4" },
       cancelling: false,
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
-    const { room, button } = await originalsApp(view, { getOriginalsRun: async () => run, checkOriginals });
+    const { room, button } = await originalsApp(view, { getOriginalsRun: async () => activeRun, checkOriginals });
 
     // Then
     expect(room().textContent).toContain("Feldspur prüft die Originale: 3 von 23.");
@@ -143,8 +143,8 @@ describe("originals in the room", () => {
     const result: OriginalsSearch = {
       relinked: [{ label: "V-04", path: "/Volumes/Neu/C0003.MP4" }],
       rejected: [{ label: "V-05", path: "/Volumes/Neu/Kopie/C0004.MP4", reason: { kind: "checksum" } }],
-      stillOpen: ["V-05"],
-      scanned: 40,
+      stillMissing: ["V-05"],
+      scannedCount: 40,
       truncated: false,
     };
     const searchOriginals = vi.fn(async () => ({ view: withFile("v4", "ok"), result }));

@@ -100,7 +100,7 @@ describe("relinking originals", () => {
     expect(r.rejected).toEqual([
       { label: audio.label, path: join(dir, "fremd", "ZOOM0001.WAV"), reason: { kind: "checksum" } },
     ]);
-    expect(r.stillOpen).toEqual([audio.label]);
+    expect(r.stillMissing).toEqual([audio.label]);
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
   });
 

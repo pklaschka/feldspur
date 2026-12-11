@@ -30,8 +30,8 @@ const ONE_CHANGED = {
 const SEARCHED: OriginalsSearch = {
   relinked: [{ label: "V-04", path: "/Volumes/Feld-SSD-neu/2026-09-14_Markt/C0003.MP4" }],
   rejected: [{ label: "V-05", path: "/Volumes/Feld-SSD-neu/Kopien/C0004.MP4", reason: { kind: "checksum" } }],
-  stillOpen: ["V-05"],
-  scanned: 1_284,
+  stillMissing: ["V-05"],
+  scannedCount: 1_284,
   truncated: false,
 };
 const AFTER_SEARCH = {
