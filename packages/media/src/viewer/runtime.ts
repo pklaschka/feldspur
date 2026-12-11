@@ -11,8 +11,8 @@
  * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
  * embeds the function. In the app the same function runs in the “Vorschau” (preview) step (issue #131): there
  * `apps/desktop/src/renderer/watch/frame.ts` calls it in a frame of its own and gives it, with `ViewerHost`, a
- * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`D`,
- * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`S`), lines,
+ * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`,
+ * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines,
  * context, images, timeline, video, audio tracks, search, view, keys, start. There is no framework: the script
  * sets `data-` attributes and CSS variables, the CSS does the rest.
  * Comments inside the function can end up in the exported HTML file, so keep them sparse there.
@@ -34,78 +34,80 @@ export interface ViewerHost {
  * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`
  * (`packages/media/src/viewer/mp4-audio.ts`), passed as an argument because the function must not know anything from
  * outside.
- * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `D` on the other hand ms.
+ * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on the other hand ms.
  */
 export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
   // ───── Hilfen ─────
-  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const element = (tag: string, cls?: string, text?: string | number) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = String(text);
-    return e;
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const element = (tag: string, className?: string, text?: string | number) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = String(text);
+    return node;
   };
-  const p2 = (n: number) => String(n).padStart(2, "0");
-  const D = JSON.parse($("feldspur-daten").textContent || "{}") as ViewerData;
+  const twoDigits = (value: number) => String(value).padStart(2, "0");
+  const viewerData = JSON.parse(byId("feldspur-daten").textContent || "{}") as ViewerData;
   // Remember access to the video under the first two blocks of the montage ID: they stand for the video,
   // the third block only for the text state.
-  const videoKey = D.montageId.split("-").slice(0, 3).join("-");
-  const DUR = Math.max(0.001, D.durationMs / 1000);
-  const clamp = (t: number) => Math.min(DUR, Math.max(0, t));
+  const videoKey = viewerData.montageId.split("-").slice(0, 3).join("-");
+  const DURATION_S = Math.max(0.001, viewerData.durationMs / 1000);
+  const clamp = (seconds: number) => Math.min(DURATION_S, Math.max(0, seconds));
   /** Time of day (ms) at a position of the video (s); in a card it stands still. */
-  const clockMsAt = (t: number) => {
-    const ms = t * 1000;
-    const s = D.segments.find((x) => ms >= x.m0 && ms < x.m1) ?? D.segments[D.segments.length - 1];
-    if (!s) return 0;
-    return s.k === "c" ? s.c0 : s.c0 + Math.min(ms - s.m0, s.c1 - s.c0);
+  const timeOfDayMsAt = (seconds: number) => {
+    const ms = seconds * 1000;
+    const segment =
+      viewerData.segments.find((x) => ms >= x.m0 && ms < x.m1) ?? viewerData.segments[viewerData.segments.length - 1];
+    if (!segment) return 0;
+    return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(ms - segment.m0, segment.c1 - segment.c0);
   };
-  const fmtClock = (ms: number, withSeconds = true) => new Date(ms).toISOString().slice(11, withSeconds ? 19 : 16);
-  const clock = (t: number, withSeconds = true) => fmtClock(clockMsAt(t), withSeconds);
-  const vt = (t: number) => {
-    const a = Math.floor(t);
-    return `${Math.floor(a / 3600)}:${p2(Math.floor(a / 60) % 60)}:${p2(a % 60)}`;
+  const formatTimeOfDay = (ms: number, withSeconds = true) =>
+    new Date(ms).toISOString().slice(11, withSeconds ? 19 : 16);
+  const timeOfDayAt = (seconds: number, withSeconds = true) => formatTimeOfDay(timeOfDayMsAt(seconds), withSeconds);
+  const formatVideoTime = (seconds: number) => {
+    const wholeSeconds = Math.floor(seconds);
+    return `${Math.floor(wholeSeconds / 3600)}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}`;
   };
-  const stamp = (t: number) => {
-    const z = Math.round(t * 10);
-    const s = Math.floor(z / 10);
-    return `#${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}-${z % 10}#`;
+  const formatTimeMark = (seconds: number) => {
+    const tenths = Math.round(seconds * 10);
+    const wholeSeconds = Math.floor(tenths / 10);
+    return `#${twoDigits(Math.floor(wholeSeconds / 3600))}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const percent = (t: number) => `${(t / DUR) * 100}%`;
-  const app = $("app");
-  const vid = host ? host.video : $<HTMLVideoElement>("vid");
-  const tr = $("tr");
-  const sc = $("scroll");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const percent = (seconds: number) => `${(seconds / DURATION_S) * 100}%`;
+  const app = byId("app");
+  const video = host ? host.video : byId<HTMLVideoElement>("vid");
+  const transcriptList = byId("tr");
+  const scroller = byId("scroll");
 
   // ───── Zustand ─────
-  const S = {
+  const state = {
     // Aktuelle Stelle in Sekunden Videozeit.
-    t: 0,
+    time: 0,
     playing: false,
     rate: 1,
     // “Text läuft mit” (text follows): the session transcript scrolls to the current line.
     follow: true,
     // Index of the current line in `entries`, −1 = none.
-    cur: -1,
-    q: "",
-    hits: [] as { e: Entry; m: HTMLElement }[],
-    hit: -1,
+    currentIndex: -1,
+    query: "",
+    hits: [] as { entry: Entry; mark: HTMLElement }[],
+    hitIndex: -1,
     // Device tracks switched to solo and mute (index in `lanes`).
     solo: new Set<number>(),
     mute: new Set<number>(),
     // Audio tracks: only the mix · video known from earlier, access still to be confirmed · individual tracks granted.
     sound: (host ? "free" : "mix") as "mix" | "known" | "free",
     // Until then (performance.now) scrolling counts as triggered by the script and does not end following.
-    progUntil: 0,
+    scriptScrollUntil: 0,
     userMuted: false,
     volume: 1,
     // The montage video is not next to the HTML file or cannot be loaded.
     missing: false,
     // Visible section of the timeline (s) and its dimensions in px: width of the labels, width of the lane.
-    v0: 0,
-    v1: DUR,
-    tlLab: 0,
-    tlW: 0,
+    viewFrom: 0,
+    viewTo: DURATION_S,
+    labelWidth: 0,
+    trackWidth: 0,
     // Video file chosen by hand and, where the browser can, its file handle (for remembering access).
     picked: null as File | null,
     pickedHandle: null as FileSystemFileHandle | null,
@@ -115,19 +117,19 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
 
   // ───── Lines (already in the page as HTML) ─────
   interface Entry {
-    li: HTMLElement;
-    t: number;
+    item: HTMLElement;
+    time: number;
     kind: string;
     body: HTMLElement | null;
     text: string;
   }
-  const entries: Entry[] = [...tr.children].map((li) => {
-    const h = li as HTMLElement;
-    const body = h.classList.contains("k-episode") ? null : h.querySelector<HTMLElement>(".tx > .body");
+  const entries: Entry[] = [...transcriptList.children].map((node) => {
+    const item = node as HTMLElement;
+    const body = item.classList.contains("k-episode") ? null : item.querySelector<HTMLElement>(".tx > .body");
     return {
-      li: h,
-      t: Number(h.dataset.m) / 1000,
-      kind: (/\bk-(\w+)/.exec(h.className) ?? ["", ""])[1]!,
+      item,
+      time: Number(item.dataset.m) / 1000,
+      kind: (/\bk-(\w+)/.exec(item.className) ?? ["", ""])[1]!,
       body,
       text: body?.textContent ?? "",
     };
@@ -135,35 +137,35 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const hiddenKinds = new Set<string>();
   // Start of a recording, sync note and card share one toggle (“Beginn, Sync, Leerlauf”).
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
-  const visible = (e: Entry) => !hiddenKinds.has(GROUP_OF[e.kind] ?? e.kind);
-  entries.forEach((e) =>
-    e.li.addEventListener("click", (event) => {
-      const sel = getSelection();
-      if ((sel && !sel.isCollapsed) || (event.target as HTMLElement).closest(".img, .ref, .edit")) return;
-      seek(e.t, true);
+  const visible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
+  entries.forEach((entry) =>
+    entry.item.addEventListener("click", (event) => {
+      const selection = getSelection();
+      if ((selection && !selection.isCollapsed) || (event.target as HTMLElement).closest(".img, .ref, .edit")) return;
+      seek(entry.time, true);
     }),
   );
 
   function fillText(node: HTMLElement, text: string): number {
     // Only text nodes, never innerHTML with data.
     node.textContent = "";
-    const q = S.q.toLowerCase();
-    if (!q) {
+    const query = state.query.toLowerCase();
+    if (!query) {
       node.textContent = text;
       return 0;
     }
-    let i = 0;
-    let n = 0;
-    const low = text.toLowerCase();
+    let from = 0;
+    let matchCount = 0;
+    const lowerText = text.toLowerCase();
     for (;;) {
-      const j = low.indexOf(q, i);
-      if (j < 0) break;
-      node.append(text.slice(i, j), element("mark", "", text.slice(j, j + q.length)));
-      i = j + q.length;
-      n++;
+      const index = lowerText.indexOf(query, from);
+      if (index < 0) break;
+      node.append(text.slice(from, index), element("mark", "", text.slice(index, index + query.length)));
+      from = index + query.length;
+      matchCount++;
     }
-    node.append(text.slice(i));
-    return n;
+    node.append(text.slice(from));
+    return matchCount;
   }
 
   // Show and hide line kinds
@@ -173,39 +175,39 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     ["photo", "Fotos", "var(--st-photo)"],
     ["tech", "Beginn, Sync, Leerlauf", "var(--st-start)"],
   ];
-  for (const [k, label, col] of GROUPS) {
-    const n = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === k).length;
-    if (!n) continue;
-    const b = element("label", "kind");
+  for (const [group, label, color] of GROUPS) {
+    const count = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === group).length;
+    if (!count) continue;
+    const chip = element("label", "kind");
     const box = element("input") as HTMLInputElement;
     box.type = "checkbox";
     box.checked = true;
-    box.dataset.n = String(n);
-    box.dataset.k = k;
-    b.style.setProperty("--c", col);
-    b.append(box, element("i"), label, element("span", "num", n));
+    box.dataset.n = String(count);
+    box.dataset.k = group;
+    chip.style.setProperty("--c", color);
+    chip.append(box, element("i"), label, element("span", "num", count));
     box.addEventListener("change", () => {
-      if (box.checked) hiddenKinds.delete(k);
-      else hiddenKinds.add(k);
-      tr.classList.toggle(`no-${k}`, !box.checked);
+      if (box.checked) hiddenKinds.delete(group);
+      else hiddenKinds.add(group);
+      transcriptList.classList.toggle(`no-${group}`, !box.checked);
       filterState();
       search();
     });
-    $("chips").append(b);
+    byId("chips").append(chip);
   }
   function filterState() {
-    const off = [...$("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
-    const n = off.reduce((a, b) => a + Number(b.dataset.n), 0);
-    $("hidden-n").hidden = $("filtered").hidden = !off.length;
-    $("hidden-n").textContent = `−${n}`;
-    $("filtered-t").textContent = `${n} Zeilen sind ausgeblendet.`;
+    const uncheckedBoxes = [...byId("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
+    const hiddenCount = uncheckedBoxes.reduce((a, b) => a + Number(b.dataset.n), 0);
+    byId("hidden-n").hidden = byId("filtered").hidden = !uncheckedBoxes.length;
+    byId("hidden-n").textContent = `−${hiddenCount}`;
+    byId("filtered-t").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
-  $("show-all").addEventListener("click", () => {
-    $("chips")
+  byId("show-all").addEventListener("click", () => {
+    byId("chips")
       .querySelectorAll<HTMLInputElement>("input")
-      .forEach((b) => {
-        b.checked = true;
-        tr.classList.remove(`no-${b.dataset.k}`);
+      .forEach((box) => {
+        box.checked = true;
+        transcriptList.classList.remove(`no-${box.dataset.k}`);
       });
     hiddenKinds.clear();
     filterState();
@@ -213,230 +215,247 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
 
   // ───── Kontext ─────
-  const ctxBtn = document.getElementById("ctx-btn");
-  const ctxItems = [...document.querySelectorAll<HTMLElement>(".c-item")].map((li) => {
-    const body = li.querySelector<HTMLElement>(".body");
-    return { li, body, text: body?.textContent ?? "" };
+  const contextButton = document.getElementById("ctx-btn");
+  const contextItems = [...document.querySelectorAll<HTMLElement>(".c-item")].map((item) => {
+    const body = item.querySelector<HTMLElement>(".body");
+    return { li: item, body, text: body?.textContent ?? "" };
   });
   function toggleContext(open?: boolean) {
-    if (!ctxBtn) return;
-    const now = open ?? app.dataset.context !== "open";
-    app.dataset.context = now ? "open" : "closed";
-    ctxBtn.setAttribute("aria-expanded", String(now));
-    if (now) $("ctx-close").focus({ preventScroll: true });
-    else ctxBtn.focus({ preventScroll: true });
+    if (!contextButton) return;
+    const isOpen = open ?? app.dataset.context !== "open";
+    app.dataset.context = isOpen ? "open" : "closed";
+    contextButton.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) byId("ctx-close").focus({ preventScroll: true });
+    else contextButton.focus({ preventScroll: true });
     requestAnimationFrame(layoutTimeline);
   }
   function openContext(id: string) {
     toggleContext(true);
-    const li = document.getElementById(id);
-    if (!li) return;
-    li.scrollIntoView({ block: "start", behavior: reduce.matches ? "auto" : "smooth" });
-    li.classList.add("flash");
-    setTimeout(() => li.classList.remove("flash"), 1600);
+    const item = document.getElementById(id);
+    if (!item) return;
+    item.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
+    item.classList.add("flash");
+    setTimeout(() => item.classList.remove("flash"), 1600);
   }
-  ctxBtn?.addEventListener("click", () => toggleContext());
-  $("ctx-close").addEventListener("click", () => toggleContext(false));
-  document.querySelectorAll<HTMLElement>(".det button[data-m]").forEach((b) =>
-    b.addEventListener("click", () => {
-      seek(Number(b.dataset.m) / 1000, true);
+  contextButton?.addEventListener("click", () => toggleContext());
+  byId("ctx-close").addEventListener("click", () => toggleContext(false));
+  document.querySelectorAll<HTMLElement>(".det button[data-m]").forEach((button) =>
+    button.addEventListener("click", () => {
+      seek(Number(button.dataset.m) / 1000, true);
       if (innerWidth <= 860) toggleContext(false);
     }),
   );
-  document.querySelectorAll<HTMLElement>(".ref[data-ctx]").forEach((b) =>
-    b.addEventListener("click", (event) => {
+  document.querySelectorAll<HTMLElement>(".ref[data-ctx]").forEach((button) =>
+    button.addEventListener("click", (event) => {
       event.stopPropagation();
-      openContext(b.dataset.ctx!);
+      openContext(button.dataset.ctx!);
     }),
   );
 
   // ───── Images large ─────
-  document.querySelectorAll<HTMLButtonElement>("button.img").forEach((b) =>
-    b.addEventListener("click", (event) => {
+  document.querySelectorAll<HTMLButtonElement>("button.img").forEach((button) =>
+    button.addEventListener("click", (event) => {
       event.stopPropagation();
-      const image = b.querySelector("img");
+      const image = button.querySelector("img");
       if (!image) return;
       const caption = image.alt;
-      $("lb-h").textContent = caption.split(" · ")[0] ?? caption;
+      byId("lb-h").textContent = caption.split(" · ")[0] ?? caption;
       const big = image.cloneNode() as HTMLImageElement;
       big.removeAttribute("loading");
       big.removeAttribute("width");
       big.removeAttribute("height");
-      $("lb-img").replaceChildren(big);
-      $("lb-cap").textContent = caption;
-      $<HTMLDialogElement>("lb").showModal();
+      byId("lb-img").replaceChildren(big);
+      byId("lb-cap").textContent = caption;
+      byId<HTMLDialogElement>("lb").showModal();
     }),
   );
-  document.querySelectorAll("dialog").forEach((d) => {
-    d.addEventListener("click", (event) => {
-      const t = event.target as HTMLElement;
-      if (t === d || t.closest("[data-close]")) d.close();
+  document.querySelectorAll("dialog").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      if (target === dialog || target.closest("[data-close]")) dialog.close();
     });
   });
-  $("keys-btn").addEventListener("click", () => $<HTMLDialogElement>("keys").showModal());
+  byId("keys-btn").addEventListener("click", () => byId<HTMLDialogElement>("keys").showModal());
 
   // ───── Zeitleiste ─────
-  const tl = $("tl");
-  const eps = $("eps");
-  for (const s of D.segments) {
-    const isEp = s.k === "e";
-    const b = element(isEp ? "button" : "div", `seg ${isEp ? "ep" : "gap"}`, isEp && s.n ? `Episode ${s.n}` : "");
-    b.style.left = percent(s.m0 / 1000);
-    b.style.width = `calc(${percent((s.m1 - s.m0) / 1000)} - 2px)`;
-    if (isEp) {
-      (b as HTMLButtonElement).type = "button";
-      b.title = `${s.n ? `Episode ${s.n}` : "Aufnahmen"}: ${fmtClock(s.c0)}–${fmtClock(s.c1)}`;
-      b.addEventListener("click", (event) => {
+  const timeline = byId("tl");
+  const episodeTrack = byId("eps");
+  for (const segment of viewerData.segments) {
+    const isEpisode = segment.k === "e";
+    const segmentElement = element(
+      isEpisode ? "button" : "div",
+      `seg ${isEpisode ? "ep" : "gap"}`,
+      isEpisode && segment.n ? `Episode ${segment.n}` : "",
+    );
+    segmentElement.style.left = percent(segment.m0 / 1000);
+    segmentElement.style.width = `calc(${percent((segment.m1 - segment.m0) / 1000)} - 2px)`;
+    if (isEpisode) {
+      (segmentElement as HTMLButtonElement).type = "button";
+      segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${formatTimeOfDay(segment.c0)}–${formatTimeOfDay(segment.c1)}`;
+      segmentElement.addEventListener("click", (event) => {
         event.stopPropagation();
-        seek(s.m0 / 1000, true);
+        seek(segment.m0 / 1000, true);
       });
-      b.dataset.m0 = String(s.m0);
-      b.dataset.m1 = String(s.m1);
-    } else b.title = `Zwischenzeit ${fmtClock(s.c0)}–${fmtClock(s.c1)}`;
-    eps.append(b);
+      segmentElement.dataset.m0 = String(segment.m0);
+      segmentElement.dataset.m1 = String(segment.m1);
+    } else segmentElement.title = `Zwischenzeit ${formatTimeOfDay(segment.c0)}–${formatTimeOfDay(segment.c1)}`;
+    episodeTrack.append(segmentElement);
   }
-  for (const e of entries) {
-    if (e.kind !== "photo" && e.kind !== "diary") continue;
-    const i = element("i", `tick ${e.kind}`);
-    i.style.left = percent(e.t);
-    i.title = `${e.li.querySelector(".hd")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${clock(e.t, false)}`;
-    $("marks").append(i);
+  for (const entry of entries) {
+    if (entry.kind !== "photo" && entry.kind !== "diary") continue;
+    const tickMark = element("i", `tick ${entry.kind}`);
+    tickMark.style.left = percent(entry.time);
+    tickMark.title = `${entry.item.querySelector(".hd")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${timeOfDayAt(entry.time, false)}`;
+    byId("marks").append(tickMark);
   }
-  const IC_AUDIO = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
-  const IC_VIDEO =
+  const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
+  const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
-  const waves: { path: Element; data: Uint8Array; step: number; t0: number; dur: number }[] = [];
-  const lanes = D.lanes.map((lane, n) => {
+  const waves: { path: Element; data: Uint8Array; step: number; startS: number; durationS: number }[] = [];
+  const lanes = viewerData.lanes.map((lane, laneIndex) => {
     const row = element("div", `tl-row lane k-${lane.kind}`);
-    const lab = element("div", "tl-lab");
-    lab.insertAdjacentHTML(
+    const labelCell = element("div", "tl-lab");
+    labelCell.insertAdjacentHTML(
       "beforeend",
-      `<span class="badge-k"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? IC_VIDEO : IC_AUDIO}"/></svg></span>`,
+      `<span class="badge-k"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
     );
     const name = element("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");
-    lab.append(name);
+    labelCell.append(name);
     if (lane.ref)
-      lab.insertAdjacentHTML(
+      labelCell.insertAdjacentHTML(
         "beforeend",
         '<svg class="ref" viewBox="0 0 13 14" role="img" aria-label="Referenzuhr"><title>Referenzuhr</title><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>',
       );
-    let s: HTMLElement | null = null;
-    let m: HTMLElement | null = null;
+    let soloButton: HTMLElement | null = null;
+    let muteButton: HTMLElement | null = null;
     // Solo and mute button only if the device has its own audio track in the video (track 0 is the mix).
     if (lane.audio > 0) {
-      s = element("button", "ms solo", "S");
-      m = element("button", "ms mute", "M");
-      for (const b of [s, m]) {
-        (b as HTMLButtonElement).type = "button";
-        b.setAttribute("aria-pressed", "false");
+      soloButton = element("button", "ms solo", "S");
+      muteButton = element("button", "ms mute", "M");
+      for (const button of [soloButton, muteButton]) {
+        (button as HTMLButtonElement).type = "button";
+        button.setAttribute("aria-pressed", "false");
       }
-      s.setAttribute("aria-label", `Nur ${lane.title} hören`);
-      s.title = `Nur diese Spur hören (${n + 1})`;
-      m.setAttribute("aria-label", `${lane.title} stumm`);
-      m.title = "Stumm";
-      s.addEventListener("click", () => {
-        toggleSet(S.solo, n);
+      soloButton.setAttribute("aria-label", `Nur ${lane.title} hören`);
+      soloButton.title = `Nur diese Spur hören (${laneIndex + 1})`;
+      muteButton.setAttribute("aria-label", `${lane.title} stumm`);
+      muteButton.title = "Stumm";
+      soloButton.addEventListener("click", () => {
+        toggleSet(state.solo, laneIndex);
         mix();
       });
-      m.addEventListener("click", () => {
-        toggleSet(S.mute, n);
+      muteButton.addEventListener("click", () => {
+        toggleSet(state.mute, laneIndex);
         mix();
       });
-      lab.append(s, m);
+      labelCell.append(soloButton, muteButton);
     }
     const track = element("div", "tl-track");
-    const zin = element("div", "zin");
-    for (const c of lane.clips) {
-      const d = element("div", "clip");
-      d.style.left = percent(c.m0 / 1000);
-      d.style.width = percent((c.m1 - c.m0) / 1000);
-      d.title = `${c.label} · ${c.file} · ${clock(c.m0 / 1000)}–${clock(c.m1 / 1000 - 0.001)}`;
-      if (c.w && c.ws) {
+    const zoomLayer = element("div", "zin");
+    for (const clip of lane.clips) {
+      const clipElement = element("div", "clip");
+      clipElement.style.left = percent(clip.m0 / 1000);
+      clipElement.style.width = percent((clip.m1 - clip.m0) / 1000);
+      clipElement.title = `${clip.label} · ${clip.file} · ${timeOfDayAt(clip.m0 / 1000)}–${timeOfDayAt(clip.m1 / 1000 - 0.001)}`;
+      if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
-        const bin = atob(c.w);
-        const data = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
-        const t0 = c.m0 / 1000;
-        const durationSeconds = Math.max(0.001, (c.m1 - c.m0) / 1000);
-        d.insertAdjacentHTML(
+        const binary = atob(clip.w);
+        const data = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
+        const startS = clip.m0 / 1000;
+        const durationSeconds = Math.max(0.001, (clip.m1 - clip.m0) / 1000);
+        clipElement.insertAdjacentHTML(
           "beforeend",
           '<svg preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" style="stroke-width:1.5px"/></svg>',
         );
-        const svg = d.firstElementChild!;
+        const svg = clipElement.firstElementChild!;
         svg.setAttribute("viewBox", `0 0 ${durationSeconds} 100`);
-        waves.push({ path: svg.firstElementChild!, data, step: c.ws / 1000, t0, dur: durationSeconds });
+        waves.push({
+          path: svg.firstElementChild!,
+          data,
+          step: clip.ws / 1000,
+          startS: startS,
+          durationS: durationSeconds,
+        });
       }
-      d.append(element("span", "", c.label));
-      zin.append(d);
+      clipElement.append(element("span", "", clip.label));
+      zoomLayer.append(clipElement);
     }
-    track.append(zin);
-    row.append(lab, track);
-    $("lanes").append(row);
-    return { lane, row, s, m };
+    track.append(zoomLayer);
+    row.append(labelCell, track);
+    byId("lanes").append(row);
+    return { lane, row, soloButton, muteButton };
   });
-  if (!D.lanes.length) $("tl-head").hidden = true;
-  const toggleSet = (set: Set<number>, n: number) => (set.has(n) ? set.delete(n) : set.add(n));
-  const audible = (n: number) => !S.mute.has(n) && (!S.solo.size || S.solo.has(n));
+  if (!viewerData.lanes.length) byId("tl-head").hidden = true;
+  const toggleSet = (set: Set<number>, value: number) => (set.has(value) ? set.delete(value) : set.add(value));
+  const audible = (laneIndex: number) => !state.mute.has(laneIndex) && (!state.solo.size || state.solo.has(laneIndex));
   const controllable = lanes.filter((l) => l.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
-  $("sound-btn").hidden = controllable.length < 2;
+  byId("sound-btn").hidden = controllable.length < 2;
 
-  const seekEl = $<HTMLInputElement>("seek");
-  seekEl.max = String(Math.floor(DUR));
-  seekEl.addEventListener("input", () => seek(Number(seekEl.value)));
+  const seekSlider = byId<HTMLInputElement>("seek");
+  seekSlider.max = String(Math.floor(DURATION_S));
+  seekSlider.addEventListener("input", () => seek(Number(seekSlider.value)));
 
   // Zoom: visible section v0…v1 (s). The lanes only shift their content (.zin).
-  const MIN_SPAN = Math.min(DUR, 20);
-  function setView(v0: number, v1: number) {
-    const span = Math.min(DUR, Math.max(MIN_SPAN, v1 - v0));
-    let a = v0;
-    if (a + span > DUR) a = DUR - span;
-    if (a < 0) a = 0;
-    S.v0 = a;
-    S.v1 = a + span;
-    tl.style.setProperty("--zx", `${(-a / span) * 100}%`);
-    tl.style.setProperty("--zw", `${(DUR / span) * 100}%`);
-    const z = DUR / span;
-    tl.dataset.zoom = z < 1.01 ? "1" : "n";
-    $("zoom-lvl").textContent = ` · ${z < 10 ? z.toFixed(1).replace(".", ",") : Math.round(z)}×`;
+  const MIN_SPAN = Math.min(DURATION_S, 20);
+  function setView(fromS: number, toS: number) {
+    const span = Math.min(DURATION_S, Math.max(MIN_SPAN, toS - fromS));
+    let start = fromS;
+    if (start + span > DURATION_S) start = DURATION_S - span;
+    if (start < 0) start = 0;
+    state.viewFrom = start;
+    state.viewTo = start + span;
+    timeline.style.setProperty("--zx", `${(-start / span) * 100}%`);
+    timeline.style.setProperty("--zw", `${(DURATION_S / span) * 100}%`);
+    const zoom = DURATION_S / span;
+    timeline.dataset.zoom = zoom < 1.01 ? "1" : "n";
+    byId("zoom-lvl").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
     // The episodes' labels stay visible even if their start sticks out of the section on the left.
-    eps.querySelectorAll<HTMLElement>(".seg.ep").forEach((b) => {
-      const cut = ((S.v0 - Number(b.dataset.m0) / 1000) / span) * S.tlW;
-      b.style.paddingLeft = cut > 0 ? `${cut + 11}px` : "";
+    episodeTrack.querySelectorAll<HTMLElement>(".seg.ep").forEach((episodeElement) => {
+      const cut = ((state.viewFrom - Number(episodeElement.dataset.m0) / 1000) / span) * state.trackWidth;
+      episodeElement.style.paddingLeft = cut > 0 ? `${cut + 11}px` : "";
     });
     drawGrid();
     queueWaves();
     placeHead();
   }
   function zoomAt(factor: number, at: number) {
-    const span = S.v1 - S.v0;
-    const next = Math.min(DUR, Math.max(MIN_SPAN, span * factor));
-    const f = (at - S.v0) / span;
-    setView(at - f * next, at - f * next + next);
+    const span = state.viewTo - state.viewFrom;
+    const next = Math.min(DURATION_S, Math.max(MIN_SPAN, span * factor));
+    const share = (at - state.viewFrom) / span;
+    setView(at - share * next, at - share * next + next);
   }
   /** Waveforms: one bar per BAR_PX, only in the visible section (and a bit beyond). */
   const BAR_PX = 1.6;
   function drawWaves() {
-    if (!S.tlW) return;
-    const span = S.v1 - S.v0;
-    for (const w of waves) {
+    if (!state.trackWidth) return;
+    const span = state.viewTo - state.viewFrom;
+    for (const wave of waves) {
       // Bar width in seconds: bound to a fixed grid so nothing flickers when shifting.
-      const bar = Math.max(w.step, (span / S.tlW) * BAR_PX);
-      const a = Math.max(0, Math.floor((S.v0 - span * 0.5 - w.t0) / bar));
-      const b = Math.min(Math.ceil(w.dur / bar), Math.ceil((S.v1 + span * 0.5 - w.t0) / bar));
-      let d = "";
-      for (let k = a; k < b; k++) {
-        const i0 = Math.floor((k * bar) / w.step);
-        const i1 = Math.min(w.data.length, Math.max(i0 + 1, Math.floor(((k + 1) * bar) / w.step)));
-        let v = 0;
-        for (let i = i0; i < i1; i++) if (w.data[i]! > v) v = w.data[i]!;
-        const h = (0.05 + (v / 255) * 0.95) * 46;
-        d += `M${((k + 0.5) * bar).toFixed(3)} ${(50 - h).toFixed(1)}V${(50 + h).toFixed(1)}`;
+      const bar = Math.max(wave.step, (span / state.trackWidth) * BAR_PX);
+      const firstBar = Math.max(0, Math.floor((state.viewFrom - span * 0.5 - wave.startS) / bar));
+      const endBar = Math.min(
+        Math.ceil(wave.durationS / bar),
+        Math.ceil((state.viewTo + span * 0.5 - wave.startS) / bar),
+      );
+      let path = "";
+      for (let barIndex = firstBar; barIndex < endBar; barIndex++) {
+        const fromIndex = Math.floor((barIndex * bar) / wave.step);
+        const toIndex = Math.min(
+          wave.data.length,
+          Math.max(fromIndex + 1, Math.floor(((barIndex + 1) * bar) / wave.step)),
+        );
+        let peak = 0;
+        for (let i = fromIndex; i < toIndex; i++) if (wave.data[i]! > peak) peak = wave.data[i]!;
+        const halfHeight = (0.05 + (peak / 255) * 0.95) * 46;
+        path += `M${((barIndex + 0.5) * bar).toFixed(3)} ${(50 - halfHeight).toFixed(1)}V${(50 + halfHeight).toFixed(1)}`;
       }
-      w.path.setAttribute("d", d);
+      wave.path.setAttribute("d", path);
       // Zoomed in far, the bars get wider so no comb appears.
-      (w.path as SVGElement).style.strokeWidth = `${Math.max(1.5, (bar / span) * S.tlW - 0.6).toFixed(2)}px`;
+      (wave.path as SVGElement).style.strokeWidth =
+        `${Math.max(1.5, (bar / span) * state.trackWidth - 0.6).toFixed(2)}px`;
     }
   }
   let waveFrame = 0;
@@ -449,96 +468,100 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
   function drawGrid() {
-    const g = $("grid");
-    g.textContent = "";
-    if (!S.tlW) return;
-    const span = S.v1 - S.v0;
-    const step = STEPS.find((s) => (s / span) * S.tlW >= 78) ?? STEPS[STEPS.length - 1]!;
+    const grid = byId("grid");
+    grid.textContent = "";
+    if (!state.trackWidth) return;
+    const span = state.viewTo - state.viewFrom;
+    const step = STEPS.find((s) => (s / span) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
     // In real time round by time of day (full quarter hours), otherwise by video time.
-    const offset = D.realtime ? (clockMsAt(0) / 1000) % step : 0;
-    for (let t = Math.ceil((S.v0 + offset) / step) * step - offset; t <= S.v1; t += step) {
-      const x = ((t - S.v0) / span) * S.tlW;
-      if (x < 30 || x > S.tlW - 20) continue;
-      const i = element("i");
-      i.style.left = `${x}px`;
-      const lbl = D.realtime ? clock(t, step < 60) : vt(t);
-      const s = element("span", "num", lbl);
-      s.style.left = `${x}px`;
-      g.append(i, s);
+    const offset = viewerData.realtime ? (timeOfDayMsAt(0) / 1000) % step : 0;
+    for (let time = Math.ceil((state.viewFrom + offset) / step) * step - offset; time <= state.viewTo; time += step) {
+      const x = ((time - state.viewFrom) / span) * state.trackWidth;
+      if (x < 30 || x > state.trackWidth - 20) continue;
+      const line = element("i");
+      line.style.left = `${x}px`;
+      const labelText = viewerData.realtime ? timeOfDayAt(time, step < 60) : formatVideoTime(time);
+      const labelElement = element("span", "num", labelText);
+      labelElement.style.left = `${x}px`;
+      grid.append(line, labelElement);
     }
   }
   /** Measures the timeline anew (after resizing, full screen, expanding and collapsing) and redraws. */
   function layoutTimeline() {
-    const a = tl.getBoundingClientRect();
-    const b = eps.parentElement!.parentElement!.getBoundingClientRect();
-    S.tlLab = b.left - a.left;
-    S.tlW = b.width;
-    tl.style.setProperty("--lab", `${S.tlLab}px`);
-    tl.style.setProperty("--tlw", `${S.tlW}px`);
-    $("stage").style.setProperty("--lab", `${S.tlLab}px`);
+    const timelineRect = timeline.getBoundingClientRect();
+    const trackRect = episodeTrack.parentElement!.parentElement!.getBoundingClientRect();
+    state.labelWidth = trackRect.left - timelineRect.left;
+    state.trackWidth = trackRect.width;
+    timeline.style.setProperty("--lab", `${state.labelWidth}px`);
+    timeline.style.setProperty("--tlw", `${state.trackWidth}px`);
+    byId("stage").style.setProperty("--lab", `${state.labelWidth}px`);
     drawGrid();
     queueWaves();
     placeHead();
   }
   function placeHead() {
-    const span = S.v1 - S.v0;
-    const x = ((S.t - S.v0) / span) * S.tlW;
-    const ph = $("ph");
-    ph.style.visibility = x < -1 || x > S.tlW + 1 ? "hidden" : "visible";
-    ph.style.transform = `translateX(${x}px)`;
+    const span = state.viewTo - state.viewFrom;
+    const x = ((state.time - state.viewFrom) / span) * state.trackWidth;
+    const playhead = byId("ph");
+    playhead.style.visibility = x < -1 || x > state.trackWidth + 1 ? "hidden" : "visible";
+    playhead.style.transform = `translateX(${x}px)`;
   }
   /** When playing and jumping, the playhead stays in the section. */
   function keepInView() {
-    const span = S.v1 - S.v0;
-    if (span >= DUR) return;
-    if (S.t < S.v0 || S.t > S.v1 - span * 0.04) setView(S.t - span * 0.1, S.t + span * 0.9);
+    const span = state.viewTo - state.viewFrom;
+    if (span >= DURATION_S) return;
+    if (state.time < state.viewFrom || state.time > state.viewTo - span * 0.04)
+      setView(state.time - span * 0.1, state.time + span * 0.9);
   }
-  const tAt = (event: { clientX: number }) => {
-    const r = tl.getBoundingClientRect();
-    return clamp(S.v0 + ((event.clientX - r.left - S.tlLab) / (S.tlW || 1)) * (S.v1 - S.v0));
+  const timeAtPointer = (event: { clientX: number }) => {
+    const rect = timeline.getBoundingClientRect();
+    return clamp(
+      state.viewFrom +
+        ((event.clientX - rect.left - state.labelWidth) / (state.trackWidth || 1)) * (state.viewTo - state.viewFrom),
+    );
   };
   let drag: "seek" | "pan" | null = null;
-  let panFrom = { x: 0, v0: 0 };
-  tl.addEventListener("pointerdown", (event) => {
-    const t = event.target as HTMLElement;
-    if (t.closest("button") || !t.closest(".tl-track")) return;
-    tl.setPointerCapture(event.pointerId);
-    if (t.closest("#ruler")) {
+  let panFrom = { x: 0, viewFrom: 0 };
+  timeline.addEventListener("pointerdown", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("button") || !target.closest(".tl-track")) return;
+    timeline.setPointerCapture(event.pointerId);
+    if (target.closest("#ruler")) {
       drag = "pan";
-      panFrom = { x: event.clientX, v0: S.v0 };
-      tl.classList.add("panning");
+      panFrom = { x: event.clientX, viewFrom: state.viewFrom };
+      timeline.classList.add("panning");
       return;
     }
     drag = "seek";
-    seek(tAt(event));
+    seek(timeAtPointer(event));
   });
-  tl.addEventListener("pointermove", (event) => {
+  timeline.addEventListener("pointermove", (event) => {
     if (drag === "pan") {
-      const span = S.v1 - S.v0;
-      const v0 = panFrom.v0 - ((event.clientX - panFrom.x) / (S.tlW || 1)) * span;
-      setView(v0, v0 + span);
+      const span = state.viewTo - state.viewFrom;
+      const fromS = panFrom.viewFrom - ((event.clientX - panFrom.x) / (state.trackWidth || 1)) * span;
+      setView(fromS, fromS + span);
       return;
     }
-    if (drag === "seek") seek(tAt(event));
-    const tip = $("tip");
+    if (drag === "seek") seek(timeAtPointer(event));
+    const tip = byId("tip");
     if (!(event.target as HTMLElement).closest(".tl-track") && !drag) {
       tip.style.display = "none";
       return;
     }
-    const t = tAt(event);
+    const time = timeAtPointer(event);
     tip.style.display = "block";
-    tip.style.left = `${S.tlLab + ((t - S.v0) / (S.v1 - S.v0)) * S.tlW}px`;
-    tip.textContent = `${clock(t)} · Video ${vt(t)}`;
+    tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
+    tip.textContent = `${timeOfDayAt(time)} · Video ${formatVideoTime(time)}`;
   });
   const endDrag = () => {
     drag = null;
-    tl.classList.remove("panning");
+    timeline.classList.remove("panning");
   };
-  tl.addEventListener("pointerup", endDrag);
-  tl.addEventListener("pointercancel", endDrag);
-  tl.addEventListener("pointerleave", () => ($("tip").style.display = "none"));
+  timeline.addEventListener("pointerup", endDrag);
+  timeline.addEventListener("pointercancel", endDrag);
+  timeline.addEventListener("pointerleave", () => (byId("tip").style.display = "none"));
   // Mouse wheel zooms (without Ctrl), Shift+wheel or sideways swiping shifts.
-  tl.addEventListener(
+  timeline.addEventListener(
     "wheel",
     (event) => {
       if (!(event.target as HTMLElement).closest(".tl-track, .grid") && !(event.target as HTMLElement).closest(".tl"))
@@ -547,19 +570,29 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       const dx = event.deltaX * unit;
       const dy = event.deltaY * unit;
-      const span = S.v1 - S.v0;
+      const span = state.viewTo - state.viewFrom;
       if (event.shiftKey || Math.abs(dx) > Math.abs(dy)) {
-        const d = ((event.shiftKey && !dx ? dy : dx) / (S.tlW || 1)) * span;
-        setView(S.v0 + d, S.v1 + d);
+        const shift = ((event.shiftKey && !dx ? dy : dx) / (state.trackWidth || 1)) * span;
+        setView(state.viewFrom + shift, state.viewTo + shift);
         return;
       }
-      zoomAt(Math.exp(dy * 0.0016), tAt(event));
+      zoomAt(Math.exp(dy * 0.0016), timeAtPointer(event));
     },
     { passive: false },
   );
-  $("zoom-in").addEventListener("click", () => zoomAt(0.5, S.t >= S.v0 && S.t <= S.v1 ? S.t : (S.v0 + S.v1) / 2));
-  $("zoom-out").addEventListener("click", () => zoomAt(2, S.t >= S.v0 && S.t <= S.v1 ? S.t : (S.v0 + S.v1) / 2));
-  $("zoom-all").addEventListener("click", () => setView(0, DUR));
+  byId("zoom-in").addEventListener("click", () =>
+    zoomAt(
+      0.5,
+      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
+    ),
+  );
+  byId("zoom-out").addEventListener("click", () =>
+    zoomAt(
+      2,
+      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
+    ),
+  );
+  byId("zoom-all").addEventListener("click", () => setView(0, DURATION_S));
   addEventListener("resize", layoutTimeline);
   // Playhead, grid and waves compute in px with the measured width, the content of the lanes sits in %. If
   // the width of the lanes changes without a new window size (scroll bar, labels on the left, notice bars, granting
@@ -571,69 +604,69 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       layoutFrame = 0;
       layoutTimeline();
     });
-  }).observe(eps.parentElement!.parentElement!);
+  }).observe(episodeTrack.parentElement!.parentElement!);
 
   // ───── Video ─────
   function setMissing(on: boolean) {
-    S.missing = on;
+    state.missing = on;
     app.dataset.video = on ? "missing" : "ok";
     if (on) setPlayingUi(false);
   }
-  vid.addEventListener("error", () => setMissing(true));
-  vid.querySelector("source")?.addEventListener("error", () => setMissing(true));
-  vid.addEventListener("loadedmetadata", () => {
+  video.addEventListener("error", () => setMissing(true));
+  video.querySelector("source")?.addEventListener("error", () => setMissing(true));
+  video.addEventListener("loadedmetadata", () => {
     setMissing(false);
-    const d = vid.duration;
-    const warn = $("warn");
-    if (Number.isFinite(d) && Math.abs(d - DUR) > 2) {
-      $("warn-t").textContent =
-        `Das Video ist ${vt(d)} lang, erwartet sind ${vt(DUR)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
+    const duration = video.duration;
+    const warn = byId("warn");
+    if (Number.isFinite(duration) && Math.abs(duration - DURATION_S) > 2) {
+      byId("warn-t").textContent =
+        `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_S)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
       warn.hidden = false;
     } else warn.hidden = true;
     const native = nativeTracks();
-    if (native && native.length > 1 && native.length === D.audio.length) nativeOk = true;
-    if (Math.abs(vid.currentTime - S.t) > 0.3) vid.currentTime = S.t;
+    if (native && native.length > 1 && native.length === viewerData.audio.length) nativeOk = true;
+    if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   });
   function setPlayingUi(on: boolean) {
-    S.playing = on;
-    $("video").dataset.playing = String(on);
-    $("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
-    $("play-ic").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
+    state.playing = on;
+    byId("video").dataset.playing = String(on);
+    byId("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
+    byId("play-ic").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
   }
-  // Playing always goes through the <video>; `S.playing` and the audio playback follow its events below.
+  // Playing always goes through the <video>; `state.playing` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
-    if (S.missing) return;
+    if (state.missing) return;
     if (on) {
-      if (S.t >= DUR - 0.05) seek(0);
-      void vid.play().catch(() => setPlayingUi(false));
-      engine?.ctx.resume().catch(() => {});
-    } else vid.pause();
+      if (state.time >= DURATION_S - 0.05) seek(0);
+      void video.play().catch(() => setPlayingUi(false));
+      engine?.audioContext.resume().catch(() => {});
+    } else video.pause();
   }
-  vid.addEventListener("play", () => {
+  video.addEventListener("play", () => {
     setPlayingUi(true);
     requestAnimationFrame(tick);
   });
-  vid.addEventListener("pause", () => {
+  video.addEventListener("pause", () => {
     setPlayingUi(false);
     engineStop();
   });
-  vid.addEventListener("ended", () => setPlayingUi(false));
-  vid.addEventListener("playing", () => engineRestart());
-  vid.addEventListener("waiting", () => engineStop());
-  vid.addEventListener("seeking", () => engineStop());
-  vid.addEventListener("seeked", () => {
-    if (!vid.paused) engineRestart();
+  video.addEventListener("ended", () => setPlayingUi(false));
+  video.addEventListener("playing", () => engineRestart());
+  video.addEventListener("waiting", () => engineStop());
+  video.addEventListener("seeking", () => engineStop());
+  video.addEventListener("seeked", () => {
+    if (!video.paused) engineRestart();
   });
-  vid.addEventListener("ratechange", () => mix());
-  vid.addEventListener("timeupdate", () => {
-    if (!S.playing) {
-      S.t = vid.currentTime;
+  video.addEventListener("ratechange", () => mix());
+  video.addEventListener("timeupdate", () => {
+    if (!state.playing) {
+      state.time = video.currentTime;
       update();
     }
   });
   function tick() {
-    if (!S.playing) return;
-    S.t = clamp(vid.currentTime);
+    if (!state.playing) return;
+    state.time = clamp(video.currentTime);
     update();
     keepInView();
     requestAnimationFrame(tick);
@@ -644,40 +677,43 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
    * edge).
    * Nothing is animated, because one was already there; until the text is in place, it stays invisible.
    */
-  function restore(r: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) {
-    S.t = clamp(r.t);
-    if (!S.missing && vid.readyState > 0) vid.currentTime = S.t;
+  function restore(saved: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) {
+    state.time = clamp(saved.t);
+    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // Determine the current line without following already scrolling.
-    S.follow = false;
+    state.follow = false;
     update();
-    S.follow = r.follow;
-    $("sheet").dataset.follows = String(r.follow);
-    $("follow").setAttribute("aria-checked", String(r.follow));
-    const anchor = r.top ? entries.find((e) => e.t >= r.top!.t - 0.0005 && visible(e))?.li : undefined;
-    const current = S.cur >= 0 ? entries[S.cur]!.li : undefined;
-    const li = anchor ?? (r.follow ? current : undefined);
-    if (!li) return backState();
-    sc.style.visibility = "hidden";
-    place(li, anchor ? r.top!.dy : followAt(), () => {
+    state.follow = saved.follow;
+    byId("sheet").dataset.follows = String(saved.follow);
+    byId("follow").setAttribute("aria-checked", String(saved.follow));
+    const anchor = saved.top ? entries.find((e) => e.time >= saved.top!.t - 0.0005 && visible(e))?.item : undefined;
+    const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : undefined;
+    const item = anchor ?? (saved.follow ? current : undefined);
+    if (!item) return backState();
+    scroller.style.visibility = "hidden";
+    place(item, anchor ? saved.top!.dy : followAt(), () => {
       // If the text was following and the current line is still outside the calm area, go there, also without
       // animation.
-      if (r.follow && current && anchor) {
-        const top = rel(current);
-        if (top <= Math.max(sc.clientHeight * 0.12, 70) || top + current.offsetHeight >= sc.clientHeight * 0.7)
+      if (saved.follow && current && anchor) {
+        const top = offsetInScroller(current);
+        if (
+          top <= Math.max(scroller.clientHeight * 0.12, 70) ||
+          top + current.offsetHeight >= scroller.clientHeight * 0.7
+        )
           return place(current, followAt(), () => {
-            sc.style.visibility = "";
+            scroller.style.visibility = "";
             backState();
           });
       }
-      sc.style.visibility = "";
+      scroller.style.visibility = "";
       backState();
     });
   }
-  /** Jump to position `t` (s); `follow` switches “Text läuft mit” (text follows) back on. */
-  function seek(t: number, follow?: boolean) {
-    S.t = clamp(t);
-    if (!S.missing && vid.readyState > 0) vid.currentTime = S.t;
+  /** Jump to position `seconds`; `follow` switches “Text läuft mit” (text follows) back on. */
+  function seek(seconds: number, follow?: boolean) {
+    state.time = clamp(seconds);
+    if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
     update();
@@ -685,44 +721,48 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function update() {
-    $("now-clock").textContent = clock(S.t);
-    $("now-vt-t").textContent = vt(S.t);
-    seekEl.value = String(Math.floor(S.t));
-    seekEl.setAttribute("aria-valuetext", `Uhrzeit ${clock(S.t)}, Video ${vt(S.t)}`);
+    byId("now-clock").textContent = timeOfDayAt(state.time);
+    byId("now-vt-t").textContent = formatVideoTime(state.time);
+    seekSlider.value = String(Math.floor(state.time));
+    seekSlider.setAttribute(
+      "aria-valuetext",
+      `Uhrzeit ${timeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
+    );
     placeHead();
-    const ms = S.t * 1000;
-    eps.querySelectorAll<HTMLElement>(".seg.ep").forEach((b) => {
-      const on = ms >= Number(b.dataset.m0) && ms < Number(b.dataset.m1);
-      if (on) b.setAttribute("aria-current", "true");
-      else b.removeAttribute("aria-current");
+    const ms = state.time * 1000;
+    episodeTrack.querySelectorAll<HTMLElement>(".seg.ep").forEach((episodeElement) => {
+      const on = ms >= Number(episodeElement.dataset.m0) && ms < Number(episodeElement.dataset.m1);
+      if (on) episodeElement.setAttribute("aria-current", "true");
+      else episodeElement.removeAttribute("aria-current");
     });
     // Current line: the last visible line that has already begun (episode heads do not count).
-    let lo = 0;
-    let hi = entries.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (entries[mid]!.t <= S.t + 0.005) lo = mid + 1;
-      else hi = mid;
+    let low = 0;
+    let high = entries.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (entries[mid]!.time <= state.time + 0.005) low = mid + 1;
+      else high = mid;
     }
-    let current = lo - 1;
+    let current = low - 1;
     while (current >= 0 && (entries[current]!.kind === "episode" || !visible(entries[current]!))) current--;
-    if (current !== S.cur) {
-      if (S.cur >= 0) entries[S.cur]?.li.removeAttribute("aria-current");
-      S.cur = current;
-      if (current >= 0) entries[current]!.li.setAttribute("aria-current", "true");
-      if (S.follow) toCurrent(false);
+    if (current !== state.currentIndex) {
+      if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
+      state.currentIndex = current;
+      if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
+      if (state.follow) toCurrent(false);
     }
     backState();
   }
-  const rel = (li: HTMLElement) => li.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+  const offsetInScroller = (item: HTMLElement) =>
+    item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   /** Where the current line stands while following: a good quarter below the top edge. */
-  const followAt = () => Math.max(sc.clientHeight * 0.28, 76);
+  const followAt = () => Math.max(scroller.clientHeight * 0.28, 76);
   /**
-   * Put the line `li` immediately at `want` px below the top edge of the text. Lines outside the view have only
+   * Put the line `item` immediately at `want` px below the top edge of the text. Lines outside the view have only
    * an estimated height (content-visibility, images load late); as soon as they are drawn, the target shifts.
    * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
-  function place(li: HTMLElement, want: number, done?: () => void) {
+  function place(item: HTMLElement, want: number, done?: () => void) {
     scrollTarget = null;
     // Lines out of view have only estimated heights (content-visibility); only once shown do they get their real one,
     // and the
@@ -730,10 +770,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     let rounds = 0;
     let calm = 0;
     const fix = () => {
-      const d = rel(li) - want;
-      if (Math.abs(d) >= 1) {
-        S.progUntil = performance.now() + 300;
-        sc.scrollTop += d;
+      const distance = offsetInScroller(item) - want;
+      if (Math.abs(distance) >= 1) {
+        state.scriptScrollUntil = performance.now() + 300;
+        scroller.scrollTop += distance;
         calm = 0;
       } else calm++;
       if (calm < 2 && ++rounds < 60) requestAnimationFrame(fix);
@@ -742,67 +782,68 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     fix();
   }
   function toCurrent(always: boolean) {
-    const li = S.cur >= 0 ? entries[S.cur]!.li : null;
-    if (!li) return;
-    const top = rel(li);
-    const h = sc.clientHeight;
+    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
+    if (!item) return;
+    const top = offsetInScroller(item);
+    const height = scroller.clientHeight;
     // Only shift when the line leaves the calm area: that way the text stands still most of the time.
-    if (!always && top > Math.max(h * 0.12, 70) && top + li.offsetHeight < h * 0.7) return;
+    if (!always && top > Math.max(height * 0.12, 70) && top + item.offsetHeight < height * 0.7) return;
     const want = followAt();
     // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
     // jump at the end. Smooth only when the target is almost in view already.
-    if (reduce.matches || Math.abs(top - want) > h * 1.5) return place(li, want);
-    S.progUntil = performance.now() + 900;
-    scrollTarget = li;
-    sc.scrollTo({ top: Math.max(0, sc.scrollTop + top - want), behavior: "smooth" });
+    if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return place(item, want);
+    state.scriptScrollUntil = performance.now() + 900;
+    scrollTarget = item;
+    scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + top - want), behavior: "smooth" });
   }
   // Lines outside the view have only an estimated height (content-visibility, images load late). If the
   // line is not where it should be after scrolling, adjust once without animation.
   let scrollTarget: HTMLElement | null = null;
-  sc.addEventListener("scrollend", () => {
-    const li = scrollTarget;
+  scroller.addEventListener("scrollend", () => {
+    const item = scrollTarget;
     scrollTarget = null;
-    if (!li || !S.follow || S.cur < 0 || entries[S.cur]!.li !== li) return;
-    if (Math.abs(rel(li) - followAt()) >= 24) place(li, followAt());
+    if (!item || !state.follow || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
+    if (Math.abs(offsetInScroller(item) - followAt()) >= 24) place(item, followAt());
   });
   function setFollow(on: boolean, quiet?: boolean) {
-    S.follow = on;
-    $("sheet").dataset.follows = String(on);
-    $("follow").setAttribute("aria-checked", String(on));
+    state.follow = on;
+    byId("sheet").dataset.follows = String(on);
+    byId("follow").setAttribute("aria-checked", String(on));
     if (on) toCurrent(!quiet);
     backState();
   }
   /** Button “back to the current position”: only without following and when the current line is out of view. */
   function backState() {
-    const li = S.cur >= 0 ? entries[S.cur]!.li : null;
-    const b = $("back");
-    if (!li) {
-      b.classList.remove("show");
+    const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
+    const button = byId("back");
+    if (!item) {
+      button.classList.remove("show");
       return;
     }
-    const top = rel(li);
-    const out = top + li.offsetHeight < 30 || top > sc.clientHeight - 10;
-    b.classList.toggle("show", !S.follow && out);
-    b.dataset.dir = top < 0 ? "up" : "down";
-    $("back-t").textContent = `· ${clock(S.t)}`;
+    const top = offsetInScroller(item);
+    const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
+    button.classList.toggle("show", !state.follow && isOutOfView);
+    button.dataset.dir = top < 0 ? "up" : "down";
+    byId("back-t").textContent = `· ${timeOfDayAt(state.time)}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
-  const user = () => {
+  const noteUserScroll = () => {
     userAt = performance.now();
-    S.progUntil = 0;
+    state.scriptScrollUntil = 0;
   };
-  for (const n of ["wheel", "touchstart", "touchmove"]) sc.addEventListener(n, user, { passive: true });
+  for (const eventName of ["wheel", "touchstart", "touchmove"])
+    scroller.addEventListener(eventName, noteUserScroll, { passive: true });
   // Scroll bar: the click hits the scroll area itself. A click on a line is not scrolling.
-  sc.addEventListener("pointerdown", (ev) => ev.target === sc && user(), { passive: true });
-  sc.addEventListener("keydown", (event) => {
-    if (["PageUp", "PageDown", "Home", "End"].includes(event.key)) user();
+  scroller.addEventListener("pointerdown", (event) => event.target === scroller && noteUserScroll(), { passive: true });
+  scroller.addEventListener("keydown", (event) => {
+    if (["PageUp", "PageDown", "Home", "End"].includes(event.key)) noteUserScroll();
   });
-  sc.addEventListener(
+  scroller.addEventListener(
     "scroll",
     () => {
       const now = performance.now();
-      if (S.follow && now > S.progUntil && now - userAt < 1500) setFollow(false);
+      if (state.follow && now > state.scriptScrollUntil && now - userAt < 1500) setFollow(false);
       else backState();
       noteAnchor();
     },
@@ -818,106 +859,108 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     noting = true;
     requestAnimationFrame(() => {
       noting = false;
-      const y0 = sc.getBoundingClientRect().top;
-      const e = entries.find((x) => x.li.offsetParent !== null && x.li.getBoundingClientRect().bottom > y0);
-      anchor = e ? { li: e.li, dy: rel(e.li) } : null;
+      const scrollerTop = scroller.getBoundingClientRect().top;
+      const entry = entries.find(
+        (x) => x.item.offsetParent !== null && x.item.getBoundingClientRect().bottom > scrollerTop,
+      );
+      anchor = entry ? { li: entry.item, dy: offsetInScroller(entry.item) } : null;
     });
   }
   new ResizeObserver(() => {
     // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
     if (!anchor || scrollTarget || noting) return;
-    const d = rel(anchor.li) - anchor.dy;
-    if (Math.abs(d) < 1) return;
-    S.progUntil = Math.max(S.progUntil, performance.now() + 100);
-    sc.scrollTop += d;
-  }).observe(tr);
-  $("back").addEventListener("click", () => setFollow(true));
-  $("follow").addEventListener("click", () => setFollow(!S.follow));
-  $("play").addEventListener("click", () => setPlaying(!S.playing));
-  $("video").addEventListener("click", (event) => {
-    if (!(event.target as HTMLElement).closest(".v-missing")) setPlaying(!S.playing);
+    const shift = offsetInScroller(anchor.li) - anchor.dy;
+    if (Math.abs(shift) < 1) return;
+    state.scriptScrollUntil = Math.max(state.scriptScrollUntil, performance.now() + 100);
+    scroller.scrollTop += shift;
+  }).observe(transcriptList);
+  byId("back").addEventListener("click", () => setFollow(true));
+  byId("follow").addEventListener("click", () => setFollow(!state.follow));
+  byId("play").addEventListener("click", () => setPlaying(!state.playing));
+  byId("video").addEventListener("click", (event) => {
+    if (!(event.target as HTMLElement).closest(".v-missing")) setPlaying(!state.playing);
   });
-  $("video").addEventListener("dblclick", (event) => {
+  byId("video").addEventListener("dblclick", (event) => {
     if (!(event.target as HTMLElement).closest(".v-missing")) toggleFullscreen();
   });
-  $("back5").addEventListener("click", () => seek(S.t - 5));
-  $("fwd5").addEventListener("click", () => seek(S.t + 5));
+  byId("back5").addEventListener("click", () => seek(state.time - 5));
+  byId("fwd5").addEventListener("click", () => seek(state.time + 5));
   let toastTimer = 0;
-  function toast(s: string) {
-    const t = $("toast");
-    t.textContent = s;
-    t.classList.add("show");
+  function toast(text: string) {
+    const toastElement = byId("toast");
+    toastElement.textContent = text;
+    toastElement.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2600) as unknown as number;
+    toastTimer = setTimeout(() => toastElement.classList.remove("show"), 2600) as unknown as number;
   }
-  $("copy").addEventListener("click", async () => {
-    const s = `${D.title} ${D.date} · Uhrzeit ${clock(S.t)} · ${stamp(S.t)} · ${D.montageId}`;
+  byId("copy").addEventListener("click", async () => {
+    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${timeOfDayAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
-      history.replaceState(null, "", `#t=${Math.floor(S.t)}`);
+      history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {
       // Some browsers do not allow this with file://; the position is then only in the copied text.
     }
     try {
-      await navigator.clipboard.writeText(s);
-      toast(`Stelle kopiert: ${s}`);
+      await navigator.clipboard.writeText(citation);
+      toast(`Stelle kopiert: ${citation}`);
     } catch {
-      toast(s);
+      toast(citation);
     }
   });
-  function setRate(r: number) {
-    S.rate = r;
-    vid.playbackRate = r;
-    $("rate").textContent = `${String(r).replace(".", ",")}×`;
+  function setRate(rate: number) {
+    state.rate = rate;
+    video.playbackRate = rate;
+    byId("rate").textContent = `${String(rate).replace(".", ",")}×`;
   }
-  $("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(S.rate) + 1) % RATES.length]!));
+  byId("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
     const engineOn = engineWanted();
-    vid.muted = S.userMuted || engineOn;
-    vid.volume = S.volume;
-    if (engine) engine.master.gain.value = S.userMuted ? 0 : S.volume;
-    $("mute").setAttribute("aria-pressed", String(S.userMuted));
+    video.muted = state.userMuted || engineOn;
+    video.volume = state.volume;
+    if (engine) engine.master.gain.value = state.userMuted ? 0 : state.volume;
+    byId("mute").setAttribute("aria-pressed", String(state.userMuted));
   }
-  $("mute").addEventListener("click", () => {
-    S.userMuted = !S.userMuted;
+  byId("mute").addEventListener("click", () => {
+    state.userMuted = !state.userMuted;
     applyVolume();
   });
-  $<HTMLInputElement>("volume").addEventListener("input", (event) => {
-    S.volume = Number((event.target as HTMLInputElement).value) / 100;
+  byId<HTMLInputElement>("volume").addEventListener("input", (event) => {
+    state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
   });
-  $("tracks-btn").addEventListener("click", () => {
-    const open = $("stage").dataset.tracks !== "open";
-    $("stage").dataset.tracks = open ? "open" : "closed";
-    $("tracks-btn").setAttribute("aria-expanded", String(open));
+  byId("tracks-btn").addEventListener("click", () => {
+    const open = byId("stage").dataset.tracks !== "open";
+    byId("stage").dataset.tracks = open ? "open" : "closed";
+    byId("tracks-btn").setAttribute("aria-expanded", String(open));
     layoutTimeline();
   });
 
   // Full screen: image and control bar.
-  const proj = $("proj");
+  const videoStage = byId("proj");
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else if (proj.requestFullscreen) void proj.requestFullscreen().catch(() => {});
+    else if (videoStage.requestFullscreen) void videoStage.requestFullscreen().catch(() => {});
   }
-  if (!document.fullscreenEnabled) $("fs").hidden = true;
-  $("fs").addEventListener("click", toggleFullscreen);
+  if (!document.fullscreenEnabled) byId("fs").hidden = true;
+  byId("fs").addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
-    $("fs").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
+    byId("fs").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
     requestAnimationFrame(layoutTimeline);
   });
 
   // Video missing: choose it yourself. The chosen file then also counts as granting the individual tracks.
   async function pickVideo(): Promise<{ file: File; handle: FileSystemFileHandle | null } | null> {
-    const w = window as unknown as {
-      showOpenFilePicker?: (o: unknown) => Promise<FileSystemFileHandle[]>;
+    const pickerWindow = window as unknown as {
+      showOpenFilePicker?: (options: unknown) => Promise<FileSystemFileHandle[]>;
     };
-    if (w.showOpenFilePicker) {
+    if (pickerWindow.showOpenFilePicker) {
       try {
-        const [h] = await w.showOpenFilePicker({
+        const [fileHandle] = await pickerWindow.showOpenFilePicker({
           id: "feldspur-viewer",
           types: [{ description: "Montagevideo", accept: { "video/mp4": [".mp4"] } }],
         });
-        return h ? { file: await h.getFile(), handle: h } : null;
+        return fileHandle ? { file: await fileHandle.getFile(), handle: fileHandle } : null;
       } catch (error) {
         if ((error as Error).name === "AbortError") return null;
       }
@@ -927,20 +970,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       input.type = "file";
       input.accept = "video/mp4,.mp4";
       input.addEventListener("change", () => {
-        const f = input.files?.[0];
-        resolve(f ? { file: f, handle: null } : null);
+        const file = input.files?.[0];
+        resolve(file ? { file: file, handle: null } : null);
       });
       input.addEventListener("cancel", () => resolve(null));
       input.click();
     });
   }
-  $("pick-video").addEventListener("click", async (event) => {
+  byId("pick-video").addEventListener("click", async (event) => {
     event.stopPropagation();
     const got = await pickVideo();
     if (!got) return;
-    S.picked = got.file;
-    S.pickedHandle = got.handle;
-    vid.src = URL.createObjectURL(got.file);
+    state.picked = got.file;
+    state.pickedHandle = got.handle;
+    video.src = URL.createObjectURL(got.file);
   });
 
   // ───── Audio tracks ─────
@@ -951,7 +994,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     enabled: boolean;
   }
   const nativeTracks = () =>
-    (vid as unknown as { audioTracks?: { length: number; [i: number]: NativeTrack } }).audioTracks;
+    (video as unknown as { audioTracks?: { length: number; [i: number]: NativeTrack } }).audioTracks;
   // The browser offers the video's audio tracks itself (set as soon as the video is loaded).
   let nativeOk = !!host;
   const canEngine = () =>
@@ -962,18 +1005,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   interface Engine {
     file: File;
     info: Mp4AudioInfo;
-    ctx: AudioContext;
+    audioContext: AudioContext;
     master: GainNode;
     /** One gain node per audio track of the file (index like `info.audio`). */
     gains: GainNode[];
     /** Decoded blocks, key “track:block”. */
-    cache: Map<string, Promise<{ buf: AudioBuffer; start: number } | null>>;
+    cache: Map<string, Promise<{ buffer: AudioBuffer; start: number } | null>>;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
-    /** This point of the audio clock (`ctx`) corresponds to this video time (`v`); null = stopped. */
-    anchor: { ctx: number; v: number } | null;
+    /** The video time `videoS` plays at the audio time `audioS` (seconds of `audioContext`); null = stopped. */
+    anchor: { audioS: number; videoS: number } | null;
     /** Counts up at every stop: blocks requested for an earlier run are discarded. */
-    gen: number;
+    generation: number;
     timer: number;
   }
   let engine: Engine | null = null;
@@ -983,198 +1026,204 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // The own playback only steps in when something really is solo or muted, and only at normal speed:
   // it cannot go faster or slower, then the video's mix stays.
   function engineWanted() {
-    return S.sound === "free" && !nativeOk && !!engine && (S.solo.size > 0 || S.mute.size > 0) && S.rate === 1;
+    return (
+      state.sound === "free" &&
+      !nativeOk &&
+      !!engine &&
+      (state.solo.size > 0 || state.mute.size > 0) &&
+      state.rate === 1
+    );
   }
   function makeEngine(file: File, info: Mp4AudioInfo): Engine {
-    const ctx = new AudioContext({ latencyHint: "playback" });
-    const master = ctx.createGain();
-    master.connect(ctx.destination);
+    const audioContext = new AudioContext({ latencyHint: "playback" });
+    const master = audioContext.createGain();
+    master.connect(audioContext.destination);
     const gains = info.audio.map(() => {
-      const g = ctx.createGain();
-      g.connect(master);
-      return g;
+      const gain = audioContext.createGain();
+      gain.connect(master);
+      return gain;
     });
     return {
       file,
       info,
-      ctx,
+      audioContext: audioContext,
       master,
       gains,
       cache: new Map(),
       sources: new Set(),
       scheduled: new Set(),
       anchor: null,
-      gen: 0,
+      generation: 0,
       timer: 0,
     };
   }
-  const lowerBound = (a: Float64Array, x: number) => {
-    let lo = 0;
-    let hi = a.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (a[mid]! < x) lo = mid + 1;
-      else hi = mid;
+  const lowerBound = (values: Float64Array, x: number) => {
+    let low = 0;
+    let high = values.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (values[mid]! < x) low = mid + 1;
+      else high = mid;
     }
-    return lo;
+    return low;
   };
-  async function decodeBlock(e: Engine, tk: Mp4AudioTrack, b: number) {
-    const t0 = b * BLOCK;
-    const i0 = lowerBound(tk.times, t0);
-    const i1 = lowerBound(tk.times, t0 + BLOCK);
-    if (i1 <= i0) return null;
+  async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number) {
+    const startS = blockIndex * BLOCK;
+    const fromIndex = lowerBound(track.times, startS);
+    const toIndex = lowerBound(track.times, startS + BLOCK);
+    if (toIndex <= fromIndex) return null;
     // Two packets before it to let the decoder settle; their output is discarded.
-    const p0 = Math.max(0, i0 - 2);
+    const decodeFrom = Math.max(0, fromIndex - 2);
     let from = Infinity;
     let to = 0;
-    for (let i = p0; i < i1; i++) {
-      from = Math.min(from, tk.offsets[i]!);
-      to = Math.max(to, tk.offsets[i]! + tk.sizes[i]!);
+    for (let i = decodeFrom; i < toIndex; i++) {
+      from = Math.min(from, track.offsets[i]!);
+      to = Math.max(to, track.offsets[i]! + track.sizes[i]!);
     }
-    const bytes = new Uint8Array(await e.file.slice(from, to).arrayBuffer());
-    const outs: AudioData[] = [];
+    const bytes = new Uint8Array(await engine.file.slice(from, to).arrayBuffer());
+    const decoded: AudioData[] = [];
     let failed: unknown = null;
-    const dec = new AudioDecoder({
-      output: (d) => outs.push(d),
+    const decoder = new AudioDecoder({
+      output: (d) => decoded.push(d),
       error: (err) => (failed = err),
     });
-    dec.configure({
-      codec: tk.codec,
-      sampleRate: tk.sampleRate,
-      numberOfChannels: tk.channels,
-      ...(tk.config ? { description: tk.config } : {}),
+    decoder.configure({
+      codec: track.codec,
+      sampleRate: track.sampleRate,
+      numberOfChannels: track.channels,
+      ...(track.config ? { description: track.config } : {}),
     });
-    for (let i = p0; i < i1; i++) {
-      const o = tk.offsets[i]! - from;
-      dec.decode(
+    for (let i = decodeFrom; i < toIndex; i++) {
+      const offset = track.offsets[i]! - from;
+      decoder.decode(
         new EncodedAudioChunk({
           type: "key",
-          timestamp: Math.round(tk.times[i]! * 1e6),
-          duration: Math.round(tk.durations[i]! * 1e6),
-          data: bytes.subarray(o, o + tk.sizes[i]!),
+          timestamp: Math.round(track.times[i]! * 1e6),
+          duration: Math.round(track.durations[i]! * 1e6),
+          data: bytes.subarray(offset, offset + track.sizes[i]!),
         }),
       );
     }
-    await dec.flush().catch((err) => (failed = err));
-    if (dec.state !== "closed") dec.close();
-    const keep = outs.filter((d) => d.timestamp >= tk.times[i0]! * 1e6 - 500);
-    for (const d of outs) if (!keep.includes(d)) d.close();
+    await decoder.flush().catch((err) => (failed = err));
+    if (decoder.state !== "closed") decoder.close();
+    const keep = decoded.filter((d) => d.timestamp >= track.times[fromIndex]! * 1e6 - 500);
+    for (const chunk of decoded) if (!keep.includes(chunk)) chunk.close();
     if (failed || !keep.length) {
-      for (const d of keep) d.close();
+      for (const chunk of keep) chunk.close();
       return null;
     }
     const first = keep[0]!;
     const channels = first.numberOfChannels;
-    const total = keep.reduce((a, d) => a + d.numberOfFrames, 0);
-    const buffer = e.ctx.createBuffer(channels, total, first.sampleRate);
-    let at = 0;
-    for (const d of keep) {
-      for (let c = 0; c < channels; c++) {
-        const temporary = new Float32Array(d.numberOfFrames);
-        d.copyTo(temporary, { planeIndex: c, format: "f32-planar" });
-        buffer.copyToChannel(temporary, c, at);
+    const frameCount = keep.reduce((a, d) => a + d.numberOfFrames, 0);
+    const buffer = engine.audioContext.createBuffer(channels, frameCount, first.sampleRate);
+    let frameOffset = 0;
+    for (const chunk of keep) {
+      for (let channel = 0; channel < channels; channel++) {
+        const samples = new Float32Array(chunk.numberOfFrames);
+        chunk.copyTo(samples, { planeIndex: channel, format: "f32-planar" });
+        buffer.copyToChannel(samples, channel, frameOffset);
       }
-      at += d.numberOfFrames;
-      d.close();
+      frameOffset += chunk.numberOfFrames;
+      chunk.close();
     }
-    return { buf: buffer, start: first.timestamp / 1e6 };
+    return { buffer, start: first.timestamp / 1e6 };
   }
-  function block(e: Engine, k: number, b: number) {
-    const key = `${k}:${b}`;
-    let p = e.cache.get(key);
-    if (!p) {
-      p = decodeBlock(e, e.info.audio[k]!, b).catch(() => null);
-      e.cache.set(key, p);
+  function loadBlock(engine: Engine, trackIndex: number, blockIndex: number) {
+    const key = `${trackIndex}:${blockIndex}`;
+    let pending = engine.cache.get(key);
+    if (!pending) {
+      pending = decodeBlock(engine, engine.info.audio[trackIndex]!, blockIndex).catch(() => null);
+      engine.cache.set(key, pending);
       // At most about one minute of audio per track in memory.
-      if (e.cache.size > 30 * e.info.audio.length) e.cache.delete(e.cache.keys().next().value!);
+      if (engine.cache.size > 30 * engine.info.audio.length) engine.cache.delete(engine.cache.keys().next().value!);
     }
-    return p;
+    return pending;
   }
   /** Audio tracks that should be audible right now (indices in the video). */
   const wantedTracks = () => lanes.filter((l, n) => l.lane.audio > 0 && audible(n)).map((l) => l.lane.audio);
   /** Schedules the next seconds of audio (every 200 ms) and restarts when image and audio drift apart. */
   function pump() {
-    const e = engine;
-    if (!e || !e.anchor) return;
-    const now = e.ctx.currentTime;
-    const vNow = e.anchor.v + (now - e.anchor.ctx);
-    if (Math.abs(vid.currentTime - vNow) > 0.12 && now > e.anchor.ctx + 0.3) {
+    const active = engine;
+    if (!active || !active.anchor) return;
+    const now = active.audioContext.currentTime;
+    const videoNow = active.anchor.videoS + (now - active.anchor.audioS);
+    if (Math.abs(video.currentTime - videoNow) > 0.12 && now > active.anchor.audioS + 0.3) {
       engineRestart();
       return;
     }
-    const gen = e.gen;
-    const b0 = Math.floor(Math.max(0, vNow) / BLOCK);
-    const b1 = Math.floor((vNow + 4) / BLOCK);
-    for (const k of wantedTracks())
-      for (let b = b0; b <= b1; b++) {
-        const key = `${k}:${b}`;
-        if (e.scheduled.has(key)) continue;
-        e.scheduled.add(key);
-        void block(e, k, b).then((r) => {
-          if (!r || e.gen !== gen || !e.anchor) return;
-          const when = e.anchor.ctx + (r.start - e.anchor.v);
-          const source = e.ctx.createBufferSource();
-          source.buffer = r.buf;
-          source.connect(e.gains[k]!);
-          const soon = e.ctx.currentTime + 0.02;
+    const gen = active.generation;
+    const firstBlock = Math.floor(Math.max(0, videoNow) / BLOCK);
+    const lastBlock = Math.floor((videoNow + 4) / BLOCK);
+    for (const trackIndex of wantedTracks())
+      for (let blockIndex = firstBlock; blockIndex <= lastBlock; blockIndex++) {
+        const key = `${trackIndex}:${blockIndex}`;
+        if (active.scheduled.has(key)) continue;
+        active.scheduled.add(key);
+        void loadBlock(active, trackIndex, blockIndex).then((decoded) => {
+          if (!decoded || active.generation !== gen || !active.anchor) return;
+          const when = active.anchor.audioS + (decoded.start - active.anchor.videoS);
+          const source = active.audioContext.createBufferSource();
+          source.buffer = decoded.buffer;
+          source.connect(active.gains[trackIndex]!);
+          const soon = active.audioContext.currentTime + 0.02;
           if (when >= soon) source.start(when);
-          else if (soon - when < r.buf.duration) source.start(soon, soon - when);
+          else if (soon - when < decoded.buffer.duration) source.start(soon, soon - when);
           else return;
-          e.sources.add(source);
-          source.addEventListener("ended", () => e.sources.delete(source));
+          active.sources.add(source);
+          source.addEventListener("ended", () => active.sources.delete(source));
         });
       }
   }
   function engineStop() {
-    const e = engine;
-    if (!e) return;
-    e.gen++;
-    e.anchor = null;
-    clearInterval(e.timer);
-    for (const s of e.sources) {
+    const active = engine;
+    if (!active) return;
+    active.generation++;
+    active.anchor = null;
+    clearInterval(active.timer);
+    for (const source of active.sources) {
       try {
-        s.stop();
+        source.stop();
       } catch {
         // already ended
       }
     }
-    e.sources.clear();
-    e.scheduled.clear();
+    active.sources.clear();
+    active.scheduled.clear();
   }
   function engineRestart() {
     engineStop();
-    const e = engine;
-    if (!e || !engineWanted() || vid.paused) return;
-    void e.ctx.resume().catch(() => {});
+    const active = engine;
+    if (!active || !engineWanted() || video.paused) return;
+    void active.audioContext.resume().catch(() => {});
     const lead = 0.15;
-    e.anchor = { ctx: e.ctx.currentTime + lead, v: vid.currentTime + lead };
+    active.anchor = { audioS: active.audioContext.currentTime + lead, videoS: video.currentTime + lead };
     pump();
-    e.timer = setInterval(pump, 200) as unknown as number;
+    active.timer = setInterval(pump, 200) as unknown as number;
   }
 
   /** Applies solo and mute: buttons, labels, the browser's audio tracks or own playback. */
   function mix() {
-    const solos = lanes.filter((_, n) => S.solo.has(n));
-    const mutes = lanes.filter((_, n) => S.mute.has(n));
-    const custom = S.sound === "free" && (solos.length > 0 || mutes.length > 0);
-    lanes.forEach((l, n) => {
-      l.s?.setAttribute("aria-pressed", String(S.solo.has(n)));
-      l.m?.setAttribute("aria-pressed", String(S.mute.has(n)));
-      l.row.dataset.audible = String(!custom || (l.lane.audio > 0 && audible(n)));
+    const solos = lanes.filter((_, n) => state.solo.has(n));
+    const mutes = lanes.filter((_, n) => state.mute.has(n));
+    const custom = state.sound === "free" && (solos.length > 0 || mutes.length > 0);
+    lanes.forEach((item, laneIndex) => {
+      item.soloButton?.setAttribute("aria-pressed", String(state.solo.has(laneIndex)));
+      item.muteButton?.setAttribute("aria-pressed", String(state.mute.has(laneIndex)));
+      item.row.dataset.audible = String(!custom || (item.lane.audio > 0 && audible(laneIndex)));
     });
-    $("mix-reset").hidden = !solos.length && !mutes.length;
-    const names = (ls: typeof lanes) => ls.map((l) => l.lane.title).join(", ");
-    $("mix-state").textContent =
-      custom && S.rate !== 1 && !nativeOk
-        ? `Bei ${String(S.rate).replace(".", ",")}× ist die Mischung zu hören`
+    byId("mix-reset").hidden = !solos.length && !mutes.length;
+    const names = (laneList: typeof lanes) => laneList.map((l) => l.lane.title).join(", ");
+    byId("mix-state").textContent =
+      custom && state.rate !== 1 && !nativeOk
+        ? `Bei ${String(state.rate).replace(".", ",")}× ist die Mischung zu hören`
         : solos.length
           ? `Nur ${names(solos)}`
           : mutes.length
             ? `Stumm: ${names(mutes)}`
-            : S.sound === "free"
+            : state.sound === "free"
               ? "Zu hören: alle Geräte"
               : "Zu hören: Mischung";
-    if (nativeOk && S.sound === "free") {
+    if (nativeOk && state.sound === "free") {
       const list = nativeTracks();
       if (list) {
         const want = new Set(custom ? wantedTracks() : [0]);
@@ -1186,67 +1235,71 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     applyVolume();
     engineRestart();
   }
-  $("mix-reset").addEventListener("click", () => {
-    S.solo.clear();
-    S.mute.clear();
+  byId("mix-reset").addEventListener("click", () => {
+    state.solo.clear();
+    state.mute.clear();
     mix();
   });
 
   // Assistent „Erweiterte Tonspurkontrolle“
-  const soundDialog = $<HTMLDialogElement>("sound");
-  function setSound(z: "mix" | "known" | "free") {
-    S.sound = z;
-    app.dataset.sound = z;
-    if (z !== "free") {
-      S.solo.clear();
-      S.mute.clear();
+  const soundDialog = byId<HTMLDialogElement>("sound");
+  function setSound(mode: "mix" | "known" | "free") {
+    state.sound = mode;
+    app.dataset.sound = mode;
+    if (mode !== "free") {
+      state.solo.clear();
+      state.mute.clear();
     }
-    $("sound-lbl").textContent = z === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
-    $("sound-btn").title =
-      z === "free"
+    byId("sound-lbl").textContent = mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
+    byId("sound-btn").title =
+      mode === "free"
         ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
     mix();
     layoutTimeline();
   }
-  function soundStep(n: number) {
-    soundDialog.dataset.at = String(n);
-    [...$("sound-steps").children].forEach((li, i) => {
-      li.classList.toggle("done", i + 1 < n);
-      if (i + 1 === n) li.setAttribute("aria-current", "step");
-      else li.removeAttribute("aria-current");
+  function soundStep(stepNumber: number) {
+    soundDialog.dataset.at = String(stepNumber);
+    [...byId("sound-steps").children].forEach((item, i) => {
+      item.classList.toggle("done", i + 1 < stepNumber);
+      if (i + 1 === stepNumber) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
     });
-    if (n !== 2) $("sound-err").hidden = true;
+    if (stepNumber !== 2) byId("sound-err").hidden = true;
   }
-  function soundOpen(n: number) {
-    soundStep(n);
+  function soundOpen(stepNumber: number) {
+    soundStep(stepNumber);
     const supported = nativeOk || canEngine();
-    $("sound-unsupported").hidden = supported;
-    $("sound-next").hidden = !supported;
+    byId("sound-unsupported").hidden = supported;
+    byId("sound-next").hidden = !supported;
     if (!soundDialog.open) soundDialog.showModal();
     // Not every browser knows focusVisible yet; without it, it shows the focus ring after a key press, which is fine.
-    (soundDialog.querySelector<HTMLElement>(`.wiz-foot[data-step="${n}"] .fill`) ?? $("sound-pick")).focus({
+    (soundDialog.querySelector<HTMLElement>(`.wiz-foot[data-step="${stepNumber}"] .fill`) ?? byId("sound-pick")).focus({
       focusVisible: false,
     } as FocusOptions);
   }
   function soundError(head: string, got: string) {
-    $("sound-err-h").textContent = head;
-    $("sound-got").textContent = got;
-    $("sound-err").hidden = false;
+    byId("sound-err-h").textContent = head;
+    byId("sound-got").textContent = got;
+    byId("sound-err").hidden = false;
   }
-  $("sound-exp").textContent = `${D.mediaFile} · ${vt(DUR)} · ${D.audio.length} Tonspuren`;
-  $("sound-found").textContent = `${D.audio.length} Tonspuren gefunden: ${D.audio.join(", ")}.`;
+  byId("sound-exp").textContent =
+    `${viewerData.mediaFile} · ${formatVideoTime(DURATION_S)} · ${viewerData.audio.length} Tonspuren`;
+  byId("sound-found").textContent = `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
 
   // Remember access (only Chrome and Edge can store a file handle), in IndexedDB (nothing else is stored).
-  function idb<T>(mode: IDBTransactionMode, makeRequest: (s: IDBObjectStore) => IDBRequest): Promise<T | undefined> {
+  function requestVideoStore<T>(
+    mode: IDBTransactionMode,
+    makeRequest: (store: IDBObjectStore) => IDBRequest,
+  ): Promise<T | undefined> {
     return new Promise((resolve) => {
       try {
-        const r = indexedDB.open("feldspur-viewer", 1);
-        r.onupgradeneeded = () => r.result.createObjectStore("videos");
-        r.onerror = () => resolve(undefined);
-        r.onsuccess = () => {
+        const openRequest = indexedDB.open("feldspur-viewer", 1);
+        openRequest.onupgradeneeded = () => openRequest.result.createObjectStore("videos");
+        openRequest.onerror = () => resolve(undefined);
+        openRequest.onsuccess = () => {
           try {
-            const request = makeRequest(r.result.transaction("videos", mode).objectStore("videos"));
+            const request = makeRequest(openRequest.result.transaction("videos", mode).objectStore("videos"));
             request.onsuccess = () => resolve(request.result as T);
             request.onerror = () => resolve(undefined);
           } catch {
@@ -1266,179 +1319,184 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
    * recognizing it again after loading). `handle` is remembered for next time, if present.
    */
   async function grant(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
-    $("sound-wait").hidden = quiet;
-    $("sound-err").hidden = true;
+    byId("sound-wait").hidden = quiet;
+    byId("sound-err").hidden = true;
     let info: Mp4AudioInfo | null = null;
     try {
-      info = await readMp4(async (o, l) => new Uint8Array(await file.slice(o, o + l).arrayBuffer()), file.size);
+      info = await readMp4(
+        async (offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
+        file.size,
+      );
     } catch {
       info = null;
     }
-    $("sound-wait").hidden = true;
-    if (!info || info.audio.length !== D.audio.length || Math.abs(info.durationS - DUR) > 2) {
+    byId("sound-wait").hidden = true;
+    if (!info || info.audio.length !== viewerData.audio.length || Math.abs(info.durationS - DURATION_S) > 2) {
       if (!quiet)
         soundError(
           "Das ist ein anderes Video.",
-          `${file.name} · ${info ? `${vt(info.durationS)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
+          `${file.name} · ${info ? `${formatVideoTime(info.durationS)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
         );
       return false;
     }
-    const tk = info.audio[1] ?? info.audio[0]!;
+    const track = info.audio[1] ?? info.audio[0]!;
     const support = await AudioDecoder.isConfigSupported({
-      codec: tk.codec,
-      sampleRate: tk.sampleRate,
-      numberOfChannels: tk.channels,
-      ...(tk.config ? { description: tk.config } : {}),
+      codec: track.codec,
+      sampleRate: track.sampleRate,
+      numberOfChannels: track.channels,
+      ...(track.config ? { description: track.config } : {}),
     }).catch(() => ({ supported: false }));
     if (!support.supported) {
-      if (!quiet) soundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${tk.codec}`);
+      if (!quiet) soundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${track.codec}`);
       return false;
     }
     if (engine) {
       engineStop();
-      void engine.ctx.close().catch(() => {});
+      void engine.audioContext.close().catch(() => {});
     }
     engine = makeEngine(file, info);
-    if (handle) await idb("readwrite", (s) => s.put(handle, videoKey));
+    if (handle) await requestVideoStore("readwrite", (s) => s.put(handle, videoKey));
     setSound("free");
     return true;
   }
   async function grantAndShow(file: File, handle: FileSystemFileHandle | null) {
     if (await grant(file, handle)) soundOpen(3);
   }
-  $("sound-btn").addEventListener("click", () => soundOpen(S.sound === "free" ? 3 : 1));
-  $("sound-next").addEventListener("click", () => {
+  byId("sound-btn").addEventListener("click", () => soundOpen(state.sound === "free" ? 3 : 1));
+  byId("sound-next").addEventListener("click", () => {
     if (nativeOk) {
       setSound("free");
       soundOpen(3);
-    } else if (S.picked) {
+    } else if (state.picked) {
       soundStep(2);
-      void grantAndShow(S.picked, S.pickedHandle);
+      void grantAndShow(state.picked, state.pickedHandle);
     } else soundOpen(2);
   });
-  $("sound-prev").addEventListener("click", () => soundStep(1));
-  $("sound-pick").addEventListener("click", async () => {
+  byId("sound-prev").addEventListener("click", () => soundStep(1));
+  byId("sound-pick").addEventListener("click", async () => {
     const got = await pickVideo();
     if (got) await grantAndShow(got.file, got.handle);
   });
-  $("sound-again").addEventListener("click", async () => {
-    const h = S.knownHandle as unknown as {
-      requestPermission?: (o: unknown) => Promise<string>;
+  byId("sound-again").addEventListener("click", async () => {
+    const handle = state.knownHandle as unknown as {
+      requestPermission?: (options: unknown) => Promise<string>;
       getFile: () => Promise<File>;
     } | null;
-    if (!h?.requestPermission) return;
-    const p = await h.requestPermission({ mode: "read" }).catch(() => "denied");
-    if (p !== "granted") return;
-    if (await grant(await h.getFile(), S.knownHandle, true))
+    if (!handle?.requestPermission) return;
+    const permission = await handle.requestPermission({ mode: "read" }).catch(() => "denied");
+    if (permission !== "granted") return;
+    if (await grant(await handle.getFile(), state.knownHandle, true))
       toast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
     else soundOpen(2);
   });
   {
-    const dz = $("sound-drop");
-    for (const n of ["dragenter", "dragover"])
-      dz.addEventListener(n, (event) => {
+    const dropZone = byId("sound-drop");
+    for (const eventName of ["dragenter", "dragover"])
+      dropZone.addEventListener(eventName, (event) => {
         event.preventDefault();
-        dz.classList.add("over");
+        dropZone.classList.add("over");
       });
-    dz.addEventListener("dragleave", () => dz.classList.remove("over"));
-    dz.addEventListener("drop", async (event) => {
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"));
+    dropZone.addEventListener("drop", async (event) => {
       event.preventDefault();
-      dz.classList.remove("over");
+      dropZone.classList.remove("over");
       const item = event.dataTransfer?.items[0] as
         | (DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> })
         | undefined;
       const handlePromise = item?.getAsFileSystemHandle?.().catch(() => null);
-      const f = event.dataTransfer?.files[0];
-      if (!f) return;
-      const h = await handlePromise;
-      await grantAndShow(f, h && h.kind === "file" ? (h as FileSystemFileHandle) : null);
+      const file = event.dataTransfer?.files[0];
+      if (!file) return;
+      const handle = await handlePromise;
+      await grantAndShow(file, handle && handle.kind === "file" ? (handle as FileSystemFileHandle) : null);
     });
   }
 
   // ───── Suche ─────
   function search() {
-    S.q = $<HTMLInputElement>("q").value.trim();
-    S.hits = [];
-    for (const e of entries) {
-      if (!e.body) continue;
-      const n = fillText(e.body, e.text);
-      if (n && visible(e)) e.body.querySelectorAll("mark").forEach((m) => S.hits.push({ e, m }));
+    state.query = byId<HTMLInputElement>("q").value.trim();
+    state.hits = [];
+    for (const entry of entries) {
+      if (!entry.body) continue;
+      const matchCount = fillText(entry.body, entry.text);
+      if (matchCount && visible(entry))
+        entry.body.querySelectorAll("mark").forEach((m) => state.hits.push({ entry, mark: m }));
     }
-    let inCtx = 0;
-    for (const c of ctxItems) if (c.body) inCtx += fillText(c.body, c.text);
-    $("marks")
+    let contextMatchCount = 0;
+    for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);
+    byId("marks")
       .querySelectorAll(".hit")
       .forEach((n) => n.remove());
-    for (const h of S.hits) {
-      const i = element("i", "tick hit");
-      i.style.left = percent(h.e.t);
-      $("marks").append(i);
+    for (const hit of state.hits) {
+      const tick = element("i", "tick hit");
+      tick.style.left = percent(hit.entry.time);
+      byId("marks").append(tick);
     }
-    const has = !!S.q;
-    $("q-prev").hidden = $("q-next").hidden = !has || !S.hits.length;
-    $("hit-legend").hidden = !has || !S.hits.length;
-    S.hit = -1;
-    $("q-cnt").textContent = has
-      ? (S.hits.length ? `${S.hits.length} Treffer` : "kein Treffer") + (inCtx ? ` · ${inCtx} im Kontext` : "")
+    const hasQuery = !!state.query;
+    byId("q-prev").hidden = byId("q-next").hidden = !hasQuery || !state.hits.length;
+    byId("hit-legend").hidden = !hasQuery || !state.hits.length;
+    state.hitIndex = -1;
+    byId("q-cnt").textContent = hasQuery
+      ? (state.hits.length ? `${state.hits.length} Treffer` : "kein Treffer") +
+        (contextMatchCount ? ` · ${contextMatchCount} im Kontext` : "")
       : "";
-    $("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && visible(e))
+    byId("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && visible(e))
       ? "none"
       : "block";
     // Invalid value, so `update` determines the current line anew (visibility may have changed).
-    S.cur = -2;
+    state.currentIndex = -2;
     update();
   }
-  function gotoHit(d: number) {
-    if (!S.hits.length) return;
-    if (S.hit >= 0) S.hits[S.hit]!.m.classList.remove("cur");
-    S.hit = (S.hit + d + S.hits.length) % S.hits.length;
-    const h = S.hits[S.hit]!;
-    h.m.classList.add("cur");
-    $("q-cnt").textContent = `${S.hit + 1} von ${S.hits.length}`;
-    if (S.follow) setFollow(false);
-    S.progUntil = performance.now() + 900;
-    sc.scrollTo({
-      top: Math.max(0, sc.scrollTop + rel(h.e.li) - sc.clientHeight * 0.3),
-      behavior: reduce.matches ? "auto" : "smooth",
+  function gotoHit(direction: number) {
+    if (!state.hits.length) return;
+    if (state.hitIndex >= 0) state.hits[state.hitIndex]!.mark.classList.remove("cur");
+    state.hitIndex = (state.hitIndex + direction + state.hits.length) % state.hits.length;
+    const hit = state.hits[state.hitIndex]!;
+    hit.mark.classList.add("cur");
+    byId("q-cnt").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
+    if (state.follow) setFollow(false);
+    state.scriptScrollUntil = performance.now() + 900;
+    scroller.scrollTo({
+      top: Math.max(0, scroller.scrollTop + offsetInScroller(hit.entry.item) - scroller.clientHeight * 0.3),
+      behavior: reducedMotion.matches ? "auto" : "smooth",
     });
   }
-  const q = $<HTMLInputElement>("q");
-  q.addEventListener("input", search);
-  q.addEventListener("keydown", (event) => {
+  const queryInput = byId<HTMLInputElement>("q");
+  queryInput.addEventListener("input", search);
+  queryInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
       gotoHit(event.shiftKey ? -1 : 1);
     }
     if (event.key === "Escape") {
-      q.value = "";
+      queryInput.value = "";
       search();
-      q.blur();
+      queryInput.blur();
     }
   });
-  $("q-next").addEventListener("click", () => gotoHit(1));
-  $("q-prev").addEventListener("click", () => gotoHit(-1));
+  byId("q-next").addEventListener("click", () => gotoHit(1));
+  byId("q-prev").addEventListener("click", () => gotoHit(-1));
 
   // ───── View ─────
   // Toggle group (font size, time in the margin, light/dark): exactly one button is pressed.
-  function seg3(id: string, onChoose: (v: string) => void) {
-    $(id).addEventListener("click", (event) => {
-      const b = (event.target as HTMLElement).closest("button");
-      if (!b) return;
-      $(id)
+  function setUpToggleGroup(id: string, onChoose: (v: string) => void) {
+    byId(id).addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest("button");
+      if (!button) return;
+      byId(id)
         .querySelectorAll("button")
-        .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      onChoose(b.dataset.v ?? "");
+        .forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
+      onChoose(button.dataset.v ?? "");
     });
   }
-  seg3("fsz", (v) => document.documentElement.style.setProperty("--fs", v));
-  seg3("margin-time", (v) => (tr.dataset.time = v));
-  seg3("theme", (v) => {
+  setUpToggleGroup("fsz", (v) => document.documentElement.style.setProperty("--fs", v));
+  setUpToggleGroup("margin-time", (v) => (transcriptList.dataset.time = v));
+  setUpToggleGroup("theme", (v) => {
     if (v) document.documentElement.dataset.theme = v;
     else delete document.documentElement.dataset.theme;
   });
   document.addEventListener("click", (event) => {
-    const m = $<HTMLDetailsElement>("ansicht");
-    if (m.open && !m.contains(event.target as Node)) m.open = false;
+    const viewMenu = byId<HTMLDetailsElement>("ansicht");
+    if (viewMenu.open && !viewMenu.contains(event.target as Node)) viewMenu.open = false;
   });
 
   // ───── Tasten (angelehnt an Feldspur: F8/F9 = 5 s, F7 = Tempo) ─────
@@ -1446,8 +1504,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (event.defaultPrevented || event.isComposing) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      q.focus();
-      q.select();
+      queryInput.focus();
+      queryInput.select();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1455,73 +1513,76 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const target = event.target as HTMLElement;
     const inField = target.closest("input:not([type=range]), textarea, select");
     if (event.key === "Escape") {
-      const m = $<HTMLDetailsElement>("ansicht");
-      if (m.open) m.open = false;
+      const viewMenu = byId<HTMLDetailsElement>("ansicht");
+      if (viewMenu.open) viewMenu.open = false;
       else if (app.dataset.context === "open") toggleContext(false);
       return;
     }
     if (inField) return;
-    const k = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const onButton = target.closest("button, summary, a");
-    const step = (d: number) => {
-      let i = S.cur;
-      do i += d;
+    const stepLine = (direction: number) => {
+      let i = state.currentIndex;
+      do i += direction;
       while (entries[i] && (entries[i]!.kind === "episode" || !visible(entries[i]!)));
-      if (entries[i]) seek(entries[i]!.t, true);
+      if (entries[i]) seek(entries[i]!.time, true);
     };
-    const center = () => (S.t >= S.v0 && S.t <= S.v1 ? S.t : (S.v0 + S.v1) / 2);
-    const act: Record<string, () => boolean | void> = {
+    const center = () =>
+      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
+    const actions: Record<string, () => boolean | void> = {
       " ": () => {
         if (onButton) return false;
-        setPlaying(!S.playing);
+        setPlaying(!state.playing);
       },
-      k: () => setPlaying(!S.playing),
+      k: () => setPlaying(!state.playing),
       ArrowLeft: () => {
-        if (target === seekEl) return false;
-        seek(S.t - 5);
+        if (target === seekSlider) return false;
+        seek(state.time - 5);
       },
       ArrowRight: () => {
-        if (target === seekEl) return false;
-        seek(S.t + 5);
+        if (target === seekSlider) return false;
+        seek(state.time + 5);
       },
-      F8: () => seek(S.t - 5),
-      F9: () => seek(S.t + 5),
-      j: () => seek(S.t - 30),
-      l: () => seek(S.t + 30),
-      ArrowUp: () => step(-1),
-      ArrowDown: () => step(1),
+      F8: () => seek(state.time - 5),
+      F9: () => seek(state.time + 5),
+      j: () => seek(state.time - 30),
+      l: () => seek(state.time + 30),
+      ArrowUp: () => stepLine(-1),
+      ArrowDown: () => stepLine(1),
       n: () => {
-        const list = D.segments.filter((s) => s.k === "e").map((s) => s.m0 / 1000);
-        const nx = event.shiftKey ? list.filter((t) => t < S.t - 2).pop() : list.find((t) => t > S.t + 0.5);
-        if (nx !== undefined) seek(nx, true);
+        const episodeStarts = viewerData.segments.filter((s) => s.k === "e").map((s) => s.m0 / 1000);
+        const target = event.shiftKey
+          ? episodeStarts.filter((t) => t < state.time - 2).pop()
+          : episodeStarts.find((t) => t > state.time + 0.5);
+        if (target !== undefined) seek(target, true);
       },
       F7: () => {
-        const i = RATES.indexOf(S.rate) + (event.shiftKey ? 1 : -1);
+        const i = RATES.indexOf(state.rate) + (event.shiftKey ? 1 : -1);
         if (RATES[i]) setRate(RATES[i]);
       },
-      m: () => $("mute").click(),
+      m: () => byId("mute").click(),
       f: () => toggleFullscreen(),
-      t: () => setFollow(!S.follow),
+      t: () => setFollow(!state.follow),
       c: () => toggleContext(),
       "+": () => zoomAt(0.5, center()),
       "=": () => zoomAt(0.5, center()),
       "-": () => zoomAt(2, center()),
-      "/": () => q.focus(),
-      "?": () => $<HTMLDialogElement>("keys").showModal(),
-      "0": () => $("mix-reset").click(),
+      "/": () => queryInput.focus(),
+      "?": () => byId<HTMLDialogElement>("keys").showModal(),
+      "0": () => byId("mix-reset").click(),
     };
-    const action = act[k];
-    const lane = /^[1-9]$/.test(k) ? lanes[Number(k) - 1] : undefined;
+    const action = actions[key];
+    const lane = /^[1-9]$/.test(key) ? lanes[Number(key) - 1] : undefined;
     if (lane && lane.lane.audio > 0) {
       event.preventDefault();
-      if (S.sound !== "free") {
+      if (state.sound !== "free") {
         toast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
         return;
       }
-      const n = lanes.indexOf(lane);
-      const only = S.solo.has(n) && S.solo.size === 1;
-      S.solo.clear();
-      if (!only) S.solo.add(n);
+      const laneIndex = lanes.indexOf(lane);
+      const isOnlySolo = state.solo.has(laneIndex) && state.solo.size === 1;
+      state.solo.clear();
+      if (!isOnlySolo) state.solo.add(laneIndex);
       mix();
       return;
     }
@@ -1531,33 +1592,36 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // ───── Start ─────
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const match = /^#t=(\d+)/.exec(location.hash);
-  if (match) S.t = clamp(Number(match[1]));
-  $("now-dur").textContent = ` von ${vt(DUR)}`;
+  if (match) state.time = clamp(Number(match[1]));
+  byId("now-dur").textContent = ` von ${formatVideoTime(DURATION_S)}`;
   layoutTimeline();
-  setView(0, DUR);
+  setView(0, DURATION_S);
   mix();
   update();
-  S.progUntil = performance.now() + 500;
+  state.scriptScrollUntil = performance.now() + 500;
   toCurrent(true);
   void document.fonts?.ready.then(() => {
     layoutTimeline();
-    S.progUntil = performance.now() + 500;
+    state.scriptScrollUntil = performance.now() + 500;
     toCurrent(true);
   });
   // Already granted once? Then only ask briefly (Chrome, Edge).
   if (controllable.length >= 2 && "showOpenFilePicker" in window && canEngine())
-    void idb<FileSystemFileHandle>("readonly", (s) => s.get(videoKey)).then(async (h) => {
-      if (!h) return;
-      S.knownHandle = h;
-      const q = (h as unknown as { queryPermission?: (o: unknown) => Promise<string> }).queryPermission;
-      const p = q ? await q.call(h, { mode: "read" }).catch(() => "prompt") : "prompt";
-      if (p === "granted" && (await grant(await h.getFile(), h, true))) return;
+    void requestVideoStore<FileSystemFileHandle>("readonly", (s) => s.get(videoKey)).then(async (handle) => {
+      if (!handle) return;
+      state.knownHandle = handle;
+      const queryPermission = (handle as unknown as { queryPermission?: (options: unknown) => Promise<string> })
+        .queryPermission;
+      const permission = queryPermission
+        ? await queryPermission.call(handle, { mode: "read" }).catch(() => "prompt")
+        : "prompt";
+      if (permission === "granted" && (await grant(await handle.getFile(), handle, true))) return;
       setSound("known");
     });
   // For tests and for looking things up in the console.
   (window as unknown as { feldspur: unknown }).feldspur = {
-    S,
-    D,
+    state,
+    viewerData,
     seek,
     restore,
     setView,

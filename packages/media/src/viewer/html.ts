@@ -77,7 +77,7 @@ export interface ViewerParts {
 
 /**
  * Data for the script; everything else is in the page as HTML. Times in ms video time.
- * Stored as JSON in the element `feldspur-daten` and read as `D` in `packages/media/src/viewer/runtime.ts`.
+ * Stored as JSON in the element `feldspur-daten` and read as `viewerData` in `packages/media/src/viewer/runtime.ts`.
  * The names are short because they recur per section and recording. If the shape changes: `VIEWER_DATA_VERSION`.
  */
 export interface ViewerData {
@@ -116,26 +116,28 @@ export interface ViewerData {
 }
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]!);
-const p2 = (n: number) => String(n).padStart(2, "0");
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESC[c]!);
+const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
 function videoTime(ms: number): string {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 3600)}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`;
+  const totalSeconds = Math.floor(ms / 1000);
+  return `${Math.floor(totalSeconds / 3600)}:${twoDigits(Math.floor(totalSeconds / 60) % 60)}:${twoDigits(totalSeconds % 60)}`;
 }
 
 /**
  * Time of day at a position of the video; in a card the start of the interval.
- * Inverse of `MontagePlan.toMontage`. In the browser `clockMsAt` in `packages/media/src/viewer/runtime.ts` computes
+ * Inverse of `MontagePlan.toMontage`. In the browser `timeOfDayMsAt` in `packages/media/src/viewer/runtime.ts` computes
  * the same from the embedded sections; both must match.
  */
-export function clockAtMontage(plan: MontagePlan, ms: number): number {
-  const seg =
+export function timeOfDayAtMontage(plan: MontagePlan, ms: number): number {
+  const segment =
     plan.segments.find((s) => ms >= s.montageStartMs && ms < s.montageStartMs + s.montageMs) ?? plan.segments.at(-1);
-  if (!seg) return 0;
-  const linear = seg.kind === "episode" || plan.mode === "realtime";
-  return linear ? seg.fromMs + Math.min(ms - seg.montageStartMs, seg.toMs - seg.fromMs) : seg.fromMs;
+  if (!segment) return 0;
+  const linear = segment.kind === "episode" || plan.mode === "realtime";
+  return linear
+    ? segment.fromMs + Math.min(ms - segment.montageStartMs, segment.toMs - segment.fromMs)
+    : segment.fromMs;
 }
 
 /**
@@ -153,9 +155,9 @@ const ICON: Record<string, string> = {
   card: "M4 8h.01M8 8h.01M12 8h.01",
   end: "M4 3v10M4 3.3h8v5H4",
 };
-const icon = (k: string) => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-const svg = (d: string, cls = "ic") =>
-  `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const icon = (kind: string) => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;
+const svg = (path: string, className = "ic") =>
+  `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
 const CLOSE = svg("m4 4 8 8M12 4l-8 8");
 const FLAG = `<svg viewBox="0 0 13 14" aria-hidden="true"><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>`;
 /** The app icon for the title bar, embedded as a drawing (the page must not load an image file). */
@@ -168,8 +170,8 @@ export const VIEWER_CSP =
 
 /** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
 function displayDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return y && m && d ? `${d}.${m}.${y}` : iso;
+  const [year, month, day] = iso.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : iso;
 }
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
@@ -189,16 +191,16 @@ function waveBoost(envelope: Envelope): number {
 /** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
 function waveOf(envelope: Envelope, fromMs: number, durMs: number, boostDb = 0): { w: string; ws: number } {
   const stepMs = Math.max(WAVE_STEP_MS, durMs / WAVE_MAX);
-  const n = Math.max(1, Math.ceil(durMs / stepMs));
-  const out = Buffer.alloc(n);
-  for (let i = 0; i < n; i++) {
-    const a = Math.max(0, Math.floor(((fromMs + i * stepMs) / 1000) * envelope.rate));
-    const b = Math.min(
+  const valueCount = Math.max(1, Math.ceil(durMs / stepMs));
+  const out = Buffer.alloc(valueCount);
+  for (let i = 0; i < valueCount; i++) {
+    const fromIndex = Math.max(0, Math.floor(((fromMs + i * stepMs) / 1000) * envelope.rate));
+    const toIndex = Math.min(
       envelope.db.length,
-      Math.max(a + 1, Math.floor(((fromMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
+      Math.max(fromIndex + 1, Math.floor(((fromMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
     );
     let db = -Infinity;
-    for (let k = a; k < b; k++) if (envelope.db[k]! > db) db = envelope.db[k]!;
+    for (let k = fromIndex; k < toIndex; k++) if (envelope.db[k]! > db) db = envelope.db[k]!;
     out[i] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
   }
   return { w: out.toString("base64"), ws: Math.round(stepMs) };
@@ -220,49 +222,49 @@ function lanesOf(
     { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMs: number }[]
   >();
   const boosts = new Map<Id, number>();
-  const wave = (c: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
-    const envelope = envelopes?.get(c.source);
+  const clipWave = (clip: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
+    const envelope = envelopes?.get(clip.source);
     if (!envelope) return {};
-    if (!boosts.has(c.source)) boosts.set(c.source, waveBoost(envelope));
-    return waveOf(envelope, c.fromMs, (c.endFrame - c.startFrame) * frameMs, boosts.get(c.source));
+    if (!boosts.has(clip.source)) boosts.set(clip.source, waveBoost(envelope));
+    return waveOf(envelope, clip.fromMs, (clip.endFrame - clip.startFrame) * frameMs, boosts.get(clip.source));
   };
   const kinds = new Map<Id, Set<string>>();
-  for (const p of pieces)
-    for (const a of p.audios) {
-      const device = a.source.deviceId;
+  for (const piece of pieces)
+    for (const audio of piece.audios) {
+      const device = audio.source.deviceId;
       if (!device) continue;
       if (!kinds.has(device)) kinds.set(device, new Set());
-      kinds.get(device)!.add(a.source.kind);
+      kinds.get(device)!.add(audio.source.kind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
       // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
-      const last = list.findLast((c) => c.label === a.source.label);
-      if (last && last.endFrame === p.startFrame) last.endFrame = p.endFrame;
+      const last = list.findLast((c) => c.label === audio.source.label);
+      if (last && last.endFrame === piece.startFrame) last.endFrame = piece.endFrame;
       else
         list.push({
-          label: a.source.label,
-          file: a.source.fileName,
-          startFrame: p.startFrame,
-          endFrame: p.endFrame,
-          source: a.source.id,
-          fromMs: a.fromMs,
+          label: audio.source.label,
+          file: audio.source.fileName,
+          startFrame: piece.startFrame,
+          endFrame: piece.endFrame,
+          source: audio.source.id,
+          fromMs: audio.fromMs,
         });
     }
-  const ref = transcript.input.devices.find((d) => d.isReference)?.id;
-  return deviceTracksOf(transcript, pieces).map((d) => ({
-    title: d.title,
-    kind: kinds.get(d.deviceId)?.has("video") ? "video" : "audio",
-    ref: d.deviceId === ref,
+  const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;
+  return deviceTracksOf(transcript, pieces).map((track) => ({
+    title: track.title,
+    kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
+    ref: track.deviceId === referenceDeviceId,
     // Track 0 is the mix and belongs to no device, so search from 1.
-    audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === d.deviceId),
-    clips: (clips.get(d.deviceId) ?? [])
+    audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === track.deviceId),
+    clips: (clips.get(track.deviceId) ?? [])
       .toSorted((a, b) => a.startFrame - b.startFrame)
-      .map((c) => ({
-        label: c.label,
-        file: c.file,
-        m0: Math.round(c.startFrame * frameMs),
-        m1: Math.round(c.endFrame * frameMs),
-        ...wave(c),
+      .map((clip) => ({
+        label: clip.label,
+        file: clip.file,
+        m0: Math.round(clip.startFrame * frameMs),
+        m1: Math.round(clip.endFrame * frameMs),
+        ...clipWave(clip),
       })),
   }));
 }
@@ -285,13 +287,13 @@ export function viewerData(
     mediaFile: options.mediaFileName,
     durationMs: Math.round(plan.durationMs),
     realtime: plan.mode === "realtime",
-    segments: plan.segments.map((s) => ({
-      k: s.kind === "episode" ? "e" : plan.mode === "realtime" ? "g" : "c",
-      ...(s.kind === "episode" && transcript.episodes ? { n: s.episode.index } : {}),
-      m0: Math.round(s.montageStartMs),
-      m1: Math.round(s.montageStartMs + s.montageMs),
-      c0: Math.round(s.fromMs),
-      c1: Math.round(s.toMs),
+    segments: plan.segments.map((segment) => ({
+      k: segment.kind === "episode" ? "e" : plan.mode === "realtime" ? "g" : "c",
+      ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
+      m0: Math.round(segment.montageStartMs),
+      m1: Math.round(segment.montageStartMs + segment.montageMs),
+      c0: Math.round(segment.fromMs),
+      c1: Math.round(segment.toMs),
     })),
     audio: audioTracks.map((t) => t.title),
     lanes: lanesOf(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
@@ -300,9 +302,9 @@ export function viewerData(
 
 /** An embedded image as a button (the script enlarges it); without an image the note text `missing`. */
 function imageButton(still: Still | null, caption: string, missing: string): string {
-  if (!still) return `<span class="noimg">${esc(missing)}</span>`;
+  if (!still) return `<span class="noimg">${escapeHtml(missing)}</span>`;
   const source = `data:image/jpeg;base64,${still.data.toString("base64")}`;
-  return `<button class="img" type="button" aria-label="Bild vergrößern: ${esc(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${esc(caption)}" loading="lazy" decoding="async"></button>`;
+  return `<button class="img" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(caption)}" loading="lazy" decoding="async"></button>`;
 }
 
 /**
@@ -322,16 +324,16 @@ function images(
   if (lazy)
     return `<div class="imgs">${refs
       .map(
-        (r) =>
-          `<button class="img" type="button" aria-label="Bild vergrößern: ${esc(alt)}"><img data-img="${lazy.push(r) - 1}" alt="${esc(alt)}"></button>`,
+        (imageRef) =>
+          `<button class="img" type="button" aria-label="Bild vergrößern: ${escapeHtml(alt)}"><img data-img="${lazy.push(imageRef) - 1}" alt="${escapeHtml(alt)}"></button>`,
       )
       .join("")}</div>`;
   return `<div class="imgs">${refs
-    .map((r, i) =>
+    .map((imageRef, i) =>
       imageButton(
         stills[i] ?? null,
         alt,
-        `[Scan ${r.region ? `S. ${r.region.page + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
+        `[Scan ${imageRef.region ? `S. ${imageRef.region.page + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
     )
     .join("")}</div>`;
@@ -341,19 +343,19 @@ function images(
  * A line of the session transcript as `<li>`: margin column with time of day (button for jumping), icon of the line
  * kind,
  * text. The script reads `data-m` (ms video time) and the class `k-<kind>` to match the line to the video.
- * `ctx`: context items that can be referred to (key → element ID or name).
- * `lastSrc`: most recently named recording across the lines, so its name only appears when it changes.
+ * `contextLookup`: context items that can be referred to (key → element ID or name).
+ * `lastSourceName`: most recently named recording across the lines, so its name only appears when it changes.
  */
 function entryHtml(
-  t: SessionTranscript,
+  transcript: SessionTranscript,
   entry: SessionTranscriptEntry,
   i: number,
   stills: (Still | null)[],
-  ctx: { keyToId: Map<string, string>; names: Map<string, string> },
-  lastSrc: { v: string },
+  contextLookup: { keyToId: Map<string, string>; names: Map<string, string> },
+  lastSourceName: { name: string },
   lazy?: ImageRef[],
 ): string {
-  const timeOfDayMs = clockAtMontage(t.plan, entry.montageMs);
+  const timeOfDayMs = timeOfDayAtMontage(transcript.plan, entry.montageMs);
   const gutter =
     entry.kind === "diary"
       ? entry.timeOfDay.slice(0, 5)
@@ -362,7 +364,7 @@ function entryHtml(
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${timestamp(entry.montageMs)}</span></button>`;
+  const timeButton = `<button class="tm num" type="button" aria-label="${escapeHtml(jump)}"><span class="c">${escapeHtml(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${timestamp(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? icon(entry.head.startsWith("Video") ? "video" : "audio")
@@ -371,52 +373,53 @@ function entryHtml(
         : ICON[entry.kind]
           ? icon(entry.kind)
           : "";
-  const gl = `<span class="gl" aria-hidden="true">${glyph}</span>`;
-  let tx = "";
+  const glyphSpan = `<span class="gl" aria-hidden="true">${glyph}</span>`;
+  let textHtml = "";
   if (entry.kind === "episode") {
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
-    const n = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
-    const eps = t.plan.segments.filter((s) => s.kind === "episode").length;
-    const position = t.plan.segments
-      .map((s) => {
-        const cls = s.kind === "episode" ? (s.episode.index === n ? "on" : "") : "g";
-        return `<i class="${cls}" style="flex:${Math.max(1, Math.round((s.toMs - s.fromMs) / 1000))} 1 0"></i>`;
+    const episodeNumber = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
+    const episodeCount = transcript.plan.segments.filter((s) => s.kind === "episode").length;
+    const position = transcript.plan.segments
+      .map((segment) => {
+        const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "g";
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toMs - segment.fromMs) / 1000))} 1 0"></i>`;
       })
       .join("");
-    tx = `<h2>${esc(entry.head)}</h2><span class="body num">${esc(entry.body)}</span><span class="where" title="Episode ${n} von ${eps}">${position}</span>`;
+    textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body num">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
   } else {
     let body = entry.body;
     if (entry.kind === "line") {
-      if (entry.head && entry.head !== lastSrc.v)
-        tx += `<span class="src" title="Mitschrift aus ${esc(entry.head)}">${esc(entry.head)}</span> `;
-      if (entry.head) lastSrc.v = entry.head;
+      if (entry.head && entry.head !== lastSourceName.name)
+        textHtml += `<span class="src" title="Mitschrift aus ${escapeHtml(entry.head)}">${escapeHtml(entry.head)}</span> `;
+      if (entry.head) lastSourceName.name = entry.head;
       if (entry.speaker && body.startsWith(`${entry.speaker}: `)) {
-        tx += `<span class="sp">${esc(entry.speaker)}: </span>`;
+        textHtml += `<span class="sp">${escapeHtml(entry.speaker)}: </span>`;
         body = body.slice(entry.speaker.length + 2);
       }
     } else {
-      tx += `<span class="hd">${esc(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
+      textHtml += `<span class="hd">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
     }
     if (entry.kind === "diary") {
       const rest = entry.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== entry.timeOfDay) tx += `<span class="ck num"> · ${esc(rest)}</span>`;
-      tx += "<br>";
+      if (rest !== entry.timeOfDay) textHtml += `<span class="ck num"> · ${escapeHtml(rest)}</span>`;
+      textHtml += "<br>";
     }
-    if (entry.kind === "card" && entry.timeOfDay) tx += `<span class="ck num"> · ${esc(entry.timeOfDay)} · </span>`;
+    if (entry.kind === "card" && entry.timeOfDay)
+      textHtml += `<span class="ck num"> · ${escapeHtml(entry.timeOfDay)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
-    const refs = (entry.contextRefs ?? []).filter((k) => ctx.keyToId.has(k));
-    const refText = ` → Kontext: ${refs.map((k) => ctx.names.get(k)).join("; ")}`;
+    const refs = (entry.contextRefs ?? []).filter((k) => contextLookup.keyToId.has(k));
+    const refText = ` → Kontext: ${refs.map((k) => contextLookup.names.get(k)).join("; ")}`;
     if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
-    tx += `<span class="body">${esc(body)}</span>`;
+    textHtml += `<span class="body">${escapeHtml(body)}</span>`;
     if (refs.length)
-      tx += `<span class="refs"> ${refs
+      textHtml += `<span class="refs"> ${refs
         .map(
           (k) =>
-            `<button class="ref" type="button" data-ctx="${ctx.keyToId.get(k)}" aria-label="Kontext zeigen: ${esc(ctx.names.get(k)!)}"><span class="kmark" aria-hidden="true">→K</span>${esc(ctx.names.get(k)!)}</button>`,
+            `<button class="ref" type="button" data-ctx="${contextLookup.keyToId.get(k)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(k)!)}"><span class="kmark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(k)!)}</button>`,
         )
         .join(" ")}</span>`;
-    tx += images(
+    textHtml += images(
       entry.images,
       stills,
       `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.timeOfDay.slice(0, 5) : entry.timeOfDay}`,
@@ -427,9 +430,9 @@ function entryHtml(
   // Only in the app: the way to editing this line. What the button opens is said by its tooltip.
   const edit =
     lazy && entry.origin
-      ? `<button class="edit" type="button" title="${esc(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${esc(EDIT_HINT[entry.origin.kind])}">${svg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="lbl">${EDIT_LABEL[entry.origin.kind]}</span></button>`
+      ? `<button class="edit" type="button" title="${escapeHtml(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${escapeHtml(EDIT_HINT[entry.origin.kind])}">${svg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="lbl">${EDIT_LABEL[entry.origin.kind]}</span></button>`
       : "";
-  return `<li class="ln k-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${tm}${gl}<div class="tx">${tx}</div>${edit}</li>`;
+  return `<li class="ln k-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="tx">${textHtml}</div>${edit}</li>`;
 }
 
 /** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
@@ -453,25 +456,25 @@ function contextDetails(details: string, mentions: number[]): string {
   const text = details.replace(/^[\s·,]+/, "");
   const match = /^(.*erwähnt um )(.+)$/s.exec(text);
   const times = match?.[2]!.split(", ") ?? [];
-  if (!match || times.length !== mentions.length) return esc(text);
-  return `${esc(match[1]!)}${times
+  if (!match || times.length !== mentions.length) return escapeHtml(text);
+  return `${escapeHtml(match[1]!)}${times
     .map(
       (t, i) =>
-        `<button class="num" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${esc(t)}</button>`,
+        `<button class="num" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(t)}</button>`,
     )
     .join(", ")}`;
 }
 
 /** A context item for the “Kontext” (context) window. `mentions`: video times (ms) of the references. */
 function contextHtml(
-  c: SessionTranscriptContext,
+  contextItem: SessionTranscriptContext,
   id: string,
   stills: (Still | null)[],
   mentions: number[],
   lazy?: ImageRef[],
 ): string {
-  const name = c.head.replace(/^Kontext · /, "");
-  return `<li class="c-item" id="${id}"><h3>${esc(name)}</h3>${c.details ? `<p class="det">${contextDetails(c.details, mentions)}</p>` : ""}${images(c.images, stills, `Kontext · ${name}`, false, lazy)}${c.body ? `<p class="body">${esc(c.body)}</p>` : ""}</li>`;
+  const name = contextItem.head.replace(/^Kontext · /, "");
+  return `<li class="c-item" id="${id}"><h3>${escapeHtml(name)}</h3>${contextItem.details ? `<p class="det">${contextDetails(contextItem.details, mentions)}</p>` : ""}${images(contextItem.images, stills, `Kontext · ${name}`, false, lazy)}${contextItem.body ? `<p class="body">${escapeHtml(contextItem.body)}</p>` : ""}</li>`;
 }
 
 /** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
@@ -487,9 +490,9 @@ function fontCss(): string {
  * `viewerMain` gets `readMp4Audio` as an argument, because there is no shared module in the browser.
  */
 export function viewerScript(): string {
-  const js = `"use strict";\n(${viewerMain.toString()})(${readMp4Audio.toString()});`;
+  const script = `"use strict";\n(${viewerMain.toString()})(${readMp4Audio.toString()});`;
   // A “</script” in the source text would end the script element.
-  return js.replace(/<\/(script)/gi, "<\\/$1");
+  return script.replace(/<\/(script)/gi, "<\\/$1");
 }
 
 /**
@@ -507,8 +510,8 @@ export function sessionTranscriptHtml(transcript: SessionTranscript, options: Vi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${VIEWER_CSP}">
 <meta name="generator" content="Feldspur">
-<meta name="feldspur-montage-id" content="${esc(transcript.header.montageId)}">
-<title>${esc(parts.title)}</title>
+<meta name="feldspur-montage-id" content="${escapeHtml(transcript.header.montageId)}">
+<title>${escapeHtml(parts.title)}</title>
 <style>
 ${parts.css}
 </style>
@@ -528,42 +531,42 @@ ${viewerScript()}
  * “Vorschau” (preview) step and calls `viewerMain` itself (`apps/desktop/src/renderer/watch/frame.ts`).
  */
 export function viewerParts(transcript: SessionTranscript, options: ViewerOptions): ViewerParts {
-  const h = transcript.header;
+  const header = transcript.header;
   const lazy: ImageRef[] | undefined = options.app ? [] : undefined;
   const data = viewerData(transcript, options);
-  const date = displayDate(h.date);
+  const date = displayDate(header.date);
   const keyToId = new Map(transcript.context.map((c, i) => [c.key, `ctx-${i + 1}`]));
   const names = new Map(transcript.context.map((c) => [c.key, c.head.replace(/^Kontext · /, "")]));
-  const lastSrc = { v: "" };
+  const lastSourceName = { name: "" };
   const lines = transcript.entries
-    .map((e, i) => entryHtml(transcript, e, i, options.stills.get(e) ?? [], { keyToId, names }, lastSrc, lazy))
+    .map((e, i) => entryHtml(transcript, e, i, options.stills.get(e) ?? [], { keyToId, names }, lastSourceName, lazy))
     .join("\n");
-  const ctxItems = transcript.context
-    .map((c) =>
+  const contextItems = transcript.context
+    .map((contextItem) =>
       contextHtml(
-        c,
-        keyToId.get(c.key)!,
-        options.contextStills?.get(c) ?? [],
-        transcript.entries.filter((e) => e.contextRefs?.includes(c.key)).map((e) => e.montageMs),
+        contextItem,
+        keyToId.get(contextItem.key)!,
+        options.contextStills?.get(contextItem) ?? [],
+        transcript.entries.filter((e) => e.contextRefs?.includes(contextItem.key)).map((e) => e.montageMs),
         lazy,
       ),
     )
     .join("\n");
-  const extra = Object.entries(h.extra).filter(([k, v]) => k.trim() && v.trim());
+  const extra = Object.entries(header.extra).filter(([k, v]) => k.trim() && v.trim());
   const facts: [string, string][] = [
-    ...(h.researchers.length ? [["Forschende", h.researchers.join(", ")] as [string, string]] : []),
-    ...(h.reference ? [["Referenzuhr", h.reference] as [string, string]] : []),
+    ...(header.researchers.length ? [["Forschende", header.researchers.join(", ")] as [string, string]] : []),
+    ...(header.reference ? [["Referenzuhr", header.reference] as [string, string]] : []),
     ...(options.app ? [] : [["Mediendatei", options.mediaFileName] as [string, string]]),
-    ["Montage", `${h.montageId} · ${h.modeLabel}`],
-    ...(h.sources.length ? [["Quellen", h.sources.join(", ")] as [string, string]] : []),
+    ["Montage", `${header.montageId} · ${header.modeLabel}`],
+    ...(header.sources.length ? [["Quellen", header.sources.join(", ")] as [string, string]] : []),
     ...extra,
-    ...(h.dataset ?? []),
+    ...(header.dataset ?? []),
   ];
   const meta = [
-    `Feldtag: ${date}${h.place ? `, ${h.place}` : ""}`,
+    `Feldtag: ${date}${header.place ? `, ${header.place}` : ""}`,
     ...facts.map(([k, v]) => `${k}: ${v}`),
-    h.contextCount
-      ? `Kontext: ${h.contextCount} ${h.contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, im Fenster „Kontext“.`
+    header.contextCount
+      ? `Kontext: ${header.contextCount} ${header.contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, im Fenster „Kontext“.`
       : "",
     "Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile springt zur Stelle im Video.",
     options.app
@@ -572,8 +575,8 @@ export function viewerParts(transcript: SessionTranscript, options: ViewerOption
   ].filter(Boolean);
   // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  const title = `${h.title} · ${date} – Einsatztranskript mit Video`;
-  const ctxCount = transcript.context.length;
+  const title = `${header.title} · ${date} – Einsatztranskript mit Video`;
+  const contextCount = transcript.context.length;
 
   const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-sound="${options.app ? "free" : "mix"}">
 
@@ -581,18 +584,18 @@ export function viewerParts(transcript: SessionTranscript, options: ViewerOption
     <div class="proj" id="proj">
     <header class="title">
       ${SYMBOL}
-      <h1>${esc(h.title)}</h1>
-      <span class="sub">${esc([date, h.place].filter(Boolean).join(" · "))}</span>
+      <h1>${escapeHtml(header.title)}</h1>
+      <span class="sub">${escapeHtml([date, header.place].filter(Boolean).join(" · "))}</span>
       <span class="grow"></span>
       <span class="wordmark" aria-hidden="true">Feldspur</span>
     </header>
 
     <div class="video" id="video" data-playing="false">
-      ${options.app ? '<div id="vid"></div>' : `<video id="vid" src="${esc(encodeURIComponent(options.mediaFileName))}" preload="metadata" playsinline></video>`}
+      ${options.app ? '<div id="vid"></div>' : `<video id="vid" src="${escapeHtml(encodeURIComponent(options.mediaFileName))}" preload="metadata" playsinline></video>`}
       <div class="v-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg></div>
       <div class="v-missing">
         <b>Das Montagevideo liegt nicht neben dieser Datei.</b>
-        <p>Erwartet wird <code>${esc(options.mediaFileName)}</code> im selben Ordner. Das Einsatztranskript rechts lässt sich auch ohne Video lesen.</p>
+        <p>Erwartet wird <code>${escapeHtml(options.mediaFileName)}</code> im selben Ordner. Das Einsatztranskript rechts lässt sich auch ohne Video lesen.</p>
         <button class="btn line" type="button" id="pick-video">Videodatei wählen…</button>
       </div>
     </div>
@@ -627,7 +630,7 @@ export function viewerParts(transcript: SessionTranscript, options: ViewerOption
       <div class="tip num" id="tip"></div>
     </div>
     <div class="tl-foot"><span><i class="i-photo"></i>Foto</span><span><i class="i-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="i-hit"></i>Treffer</span><span><i class="i-gap"></i>Zwischenzeit</span><span>${FLAG}Referenzuhr</span></div>
-    <dl class="facts" id="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd${k === "Montage" ? ' class="num"' : ""}>${esc(v)}</dd>`).join("")}</dl>
+    <dl class="facts" id="facts">${facts.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd${k === "Montage" ? ' class="num"' : ""}>${escapeHtml(v)}</dd>`).join("")}</dl>
     </div>
   </section>
 
@@ -650,12 +653,12 @@ export function viewerParts(transcript: SessionTranscript, options: ViewerOption
           <fieldset><legend>Hell oder dunkel</legend><div class="seg3" id="theme"><button type="button" data-v="" aria-pressed="true">System</button><button type="button" data-v="light">hell</button><button type="button" data-v="dark">dunkel</button></div></fieldset>
         </div>
       </details>
-      ${ctxCount ? `<button class="btn line" id="ctx-btn" type="button" aria-expanded="false" aria-controls="context" title="Kontext (C)"><span class="kmark" aria-hidden="true">K</span>Kontext <span class="num">${ctxCount}</span></button>` : ""}
+      ${contextCount ? `<button class="btn line" id="ctx-btn" type="button" aria-expanded="false" aria-controls="context" title="Kontext (C)"><span class="kmark" aria-hidden="true">K</span>Kontext <span class="num">${contextCount}</span></button>` : ""}
       <button class="btn icon" id="keys-btn" type="button" aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
     </div>
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-t"></span> <button class="ref" type="button" id="show-all">alle zeigen</button></p>
-      <div class="meta" id="meta">${meta.map((m) => `<div>${esc(m)}</div>`).join("")}</div>
+      <div class="meta" id="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
       <ol class="tr" id="tr" data-time="clock">
 ${lines}
       </ol>
@@ -669,7 +672,7 @@ ${lines}
     <div class="c-head"><span class="kmark" aria-hidden="true">K</span><h2>Kontext</h2><span class="grow"></span><button class="btn icon" id="ctx-close" type="button" aria-label="Kontext schließen">${CLOSE}</button></div>
     <p class="c-sub">Diese Stücke gehören nicht in die Chronologie und haben keine Stelle im Video.</p>
     <ol class="c-list" id="c-list">
-${ctxItems}
+${contextItems}
     </ol>
   </aside>
 </div>
@@ -704,7 +707,7 @@ ${ctxItems}
     <p class="lead">Das Montagevideo liegt im selben Ordner wie diese Datei.</p>
     <div class="drop" id="sound-drop">
       <svg class="file" viewBox="150 50 710 930" aria-hidden="true"><path d="M232 64H640L840 264V900a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60V124a60 60 0 0 1 60-60Z" fill="#fdf6e9" stroke="#c9a77d" stroke-width="14"/><path d="M172 808h668v92a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60Z" fill="#3a281d"/><path d="M172 808h200v152H232a60 60 0 0 1-60-60Z" fill="#a4441f"/><path d="M640 64V214a50 50 0 0 0 50 50H840Z" fill="#e3c9a8" stroke="#c9a77d" stroke-width="14" stroke-linejoin="round"/><path d="M420 400v250l210-125Z" fill="#3a281d" stroke="#3a281d" stroke-width="30" stroke-linejoin="round"/></svg>
-      <code>${esc(options.mediaFileName)}</code>
+      <code>${escapeHtml(options.mediaFileName)}</code>
       <span>hierher ziehen</span>
       <span class="or">oder</span>
       <button class="btn fill" type="button" id="sound-pick">Video freigeben…</button>
@@ -747,7 +750,7 @@ ${ctxItems}
     <dt><kbd>T</kbd></dt><dd>Text läuft mit: an / aus</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> · Mausrad</dt><dd>Zeitleiste vergrößern / verkleinern; Umschalt+Mausrad verschiebt</dd>
     <dt><kbd>/</kbd> · <kbd>Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
-    ${ctxCount ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
+    ${contextCount ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
     ${options.app ? "<dt><kbd>E</kbd></dt><dd>aktuelle Zeile bearbeiten (Mitschreiben, Tagebuch, Durchsehen oder Abgleichen)</dd>" : ""}
     <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
   </dl></div>

@@ -14,7 +14,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { deviceTracksOf } from "../src/montage-video.ts";
 import { buildSessionTranscript, timestamp } from "../src/session-transcript.ts";
 import {
-  clockAtMontage,
+  timeOfDayAtMontage,
   sessionTranscriptHtml,
   VIEWER_CSP,
   viewerData,
@@ -160,8 +160,8 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   it("computes time of day from video time like the script", () => {
     const t = buildSessionTranscript(store, sessionId);
     const first = t.plan.segments[0]!;
-    expect(clockAtMontage(t.plan, 0)).toBe(first.fromMs);
-    expect(clockAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
+    expect(timeOfDayAtMontage(t.plan, 0)).toBe(first.fromMs);
+    expect(timeOfDayAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {

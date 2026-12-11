@@ -59,13 +59,13 @@ export async function readMp4Audio(
   read: (offset: number, length: number) => Promise<Uint8Array>,
   size: number,
 ): Promise<Mp4AudioInfo> {
-  const u32 = (bytes: Uint8Array, o: number) =>
-    ((bytes[o]! << 24) | (bytes[o + 1]! << 16) | (bytes[o + 2]! << 8) | bytes[o + 3]!) >>> 0;
-  const u16 = (bytes: Uint8Array, o: number) => (bytes[o]! << 8) | bytes[o + 1]!;
-  const u64 = (bytes: Uint8Array, o: number) => u32(bytes, o) * 4294967296 + u32(bytes, o + 4);
-  const i32 = (bytes: Uint8Array, o: number) => u32(bytes, o) | 0;
-  const type = (bytes: Uint8Array, o: number) =>
-    String.fromCharCode(bytes[o]!, bytes[o + 1]!, bytes[o + 2]!, bytes[o + 3]!);
+  const u32 = (bytes: Uint8Array, offset: number) =>
+    ((bytes[offset]! << 24) | (bytes[offset + 1]! << 16) | (bytes[offset + 2]! << 8) | bytes[offset + 3]!) >>> 0;
+  const u16 = (bytes: Uint8Array, offset: number) => (bytes[offset]! << 8) | bytes[offset + 1]!;
+  const u64 = (bytes: Uint8Array, offset: number) => u32(bytes, offset) * 4294967296 + u32(bytes, offset + 4);
+  const i32 = (bytes: Uint8Array, offset: number) => u32(bytes, offset) | 0;
+  const type = (bytes: Uint8Array, offset: number) =>
+    String.fromCharCode(bytes[offset]!, bytes[offset + 1]!, bytes[offset + 2]!, bytes[offset + 3]!);
 
   // An MP4 file consists of nested boxes: 4 bytes length, 4 bytes type, then the content.
   // Length 1 means: the real length follows as a 64-bit number; length 0: the box reaches to the end.
@@ -73,15 +73,15 @@ export async function readMp4Audio(
   let position = 0;
   let moov: Uint8Array | null = null;
   while (position + 8 <= size) {
-    const h = await read(position, Math.min(16, size - position));
-    let boxLength = u32(h, 0);
+    const header = await read(position, Math.min(16, size - position));
+    let boxLength = u32(header, 0);
     let head = 8;
     if (boxLength === 1) {
-      boxLength = u64(h, 8);
+      boxLength = u64(header, 8);
       head = 16;
     } else if (boxLength === 0) boxLength = size - position;
     if (boxLength < head) throw new Error("Not a valid MP4 file");
-    if (type(h, 4) === "moov") {
+    if (type(header, 4) === "moov") {
       moov = await read(position + head, boxLength - head);
       break;
     }
@@ -90,78 +90,81 @@ export async function readMp4Audio(
   if (!moov) throw new Error("Not an MP4 file (moov missing)");
 
   /** Children of a box: [type, start of content, end]. */
-  const kids = (bytes: Uint8Array, from: number, to: number): [string, number, number][] => {
+  const listChildren = (bytes: Uint8Array, from: number, to: number): [string, number, number][] => {
     const out: [string, number, number][] = [];
-    let p = from;
-    while (p + 8 <= to) {
-      let length = u32(bytes, p);
+    let cursor = from;
+    while (cursor + 8 <= to) {
+      let length = u32(bytes, cursor);
       let head = 8;
       if (length === 1) {
-        length = u64(bytes, p + 8);
+        length = u64(bytes, cursor + 8);
         head = 16;
-      } else if (length === 0) length = to - p;
-      if (length < head || p + length > to) break;
-      out.push([type(bytes, p + 4), p + head, p + length]);
-      p += length;
+      } else if (length === 0) length = to - cursor;
+      if (length < head || cursor + length > to) break;
+      out.push([type(bytes, cursor + 4), cursor + head, cursor + length]);
+      cursor += length;
     }
     return out;
   };
   /** Content of the box at the end of a path like ["mdia", "hdlr"]: [start, end], or null. */
-  const find = (bytes: Uint8Array, from: number, to: number, path: string[]): [number, number] | null => {
+  const findBox = (bytes: Uint8Array, from: number, to: number, path: string[]): [number, number] | null => {
     let range: [number, number] = [from, to];
     for (const name of path) {
-      const k = kids(bytes, range[0], range[1]).find((x) => x[0] === name);
-      if (!k) return null;
-      range = [k[1], k[2]];
+      const child = listChildren(bytes, range[0], range[1]).find((x) => x[0] === name);
+      if (!child) return null;
+      range = [child[1], child[2]];
     }
     return range;
   };
 
-  const m = moov;
-  const top = kids(m, 0, m.length);
+  const moovBytes = moov;
+  const topBoxes = listChildren(moovBytes, 0, moovBytes.length);
   // Time unit of the whole movie (steps per second). Each track also has its own (`scale` from mdhd).
-  const mvhd = top.find((k) => k[0] === "mvhd");
+  const mvhd = topBoxes.find((k) => k[0] === "mvhd");
   let movieScale = 1000;
   let durationS = 0;
   if (mvhd) {
-    const o = mvhd[1];
-    const v = m[o]!;
-    movieScale = v === 1 ? u32(m, o + 20) : u32(m, o + 12);
-    durationS = (v === 1 ? u64(m, o + 24) : u32(m, o + 16)) / movieScale;
+    const mvhdStart = mvhd[1];
+    const version = moovBytes[mvhdStart]!;
+    movieScale = version === 1 ? u32(moovBytes, mvhdStart + 20) : u32(moovBytes, mvhdStart + 12);
+    durationS = (version === 1 ? u64(moovBytes, mvhdStart + 24) : u32(moovBytes, mvhdStart + 16)) / movieScale;
   }
 
-  const traks = top.filter((k) => k[0] === "trak");
+  const traks = topBoxes.filter((k) => k[0] === "trak");
   const audio: Mp4AudioTrack[] = [];
   for (const [, from, to] of traks) {
-    const hdlr = find(m, from, to, ["mdia", "hdlr"]);
-    if (!hdlr || type(m, hdlr[0] + 8) !== "soun") continue;
+    const hdlr = findBox(moovBytes, from, to, ["mdia", "hdlr"]);
+    if (!hdlr || type(moovBytes, hdlr[0] + 8) !== "soun") continue;
     // Name: null-terminated after 24 bytes (for QuickTime with a length byte before it).
-    let nameBytes = m.subarray(hdlr[0] + 24, hdlr[1]);
+    let nameBytes = moovBytes.subarray(hdlr[0] + 24, hdlr[1]);
     if (nameBytes.length && nameBytes[0] === nameBytes.length - 1) nameBytes = nameBytes.subarray(1);
     const zero = nameBytes.indexOf(0);
     const title = new TextDecoder().decode(zero >= 0 ? nameBytes.subarray(0, zero) : nameBytes).trim();
 
-    const tkhd = find(m, from, to, ["tkhd"]);
-    const trackId = tkhd ? u32(m, tkhd[0] + (m[tkhd[0]]! === 1 ? 20 : 12)) : 0;
-    const mdhd = find(m, from, to, ["mdia", "mdhd"]);
+    const tkhd = findBox(moovBytes, from, to, ["tkhd"]);
+    const trackId = tkhd ? u32(moovBytes, tkhd[0] + (moovBytes[tkhd[0]]! === 1 ? 20 : 12)) : 0;
+    const mdhd = findBox(moovBytes, from, to, ["mdia", "mdhd"]);
     if (!mdhd) continue;
-    const scale = m[mdhd[0]]! === 1 ? u32(m, mdhd[0] + 20) : u32(m, mdhd[0] + 12);
+    const scale = moovBytes[mdhd[0]]! === 1 ? u32(moovBytes, mdhd[0] + 20) : u32(moovBytes, mdhd[0] + 12);
 
     // Edit list: empty entries shift backwards, media_time cuts off at the front (AAC priming).
     // The duration of an entry counts in the movie's time unit, media_time in the track's; −1 means “empty”.
     // Only evaluated up to the first non-empty entry.
     let delayS = 0;
     let mediaStart = 0;
-    const elst = find(m, from, to, ["edts", "elst"]);
+    const elst = findBox(moovBytes, from, to, ["edts", "elst"]);
     if (elst) {
-      const v = m[elst[0]]!;
-      const n = u32(m, elst[0] + 4);
-      let o = elst[0] + 8;
-      for (let i = 0; i < n; i++) {
-        const segDur = v === 1 ? u64(m, o) : u32(m, o);
-        const mediaTime = v === 1 ? u64(m, o + 8) - (m[o + 8]! & 0x80 ? 2 ** 64 : 0) : i32(m, o + 4);
-        o += v === 1 ? 20 : 12;
-        if (mediaTime === -1) delayS += segDur / movieScale;
+      const version = moovBytes[elst[0]]!;
+      const entryCount = u32(moovBytes, elst[0] + 4);
+      let entryOffset = elst[0] + 8;
+      for (let i = 0; i < entryCount; i++) {
+        const segmentDuration = version === 1 ? u64(moovBytes, entryOffset) : u32(moovBytes, entryOffset);
+        const mediaTime =
+          version === 1
+            ? u64(moovBytes, entryOffset + 8) - (moovBytes[entryOffset + 8]! & 0x80 ? 2 ** 64 : 0)
+            : i32(moovBytes, entryOffset + 4);
+        entryOffset += version === 1 ? 20 : 12;
+        if (mediaTime === -1) delayS += segmentDuration / movieScale;
         else {
           mediaStart = mediaTime;
           break;
@@ -169,11 +172,11 @@ export async function readMp4Audio(
       }
     }
 
-    const stbl = find(m, from, to, ["mdia", "minf", "stbl"]);
+    const stbl = findBox(moovBytes, from, to, ["mdia", "minf", "stbl"]);
     if (!stbl) continue;
-    const box = (name: string): [number, number] | undefined => {
-      const k = kids(m, stbl[0], stbl[1]).find((x) => x[0] === name);
-      return k ? [k[1], k[2]] : undefined;
+    const findSampleTableBox = (name: string): [number, number] | undefined => {
+      const child = listChildren(moovBytes, stbl[0], stbl[1]).find((x) => x[0] === name);
+      return child ? [child[1], child[2]] : undefined;
     };
 
     // Format from stsd: mp4a with esds → AudioSpecificConfig.
@@ -181,103 +184,104 @@ export async function readMp4Audio(
     let config: Uint8Array | null = null;
     let sampleRate = 0;
     let channels = 0;
-    const stsd = box("stsd");
+    const stsd = findSampleTableBox("stsd");
     if (stsd) {
-      const e = stsd[0] + 8;
-      const entryEnd = e + u32(m, e);
-      const fmt = type(m, e + 4);
-      const ver = u16(m, e + 16);
-      channels = u16(m, e + 24);
-      sampleRate = u32(m, e + 32) >>> 16;
-      const childFrom = e + 36 + (ver === 1 ? 16 : ver === 2 ? 36 : 0);
-      codec = fmt;
-      if (fmt === "mp4a") {
-        const esds = kids(m, childFrom, entryEnd).find((k) => k[0] === "esds");
+      const entryStart = stsd[0] + 8;
+      const entryEnd = entryStart + u32(moovBytes, entryStart);
+      const format = type(moovBytes, entryStart + 4);
+      const version = u16(moovBytes, entryStart + 16);
+      channels = u16(moovBytes, entryStart + 24);
+      sampleRate = u32(moovBytes, entryStart + 32) >>> 16;
+      const childFrom = entryStart + 36 + (version === 1 ? 16 : version === 2 ? 36 : 0);
+      codec = format;
+      if (format === "mp4a") {
+        const esds = listChildren(moovBytes, childFrom, entryEnd).find((k) => k[0] === "esds");
         if (esds) {
-          let p = esds[1] + 4;
+          let cursor = esds[1] + 4;
           const readDescriptorLength = () => {
-            let n = 0;
+            let value = 0;
             for (let i = 0; i < 4; i++) {
-              const c = m[p++]!;
-              n = (n << 7) | (c & 0x7f);
-              if (!(c & 0x80)) break;
+              const byte = moovBytes[cursor++]!;
+              value = (value << 7) | (byte & 0x7f);
+              if (!(byte & 0x80)) break;
             }
-            return n;
+            return value;
           };
           // Nested descriptors in esds: 0x03 track, 0x04 decoder (containing the format identifier `oti`,
           // 0x40 = AAC), 0x05 the AudioSpecificConfig. The first two are only skipped up to their content.
-          let oti = 0;
-          while (p < esds[2]) {
-            const tag = m[p++]!;
-            const l = readDescriptorLength();
+          let objectType = 0;
+          while (cursor < esds[2]) {
+            const tag = moovBytes[cursor++]!;
+            const descriptorLength = readDescriptorLength();
             if (tag === 0x03) {
-              const flags = m[p + 2]!;
-              p += 3;
-              if (flags & 0x80) p += 2;
-              if (flags & 0x40) p += 1 + m[p]!;
-              if (flags & 0x20) p += 2;
+              const flags = moovBytes[cursor + 2]!;
+              cursor += 3;
+              if (flags & 0x80) cursor += 2;
+              if (flags & 0x40) cursor += 1 + moovBytes[cursor]!;
+              if (flags & 0x20) cursor += 2;
             } else if (tag === 0x04) {
-              oti = m[p]!;
-              p += 13;
+              objectType = moovBytes[cursor]!;
+              cursor += 13;
             } else if (tag === 0x05) {
-              config = m.slice(p, p + l);
+              config = moovBytes.slice(cursor, cursor + descriptorLength);
               break;
-            } else p += l;
+            } else cursor += descriptorLength;
           }
-          const aot = config && config.length ? config[0]! >> 3 : 2;
-          codec = `mp4a.${oti.toString(16)}.${aot}`;
+          const audioObjectType = config && config.length ? config[0]! >> 3 : 2;
+          codec = `mp4a.${objectType.toString(16)}.${audioObjectType}`;
         }
       }
     }
 
     // Location of the packets: sizes (stsz), chunks (stsc + stco/co64), times (stts).
-    const stsz = box("stsz");
-    const stsc = box("stsc");
-    const co64 = box("co64");
-    const stco = box("stco") ?? co64;
-    const stts = box("stts");
+    const stsz = findSampleTableBox("stsz");
+    const stsc = findSampleTableBox("stsc");
+    const co64 = findSampleTableBox("co64");
+    const stco = findSampleTableBox("stco") ?? co64;
+    const stts = findSampleTableBox("stts");
     if (!stsz || !stsc || !stco || !stts) continue;
-    const fixed = u32(m, stsz[0] + 4);
-    const count = u32(m, stsz[0] + 8);
-    const sizes = new Uint32Array(count);
-    for (let i = 0; i < count; i++) sizes[i] = fixed || u32(m, stsz[0] + 12 + 4 * i);
+    const fixedSize = u32(moovBytes, stsz[0] + 4);
+    const sampleCount = u32(moovBytes, stsz[0] + 8);
+    const sizes = new Uint32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) sizes[i] = fixedSize || u32(moovBytes, stsz[0] + 12 + 4 * i);
 
     // stsc groups chunks with equally many packets into runs; a run lasts until the start of the
     // next. Within a chunk the packets lie back to back without gaps.
-    const wide = stco === co64;
-    const chunkCount = u32(m, stco[0] + 4);
-    const chunkOffset = (c: number) => (wide ? u64(m, stco[0] + 8 + 8 * c) : u32(m, stco[0] + 8 + 4 * c));
-    const runs = u32(m, stsc[0] + 4);
-    const offsets = new Float64Array(count);
-    let s = 0;
-    for (let r = 0; r < runs; r++) {
-      const o = stsc[0] + 8 + 12 * r;
-      const first = u32(m, o) - 1;
-      const per = u32(m, o + 4);
-      const last = r + 1 < runs ? u32(m, o + 12) - 1 : chunkCount;
-      for (let c = first; c < last && s < count; c++) {
-        let at = chunkOffset(c);
-        for (let k = 0; k < per && s < count; k++) {
-          offsets[s] = at;
-          at += sizes[s]!;
-          s++;
+    const hasWideOffsets = stco === co64;
+    const chunkCount = u32(moovBytes, stco[0] + 4);
+    const chunkOffsetOf = (chunkIndex: number) =>
+      hasWideOffsets ? u64(moovBytes, stco[0] + 8 + 8 * chunkIndex) : u32(moovBytes, stco[0] + 8 + 4 * chunkIndex);
+    const runCount = u32(moovBytes, stsc[0] + 4);
+    const offsets = new Float64Array(sampleCount);
+    let sampleIndex = 0;
+    for (let runIndex = 0; runIndex < runCount; runIndex++) {
+      const runEntry = stsc[0] + 8 + 12 * runIndex;
+      const firstChunk = u32(moovBytes, runEntry) - 1;
+      const samplesPerChunk = u32(moovBytes, runEntry + 4);
+      const endChunk = runIndex + 1 < runCount ? u32(moovBytes, runEntry + 12) - 1 : chunkCount;
+      for (let chunkIndex = firstChunk; chunkIndex < endChunk && sampleIndex < sampleCount; chunkIndex++) {
+        let packetOffset = chunkOffsetOf(chunkIndex);
+        for (let k = 0; k < samplesPerChunk && sampleIndex < sampleCount; k++) {
+          offsets[sampleIndex] = packetOffset;
+          packetOffset += sizes[sampleIndex]!;
+          sampleIndex++;
         }
       }
     }
 
-    const times = new Float64Array(count);
-    const durations = new Float64Array(count);
-    const entries = u32(m, stts[0] + 4);
-    let t = 0;
-    s = 0;
-    for (let i = 0; i < entries; i++) {
-      const n = u32(m, stts[0] + 8 + 8 * i);
-      const d = u32(m, stts[0] + 12 + 8 * i);
-      for (let k = 0; k < n && s < count; k++) {
-        times[s] = delayS + (t - mediaStart) / scale;
-        durations[s] = d / scale;
-        t += d;
-        s++;
+    const times = new Float64Array(sampleCount);
+    const durations = new Float64Array(sampleCount);
+    const entryCount = u32(moovBytes, stts[0] + 4);
+    let trackTime = 0;
+    sampleIndex = 0;
+    for (let i = 0; i < entryCount; i++) {
+      const samplesInEntry = u32(moovBytes, stts[0] + 8 + 8 * i);
+      const sampleDuration = u32(moovBytes, stts[0] + 12 + 8 * i);
+      for (let k = 0; k < samplesInEntry && sampleIndex < sampleCount; k++) {
+        times[sampleIndex] = delayS + (trackTime - mediaStart) / scale;
+        durations[sampleIndex] = sampleDuration / scale;
+        trackTime += sampleDuration;
+        sampleIndex++;
       }
     }
 
