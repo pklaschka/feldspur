@@ -8,16 +8,16 @@ import styles from "./OriginalsRunning.module.css";
  * is doing, the file in hand, and a bar. A check counts the files it has read; a search does not know beforehand how
  * many files the folder holds, so its bar only says that it runs. Neither changes an original; a search only links what matches by checksum.
  */
-export function OriginalsRunning(props: { run: OriginalsRun }) {
+export function OriginalsRunning(props: { activeRun: OriginalsRun }) {
   const { t } = useLingui();
-  const { task, progress } = props.run;
+  const { task, progress } = props.activeRun;
   const doneShare = task === "checking" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
   const fileName = progress?.fileName ?? "";
   return (
     <Sheet className={styles.originalsRunning}>
       <p className={styles.state}>
         <strong>
-          <Headline run={props.run} />
+          <Headline activeRun={props.activeRun} />
         </strong>{" "}
         {fileName && <span className={styles.file}>{fileName}</span>}
       </p>
@@ -33,8 +33,8 @@ export function OriginalsRunning(props: { run: OriginalsRun }) {
 }
 
 /** The sentence that says what Feldspur is doing right now. */
-function Headline(props: { run: OriginalsRun }) {
-  const { task, progress } = props.run;
+function Headline(props: { activeRun: OriginalsRun }) {
+  const { task, progress } = props.activeRun;
   const done = progress?.done ?? 0;
   if (task === "checking") {
     const total = progress?.total ?? 0;

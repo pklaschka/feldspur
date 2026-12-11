@@ -22,7 +22,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const sha = (content: string) => createHash("sha256").update(content).digest("hex");
+const sha256Of = (content: string) => createHash("sha256").update(content).digest("hex");
 
 /** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
 function seed() {
@@ -40,7 +40,7 @@ function seed() {
       fileName,
       originalPath,
       sizeBytes: Buffer.byteLength(content),
-      sha256: sha(content),
+      sha256: sha256Of(content),
       durationMs: null,
       metadata: {},
     });
@@ -48,9 +48,9 @@ function seed() {
   return {
     first,
     second,
-    a: add(first.id, "markt", "A.wav", "ton-a"),
-    b: add(first.id, "markt", "B.wav", "ton-b"),
-    c: add(second.id, "verein", "C.wav", "ton-c"),
+    sourceA: add(first.id, "markt", "A.wav", "ton-a"),
+    sourceB: add(first.id, "markt", "B.wav", "ton-b"),
+    sourceC: add(second.id, "verein", "C.wav", "ton-c"),
     page1: add(first.id, "tagebuch", "S1.jpg", "seite-1"),
     page2: add(second.id, "tagebuch", "S2.jpg", "seite-2"),
   };
@@ -59,9 +59,9 @@ function seed() {
 describe("the originals of the whole project", () => {
   it("counts per folder, names the sessions that use it, and lists what is not found", () => {
     // Given: B is gone, C grew
-    const { first, second, b, c } = seed();
-    rmSync(b.originalPath);
-    writeFileSync(c.originalPath, "ton-c-länger");
+    const { first, second, sourceB, sourceC } = seed();
+    rmSync(sourceB.originalPath);
+    writeFileSync(sourceC.originalPath, "ton-c-länger");
 
     // When
     const originals = buildProjectOriginals(store);
@@ -96,13 +96,13 @@ describe("the originals of the whole project", () => {
     ]);
     expect(originals.atRisk).toEqual([
       expect.objectContaining({
-        sourceId: b.id,
+        sourceId: sourceB.id,
         sessionId: first.id,
         state: "missing",
         mismatch: { kind: "notFound" },
       }),
       expect.objectContaining({
-        sourceId: c.id,
+        sourceId: sourceC.id,
         state: "changed",
         mismatch: expect.objectContaining({ kind: "size" }),
       }),
@@ -112,8 +112,8 @@ describe("the originals of the whole project", () => {
 
   it("finds a changed file of the same size only by reading it, and remembers when it read everything", async () => {
     // Given: A has new content of the same size
-    const { a } = seed();
-    writeFileSync(a.originalPath, "TON-A");
+    const { sourceA } = seed();
+    writeFileSync(sourceA.originalPath, "TON-A");
     expect(buildProjectOriginals(store).atRisk).toEqual([]);
 
     // When
@@ -122,7 +122,7 @@ describe("the originals of the whole project", () => {
 
     // Then
     expect(originals.atRisk).toEqual([
-      expect.objectContaining({ sourceId: a.id, state: "changed", mismatch: { kind: "checksum" } }),
+      expect.objectContaining({ sourceId: sourceA.id, state: "changed", mismatch: { kind: "checksum" } }),
     ]);
     expect(originals.folders.every((folder) => folder.uncheckedCount === 0)).toBe(true);
     expect(originals.checkedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -131,48 +131,50 @@ describe("the originals of the whole project", () => {
 
   it("searches a folder only for the originals stored in one folder when asked to", async () => {
     // Given: everything was moved, but only the folder “markt” is meant
-    const { a, c } = seed();
+    const { sourceA, sourceC } = seed();
     mkdirSync(join(dir, "neu"));
-    for (const src of [a, c]) {
-      writeFileSync(join(dir, "neu", src.fileName), src.fileName === "A.wav" ? "ton-a" : "ton-c");
-      rmSync(src.originalPath);
+    for (const source of [sourceA, sourceC]) {
+      writeFileSync(join(dir, "neu", source.fileName), source.fileName === "A.wav" ? "ton-a" : "ton-c");
+      rmSync(source.originalPath);
     }
-    const inMarkt = listAllSources(store).filter((src) => src.originalPath.startsWith(join(dir, "markt")));
+    const inMarkt = listAllSources(store).filter((source) => source.originalPath.startsWith(join(dir, "markt")));
 
     // When
     const result = await searchOriginalsAmong(store, inMarkt, join(dir, "neu"));
 
     // Then: A is linked again, C stays where it was stored
-    expect(result.relinked.map((found) => found.label)).toEqual([a.label]);
-    expect(store.getSource(c.id).originalPath).toBe(join(dir, "verein", "C.wav"));
+    expect(result.relinked.map((found) => found.label)).toEqual([sourceA.label]);
+    expect(store.getSource(sourceC.id).originalPath).toBe(join(dir, "verein", "C.wav"));
   });
 });
 
 describe("taking a changed file as the new original", () => {
   it("takes over size and checksum as one step that can be undone", async () => {
     // Given
-    const { first, c } = seed();
-    writeFileSync(c.originalPath, "ton-c, neu geschnitten");
+    const { first, sourceC } = seed();
+    writeFileSync(sourceC.originalPath, "ton-c, neu geschnitten");
 
     // When
-    const sessionId = await acceptNewVersion(store, c.id);
+    const sessionId = await acceptNewVersion(store, sourceC.id);
 
     // Then
     expect(sessionId).not.toBe(first.id);
-    expect(store.getSource(c.id)).toMatchObject({ sizeBytes: 22, sha256: sha("ton-c, neu geschnitten") });
+    expect(store.getSource(sourceC.id)).toMatchObject({ sizeBytes: 22, sha256: sha256Of("ton-c, neu geschnitten") });
     expect(buildProjectOriginals(store).atRisk).toEqual([]);
     expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
 
     // When: undone, then the file counts as changed again
     store.history.undo();
     expect(buildProjectOriginals(store).atRisk).toEqual([
-      expect.objectContaining({ sourceId: c.id, state: "changed" }),
+      expect.objectContaining({ sourceId: sourceC.id, state: "changed" }),
     ]);
   });
 
   it("says so when the file is not there", async () => {
-    const { b } = seed();
-    rmSync(b.originalPath);
-    await expect(acceptNewVersion(store, b.id)).rejects.toMatchObject({ code: "main/originals.originalUnreachable" });
+    const { sourceB } = seed();
+    rmSync(sourceB.originalPath);
+    await expect(acceptNewVersion(store, sourceB.id)).rejects.toMatchObject({
+      code: "main/originals.originalUnreachable",
+    });
   });
 });
