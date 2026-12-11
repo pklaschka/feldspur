@@ -9,8 +9,9 @@ import { formatClock } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatSpan } from "../../i18n/index.ts";
-import { Badge, Icon } from "../../ui/index.ts";
+import { Badge, Icon, LinkButton } from "../../ui/index.ts";
 import { FileMenu } from "./FileMenu.tsx";
+import { needsRelink, useRelink } from "./originals.ts";
 import styles from "./FileRow.module.css";
 
 /**
@@ -112,7 +113,9 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         )}
       </td>
       <td>
-        {original.tone ? (
+        {needsRelink(row) ? (
+          <Relink row={row} sessionId={props.view.session.id} text={i18n._(original.text)} tone={original.tone} />
+        ) : original.tone ? (
           <Badge tone={original.tone}>{i18n._(original.text)}</Badge>
         ) : (
           <span className={styles.original}>
@@ -151,6 +154,33 @@ function Placement(props: { row: SourceRow }) {
     <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
       {from} – {to}
     </Trans>
+  );
+}
+
+/**
+ * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
+ * so only they carry the call.
+ */
+function Relink(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
+  const { t } = useLingui();
+  const { relink, isPending } = useRelink(props.sessionId);
+  const label = props.row.label;
+  return (
+    <span className={styles.relink}>
+      <Badge tone={props.tone}>{props.text}</Badge>
+      <LinkButton
+        disabled={isPending}
+        onClick={() => relink(props.row)}
+        aria-label={t({
+          comment: "Name of the link “Datei wählen…” for screen readers; {label}: the file's short label",
+          message: `Originaldatei für ${label} wählen…`,
+        })}
+      >
+        <Trans comment="Link beside the state of an original that is missing or changed: choose the file in the system's dialog">
+          Datei wählen…
+        </Trans>
+      </LinkButton>
+    </span>
   );
 }
 

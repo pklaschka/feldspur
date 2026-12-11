@@ -8,6 +8,14 @@ export {
   type Collected,
   type Collecting,
 } from "./collecting.ts";
+export {
+  originalsOutcomeQuery,
+  originalsRunQuery,
+  setOriginalsOutcome,
+  setOriginalsRun,
+  type OriginalsOutcome,
+  type OriginalsRun,
+} from "./originals.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";

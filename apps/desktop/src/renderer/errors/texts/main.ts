@@ -5,6 +5,7 @@
  */
 import { msg, plural } from "@lingui/core/macro";
 import type { MainErrors } from "../../../shared/error-codes.ts";
+import { mismatchText } from "../mismatch.ts";
 import type { ErrorTexts } from "../types.ts";
 
 const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Randnotiz.` };
@@ -207,15 +208,12 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${fileName}: Die Originaldatei ist nicht zu finden.`,
     }),
   }),
-  "main/originals.notTheOriginal": ({ label, reason }) => ({
+  "main/originals.notTheOriginal": ({ label, reason, code }) => ({
     title: msg({
       comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label}: Diese Datei ist nicht das Original.`,
     }),
-    hint: msg({
-      comment: "{reason}: finished sentence or system message, not translated; keep unchanged",
-      message: `${reason}.`,
-    }),
+    hint: mismatchText({ kind: reason, code }),
   }),
 
   "main/project-export.foreignReadme": ({ dir, name }) => ({

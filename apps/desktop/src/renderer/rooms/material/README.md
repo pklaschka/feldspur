@@ -22,13 +22,15 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DropZone.tsx`, `Empty.tsx`                              | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                  |
 | `Collecting.tsx`, `Collected.tsx`                        | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                |
 | `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar              |
+| `originals.ts`                                           | Originale prüfen und suchen (`useOriginals`), eine Datei wählen (`useRelink`)        |
+| `OriginalsRunning.tsx`, `OriginalsNote.tsx`              | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis     |
 | `commands.ts`                                            | Befehle des Raums                                                                    |
 | `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                  |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen; Menü eines Geräts, Umbenennen, Person
 zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
-wählen, Fortsetzung wählen.
+wählen, Fortsetzung wählen; Originale fehlen und verändert, Prüfen läuft, alle da, Ergebnis einer Suche.
 
 **Regeln im Raum:**
 
@@ -51,5 +53,8 @@ wählen, Fortsetzung wählen.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
 
-**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Originale suchen und neu zuordnen, Mehrfachauswahl, „Datum der
-Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.
+- Prüfen und Suchen der Originale liegen wie das Einsammeln im Zwischenspeicher von Query (`platform/originals.ts`)
+  und überstehen den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
+  (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
+
+**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Mehrfachauswahl, „Datum der Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

@@ -19,12 +19,14 @@ import {
   quickCheck,
   verifyOriginal,
   type FileCheck,
+  type Mismatch,
 } from "@feldspur/media";
 import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
-  notTheOriginal: state<{ label: string; reason: string }>(),
+  /** `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty. */
+  notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
   originalUnreachable: missing<{ fileName: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -65,15 +67,15 @@ export async function checkOriginals(
 
 /**
  * Without reading the files: is anything missing that the export needs? Safeguard in the main process in case the UI
- * skipped the check. Returns an understandable message or null.
+ * skipped the check.
+ *
+ * @returns Short labels of the sources the export cannot do without; empty when nothing blocks it.
  */
-export function exportBlocker(s: ProjectStore, sessionId: Id, video: boolean): string | null {
+export function exportBlockers(s: ProjectStore, sessionId: Id, video: boolean): string[] {
   const sources = s.listSources(sessionId);
   const states = quickStates(sources);
   const { blocking } = exportVerdict(sources, [...states.values()], { video });
-  if (!blocking.length) return null;
-  const labels = blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
-  return `Feldspur findet ${blocking.length === 1 ? "eine Originaldatei" : `${blocking.length} Originaldateien`} nicht (${labels.join(", ")}). Bitte zuerst neu verknüpfen.`;
+  return blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
@@ -83,7 +85,7 @@ export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, 
     if (src.kind !== "audio" && src.kind !== "video") continue;
     const c = quickCheck(src, hashCache);
     if (c.state === "missing" || c.state === "unreadable") {
-      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: c.detail }));
+      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: c.mismatch?.kind }));
     }
   }
   return out;
@@ -97,7 +99,10 @@ export async function relinkFile(s: ProjectStore, sourceId: Id, path: string): P
   const src = s.getSource(sourceId);
   if (path === src.originalPath && quickCheck(src, hashCache).state === "ok") return src.sessionId;
   const v = await verifyOriginal(src, path, hashCache);
-  if (!v.ok) throw E.notTheOriginal({ label: src.label, reason: v.reason });
+  if (!v.ok) {
+    const code = v.reason.kind === "noAccess" ? v.reason.code : "";
+    throw E.notTheOriginal({ label: src.label, reason: v.reason.kind, code });
+  }
   s.history.record(RELINK_LABEL, () => s.updateSource(sourceId, { originalPath: path }));
   return src.sessionId;
 }

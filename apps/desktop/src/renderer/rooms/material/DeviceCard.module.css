@@ -11,7 +11,8 @@
     --length-width: 5.5rem;
     --placement-width: 11.5rem;
     --evidence-width: 15rem;
-    --original-width: 10.5rem;
+    /* Room for a badge with “Datei wählen…” beside it. */
+    --original-width: 13rem;
     /* The column of the files' menus: the button and the room around it. */
     --more-width: 3.5rem;
 

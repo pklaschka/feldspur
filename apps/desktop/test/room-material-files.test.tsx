@@ -73,10 +73,15 @@ describe("the menu of a file", () => {
     ]);
   });
 
-  it("offers a recording that continues another to stop doing so, and no context", async () => {
+  it("offers a recording that continues another to stop doing so, no context, and its missing original", async () => {
     await open();
     await click(line("v5").querySelector('button[aria-haspopup="menu"]'));
-    expect(entries("v5")).toEqual(["Anderes Gerät…", "Nicht mehr Fortsetzung von V-04", "Aus dem Einsatz nehmen"]);
+    expect(entries("v5")).toEqual([
+      "Anderes Gerät…",
+      "Nicht mehr Fortsetzung von V-04",
+      "Originaldatei wählen…",
+      "Aus dem Einsatz nehmen",
+    ]);
   });
 
   it("offers a further image of a page only to leave its page or the session", async () => {

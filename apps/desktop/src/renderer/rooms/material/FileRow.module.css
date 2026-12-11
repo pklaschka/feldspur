@@ -76,6 +76,21 @@
     }
   }
 
+  /* A badge and, beside it, the way to choose the file. In a narrow table only the badge stays; the file's menu has the
+     same entry. */
+  .relink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+
+    @container (inline-size < 64rem) {
+      & > button {
+        display: none;
+      }
+    }
+  }
+
   /* The cell of the menu: the button stands in the row without making it taller. */
   .more {
     padding-block: 0;

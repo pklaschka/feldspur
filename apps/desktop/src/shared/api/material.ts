@@ -20,7 +20,7 @@ import type {
   PlacementStatus,
   SourceKind,
 } from "@feldspur/core";
-import type { FileCheck, FileState, ScanProgress } from "@feldspur/media";
+import type { FileCheck, FileState, Mismatch, ScanProgress } from "@feldspur/media";
 
 /**
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
@@ -303,7 +303,7 @@ export interface ProposalRow {
   b: AnchorEnd;
 }
 
-export type { ScanTally } from "@feldspur/media";
+export type { ScanTally, Mismatch } from "@feldspur/media";
 
 /**
  * What the dialog for collecting lets choose, each with the title of its window. This list is the source of
@@ -337,7 +337,7 @@ export interface OriginalsCheck {
 export interface OriginalsSearch {
   relinked: { label: string; path: string }[];
   /** Files with the same name that do not match. */
-  rejected: { label: string; path: string; reason: string }[];
+  rejected: { label: string; path: string; reason: Mismatch }[];
   /** Short labels of the sources that are still missing. */
   stillOpen: string[];
   scanned: number;

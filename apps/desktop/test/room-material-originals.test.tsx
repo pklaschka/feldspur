@@ -1,0 +1,178 @@
+// @vitest-environment happy-dom
+/**
+ * The originals in the room “Material” (`apps/desktop/src/renderer/rooms/material`): the note while some are not at
+ * their place, checking all of them again, searching a folder, choosing the file for one, and the reasons in words.
+ */
+import { FeldspurError } from "@feldspur/core/errors";
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mismatch, OriginalsProgress, OriginalsSearch, SessionView } from "../src/shared/api.ts";
+import { mismatchText } from "../src/renderer/errors/index.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { i18n } from "../src/renderer/i18n/locale.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
+
+const view = VIEW as SessionView;
+const ROOM = `/session/${SESSION_ID}/material`;
+const withFile = (id: string, file: SessionView["rows"][number]["file"]): SessionView => ({
+  ...view,
+  rows: view.rows.map((row) => (row.id === id ? { ...row, file } : row)),
+});
+const ALL_THERE: SessionView = { ...view, rows: view.rows.map((row) => ({ ...row, file: "ok" })) };
+
+beforeEach(() => setLocale("de"));
+afterEach(() => {
+  closeApps();
+  resetRoomStores();
+});
+
+describe("why a file is not the original", () => {
+  it.each`
+    mismatch                                     | text
+    ${{ kind: "notFound" }}                      | ${"Unter dem Pfad liegt keine Datei mehr."}
+    ${{ kind: "notAFile" }}                      | ${"Unter dem Pfad liegt keine Datei, sondern zum Beispiel ein Ordner."}
+    ${{ kind: "noAccess", code: "EACCES" }}      | ${"Feldspur darf die Datei nicht lesen (EACCES)."}
+    ${{ kind: "noAccess", code: "" }}            | ${"Feldspur darf die Datei nicht lesen."}
+    ${{ kind: "size", found: 12, expected: 14 }} | ${"Die Größe passt nicht zur Datei vom Einsammeln."}
+    ${{ kind: "checksum" }}                      | ${"Die Größe stimmt, aber die Prüfsumme passt nicht: Es ist eine andere Datei."}
+  `("$mismatch.kind reads “$text”", ({ mismatch, text }: { mismatch: Mismatch; text: string }) => {
+    expect(i18n._(mismatchText(mismatch))).toBe(text);
+  });
+});
+
+/** The room with a main process that answers checks and searches when the test says so. */
+async function originalsApp(session: SessionView, calls: Partial<Platform> = {}) {
+  let report: (progress: OriginalsProgress) => void = () => {};
+  const getSession = vi.fn(async (_id: string) => session);
+  const main = {
+    getSession,
+    onOriginalsProgress: vi.fn((heard: (progress: OriginalsProgress) => void) => {
+      report = heard;
+      return () => {};
+    }),
+    ...calls,
+  };
+  const app = await openApp(ROOM, PROJECT, main);
+  const room = () => app.host.querySelector("main")!;
+  return {
+    ...app,
+    getSession,
+    room,
+    button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
+    report: (progress: OriginalsProgress) =>
+      act(async () => {
+        report(progress);
+        await settle();
+      }),
+  };
+}
+
+describe("originals in the room", () => {
+  it("says first that nothing in the project is lost, and narrows the list to the files concerned", async () => {
+    // Given: V-04 and V-05 are not at their place
+    const { room, button } = await originalsApp(view);
+
+    // Then
+    expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht.");
+    expect(room().textContent).toContain("Im Projekt ist nichts verloren");
+
+    // When
+    await click(button("Nur diese zeigen"));
+
+    // Then: only the two files are listed
+    expect([...room().querySelectorAll("tbody th")].map((cell) => cell.textContent)).toEqual(["V-04", "V-05"]);
+  });
+
+  it("counts missing and changed originals in one sentence", async () => {
+    const { room } = await originalsApp(withFile("v2", "changed"));
+    expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht, 1 ist verändert.");
+  });
+
+  it("reads every original again on “Originale prüfen”, with progress, and says when all are in order", async () => {
+    // Given
+    let answer: () => void = () => {};
+    const checked = new Promise<void>((resolve) => (answer = resolve));
+    const checkOriginals = vi.fn(() => checked.then(() => ({ checks: [], blocking: [], warnings: [] })));
+    const { getSession, room, button, report } = await originalsApp(view, { checkOriginals });
+
+    // When
+    await click(button("Originale prüfen"));
+    await report({ sessionId: SESSION_ID, phase: "check", done: 6, total: 23, fileName: "C0002.MP4" });
+
+    // Then
+    expect(checkOriginals).toHaveBeenCalledWith(SESSION_ID, false);
+    expect(room().textContent).toContain("Feldspur prüft die Originale: 7 von 23.");
+    expect(button("Originale prüfen")?.disabled).toBe(true);
+
+    // When: the check ends and every original was found again
+    getSession.mockResolvedValue(ALL_THERE);
+    await act(async () => {
+      answer();
+      await settle();
+    });
+
+    // Then
+    expect(room().querySelector("progress")).toBeNull();
+    expect(room().textContent).toContain("Alle Originale sind da und unverändert.");
+    expect(room().textContent).not.toContain("Originaldateien nicht");
+  });
+
+  it("links what a search found and says why it passed over a file of the same name", async () => {
+    // Given
+    const result: OriginalsSearch = {
+      relinked: [{ label: "V-04", path: "/Volumes/Neu/C0003.MP4" }],
+      rejected: [{ label: "V-05", path: "/Volumes/Neu/Kopie/C0004.MP4", reason: { kind: "checksum" } }],
+      stillOpen: ["V-05"],
+      scanned: 40,
+      truncated: false,
+    };
+    const searchOriginals = vi.fn(async () => ({ view: withFile("v4", "ok"), result }));
+    const { room, button } = await originalsApp(view, { searchOriginals });
+
+    // When
+    await click(button("Originale suchen…"));
+
+    // Then
+    expect(searchOriginals).toHaveBeenCalledWith(SESSION_ID);
+    expect(room().textContent).toContain("Feldspur findet 1 Originaldatei nicht.");
+    expect(room().textContent).toContain("1 Original wieder verknüpft: V-04.");
+    expect(room().textContent).toContain(
+      "V-05: /Volumes/Neu/Kopie/C0004.MP4 nicht übernommen. Die Größe stimmt, aber die Prüfsumme passt nicht",
+    );
+  });
+
+  it("lets the file of one original be chosen, and says why a wrong one is not taken", async () => {
+    // Given
+    const notTheOriginal = new FeldspurError({
+      code: "main/originals.notTheOriginal",
+      origin: "main/originals",
+      kind: "state",
+      params: { label: "V-04", reason: "size", code: "" },
+    });
+    const relinkOriginal = vi
+      .fn<Platform["relinkOriginal"]>()
+      .mockRejectedValueOnce(notTheOriginal)
+      .mockResolvedValueOnce(withFile("v4", "ok"));
+    const { room } = await originalsApp(view, { relinkOriginal });
+    const choose = () =>
+      room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="Originaldatei für V-04 wählen…"]');
+
+    // When: the chosen file is another one
+    await click(choose());
+
+    // Then
+    expect(relinkOriginal).toHaveBeenCalledWith("v4");
+    expect(toasts()).toContainEqual(
+      expect.stringContaining("V-04: Diese Datei ist nicht das Original. Die Größe passt nicht"),
+    );
+
+    // When: the right one is chosen
+    await click(choose());
+
+    // Then
+    expect(toasts()).toContainEqual("V-04: Original wieder verknüpft.");
+    expect(room().querySelector("#file-v4")?.textContent).toContain("unverändert");
+  });
+});
