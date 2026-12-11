@@ -62,16 +62,16 @@ export function ChoiceDialog(props: ChoiceDialogProps) {
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
 function Choice(props: ChoiceDialogProps & { id: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const [checked, setChecked] = useState(false);
+  const [submitTried, setSubmitTried] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setChecked(true);
+    setSubmitTried(true);
     if (chosen) props.onChoose(chosen);
   };
   return (
     <form id={props.id} className={styles.choiceDialog} onSubmit={submit}>
       <RadioGroup legend={props.legend} value={chosen} onChange={setChosen} options={props.options} />
-      {checked && !chosen && (
+      {submitTried && !chosen && (
         <p role="alert" className={styles.missing}>
           {props.missing}
         </p>
