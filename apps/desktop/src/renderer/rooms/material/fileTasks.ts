@@ -30,8 +30,8 @@ export function predecessorsFor(row: SourceRow, view: SessionView): SourceRow[] 
     .toSorted((a, b) => Number(b.deviceId === row.deviceId) - Number(a.deviceId === row.deviceId));
 }
 
-/** How a file stands to the chronology, and so what its menu offers. */
-export const CONTEXT_OFFER = {
+/** Which choice about context (= „Kontext“) the menu of a file offers, by how the file stands to the chronology. */
+export const CONTEXT_CHOICE = {
   /** It is context now and can come back. */
   back: "back",
   /** It can be kept as context. */
@@ -44,8 +44,8 @@ export const CONTEXT_OFFER = {
   none: "none",
 } as const satisfies Record<string, string>;
 
-/** What the menu of a file offers about context: the keys of `CONTEXT_OFFER`. */
-export function contextOffer(row: SourceRow, view: SessionView): keyof typeof CONTEXT_OFFER {
+/** Which choice about context the menu of `row` offers: one of the keys of `CONTEXT_CHOICE`. */
+export function contextChoiceFor(row: SourceRow, view: SessionView): keyof typeof CONTEXT_CHOICE {
   if (row.partOf) return "none";
   if (row.status === "context") return "back";
   if (isRecording(row)) return "recording";

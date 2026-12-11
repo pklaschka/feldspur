@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
-import { contextOffer, takesClock } from "./fileTasks.ts";
+import { contextChoiceFor, takesClock } from "./fileTasks.ts";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -20,7 +20,7 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   const { row, view } = props;
   const change = useSessionChange(view.session.id);
   const clock = takesClock(row);
-  const context = contextOffer(row, view) === "offer";
+  const context = contextChoiceFor(row, view) === "offer";
   return (
     <>
       {clock && (

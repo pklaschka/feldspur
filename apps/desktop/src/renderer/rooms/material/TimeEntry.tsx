@@ -17,7 +17,7 @@ import {
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate, formatDurationShort } from "../../i18n/index.ts";
 import { Button, ClockInput, Dialog, Field, LinkButton, normalizeClock, Note, Segmented } from "../../ui/index.ts";
-import { contextOffer } from "./fileTasks.ts";
+import { contextChoiceFor } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -63,7 +63,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
       })}
       actions={
         <>
-          {row && contextOffer(row, view) === "offer" && (
+          {row && contextChoiceFor(row, view) === "offer" && (
             <LinkButton
               className={styles.instead}
               onClick={() =>

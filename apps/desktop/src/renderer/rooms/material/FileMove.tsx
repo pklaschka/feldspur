@@ -10,7 +10,7 @@ import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./FileMove.module.css";
 
 /** The choice “a new device”; no device has this id. */
-const NEW = "";
+const NEW_DEVICE = "";
 
 /**
  * The dialog “Anderes Gerät”: a choice among the other devices of the session and “Neues Gerät”, which asks for a
@@ -44,56 +44,65 @@ export function FileMove(props: { row: SourceRow | undefined; view: SessionView;
         </>
       }
     >
-      {props.row && <Target id={formId} row={props.row} view={props.view} onDone={props.onClose} />}
+      {props.row && <DeviceChoiceForm id={formId} row={props.row} view={props.view} onDone={props.onClose} />}
     </Dialog>
   );
 }
 
-/** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
-function Target(props: { id: string; row: SourceRow; view: SessionView; onDone: () => void }) {
+/**
+ * The dialog's form: which device the file goes to, and the name of a new one. Made anew each time the dialog opens,
+ * so nothing is chosen at first.
+ */
+function DeviceChoiceForm(props: { id: string; row: SourceRow; view: SessionView; onDone: () => void }) {
   const { t } = useLingui();
   const change = useSessionChange(props.view.session.id);
-  const [target, setTarget] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(null);
+  const [newDeviceName, setNewDeviceName] = useState("");
+  // Messages about missing choices appear only once “Verschieben” was pressed.
+  const [submitTried, setSubmitTried] = useState(false);
   const { id, deviceId } = props.row;
-  const incomplete = target === null || (target === NEW && !name.trim());
+  const incomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setChecked(true);
+    setSubmitTried(true);
     if (incomplete || change.isPending) return;
-    const to = target === NEW ? { newLabel: name.trim() } : target;
+    const to = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
     change.mutate((platform) => platform.moveSource(id, to), { onSuccess: props.onDone });
   };
-  const fresh = {
-    value: NEW,
+  const newDeviceOption = {
+    value: NEW_DEVICE,
     label: t({ comment: "Moving a file: the choice that creates a device for it", message: "Neues Gerät" }),
   };
   return (
     <form id={props.id} noValidate className={styles.fileMove} onSubmit={submit}>
       <RadioGroup
         legend={t({ comment: "Moving a file: name of the group of choices", message: "Zielgerät" })}
-        value={target}
-        onChange={setTarget}
+        value={chosenDeviceId}
+        onChange={setChosenDeviceId}
         options={[
           ...props.view.allDevices
             .filter((device) => device.id !== deviceId)
             .map((device) => ({ value: device.id, label: device.label })),
-          fresh,
+          newDeviceOption,
         ]}
       />
-      {target === NEW && (
+      {chosenDeviceId === NEW_DEVICE && (
         <Field
           label={t({
             comment: "Moving a file: label of the field for the new device's name",
             message: "Name des Geräts",
           })}
-          error={checked && !name.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
+          error={submitTried && !newDeviceName.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
         >
-          <TextInput autoFocus autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
+          <TextInput
+            autoFocus
+            autoComplete="off"
+            value={newDeviceName}
+            onChange={(event) => setNewDeviceName(event.target.value)}
+          />
         </Field>
       )}
-      {checked && target === null && (
+      {submitTried && chosenDeviceId === null && (
         <p role="alert" className={styles.missing}>
           <Trans>Wähl das Gerät, zu dem die Datei gehören soll.</Trans>
         </p>
