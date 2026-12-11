@@ -29,22 +29,22 @@ export function FileMove(props: {
   const { t } = useLingui();
   const formId = useId();
   const { rows } = props;
-  const label = rows[0]?.label ?? "";
-  const count = rows.length;
+  const fileLabel = rows[0]?.label ?? "";
+  const fileCount = rows.length;
   return (
     <Dialog
-      open={count > 0}
+      open={fileCount > 0}
       onClose={props.onClose}
       title={t({ comment: "Heading of the dialog that puts a file under another device", message: "Anderes Gerät" })}
       description={
-        count === 1 ? (
-          <Trans comment="Moving a file: sentence below the heading; {label}: the file's short label">
-            {label} gehört danach zum gewählten Gerät und bekommt dessen Uhr.
+        fileCount === 1 ? (
+          <Trans comment="Moving a file: sentence below the heading; {fileLabel}: the file's short label">
+            {fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr.
           </Trans>
         ) : (
           <Plural
             comment="Moving several files: sentence below the heading; #: how many"
-            value={count}
+            value={fileCount}
             one="# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr."
             other="# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr."
           />
@@ -61,7 +61,7 @@ export function FileMove(props: {
         </>
       }
     >
-      {count > 0 && (
+      {fileCount > 0 && (
         <DeviceChoiceForm
           id={formId}
           rows={rows}
@@ -91,16 +91,18 @@ function DeviceChoiceForm(props: {
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
   const [submitTried, setSubmitTried] = useState(false);
-  const ids = props.rows.map((row) => row.id);
+  const sourceIds = props.rows.map((row) => row.id);
   // A device that already holds every chosen file is no place to move them to.
-  const home = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId) ? props.rows[0]!.deviceId : null;
-  const incomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
+  const sharedDeviceId = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId)
+    ? props.rows[0]!.deviceId
+    : null;
+  const isIncomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (incomplete || change.isPending) return;
-    const to = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
-    change.mutate((platform) => platform.moveSources(ids, to), { onSuccess: props.onDone });
+    if (isIncomplete || change.isPending) return;
+    const target = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
+    change.mutate((platform) => platform.moveSources(sourceIds, target), { onSuccess: props.onDone });
   };
   const newDeviceOption = {
     value: NEW_DEVICE,
@@ -114,7 +116,7 @@ function DeviceChoiceForm(props: {
         onChange={setChosenDeviceId}
         options={[
           ...props.view.allDevices
-            .filter((device) => device.id !== home)
+            .filter((device) => device.id !== sharedDeviceId)
             .map((device) => ({ value: device.id, label: device.label })),
           newDeviceOption,
         ]}

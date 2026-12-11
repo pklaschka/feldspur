@@ -1,6 +1,6 @@
 /**
  * The menu of a file in the room “Material” (“⋯” at the end of its row). What needs a choice opens a dialog, which the
- * room draws once (`FileDesks.tsx`); the row only says which one.
+ * room draws once (`FileDialogs.tsx`); the row only says which one.
  */
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
@@ -9,7 +9,7 @@ import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
-import { material, type FileDesk } from "./store.ts";
+import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./originals.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -28,10 +28,11 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { row, view, other } = props;
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
-  const { relink, accept } = useRelink(view.session.id);
+  const { relink, acceptNewVersion } = useRelink(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
-  const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
+  const openDialog = (kind: FileDialogRequest["kind"]) =>
+    material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
   const context = contextChoiceFor(row, view);
   const key = contextKey.source(id);
   return (
@@ -46,8 +47,8 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {canEnterTimeByHand(row) && <MenuItem onSelect={() => ask("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
-      {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
+      {canEnterTimeByHand(row) && <MenuItem onSelect={() => openDialog("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
+      {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMove")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
           {t({
@@ -57,7 +58,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isImage(row) && !row.partOf && (
-        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => ask("page")}>
+        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => openDialog("pageImage")}>
           {t`Als weiteres Bild zu einer Seite…`}
         </MenuItem>
       )}
@@ -77,7 +78,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isRecording(row) && !row.follows && (
-        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => ask("follows")}>
+        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => openDialog("continuation")}>
           {t`Setzt eine Aufnahme fort…`}
         </MenuItem>
       )}
@@ -96,12 +97,12 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
           <MenuSeparator />
           <MenuItem onSelect={() => relink(row)}>{t`Originaldatei wählen…`}</MenuItem>
           {FILTERS.originalChanged(row) && (
-            <MenuItem onSelect={() => accept(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
+            <MenuItem onSelect={() => acceptNewVersion(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
           )}
         </>
       )}
       <MenuSeparator />
-      {!row.partOf && <MenuItem onSelect={() => ask("session")}>{t`In anderen Einsatz legen…`}</MenuItem>}
+      {!row.partOf && <MenuItem onSelect={() => openDialog("sessionMove")}>{t`In anderen Einsatz legen…`}</MenuItem>}
       <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>

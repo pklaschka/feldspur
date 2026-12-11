@@ -41,7 +41,7 @@ const RELINK_LABEL = "Originaldatei neu verknüpft";
 const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
-export function quickStates(sources: Source[]): Map<Id, FileCheck> {
+export function readQuickStates(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((s) => [s.id, quickCheck(s, hashCache)]));
 }
 
@@ -76,7 +76,7 @@ export async function checkOriginals(
  */
 export function exportBlockers(s: ProjectStore, sessionId: Id, video: boolean): string[] {
   const sources = s.listSources(sessionId);
-  const states = quickStates(sources);
+  const states = readQuickStates(sources);
   const { blocking } = exportVerdict(sources, [...states.values()], { video });
   return blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
 }
@@ -117,20 +117,20 @@ export async function searchOriginals(
   s: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
-  return searchAmong(s, s.listSources(sessionId), dir, onProgress);
+  return searchOriginalsAmong(s, s.listSources(sessionId), dir, onProgress);
 }
 
 /**
  * Search a folder for those of `sources` whose original is missing or changed, and relink all with a matching checksum
  * as one step of the history.
  */
-export async function searchAmong(
+export async function searchOriginalsAmong(
   s: ProjectStore,
   sources: Source[],
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
@@ -178,7 +178,7 @@ export async function acceptNewVersion(s: ProjectStore, sourceId: Id): Promise<I
 }
 
 /** Every source of the project, session by session. */
-export function allSources(s: ProjectStore): Source[] {
+export function listAllSources(s: ProjectStore): Source[] {
   return s.listSessions().flatMap((session) => s.listSources(session.id));
 }
 

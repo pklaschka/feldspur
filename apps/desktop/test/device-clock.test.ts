@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { dayStartMs } from "@feldspur/core/time";
 import { applyImport, evidenceFromFilename, evidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { setDeviceDateShift, setDeviceStampMeans } from "../src/main/device-clock.ts";
+import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
 import { buildSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -104,29 +104,35 @@ describe("setDeviceDateShift", () => {
   });
 });
 
-describe("setDeviceStampMeans", () => {
+describe("setDeviceStampMeaning", () => {
   it("reads the creation times as the end of the recordings, from the stored metadata", () => {
     const { session, device } = seed();
-    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ stampMeans: "auto", stampRead: "start" });
-    setDeviceStampMeans(store, device.id, "end");
+    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({
+      stampMeaning: "auto",
+      detectedStampMeaning: "start",
+    });
+    setDeviceStampMeaning(store, device.id, "end");
     expect(
       stamps(session.id)
         .map((e) => e.atMediaMs)
         .toSorted((a, b) => a - b),
     ).toEqual([46_000, 177_000]);
-    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ stampMeans: "end", stampRead: "end" });
+    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({
+      stampMeaning: "end",
+      detectedStampMeaning: "end",
+    });
   });
 
   it("goes back to what the files suggest with “auto”", () => {
     const { session, device } = seed();
-    setDeviceStampMeans(store, device.id, "end");
-    setDeviceStampMeans(store, device.id, "auto");
+    setDeviceStampMeaning(store, device.id, "end");
+    setDeviceStampMeaning(store, device.id, "auto");
     expect(stamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
   });
 
   it("holds for what is collected from the device later", () => {
     const { session, device } = seed();
-    setDeviceStampMeans(store, device.id, "end");
+    setDeviceStampMeaning(store, device.id, "end");
     applyImport(store, session.id, [clip("VID_20260914_103000.mp4", 60_000, "2026-09-14T08:30:00.000000Z")]);
     expect(
       stamps(session.id)
@@ -137,9 +143,9 @@ describe("setDeviceStampMeans", () => {
 
   it("comes back with one undo", () => {
     const { session, device } = seed();
-    store.history.record("Lesart der Zeitstempel geändert", () => setDeviceStampMeans(store, device.id, "end"));
+    store.history.record("Lesart der Zeitstempel geändert", () => setDeviceStampMeaning(store, device.id, "end"));
     store.history.undo();
     expect(stamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
-    expect(store.getDevice(device.id).stampMeans).toBe("auto");
+    expect(store.getDevice(device.id).stampMeaning).toBe("auto");
   });
 });

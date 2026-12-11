@@ -139,7 +139,7 @@ function Running(props: { run: OriginalsRun; onCancel: () => void }) {
   const { task, progress, cancelling } = props.run;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const share = task === "check" && total > 0 ? done / total : undefined;
+  const share = task === "checking" && total > 0 ? done / total : undefined;
   return (
     <div className={styles.running} role="status">
       <div className={styles.runningLine}>
@@ -149,7 +149,7 @@ function Running(props: { run: OriginalsRun; onCancel: () => void }) {
           </strong>{" "}
           {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
         </p>
-        {task === "check" &&
+        {task === "checking" &&
           (cancelling ? (
             <span className={styles.muted}>
               <Trans comment="While a check of the originals is being stopped">Bricht ab…</Trans>
@@ -174,7 +174,7 @@ function Headline(props: { run: OriginalsRun }) {
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
   const at = Math.min(done + 1, total);
-  if (task === "check") {
+  if (task === "checking") {
     return total > 0 ? (
       <Trans comment="While every original is read again; {at}, {total}: counts of files">
         Feldspur prüft die Originale: {at} von {total}.
@@ -183,7 +183,7 @@ function Headline(props: { run: OriginalsRun }) {
       <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
     );
   }
-  if (progress?.phase === "check") {
+  if (progress?.phase === "checking") {
     return (
       <Trans comment="While searching a folder, second step: files of the right size are compared by checksum">
         Feldspur vergleicht Prüfsummen.
