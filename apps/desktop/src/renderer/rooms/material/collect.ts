@@ -9,16 +9,16 @@ import { collectingQuery, setCollected, setSessionView, usePlatform } from "../.
 import { showToast } from "../../ui/index.ts";
 import { collectedText } from "./collectText.ts";
 
-/** Name of a file without its folders, for Windows and POSIX paths. */
-export const fileOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
+/** The file name at the end of a path, without its folders; for Windows and POSIX paths. */
+export const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /**
- * How far a collection has come, from 0 to 1, by bytes read: the checksums of large videos decide how long it takes,
- * not the number of files.
+ * How much of the reading is done, from 0 to 1, by bytes read: the checksums of large videos decide how long
+ * collecting takes, not the number of files.
  *
  * @returns `undefined` while files are still being searched for (nobody knows yet how many there are).
  */
-export function collectedShare(progress: Collecting["progress"]): number | undefined {
+export function readingFraction(progress: Collecting["progress"]): number | undefined {
   if (progress?.phase !== "reading") return undefined;
   return progress.bytesTotal > 0 ? progress.bytesDone / progress.bytesTotal : progress.done / (progress.total || 1);
 }
@@ -31,7 +31,7 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  * puts its answer into the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it
  * arrives in the cache through `platform`.
  *
- * @returns `running`: the collection that runs (`null`: none); `start`: reads files and folders into a session, a
+ * @returns `running`: the collecting run (`null`: none); `start`: reads files and folders into a session, a
  *   call while one runs does nothing; `cancel`: asks the main process to stop, after which nothing is taken over.
  */
 export function useCollect() {

@@ -10,7 +10,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
-import { collectedShare, fileOf } from "../src/renderer/rooms/material/collect.ts";
+import { readingFraction, fileNameOf } from "../src/renderer/rooms/material/collect.ts";
 import { collectedText } from "../src/renderer/rooms/material/collectText.ts";
 import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
 
@@ -61,15 +61,15 @@ describe("the message after collecting", () => {
   });
 });
 
-describe("progress of a collection", () => {
+describe("progress of collecting", () => {
   it("follows the bytes read, and is unknown while files are still searched for", () => {
-    expect(collectedShare(null)).toBeUndefined();
-    expect(collectedShare({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
-    expect(collectedShare(reading(3, 12))).toBe(0.25);
+    expect(readingFraction(null)).toBeUndefined();
+    expect(readingFraction({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
+    expect(readingFraction(reading(3, 12))).toBe(0.25);
   });
 
   it("names a file without its folders on Windows and elsewhere", () => {
-    expect([fileOf("C:\\Feld\\Tag 1\\a.wav"), fileOf("/Volumes/Feld/a.wav"), fileOf("a.wav")]).toEqual([
+    expect([fileNameOf("C:\\Feld\\Tag 1\\a.wav"), fileNameOf("/Volumes/Feld/a.wav"), fileNameOf("a.wav")]).toEqual([
       "a.wav",
       "a.wav",
       "a.wav",
@@ -83,11 +83,11 @@ describe("collecting in the app", () => {
     resetRoomStores();
   });
 
-  /** An app whose main process reads files until the test lets the collection end. */
+  /** An app whose main process reads files until the test lets collecting end. */
   async function collectingApp(session: SessionView = NO_FILES, calls: Partial<Platform> = {}) {
     let finish: (result: ImportResult) => void = () => {};
     const ending = new Promise<ImportResult>((resolve) => (finish = resolve));
-    // The main process holds the running collection and says it in full whenever it changes.
+    // The main process holds the collecting run and says it in full whenever it changes.
     let running: Collecting | null = null;
     let heard: (collecting: Collecting | null) => void = () => {};
     const say = (next: Collecting | null) => heard((running = next));
@@ -128,7 +128,7 @@ describe("collecting in the app", () => {
     };
   }
 
-  it("shows a collection that already runs when the window opens, as the main process tells it", async () => {
+  it("shows collecting that already runs when the window opens, as the main process tells it", async () => {
     // Given: the main process is at file 3 of 12
     const running: Collecting = { sessionId: SESSION_ID, progress: reading(3, 12), cancelling: false };
 
@@ -209,7 +209,7 @@ describe("collecting in the app", () => {
     expect([button("Dateien einsammeln…")?.disabled, button("Ordner einsammeln…")?.disabled]).toEqual([true, true]);
   });
 
-  it("keeps the collection in view in the bar after the room was left", async () => {
+  it("keeps the collecting run in view in the bar after the room was left", async () => {
     // Given
     const { host, button, report } = await collectingApp(view);
     await click(button("Dateien einsammeln…"));
@@ -297,7 +297,7 @@ describe("collecting in the app", () => {
     expect(toasts()).toEqual([]);
   });
 
-  it("shows why a collection failed as a whole", async () => {
+  it("shows why collecting failed as a whole", async () => {
     // Given
     const { room, button } = await collectingApp(NO_FILES, {
       importPaths: async () => {

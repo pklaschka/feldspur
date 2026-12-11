@@ -335,7 +335,7 @@ msgstr "{lines, plural, one {# line} other {# lines}}"
 msgid "{problem}"
 msgstr ""
 
-#. Note after a cancelled collection; {read}, {total}: counts of files
+#. Note after a cancelled collecting run; {read}, {total}: counts of files
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{read} of {total} files had been read. On the next attempt Feldspur will not read them again."
@@ -444,7 +444,7 @@ msgstr "<0>New device:</0> Drag the selection here if it comes from a device tha
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
-#. Button: stops the running collection; nothing is taken over
+#. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -1368,7 +1368,7 @@ msgstr "Once for the project, all optional. Every export names them in its heade
 msgid "Einsammeln"
 msgstr "Collecting"
 
-#. Note after a cancelled collection
+#. Note after a cancelled collecting run
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "Einsammeln abgebrochen, nichts übernommen."
 msgstr "Collecting cancelled, nothing taken over."
