@@ -41,7 +41,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const { data: collected } = useQuery(collectedQuery(sessionId));
   const { running, start, cancel } = useCollect();
   const pick = async (what: PickKind) => start(sessionId, await platform.pickFiles(what));
-  // While a collection runs, the commands rest: their buttons are disabled.
+  // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => void pick("files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => void pick("folders"), !running);
   const here = running?.sessionId === sessionId ? running : null;

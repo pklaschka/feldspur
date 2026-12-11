@@ -38,7 +38,7 @@ function collecting(progress: Collecting["progress"]): Partial<Platform> {
   return { getCollecting: async () => ({ sessionId: SESSION_ID, progress, cancelling: false }) };
 }
 
-/** A collection that the click on “wählen…” starts and that ends at once with `result`. */
+/** A collecting run that the click on “wählen…” starts and that ends at once with `result`. */
 function collected(result: ImportResult): Partial<Platform> {
   return {
     pickFiles: async () => ["/Volumes/Feld"],

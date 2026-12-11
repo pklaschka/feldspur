@@ -8,7 +8,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatClock } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { formatSpan } from "../../i18n/index.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import styles from "./FileRow.module.css";
@@ -96,7 +96,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       <td className={styles.name} title={row.fileName}>
         {row.fileName}
       </td>
-      <td data-align="end">{row.durationMs === null ? <NoValue /> : formatSpan(row.durationMs)}</td>
+      <td data-align="end">{row.durationMs === null ? <NoValue /> : formatDurationDigits(row.durationMs)}</td>
       <td className={styles.placement}>
         <Placement row={row} />
       </td>
