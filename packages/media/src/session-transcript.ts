@@ -270,7 +270,7 @@ export function buildSessionTranscript(
       });
       continue;
     }
-    const span = seg.toMs - seg.fromMs;
+    const lengthMs = seg.toMs - seg.fromMs;
     // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((source) => {
       const placement = resolved.placements.get(source.id);
@@ -288,7 +288,7 @@ export function buildSessionTranscript(
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
     const parts = [
-      named && span > 0 ? `${formatDuration(span)} ohne Episode` : "",
+      named && lengthMs > 0 ? `${formatDuration(lengthMs)} ohne Episode` : "",
       idleSources.length ? `${idleSources.map((s) => s.label).join(", ")} lief weiter (Leerlauf)` : "",
       loudHere.length
         ? `Prüfhinweis: laut um ${loudHere
@@ -300,7 +300,8 @@ export function buildSessionTranscript(
     push({
       montageMs: seg.montageStartMs,
       kind: "card",
-      timeOfDay: span > 0 ? `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}` : formatTimeOfDay(seg.fromMs),
+      timeOfDay:
+        lengthMs > 0 ? `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}` : formatTimeOfDay(seg.fromMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -314,14 +315,14 @@ export function buildSessionTranscript(
       const at = plan.toMontage(filePlacement.startMs);
       if (at === null) continue;
       const what = file.kind === "video" ? "Video" : "Audio";
-      const follows = file.follows ? `, setzt ${label(file.follows)} fort` : "";
+      const continuationText = file.follows ? `, setzt ${label(file.follows)} fort` : "";
       push(
         {
           montageMs: at,
           kind: "start",
           timeOfDay: formatTimeOfDay(filePlacement.startMs),
           head: `${what} ${file.label} beginnt`,
-          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}${follows}. Zeit: ${basis(file)}`,
+          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}${continuationText}. Zeit: ${basis(file)}`,
           origin: { kind: "source", id: file.id, timeOfDayMs: filePlacement.startMs },
         },
         filePlacement.startMs,
@@ -363,18 +364,19 @@ export function buildSessionTranscript(
     const notedAtB = resolved.diary.get(entryB.id)?.notedAtMs ?? Infinity;
     return notedAtA - notedAtB;
   });
-  for (const e of numbered) {
-    const diaryPlacement = resolved.diary.get(e.id);
+  for (const diaryEntry of numbered) {
+    const diaryPlacement = resolved.diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
-    const at = plan.toMontage(diaryPlacement.notedAtMs, e.id);
+    const at = plan.toMontage(diaryPlacement.notedAtMs, diaryEntry.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
-    const first = e.regions[0] ? sourceById.get(e.regions[0].sourceId) : undefined;
+    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
-    const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
-    const modeLabel = e.mode === "full" ? "Volltext" : e.mode === "short" ? "Kurzform" : "nur Scan";
+    const text =
+      diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
+    const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
-    const refKeys = [...new Set(e.contextRefs)].filter((k) => pieceByKey.has(k));
+    const refKeys = [...new Set(diaryEntry.contextRefs)].filter((k) => pieceByKey.has(k));
     const refs = refKeys.map((k) => pieceByKey.get(k)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
     push(
@@ -383,11 +385,13 @@ export function buildSessionTranscript(
         kind: "diary",
         timeOfDay: `${hoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hoursAndMinutes(diaryPlacement.fromMs)}–${hoursAndMinutes(diaryPlacement.toMs)})`,
         timeOfDayMs: diaryPlacement.notedAtMs,
-        head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
+        head: `Tagebuch ${first && diaryEntry.regions[0] ? diaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
-        images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
+        images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page ? { origin: { kind: "diary" as const, id: e.id, timeOfDayMs: diaryPlacement.notedAtMs } } : {}),
+        ...(page
+          ? { origin: { kind: "diary" as const, id: diaryEntry.id, timeOfDayMs: diaryPlacement.notedAtMs } }
+          : {}),
       },
       diaryPlacement.notedAtMs,
     );

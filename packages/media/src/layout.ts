@@ -58,21 +58,21 @@ export const formatText = (format: MontageFormat): string =>
 export interface Box {
   x: number;
   y: number;
-  w: number;
-  h: number;
+  width: number;
+  height: number;
 }
 
 /** Layout of the frame in one format: dimensions, frame rate, areas and the scale for text and bars. */
 export interface MontageLayout {
   /** Width and height of the montage frame in pixels. */
-  w: number;
-  h: number;
+  width: number;
+  height: number;
   fps: number;
   /**
    * Scale for text, bars and spacing, relative to 1280 × 720 (1 there). Below 720 it does not shrink as far as the
    * frame, otherwise time of day and montage ID would become unreadable; above 720 it grows along.
    */
-  u: number;
+  unit: number;
   /** Header (`top`), main area for the videos (`main`), footer for the audio (`bottom`). */
   top: Box;
   main: Box;
@@ -92,13 +92,13 @@ export function montageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLa
   const top = even(52 * unit);
   const bottom = even(36 * unit);
   return {
-    w: width,
-    h: height,
+    width: width,
+    height: height,
     fps: format.fps,
-    u: unit,
-    top: { x: 0, y: 0, w: width, h: top },
-    main: { x: 0, y: top, w: width, h: height - top - bottom },
-    bottom: { x: 0, y: height - bottom, w: width, h: bottom },
+    unit: unit,
+    top: { x: 0, y: 0, width: width, height: top },
+    main: { x: 0, y: top, width: width, height: height - top - bottom },
+    bottom: { x: 0, y: height - bottom, width: width, height: bottom },
   };
 }
 
@@ -112,21 +112,21 @@ export const MAX_TILES = 4;
 export function videoTiles(tileCount: number, layout: MontageLayout = montageLayout()): Box[] {
   const main = layout.main;
   if (tileCount <= 1) return [{ ...main }];
-  const w = Math.floor(main.w / 2 / 2) * 2;
+  const tileWidth = Math.floor(main.width / 2 / 2) * 2;
   if (tileCount === 2) {
     // 16:9 side by side, vertically centred.
-    const h = Math.floor((w * 9) / 16 / 2) * 2;
-    const y = main.y + even((main.h - h) / 2);
+    const tileHeight = Math.floor((tileWidth * 9) / 16 / 2) * 2;
+    const tileTop = main.y + even((main.height - tileHeight) / 2);
     return [
-      { x: main.x, y, w, h },
-      { x: main.x + w, y, w, h },
+      { x: main.x, y: tileTop, width: tileWidth, height: tileHeight },
+      { x: main.x + tileWidth, y: tileTop, width: tileWidth, height: tileHeight },
     ];
   }
-  const h = Math.floor(main.h / 2 / 2) * 2;
+  const tileHeight = Math.floor(main.height / 2 / 2) * 2;
   return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, i) => ({
-    x: main.x + (i % 2) * w,
-    y: main.y + Math.floor(i / 2) * h,
-    w,
-    h,
+    x: main.x + (i % 2) * tileWidth,
+    y: main.y + Math.floor(i / 2) * tileHeight,
+    width: tileWidth,
+    height: tileHeight,
   }));
 }

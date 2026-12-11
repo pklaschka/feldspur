@@ -238,8 +238,8 @@ export function registerProjectIpc(): void {
       source = dialogResult.filePaths[0];
       if (dialogResult.canceled || !source) return null;
     }
-    const check = checkProjectFile(source, bindingOpts());
-    if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
+    const projectFileCheck = checkProjectFile(source, bindingOpts());
+    if (!projectFileCheck.ok) throw E.backupUnreadable({ problem: projectFileCheck.problem });
     // Suggestion: next to the original (if known), with the backup's timestamp in the name.
     const original = lastFailedPath() ?? currentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === source) : undefined;

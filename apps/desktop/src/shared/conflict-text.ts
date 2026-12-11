@@ -36,25 +36,25 @@ export const signed = (ms: number) => formatDuration(ms, { sign: true });
 export const plain = (ms: number) => formatDuration(Math.abs(ms));
 
 /** Short verdict for an evidence badge. */
-export function verdictBadge(c: EvidenceComparison, decided = false): string {
-  if (!c.enabled) return "abgeschaltet";
-  switch (c.verdict) {
+export function verdictBadge(comparison: EvidenceComparison, decided = false): string {
+  if (!comparison.enabled) return "abgeschaltet";
+  switch (comparison.verdict) {
     case "chosen":
       return "verwendet";
     case "agrees":
-      return c.convertedFromUtc ? "passt · aus UTC umgerechnet" : "passt";
+      return comparison.convertedFromUtc ? "passt · aus UTC umgerechnet" : "passt";
     case "rounding":
-      return `Rundung (${signed(c.differenceMs)})`;
+      return `Rundung (${signed(comparison.differenceMs)})`;
     case "unsynced":
       return "Uhr nicht abgeglichen";
     case "conflict":
-      return `widerspricht ${signed(c.differenceMs)}${decided ? " · entschieden" : ""}`;
+      return `widerspricht ${signed(comparison.differenceMs)}${decided ? " · entschieden" : ""}`;
   }
 }
 
 /** Explanation for the badge (tooltip): why something is not a conflict. */
-export function verdictHelp(c: EvidenceComparison): string {
-  switch (c.verdict) {
+export function verdictHelp(comparison: EvidenceComparison): string {
+  switch (comparison.verdict) {
     case "agrees":
       return "Liegt im Rahmen der Genauigkeit beider Angaben.";
     case "rounding":
@@ -62,7 +62,7 @@ export function verdictHelp(c: EvidenceComparison): string {
     case "unsynced":
       return "Die Geräteuhr ist noch nicht abgeglichen. Ein Abstand zur echten Zeit ist dann zu erwarten, kein Widerspruch.";
     case "conflict":
-      return `Weiter entfernt, als die Genauigkeit beider Angaben erklärt (erlaubt ± ${plain(c.allowedMs)}).`;
+      return `Weiter entfernt, als die Genauigkeit beider Angaben erklärt (erlaubt ± ${plain(comparison.allowedMs)}).`;
     default:
       return "";
   }
@@ -70,9 +70,9 @@ export function verdictHelp(c: EvidenceComparison): string {
 
 /** “1 Stunde”, “2 Stunden”, “5:30 Stunden” for round offsets. */
 export function hoursText(ms: number): string {
-  const min = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  if (!m) return h === 1 ? "1 Stunde" : `${h} Stunden`;
-  return `${h}:${String(m).padStart(2, "0")} Stunden`;
+  const totalMinutes = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!minutes) return hours === 1 ? "1 Stunde" : `${hours} Stunden`;
+  return `${hours}:${String(minutes).padStart(2, "0")} Stunden`;
 }

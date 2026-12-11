@@ -125,9 +125,9 @@ function Devices({ view }: { view: SessionView }) {
     material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
   const chosenFiles = chosenRows(view, [...chosenIds]);
   const chosenFileIds = chosenFiles.map((row) => row.id);
-  const change = useSessionChange(view.session.id);
+  const sessionChange = useSessionChange(view.session.id);
   const moveChosenTo = (deviceId: string) =>
-    change.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
+    sessionChange.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });

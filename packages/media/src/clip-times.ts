@@ -50,10 +50,10 @@ const isCreationTime = (evidence: EvidenceDraft) =>
   evidence.kind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
 
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
-function gridResidual(x: number, grid: boolean): number {
-  if (!grid) return Math.abs(x);
-  if (Math.abs(x) > MAX_ZONE_OFFSET_MS + END_TOLERANCE_MS) return Infinity;
-  const remainder = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
+function gridResidual(offsetMs: number, grid: boolean): number {
+  if (!grid) return Math.abs(offsetMs);
+  if (Math.abs(offsetMs) > MAX_ZONE_OFFSET_MS + END_TOLERANCE_MS) return Infinity;
+  const remainder = ((offsetMs % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
   return Math.min(remainder, QUARTER_HOUR - remainder);
 }
 

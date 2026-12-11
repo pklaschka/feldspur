@@ -62,12 +62,12 @@ export function DeviceCard(props: DeviceCardProps) {
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
-  const change = useSessionChange(view.session.id);
+  const sessionChange = useSessionChange(view.session.id);
   const rename = (next: string | null) => {
     setRenaming(false);
     if (!device || !next) return;
     // The field is gone and the old name is back; without a message the new one would seem lost.
-    change.mutate((platform) => platform.renameDevice(device.id, next), {
+    sessionChange.mutate((platform) => platform.renameDevice(device.id, next), {
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
   };

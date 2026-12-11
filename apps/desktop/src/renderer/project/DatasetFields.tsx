@@ -69,14 +69,14 @@ function Choices(props: {
       />
       <div role="group" aria-label={props.label} className={styles.choices}>
         {props.options.map((option) => {
-          const open = option.endsWith("…");
+          const opensMore = option.endsWith("…");
           return (
             <Button
               key={option}
               size="sm"
-              pressed={open ? undefined : current === option}
+              pressed={opensMore ? undefined : current === option}
               onClick={() => {
-                if (!open) return props.onChange(current === option ? "" : option, true);
+                if (!opensMore) return props.onChange(current === option ? "" : option, true);
                 props.onChange(option.slice(0, -1), false);
                 input.current?.focus();
               }}

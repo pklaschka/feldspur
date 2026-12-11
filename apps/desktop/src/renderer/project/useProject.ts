@@ -25,19 +25,19 @@ export function useProject() {
   };
   const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
-  const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
+  const openRecentMutation = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
   const backup = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
   return {
     project,
     open: () => openMutation.mutate(),
     create: () => create.mutate(),
-    openRecent: (path: string) => recent.mutate(path),
+    openRecent: (path: string) => openRecentMutation.mutate(path),
     openBackup: () => backup.mutate(),
-    error: openMutation.error ?? create.error ?? recent.error ?? backup.error,
+    error: openMutation.error ?? create.error ?? openRecentMutation.error ?? backup.error,
     dismissError: () => {
       openMutation.reset();
       create.reset();
-      recent.reset();
+      openRecentMutation.reset();
       backup.reset();
     },
   };

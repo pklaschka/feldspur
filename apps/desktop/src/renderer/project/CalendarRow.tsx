@@ -152,12 +152,12 @@ function Track(props: RowProps & { label: string }) {
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
-  return session.marks.map((mark, index) => {
-    const from = position(axis, ofDay(session.date, mark.fromMs));
-    const lasts = mark.kind === "audio" || mark.kind === "video";
-    const to = lasts ? position(axis, ofDay(session.date, mark.toMs)) : undefined;
+  return session.marks.map((calendarMark, index) => {
+    const from = position(axis, ofDay(session.date, calendarMark.fromMs));
+    const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const to = lasts ? position(axis, ofDay(session.date, calendarMark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
-    return <CalendarMarkSign key={index} kind={mark.kind} from={from} to={to} />;
+    return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
   });
 }
 
@@ -187,7 +187,7 @@ function Facts(props: { session: OverviewSession }) {
   }
   const { sources, unsynced } = session;
   const { lines, farFromDate } = session.output;
-  const open = unsynced > 0 || farFromDate > 0;
+  const needsAttention = unsynced > 0 || farFromDate > 0;
   return (
     <>
       <p className={styles.counted}>
@@ -207,7 +207,7 @@ function Facts(props: { session: OverviewSession }) {
             <Plural value={farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
           </Badge>
         )}
-        {open && (
+        {needsAttention && (
           <Link {...to("timeline")}>
             <Trans>Zur Zeitachse</Trans>
           </Link>

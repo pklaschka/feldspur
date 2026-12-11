@@ -29,10 +29,11 @@ export const TABLE_LABEL: Record<string, string> = {
  * Label of a step. Steps without a label of their own arise outside undo (collecting, audio sync); their name follows
  * from what they changed.
  */
-export function stepLabel(s: Pick<ChangeStep, "label" | "changes">): string {
-  if (s.label) return s.label;
-  if (s.changes.some((c) => ["sources", "devices", "time_evidence"].includes(c.table))) return "Dateien eingesammelt";
-  if (s.changes.length && s.changes.every((c) => c.table === "sync_anchors")) return "Anker vorgeschlagen";
+export function stepLabel(step: Pick<ChangeStep, "label" | "changes">): string {
+  if (step.label) return step.label;
+  if (step.changes.some((c) => ["sources", "devices", "time_evidence"].includes(c.table)))
+    return "Dateien eingesammelt";
+  if (step.changes.length && step.changes.every((c) => c.table === "sync_anchors")) return "Anker vorgeschlagen";
   return "Automatisch geändert";
 }
 
@@ -69,12 +70,12 @@ export interface FieldChange {
 }
 
 /** Changed fields; on create and delete, all filled fields. */
-export function fieldChanges(c: ChangeEntry): FieldChange[] {
-  const keys = [...new Set([...Object.keys(c.before ?? {}), ...Object.keys(c.after ?? {})])];
+export function fieldChanges(changeEntry: ChangeEntry): FieldChange[] {
+  const keys = [...new Set([...Object.keys(changeEntry.before ?? {}), ...Object.keys(changeEntry.after ?? {})])];
   return keys
-    .map((field) => ({ field, before: c.before?.[field] ?? null, after: c.after?.[field] ?? null }))
+    .map((field) => ({ field, before: changeEntry.before?.[field] ?? null, after: changeEntry.after?.[field] ?? null }))
     .filter((f) =>
-      c.op === "update"
+      changeEntry.op === "update"
         ? JSON.stringify(f.before) !== JSON.stringify(f.after)
         : (f.before ?? f.after) !== null && (f.before ?? f.after) !== "",
     );
@@ -90,43 +91,46 @@ const KIND_TEXT: Record<string, string> = {
 };
 
 /** Stored decision (column `decision` of a time evidence) in readable form: “Stand beim Entscheiden: …”. */
-export function decisionText(v: unknown): string | null {
-  let d: unknown = v;
-  if (typeof v === "string") {
+export function decisionText(storedValue: unknown): string | null {
+  let decision: unknown = storedValue;
+  if (typeof storedValue === "string") {
     try {
-      d = JSON.parse(v);
+      decision = JSON.parse(storedValue);
     } catch {
       return null;
     }
   }
-  if (!d || typeof d !== "object" || !("seen" in d) || !Array.isArray(d.seen)) return null;
+  if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
   const sign = (ms: number) => {
-    const s = Math.round(Math.abs(ms) / 1000);
+    const seconds = Math.round(Math.abs(ms) / 1000);
     const t =
-      s >= 3600
-        ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`
-        : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      seconds >= 3600
+        ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
+        : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     return ms === 0 ? "±0" : `${ms < 0 ? "−" : "+"}${t}`;
   };
-  const seen = (d.seen as { kind: string; differenceMs: number }[])
+  const seen = (decision.seen as { kind: string; differenceMs: number }[])
     .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${sign(x.differenceMs)}`)
     .join(" · ");
-  const reason = "reason" in d && typeof d.reason === "string" && d.reason ? `; Begründung: ${d.reason}` : "";
+  const reason =
+    "reason" in decision && typeof decision.reason === "string" && decision.reason
+      ? `; Begründung: ${decision.reason}`
+      : "";
   return `Stand beim Entscheiden: ${seen || "keine weiteren Belege"}${reason}`;
 }
 
 /** Value for display: long texts shortened, empty as “—”. Decisions readable instead of as JSON. */
-export function showValue(v: unknown, max = 80, field?: string): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (field === "decision") return decisionText(v) ?? "—";
-  if (typeof v === "number") {
+export function showValue(value: unknown, max = 80, field?: string): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (field === "decision") return decisionText(value) ?? "—";
+  if (typeof value === "number") {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
     const iso = (ms: number) => formatLocal(Math.floor(ms / 1000) * 1000).replace("T", " ");
-    if (field === "local_ms") return iso(v);
-    if (field === "utc_ms") return `${iso(v)} UTC`;
-    if (field === "uncertainty_ms") return `± ${(v / 1000).toLocaleString("de-DE")} s`;
-    if (field === "at_media_ms") return `${(v / 1000).toLocaleString("de-DE")} s`;
+    if (field === "local_ms") return iso(value);
+    if (field === "utc_ms") return `${iso(value)} UTC`;
+    if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;
+    if (field === "at_media_ms") return `${(value / 1000).toLocaleString("de-DE")} s`;
   }
-  const s = typeof v === "string" ? v : JSON.stringify(v);
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }

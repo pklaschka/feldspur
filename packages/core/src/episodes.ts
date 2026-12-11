@@ -58,12 +58,12 @@ interface Span extends Interval {
 /** Interval minus idle ranges (all on the same timeline). */
 function subtract(interval: Interval, holes: Interval[]): Interval[] {
   let parts: Interval[] = [interval];
-  for (const h of holes) {
+  for (const hole of holes) {
     parts = parts.flatMap((remaining) => {
-      if (h.endMs <= remaining.startMs || h.startMs >= remaining.endMs) return [remaining];
+      if (hole.endMs <= remaining.startMs || hole.startMs >= remaining.endMs) return [remaining];
       const out: Interval[] = [];
-      if (h.startMs > remaining.startMs) out.push({ startMs: remaining.startMs, endMs: h.startMs });
-      if (h.endMs < remaining.endMs) out.push({ startMs: h.endMs, endMs: remaining.endMs });
+      if (hole.startMs > remaining.startMs) out.push({ startMs: remaining.startMs, endMs: hole.startMs });
+      if (hole.endMs < remaining.endMs) out.push({ startMs: hole.endMs, endMs: remaining.endMs });
       return out;
     });
   }

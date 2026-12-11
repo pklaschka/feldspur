@@ -80,8 +80,8 @@ export function projectDirIn(store: ProjectStore, chosen: string): string {
  * their shared folder has a project folder LIESMICH.
  */
 export function lastProjectParent(store: ProjectStore): string | undefined {
-  for (const x of store.listSessions()) {
-    const dir = store.getExportRecord(x.id)?.dir;
+  for (const session of store.listSessions()) {
+    const dir = store.getExportRecord(session.id)?.dir;
     const project = dir ? dirname(dir) : undefined;
     if (project && hasProjectReadme(project) && existsSync(dirname(project))) return dirname(project);
   }
@@ -139,10 +139,10 @@ export async function runProjectExport(
     };
     /** Does the session's export lie in the project folder, and does it match the current state? */
     const inFolder = (id: string) => {
-      const record = store.getExportRecord(id);
+      const exportRecord = store.getExportRecord(id);
       const summary = methodsSummary(store, id, exportSettings(store, id, options));
-      const here = !!record && same(dirname(record.dir), dir);
-      return { record, summary, current: here && summary.exported === "current" };
+      const here = !!exportRecord && same(dirname(exportRecord.dir), dir);
+      return { record: exportRecord, summary, current: here && summary.exported === "current" };
     };
 
     const rows: ProjectExportSession[] = [];
@@ -186,12 +186,12 @@ export async function runProjectExport(
     // Check once more at the end: whoever kept working during the run may already have changed a session again. Only
     // what lies in the folder exactly like that goes into the LIESMICH.
     const inside: ProjectFolder["sessions"] = [];
-    let open = 0;
+    let unfinishedCount = 0;
     for (const row of rows) {
       if (row.outcome === "empty") continue;
       const now = inFolder(row.sessionId);
       if (!now.current || !now.record) {
-        open++;
+        unfinishedCount++;
         if (row.outcome === "written" || row.outcome === "unchanged") {
           row.outcome = "failed";
           row.detail = "Seit der Ausgabe hat sich der Einsatz geändert.";
@@ -207,15 +207,15 @@ export async function runProjectExport(
         files: now.record.files,
       });
     }
-    const complete = inside.length > 0 && open === 0 && !batch.aborted();
+    const complete = inside.length > 0 && unfinishedCount === 0 && !batch.aborted();
     const files: string[] = [];
     if (complete) {
       const folders = new Set(inside.map((x) => x.folder.toLowerCase()));
       // Folders of other sessions from earlier runs stay; the LIESMICH names them without describing them.
       const others = store
         .listSessions()
-        .flatMap((x) => {
-          const lastExportDir = store.getExportRecord(x.id)?.dir;
+        .flatMap((session) => {
+          const lastExportDir = store.getExportRecord(session.id)?.dir;
           return lastExportDir &&
             same(dirname(lastExportDir), dir) &&
             existsSync(lastExportDir) &&

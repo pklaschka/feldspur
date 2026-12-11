@@ -223,9 +223,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const body = item.querySelector<HTMLElement>(".body");
     return { li: item, body, text: body?.textContent ?? "" };
   });
-  function toggleContext(open?: boolean) {
+  function toggleContext(shouldOpen?: boolean) {
     if (!contextButton) return;
-    const isOpen = open ?? app.dataset.context !== "open";
+    const isOpen = shouldOpen ?? app.dataset.context !== "open";
     app.dataset.context = isOpen ? "open" : "closed";
     contextButton.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) byId("context-close").focus({ preventScroll: true });
@@ -479,13 +479,13 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     // In real time round by time of day (full quarter hours), otherwise by video time.
     const offset = viewerData.realtime ? (timeOfDayMsAt(0) / 1000) % step : 0;
     for (let time = Math.ceil((state.viewFrom + offset) / step) * step - offset; time <= state.viewTo; time += step) {
-      const x = ((time - state.viewFrom) / viewLength) * state.trackWidth;
-      if (x < 30 || x > state.trackWidth - 20) continue;
+      const tickX = ((time - state.viewFrom) / viewLength) * state.trackWidth;
+      if (tickX < 30 || tickX > state.trackWidth - 20) continue;
       const line = element("i");
-      line.style.left = `${x}px`;
+      line.style.left = `${tickX}px`;
       const labelText = viewerData.realtime ? timeOfDayAt(time, step < 60) : formatVideoTime(time);
       const labelElement = element("span", "tabular", labelText);
-      labelElement.style.left = `${x}px`;
+      labelElement.style.left = `${tickX}px`;
       grid.append(line, labelElement);
     }
   }
@@ -504,10 +504,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   function placeHead() {
     const viewLength = state.viewTo - state.viewFrom;
-    const x = ((state.time - state.viewFrom) / viewLength) * state.trackWidth;
+    const playheadX = ((state.time - state.viewFrom) / viewLength) * state.trackWidth;
     const playhead = byId("playhead");
-    playhead.style.visibility = x < -1 || x > state.trackWidth + 1 ? "hidden" : "visible";
-    playhead.style.transform = `translateX(${x}px)`;
+    playhead.style.visibility = playheadX < -1 || playheadX > state.trackWidth + 1 ? "hidden" : "visible";
+    playhead.style.transform = `translateX(${playheadX}px)`;
   }
   /** When playing and jumping, the playhead stays in the section. */
   function keepInView() {
@@ -936,9 +936,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     applyVolume();
   });
   byId("tracks-button").addEventListener("click", () => {
-    const open = byId("stage").dataset.tracks !== "open";
-    byId("stage").dataset.tracks = open ? "open" : "closed";
-    byId("tracks-button").setAttribute("aria-expanded", String(open));
+    const isOpen = byId("stage").dataset.tracks !== "open";
+    byId("stage").dataset.tracks = isOpen ? "open" : "closed";
+    byId("tracks-button").setAttribute("aria-expanded", String(isOpen));
     layoutTimeline();
   });
 
@@ -1063,12 +1063,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       timer: 0,
     };
   }
-  const lowerBound = (values: Float64Array, x: number) => {
+  const lowerBound = (values: Float64Array, target: number) => {
     let low = 0;
     let high = values.length;
     while (low < high) {
       const mid = (low + high) >> 1;
-      if (values[mid]! < x) low = mid + 1;
+      if (values[mid]! < target) low = mid + 1;
       else high = mid;
     }
     return low;
@@ -1490,7 +1490,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
 
   // ───── View ─────
   // Toggle group (font size, time in the margin, light/dark): exactly one button is pressed.
-  function setUpToggleGroup(id: string, onChoose: (v: string) => void) {
+  function setUpToggleGroup(id: string, onChoose: (value: string) => void) {
     byId(id).addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest("button");
       if (!button) return;
@@ -1502,8 +1502,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   setUpToggleGroup("font-size", (v) => document.documentElement.style.setProperty("--font-scale", v));
   setUpToggleGroup("margin-time", (v) => (transcriptList.dataset.time = v));
-  setUpToggleGroup("theme", (v) => {
-    if (v) document.documentElement.dataset.theme = v;
+  setUpToggleGroup("theme", (value) => {
+    if (value) document.documentElement.dataset.theme = value;
     else delete document.documentElement.dataset.theme;
   });
   document.addEventListener("click", (event) => {

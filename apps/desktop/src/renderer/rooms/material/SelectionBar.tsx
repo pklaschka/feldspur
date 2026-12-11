@@ -28,12 +28,15 @@ const SHOWN_LABELS = 3;
 export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionView }) {
   const { i18n, t } = useLingui();
   const { rows, view } = props;
-  const change = useSessionChange(view.session.id);
+  const sessionChange = useSessionChange(view.session.id);
   const chosenIds = rows.map((row) => row.id);
   const chosenCount = rows.length;
   const letGoOfAll = () => material.send({ type: "chooseNone" });
-  const changeAndLetGo = (call: Parameters<typeof change.mutate>[0]) =>
-    change.mutate(call, { onSuccess: letGoOfAll, onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const changeAndLetGo = (call: Parameters<typeof sessionChange.mutate>[0]) =>
+    sessionChange.mutate(call, {
+      onSuccess: letGoOfAll,
+      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    });
   const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
   const targetKind = kindToSwitchAllTo(rows);
   return (

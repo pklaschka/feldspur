@@ -1986,15 +1986,15 @@ msgstr "geführt von {person}"
 msgid "Gehört zu"
 msgstr "Gehört zu"
 
-#. A device's clock runs behind the reference clock by {span} (m:ss)
+#. A device's clock runs behind the reference clock by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
-msgid "geht {span} nach"
-msgstr "geht {span} nach"
+msgid "geht {offset} nach"
+msgstr "geht {offset} nach"
 
-#. A device's clock runs ahead of the reference clock by {span} (m:ss)
+#. A device's clock runs ahead of the reference clock by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
-msgid "geht {span} vor"
-msgstr "geht {span} vor"
+msgid "geht {offset} vor"
+msgstr "geht {offset} vor"
 
 #. A device's clock shows the same time as the reference clock
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
@@ -3504,15 +3504,15 @@ msgstr "vor neuer Version"
 msgid "Vorschau"
 msgstr "Vorschau"
 
-#. Badge: the audio analysis suggests the device's clock runs behind by {span} (m:ss)
+#. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
-msgid "Vorschlag: {span} nach"
-msgstr "Vorschlag: {span} nach"
+msgid "Vorschlag: {offset} nach"
+msgstr "Vorschlag: {offset} nach"
 
-#. Badge: the audio analysis suggests the device's clock runs ahead by {span} (m:ss)
+#. Badge: the audio analysis suggests the device's clock runs ahead by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
-msgid "Vorschlag: {span} vor"
-msgstr "Vorschlag: {span} vor"
+msgid "Vorschlag: {offset} vor"
+msgstr "Vorschlag: {offset} vor"
 
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."

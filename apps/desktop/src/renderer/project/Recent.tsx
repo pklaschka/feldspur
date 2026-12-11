@@ -51,7 +51,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: recent } = useSuspenseQuery(recentProjectsQuery(platform));
+  const { data: recentProjects } = useSuspenseQuery(recentProjectsQuery(platform));
   const list = useRef<HTMLUListElement>(null);
   const forget = useMutation({
     mutationFn: (entry: RecentProject) => platform.forgetRecent(entry.path),
@@ -75,7 +75,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
     forget.mutate(entry);
   };
   const heading = t({ comment: "Heading above the list of recently opened projects", message: "Zuletzt geöffnet" });
-  if (recent.length === 0) {
+  if (recentProjects.length === 0) {
     return (
       <Sheet heading={t`Noch kein Projekt geöffnet.`}>
         <p className={styles.explanation}>
@@ -87,7 +87,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   return (
     <Sheet heading={heading} className={styles.recent}>
       <ul ref={list} tabIndex={-1} aria-label={heading} className={styles.list}>
-        {recent.map((entry, index) => (
+        {recentProjects.map((entry, index) => (
           <Row
             key={entry.path}
             entry={entry}

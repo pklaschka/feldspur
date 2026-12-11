@@ -30,8 +30,8 @@ const TYPES: Record<string, string> = {
 
 /** MIME type if the file may be served; otherwise null. */
 export function mediaType(fileName: string): string | null {
-  const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
-  return (ext && TYPES[ext]) ?? null;
+  const extension = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
+  return (extension && TYPES[extension]) ?? null;
 }
 
 /**

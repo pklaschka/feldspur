@@ -394,7 +394,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       // first video.
       const mainAudio =
         audioOnly.find((s) => s.deviceId === refDevice) ??
-        audioOnly.toSorted((x, y) => span(place(y.id)!) - span(place(x.id)!))[0] ??
+        audioOnly.toSorted((x, y) => lengthOf(place(y.id)!) - lengthOf(place(x.id)!))[0] ??
         videos[0];
       const sounding = running.filter((s) => s.kind === "audio" || s.kind === "video");
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
@@ -427,7 +427,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   return pieces.filter((p) => p.endFrame > p.startFrame);
 }
 
-const span = (placement: Placement) => placement.endMs - placement.startMs;
+const lengthOf = (placement: Placement) => placement.endMs - placement.startMs;
 
 /** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
@@ -464,8 +464,8 @@ export function mixTrackTitle(audioMix: "all" | "main" = "all"): string {
 
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
 export function overlayHeader(transcript: SessionTranscript): OverlayHeader {
-  const h = transcript.header;
-  return { title: h.title, date: h.date, montageId: h.montageVideoId, modeLabel: h.modeLabel };
+  const header = transcript.header;
+  return { title: header.title, date: header.date, montageId: header.montageVideoId, modeLabel: header.modeLabel };
 }
 
 /** Overlay at a position in a piece (ms from the start of the piece); `fps` as when planning the pieces. */
@@ -552,14 +552,14 @@ function chunks(pieces: Piece[], fps: number): Piece[] {
   return pieces.flatMap((piece) => {
     const out: Piece[] = [];
     for (let startFrame = piece.startFrame; startFrame < piece.endFrame; startFrame += most) {
-      const shift = (startFrame - piece.startFrame) * frameMs(fps);
+      const skippedMs = (startFrame - piece.startFrame) * frameMs(fps);
       out.push({
         ...piece,
         startFrame,
         endFrame: Math.min(piece.endFrame, startFrame + most),
-        startTimeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + shift,
-        videos: piece.videos.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
-        audios: piece.audios.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
+        startTimeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + skippedMs,
+        videos: piece.videos.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
+        audios: piece.audios.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
       });
     }
     return out;
@@ -805,13 +805,13 @@ export async function renderMontage(
       for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
-      const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
-      const openPart = parts[open];
+      const unfinishedIndex = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
+      const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
-          part: open + 1,
+          part: unfinishedIndex + 1,
           parts: parts.length,
-          timeOfDayMs: timeOfDayAt(openPart, doneFrames.get(open) ?? 0),
+          timeOfDayMs: timeOfDayAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endClockMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
@@ -875,7 +875,12 @@ export async function renderMontage(
         // Started seconds counted in whole frames (see `framesFor`), not from the rounded duration.
         const stills = Math.ceil(frameCount / fps);
         const srcDur = still ? ((stills + 1) / fps).toFixed(3) : (stills + 1).toString();
-        const args: string[] = ["-f", "lavfi", "-i", `color=c=0x10171b:s=${layout.w}x${layout.h}:r=${fps}:d=${srcDur}`];
+        const args: string[] = [
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=0x10171b:s=${layout.width}x${layout.height}:r=${fps}:d=${srcDur}`,
+        ];
         const filters: string[] = [];
         let last = "[0:v]";
         let input = 1;
@@ -886,8 +891,8 @@ export async function renderMontage(
           args.push("-hwaccel", "auto", "-ss", (video.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3));
           args.push("-i", video.source.originalPath);
           filters.push(
-            `[${input}:v]fps=${fps},scale=${box.w}:${box.h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
-            `${last}[v${input}]overlay=x=${box.x}+(${box.w}-overlay_w)/2:y=${box.y}+(${box.h}-overlay_h)/2:eof_action=pass[b${input}]`,
+            `[${input}:v]fps=${fps},scale=${box.width}:${box.height}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
+            `${last}[v${input}]overlay=x=${box.x}+(${box.width}-overlay_w)/2:y=${box.y}+(${box.height}-overlay_h)/2:eof_action=pass[b${input}]`,
           );
           last = `[b${input}]`;
           input++;
@@ -1079,12 +1084,12 @@ async function exists(path: string): Promise<boolean> {
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
 function chapterFile(transcript: SessionTranscript): string {
   const esc = (text: string) => text.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
-  const h = transcript.header;
+  const header = transcript.header;
   const lines = [
     ";FFMETADATA1",
-    `title=${esc(`${h.title} ${h.date}`)}`,
-    `comment=${esc(`Feldspur-Montage. Quellen: ${h.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
-    `date=${esc(h.date)}`,
+    `title=${esc(`${header.title} ${header.date}`)}`,
+    `comment=${esc(`Feldspur-Montage. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
+    `date=${esc(header.date)}`,
   ];
   for (const segment of transcript.episodes ? sessionSegments(transcript.plan) : []) {
     const title =

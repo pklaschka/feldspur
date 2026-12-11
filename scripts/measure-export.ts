@@ -33,7 +33,7 @@ import {
   type OverlayRenderer,
 } from "@feldspur/media";
 
-const { w: W, h: H } = montageLayout();
+const { width: W, height: H } = montageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);

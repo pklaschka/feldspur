@@ -36,7 +36,7 @@ function stable(value: unknown): string {
   });
 }
 
-const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const sha256Of = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function fileStampText(path: string): string {
@@ -56,7 +56,7 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
   const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.speechLevelDb, a.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = sessionDataset(store, sessionId);
-  return sha(
+  return sha256Of(
     stable({
       base: baseName(transcript),
       header: transcript.header,
@@ -148,12 +148,12 @@ export function settingsDifference(then: ExportSettings, now: ExportSettings): s
  */
 export function compareExport(
   store: ProjectStore,
-  record: ExportRecord,
+  exportRecord: ExportRecord,
   settings: ExportSettings,
-  now: ExportFingerprint = exportFingerprint(store, record.sessionId, settings),
+  now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
   const differences: ExportDifference[] = [];
-  const then = record.fingerprint;
+  const then = exportRecord.fingerprint;
   if (then.version !== now.version) {
     differences.push({
       kind: "version",
@@ -165,13 +165,13 @@ export function compareExport(
       text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
     });
   }
-  const settingsDiff = settingsDifference(record.options, settings);
+  const settingsDiff = settingsDifference(exportRecord.options, settings);
   if (settingsDiff.length) {
     const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
   // Originals: size and modification time per source, compared with the state at export.
-  const sources = new Map<Id, Source>(store.listSources(record.sessionId).map((s) => [s.id, s]));
+  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((s) => [s.id, s]));
   const label = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
@@ -209,6 +209,6 @@ export function compareExport(
     if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
     differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
   }
-  const missingFiles = record.files.filter((f) => !existsSync(join(record.dir, f)));
-  return { record, differences, missingFiles };
+  const missingFiles = exportRecord.files.filter((f) => !existsSync(join(exportRecord.dir, f)));
+  return { record: exportRecord, differences, missingFiles };
 }

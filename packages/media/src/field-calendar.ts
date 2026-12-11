@@ -135,8 +135,8 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
     fromMs = Math.max(fromMs - HOUR, Math.min(0, fromMs));
     toMs = fromMs + 2 * HOUR;
   }
-  const span = toMs - fromMs;
-  const step = span > 12 * HOUR ? 3 * HOUR : span > 6 * HOUR ? 2 * HOUR : HOUR;
+  const axisMs = toMs - fromMs;
+  const step = axisMs > 12 * HOUR ? 3 * HOUR : axisMs > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
   for (let tickMs = Math.ceil(fromMs / step) * step; tickMs <= toMs; tickMs += step) ticks.push(tickMs);
   return { fromMs, toMs, ticks };
@@ -145,8 +145,8 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
 /** “10” for 10:00; past midnight “+1 02”. */
 export function hourLabel(ms: number): string {
   const days = Math.floor(ms / DAY);
-  const h = Math.floor((ms - days * DAY) / HOUR);
-  return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(h).padStart(2, "0")}`;
+  const hours = Math.floor((ms - days * DAY) / HOUR);
+  return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(hours).padStart(2, "0")}`;
 }
 
 /** Colours of the kinds as in the app (light theme), for a graphic on a white background. */
@@ -181,7 +181,7 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
   const ROW = CALENDAR_KINDS.length * LANE + 18;
   const LEGEND = 30;
   const HEIGHT = TOP + days.length * ROW + LEGEND;
-  const x = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
+  const xOf = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
   const diamond = (centerX: number, centerY: number) =>
     `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
@@ -193,23 +193,24 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
   ];
   for (const tickMs of axis.ticks) {
     out.push(
-      `<line x1="${x(tickMs).toFixed(1)}" y1="${TOP - 8}" x2="${x(tickMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
-      `<text x="${x(tickMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${hourLabel(tickMs)}:00</text>`,
+      `<line x1="${xOf(tickMs).toFixed(1)}" y1="${TOP - 8}" x2="${xOf(tickMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
+      `<text x="${xOf(tickMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${hourLabel(tickMs)}:00</text>`,
     );
   }
   days.forEach((day, i) => {
-    const y = TOP + i * ROW;
-    if (i > 0) out.push(`<line x1="16" y1="${y}" x2="${WIDTH - RIGHT}" y2="${y}" stroke="#e6e8df" stroke-width="1"/>`);
+    const rowTop = TOP + i * ROW;
+    if (i > 0)
+      out.push(`<line x1="16" y1="${rowTop}" x2="${WIDTH - RIGHT}" y2="${rowTop}" stroke="#e6e8df" stroke-width="1"/>`);
     // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
-      `<text x="16" y="${y + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
-      `<text x="16" y="${y + 30}" fill="#5b5d53">${esc(fit(day.place ? `${germanDate(day.date)} · ${day.place}` : germanDate(day.date), MAX_CHARS))}</text>`,
+      `<text x="16" y="${rowTop + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
+      `<text x="16" y="${rowTop + 30}" fill="#5b5d53">${esc(fit(day.place ? `${germanDate(day.date)} · ${day.place}` : germanDate(day.date), MAX_CHARS))}</text>`,
     );
     for (const calendarMark of day.marks) {
       const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
-      const laneY = y + 9 + lane * LANE;
-      const startX = x(ofDay(day.date, calendarMark.fromMs));
-      const endX = x(ofDay(day.date, calendarMark.toMs));
+      const laneY = rowTop + 9 + lane * LANE;
+      const startX = xOf(ofDay(day.date, calendarMark.fromMs));
+      const endX = xOf(ofDay(day.date, calendarMark.toMs));
       out.push(
         calendarMark.kind === "photo"
           ? diamond(startX, laneY + (LANE - 1) / 2)

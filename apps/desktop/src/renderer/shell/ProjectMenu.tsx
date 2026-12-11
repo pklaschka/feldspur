@@ -24,11 +24,11 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const { t } = useLingui();
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
-  const { data: recent = [] } = useQuery(recentProjectsQuery(platform));
+  const { data: recentProjects = [] } = useQuery(recentProjectsQuery(platform));
   const { name } = props.project;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
-  const others = recent.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
+  const others = recentProjects.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
   return (
     <div className={styles.projectMenu}>
       <Caption className={styles.caption}>

@@ -188,11 +188,11 @@ function trimChain(cause: CauseInfo, depth: number): CauseInfo {
 }
 
 /** `String(x)` without throwing itself (objects without prototype, `toString` that throws). */
-function safeString(x: unknown): string {
+function safeString(value: unknown): string {
   try {
-    return String(x);
+    return String(value);
   } catch {
-    return Object.prototype.toString.call(x);
+    return Object.prototype.toString.call(value);
   }
 }
 
@@ -312,20 +312,20 @@ export function toWire(error: FeldspurError, channel?: string): WireError {
 }
 
 /** Turn a transferred error back into a `FeldspurError`; `message` and stack stay those of the origin. */
-export function fromWire(w: WireError): FeldspurError {
+export function fromWire(wireError: WireError): FeldspurError {
   const error = new FeldspurError({
-    code: w.code,
-    origin: w.origin,
-    kind: w.kind,
-    params: w.params,
-    channel: w.channel,
-    errors: w.errors?.map(fromWire),
+    code: wireError.code,
+    origin: wireError.origin,
+    kind: wireError.kind,
+    params: wireError.params,
+    channel: wireError.channel,
+    errors: wireError.errors?.map(fromWire),
   });
-  error.message = w.message;
+  error.message = wireError.message;
   // No stack without a transferred stack: the one created here only points to `fromWire`.
-  if (w.stack) error.stack = w.stack;
+  if (wireError.stack) error.stack = wireError.stack;
   else delete (error as { stack?: string }).stack;
-  Object.defineProperty(error, "causeChain", { value: w.cause });
+  Object.defineProperty(error, "causeChain", { value: wireError.cause });
   return error;
 }
 
@@ -335,8 +335,8 @@ const WIRE_MARK = "feldspur-error:";
  * For the bridge (`preload.ts`): over `contextBridge` only `message` arrives from a thrown error. The transferred error
  * therefore travels as text in `message` and is unpacked again in `platform/bridge.ts`.
  */
-export function encodeWire(w: WireError): string {
-  return WIRE_MARK + JSON.stringify(w);
+export function encodeWire(wireError: WireError): string {
+  return WIRE_MARK + JSON.stringify(wireError);
 }
 
 /** Counterpart of `encodeWire`; null if `e` is not an error packed that way. */

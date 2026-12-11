@@ -80,9 +80,9 @@ export class HashCache {
   async hash(stamp: FileStamp, options: HashOptions = {}): Promise<string> {
     const hit = this.get(stamp);
     if (hit) return hit;
-    const h = await sha256File(stamp.path, options);
-    this.set(stamp, h);
-    return h;
+    const checksum = await sha256File(stamp.path, options);
+    this.set(stamp, checksum);
+    return checksum;
   }
 }
 
@@ -316,13 +316,13 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
     let hit: string | null = null;
     for (const candidate of candidates) {
       options.onProgress?.(++checked, "checking", basename(candidate.path));
-      let h: string;
+      let checksum: string;
       try {
-        h = await cache.hash(candidate);
+        checksum = await cache.hash(candidate);
       } catch {
         continue;
       }
-      if (h === source.sha256) {
+      if (checksum === source.sha256) {
         hit = candidate.path;
         break;
       }

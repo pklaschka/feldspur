@@ -430,9 +430,13 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
 export function proposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
   const wanted = new Set(anchorIds);
-  const open = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
+  const pendingProposals = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
   return pickBestPerDevice(
-    open.map((a) => ({ id: a.id, deviceId: store.getSource(a.b.sourceId).deviceId ?? null, confidence: a.confidence })),
+    pendingProposals.map((a) => ({
+      id: a.id,
+      deviceId: store.getSource(a.b.sourceId).deviceId ?? null,
+      confidence: a.confidence,
+    })),
   );
 }
 

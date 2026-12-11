@@ -100,18 +100,18 @@ function groupConflicts(
   const filesOf = (deviceId: Id) => sources.filter((s) => s.deviceId === deviceId && !s.partOf).length;
   return groups
     .filter((g) => g.cases.length >= Math.min(3, Math.max(2, filesOf(g.cases[0]!.deviceId))))
-    .map(({ cases: cs }) => {
-      const firstCase = cs[0]!;
+    .map(({ cases }) => {
+      const firstCase = cases[0]!;
       return {
         key: `${firstCase.deviceId}:${firstCase.used}:${firstCase.other.kind}:${firstCase.sourceId}`,
         deviceId: firstCase.deviceId,
         deviceLabel: devices.get(firstCase.deviceId)?.label ?? "",
         usedKind: firstCase.used,
         otherKind: firstCase.other.kind,
-        sourceIds: cs.map((c) => c.sourceId),
+        sourceIds: cases.map((c) => c.sourceId),
         differenceMs: firstCase.other.differenceMs,
-        severity: cs.some((c) => c.other.severity === "strong") ? "strong" : "clear",
-        cause: cs.every((c) => c.other.cause === firstCase.other.cause) ? (firstCase.other.cause ?? null) : null,
+        severity: cases.some((c) => c.other.severity === "strong") ? "strong" : "clear",
+        cause: cases.every((c) => c.other.cause === firstCase.other.cause) ? (firstCase.other.cause ?? null) : null,
       };
     });
 }
@@ -168,8 +168,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const entry of input.diaryEntries)
-    for (const pid of new Set(entry.regions.map((r) => pageOf(r.sourceId))))
-      entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), entry]);
+    for (const pageId of new Set(entry.regions.map((r) => pageOf(r.sourceId))))
+      entriesOfPage.set(pageId, [...(entriesOfPage.get(pageId) ?? []), entry]);
   const roleOf = (source: Source) =>
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are

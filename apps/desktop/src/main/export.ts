@@ -341,8 +341,8 @@ export function exportSettings(store: ProjectStore, sessionId: string, options: 
 
 /** Last export of the session compared with the current state; null if it has never been exported. */
 export function exportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
-  const record = store.getExportRecord(sessionId);
-  return record ? compareExport(store, record, exportSettings(store, sessionId, options)) : null;
+  const exportRecord = store.getExportRecord(sessionId);
+  return exportRecord ? compareExport(store, exportRecord, exportSettings(store, sessionId, options)) : null;
 }
 
 /**
@@ -351,9 +351,9 @@ export function exportStatus(store: ProjectStore, sessionId: string, options: Ex
  * changed since. A session without an export is described as it would be exported with a montage video.
  */
 export function projectOverview(store: ProjectStore): OverviewSession[] {
-  return store.listSessions().map((x) => {
-    const settings = store.getExportRecord(x.id)?.options ?? exportSettings(store, x.id, { video: true });
-    return { ...methodsSummary(store, x.id, settings), place: x.place ?? "" };
+  return store.listSessions().map((session) => {
+    const settings = store.getExportRecord(session.id)?.options ?? exportSettings(store, session.id, { video: true });
+    return { ...methodsSummary(store, session.id, settings), place: session.place ?? "" };
   });
 }
 
@@ -475,9 +475,9 @@ export async function runExport(
       last = { step: EXPORT_CHECK_STEP, done, total };
       sendState();
     });
-    let check;
+    let originalsCheck;
     try {
-      check = await checkOriginals(store, sessionId, {
+      originalsCheck = await checkOriginals(store, sessionId, {
         video: options.video,
         signal: exportController.signal,
         onBytes: send,
@@ -486,8 +486,8 @@ export async function runExport(
       if (exportController.signal.aborted) return { cancelled: true };
       throw error;
     }
-    if (check.blocking.length || (check.warnings.length && !options.acceptOriginals)) {
-      return { originals: check, parent };
+    if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals)) {
+      return { originals: originalsCheck, parent };
     }
     // Measure missing speech levels first: they are part of the export's state (loudness in the video, companion log).
     // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
@@ -561,8 +561,8 @@ export async function runExport(
       },
       previousFiles: previous && same(previous.dir, dir) ? previous.files : [],
       onWriting: () => {
-        const record = store.getExportRecord(sessionId);
-        if (record && same(record.dir, dir)) store.deleteExportRecord(sessionId);
+        const exportRecord = store.getExportRecord(sessionId);
+        if (exportRecord && same(exportRecord.dir, dir)) store.deleteExportRecord(sessionId);
       },
     }).catch((error: unknown) => {
       if (exportController.signal.aborted) return null;

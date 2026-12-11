@@ -154,8 +154,8 @@ export function orcidChecksumOk(orcid: string): boolean {
   if (!/^\d{15}[\dX]$/.test(digits)) return false;
   let total = 0;
   for (const digit of digits.slice(0, 15)) total = (total + Number(digit)) * 2;
-  const check = (12 - (total % 11)) % 11;
-  return digits[15] === (check === 10 ? "X" : String(check));
+  const checkDigit = (12 - (total % 11)) % 11;
+  return digits[15] === (checkDigit === 10 ? "X" : String(checkDigit));
 }
 
 /** Keywords, separated by comma or semicolon, without duplicates. */
@@ -310,7 +310,7 @@ const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
 export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
-  const h = transcript.header;
+  const header = transcript.header;
   const { input, resolved } = transcript;
   const dataset = cleanDataset(options.dataset);
   const timeZone = input.session.timeZone;
@@ -325,7 +325,7 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
     return personId ? (persons.get(personId) ?? null) : null;
   };
   // Sources that go into this export: on the timeline or as context, without parts of a page.
-  const inExport = new Set(h.sources);
+  const inExport = new Set(header.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
     .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
@@ -361,9 +361,9 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
     dataset[key] ? [[label, dataset[key]]] : [],
   );
   return {
-    title: dataset.title ?? `${h.title} · ${germanDate(h.date)}`,
+    title: dataset.title ?? `${header.title} · ${germanDate(header.date)}`,
     titleEntered: !!dataset.title,
-    creators: creators.length ? creators : h.researchers.map((name) => ({ name })),
+    creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
     contributors: parsePeople(dataset.contributors),
     description: dataset.description ?? null,
@@ -372,12 +372,12 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
     access: dataset.access ?? null,
     partOf: dataset.partOf ?? null,
     session: {
-      title: h.title,
-      date: h.date,
-      place: h.place,
+      title: header.title,
+      date: header.date,
+      place: header.place,
       timeZone,
-      montageId: h.montageId,
-      modeLabel: h.modeLabel,
+      montageId: header.montageId,
+      modeLabel: header.modeLabel,
     },
     start: segments.length ? iso(segments[0]!.fromMs) : null,
     end: segments.length ? iso(segments.at(-1)!.toMs) : null,

@@ -32,9 +32,9 @@ export function useSessions() {
   const update = useMutation({
     mutationFn: (change: { sessionId: string; patch: SessionPatch }) =>
       platform.updateSession(change.sessionId, change.patch),
-    onSuccess: (result, change) => {
+    onSuccess: (result, request) => {
       setProject(client, result.project);
-      setSessionView(client, change.sessionId, result.view);
+      setSessionView(client, request.sessionId, result.view);
     },
   });
   const remove = useMutation({

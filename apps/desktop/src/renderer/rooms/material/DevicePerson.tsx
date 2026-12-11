@@ -55,13 +55,13 @@ export function DevicePerson(props: { device: DeviceRow; sessionId: string; open
 function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
   const { data: researchers, error } = useQuery(researchersQuery(usePlatform()));
-  const change = useSessionChange(props.sessionId);
+  const sessionChange = useSessionChange(props.sessionId);
   const [chosen, setChosen] = useState(props.device.personId ?? NOBODY);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (change.isPending) return;
+    if (sessionChange.isPending) return;
     const { id } = props.device;
-    change.mutate((platform) => platform.setDevicePerson(id, chosen || null), { onSuccess: props.onDone });
+    sessionChange.mutate((platform) => platform.setDevicePerson(id, chosen || null), { onSuccess: props.onDone });
   };
   const nobody = {
     value: NOBODY,
@@ -88,7 +88,7 @@ function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDon
           </Trans>
         </Link>
       </p>
-      {(error ?? change.error) && <ErrorNote error={(error ?? change.error)!} />}
+      {(error ?? sessionChange.error) && <ErrorNote error={(error ?? sessionChange.error)!} />}
     </form>
   );
 }

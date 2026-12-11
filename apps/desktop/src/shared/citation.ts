@@ -71,15 +71,15 @@ export interface CitationInput {
 }
 
 /** The citation in the requested format, in pieces (for display) and as text (for copying). */
-export function citationParts(format: CitationFormat, c: CitationInput): CitationPart[] {
-  const year = c.released.slice(0, 4);
-  const url = doiUrl(c.doi);
+export function citationParts(format: CitationFormat, citation: CitationInput): CitationPart[] {
+  const year = citation.released.slice(0, 4);
+  const url = doiUrl(citation.doi);
   if (format === "doi") return [{ text: url, doi: true }];
   if (format === "apa")
     return [
       { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
       { text: SOFTWARE_TITLE, italic: true },
-      { text: ` (Version ${c.version}) [Software]. Zenodo. ` },
+      { text: ` (Version ${citation.version}) [Software]. Zenodo. ` },
       { text: url, doi: true },
     ];
   const key = `${AUTHOR.family.toLowerCase()}_feldspur_${year}`;
@@ -90,20 +90,20 @@ export function citationParts(format: CitationFormat, c: CitationInput): Citatio
         `  author    = {${AUTHOR.family}, ${AUTHOR.given}},`,
         `  title     = {{${SOFTWARE_TITLE}}},`,
         `  year      = {${year}},`,
-        `  version   = {${c.version}},`,
+        `  version   = {${citation.version}},`,
         `  publisher = {Zenodo},`,
         `  license   = {${SOFTWARE_LICENSE}},`,
         `  doi       = {`,
       ].join("\n"),
     },
-    { text: c.doi, doi: true },
+    { text: citation.doi, doi: true },
     { text: `},\n  url       = {${url}}\n}` },
   ];
 }
 
 /** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
-export function citationText(format: CitationFormat, c: CitationInput): string {
-  return citationParts(format, c)
+export function citationText(format: CitationFormat, citation: CitationInput): string {
+  return citationParts(format, citation)
     .map((p) => p.text)
     .join("");
 }

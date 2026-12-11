@@ -21,16 +21,16 @@ describe("Layout of the montage frame", () => {
   it("two videos stand side by side at the same height", () => {
     const two = videoTiles(2);
     expect(two).toHaveLength(2);
-    expect(two[1]!.x).toBe(two[0]!.x + two[0]!.w);
+    expect(two[1]!.x).toBe(two[0]!.x + two[0]!.width);
     expect(two[0]!.y).toBe(two[1]!.y);
   });
 
   it("in the default format everything stays as before the resolution choice: 1280 × 720, bars 52 and 36 pixels", () => {
     const l = montageLayout(DEFAULT_FORMAT);
-    expect([l.w, l.h, l.fps, l.u]).toEqual([1280, 720, 25, 1]);
-    expect(l.top).toEqual({ x: 0, y: 0, w: 1280, h: 52 });
-    expect(l.main).toEqual({ x: 0, y: 52, w: 1280, h: 632 });
-    expect(l.bottom).toEqual({ x: 0, y: 684, w: 1280, h: 36 });
+    expect([l.width, l.height, l.fps, l.unit]).toEqual([1280, 720, 25, 1]);
+    expect(l.top).toEqual({ x: 0, y: 0, width: 1280, height: 52 });
+    expect(l.main).toEqual({ x: 0, y: 52, width: 1280, height: 632 });
+    expect(l.bottom).toEqual({ x: 0, y: 684, width: 1280, height: 36 });
   });
 
   it.each`
@@ -43,24 +43,24 @@ describe("Layout of the montage frame", () => {
     "$width × $height: header $header, footer $footer pixels, everything gapless and with even dimensions",
     ({ height, width, header, footer }: { height: number; width: number; header: number; footer: number }) => {
       const l = montageLayout({ height: height, fps: 25 });
-      expect(l.w).toBe(width);
-      expect([l.top.h, l.bottom.h]).toEqual([header, footer]);
-      expect(l.top.h + l.main.h + l.bottom.h).toBe(height);
-      expect(l.main.y).toBe(l.top.h);
-      expect(l.bottom.y).toBe(l.main.y + l.main.h);
+      expect(l.width).toBe(width);
+      expect([l.top.height, l.bottom.height]).toEqual([header, footer]);
+      expect(l.top.height + l.main.height + l.bottom.height).toBe(height);
+      expect(l.main.y).toBe(l.top.height);
+      expect(l.bottom.y).toBe(l.main.y + l.main.height);
       for (let n = 1; n <= 6; n++)
         for (const b of videoTiles(n, l)) {
-          expect([b.x, b.y, b.w, b.h].every((v) => v % 2 === 0)).toBe(true);
-          expect(b.x + b.w).toBeLessThanOrEqual(l.main.x + l.main.w);
-          expect(b.y + b.h).toBeLessThanOrEqual(l.main.y + l.main.h);
+          expect([b.x, b.y, b.width, b.height].every((v) => v % 2 === 0)).toBe(true);
+          expect(b.x + b.width).toBeLessThanOrEqual(l.main.x + l.main.width);
+          expect(b.y + b.height).toBeLessThanOrEqual(l.main.y + l.main.height);
         }
     },
   );
 
   it("below 720 the text does not shrink as far as the image, so time of day and montage ID stay readable", () => {
-    expect(montageLayout({ height: 360, fps: 25 }).u).toBe(0.8);
-    expect(montageLayout({ height: 540, fps: 25 }).u).toBe(0.8);
-    expect(montageLayout({ height: 1080, fps: 25 }).u).toBe(1.5);
+    expect(montageLayout({ height: 360, fps: 25 }).unit).toBe(0.8);
+    expect(montageLayout({ height: 540, fps: 25 }).unit).toBe(0.8);
+    expect(montageLayout({ height: 1080, fps: 25 }).unit).toBe(1.5);
   });
 
   it("at most four videos, with even dimensions and within the main area", () => {
@@ -68,10 +68,10 @@ describe("Layout of the montage frame", () => {
     const four = videoTiles(6);
     expect(four).toHaveLength(4);
     for (const b of four) {
-      expect(b.w % 2).toBe(0);
-      expect(b.h % 2).toBe(0);
-      expect(b.x + b.w).toBeLessThanOrEqual(main.x + main.w);
-      expect(b.y + b.h).toBeLessThanOrEqual(main.y + main.h);
+      expect(b.width % 2).toBe(0);
+      expect(b.height % 2).toBe(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(main.x + main.width);
+      expect(b.y + b.height).toBeLessThanOrEqual(main.y + main.height);
     }
   });
 });

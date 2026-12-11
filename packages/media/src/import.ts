@@ -158,10 +158,10 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
     kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
     if (DEVICE_KINDS.has(candidate.kind)) devices.add(candidate.deviceKey);
     durationMs += candidate.durationMs ?? 0;
-    const span = deviceSpan(candidate, timeZone, local.has(candidate.deviceKey));
-    if (span) {
-      fromMs = fromMs === null ? span.from : Math.min(fromMs, span.from);
-      toMs = toMs === null ? span.to : Math.max(toMs, span.to);
+    const timeRange = deviceSpan(candidate, timeZone, local.has(candidate.deviceKey));
+    if (timeRange) {
+      fromMs = fromMs === null ? timeRange.from : Math.min(fromMs, timeRange.from);
+      toMs = toMs === null ? timeRange.to : Math.max(toMs, timeRange.to);
     }
   }
   return { kinds, devices: devices.size, fromMs, toMs, durationMs };

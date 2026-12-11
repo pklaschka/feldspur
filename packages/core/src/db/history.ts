@@ -115,7 +115,7 @@ export class History {
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${quoteLiteral(table)}, ${sql});`;
-      const set = cols
+      const setClause = cols
         .map((c) => `${quoteLiteral(`${quoteIdentifier(c)}=`)}||quote(OLD.${quoteIdentifier(c)})`)
         .join(`||','||`);
       const values = cols.map((c) => `quote(OLD.${quoteIdentifier(c)})`).join(`||','||`);
@@ -127,7 +127,7 @@ export class History {
           ${log(`${quoteLiteral(`DELETE FROM main.${quoteIdentifier(table)} WHERE rowid=`)}||NEW.rowid`)}
         END;
         CREATE TEMP TRIGGER ${quoteIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${quoteIdentifier(table)} BEGIN
-          ${log(`${quoteLiteral(`UPDATE main.${quoteIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
+          ${log(`${quoteLiteral(`UPDATE main.${quoteIdentifier(table)} SET `)}||${setClause}||' WHERE rowid='||OLD.rowid`)}
         END;
         CREATE TEMP TRIGGER ${quoteIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${quoteIdentifier(table)} BEGIN
           ${log(`${quoteLiteral(`INSERT INTO main.${quoteIdentifier(table)}(rowid,${cols.map(quoteIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}

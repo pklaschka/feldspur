@@ -33,17 +33,20 @@ export const timeOfDayLength = (options: TimeOfDayOptions = {}) => (options.seco
  */
 function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
   let digits = "";
-  let mark = -1;
+  let caretInDigits = -1;
   for (let i = 0; i < part.length; i++) {
-    if (from + i === caret) mark = digits.length;
+    if (from + i === caret) caretInDigits = digits.length;
     if (/\d/.test(part[i]!)) digits += part[i];
   }
-  if (from + part.length === caret) mark = digits.length;
+  if (from + part.length === caret) caretInDigits = digits.length;
   // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
   if (digits.length > 2) {
-    digits = mark >= 0 && mark < digits.length ? digits.slice(0, mark) + digits.slice(mark + 1) : digits.slice(0, 2);
+    digits =
+      caretInDigits >= 0 && caretInDigits < digits.length
+        ? digits.slice(0, caretInDigits) + digits.slice(caretInDigits + 1)
+        : digits.slice(0, 2);
   }
-  return { digits: digits.slice(0, 2), mark, to: from + part.length };
+  return { digits: digits.slice(0, 2), mark: caretInDigits, to: from + part.length };
 }
 
 /**
