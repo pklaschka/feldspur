@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import type { PickKind, SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { errorLine } from "../../errors/index.ts";
-import { collectedQuery, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
+import { collectedQuery, dismissCollected, sessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
@@ -71,7 +71,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           </div>
         )}
         {here && <Collecting running={here} onCancel={cancel} />}
-        {collected && <Collected collected={collected} onClose={() => setCollected(client, sessionId, null)} />}
+        {collected && <Collected collected={collected} onClose={() => dismissCollected(client, sessionId)} />}
         {empty ? !here && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>
