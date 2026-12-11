@@ -9,7 +9,7 @@
  */
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import { dayStartMs, formatLocal } from "@feldspur/core/time";
+import { isCalendarDate, toCalendarDay } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
 import { sessionOfSources } from "./sources.ts";
 import { buildSessionView } from "./view.ts";
@@ -38,7 +38,7 @@ function earliestDayOf(s: ProjectStore, sessionId: string, movedIds: ReadonlySet
   const starts = buildSessionView(s, sessionId).rows.flatMap((row) =>
     movedIds.has(row.id) && row.startMs !== null ? [row.startMs] : [],
   );
-  return starts.length > 0 ? formatLocal(Math.min(...starts)).slice(0, 10) : fallback;
+  return starts.length > 0 ? toCalendarDay(Math.min(...starts)) : fallback;
 }
 
 /** The target session: the existing one, or a new one that takes place and time zone from where the files were. */
@@ -57,7 +57,7 @@ function findOrCreateTargetSession(
   const fromSession = s.getSession(fromId);
   const date = earliestDayOf(s, fromId, movedIds, fromSession.date);
   // Kept only if the day is real: a time far off (a clock at 1970) must not make the session impossible to create.
-  const validDate = Number.isFinite(dayStartMs(date)) ? date : fromSession.date;
+  const validDate = isCalendarDate(date) ? date : fromSession.date;
   const { place, timeZone, diaryLookbackMs } = fromSession;
   return s.addSession({ title, date: validDate, place, timeZone, diaryLookbackMs, extra: {} }).id;
 }

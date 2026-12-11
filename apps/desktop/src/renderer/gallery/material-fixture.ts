@@ -3,12 +3,14 @@
  * clock, a camera that runs ahead, a phone with a suggestion and a conflict, a camera full of photos whose clock is
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
-import { dayStartMs } from "@feldspur/core/time";
+import { toLocalMs } from "@feldspur/core/time";
 import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
 
+const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
+
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
-export const sessionDayAt = (hours: number, minutes: number, seconds = 0) =>
-  dayStartMs("2026-09-14") + ((hours * 60 + minutes) * 60 + seconds) * 1000;
+export const sessionDayAt = (hour: number, minute: number, second = 0) =>
+  toLocalMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
 const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
