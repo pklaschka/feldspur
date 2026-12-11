@@ -68,8 +68,8 @@ const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-
 
 /** Extension in lower case without dot; empty if the name has none. */
 export function extensionOf(fileName: string): string {
-  const m = /\.([^.\\/]+)$/.exec(fileName);
-  return m ? m[1]!.toLowerCase() : "";
+  const match = /\.([^.\\/]+)$/.exec(fileName);
+  return match ? match[1]!.toLowerCase() : "";
 }
 
 /** Files that are skipped when collecting (system files, sidecar files). */

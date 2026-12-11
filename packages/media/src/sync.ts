@@ -66,7 +66,7 @@ export interface ProposeOptions {
   searchMs?: number;
 }
 
-const isAv = (s: Source) => s.kind === "audio" || s.kind === "video";
+const isAv = (source: Source) => source.kind === "audio" || source.kind === "video";
 
 /**
  * Proposals for all audio and video recordings not yet reliably placed. Empty if there is no reliably
@@ -82,10 +82,11 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
   const trustedIds = new Set<Id>();
   for (const s of input.sources) {
-    const p = resolved.placements.get(s.id);
-    if (!p || !isAv(s) || !input.envelopes.has(s.id)) continue;
+    const placement = resolved.placements.get(s.id);
+    if (!placement || !isAv(s) || !input.envelopes.has(s.id)) continue;
     const clock = s.deviceId ? resolved.deviceClocks.get(s.deviceId) : undefined;
-    if (p.basis.kind === "manual" || p.basis.kind === "anchor" || clock?.offsetMs != null) trustedIds.add(s.id);
+    if (placement.basis.kind === "manual" || placement.basis.kind === "anchor" || clock?.offsetMs != null)
+      trustedIds.add(s.id);
   }
   const trusted = input.sources.filter((s) => trustedIds.has(s.id));
   const pending = input.sources.filter((s) => isAv(s) && !trustedIds.has(s.id) && input.envelopes.has(s.id));
@@ -100,9 +101,9 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   }
 
   // Device time the clip start had according to its own clock.
-  const deviceStart = (s: Source): number | null => {
-    const evidence = input.evidence.find((e) => e.sourceId === s.id && e.enabled && e.clock === "device");
-    const device = input.devices.find((d) => d.id === s.deviceId);
+  const deviceStart = (source: Source): number | null => {
+    const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
+    const device = input.devices.find((d) => d.id === source.deviceId);
     return evidence ? effectiveLocal(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
   };
 

@@ -343,34 +343,36 @@ function images(
  */
 function entryHtml(
   t: SessionTranscript,
-  e: SessionTranscriptEntry,
+  entry: SessionTranscriptEntry,
   i: number,
   stills: (Still | null)[],
   ctx: { keyToId: Map<string, string>; names: Map<string, string> },
   lastSrc: { v: string },
   lazy?: ImageRef[],
 ): string {
-  const timeOfDayMs = clockAtMontage(t.plan, e.montageMs);
+  const timeOfDayMs = clockAtMontage(t.plan, entry.montageMs);
   const gutter =
-    e.kind === "diary" ? e.timeOfDay.slice(0, 5) : (e.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(timeOfDayMs);
-  const jump = e.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
+    entry.kind === "diary"
+      ? entry.timeOfDay.slice(0, 5)
+      : (entry.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(timeOfDayMs);
+  const jump = entry.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(e.montageMs)}</span><span class="m">${timestamp(e.montageMs)}</span></button>`;
+  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${timestamp(entry.montageMs)}</span></button>`;
   const glyph =
-    e.kind === "start"
-      ? icon(e.head.startsWith("Video") ? "video" : "audio")
-      : e.kind === "line"
+    entry.kind === "start"
+      ? icon(entry.head.startsWith("Video") ? "video" : "audio")
+      : entry.kind === "line"
         ? '<i class="dot"></i>'
-        : ICON[e.kind]
-          ? icon(e.kind)
+        : ICON[entry.kind]
+          ? icon(entry.kind)
           : "";
   const gl = `<span class="gl" aria-hidden="true">${glyph}</span>`;
   let tx = "";
-  if (e.kind === "episode") {
+  if (entry.kind === "episode") {
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
-    const n = Number(/\d+/.exec(e.head)?.[0] ?? 0);
+    const n = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
     const eps = t.plan.segments.filter((s) => s.kind === "episode").length;
     const position = t.plan.segments
       .map((s) => {
@@ -378,29 +380,29 @@ function entryHtml(
         return `<i class="${cls}" style="flex:${Math.max(1, Math.round((s.toMs - s.fromMs) / 1000))} 1 0"></i>`;
       })
       .join("");
-    tx = `<h2>${esc(e.head)}</h2><span class="body num">${esc(e.body)}</span><span class="where" title="Episode ${n} von ${eps}">${position}</span>`;
+    tx = `<h2>${esc(entry.head)}</h2><span class="body num">${esc(entry.body)}</span><span class="where" title="Episode ${n} von ${eps}">${position}</span>`;
   } else {
-    let body = e.body;
-    if (e.kind === "line") {
-      if (e.head && e.head !== lastSrc.v)
-        tx += `<span class="src" title="Mitschrift aus ${esc(e.head)}">${esc(e.head)}</span> `;
-      if (e.head) lastSrc.v = e.head;
-      if (e.speaker && body.startsWith(`${e.speaker}: `)) {
-        tx += `<span class="sp">${esc(e.speaker)}: </span>`;
-        body = body.slice(e.speaker.length + 2);
+    let body = entry.body;
+    if (entry.kind === "line") {
+      if (entry.head && entry.head !== lastSrc.v)
+        tx += `<span class="src" title="Mitschrift aus ${esc(entry.head)}">${esc(entry.head)}</span> `;
+      if (entry.head) lastSrc.v = entry.head;
+      if (entry.speaker && body.startsWith(`${entry.speaker}: `)) {
+        tx += `<span class="sp">${esc(entry.speaker)}: </span>`;
+        body = body.slice(entry.speaker.length + 2);
       }
     } else {
-      tx += `<span class="hd">${esc(e.head)}${e.kind === "diary" || e.kind === "card" ? "" : ": "}</span>`;
+      tx += `<span class="hd">${esc(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
     }
-    if (e.kind === "diary") {
-      const rest = e.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== e.timeOfDay) tx += `<span class="ck num"> · ${esc(rest)}</span>`;
+    if (entry.kind === "diary") {
+      const rest = entry.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
+      if (rest !== entry.timeOfDay) tx += `<span class="ck num"> · ${esc(rest)}</span>`;
       tx += "<br>";
     }
-    if (e.kind === "card" && e.timeOfDay) tx += `<span class="ck num"> · ${esc(e.timeOfDay)} · </span>`;
+    if (entry.kind === "card" && entry.timeOfDay) tx += `<span class="ck num"> · ${esc(entry.timeOfDay)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
-    const refs = (e.contextRefs ?? []).filter((k) => ctx.keyToId.has(k));
+    const refs = (entry.contextRefs ?? []).filter((k) => ctx.keyToId.has(k));
     const refText = ` → Kontext: ${refs.map((k) => ctx.names.get(k)).join("; ")}`;
     if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
     tx += `<span class="body">${esc(body)}</span>`;
@@ -412,19 +414,19 @@ function entryHtml(
         )
         .join(" ")}</span>`;
     tx += images(
-      e.images,
+      entry.images,
       stills,
-      `${e.head} · Uhrzeit ${e.kind === "diary" ? e.timeOfDay.slice(0, 5) : e.timeOfDay}`,
-      /: nur Scan$|^nur Scan/.test(e.body),
+      `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.timeOfDay.slice(0, 5) : entry.timeOfDay}`,
+      /: nur Scan$|^nur Scan/.test(entry.body),
       lazy,
     );
   }
   // Only in the app: the way to editing this line. What the button opens is said by its tooltip.
   const edit =
-    lazy && e.origin
-      ? `<button class="edit" type="button" title="${esc(EDIT_HINT[e.origin.kind])} (E)" aria-label="${esc(EDIT_HINT[e.origin.kind])}">${svg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="lbl">${EDIT_LABEL[e.origin.kind]}</span></button>`
+    lazy && entry.origin
+      ? `<button class="edit" type="button" title="${esc(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${esc(EDIT_HINT[entry.origin.kind])}">${svg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="lbl">${EDIT_LABEL[entry.origin.kind]}</span></button>`
       : "";
-  return `<li class="ln k-${e.kind}" data-i="${i}" data-m="${Math.round(e.montageMs)}">${tm}${gl}<div class="tx">${tx}</div>${edit}</li>`;
+  return `<li class="ln k-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${tm}${gl}<div class="tx">${tx}</div>${edit}</li>`;
 }
 
 /** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
@@ -446,10 +448,10 @@ const EDIT_HINT: Record<EntryOrigin["kind"], string> = {
 /** Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. */
 function contextDetails(details: string, mentions: number[]): string {
   const text = details.replace(/^[\s·,]+/, "");
-  const m = /^(.*erwähnt um )(.+)$/s.exec(text);
-  const times = m?.[2]!.split(", ") ?? [];
-  if (!m || times.length !== mentions.length) return esc(text);
-  return `${esc(m[1]!)}${times
+  const match = /^(.*erwähnt um )(.+)$/s.exec(text);
+  const times = match?.[2]!.split(", ") ?? [];
+  if (!match || times.length !== mentions.length) return esc(text);
+  return `${esc(match[1]!)}${times
     .map(
       (t, i) =>
         `<button class="num" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${esc(t)}</button>`,

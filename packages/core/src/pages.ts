@@ -98,10 +98,10 @@ export function continuePages(
 ): { id: string; firstPage: number }[] {
   const per = pagesPerScan(start);
   let next = start.firstPage + start.pdfPages * per;
-  return following.map((f) => {
+  return following.map((followingPage) => {
     const firstPage = next;
-    next += Math.max(1, f.pdfPages) * per;
-    return { id: f.id, firstPage };
+    next += Math.max(1, followingPage.pdfPages) * per;
+    return { id: followingPage.id, firstPage };
   });
 }
 

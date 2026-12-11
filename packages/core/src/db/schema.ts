@@ -122,10 +122,10 @@ export const sources = sqliteTable(
     contextOrder: integer("context_order"),
     contextMade: text("context_made").notNull().default(""),
   },
-  (t) => [
-    index("sources_session").on(t.sessionId),
-    uniqueIndex("sources_session_sha").on(t.sessionId, t.sha256),
-    uniqueIndex("sources_session_label").on(t.sessionId, t.label),
+  (source) => [
+    index("sources_session").on(source.sessionId),
+    uniqueIndex("sources_session_sha").on(source.sessionId, source.sha256),
+    uniqueIndex("sources_session_label").on(source.sessionId, source.label),
   ],
 );
 

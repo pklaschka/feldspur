@@ -99,23 +99,23 @@ export function methodsNumbers(
     const entries = input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
     return entries.length > 0 && entries.every((e) => e.role === "context");
   };
-  for (const s of input.sources) {
-    const diary = s.kind === "diary";
-    const device = diary ? "" : ((s.deviceId && devices.get(s.deviceId)) ?? "");
-    const key = `${s.kind}\n${device}`;
+  for (const source of input.sources) {
+    const diary = source.kind === "diary";
+    const device = diary ? "" : ((source.deviceId && devices.get(source.deviceId)) ?? "");
+    const key = `${source.kind}\n${device}`;
     let row = rows.get(key);
     if (!row) {
-      row = { kind: s.kind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
+      row = { kind: source.kind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
       rows.set(key, row);
     }
     row.files++;
-    if (s.kind === "audio" || s.kind === "video") row.durationMs += s.durationMs ?? 0;
-    const p = resolved.placements.get(s.id);
-    const main = s.partOf ? input.sources.find((x) => x.id === s.partOf) : s;
-    const basis: MethodsBasis = p ? p.basis.kind : main && isContext(main) ? "context" : "none";
+    if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
+    const placement = resolved.placements.get(source.id);
+    const main = source.partOf ? input.sources.find((x) => x.id === source.partOf) : source;
+    const basis: MethodsBasis = placement ? placement.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
-    if (p?.deviceCorrectionMs && !row.correctionsMs.includes(p.deviceCorrectionMs))
-      row.correctionsMs.push(p.deviceCorrectionMs);
+    if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
+      row.correctionsMs.push(placement.deviceCorrectionMs);
   }
   // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files.
   if (input.diaryEntries.length) {

@@ -97,31 +97,31 @@ export async function analyzeSession(
   const failed: AnalyzeResult["failed"] = [];
   let analyzed = 0;
 
-  for (const [i, s] of sources.entries()) {
+  for (const [i, source] of sources.entries()) {
     options.signal?.throwIfAborted();
-    options.onProgress?.(i, sources.length, s.fileName);
-    const cached = existing.get(s.id);
+    options.onProgress?.(i, sources.length, source.fileName);
+    const cached = existing.get(source.id);
     if (cached && cached.version === ANALYSIS_VERSION) {
       const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
-      envelopes.set(s.id, envelope);
+      envelopes.set(source.id, envelope);
       // Older analyses without speech level: fill in from the stored envelope (as in `speechLevels`).
       if (cached.speechLevelDb === null)
         store.saveAudioAnalysis({ ...cached, speechLevelDb: speechLevelDb(envelope.db) });
       continue;
     }
-    const skipped = options.skip?.get(s.id);
+    const skipped = options.skip?.get(source.id);
     if (skipped) {
-      failed.push({ sourceId: s.id, error: skipped });
+      failed.push({ sourceId: source.id, error: skipped });
       continue;
     }
     try {
-      const envelope = await computeEnvelope(s.originalPath, { signal: options.signal });
-      saveAnalysis(store, s.id, envelope, detectIdle(envelope, options));
-      envelopes.set(s.id, envelope);
+      const envelope = await computeEnvelope(source.originalPath, { signal: options.signal });
+      saveAnalysis(store, source.id, envelope, detectIdle(envelope, options));
+      envelopes.set(source.id, envelope);
       analyzed++;
-    } catch (e) {
-      if (options.signal?.aborted) throw e;
-      failed.push({ sourceId: s.id, error: E.sourceUnreadable({ fileName: s.fileName }, { cause: e }) });
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      failed.push({ sourceId: source.id, error: E.sourceUnreadable({ fileName: source.fileName }, { cause: error }) });
     }
   }
   options.signal?.throwIfAborted();
@@ -176,13 +176,13 @@ export function speechLevels(
   analyses: AudioAnalysis[] = store.listAudioAnalyses(sessionId),
 ): Map<Id, number | null> {
   const out = new Map<Id, number | null>();
-  for (const a of analyses) {
-    let level = a.speechLevelDb;
+  for (const analysis of analyses) {
+    let level = analysis.speechLevelDb;
     if (level === null) {
-      level = speechLevelDb(unpackEnvelope(a.envelope, a.envelopeRate).db);
-      if (level !== null) store.saveAudioAnalysis({ ...a, speechLevelDb: level });
+      level = speechLevelDb(unpackEnvelope(analysis.envelope, analysis.envelopeRate).db);
+      if (level !== null) store.saveAudioAnalysis({ ...analysis, speechLevelDb: level });
     }
-    out.set(a.sourceId, level);
+    out.set(analysis.sourceId, level);
   }
   return out;
 }
@@ -193,9 +193,9 @@ export async function measureSource(
   sourceId: Id,
   options: { signal?: AbortSignal } = {},
 ): Promise<number | null> {
-  const s = store.getSource(sourceId);
-  const envelope = await computeEnvelope(s.originalPath, options);
-  return saveAnalysis(store, s.id, envelope, detectIdle(envelope)).speechLevelDb;
+  const source = store.getSource(sourceId);
+  const envelope = await computeEnvelope(source.originalPath, options);
+  return saveAnalysis(store, source.id, envelope, detectIdle(envelope)).speechLevelDb;
 }
 
 /**
@@ -212,15 +212,15 @@ export async function sessionLevels(
   const measured = speechLevels(store, sessionId);
   if (options.measureMissing) {
     const missing = sources.filter((s) => s.levelMode === "auto" && !measured.has(s.id));
-    for (const [i, s] of missing.entries()) {
+    for (const [i, source] of missing.entries()) {
       options.signal?.throwIfAborted();
       options.onProgress?.(i, missing.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
-      const level = await measureSource(store, s.id, { signal: options.signal }).catch((e: unknown) => {
-        if (options.signal?.aborted) throw e;
+      const level = await measureSource(store, source.id, { signal: options.signal }).catch((error: unknown) => {
+        if (options.signal?.aborted) throw error;
         return null;
       });
-      measured.set(s.id, level);
+      measured.set(source.id, level);
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }

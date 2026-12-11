@@ -63,39 +63,39 @@ export function speechLevelDb(db: ArrayLike<number>): number | null {
   const absGate = -60;
   // The power (10^(dB/10)) is averaged, not the dB value.
   let sum = 0;
-  let n = 0;
+  let count = 0;
   for (let i = 0; i < db.length; i++) {
-    const v = db[i]!;
-    if (v > absGate) {
-      sum += 10 ** (v / 10);
-      n++;
+    const levelDb = db[i]!;
+    if (levelDb > absGate) {
+      sum += 10 ** (levelDb / 10);
+      count++;
     }
   }
-  if (!n) return null;
-  const relGate = 10 * Math.log10(sum / n) - 15;
+  if (!count) return null;
+  const relGate = 10 * Math.log10(sum / count) - 15;
   let sum2 = 0;
-  let n2 = 0;
+  let quietCount = 0;
   for (let i = 0; i < db.length; i++) {
-    const v = db[i]!;
-    if (v > absGate && v > relGate) {
-      sum2 += 10 ** (v / 10);
-      n2++;
+    const levelDb = db[i]!;
+    if (levelDb > absGate && levelDb > relGate) {
+      sum2 += 10 ** (levelDb / 10);
+      quietCount++;
     }
   }
-  return Math.round(10 * Math.log10(sum2 / n2) * 10) / 10;
+  return Math.round(10 * Math.log10(sum2 / quietCount) * 10) / 10;
 }
 
 /** Gain in dB that applies to a source. measuredDb = speech level, null = not measured yet. */
 export function effectiveGainDb(level: LevelSetting, measuredDb: number | null): number {
   if (level.levelMode === "off") return 0;
   if (level.levelMode === "manual") {
-    const [lo, hi] = LEVEL_MANUAL_RANGE_DB;
-    return Math.min(hi, Math.max(lo, level.levelGainDb));
+    const [minDb, maxDb] = LEVEL_MANUAL_RANGE_DB;
+    return Math.min(maxDb, Math.max(minDb, level.levelGainDb));
   }
   // Automatic, but not measured yet: change nothing until the analysis has run.
   if (measuredDb === null) return 0;
-  const g = LEVEL_TARGET_DB - measuredDb;
-  return Math.round(Math.min(LEVEL_MAX_BOOST_DB, Math.max(LEVEL_MAX_CUT_DB, g)) * 10) / 10;
+  const gainDb = LEVEL_TARGET_DB - measuredDb;
+  return Math.round(Math.min(LEVEL_MAX_BOOST_DB, Math.max(LEVEL_MAX_CUT_DB, gainDb)) * 10) / 10;
 }
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */

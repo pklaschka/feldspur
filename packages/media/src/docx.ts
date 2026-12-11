@@ -45,28 +45,28 @@ export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
 
 /** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
-function entryParagraphs(e: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
-  const runs: TextRun[] = [new TextRun({ text: `${timestamp(e.montageMs)} ` })];
-  if (e.timeOfDay)
-    runs.push(new TextRun({ text: `Uhrzeit ${e.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
-  if (e.head) {
+function entryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
+  const runs: TextRun[] = [new TextRun({ text: `${timestamp(entry.montageMs)} ` })];
+  if (entry.timeOfDay)
+    runs.push(new TextRun({ text: `Uhrzeit ${entry.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
+  if (entry.head) {
     runs.push(
       new TextRun({
-        text: e.kind === "line" ? `${e.head} · ` : `${e.head}: `,
-        bold: e.kind !== "line",
-        color: SESSION_TRANSCRIPT_KIND_COLOR[e.kind],
+        text: entry.kind === "line" ? `${entry.head} · ` : `${entry.head}: `,
+        bold: entry.kind !== "line",
+        color: SESSION_TRANSCRIPT_KIND_COLOR[entry.kind],
       }),
     );
   }
   // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
   // spaces, a paragraph of its own would get a second timestamp.
-  e.body
+  entry.body
     .split(/\r?\n/)
     .forEach((line, i) =>
-      runs.push(new TextRun({ text: line, italics: e.kind === "card", break: i > 0 ? 1 : undefined })),
+      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: i > 0 ? 1 : undefined })),
     );
-  const out = [new Paragraph({ children: runs, spacing: { before: e.kind === "episode" ? 240 : 60 } })];
-  out.push(...imageParagraphs(e.images, stills, width));
+  const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
+  out.push(...imageParagraphs(entry.images, stills, width));
   return out;
 }
 

@@ -76,9 +76,9 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
     }
     return folder.get(id)!;
   };
-  return sources.map((s) => ({
-    source: s,
-    path: `${ORIGINALS_DIR}/${folderOf(s.deviceId)}/${pathPart(`${s.label}_${s.fileName}`)}`,
+  return sources.map((source) => ({
+    source,
+    path: `${ORIGINALS_DIR}/${folderOf(source.deviceId)}/${pathPart(`${source.label}_${source.fileName}`)}`,
   }));
 }
 
@@ -183,9 +183,9 @@ export async function copyOriginals(
         },
       });
       if (sha !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
-    } catch (e) {
+    } catch (error) {
       await rm(dest, { force: true }).catch(() => {});
-      throw e;
+      throw error;
     }
     done = before + 2 * source.sizeBytes;
     report();
@@ -229,8 +229,8 @@ export interface FolderCheck {
 export function parseManifest(text: string): { sha: string; path: string }[] {
   const out: { sha: string; path: string }[] = [];
   for (const line of text.split(/\r?\n/)) {
-    const m = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line);
-    if (m) out.push({ sha: m[1]!.toLowerCase(), path: m[2]! });
+    const match = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line);
+    if (match) out.push({ sha: match[1]!.toLowerCase(), path: match[2]! });
   }
   return out;
 }

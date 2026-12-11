@@ -86,7 +86,7 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
     episodes,
   });
   const originals: Record<string, string> = {};
-  for (const s of transcript.input.sources) originals[s.id] = fileStampText(s.originalPath);
+  for (const source of transcript.input.sources) originals[source.id] = fileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: contentHash(store, sessionId, transcript), originals };
 }
 
@@ -135,9 +135,9 @@ export function settingsDifference(then: ExportSettings, now: ExportSettings): s
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
   const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
-  const [a, b] = [formatOf(then), formatOf(now)];
-  if (then.video && now.video && (a.height !== b.height || a.fps !== b.fps))
-    out.push(`damals ${formatText(a)}, jetzt ${formatText(b)}`);
+  const [format, b] = [formatOf(then), formatOf(now)];
+  if (then.video && now.video && (format.height !== b.height || format.fps !== b.fps))
+    out.push(`damals ${formatText(format)}, jetzt ${formatText(b)}`);
   return out;
 }
 

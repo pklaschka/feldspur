@@ -114,11 +114,11 @@ export function parsePeople(text: string | undefined): DatasetPerson[] {
   return (text ?? "")
     .split(/\r?\n/)
     .map((line) => {
-      const m = ORCID_RE.exec(line);
-      const name = (m ? line.replace(m[0], "") : line)
+      const match = ORCID_RE.exec(line);
+      const name = (match ? line.replace(match[0], "") : line)
         .replace(/\(\s*\)|\[\s*\]/g, "")
         .replace(/^[\s,;]+|[\s,;]+$/g, "");
-      return m ? { name, orcid: m[1]!.toUpperCase() } : { name };
+      return match ? { name, orcid: match[1]!.toUpperCase() } : { name };
     })
     .filter((p) => p.name);
 }
@@ -313,9 +313,9 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
   const h = transcript.header;
   const { input, resolved } = transcript;
   const d = cleanDataset(options.dataset);
-  const tz = input.session.timeZone;
+  const timeZone = input.session.timeZone;
   const iso = (ms: number) =>
-    Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, tz)))
+    Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));
@@ -329,20 +329,20 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
     .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
-    .map((s) => {
-      const p = resolved.placements.get(s.id);
+    .map((source) => {
+      const placement = resolved.placements.get(source.id);
       return {
-        id: s.id,
-        label: s.label,
-        kind: s.kind,
-        fileName: s.fileName,
-        sha256: s.sha256,
-        device: s.deviceId ? (devices.get(s.deviceId)?.label ?? null) : null,
-        person: personOf(s.deviceId),
-        start: p ? iso(p.startMs) : null,
-        end: p && p.endMs !== p.startMs ? iso(p.endMs) : null,
-        sizeBytes: s.sizeBytes,
-        copy: options.copies?.get(s.id) ?? null,
+        id: source.id,
+        label: source.label,
+        kind: source.kind,
+        fileName: source.fileName,
+        sha256: source.sha256,
+        device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
+        person: personOf(source.deviceId),
+        start: placement ? iso(placement.startMs) : null,
+        end: placement && placement.endMs !== placement.startMs ? iso(placement.endMs) : null,
+        sizeBytes: source.sizeBytes,
+        copy: options.copies?.get(source.id) ?? null,
       };
     });
   const used = new Set(sources.map((s) => s.id));
@@ -373,7 +373,7 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
       title: h.title,
       date: h.date,
       place: h.place,
-      timeZone: tz,
+      timeZone,
       montageId: h.montageId,
       modeLabel: h.modeLabel,
     },

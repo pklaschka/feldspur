@@ -41,9 +41,9 @@ interface FfprobeJson {
 
 /** "30000/1001" → { num, den }; "0/0" and nonsense → undefined. */
 export function parseFrameRate(text: string | undefined): { num: number; den: number } | undefined {
-  const m = /^(\d+)\/(\d+)$/.exec(text ?? "");
-  if (!m) return undefined;
-  const [num, den] = [Number(m[1]), Number(m[2])];
+  const match = /^(\d+)\/(\d+)$/.exec(text ?? "");
+  if (!match) return undefined;
+  const [num, den] = [Number(match[1]), Number(match[2])];
   return num > 0 && den > 0 && num / den <= 1000 ? { num, den } : undefined;
 }
 
@@ -116,7 +116,7 @@ export async function readImageExif(path: string): Promise<ImageExif | null> {
     return null;
   }
   if (!raw) return null;
-  const stringOrUndefined = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const stringOrUndefined = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
   const out: ImageExif = {};
   const set = <K extends keyof ImageExif>(k: K, v: ImageExif[K] | undefined) => {
     if (v !== undefined) out[k] = v;

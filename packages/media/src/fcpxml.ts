@@ -19,9 +19,9 @@ import { xmlEscape } from "./xml.ts";
  * Name of the format as Final Cut Pro and Resolve know it. Only for the formats that exist there under a name; the
  * others (640 × 360, 960 × 540, 10 and 15 frames/s) describe dimensions and frame duration alone.
  */
-const formatName = (f: MontageFormat) =>
-  (f.height === 720 || f.height === 1080) && (f.fps === 25 || f.fps === 30)
-    ? ` name="FFVideoFormat${f.height}p${f.fps}"`
+const formatName = (format: MontageFormat) =>
+  (format.height === 720 || format.height === 1080) && (format.fps === 25 || format.fps === 30)
+    ? ` name="FFVideoFormat${format.height}p${format.fps}"`
     : "";
 
 export interface FcpxmlOptions {
@@ -78,10 +78,10 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
   const markersIn = (p: Piece, localStart: number) =>
     transcript.entries
       .filter((e) => e.kind !== "end" && msFrames(e.montageMs) >= p.f0 && msFrames(e.montageMs) < p.f1)
-      .map((e) => {
-        const at = localStart + msFrames(e.montageMs) - p.f0;
-        const kind = e.kind === "episode" || e.kind === "card" ? "chapter-marker" : "marker";
-        return `          <${kind} start="${t(at)}" duration="${t(1)}" value="${xmlEscape(entryText(e).slice(0, 250))}"/>`;
+      .map((entry) => {
+        const at = localStart + msFrames(entry.montageMs) - p.f0;
+        const kind = entry.kind === "episode" || entry.kind === "card" ? "chapter-marker" : "marker";
+        return `          <${kind} start="${t(at)}" duration="${t(1)}" value="${xmlEscape(entryText(entry).slice(0, 250))}"/>`;
       });
 
   const spine: string[] = [];
@@ -101,8 +101,13 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
     const sounds = options.audioMix === "main" ? p.audios.slice(0, 1) : p.audios;
     sounds.forEach((a, k) => {
-      const s = a.source;
-      const id = asset(s.originalPath, s.fileName, s.kind === "video" ? "av" : "audio", s.durationMs);
+      const source = a.source;
+      const id = asset(
+        source.originalPath,
+        source.fileName,
+        source.kind === "video" ? "av" : "audio",
+        source.durationMs,
+      );
       children.push(
         `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${t(base)}" start="${t(msFrames(a.fromMs))}" duration="${t(length)}" srcEnable="audio" name="${xmlEscape(a.label)}"/>`,
       );

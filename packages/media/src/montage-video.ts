@@ -157,8 +157,8 @@ async function ffProgress(args: string[], onTimeMs: (ms: number) => void, signal
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const l of lines) {
-        const m = /^out_time_us=(\d+)/.exec(l);
-        if (m) onTimeMs(Number(m[1]) / 1000);
+        const match = /^out_time_us=(\d+)/.exec(l);
+        if (match) onTimeMs(Number(match[1]) / 1000);
       }
     },
   });
@@ -190,9 +190,9 @@ const STILL_KBPS = 600;
  * second save less than their share, because more changes between two frames. Without video (`still`) there is only one
  * frame per second anyway; there only the pixels count.
  */
-function pictureScale(f: MontageFormat, still = false): number {
-  const pixels = (widthOf(f.height) * f.height) / (widthOf(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
-  return still ? pixels : pixels * Math.sqrt(f.fps / DEFAULT_FORMAT.fps);
+function pictureScale(format: MontageFormat, still = false): number {
+  const pixels = (widthOf(format.height) * format.height) / (widthOf(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
+  return still ? pixels : pixels * Math.sqrt(format.fps / DEFAULT_FORMAT.fps);
 }
 
 /**
@@ -233,8 +233,8 @@ export function estimateMontageBytes(
 const MAX_VIDEO_KBPS = 8000;
 
 /** Upper limit of the image bit rate in format `f`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
-function maxVideoKbps(f: MontageFormat): number {
-  return Math.round((MAX_VIDEO_KBPS * pictureScale(f)) / 100) * 100;
+function maxVideoKbps(format: MontageFormat): number {
+  return Math.round((MAX_VIDEO_KBPS * pictureScale(format)) / 100) * 100;
 }
 
 /**
@@ -252,8 +252,8 @@ function maxVideoKbps(f: MontageFormat): number {
  * The levels are aligned with libx264 at CRF 23 (measured on calm, medium and very busy images, see issue #252):
  * similar quality at similar size. The encoders' computing time does not change because of it.
  */
-function encoders(f: MontageFormat): (readonly [codec: string, ...args: string[]])[] {
-  const max = `${maxVideoKbps(f)}k`;
+function encoders(format: MontageFormat): (readonly [codec: string, ...args: string[]])[] {
+  const max = `${maxVideoKbps(format)}k`;
   return [
     ["libx264", "-preset", "veryfast", "-crf", "23"],
     ["h264_videotoolbox", "-q:v", "55"],
@@ -266,13 +266,13 @@ function encoders(f: MontageFormat): (readonly [codec: string, ...args: string[]
 }
 
 /** Render a few frames at montage size and discard them: does the encoder accept these settings? */
-async function encoderWorks(enc: string[], f: MontageFormat): Promise<boolean> {
+async function encoderWorks(enc: string[], format: MontageFormat): Promise<boolean> {
   try {
     const frames = [
       "-f",
       "lavfi",
       "-i",
-      `color=s=${widthOf(f.height)}x${f.height}:r=${f.fps}:d=0.2`,
+      `color=s=${widthOf(format.height)}x${format.height}:r=${format.fps}:d=0.2`,
       "-pix_fmt",
       "yuv420p",
     ];
@@ -280,10 +280,10 @@ async function encoderWorks(enc: string[], f: MontageFormat): Promise<boolean> {
       timeoutMs: PROBE_TIMEOUT_MS,
     });
     return true;
-  } catch (e) {
+  } catch (error) {
     log(
       "montage",
-      `encoder ${enc.slice(1).join(" ")} does not work here: ${e instanceof Error ? e.message : String(e)}`,
+      `encoder ${enc.slice(1).join(" ")} does not work here: ${error instanceof Error ? error.message : String(error)}`,
     );
     return false;
   }
@@ -319,10 +319,10 @@ export function videoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<st
   if (!got) {
     got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })
       .then((listing) => pickEncoder(listing, encoderWorks, format))
-      .catch((e: unknown) => {
+      .catch((error: unknown) => {
         // If ffmpeg could not be asked, try again next time instead of keeping the error.
         encoderCache.delete(key);
-        throw e;
+        throw error;
       });
     encoderCache.set(key, got);
   }
@@ -337,13 +337,13 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   const av = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
   const frame = (ms: number) => Math.round(ms / frameMs(fps));
-  const covering = (s: Source, t: number) => {
-    const p = place(s.id)!;
-    return t >= p.startMs && t < p.endMs;
+  const covering = (source: Source, t: number) => {
+    const placement = place(source.id)!;
+    return t >= placement.startMs && t < placement.endMs;
   };
-  const describe = (s: Source) => {
-    const d = s.deviceId ? devices.get(s.deviceId) : undefined;
-    return `${s.label} ${d?.label ?? ""}`.trim();
+  const describe = (source: Source) => {
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    return `${source.label} ${device?.label ?? ""}`.trim();
   };
 
   const pieces: Piece[] = [];
@@ -397,7 +397,11 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         videos[0];
       const sounding = running.filter((s) => s.kind === "audio" || s.kind === "video");
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
-      const ref = (s: Source): MediaRef => ({ source: s, fromMs: a - place(s.id)!.startMs, label: describe(s) });
+      const ref = (source: Source): MediaRef => ({
+        source,
+        fromMs: a - place(source.id)!.startMs,
+        label: describe(source),
+      });
       pieces.push({
         f0,
         f1,
@@ -422,7 +426,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   return pieces.filter((p) => p.f1 > p.f0);
 }
 
-const span = (p: Placement) => p.endMs - p.startMs;
+const span = (placement: Placement) => placement.endMs - placement.startMs;
 
 /** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
@@ -631,8 +635,8 @@ export async function renderMontage(
   const inner = new AbortController();
   const signal = outer ? AbortSignal.any([outer, inner.signal]) : inner.signal;
   let firstError: unknown = null;
-  const fail = (e: unknown) => {
-    if (firstError === null && !outer?.aborted) firstError = e;
+  const fail = (error: unknown) => {
+    if (firstError === null && !outer?.aborted) firstError = error;
     inner.abort();
   };
   const dir = join(options.workDir, "montage");
@@ -669,9 +673,9 @@ export async function renderMontage(
     if (!got) {
       got = probeMedia(source.originalPath, { signal }).then(
         (pr) => pr.hasAudio,
-        (e: unknown) => {
+        (error: unknown) => {
           // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
-          if (signal?.aborted) throw e;
+          if (signal?.aborted) throw error;
           return false;
         },
       );
@@ -931,12 +935,12 @@ export async function renderMontage(
         const hw = hwaccel && p.videos.length > 0;
         try {
           await ffProgress(hw ? full : withoutHwaccel(full), progress, signal);
-        } catch (e) {
+        } catch (error) {
           // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
-          if (!hw || signal?.aborted || !(e instanceof ToolError)) throw e;
+          if (!hw || signal?.aborted || !(error instanceof ToolError)) throw error;
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
-          log("montage", `${what}: failed with hardware decoding (${e.message}), rendering again without`);
+          log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
           doneFrames.set(i, 0);
           report();
           await ffProgress(withoutHwaccel(full), progress, signal);
@@ -1029,11 +1033,11 @@ export async function renderMontage(
         outFile,
       ],
       signal,
-    ).catch(async (e: unknown) => {
+    ).catch(async (error: unknown) => {
       // On Windows the ffmpeg process that just ended still keeps the file open briefly: try several times,
       // and a cleanup error must not mask the actual error (e.g. the cancellation).
       await rm(outFile, { force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
-      throw e;
+      throw error;
     });
     // Clean up the cache: keep only what this export needed.
     for (const f of await readdir(cacheDir)) {

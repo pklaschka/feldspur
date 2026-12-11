@@ -39,7 +39,7 @@ describe("Local time", () => {
     ${86_400_000 + 7_200_000}  | ${true}  | ${"+1 Tag 2:00:00"}
     ${-3 * 86_400_000 - 5_000} | ${false} | ${"−3 Tage 0:00:05"}
   `("offset $ms ms reads as $text", ({ ms, sign, text }) => {
-    expect(formatDuration(ms, { sign: sign })).toBe(text);
+    expect(formatDuration(ms, { sign })).toBe(text);
   });
 
   it.each`

@@ -273,27 +273,27 @@ export function protocolCsv(
   // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
   const pieces = new Map(transcript.context.map((c) => [c.key, c]));
-  const entriesOf = (s: Source) => {
-    const parts = new Set([s.id, ...input.sources.filter((x) => x.partOf === s.id).map((x) => x.id)]);
+  const entriesOf = (source: Source) => {
+    const parts = new Set([source.id, ...input.sources.filter((x) => x.partOf === source.id).map((x) => x.id)]);
     return input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
   };
-  const roleOf = (s: Source): string => {
-    const main = s.partOf ? input.sources.find((x) => x.id === s.partOf) : s;
+  const roleOf = (source: Source): string => {
+    const main = source.partOf ? input.sources.find((x) => x.id === source.partOf) : source;
     if (!main) return "";
     if (main.kind !== "diary") return main.role === "context" ? "Kontext" : "Chronologie";
     const roles = new Set(entriesOf(main).map((e) => e.role));
     if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
     return roles.has("context") ? "Kontext" : "Chronologie";
   };
-  const contextOf = (s: Source): { names: string; made: string } => {
-    if (s.partOf) return { names: "", made: "" };
-    const keys = s.kind === "diary" ? entriesOf(s).map((e) => `entry:${e.id}`) : [`source:${s.id}`];
+  const contextOf = (source: Source): { names: string; made: string } => {
+    if (source.partOf) return { names: "", made: "" };
+    const keys = source.kind === "diary" ? entriesOf(source).map((e) => `entry:${e.id}`) : [`source:${source.id}`];
     const found = keys.flatMap((k) => (pieces.has(k) ? [pieces.get(k)!] : []));
     const made = [
       ...new Set(
         found.map((c) =>
           c.key.startsWith("source:")
-            ? s.contextMade
+            ? source.contextMade
             : (input.diaryEntries.find((e) => `entry:${e.id}` === c.key)?.contextMade ?? ""),
         ),
       ),
@@ -306,31 +306,31 @@ export function protocolCsv(
   const contextResting = new Map(transcript.resolved.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const label = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
-  const rows = input.sources.map((s) => {
-    const p = resolved.placements.get(s.id);
-    const d = s.deviceId ? devices.get(s.deviceId) : undefined;
-    const at = p ? transcript.plan.toMontage(p.startMs, s.id) : null;
+  const rows = input.sources.map((source) => {
+    const placement = resolved.placements.get(source.id);
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    const at = placement ? transcript.plan.toMontage(placement.startMs, source.id) : null;
     return [
-      s.label,
-      s.kind,
-      s.fileName,
-      s.originalPath,
-      s.sha256,
-      d?.label ?? "",
-      d?.personId ? (persons.get(d.personId) ?? "") : "",
-      p ? formatTimeOfDay(p.startMs) : "",
-      p && p.endMs !== p.startMs ? formatTimeOfDay(p.endMs) : "",
-      p ? `± ${formatDuration(p.uncertaintyMs)}` : "",
-      p?.basis.detail ??
-        (withContext && roleOf(s) === "Kontext"
-          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(s.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(s.id)!)} ruht)` : ""}`
+      source.label,
+      source.kind,
+      source.fileName,
+      source.originalPath,
+      source.sha256,
+      device?.label ?? "",
+      device?.personId ? (persons.get(device.personId) ?? "") : "",
+      placement ? formatTimeOfDay(placement.startMs) : "",
+      placement && placement.endMs !== placement.startMs ? formatTimeOfDay(placement.endMs) : "",
+      placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
+      placement?.basis.detail ??
+        (withContext && roleOf(source) === "Kontext"
+          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
-      p && p.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "",
+      placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),
-      label(s.partOf),
-      label(s.follows),
-      s.kind === "audio" || s.kind === "video" ? levelText(levels.get(s.id)) : "",
-      ...(withContext ? [roleOf(s), contextOf(s).names, contextOf(s).made] : []),
+      label(source.partOf),
+      label(source.follows),
+      source.kind === "audio" || source.kind === "video" ? levelText(levels.get(source.id)) : "",
+      ...(withContext ? [roleOf(source), contextOf(source).names, contextOf(source).made] : []),
     ];
   });
   return excelCsv([head, ...rows]);
@@ -453,9 +453,9 @@ export async function exportSession(
         .reduce((n, c) => n + c.source.sizeBytes, 0);
       await ensureSpace(outDir, needed);
     }
-  } catch (e) {
+  } catch (error) {
     // Nothing written yet; an earlier export in the same folder is intact.
-    const friendly = friendlyWriteError(e, outDir);
+    const friendly = friendlyWriteError(error, outDir);
     log("export", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
     throw friendly;
   }
@@ -533,15 +533,15 @@ export async function exportSession(
     const withImages = transcript.entries.filter((e) => e.images.length);
     const stills = new Map<SessionTranscriptEntry, (Still | null)[]>();
     let n = 0;
-    for (const [i, e] of withImages.entries()) {
+    for (const [i, entry] of withImages.entries()) {
       signal?.throwIfAborted();
       options.onProgress?.("Standbilder", i, withImages.length);
       const list: (Still | null)[] = [];
-      for (const ref of e.images) {
+      for (const ref of entry.images) {
         const source = sources.get(ref.sourceId);
         list.push(source ? await stillOf(source, ref, work, `still-${++n}`, options) : null);
       }
-      stills.set(e, list);
+      stills.set(entry, list);
     }
     const contextStills = new Map<SessionTranscriptContext, (Still | null)[]>();
     for (const c of transcript.context) {

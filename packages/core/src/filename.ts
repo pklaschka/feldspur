@@ -80,25 +80,37 @@ const BUILTIN: BuiltinPattern[] = [
   },
 ];
 
-function toResult(g: Groups, matched: string, pattern: string, utc = false): FilenameTime | null {
-  const [Y, M, D, h, m] = [g.Y, g.M, g.D, g.h, g.m].map(Number) as [number, number, number, number, number];
-  const s = g.s === undefined ? undefined : Number(g.s);
-  if (!isValidLocal(Y, M, D, h, m, s ?? 0)) return null;
+function toResult(groups: Groups, matched: string, pattern: string, utc = false): FilenameTime | null {
+  const [year, month, day, hour, minute] = [groups.Y, groups.M, groups.D, groups.h, groups.m].map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const seconds = groups.s === undefined ? undefined : Number(groups.s);
+  if (!isValidLocal(year, month, day, hour, minute, seconds ?? 0)) return null;
   // The name only states the start of a minute or second. The position is the middle of that period, so the uncertainty
   // is equal on both sides: minute → :30 ± 30 s, second → .5 ± 0.5 s.
-  if (s === undefined) {
-    return { localMs: localMs(Y, M, D, h, m, 30), uncertaintyMs: 30_000, matched, pattern };
+  if (seconds === undefined) {
+    return { localMs: localMs(year, month, day, hour, minute, 30), uncertaintyMs: 30_000, matched, pattern };
   }
   const extra = utc ? { utc } : {};
-  if (g.ms !== undefined)
+  if (groups.ms !== undefined)
     return {
-      localMs: localMs(Y, M, D, h, m, s, Number(g.ms)),
+      localMs: localMs(year, month, day, hour, minute, seconds, Number(groups.ms)),
       uncertaintyMs: MS_NAME_UNCERTAINTY,
       matched,
       pattern,
       ...extra,
     };
-  return { localMs: localMs(Y, M, D, h, m, s, 500), uncertaintyMs: 500, matched, pattern, ...extra };
+  return {
+    localMs: localMs(year, month, day, hour, minute, seconds, 500),
+    uncertaintyMs: 500,
+    matched,
+    pattern,
+    ...extra,
+  };
 }
 
 /** Placeholders of a custom pattern and the digit groups they stand for. */
@@ -139,11 +151,11 @@ export function timeFromFilename(fileName: string, customPattern?: string | null
   const candidates: BuiltinPattern[] = customPattern
     ? [{ name: customPattern, re: compileFilenamePattern(customPattern) }, ...BUILTIN]
     : BUILTIN;
-  for (const p of candidates) {
-    const m = p.re.exec(base);
-    if (m?.groups) {
-      const r = toResult(m.groups as unknown as Groups, m[0], p.name, p.utc);
-      if (r) return r;
+  for (const pattern of candidates) {
+    const match = pattern.re.exec(base);
+    if (match?.groups) {
+      const result = toResult(match.groups as unknown as Groups, match[0], pattern.name, pattern.utc);
+      if (result) return result;
     }
   }
   return null;

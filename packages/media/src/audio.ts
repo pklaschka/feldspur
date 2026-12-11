@@ -182,9 +182,9 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
   }
 
   const loudInIdle: LoudEvent[] = [];
-  for (const iv of idle) {
-    const a = Math.round(iv.startMs / frameMs);
-    const b = Math.min(envelope.db.length, Math.round(iv.endMs / frameMs));
+  for (const interval of idle) {
+    const a = Math.round(interval.startMs / frameMs);
+    const b = Math.min(envelope.db.length, Math.round(interval.endMs / frameMs));
     let i = a;
     while (i < b) {
       if (envelope.db[i]! >= floor + loudMargin) {
@@ -324,20 +324,23 @@ export interface OffsetOptions {
  * onset strengths of their envelopes. Precision about 10 ms (one envelope step),
  * somewhat better with parabolic interpolation.
  */
-export function estimateOffset(a: Envelope, b: Envelope, options: OffsetOptions = {}): OffsetEstimate | null {
-  if (a.rate !== b.rate) throw bug("media/audio", "envelopes with different rates");
-  const frameMs = 1000 / a.rate;
+export function estimateOffset(envelope: Envelope, b: Envelope, options: OffsetOptions = {}): OffsetEstimate | null {
+  if (envelope.rate !== b.rate) throw bug("media/audio", "envelopes with different rates");
+  const frameMs = 1000 / envelope.rate;
   let offsetFrames = 0;
-  let aEnv = a.db;
+  let aEnv = envelope.db;
   // With a known offset only look at the matching section of A: saves time for long recordings.
   if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
     const from = Math.max(0, Math.floor((options.expectedLagMs - options.searchMs) / frameMs));
-    const to = Math.min(a.db.length, Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + b.db.length);
+    const to = Math.min(
+      envelope.db.length,
+      Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + b.db.length,
+    );
     if (to - from < 2) return null;
-    aEnv = a.db.subarray(from, to);
+    aEnv = envelope.db.subarray(from, to);
     offsetFrames = from;
   }
-  const oa = onsetStrength({ rate: a.rate, db: aEnv });
+  const oa = onsetStrength({ rate: envelope.rate, db: aEnv });
   const ob = onsetStrength(b);
   if (oa.length < 2 || ob.length < 2) return null;
   const { values, zeroIndex } = crossCorrelate(oa, ob);

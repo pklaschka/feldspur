@@ -208,17 +208,22 @@ export class ScanCache {
 }
 
 /** First line of what an error tells development: for ffmpeg the start of the error output. */
-const errorLine = (e: unknown) => {
-  const text = e instanceof FeldspurError ? (e.detail ?? e.message) : e instanceof Error ? e.message : String(e);
+const errorLine = (error: unknown) => {
+  const text =
+    error instanceof FeldspurError
+      ? (error.detail ?? error.message)
+      : error instanceof Error
+        ? error.message
+        : String(error);
   return text.split("\n")[0] ?? text;
 };
 
 /** Short reason for the log why a file or folder was not readable. */
-const errText = (e: unknown) => {
-  const code = (e as NodeJS.ErrnoException).code;
+const errText = (error: unknown) => {
+  const code = (error as NodeJS.ErrnoException).code;
   if (code === "ENOENT") return "not found";
   if (code === "EACCES" || code === "EPERM") return "no read permission";
-  return errorLine(e);
+  return errorLine(error);
 };
 
 /** Collect a file or folder (with all subfolders) into `out`; `found` reports each find for the progress. */
@@ -227,10 +232,10 @@ async function walk(path: string, out: Listed[], options: ScanOptions, found: ()
   let st;
   try {
     st = await stat(path);
-  } catch (e) {
-    if (!options.onSkipped) throw e;
-    log("collect", `skipped ${path}: ${errText(e)}`);
-    options.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: e }));
+  } catch (error) {
+    if (!options.onSkipped) throw error;
+    log("collect", `skipped ${path}: ${errText(error)}`);
+    options.onSkipped(path, E.fileUnreadable({ fileName: basename(path) }, { cause: error }));
     return;
   }
   if (st.isDirectory()) {
@@ -350,12 +355,12 @@ export async function inspectFile(
       // Video extension, but only an audio track: treat as an audio recording.
       if (kind === "video" && !probe.hasVideo && probe.hasAudio) kind = "audio";
       if (probe.durationMs === null) warnings.push("durationUnreadable");
-    } catch (e) {
+    } catch (error) {
       options.signal?.throwIfAborted();
-      log("collect", `${fileName}: ffprobe: ${errorLine(e)}`);
+      log("collect", `${fileName}: ffprobe: ${errorLine(error)}`);
       // Without ffprobe nothing is damaged: that error goes on as it is.
-      if (e instanceof FeldspurError && e.code === "media/process.toolNotStarted") throw e;
-      throw E.fileDamaged({ fileName }, { cause: e });
+      if (error instanceof FeldspurError && error.code === "media/process.toolNotStarted") throw error;
+      throw E.fileDamaged({ fileName }, { cause: error });
     }
     // HEVC plays only where the system brings a decoder; Feldspur does not count on it (Zuri, 11.12.2026).
     if (probe.videoCodec === "hevc") throw E.formatNotShown({ fileName, kind: "video" });
@@ -452,13 +457,13 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       options.cache?.set(f, c);
       out.push(c);
       log("collect", `  ${describeCandidate(c)}, ${logSince(fileStarted)}`);
-    } catch (e) {
+    } catch (error) {
       options.signal?.throwIfAborted();
-      if (!options.onSkipped) throw e;
-      log("collect", `skipped ${f.path}: ${errText(e)}`);
+      if (!options.onSkipped) throw error;
+      log("collect", `skipped ${f.path}: ${errText(error)}`);
       // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
-      const own = e instanceof FeldspurError && (E.formatNotShown.is(e) || E.fileDamaged.is(e));
-      options.onSkipped(f.path, own ? e : E.fileUnreadable({ fileName: basename(f.path) }, { cause: e }));
+      const own = error instanceof FeldspurError && (E.formatNotShown.is(error) || E.fileDamaged.is(error));
+      options.onSkipped(f.path, own ? error : E.fileUnreadable({ fileName: basename(f.path) }, { cause: error }));
     }
     bytesDone += f.size;
   }
@@ -553,7 +558,7 @@ export function applyImport(
       refinedAll.slice(candidates.length).map((c) => c.evidence),
     );
     for (const p of refreshPlan) {
-      for (const e of p.gone) store.deleteEvidence(e.id);
+      for (const evidence of p.gone) store.deleteEvidence(evidence.id);
       for (const e of p.added) store.addEvidence({ ...e, sourceId: p.source.id });
     }
     result.refreshed = refreshPlan.filter((p) => p.gone.length || p.added.length).length;
@@ -610,11 +615,11 @@ export function applyImport(
       seen.set(c.sha256, source);
       result.sources.push(source);
     }
-    const tz = store.getSession(sessionId).timeZone;
+    const timeZone = store.getSession(sessionId).timeZone;
     // Only for newly created devices: if the files point to local time, switch off “Zeitstempel sind UTC”.
     result.devicesCreated = result.devicesCreated.map((d) => {
       const own = ordered.filter((c) => c.deviceKey === d.matchKey);
-      return stampsLookLocal(own, tz) || cameraZoneDiffers(own, tz)
+      return stampsLookLocal(own, timeZone) || cameraZoneDiffers(own, timeZone)
         ? store.updateDevice(d.id, { timestampsAreUtc: false })
         : d;
     });
@@ -661,7 +666,7 @@ export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSour
   const plan = rereadPlan(store, sessionId, read);
   return store.transaction(() => {
     for (const p of plan) {
-      for (const e of p.gone) store.deleteEvidence(e.id);
+      for (const evidence of p.gone) store.deleteEvidence(evidence.id);
       for (const e of p.added) store.addEvidence({ ...e, sourceId: p.source.id });
       if (p.metadataChanged) store.updateSource(p.source.id, { metadata: p.metadata });
     }

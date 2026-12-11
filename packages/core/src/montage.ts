@@ -88,7 +88,7 @@ export interface MontagePlan {
 
 /** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
 export function planMontage(
-  ep: EpisodeResult,
+  episodeResult: EpisodeResult,
   /**
    * Time of day per photo (source) or per diary entry (the caller in `packages/media/src/session-transcript.ts` passes
    * the noted-at time); undefined = do not show separately in cards.
@@ -104,52 +104,52 @@ export function planMontage(
       : never
     : never;
   const parts: { at: number; len: number; seg: Seg }[] = [
-    ...ep.episodes.map((e) => ({
-      at: e.startMs,
-      len: e.endMs - e.startMs,
-      seg: { kind: "episode" as const, episode: e, fromMs: e.startMs, toMs: e.endMs },
+    ...episodeResult.episodes.map((episode) => ({
+      at: episode.startMs,
+      len: episode.endMs - episode.startMs,
+      seg: { kind: "episode" as const, episode, fromMs: episode.startMs, toMs: episode.endMs },
     })),
-    ...ep.gaps.map((g) => {
+    ...episodeResult.gaps.map((gap) => {
       const items: CardItem[] = [
-        ...g.sourceIds.map((id) => ({ kind: "source" as const, id, atMs: timeOf("source", id) })),
-        ...g.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, atMs: timeOf("diary", id) })),
+        ...gap.sourceIds.map((id) => ({ kind: "source" as const, id, atMs: timeOf("source", id) })),
+        ...gap.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, atMs: timeOf("diary", id) })),
       ]
         // Without a time (e.g. diary pages that appear via their entries) no still of their own.
         .filter((x): x is CardItem => x.atMs !== undefined)
         .sort((x, y) => x.atMs - y.atMs || x.id.localeCompare(y.id));
       return {
-        at: g.startMs,
+        at: gap.startMs,
         // Real time: the interval runs at full length; otherwise a short card.
-        len: mode === "realtime" ? g.endMs - g.startMs : cardMs,
-        seg: { kind: "card" as const, gap: g, fromMs: g.startMs, toMs: g.endMs, items },
+        len: mode === "realtime" ? gap.endMs - gap.startMs : cardMs,
+        seg: { kind: "card" as const, gap, fromMs: gap.startMs, toMs: gap.endMs, items },
       };
     }),
     // With the same start, the interval first: it ends where the episode begins.
   ].sort((x, y) => x.at - y.at || (x.seg.kind === "card" ? -1 : 1));
 
-  let t = 0;
+  let montageMs = 0;
   const segments: MontageSegment[] = parts.map(({ seg, len: length }) => {
-    const out = { ...seg, montageStartMs: t, montageMs: length } as MontageSegment;
-    t += length;
+    const out = { ...seg, montageStartMs: montageMs, montageMs: length } as MontageSegment;
+    montageMs += length;
     return out;
   });
 
   const toMontage = (timeOfDayMs: LocalMs): number | null => {
     // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
-    for (const s of segments) {
-      if (s.kind === "episode" && timeOfDayMs >= s.fromMs && timeOfDayMs <= s.toMs)
-        return s.montageStartMs + (timeOfDayMs - s.fromMs);
+    for (const segment of segments) {
+      if (segment.kind === "episode" && timeOfDayMs >= segment.fromMs && timeOfDayMs <= segment.toMs)
+        return segment.montageStartMs + (timeOfDayMs - segment.fromMs);
     }
-    for (const s of segments) {
-      if (s.kind === "card" && timeOfDayMs >= s.fromMs && timeOfDayMs <= s.toMs)
-        return mode === "realtime" ? s.montageStartMs + (timeOfDayMs - s.fromMs) : s.montageStartMs;
+    for (const segment of segments) {
+      if (segment.kind === "card" && timeOfDayMs >= segment.fromMs && timeOfDayMs <= segment.toMs)
+        return mode === "realtime" ? segment.montageStartMs + (timeOfDayMs - segment.fromMs) : segment.montageStartMs;
     }
     return null;
   };
 
   // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
   const lastAt = options.lastEventMs === undefined ? null : toMontage(options.lastEventMs);
-  const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - t;
+  const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - montageMs;
   const last = segments.at(-1);
   if (last && extra > 0) {
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real
@@ -166,11 +166,11 @@ export function planMontage(
       fromMs: gap.startMs,
       toMs: gap.endMs,
       items: [],
-      montageStartMs: t,
+      montageStartMs: montageMs,
       montageMs: extra,
       tail: true,
     });
-    t += extra;
+    montageMs += extra;
   }
-  return { mode, segments, durationMs: t, toMontage };
+  return { mode, segments, durationMs: montageMs, toMontage };
 }

@@ -64,9 +64,9 @@ export async function ensureWritable(paths: string[]): Promise<void> {
     let fh;
     try {
       fh = await open(path, "r+");
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") continue;
-      throw friendlyWriteError(e);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw friendlyWriteError(error);
     }
     // On Windows a folder can be opened like this too; one in place of the target file is never writable.
     const isDir = (await fh.stat()).isDirectory();

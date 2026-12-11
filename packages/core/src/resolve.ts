@@ -247,16 +247,16 @@ export function assessDeviation(
   differenceMs: number,
   allowedMs: number,
 ): { verdict: "agrees" | "rounding" | "conflict"; severity?: ConflictSeverity; hours?: boolean } {
-  const d = Math.abs(differenceMs);
-  if (d <= allowedMs) return { verdict: "agrees" };
-  if (d <= roundingLimit(allowedMs)) return { verdict: "rounding" };
-  const severity: ConflictSeverity = d >= STRONG_CONFLICT_MS ? "strong" : "clear";
+  const absoluteMs = Math.abs(differenceMs);
+  if (absoluteMs <= allowedMs) return { verdict: "agrees" };
+  if (absoluteMs <= roundingLimit(allowedMs)) return { verdict: "rounding" };
+  const severity: ConflictSeverity = absoluteMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
   // An even shift only if the values are precise enough for a grid to stand out at all.
-  const rest = d % QUARTER_HOUR;
+  const rest = absoluteMs % QUARTER_HOUR;
   const hours =
     allowedMs <= 2 * 60_000 &&
-    d >= 30 * 60_000 &&
-    d <= 14 * 3_600_000 &&
+    absoluteMs >= 30 * 60_000 &&
+    absoluteMs <= 14 * 3_600_000 &&
     Math.min(rest, QUARTER_HOUR - rest) <= Math.max(allowedMs, 30_000);
   return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
@@ -303,7 +303,7 @@ const KIND_RANK: Record<EvidenceKind, number> = {
 
 /** A piece of time evidence, converted into a possible start of the source. */
 interface Candidate {
-  ev: TimeEvidence;
+  evidence: TimeEvidence;
   /** Local time according to the evidence (reading and time zone of the device clock applied, offset not yet). */
   local: number;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
@@ -317,18 +317,18 @@ interface Candidate {
 /** Step 1: clocks from the devices' stored details. */
 function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
   const clocks = new Map<Id, DeviceClock>();
-  for (const d of devices) {
-    if (d.isReference) {
-      clocks.set(d.id, { deviceId: d.id, offsetMs: 0, uncertaintyMs: 0, basis: "reference" });
-    } else if (d.offsetBasis === "manual" || d.offsetBasis === "anchor") {
-      clocks.set(d.id, {
-        deviceId: d.id,
-        offsetMs: d.clockOffsetMs,
-        uncertaintyMs: d.clockOffsetUncertaintyMs,
-        basis: d.offsetBasis,
+  for (const device of devices) {
+    if (device.isReference) {
+      clocks.set(device.id, { deviceId: device.id, offsetMs: 0, uncertaintyMs: 0, basis: "reference" });
+    } else if (device.offsetBasis === "manual" || device.offsetBasis === "anchor") {
+      clocks.set(device.id, {
+        deviceId: device.id,
+        offsetMs: device.clockOffsetMs,
+        uncertaintyMs: device.clockOffsetUncertaintyMs,
+        basis: device.offsetBasis,
       });
     } else {
-      clocks.set(d.id, { deviceId: d.id, offsetMs: null, uncertaintyMs: 0, basis: "unknown" });
+      clocks.set(device.id, { deviceId: device.id, offsetMs: null, uncertaintyMs: 0, basis: "unknown" });
     }
   }
   return clocks;
@@ -341,11 +341,11 @@ const DAY_MS = 86_400_000;
  * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
-export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, tz: string): number {
+export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
   const days = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) * DAY_MS : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(evidence.utcMs, tz) + days;
-  if (evidence.clock === "device" && device?.timeZone && device.timeZone !== tz)
-    return utcToLocal(localToUtc(evidence.localMs, device.timeZone), tz) + days;
+  if (evidence.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(evidence.utcMs, timeZone) + days;
+  if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
+    return utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone) + days;
   return evidence.localMs + days;
 }
 
@@ -354,16 +354,16 @@ function candidatesFor(
   evidence: TimeEvidence[],
   device: Device | undefined,
   clock: DeviceClock | undefined,
-  tz: string,
+  timeZone: string,
   withDisabled = false,
 ): Candidate[] {
   const candidates = evidence
     .filter((ev) => withDisabled || ev.enabled)
     .map((evidenceItem): Candidate => {
-      const local = effectiveLocal(evidenceItem, device, tz);
+      const local = effectiveLocal(evidenceItem, device, timeZone);
       if (evidenceItem.clock === "true") {
         return {
-          ev: evidenceItem,
+          evidence: evidenceItem,
           local,
           startMs: local - evidenceItem.atMediaMs,
           uncertaintyMs: evidenceItem.uncertaintyMs,
@@ -379,7 +379,7 @@ function candidatesFor(
           ? Math.sqrt(Math.max(0, clock.uncertaintyMs ** 2 - evidenceItem.uncertaintyMs ** 2))
           : combineUncertainty(clock?.uncertaintyMs ?? 0, evidenceItem.uncertaintyMs);
       return {
-        ev: evidenceItem,
+        evidence: evidenceItem,
         local,
         startMs: local - evidenceItem.atMediaMs - offset,
         uncertaintyMs: Math.round(offsetUnc),
@@ -396,13 +396,20 @@ function candidatesFor(
  * via fine alignment): the evidence was confirmed, not a fixed time of day.
  */
 function followBasis(candidates: Candidate[]): Candidate[] {
-  return candidates.map((c) => {
-    const d = c.ev.kind === "checked" ? c.ev.decision : null;
-    if (!d?.basisId) return c;
-    const basis = candidates.find((b) => b.ev.id === d.basisId && b.ev.enabled && b.ev.clock === "device");
-    if (!basis) return c;
-    const seenMs = d.seen.find((x) => x.id === d.basisId)?.differenceMs ?? 0;
-    return { ...c, startMs: basis.startMs - seenMs, local: basis.startMs - seenMs, uncertaintyMs: basis.uncertaintyMs };
+  return candidates.map((candidate) => {
+    const decision = candidate.evidence.kind === "checked" ? candidate.evidence.decision : null;
+    if (!decision?.basisId) return candidate;
+    const basis = candidates.find(
+      (b) => b.evidence.id === decision.basisId && b.evidence.enabled && b.evidence.clock === "device",
+    );
+    if (!basis) return candidate;
+    const seenMs = decision.seen.find((x) => x.id === decision.basisId)?.differenceMs ?? 0;
+    return {
+      ...candidate,
+      startMs: basis.startMs - seenMs,
+      local: basis.startMs - seenMs,
+      uncertaintyMs: basis.uncertaintyMs,
+    };
   });
 }
 
@@ -411,43 +418,47 @@ function followBasis(candidates: Candidate[]): Candidate[] {
  * finally by kind (`KIND_RANK`).
  */
 function pickBest(candidates: Candidate[]): Candidate | undefined {
-  return candidates.toSorted((a, b) => {
+  return candidates.toSorted((candidateA, candidateB) => {
     // Confirmed before by hand: a new manual entry removes the confirmation (apps/desktop/src/main/edits.ts).
     for (const k of ["checked", "manual"] as const)
-      if ((a.ev.kind === k) !== (b.ev.kind === k)) return a.ev.kind === k ? -1 : 1;
-    if (a.trusted !== b.trusted) return a.trusted ? -1 : 1;
-    if (a.uncertaintyMs !== b.uncertaintyMs) return a.uncertaintyMs - b.uncertaintyMs;
-    return KIND_RANK[a.ev.kind] - KIND_RANK[b.ev.kind];
+      if ((candidateA.evidence.kind === k) !== (candidateB.evidence.kind === k))
+        return candidateA.evidence.kind === k ? -1 : 1;
+    if (candidateA.trusted !== candidateB.trusted) return candidateA.trusted ? -1 : 1;
+    if (candidateA.uncertaintyMs !== candidateB.uncertaintyMs)
+      return candidateA.uncertaintyMs - candidateB.uncertaintyMs;
+    return KIND_RANK[candidateA.evidence.kind] - KIND_RANK[candidateB.evidence.kind];
   })[0];
 }
 
 /** UTC timestamp → day in the computer's time zone: “20.09.2026”. */
 const dateText = (iso: string) => {
-  let d: Temporal.ZonedDateTime;
+  let zoned: Temporal.ZonedDateTime;
   try {
-    d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+    zoned = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
   } catch {
     // No readable timestamp: better the raw text than aborting time resolution.
     return iso;
   }
-  return `${String(d.day).padStart(2, "0")}.${String(d.month).padStart(2, "0")}.${d.year}`;
+  return `${String(zoned.day).padStart(2, "0")}.${String(zoned.month).padStart(2, "0")}.${zoned.year}`;
 };
 
 /** Why exactly this evidence applies, as part of a sentence (“genaueste Angabe (sekundengenau statt nur Minute)”). */
 function choiceReason(best: Candidate, candidates: Candidate[]): string {
-  if (best.ev.kind === "checked")
-    return best.ev.decision ? `deine Entscheidung vom ${dateText(best.ev.decision.at)}` : "von dir geprüft";
+  if (best.evidence.kind === "checked")
+    return best.evidence.decision ? `deine Entscheidung vom ${dateText(best.evidence.decision.at)}` : "von dir geprüft";
   const others = candidates.filter((c) => c !== best);
   if (!others.length) return "einziger Zeitbeleg";
-  if (best.ev.kind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
+  if (best.evidence.kind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
-    const [a, b] = [precisionText(best.uncertaintyMs), precisionText(next.uncertaintyMs)];
-    return a === b ? `etwas genauer als ${KIND_SENTENCE[next.ev.kind]}` : `genaueste Angabe (${a} statt ${b})`;
+    const [bestPrecision, nextPrecision] = [precisionText(best.uncertaintyMs), precisionText(next.uncertaintyMs)];
+    return bestPrecision === nextPrecision
+      ? `etwas genauer als ${KIND_SENTENCE[next.evidence.kind]}`
+      : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
   }
-  if (best.ev.kind !== next.ev.kind)
-    return `bei gleicher Genauigkeit gehen ${KIND_SENTENCE[best.ev.kind]} vor ${KIND_SENTENCE[next.ev.kind]}`;
+  if (best.evidence.kind !== next.evidence.kind)
+    return `bei gleicher Genauigkeit gehen ${KIND_SENTENCE[best.evidence.kind]} vor ${KIND_SENTENCE[next.evidence.kind]}`;
   return "erste von gleich guten Angaben";
 }
 
@@ -461,44 +472,46 @@ function compareEvidence(
   all: Candidate[],
   device: Device | undefined,
   clock: DeviceClock | undefined,
-  tz: string,
+  timeZone: string,
 ): EvidenceComparison[] {
   const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
-  const altStart = (c: Candidate) =>
-    c.ev.utcMs !== null && alt ? c.startMs + (effectiveLocal(c.ev, alt, tz) - c.local) : null;
-  const out = all.map((c): EvidenceComparison => {
+  const altStart = (candidate: Candidate) =>
+    candidate.evidence.utcMs !== null && alt
+      ? candidate.startMs + (effectiveLocal(candidate.evidence, alt, timeZone) - candidate.local)
+      : null;
+  const out = all.map((candidate): EvidenceComparison => {
     const base = {
-      evidenceId: c.ev.id,
-      kind: c.ev.kind,
-      startMs: c.startMs,
-      uncertaintyMs: c.uncertaintyMs,
-      readMs: c.ev.localMs,
-      convertedFromUtc: c.ev.utcMs !== null && !!device?.timestampsAreUtc,
-      correctionMs: c.correctionMs,
-      differenceMs: c.startMs - best.startMs,
-      enabled: c.ev.enabled,
+      evidenceId: candidate.evidence.id,
+      kind: candidate.evidence.kind,
+      startMs: candidate.startMs,
+      uncertaintyMs: candidate.uncertaintyMs,
+      readMs: candidate.evidence.localMs,
+      convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
+      correctionMs: candidate.correctionMs,
+      differenceMs: candidate.startMs - best.startMs,
+      enabled: candidate.evidence.enabled,
     };
-    if (c.ev.id === best.ev.id) return { ...base, allowedMs: 0, verdict: "chosen" };
-    const sameClock = c.ev.clock === "device" && best.ev.clock === "device";
+    if (candidate.evidence.id === best.evidence.id) return { ...base, allowedMs: 0, verdict: "chosen" };
+    const sameClock = candidate.evidence.clock === "device" && best.evidence.clock === "device";
     const allowedMs =
       (sameClock
-        ? combineUncertainty(c.ev.uncertaintyMs, best.ev.uncertaintyMs)
-        : combineUncertainty(c.uncertaintyMs, best.uncertaintyMs)) + CONFLICT_TOLERANCE_MS;
-    const a = assessDeviation(base.differenceMs, allowedMs);
-    if (a.verdict !== "conflict") return { ...base, allowedMs, verdict: a.verdict };
+        ? combineUncertainty(candidate.evidence.uncertaintyMs, best.evidence.uncertaintyMs)
+        : combineUncertainty(candidate.uncertaintyMs, best.uncertaintyMs)) + CONFLICT_TOLERANCE_MS;
+    const assessment = assessDeviation(base.differenceMs, allowedMs);
+    if (assessment.verdict !== "conflict") return { ...base, allowedMs, verdict: assessment.verdict };
     // True time against a clock with unknown offset: exactly what is to be expected.
-    if (c.trusted !== best.trusted) return { ...base, allowedMs, verdict: "unsynced" };
-    const comparison: EvidenceComparison = { ...base, allowedMs, verdict: "conflict", severity: a.severity! };
+    if (candidate.trusted !== best.trusted) return { ...base, allowedMs, verdict: "unsynced" };
+    const comparison: EvidenceComparison = { ...base, allowedMs, verdict: "conflict", severity: assessment.severity! };
     const limit = roundingLimit(allowedMs);
-    const cAlt = altStart(c);
+    const cAlt = altStart(candidate);
     const bAlt = altStart(best);
     if (cAlt !== null && Math.abs(cAlt - best.startMs) <= limit)
-      return { ...comparison, cause: "utc", utcEvidenceId: c.ev.id };
-    if (bAlt !== null && Math.abs(c.startMs - bAlt) <= limit)
-      return { ...comparison, cause: "utc", utcEvidenceId: best.ev.id };
-    if (a.hours) return { ...comparison, cause: "hours" };
-    const mixed = (c.ev.clock === "true") !== (best.ev.clock === "true");
+      return { ...comparison, cause: "utc", utcEvidenceId: candidate.evidence.id };
+    if (bAlt !== null && Math.abs(candidate.startMs - bAlt) <= limit)
+      return { ...comparison, cause: "utc", utcEvidenceId: best.evidence.id };
+    if (assessment.hours) return { ...comparison, cause: "hours" };
+    const mixed = (candidate.evidence.clock === "true") !== (best.evidence.clock === "true");
     if (mixed && clock && clock.basis !== "unknown") return { ...comparison, cause: "clock" };
     return comparison;
   });
@@ -507,16 +520,21 @@ function compareEvidence(
 
 /** Summarize contradictions and check a decision (“geprüft” evidence) against today's state. */
 function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): ConflictSummary {
-  const live = comparison.filter((c) => c.enabled && c.verdict === "conflict");
-  const checked = best.ev.kind === "checked";
-  const decision = checked ? best.ev.decision : null;
+  const live = comparison.filter((liveComparison) => liveComparison.enabled && liveComparison.verdict === "conflict");
+  const checked = best.evidence.kind === "checked";
+  const decision = checked ? best.evidence.decision : null;
   const staleBecause: ConflictSummary["staleBecause"] = [];
   if (decision) {
-    for (const c of live) {
-      const seen = decision.seen.find((x) => x.id === c.evidenceId);
-      if (!seen) staleBecause.push({ evidenceId: c.evidenceId, wasMs: null, nowMs: c.differenceMs });
-      else if (Math.abs(seen.differenceMs - c.differenceMs) > c.allowedMs)
-        staleBecause.push({ evidenceId: c.evidenceId, wasMs: seen.differenceMs, nowMs: c.differenceMs });
+    for (const liveCandidate of live) {
+      const seen = decision.seen.find((x) => x.id === liveCandidate.evidenceId);
+      if (!seen)
+        staleBecause.push({ evidenceId: liveCandidate.evidenceId, wasMs: null, nowMs: liveCandidate.differenceMs });
+      else if (Math.abs(seen.differenceMs - liveCandidate.differenceMs) > liveCandidate.allowedMs)
+        staleBecause.push({
+          evidenceId: liveCandidate.evidenceId,
+          wasMs: seen.differenceMs,
+          nowMs: liveCandidate.differenceMs,
+        });
     }
   }
   if (!live.length) return NO_CONFLICT;
@@ -576,10 +594,15 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
 
   // Diary entries depend only on the noted-at time, not on devices.
   const diary = new Map<Id, DiaryPlacement>();
-  for (const e of input.diaryEntries) {
-    if (e.notedAtMs === null || e.role === "context") continue;
-    const back = e.lookbackMs ?? session.diaryLookbackMs;
-    diary.set(e.id, { entryId: e.id, notedAtMs: e.notedAtMs, fromMs: e.notedAtMs - back, toMs: e.notedAtMs });
+  for (const diaryEntry of input.diaryEntries) {
+    if (diaryEntry.notedAtMs === null || diaryEntry.role === "context") continue;
+    const back = diaryEntry.lookbackMs ?? session.diaryLookbackMs;
+    diary.set(diaryEntry.id, {
+      entryId: diaryEntry.id,
+      notedAtMs: diaryEntry.notedAtMs,
+      fromMs: diaryEntry.notedAtMs - back,
+      toMs: diaryEntry.notedAtMs,
+    });
   }
 
   const evidenceBySource = new Map<Id, TimeEvidence[]>();
@@ -603,7 +626,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       const clock = source.deviceId ? clocks.get(source.deviceId) : undefined;
       const evidence = [...(evidenceBySource.get(source.id) ?? []), ...derived.filter((d) => d.sourceId === source.id)];
       const all = candidatesFor(evidence, device, clock, session.timeZone, true);
-      const enabledCandidates = all.filter((c) => c.ev.enabled);
+      const enabledCandidates = all.filter((conflict) => conflict.evidence.enabled);
       candidates.set(source.id, enabledCandidates);
       const best = pickBest(enabledCandidates);
       if (!best) continue;
@@ -616,10 +639,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       if (!best.trusted) notes.push(hasReference ? "Uhr weicht ab?" : "Keine Referenzuhr gewählt");
       if (best.uncertaintyMs >= 30_000 && best.uncertaintyMs < 60_000) notes.push("nur Minute");
       else if (best.uncertaintyMs > OK_UNCERTAINTY_MS) notes.push(`± ${formatDuration(best.uncertaintyMs)}`);
-      for (const c of conflicts) notes.push(`Widerspruch ${formatDuration(c.differenceMs, { sign: true })}`);
+      for (const conflictItem of conflicts)
+        notes.push(`Widerspruch ${formatDuration(conflictItem.differenceMs, { sign: true })}`);
       if (conflict.state === "stale") notes.unshift("Entscheidung neu prüfen");
       // Checked means: the researcher has seen the position and found it correct. Notes stay.
-      const checked = best.ev.kind === "checked";
+      const checked = best.evidence.kind === "checked";
       if (checked) notes.unshift("geprüft");
       const ok =
         (checked && conflict.state !== "stale") ||
@@ -630,9 +654,9 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         endMs: best.startMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
-          kind: best.ev.kind,
-          evidenceId: best.ev.id,
-          detail: best.ev.detail,
+          kind: best.evidence.kind,
+          evidenceId: best.evidence.id,
+          detail: best.evidence.detail,
           reason: choiceReason(best, enabledCandidates),
         },
         deviceCorrectionMs: best.correctionMs,
@@ -685,11 +709,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
 
   // Position an anchor may rely on: its evidence is trustworthy (for follow-up recordings the previous file counts).
   const trustedPlacement = (sourceId: Id): Placement | undefined => {
-    const p = placements.get(sourceId);
-    if (!p) return undefined;
-    if (p.basis.kind === "follows") return chainTrusted.has(sourceId) ? p : undefined;
-    const c = candidates.get(sourceId)?.find((x) => x.ev.id === p.basis.evidenceId);
-    return c?.trusted ? p : undefined;
+    const placement = placements.get(sourceId);
+    if (!placement) return undefined;
+    if (placement.basis.kind === "follows") return chainTrusted.has(sourceId) ? placement : undefined;
+    const candidate = candidates.get(sourceId)?.find((x) => x.evidence.id === placement.basis.evidenceId);
+    return candidate?.trusted ? placement : undefined;
   };
 
   // Announced times of day (“es ist zehn Uhr fünfzehn”) sync the device's clock
@@ -712,13 +736,13 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     );
     if (!spoken || !deviceEv) continue;
     const deviceShows =
-      effectiveLocal(deviceEv.ev, device, session.timeZone) - deviceEv.ev.atMediaMs + spoken.atMediaMs;
+      effectiveLocal(deviceEv.evidence, device, session.timeZone) - deviceEv.evidence.atMediaMs + spoken.atMediaMs;
     clocks.set(clock.deviceId, {
       deviceId: clock.deviceId,
       offsetMs: deviceShows - spoken.localMs,
-      uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceEv.ev.uncertaintyMs),
+      uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceEv.evidence.uncertaintyMs),
       basis: "spoken",
-      viaEvidenceId: deviceEv.ev.id,
+      viaEvidenceId: deviceEv.evidence.id,
     });
   }
 
@@ -738,11 +762,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     if (!deviceId || evidence?.clock === "true") return new Set();
     return new Set([deviceId, ...(via.get(deviceId) ?? [])]);
   };
-  const setClock = (c: DeviceClock, from: Set<Id>) => {
-    clocks.set(c.deviceId, c);
-    via.set(c.deviceId, from);
+  const setClock = (deviceClock: DeviceClock, from: Set<Id>) => {
+    clocks.set(deviceClock.deviceId, deviceClock);
+    via.set(deviceClock.deviceId, from);
     for (const [id, deps] of via)
-      if (id !== c.deviceId && deps.has(c.deviceId)) {
+      if (id !== deviceClock.deviceId && deps.has(deviceClock.deviceId)) {
         clocks.set(id, before.get(id)!);
         via.delete(id);
       }
@@ -763,24 +787,26 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         [anchor.a, anchor.b],
         [anchor.b, anchor.a],
       ] as const) {
-        const pk = trustedPlacement(known.sourceId);
-        if (!pk) continue;
-        const moment = pk.startMs + known.atMediaMs;
-        const unc = combineUncertainty(anchor.uncertaintyMs, pk.uncertaintyMs);
+        const knownPlacement = trustedPlacement(known.sourceId);
+        if (!knownPlacement) continue;
+        const moment = knownPlacement.startMs + known.atMediaMs;
+        const unc = combineUncertainty(anchor.uncertaintyMs, knownPlacement.uncertaintyMs);
         const otherSrc = sourceById.get(other.sourceId);
         if (!otherSrc) continue;
         const clock = otherSrc.deviceId ? clocks.get(otherSrc.deviceId) : undefined;
-        const po = trustedPlacement(other.sourceId);
+        const otherPlacement = trustedPlacement(other.sourceId);
         // If the other recording is placed only via an announced time of day of its device (exact to the minute),
         // the anchor applies: it connects two points to fractions of a second, the announcement does not.
         // A confirmation that follows evidence of the device clock (followBasis) also depends on this clock.
         const otherCands = candidates.get(other.sourceId) ?? [];
-        const usedEv = po ? otherCands.find((c) => c.ev.id === po.basis.evidenceId)?.ev : undefined;
+        const usedEv = otherPlacement
+          ? otherCands.find((c) => c.evidence.id === otherPlacement.basis.evidenceId)?.evidence
+          : undefined;
         const followedId = usedEv?.kind === "checked" ? usedEv.decision?.basisId : undefined;
         const onDeviceClock =
           usedEv?.clock === "device" ||
-          (!!followedId && otherCands.some((c) => c.ev.id === followedId && c.ev.clock === "device"));
-        const viaSpokenClock = po !== undefined && clock?.basis === "spoken" && onDeviceClock;
+          (!!followedId && otherCands.some((c) => c.evidence.id === followedId && c.evidence.clock === "device"));
+        const viaSpokenClock = otherPlacement !== undefined && clock?.basis === "spoken" && onDeviceClock;
         const device = otherSrc.deviceId ? deviceById.get(otherSrc.deviceId) : undefined;
         const deviceEv = pickBest(
           candidatesFor(
@@ -798,7 +824,9 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // estimated clocks would push each other around).
         const knownSrc = sourceById.get(known.sourceId);
         const knownClock = knownSrc?.deviceId ? clocks.get(knownSrc.deviceId) : undefined;
-        const knownEv = candidates.get(known.sourceId)?.find((c) => c.ev.id === pk.basis.evidenceId)?.ev;
+        const knownEv = candidates
+          .get(known.sourceId)
+          ?.find((c) => c.evidence.id === knownPlacement.basis.evidenceId)?.evidence;
         const from = dependsOn(known.sourceId, knownEv);
         // A clock that depends on an estimated clock only via anchors is estimated as well.
         const knownOnManual =
@@ -810,11 +838,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const refines = viaSpokenClock || overManual;
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
         // the evidence moves along with the known side below (#228, photo without its own time).
-        const ownDerived = !deviceEv && po?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
-        if (po && !refines && !ownDerived) {
-          const diff = po.startMs + other.atMediaMs - moment;
+        const ownDerived = !deviceEv && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
+        if (otherPlacement && !refines && !ownDerived) {
+          const diff = otherPlacement.startMs + other.atMediaMs - moment;
           if (
-            Math.abs(diff) > combineUncertainty(unc, po.uncertaintyMs) + CONFLICT_TOLERANCE_MS &&
+            Math.abs(diff) > combineUncertainty(unc, otherPlacement.uncertaintyMs) + CONFLICT_TOLERANCE_MS &&
             known === anchor.a
           ) {
             anchorConflicts.push({ anchorId: anchor.id, differenceMs: diff });
@@ -824,16 +852,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         if (clock && (clock.offsetMs === null || refines) && deviceEv) {
           // Device clock showed at the moment of the anchor:
           const deviceShows =
-            effectiveLocal(deviceEv.ev, device, session.timeZone) - deviceEv.ev.atMediaMs + other.atMediaMs;
+            effectiveLocal(deviceEv.evidence, device, session.timeZone) - deviceEv.evidence.atMediaMs + other.atMediaMs;
           if (circular) continue;
           setClock(
             {
               deviceId: clock.deviceId,
               offsetMs: deviceShows - moment,
-              uncertaintyMs: combineUncertainty(unc, deviceEv.ev.uncertaintyMs),
+              uncertaintyMs: combineUncertainty(unc, deviceEv.evidence.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
-              viaEvidenceId: deviceEv.ev.id,
+              viaEvidenceId: deviceEv.evidence.id,
             },
             from,
           );
@@ -877,14 +905,18 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   // A contradicting anchor means: one of the two recordings is placed wrongly (often a follow-up recording at the wrong
   // position in the chain). Feldspur does not know which; both are therefore set to “prüfen” (check). A confirmation
   // stays.
-  for (const c of anchorConflicts) {
-    const anchor = input.anchors.find((a) => a.id === c.anchorId);
+  for (const anchorConflict of anchorConflicts) {
+    const anchor = input.anchors.find((a) => a.id === anchorConflict.anchorId);
     if (!anchor) continue;
     for (const id of [anchor.a.sourceId, anchor.b.sourceId]) {
-      const p = placements.get(id);
-      if (!p || p.basis.kind === "checked") continue;
-      const note = `Anker widerspricht um ${formatDuration(Math.abs(c.differenceMs))}`;
-      placements.set(id, { ...p, status: "check", notes: p.notes.includes(note) ? p.notes : [...p.notes, note] });
+      const anchoredPlacement = placements.get(id);
+      if (!anchoredPlacement || anchoredPlacement.basis.kind === "checked") continue;
+      const note = `Anker widerspricht um ${formatDuration(Math.abs(anchorConflict.differenceMs))}`;
+      placements.set(id, {
+        ...anchoredPlacement,
+        status: "check",
+        notes: anchoredPlacement.notes.includes(note) ? anchoredPlacement.notes : [...anchoredPlacement.notes, note],
+      });
     }
   }
 
@@ -913,8 +945,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   for (const placedSource of input.sources) {
     const main = placedSource.partOf ? sourceById.get(placedSource.partOf) : placedSource;
     if (main?.role !== "context" || main.kind === "diary") continue;
-    const p = placements.get(placedSource.id);
-    if (p && !placedSource.partOf) wouldStart.set(placedSource.id, p.startMs);
+    const mainPlacement = placements.get(placedSource.id);
+    if (mainPlacement && !placedSource.partOf) wouldStart.set(placedSource.id, mainPlacement.startMs);
     placements.delete(placedSource.id);
   }
 
@@ -937,8 +969,8 @@ function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): st
   const byId = new Map(input.sources.map((s) => [s.id, s]));
   // As in the notebook: first the diary by page and position, then photos and notes by short label.
   if (item.sourceId) return `1:${byId.get(item.sourceId)?.label ?? LAST}`;
-  const e = input.diaryEntries.find((x) => x.id === item.entryId);
-  const first = e?.regions[0];
+  const diaryEntry = input.diaryEntries.find((x) => x.id === item.entryId);
+  const first = diaryEntry?.regions[0];
   if (!first) return LAST; // text without scan: after everything with a location
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;
@@ -953,40 +985,40 @@ export function contextItems(
 ): ContextItem[] {
   type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; find: string };
   const raw: Raw[] = [];
-  for (const s of input.sources) {
-    if (s.role !== "context" || s.partOf || s.kind === "diary") continue;
-    const it = { key: contextKey.source(s.id), sourceId: s.id };
+  for (const source of input.sources) {
+    if (source.role !== "context" || source.partOf || source.kind === "diary") continue;
+    const item = { key: contextKey.source(source.id), sourceId: source.id };
     raw.push({
-      ...it,
+      ...item,
       notedAtMs: null,
-      wouldStartMs: wouldStart.get(s.id) ?? null,
-      order: s.contextOrder,
-      find: findKey(input, it),
+      wouldStartMs: wouldStart.get(source.id) ?? null,
+      order: source.contextOrder,
+      find: findKey(input, item),
     });
   }
-  for (const e of input.diaryEntries) {
-    if (e.role !== "context") continue;
-    const it = { key: contextKey.entry(e.id), entryId: e.id };
+  for (const diaryEntry of input.diaryEntries) {
+    if (diaryEntry.role !== "context") continue;
+    const it = { key: contextKey.entry(diaryEntry.id), entryId: diaryEntry.id };
     raw.push({
       ...it,
-      notedAtMs: e.notedAtMs,
-      wouldStartMs: e.notedAtMs,
-      order: e.contextOrder,
+      notedAtMs: diaryEntry.notedAtMs,
+      wouldStartMs: diaryEntry.notedAtMs,
+      order: diaryEntry.contextOrder,
       find: findKey(input, it),
     });
   }
   raw.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || byCode(a.find, b.find) || byCode(a.key, b.key));
   const mentions = new Map<string, { entryId: Id; notedAtMs: LocalMs }[]>();
-  for (const e of input.diaryEntries) {
-    const dp = diary.get(e.id);
-    if (!dp) continue;
-    for (const k of new Set(e.contextRefs))
-      mentions.set(k, [...(mentions.get(k) ?? []), { entryId: e.id, notedAtMs: dp.notedAtMs }]);
+  for (const entry of input.diaryEntries) {
+    const diaryPlacement = diary.get(entry.id);
+    if (!diaryPlacement) continue;
+    for (const k of new Set(entry.contextRefs))
+      mentions.set(k, [...(mentions.get(k) ?? []), { entryId: entry.id, notedAtMs: diaryPlacement.notedAtMs }]);
   }
-  return raw.map(({ order: _o, find: _f, ...r }, i) => ({
-    ...r,
+  return raw.map(({ order: _o, find: _f, ...rest }, i) => ({
+    ...rest,
     position: i + 1,
-    mentionedBy: (mentions.get(r.key) ?? []).toSorted((a, b) => a.notedAtMs - b.notedAtMs),
+    mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtMs - b.notedAtMs),
   }));
 }
 

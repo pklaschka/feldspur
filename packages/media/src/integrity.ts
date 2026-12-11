@@ -97,8 +97,8 @@ type Stat =
   | { ok: true; stamp: FileStamp }
   | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
 
-function fromError(e: unknown): Stat & { ok: false } {
-  const code = (e as NodeJS.ErrnoException).code;
+function fromError(error: unknown): Stat & { ok: false } {
+  const code = (error as NodeJS.ErrnoException).code;
   if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
   return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
 }
@@ -112,16 +112,16 @@ function fromStat(path: string, st: { isFile(): boolean; size: number; mtimeMs: 
 function statNow(path: string): Stat {
   try {
     return fromStat(path, statSync(path));
-  } catch (e) {
-    return fromError(e);
+  } catch (error) {
+    return fromError(error);
   }
 }
 
 async function statLater(path: string): Promise<Stat> {
   try {
     return fromStat(path, await stat(path));
-  } catch (e) {
-    return fromError(e);
+  } catch (error) {
+    return fromError(error);
   }
 }
 
@@ -181,9 +181,9 @@ export async function checkSources(
           signal: options.signal,
           onBytes: options.onBytes && ((b) => options.onBytes!(before + b, totalBytes, source.fileName)),
         });
-      } catch (e) {
-        if (options.signal?.aborted) throw e;
-        const bad = fromError(e);
+      } catch (error) {
+        if (options.signal?.aborted) throw error;
+        const bad = fromError(error);
         log("check", `${source.label} ${source.originalPath}: ${logText(bad.mismatch)}`);
         out.push({ sourceId: source.id, state: bad.state, mismatch: bad.mismatch });
         before += source.sizeBytes;
@@ -219,8 +219,8 @@ export async function verifyOriginal(source: Source, path: string, cache?: HashC
   let hash: string;
   try {
     hash = await (cache ?? new HashCache()).hash(st.stamp);
-  } catch (e) {
-    return { ok: false, reason: fromError(e).mismatch };
+  } catch (error) {
+    return { ok: false, reason: fromError(error).mismatch };
   }
   if (hash !== source.sha256) return { ok: false, reason: { kind: "checksum" } };
   return { ok: true, stamp: st.stamp };
@@ -351,13 +351,13 @@ export function exportVerdict(
   const kind = new Map(sources.map((s) => [s.id, s.kind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
-  for (const c of checks) {
-    if (c.state === "ok" || c.state === "unchecked") continue;
-    const k = kind.get(c.sourceId);
+  for (const check of checks) {
+    if (check.state === "ok" || check.state === "unchecked") continue;
+    const k = kind.get(check.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
     const needed = k === "photo" || k === "diary" || (options.video && (k === "audio" || k === "video"));
-    if ((c.state === "missing" || c.state === "unreadable") && needed) blocking.push(c);
-    else warnings.push(c);
+    if ((check.state === "missing" || check.state === "unreadable") && needed) blocking.push(check);
+    else warnings.push(check);
   }
   return { blocking, warnings };
 }

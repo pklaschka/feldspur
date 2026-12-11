@@ -127,9 +127,9 @@ function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
  * supported and yields null.
  */
 export function timecodeFrames(tc: string, nominalFps: number): number | null {
-  const m = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
-  if (!m) return null;
-  const [h, mi, s, f] = m.slice(1).map(Number) as [number, number, number, number];
+  const match = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
+  if (!match) return null;
+  const [h, mi, s, f] = match.slice(1).map(Number) as [number, number, number, number];
   if (h > 23 || mi > 59 || s > 59 || f >= nominalFps) return null;
   return ((h * 60 + mi) * 60 + s) * nominalFps + f;
 }

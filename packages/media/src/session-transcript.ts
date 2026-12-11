@@ -237,12 +237,12 @@ export function buildSessionTranscript(
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
-  const who = (s: Source) => {
-    const d = s.deviceId ? devices.get(s.deviceId) : undefined;
-    const person = d?.personId ? persons.get(d.personId) : undefined;
-    return [d?.label, person].filter(Boolean).join(", ");
+  const who = (source: Source) => {
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    const person = device?.personId ? persons.get(device.personId) : undefined;
+    return [device?.label, person].filter(Boolean).join(", ");
   };
-  const basis = (s: Source) => resolved.placements.get(s.id)?.basis.detail ?? "";
+  const basis = (source: Source) => resolved.placements.get(source.id)?.basis.detail ?? "";
   const label = (id: Id) => sourceById.get(id)?.label ?? "?";
 
   const entries: SessionTranscriptEntry[] = [];
@@ -272,13 +272,18 @@ export function buildSessionTranscript(
     }
     const span = seg.toMs - seg.fromMs;
     // Recordings that ran in this interval without an episode there.
-    const idleSources = input.sources.filter((s) => {
-      const p = resolved.placements.get(s.id);
-      return p && (s.kind === "audio" || s.kind === "video") && p.startMs < seg.toMs && p.endMs > seg.fromMs;
+    const idleSources = input.sources.filter((source) => {
+      const placement = resolved.placements.get(source.id);
+      return (
+        placement &&
+        (source.kind === "audio" || source.kind === "video") &&
+        placement.startMs < seg.toMs &&
+        placement.endMs > seg.fromMs
+      );
     });
-    const loudHere = idleSources.flatMap((s) => {
-      const start = resolved.placements.get(s.id)!.startMs;
-      return (loud.get(s.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
+    const loudHere = idleSources.flatMap((source) => {
+      const start = resolved.placements.get(source.id)!.startMs;
+      return (loud.get(source.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
@@ -353,15 +358,15 @@ export function buildSessionTranscript(
   }));
 
   // Diary: at the start of the lookback.
-  const numbered = input.diaryEntries.toSorted((a, b) => {
-    const pa = resolved.diary.get(a.id)?.notedAtMs ?? Infinity;
-    const pb = resolved.diary.get(b.id)?.notedAtMs ?? Infinity;
-    return pa - pb;
+  const numbered = input.diaryEntries.toSorted((entryA, entryB) => {
+    const notedAtA = resolved.diary.get(entryA.id)?.notedAtMs ?? Infinity;
+    const notedAtB = resolved.diary.get(entryB.id)?.notedAtMs ?? Infinity;
+    return notedAtA - notedAtB;
   });
   for (const e of numbered) {
-    const dp = resolved.diary.get(e.id);
-    if (!dp) continue;
-    const at = plan.toMontage(dp.notedAtMs, e.id);
+    const diaryPlacement = resolved.diary.get(e.id);
+    if (!diaryPlacement) continue;
+    const at = plan.toMontage(diaryPlacement.notedAtMs, e.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
     const first = e.regions[0] ? sourceById.get(e.regions[0].sourceId) : undefined;
@@ -376,24 +381,24 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${hm(dp.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(dp.fromMs)}–${hm(dp.toMs)})`,
-        timeOfDayMs: dp.notedAtMs,
+        timeOfDay: `${hm(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(diaryPlacement.fromMs)}–${hm(diaryPlacement.toMs)})`,
+        timeOfDayMs: diaryPlacement.notedAtMs,
         head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page ? { origin: { kind: "diary" as const, id: e.id, timeOfDayMs: dp.notedAtMs } } : {}),
+        ...(page ? { origin: { kind: "diary" as const, id: e.id, timeOfDayMs: diaryPlacement.notedAtMs } } : {}),
       },
-      dp.notedAtMs,
+      diaryPlacement.notedAtMs,
     );
   }
 
   // Confirmed claps as sync signal.
-  for (const a of input.anchors) {
-    if (a.proposed || a.kind !== "clap") continue;
-    const p = resolved.placements.get(a.a.sourceId);
+  for (const anchor of input.anchors) {
+    if (anchor.proposed || anchor.kind !== "clap") continue;
+    const p = resolved.placements.get(anchor.a.sourceId);
     if (!p) continue;
-    const t = p.startMs + a.a.atMediaMs;
+    const t = p.startMs + anchor.a.atMediaMs;
     const at = plan.toMontage(t);
     if (at === null) continue;
     push(
@@ -402,8 +407,8 @@ export function buildSessionTranscript(
         kind: "sync",
         timeOfDay: formatTimeOfDay(t),
         head: "Sync-Signal",
-        body: `Klatschen in ${label(a.a.sourceId)} und ${label(a.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: a.a.sourceId, atMs: a.a.atMediaMs, timeOfDayMs: t },
+        body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
+        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, timeOfDayMs: t },
       },
       t,
     );
@@ -412,22 +417,22 @@ export function buildSessionTranscript(
   // Mitschrift.
   const transcript = store.listTranscript(sessionId);
   const transcribed = new Set(transcript.map((l) => l.sourceId));
-  for (const l of transcript) {
-    const p = resolved.placements.get(l.sourceId);
+  for (const line of transcript) {
+    const p = resolved.placements.get(line.sourceId);
     if (!p) continue;
-    const t = p.startMs + l.atMs;
+    const t = p.startMs + line.atMs;
     const at = plan.toMontage(t);
     if (at === null) continue;
-    const speaker = l.speaker ? `${l.speaker}: ` : "";
+    const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
         timeOfDay: formatTimeOfDay(t),
-        head: transcribed.size > 1 ? label(l.sourceId) : "",
-        body: `${speaker}${l.text}`,
-        ...(l.speaker ? { speaker: l.speaker } : {}),
-        origin: { kind: "line", id: l.sourceId, atMs: l.atMs, timeOfDayMs: t },
+        head: transcribed.size > 1 ? label(line.sourceId) : "",
+        body: `${speaker}${line.text}`,
+        ...(line.speaker ? { speaker: line.speaker } : {}),
+        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, timeOfDayMs: t },
       },
       t,
     );
@@ -435,14 +440,14 @@ export function buildSessionTranscript(
 
   push({ montageMs: plan.durationMs, kind: "end", timeOfDay: "", head: "Ende", body: "Ende der Montage" });
   // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
-  const lead = (e: SessionTranscriptEntry) =>
-    e.kind === "card" || e.kind === "episode" ? 0 : e.kind === "end" ? 2 : 1;
+  const lead = (entry: SessionTranscriptEntry) =>
+    entry.kind === "card" || entry.kind === "episode" ? 0 : entry.kind === "end" ? 2 : 1;
   entries.sort(
-    (a, b) =>
-      a.montageMs - b.montageMs ||
-      lead(a) - lead(b) ||
-      (realMs.get(a) ?? 0) - (realMs.get(b) ?? 0) ||
-      ORDER[a.kind] - ORDER[b.kind],
+    (entryA, entryB) =>
+      entryA.montageMs - entryB.montageMs ||
+      lead(entryA) - lead(entryB) ||
+      (realMs.get(entryA) ?? 0) - (realMs.get(entryB) ?? 0) ||
+      ORDER[entryA.kind] - ORDER[entryB.kind],
   );
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
@@ -497,10 +502,10 @@ export function buildSessionTranscript(
 }
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
-export function entryText(e: SessionTranscriptEntry): string {
-  const timeOfDayText = e.timeOfDay ? `Uhrzeit ${e.timeOfDay} · ` : "";
-  const head = e.head ? `${e.head}: ` : "";
-  return `${timestamp(e.montageMs)} ${timeOfDayText}${head}${e.body}`;
+export function entryText(entry: SessionTranscriptEntry): string {
+  const timeOfDayText = entry.timeOfDay ? `Uhrzeit ${entry.timeOfDay} · ` : "";
+  const head = entry.head ? `${entry.head}: ` : "";
+  return `${timestamp(entry.montageMs)} ${timeOfDayText}${head}${entry.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).

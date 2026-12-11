@@ -143,8 +143,8 @@ function devMessage(init: FeldspurErrorInit): string {
 }
 
 /** One link as a line: `Name [code]: message`. */
-export function causeLine(c: CauseInfo): string {
-  return `${c.name}${c.code ? ` [${c.code}]` : ""}: ${c.message}`;
+export function causeLine(cause: CauseInfo): string {
+  return `${cause.name}${cause.code ? ` [${cause.code}]` : ""}: ${cause.message}`;
 }
 
 /**
@@ -178,12 +178,12 @@ export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = ne
 }
 
 /** Shorten a finished chain from depth `depth` to `CAUSE_DEPTH`. */
-function trimChain(c: CauseInfo, depth: number): CauseInfo {
-  if (depth >= CAUSE_DEPTH) return { name: c.name, message: "(chain continues, shortened here)" };
+function trimChain(cause: CauseInfo, depth: number): CauseInfo {
+  if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(chain continues, shortened here)" };
   return {
-    ...c,
-    cause: c.cause && trimChain(c.cause, depth + 1),
-    errors: c.errors?.map((x) => trimChain(x, depth + 1)),
+    ...cause,
+    cause: cause.cause && trimChain(cause.cause, depth + 1),
+    errors: cause.errors?.map((x) => trimChain(x, depth + 1)),
   };
 }
 
@@ -237,7 +237,7 @@ export interface ErrorFactory<C extends string, P extends ErrorParams> {
   /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
   readonly paramsType?: P;
   /** Is `e` this error? Also holds after transfer to the UI. */
-  is(e: unknown): e is FeldspurError;
+  is(error: unknown): error is FeldspurError;
 }
 
 type Factories<O extends string, D extends Record<string, ErrorDef>> = {
@@ -288,32 +288,32 @@ export function bug(origin: string, detail: string, options?: { cause?: unknown 
 }
 
 /** Turns anything caught into a `FeldspurError`; anything foreign becomes an unexpected error from `origin`. */
-export function toFeldspurError(e: unknown, origin: string): FeldspurError {
-  if (e instanceof FeldspurError) return e;
-  const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-  const out = new FeldspurError({ code: UNEXPECTED, origin, kind: "bug", detail, cause: e });
-  if (e instanceof Error && e.stack) out.stack = e.stack;
+export function toFeldspurError(error: unknown, origin: string): FeldspurError {
+  if (error instanceof FeldspurError) return error;
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const out = new FeldspurError({ code: UNEXPECTED, origin, kind: "bug", detail, cause: error });
+  if (error instanceof Error && error.stack) out.stack = error.stack;
   return out;
 }
 
 /** Pack an error for transfer over IPC. */
-export function toWire(e: FeldspurError, channel?: string): WireError {
+export function toWire(error: FeldspurError, channel?: string): WireError {
   return {
-    code: e.code,
-    origin: e.origin,
-    kind: e.kind,
-    params: e.params,
-    message: e.message,
-    stack: e.stack,
-    cause: e.causeChain,
-    channel: channel ?? e.channel,
-    errors: e.errors.length ? e.errors.map((x) => toWire(x)) : undefined,
+    code: error.code,
+    origin: error.origin,
+    kind: error.kind,
+    params: error.params,
+    message: error.message,
+    stack: error.stack,
+    cause: error.causeChain,
+    channel: channel ?? error.channel,
+    errors: error.errors.length ? error.errors.map((x) => toWire(x)) : undefined,
   };
 }
 
 /** Turn a transferred error back into a `FeldspurError`; `message` and stack stay those of the origin. */
 export function fromWire(w: WireError): FeldspurError {
-  const e = new FeldspurError({
+  const error = new FeldspurError({
     code: w.code,
     origin: w.origin,
     kind: w.kind,
@@ -321,12 +321,12 @@ export function fromWire(w: WireError): FeldspurError {
     channel: w.channel,
     errors: w.errors?.map(fromWire),
   });
-  e.message = w.message;
+  error.message = w.message;
   // No stack without a transferred stack: the one created here only points to `fromWire`.
-  if (w.stack) e.stack = w.stack;
-  else delete (e as { stack?: string }).stack;
-  Object.defineProperty(e, "causeChain", { value: w.cause });
-  return e;
+  if (w.stack) error.stack = w.stack;
+  else delete (error as { stack?: string }).stack;
+  Object.defineProperty(error, "causeChain", { value: w.cause });
+  return error;
 }
 
 const WIRE_MARK = "feldspur-error:";
@@ -340,8 +340,8 @@ export function encodeWire(w: WireError): string {
 }
 
 /** Counterpart of `encodeWire`; null if `e` is not an error packed that way. */
-export function decodeWire(e: unknown): FeldspurError | null {
-  const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+export function decodeWire(error: unknown): FeldspurError | null {
+  const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const at = text.indexOf(WIRE_MARK);
   if (at < 0) return null;
   try {

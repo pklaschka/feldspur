@@ -70,10 +70,10 @@ export function farFromDate(transcript: SessionTranscript): number {
   const { input, resolved } = transcript;
   const date = input.session.date;
   let n = 0;
-  for (const s of input.sources) {
-    const p = s.partOf ? undefined : resolved.placements.get(s.id);
+  for (const source of input.sources) {
+    const placement = source.partOf ? undefined : resolved.placements.get(source.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
-    if (p && (ofDay(date, p.endMs) < NEAR_FROM || ofDay(date, p.startMs) > NEAR_TO)) n++;
+    if (placement && (ofDay(date, placement.endMs) < NEAR_FROM || ofDay(date, placement.startMs) > NEAR_TO)) n++;
   }
   return n;
 }
@@ -90,12 +90,18 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const clip = (m: CalendarMark): CalendarMark[] =>
     m.toMs < from || m.fromMs > to ? [] : [{ ...m, fromMs: Math.max(from, m.fromMs), toMs: Math.min(to, m.toMs) }];
   const marks: CalendarMark[] = [];
-  for (const s of input.sources) {
-    if (s.partOf || (s.kind !== "audio" && s.kind !== "video" && s.kind !== "photo")) continue;
-    const p = resolved.placements.get(s.id);
-    if (p) marks.push({ kind: s.kind, fromMs: p.startMs, toMs: s.kind === "photo" ? p.startMs : p.endMs });
+  for (const source of input.sources) {
+    if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
+    const placement = resolved.placements.get(source.id);
+    if (placement)
+      marks.push({
+        kind: source.kind,
+        fromMs: placement.startMs,
+        toMs: source.kind === "photo" ? placement.startMs : placement.endMs,
+      });
   }
-  for (const d of resolved.diary.values()) marks.push({ kind: "diary", fromMs: d.notedAtMs, toMs: d.notedAtMs });
+  for (const diaryPlacement of resolved.diary.values())
+    marks.push({ kind: "diary", fromMs: diaryPlacement.notedAtMs, toMs: diaryPlacement.notedAtMs });
   // Ranges first so points lie on top; otherwise by time.
   return marks
     .flatMap(clip)

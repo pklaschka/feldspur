@@ -918,8 +918,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
           types: [{ description: "Montagevideo", accept: { "video/mp4": [".mp4"] } }],
         });
         return h ? { file: await h.getFile(), handle: h } : null;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return null;
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return null;
       }
     }
     return new Promise((resolve) => {
@@ -1530,8 +1530,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
 
   // ───── Start ─────
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
-  const ht = /^#t=(\d+)/.exec(location.hash);
-  if (ht) S.t = clamp(Number(ht[1]));
+  const match = /^#t=(\d+)/.exec(location.hash);
+  if (match) S.t = clamp(Number(match[1]));
   $("now-dur").textContent = ` von ${vt(DUR)}`;
   layoutTimeline();
   setView(0, DUR);

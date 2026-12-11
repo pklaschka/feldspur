@@ -30,40 +30,40 @@ export const WAVEFORM_FLOOR_DB = -60;
  * Map the magnitude of a sample (0 … 1) to the display height 0 … 1. Logarithmic shows quiet
  * speech clearly instead of letting it vanish next to a loud clap.
  */
-export function peakLevel(v: number, scale: WaveformScale, floorDb = WAVEFORM_FLOOR_DB): number {
-  const a = Math.min(1, Math.abs(v));
-  if (scale === "linear") return a;
-  if (a <= 0) return 0;
-  const db = 20 * Math.log10(a);
+export function peakLevel(sample: number, scale: WaveformScale, floorDb = WAVEFORM_FLOOR_DB): number {
+  const amplitude = Math.min(1, Math.abs(sample));
+  if (scale === "linear") return amplitude;
+  if (amplitude <= 0) return 0;
+  const db = 20 * Math.log10(amplitude);
   return db <= floorDb ? 0 : 1 - db / floorDb;
 }
 
 /** Combine peaks into fewer bins, e.g. for a coarser view. */
-export function mergePeaks(p: Peaks, buckets: number): Peaks {
-  const n = p.max.length;
+export function mergePeaks(peaks: Peaks, buckets: number): Peaks {
+  const peakCount = peaks.max.length;
   const out = {
-    fromMs: p.fromMs,
-    toMs: p.toMs,
-    bucketMs: (p.toMs - p.fromMs) / buckets,
+    fromMs: peaks.fromMs,
+    toMs: peaks.toMs,
+    bucketMs: (peaks.toMs - peaks.fromMs) / buckets,
     min: new Float32Array(buckets),
     max: new Float32Array(buckets),
     rms: new Float32Array(buckets),
   };
-  for (let b = 0; b < buckets; b++) {
-    const a = Math.floor((b * n) / buckets);
-    const e = Math.max(a + 1, Math.floor(((b + 1) * n) / buckets));
+  for (let bucket = 0; bucket < buckets; bucket++) {
+    const from = Math.floor((bucket * peakCount) / buckets);
+    const until = Math.max(from + 1, Math.floor(((bucket + 1) * peakCount) / buckets));
     // Peaks stay peaks (smallest and largest value), the RMS is averaged over the power.
-    let lo = 0;
-    let hi = 0;
-    let sq = 0;
-    for (let i = a; i < Math.min(e, n); i++) {
-      lo = Math.min(lo, p.min[i]!);
-      hi = Math.max(hi, p.max[i]!);
-      sq += p.rms[i]! * p.rms[i]!;
+    let low = 0;
+    let high = 0;
+    let sumOfSquares = 0;
+    for (let i = from; i < Math.min(until, peakCount); i++) {
+      low = Math.min(low, peaks.min[i]!);
+      high = Math.max(high, peaks.max[i]!);
+      sumOfSquares += peaks.rms[i]! * peaks.rms[i]!;
     }
-    out.min[b] = lo;
-    out.max[b] = hi;
-    out.rms[b] = Math.sqrt(sq / (e - a));
+    out.min[bucket] = low;
+    out.max[bucket] = high;
+    out.rms[bucket] = Math.sqrt(sumOfSquares / (until - from));
   }
   return out;
 }
