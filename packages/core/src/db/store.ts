@@ -623,13 +623,13 @@ export class ProjectStore {
 
   /** Store the state of the last export (replaces this session's previous one). */
   saveExportRecord(input: In<typeof ExportRecord>): ExportRecord {
-    const record = ExportRecord.parse(input);
+    const exportRecord = ExportRecord.parse(input);
     this.db
       .insert(schema.exportRecords)
-      .values(record)
-      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: record })
+      .values(exportRecord)
+      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: exportRecord })
       .run();
-    return record;
+    return exportRecord;
   }
 
   deleteExportRecord(sessionId: Id): void {
