@@ -62,18 +62,18 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherRow; onDone:
     const { name, short, orcid, note } = props.researcher;
     return { name, short, orcid, note };
   });
-  const [checked, setChecked] = useState(false);
+  const [submitTried, setSubmitTried] = useState(false);
   const change = (part: Partial<ResearcherInput>) => setDraft({ ...draft, ...part });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setChecked(true);
+    setSubmitTried(true);
     // A second press while the first is on its way would add the person twice.
     if (!draft.name.trim() || save.isPending) return;
     save.mutate({ id: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.researcherDialog} onSubmit={submit}>
-      <NameAndShort draft={draft} nameMissing={checked && !draft.name.trim()} onChange={change} />
+      <NameAndShort draft={draft} nameMissing={submitTried && !draft.name.trim()} onChange={change} />
       <Field
         label={t({ comment: "Researcher: label of the field for the ORCID iD", message: "ORCID iD" })}
         hint={<Trans>Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097.</Trans>}
