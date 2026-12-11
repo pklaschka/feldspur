@@ -3,7 +3,7 @@
   /* The file: its picture, where there is one, beside its name and what is known about it. */
   .timeEntrySubject {
     /* Width of the picture; its height follows the picture's own shape up to a square. */
-    --picture: calc(36 * var(--grid));
+    --picture-width: calc(36 * var(--grid));
 
     display: flex;
     gap: var(--space-4);
@@ -11,15 +11,15 @@
 
     & > img {
       flex: none;
-      inline-size: var(--picture);
-      max-block-size: var(--picture);
+      inline-size: var(--picture-width);
+      max-block-size: var(--picture-width);
       border: var(--hairline) solid var(--line);
       border-radius: var(--radius-control);
       object-fit: cover;
     }
   }
 
-  .facts {
+  .knownFacts {
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;

@@ -7,7 +7,7 @@ import { formatClock } from "@feldspur/core/time";
 import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { neighboursOf } from "./fileTasks.ts";
+import { timedNeighboursOf } from "./fileTasks.ts";
 import styles from "./TimeEntrySubject.module.css";
 
 /**
@@ -18,25 +18,27 @@ import styles from "./TimeEntrySubject.module.css";
 export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
   const { row, view } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
-  const [broken, setBroken] = useState(false);
-  const address = useMediaAddress();
-  const device = row.deviceLabel;
+  const [pictureFailed, setPictureFailed] = useState(false);
+  const mediaAddress = useMediaAddress();
+  const deviceName = row.deviceLabel;
   return (
     <div className={styles.timeEntrySubject}>
-      {row.previewable && !broken && <img src={address(row.id)} alt="" onError={() => setBroken(true)} />}
-      <div className={styles.facts}>
+      {row.previewable && !pictureFailed && (
+        <img src={mediaAddress(row.id)} alt="" onError={() => setPictureFailed(true)} />
+      )}
+      <div className={styles.knownFacts}>
         <p className={styles.fileName}>{row.fileName}</p>
         <p>
           {row.startMs === null ? (
-            <Trans comment="Entering a time by hand, below the file name; {device}: name of the device">
-              {device} · keine lesbare Uhrzeit in der Datei
+            <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device">
+              {deviceName} · keine lesbare Uhrzeit in der Datei
             </Trans>
           ) : (
-            <SoFar device={device} clock={formatClock(row.startMs)} />
+            <CurrentTime deviceName={deviceName} currentTime={formatClock(row.startMs)} />
           )}
         </p>
         <p>
-          <Neighbours row={row} view={view} />
+          <NeighbourTimes row={row} view={view} />
         </p>
       </div>
     </div>
@@ -44,39 +46,41 @@ export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
 }
 
 /** Where a file that already has a time lies so far. */
-function SoFar(props: { device: string; clock: string }) {
-  const { device, clock } = props;
+function CurrentTime(props: { deviceName: string; currentTime: string }) {
+  const { deviceName, currentTime } = props;
   return (
-    <Trans comment="Entering a time by hand, below the file name; {device}: name of the device, {clock}: time of day">
-      {device} · liegt bisher bei {clock}
+    <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day">
+      {deviceName} · liegt bisher bei {currentTime}
     </Trans>
   );
 }
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
-function Neighbours(props: { row: SourceRow; view: SessionView }) {
-  const { before, after } = neighboursOf(props.row, props.view);
-  const [a, b] = [before?.label ?? "", after?.label ?? ""];
-  const [aAt, bAt] = [before, after].map((other) => (other?.startMs == null ? "" : formatClock(other.startMs)));
-  // lingui-set comment="Entering a time by hand: files of the same device around this one; {a}, {b}: short labels, {aAt}, {bAt}: times of day"
+function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
+  const { before, after } = timedNeighboursOf(props.row, props.view);
+  const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
+  const [beforeTime, afterTime] = [before, after].map((other) =>
+    other?.startMs == null ? "" : formatClock(other.startMs),
+  );
+  // lingui-set comment="Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day"
   if (before && after) {
     return (
       <Trans>
-        Davor liegt {a} um {aAt}, danach {b} um {bAt}.
+        Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}.
       </Trans>
     );
   }
   if (before) {
     return (
       <Trans>
-        Davor liegt {a} um {aAt}, danach nichts mehr von diesem Gerät.
+        Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät.
       </Trans>
     );
   }
   if (after) {
     return (
       <Trans>
-        Danach liegt {b} um {bAt}, davor nichts von diesem Gerät.
+        Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
       </Trans>
     );
   }
