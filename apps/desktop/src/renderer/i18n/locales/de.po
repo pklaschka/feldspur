@@ -1292,6 +1292,10 @@ msgstr "Feldspur bricht ab."
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur sammelt gerade schon ein."
+msgstr "Feldspur sammelt gerade schon ein."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur schlägt bei Zenodo nach …"
@@ -1622,10 +1626,6 @@ msgstr "In diesem Raum"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "In diesen Einsatz wird schon eingesammelt."
-msgstr "In diesen Einsatz wird schon eingesammelt."
 
 #. Dataset details: heading of the group about the content
 #: apps/desktop/src/renderer/project/DatasetFields.tsx

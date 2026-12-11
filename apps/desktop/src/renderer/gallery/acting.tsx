@@ -15,6 +15,7 @@ const REPLIES: Partial<Platform> = {
   recentProjects: async () => [...RECENT],
   citationInfo: async () => CITATION,
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getCollecting: async () => null,
   setMenu: async () => {},
   onMenuCommand: () => () => {},
   getSession: async () => VIEW,
