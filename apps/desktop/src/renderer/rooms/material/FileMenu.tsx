@@ -45,7 +45,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {canEnterTimeByHand(row) && <MenuItem onSelect={() => ask("enterTime")}>{t`Uhrzeit eintragen…`}</MenuItem>}
+      {canEnterTimeByHand(row) && <MenuItem onSelect={() => ask("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
       {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
