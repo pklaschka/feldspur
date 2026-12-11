@@ -34,7 +34,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const src = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const source = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
 
   // Given: an aligned market day with diary entry (10:12), photo, second video and a transcription line
   beforeAll(async () => {
@@ -48,19 +48,19 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: { DOI: "10.0000/beispiel" } }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    store.setReferenceDevice(src("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(source("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
     // Diary: entry noted at 10:12 (before the first recording), lookback 15 min before.
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: src("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: source("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
       notedAtMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
-      sourceId: src("ZOOM0001.m4a").id,
+      sourceId: source("ZOOM0001.m4a").id,
       atMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon?",
@@ -117,10 +117,10 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("writes video, session transcript and companion log", { timeout: 180_000 }, async () => {
     // When: exported with device tracks
     const out = join(dir, "export");
-    const r = await exportSession(store, sessionId, out, { deviceTracks: true, format: SMALL });
+    const result = await exportSession(store, sessionId, out, { deviceTracks: true, format: SMALL });
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
-    expect(r.files).toEqual([
+    expect(result.files).toEqual([
       "Feldtag_2026-09-14_Testmarkt.mp4",
       "Feldtag_2026-09-14_Testmarkt.docx",
       "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
@@ -135,11 +135,11 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
         "-show_chapters",
         "-of",
         "json",
-        join(out, r.files[0]!),
+        join(out, result.files[0]!),
       ]).toString(),
     ) as { format: { duration: string }; streams: { codec_type: string; duration: string }[]; chapters: unknown[] };
     const dur = Number(probe.format.duration) * 1000;
-    expect(Math.abs(dur - r.durationMs)).toBeLessThan(120);
+    expect(Math.abs(dur - result.durationMs)).toBeLessThan(120);
     const [v, a] = ["video", "audio"].map(
       (k) => Number(probe.streams.find((s) => s.codec_type === k)!.duration) * 1000,
     );
@@ -159,7 +159,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
         "stream=duration:stream_tags=title,handler_name:stream_disposition=default",
         "-of",
         "json",
-        join(out, r.files[0]!),
+        join(out, result.files[0]!),
       ]).toString(),
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
     const devices = deviceTracksOf(buildSessionTranscript(store, sessionId));
@@ -171,12 +171,12 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     ]);
     expect(tracks.streams.map((t) => t.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
     for (const t of tracks.streams) expect(Math.abs(Number(t.duration) * 1000 - v!)).toBeLessThan(80);
-    const docx = readFileSync(join(out, r.files[1]!));
+    const docx = readFileSync(join(out, result.files[1]!));
     expect(docx.subarray(0, 2).toString()).toBe("PK");
-    const vars = unzip(readFileSync(join(out, r.files[2]!)))["xl/worksheets/sheet1.xml"]!;
+    const vars = unzip(readFileSync(join(out, result.files[2]!)))["xl/worksheets/sheet1.xml"]!;
     expect(vars).toContain(">Dokumentname<");
     expect(vars).toContain(">Feldtag_2026-09-14_Testmarkt<");
-    const csv = readFileSync(join(out, r.files[3]!), "utf8");
+    const csv = readFileSync(join(out, result.files[3]!), "utf8");
     expect(csv.split("\r\n")[0]).toContain("Kurzzeichen;Art;Datei");
     expect(csv).toContain("ZOOM0001.m4a");
   });
@@ -190,18 +190,18 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       "Feldtag_2026-09-14_Testmarkt.html",
       "Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml",
     ];
-    for (const f of [...alt, "eigene-notiz.txt"]) writeFileSync(join(out, f), "alt");
+    for (const fileName of [...alt, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
-    const r = await exportSession(store, sessionId, out, { video: false, previousFiles: alt });
+    const result = await exportSession(store, sessionId, out, { video: false, previousFiles: alt });
     // Then: only the new files and the foreign file are in the folder
-    expect(readdirSync(out).sort()).toEqual([...r.files, "eigene-notiz.txt"].sort());
+    expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
 
   it("reports the files in order, done only once they are in the folder (#199)", async () => {
     const out = join(dir, "liste");
     const seen: { name: string; state: string; there: boolean }[][] = [];
     // When: exported with montage video, LIESMICH and checksum list
-    const r = await exportSession(store, sessionId, out, {
+    const result = await exportSession(store, sessionId, out, {
       format: SMALL,
       readme: true,
       manifest: true,
@@ -209,7 +209,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     });
     // Then: at the start everything is pending, at the end everything is done, in the same order as the result
     expect(seen[0]!.every((f) => f.state === "pending")).toBe(true);
-    expect(seen.at(-1)!.map((f) => f.name)).toEqual(r.files);
+    expect(seen.at(-1)!.map((f) => f.name)).toEqual(result.files);
     expect(seen.at(-1)!.every((f) => f.state === "done")).toBe(true);
     // And: every file reported as done was already in the folder by then, and at most one is created at a time
     for (const list of seen) {
@@ -231,20 +231,20 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("terminates ffmpeg on cancellation and keeps finished segments", { timeout: 180_000 }, async () => {
     const out = join(dir, "mittendrin");
     const cacheDir = join(dir, "zwischenspeicher");
-    const ctrl = new AbortController();
+    const controller = new AbortController();
     const chunk = /^[0-9a-f]{40}\.mp4$/;
     // When: cancelled as soon as the first segment is done
-    const run = exportSession(store, sessionId, out, {
+    const exporting = exportSession(store, sessionId, out, {
       cacheDir,
-      signal: ctrl.signal,
+      signal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (step === "Montagevideo" && existsSync(cacheDir) && readdirSync(cacheDir).some((f) => chunk.test(f)))
-          ctrl.abort();
+          controller.abort();
       },
     });
     // Then: cancellation, nothing in the export folder, finished segments stay in the cache
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await expect(exporting).rejects.toMatchObject({ name: "AbortError" });
     expect(readdirSync(out)).toEqual([]);
     expect(readdirSync(cacheDir).filter((f) => chunk.test(f)).length).toBeGreaterThan(0);
   });
@@ -256,36 +256,36 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     // Then: two simultaneous videos side by side, audio from three devices, reference first
     expect(both.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
-    expect(both.audios[0]!.sourceId).toBe(src("ZOOM0001.m4a").id);
+    expect(both.audios[0]!.sourceId).toBe(source("ZOOM0001.m4a").id);
     expect(both.audios.length).toBe(3);
   });
 
   it("plans the montage for viewing in the app like the video", () => {
     // When: the montage is planned for viewing in the app
     const transcript = buildSessionTranscript(store, sessionId);
-    const p = montagePreview(transcript);
+    const preview = montagePreview(transcript);
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
-    expect(p.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
+    expect(preview.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
     let at = 0;
-    for (const piece of p.pieces) {
+    for (const piece of preview.pieces) {
       expect(piece.fromMs).toBeCloseTo(at, 6);
       at = piece.toMs;
     }
-    const ep = p.pieces.find((x) => x.kind === "episode" && x.audios.length)!;
+    const ep = preview.pieces.find((x) => x.kind === "episode" && x.audios.length)!;
     expect(transcript.input.sources.some((s) => s.id === ep.audios[0]!.sourceId)).toBe(true);
-    expect(p.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+    expect(preview.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     // The video carries the first two blocks, the session transcript all three.
     expect(transcript.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
-    expect(transcript.header.montageId.startsWith(`${p.header.montageId}-`)).toBe(true);
+    expect(transcript.header.montageId.startsWith(`${preview.header.montageId}-`)).toBe(true);
   });
 
   it("writes an edit list for DaVinci Resolve", async () => {
     // When: only the edit list for Resolve is exported by episodes
     const out = join(dir, "resolve");
-    const r = await exportSession(store, sessionId, out, { video: false, resolve: true, mode: "episodes" });
+    const result = await exportSession(store, sessionId, out, { video: false, resolve: true, mode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
-    expect(r.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
-    const name = r.files.find((f) => f.endsWith(".fcpxml"))!;
+    expect(result.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
+    const name = result.files.find((f) => f.endsWith(".fcpxml"))!;
     const xml = readFileSync(join(out, name), "utf8");
     if (process.env.FELDSPUR_FCPXML_KEEP) writeFileSync(process.env.FELDSPUR_FCPXML_KEEP, xml);
     expect(xml).toContain('<fcpxml version="1.9">');
@@ -297,7 +297,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       expect(frames(off!)).toBe(at);
       at += frames(len!);
     }
-    expect(at).toBe(Math.round(r.durationMs / 40));
+    expect(at).toBe(Math.round(result.durationMs / 40));
     expect(xml).toContain('srcEnable="video"');
     expect(xml).toMatch(/<marker [^>]*value="[^"]*B1: Wie lange schon\?"/);
     expect(xml).toMatch(/<chapter-marker [^>]*Episode 1/);
@@ -314,7 +314,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     "edit list at $height p with $frames frames/s: sequence in the same format, times in these frames",
     async ({ height, frames, format }: { height: number; frames: number; format: string }) => {
       const out = join(dir, `resolve-${height}`);
-      const r = await exportSession(store, sessionId, out, {
+      const result = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,
         format: { height, fps: frames },
@@ -322,14 +322,14 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       const xml = readFileSync(
         join(
           out,
-          r.files.find((f) => f.endsWith(".fcpxml"))!,
+          result.files.find((f) => f.endsWith(".fcpxml"))!,
         ),
         "utf8",
       );
       expect(xml).toContain(format);
       const spine = [...xml.matchAll(/^ {8}<(?:asset-clip|gap) [^>]*duration="([^"]+)"/gm)];
       const total = spine.reduce((n, [, len]) => n + (len === "0s" ? 0 : Number(len!.replace(`/${frames}s`, ""))), 0);
-      expect(total).toBe(Math.round((r.durationMs * frames) / 1000));
+      expect(total).toBe(Math.round((result.durationMs * frames) / 1000));
     },
   );
   // This is how the handbook puts it (section “Montage-ID”): blocks 1 and 2 depend on the time structure, block 3 on
@@ -345,12 +345,12 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     // When: transcription, diary text and details are changed, then each time a new text block, the montage stays
     const seen = new Set([before.montageId]);
     const changed = () => {
-      const h = header();
-      expect(h.montageVideoId).toBe(before.montageVideoId);
-      expect(seen.has(h.montageId)).toBe(false);
-      seen.add(h.montageId);
+      const transcriptHeader = header();
+      expect(transcriptHeader.montageVideoId).toBe(before.montageVideoId);
+      expect(seen.has(transcriptHeader.montageId)).toBe(false);
+      seen.add(transcriptHeader.montageId);
     };
-    const line = store.addTranscriptLine({ sourceId: src("ZOOM0001.m4a").id, atMs: 12_000, text: "Seit sieben." });
+    const line = store.addTranscriptLine({ sourceId: source("ZOOM0001.m4a").id, atMs: 12_000, text: "Seit sieben." });
     changed();
     const entry = store.listDiaryEntries(sessionId)[0]!;
     store.updateDiaryEntry(entry.id, { shortText: "Ankunft, die Stände bauen auf" });
@@ -365,13 +365,13 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     expect(header().montageId).toBe(before.montageId);
 
     // When: a photo lies one second later, then the first two blocks change (and the text with them)
-    const photo = src("IMG_20260914_101630.jpg");
+    const photo = source("IMG_20260914_101630.jpg");
     const evs = store.listEvidence(sessionId).filter((e) => e.sourceId === photo.id);
     expect(evs.length).toBeGreaterThan(0);
-    for (const e of evs) store.updateEvidenceTime(e.id, e.localMs + 1_000);
+    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs + 1_000);
     expect(header().montageVideoId).not.toBe(before.montageVideoId);
     expect(text(header().montageId)).not.toBe(text(before.montageId));
-    for (const e of evs) store.updateEvidenceTime(e.id, e.localMs);
+    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs);
     expect(header().montageId).toBe(before.montageId);
 
     // When: montaged by episodes instead of in real time, then the montage is new as well

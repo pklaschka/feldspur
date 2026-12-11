@@ -78,23 +78,23 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
     // When: the plan is taken over into the project, then six sources on five devices with short labels
-    const res = applyImport(store, session.id, plan);
-    expect(res.sources).toHaveLength(6);
-    expect(res.devicesCreated).toHaveLength(5);
-    expect(res.sources.map((s) => s.label).sort()).toEqual(["A-01", "F-001", "F-002", "T-01", "V-01", "V-02"]);
+    const result = applyImport(store, session.id, plan);
+    expect(result.sources).toHaveLength(6);
+    expect(result.devicesCreated).toHaveLength(5);
+    expect(result.sources.map((s) => s.label).sort()).toEqual(["A-01", "F-001", "F-002", "T-01", "V-01", "V-02"]);
 
     // When: the recorder is the reference and the clap is set as anchor, then both camera clips lie correctly
-    const src = (n: string) => res.sources.find((s) => s.fileName === n)!;
-    store.setReferenceDevice(src("ZOOM0004.m4a").deviceId!);
+    const source = (n: string) => result.sources.find((s) => s.fileName === n)!;
+    store.setReferenceDevice(source("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
       sessionId: session.id,
       kind: "clap",
-      a: { sourceId: src("ZOOM0004.m4a").id, atMediaMs: 80_000 },
-      b: { sourceId: src("C0012.MP4").id, atMediaMs: 20_000 },
+      a: { sourceId: source("ZOOM0004.m4a").id, atMediaMs: 80_000 },
+      b: { sourceId: source("C0012.MP4").id, atMediaMs: 20_000 },
     });
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(src("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(tl.placements.get(source("C0012.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(tl.placements.get(source("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -116,48 +116,54 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
 
   it("names what it could not find out about a file as a kind, not as a sentence", async () => {
     // Given: a photo whose name and metadata carry no time
-    const sub = join(dir, "untimed");
-    mkdirSync(sub);
-    writeFileSync(join(sub, "Skizze.jpg"), "no image data");
+    const untimedFolder = join(dir, "untimed");
+    mkdirSync(untimedFolder);
+    writeFileSync(join(untimedFolder, "Skizze.jpg"), "no image data");
     // When: it is read
-    const [c] = await scanPaths([sub]);
+    const [c] = await scanPaths([untimedFolder]);
     // Then: the finding is a key the UI has a sentence for
     expect(c!.warnings).toEqual(["noTime"]);
   });
 
   it("reads creation_time with “Z” as UTC and converts to local time", async () => {
     // Given: a video with creation_time 11:29:15 Z
-    const sub = join(dir, "utc");
-    mkdirSync(sub);
-    makeVideo(join(sub, "MVI_0001.MP4"), { seconds: 1, creationTime: "2026-09-07T11:29:15.000000Z" });
-    const cands = await scanPaths([sub]);
+    const utcFolder = join(dir, "utc");
+    mkdirSync(utcFolder);
+    makeVideo(join(utcFolder, "MVI_0001.MP4"), { seconds: 1, creationTime: "2026-09-07T11:29:15.000000Z" });
+    const cands = await scanPaths([utcFolder]);
     // When: it is collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
-    const res = applyImport(store, session.id, cands);
+    const result = applyImport(store, session.id, cands);
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
-    expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(true);
+    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(res.sources[0]!.id)!.startMs)).toBe("13:29:15");
+    expect(formatTimeOfDay(tl.placements.get(result.sources[0]!.id)!.startMs)).toBe("13:29:15");
     store.close();
   });
 
   it("recognizes devices that write local time with “Z” by the file name", async () => {
     // Given: two videos whose file name carries the same time of day as creation_time with “Z”
-    const sub = join(dir, "ortszeit");
-    mkdirSync(sub);
-    makeVideo(join(sub, "VID_20260907_140003.mp4"), { seconds: 1, creationTime: "2026-09-07T14:00:00.000000Z" });
-    makeVideo(join(sub, "VID_20260907_141502.mp4"), { seconds: 1, creationTime: "2026-09-07T14:15:00.000000Z" });
-    const cands = await scanPaths([sub]);
+    const localFolder = join(dir, "ortszeit");
+    mkdirSync(localFolder);
+    makeVideo(join(localFolder, "VID_20260907_140003.mp4"), {
+      seconds: 1,
+      creationTime: "2026-09-07T14:00:00.000000Z",
+    });
+    makeVideo(join(localFolder, "VID_20260907_141502.mp4"), {
+      seconds: 1,
+      creationTime: "2026-09-07T14:15:00.000000Z",
+    });
+    const cands = await scanPaths([localFolder]);
     // When: they are collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
-    const res = applyImport(store, session.id, cands);
+    const result = applyImport(store, session.id, cands);
     // Then: the device counts as local time, and 14:00 stays 14:00
-    expect(res.devicesCreated).toHaveLength(1);
-    expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(false);
+    expect(result.devicesCreated).toHaveLength(1);
+    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(false);
     const input = store.loadResolveInput(session.id);
-    const first = res.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
+    const first = result.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
     expect(formatTimeOfDay(effectiveLocal(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
     store.close();
@@ -199,12 +205,12 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const cache = new ScanCache();
-    const ctrl = new AbortController();
+    const controller = new AbortController();
     // When: cancelled after two files have been read
     const scan = scanPaths([dir], {
       cache,
-      signal: ctrl.signal,
-      onProgress: (p) => p.phase === "reading" && p.done >= 2 && ctrl.abort(),
+      signal: controller.signal,
+      onProgress: (p) => p.phase === "reading" && p.done >= 2 && controller.abort(),
     });
     // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache
     await expect(scan).rejects.toMatchObject({ name: "AbortError" });
@@ -235,13 +241,13 @@ describe("Large folder: progress, cancellation, second attempt", () => {
 
   it("skips what is unreadable with a note instead of cancelling everything", async () => {
     // Given: a folder with one good file and a dead link
-    const sub = join(dir, "with-broken");
-    mkdirSync(sub);
-    writeFileSync(join(sub, "gut.txt"), "ok");
-    symlinkSync(join(sub, "does-not-exist.mp4"), join(sub, "kaputt.mp4"));
+    const brokenFolder = join(dir, "with-broken");
+    mkdirSync(brokenFolder);
+    writeFileSync(join(brokenFolder, "gut.txt"), "ok");
+    symlinkSync(join(brokenFolder, "does-not-exist.mp4"), join(brokenFolder, "kaputt.mp4"));
     // When: it is read
     const skipped: unknown[] = [];
-    const found = await scanPaths([sub], { onSkipped: (p, e) => skipped.push({ file: basename(p), e }) });
+    const found = await scanPaths([brokenFolder], { onSkipped: (p, e) => skipped.push({ file: basename(p), e }) });
     // Then: the good file arrives, and the link is skipped with an error including the system's cause
     expect(found.map((c) => c.fileName)).toEqual(["gut.txt"]);
     expect(skipped).toEqual([
@@ -254,7 +260,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
         }),
       },
     ]);
-    rmSync(sub, { recursive: true, force: true });
+    rmSync(brokenFolder, { recursive: true, force: true });
   });
 
   it("skips a format the app cannot show, with what to convert it into, before reading it whole", async () => {

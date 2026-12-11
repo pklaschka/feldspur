@@ -26,11 +26,11 @@ describe("Layout of the montage frame", () => {
   });
 
   it("in the default format everything stays as before the resolution choice: 1280 × 720, bars 52 and 36 pixels", () => {
-    const l = montageLayout(DEFAULT_FORMAT);
-    expect([l.width, l.height, l.fps, l.unit]).toEqual([1280, 720, 25, 1]);
-    expect(l.top).toEqual({ x: 0, y: 0, width: 1280, height: 52 });
-    expect(l.main).toEqual({ x: 0, y: 52, width: 1280, height: 632 });
-    expect(l.bottom).toEqual({ x: 0, y: 684, width: 1280, height: 36 });
+    const layout = montageLayout(DEFAULT_FORMAT);
+    expect([layout.width, layout.height, layout.fps, layout.unit]).toEqual([1280, 720, 25, 1]);
+    expect(layout.top).toEqual({ x: 0, y: 0, width: 1280, height: 52 });
+    expect(layout.main).toEqual({ x: 0, y: 52, width: 1280, height: 632 });
+    expect(layout.bottom).toEqual({ x: 0, y: 684, width: 1280, height: 36 });
   });
 
   it.each`
@@ -42,17 +42,17 @@ describe("Layout of the montage frame", () => {
   `(
     "$width × $height: header $header, footer $footer pixels, everything gapless and with even dimensions",
     ({ height, width, header, footer }: { height: number; width: number; header: number; footer: number }) => {
-      const l = montageLayout({ height: height, fps: 25 });
-      expect(l.width).toBe(width);
-      expect([l.top.height, l.bottom.height]).toEqual([header, footer]);
-      expect(l.top.height + l.main.height + l.bottom.height).toBe(height);
-      expect(l.main.y).toBe(l.top.height);
-      expect(l.bottom.y).toBe(l.main.y + l.main.height);
-      for (let n = 1; n <= 6; n++)
-        for (const b of videoTiles(n, l)) {
+      const layout = montageLayout({ height: height, fps: 25 });
+      expect(layout.width).toBe(width);
+      expect([layout.top.height, layout.bottom.height]).toEqual([header, footer]);
+      expect(layout.top.height + layout.main.height + layout.bottom.height).toBe(height);
+      expect(layout.main.y).toBe(layout.top.height);
+      expect(layout.bottom.y).toBe(layout.main.y + layout.main.height);
+      for (let tileCount = 1; tileCount <= 6; tileCount++)
+        for (const b of videoTiles(tileCount, layout)) {
           expect([b.x, b.y, b.width, b.height].every((v) => v % 2 === 0)).toBe(true);
-          expect(b.x + b.width).toBeLessThanOrEqual(l.main.x + l.main.width);
-          expect(b.y + b.height).toBeLessThanOrEqual(l.main.y + l.main.height);
+          expect(b.x + b.width).toBeLessThanOrEqual(layout.main.x + layout.main.width);
+          expect(b.y + b.height).toBeLessThanOrEqual(layout.main.y + layout.main.height);
         }
     },
   );

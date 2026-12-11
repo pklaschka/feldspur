@@ -44,7 +44,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const rec = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
     const handy = store.addDevice({ sessionId, label: "Handy", personId: person.id });
     const diary = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
-    const sha = (n: number) => String(n).repeat(64).slice(0, 64);
+    const fakeSha256 = (n: number) => String(n).repeat(64).slice(0, 64);
     const add = (
       kind: "audio" | "photo" | "diary" | "note",
       deviceId: string,
@@ -59,7 +59,7 @@ describe("Context in the session transcript (issue #108)", () => {
         originalPath: join(dir, fileName),
         fileName,
         sizeBytes: 1,
-        sha256: sha(n),
+        sha256: fakeSha256(n),
         durationMs,
       }).id;
     const audio = add("audio", rec.id, "ZOOM0001.m4a", 1, 30 * 60_000);
@@ -170,7 +170,8 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("without context: no new columns, no new fingerprint", () => {
     // When: nothing is context
-    for (const e of store.listDiaryEntries(sessionId)) store.updateDiaryEntry(e.id, { role: "timeline" });
+    for (const diaryEntry of store.listDiaryEntries(sessionId))
+      store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
     const t = buildSessionTranscript(store, sessionId);
     // Then: no new columns or variables
     expect(t.context).toEqual([]);
@@ -191,17 +192,17 @@ describe("Context in the session transcript (issue #108)", () => {
     store.updateSource(ids.photo, { title: "Lageplan" });
     const b = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextOrder: 0 });
-    const c = exportFingerprint(store, sessionId, SETTINGS).content;
+    const contentFingerprint = exportFingerprint(store, sessionId, SETTINGS).content;
     // Then: every change changes the fingerprint
-    expect(new Set([a, b, c]).size).toBe(3);
+    expect(new Set([a, b, contentFingerprint]).size).toBe(3);
   });
 
   it("montage stays the same when an entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
-    const e = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
+    const diaryEntry = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
     const before = buildSessionTranscript(store, sessionId).header.montageVideoId;
     // When: it becomes context
-    store.updateDiaryEntry(e.id, { role: "context" });
+    store.updateDiaryEntry(diaryEntry.id, { role: "context" });
     // Then: the first two blocks of the montage ID stay
     expect(buildSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
   });

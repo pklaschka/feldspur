@@ -109,9 +109,17 @@ exec ${sh(before.ffmpeg)} "$@"
       expect(first).toBe(1);
       expect(hwCalls(calls)).toBe(first);
       expect(progress.at(-1)).toBeGreaterThanOrEqual(4);
-      for (const f of [out, join(dir, "again.mp4")]) {
+      for (const fileName of [out, join(dir, "again.mp4")]) {
         const seconds = Number(
-          execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString(),
+          execFileSync("ffprobe", [
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "csv=p=0",
+            fileName,
+          ]).toString(),
         );
         expect(seconds).toBeGreaterThan(3.5);
       }

@@ -34,7 +34,7 @@ describe("Field calendar", () => {
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
     expect(svg).toContain(">Wochenmarkt &amp; Co<");
     expect(svg).toContain(">14.09.2026 · Markt &lt;Ost&gt;<");
-    for (const l of ["Ton", "Video", "Fotos", "Tagebuch"]) expect(svg).toContain(`>${l}</text>`);
+    for (const line of ["Ton", "Video", "Fotos", "Tagebuch"]) expect(svg).toContain(`>${line}</text>`);
     expect(svg).not.toMatch(/<script|href=|<image/);
   });
 

@@ -100,7 +100,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     mkdirSync(out);
     makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
     makePhoto(join(raw, "IMG_20260914_102000.jpg"), "0x2f6b3a");
-    for (const f of ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"]) writeFileSync(join(out, f), "x");
+    for (const fileName of ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"]) writeFileSync(join(out, fileName), "x");
     path = join(dir, "Projekt.feldspur");
     store = ProjectStore.create(path, { name: "Test" });
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
@@ -146,10 +146,12 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     // Given: an export with montage video
     record();
     // When: it is now to be exported without montage video
-    const st = status({ ...SETTINGS, video: false });
+    const exportStatus = status({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
-    expect(st.differences.map((d) => d.kind)).toEqual(["settings"]);
-    expect(st.differences[0]!.text).toBe("Einstellung anders: damals mit Montagevideo, jetzt ohne Montagevideo.");
+    expect(exportStatus.differences.map((d) => d.kind)).toEqual(["settings"]);
+    expect(exportStatus.differences[0]!.text).toBe(
+      "Einstellung anders: damals mit Montagevideo, jetzt ohne Montagevideo.",
+    );
   });
 
   it("names changed and missing originals with short labels", () => {
@@ -159,10 +161,10 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     const [a, b] = store.listSources(sessionId);
     appendFileSync(a!.originalPath, "changed");
     unlinkSync(b!.originalPath);
-    const st = status();
+    const exportStatus = status();
     // Then: both are named with short labels
-    expect(st.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([a!.label]);
-    expect(st.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([b!.label]);
+    expect(exportStatus.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([a!.label]);
+    expect(exportStatus.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([b!.label]);
   });
 
   it("a new source makes the export outdated", async () => {
@@ -179,8 +181,11 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
 
   it("a fingerprint from an older version never counts as current", () => {
     // Given: an export with the fingerprint of an older Feldspur version
-    const r = record();
-    store.saveExportRecord({ ...r, fingerprint: { ...r.fingerprint, version: FINGERPRINT_VERSION - 1 } });
+    const exportRecord = record();
+    store.saveExportRecord({
+      ...exportRecord,
+      fingerprint: { ...exportRecord.fingerprint, version: FINGERPRINT_VERSION - 1 },
+    });
     // Then: it counts as outdated (version)
     expect(status().differences.map((d) => d.kind)).toEqual(["version"]);
   });

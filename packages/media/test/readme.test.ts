@@ -96,12 +96,12 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   it("is written on request as the last file of the export and names all others", async () => {
     // When: exported with LIESMICH (without video, so it is quick)
     const out = join(dir, "out");
-    const r = await exportSession(store, sessionId, out, { video: false, readme: true });
+    const result = await exportSession(store, sessionId, out, { video: false, readme: true });
     // Then: it lies in the folder, comes last in the list and explains every other file
-    expect(r.files.at(-1)).toBe(README_NAME);
+    expect(result.files.at(-1)).toBe(README_NAME);
     const text = readFileSync(join(out, README_NAME), "utf8");
     // The file name contains the title's “&”; in HTML it is escaped.
-    for (const f of r.files) expect(text).toContain(`<dt>${f.replace(/&/g, "&amp;")}</dt>`);
+    for (const fileName of result.files) expect(text).toContain(`<dt>${fileName.replace(/&/g, "&amp;")}</dt>`);
     // When: exported without LIESMICH into another folder, then it is missing there
     const plain = await exportSession(store, sessionId, join(dir, "without"), { video: false });
     expect(plain.files).not.toContain(README_NAME);
@@ -111,15 +111,15 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   it("writes change log and checksum list; the list checks every other file", async () => {
     // When: exported with change log, LIESMICH and checksum list
     const out = join(dir, "voll");
-    const r = await exportSession(store, sessionId, out, {
+    const result = await exportSession(store, sessionId, out, {
       video: false,
       readme: true,
       changeLog: "\uFEFFZeit (UTC);Schritt\r\n",
       manifest: true,
     });
     // Then: the three new files are at the end in this order
-    const protocol = r.files.find((f) => f.endsWith("_Aenderungsprotokoll.csv"));
-    expect(r.files.slice(-3)).toEqual([protocol, README_NAME, MANIFEST_NAME]);
+    const protocol = result.files.find((f) => f.endsWith("_Aenderungsprotokoll.csv"));
+    expect(result.files.slice(-3)).toEqual([protocol, README_NAME, MANIFEST_NAME]);
     expect(readFileSync(join(out, protocol!), "utf8")).toContain("Zeit (UTC);Schritt");
     // And: the LIESMICH names both and explains how to check
     const text = readFileSync(join(out, README_NAME), "utf8");
@@ -128,12 +128,12 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
     expect(text).toContain(`sha256sum -c ${MANIFEST_NAME}`);
     // And: the checksum list lists every other file in sha256sum format, not itself
     const lines = readFileSync(join(out, MANIFEST_NAME), "utf8").trimEnd().split("\n");
-    expect(lines.map((l) => l.slice(66))).toEqual(r.files.slice(0, -1));
-    for (const l of lines) expect(l.slice(0, 64)).toBe(await sha256File(join(out, l.slice(66))));
+    expect(lines.map((l) => l.slice(66))).toEqual(result.files.slice(0, -1));
+    for (const line of lines) expect(line.slice(0, 64)).toBe(await sha256File(join(out, line.slice(66))));
   });
 
   it("leaves out the new files when they are not chosen", async () => {
-    const r = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false });
-    expect(r.files.some((f) => f.endsWith("_Aenderungsprotokoll.csv") || f === MANIFEST_NAME)).toBe(false);
+    const result = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false });
+    expect(result.files.some((f) => f.endsWith("_Aenderungsprotokoll.csv") || f === MANIFEST_NAME)).toBe(false);
   });
 });

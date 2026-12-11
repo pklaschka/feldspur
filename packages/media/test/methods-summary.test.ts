@@ -36,7 +36,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const src = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const source = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
   const summary = (settings = SETTINGS) => methodsSummary(store, sessionId, settings);
   const row = (kind: string) => summary().material.filter((r) => r.kind === kind);
 
@@ -52,12 +52,12 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    store.setReferenceDevice(src("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(source("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: src("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: source("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
       notedAtMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
@@ -198,14 +198,14 @@ describe.skipIf(!hasFfmpeg())("Sources far from the session's date (#226)", () =
   `("$scenario: $far far away, marks in the field calendar: $marks", async ({ date, far, marks }) => {
     const sessionId = store.addSession({ title: `Weit weg ${date}`, date: date }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
-    const s = methodsSummary(store, sessionId, SETTINGS);
+    const summary = methodsSummary(store, sessionId, SETTINGS);
     // Then: the row counts what lies far away
-    expect(s.output.farFromDate).toBe(far);
+    expect(summary.output.farFromDate).toBe(far);
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
-    expect(s.marks).toHaveLength(marks);
-    expect(s.marks.every((m) => nearDay(date, m.fromMs) && nearDay(date, m.toMs))).toBe(true);
+    expect(summary.marks).toHaveLength(marks);
+    expect(summary.marks.every((m) => nearDay(date, m.fromMs) && nearDay(date, m.toMs))).toBe(true);
     // And: the key figures name no length with five-digit hours
-    const scope = outputTable([s]).rows.find((r) => r[1] === "Montagevideo")![3];
+    const scope = outputTable([summary]).rows.find((r) => r[1] === "Montagevideo")![3];
     expect(scope).toBe(`Länge unklar, ${far === 1 ? "1 Quelle" : `${far} Quellen`} weit weg vom Datum, Echtzeit`);
   });
 });

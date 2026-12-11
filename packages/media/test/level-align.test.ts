@@ -19,8 +19,8 @@ let dir: string;
  * “Speech”: noise that swells and fades in irregular syllables (same random seed =
  * same pattern). delay shifts the content backwards, volume makes it quieter.
  */
-function speech(path: string, opts: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
-  const sec = opts.seconds ?? 12;
+function speech(path: string, options: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
+  const sec = options.seconds ?? 12;
   const gate = "if(gt(sin(2*PI*t*2.3)+sin(2*PI*t*3.7+1)+sin(2*PI*t*0.9+2),0.6),1,0.03)";
   ff(
     "-f",
@@ -30,8 +30,8 @@ function speech(path: string, opts: { delayMs?: number; volumeDb?: number; secon
     "-af",
     [
       `volume='${gate}':eval=frame`,
-      `adelay=${opts.delayMs ?? 0}:all=1`,
-      `volume=${opts.volumeDb ?? 0}dB`,
+      `adelay=${options.delayMs ?? 0}:all=1`,
+      `volume=${options.volumeDb ?? 0}dB`,
       `atrim=0:${sec}`,
     ].join(","),
     "-ar",
@@ -40,9 +40,9 @@ function speech(path: string, opts: { delayMs?: number; volumeDb?: number; secon
   );
 }
 
-const run = hasFfmpeg() ? describe : describe.skip;
+const describeWithFfmpeg = hasFfmpeg() ? describe : describe.skip;
 
-run("Loudness matching with FFmpeg", () => {
+describeWithFfmpeg("Loudness matching with FFmpeg", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-level-"));
   });
@@ -79,7 +79,7 @@ run("Loudness matching with FFmpeg", () => {
   });
 });
 
-run("Einrasten", () => {
+describeWithFfmpeg("Einrasten", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-align-"));
   });
@@ -94,11 +94,11 @@ run("Einrasten", () => {
     speech(b, { delayMs: 1234, volumeDb: -18 });
     // Roughly dragged: 180 ms off.
     // When: dragged 180 ms off by hand and snapped
-    const r = await refineAlignment({ aPath: a, aAtMs: 5000, bPath: b, bAtMs: 5000 + 1234 + 180, searchMs: 600 });
+    const refined = await refineAlignment({ aPath: a, aAtMs: 5000, bPath: b, bAtMs: 5000 + 1234 + 180, searchMs: 600 });
     // Then: B lies correctly to within 4 ms
-    expect(r).not.toBeNull();
-    expect(Math.abs(r!.bAtMs - 6234)).toBeLessThanOrEqual(4);
-    expect(r!.distinctness).toBeGreaterThan(1.2);
+    expect(refined).not.toBeNull();
+    expect(Math.abs(refined!.bAtMs - 6234)).toBeLessThanOrEqual(4);
+    expect(refined!.distinctness).toBeGreaterThan(1.2);
   });
 
   it("copes close to the start of the file", async () => {
@@ -108,9 +108,9 @@ run("Einrasten", () => {
     speech(a, { delayMs: 3000 });
     speech(b, { delayMs: 200 });
     // When: snapped with a large search window
-    const r = await refineAlignment({ aPath: a, aAtMs: 3400, bPath: b, bAtMs: 700, searchMs: 1500 });
+    const refined = await refineAlignment({ aPath: a, aAtMs: 3400, bPath: b, bAtMs: 700, searchMs: 1500 });
     // Then: B still lies correctly to within 4 ms
-    expect(Math.abs(r!.bAtMs - 600)).toBeLessThanOrEqual(4);
+    expect(Math.abs(refined!.bAtMs - 600)).toBeLessThanOrEqual(4);
   });
 
   it("bestLag finds a sequence shifted by 37 steps", () => {

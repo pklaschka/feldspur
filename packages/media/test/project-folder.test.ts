@@ -123,8 +123,10 @@ describe("Project folder metadata", () => {
   const node = (p: ProjectFolder, id: string) => graph(p).find((x) => x["@id"] === id)!;
 
   it("describes the folder as a dataset with period, place and the session folders as parts", () => {
-    const p = projectFolder({ dataset: { title: "Marktgespräche", creators: "Mara Beispiel, 0000-0002-1825-0097" } });
-    const root = node(p, "./");
+    const folder = projectFolder({
+      dataset: { title: "Marktgespräche", creators: "Mara Beispiel, 0000-0002-1825-0097" },
+    });
+    const root = node(folder, "./");
     expect(root).toMatchObject({
       name: "Marktgespräche",
       temporalCoverage: "2026-09-14/2026-09-15",
@@ -151,37 +153,37 @@ describe("Project folder metadata", () => {
   });
 
   it("marks a session folder with its own metadata as an RO-Crate of its own", () => {
-    const p = projectFolder({ sessions: [session(1, { files: ["Feldtag_1.docx", "ro-crate-metadata.json"] })] });
-    expect(node(p, "Feldtag_2026-09-14_Markt%201/")).toMatchObject({
+    const folder = projectFolder({ sessions: [session(1, { files: ["Feldtag_1.docx", "ro-crate-metadata.json"] })] });
+    expect(node(folder, "Feldtag_2026-09-14_Markt%201/")).toMatchObject({
       conformsTo: { "@id": "https://w3id.org/ro/crate" },
       subjectOf: { "@id": "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json" },
     });
     // And: its metadata appears as JSON-LD in the graph, so a program looks for it there
-    expect(node(p, "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json")).toMatchObject({
+    expect(node(folder, "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json")).toMatchObject({
       "@type": "File",
       encodingFormat: "application/ld+json",
     });
   });
 
   it("without details still names description and license, as RO-Crate requires, and gives every node its own identifier", () => {
-    const g = graph(projectFolder());
-    const root = g.find((x) => x["@id"] === "./")!;
+    const nodes = graph(projectFolder());
+    const root = nodes.find((x) => x["@id"] === "./")!;
     expect(root.description).toBe(
       "Ausgabe des Projekts „Marktstudie“ mit Feldspur: 2 Feldeinsätze, je Einsatz ein Ordner.",
     );
     expect(root.license).toBe("Keine Lizenz eingetragen.");
-    expect(new Set(g.map((x) => x["@id"])).size).toBe(g.length);
+    expect(new Set(nodes.map((x) => x["@id"])).size).toBe(nodes.length);
   });
 
   it("lists the copy of the project file as a file of the project folder, not of the session folders", () => {
-    const p = projectFolder({ projectFile: "Markt studie.feldspur" });
-    expect(node(p, "./").hasPart).toEqual([
+    const folder = projectFolder({ projectFile: "Markt studie.feldspur" });
+    expect(node(folder, "./").hasPart).toEqual([
       { "@id": "LIESMICH.html" },
       { "@id": "Markt%20studie.feldspur" },
       { "@id": "Feldtag_2026-09-15_Markt%202/" },
       { "@id": "Feldtag_2026-09-14_Markt%201/" },
     ]);
-    expect(node(p, "Markt%20studie.feldspur")).toMatchObject({ "@type": "File", name: "Markt studie.feldspur" });
+    expect(node(folder, "Markt%20studie.feldspur")).toMatchObject({ "@type": "File", name: "Markt studie.feldspur" });
   });
 
   it("takes the researchers at the devices as authors as long as none are entered", () => {

@@ -22,23 +22,23 @@ function probe(file: string) {
   const { streams } = json(["-show_entries", "stream=codec_type,width,height,duration"]) as {
     streams: { codec_type: string; width?: number; height?: number; duration: string }[];
   };
-  const v = streams.find((s) => s.codec_type === "video")!;
+  const videoStream = streams.find((s) => s.codec_type === "video")!;
   const a = streams.find((s) => s.codec_type === "audio")!;
   const { packets } = json(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
     packets: { pts_time: string }[];
   };
   return {
-    width: v.width,
-    height: v.height,
-    video: Number(v.duration),
+    width: videoStream.width,
+    height: videoStream.height,
+    video: Number(videoStream.duration),
     audio: Number(a.duration),
     frames: packets.map((p) => Number(p.pts_time)).sort((x, y) => x - y),
   };
 }
 
 /** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function transparentPng(dir: string, w: number, h: number): Buffer {
-  const file = join(dir, `leer-${w}x${h}.png`);
+function transparentPng(dir: string, width: number, height: number): Buffer {
+  const file = join(dir, `leer-${width}x${height}.png`);
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -46,7 +46,7 @@ function transparentPng(dir: string, w: number, h: number): Buffer {
     "-f",
     "lavfi",
     "-i",
-    `color=c=black@0:s=${w}x${h},format=rgba`,
+    `color=c=black@0:s=${width}x${height},format=rgba`,
     "-frames:v",
     "1",
     file,
@@ -90,9 +90,9 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       const pieces = planPieces(transcript, frames);
       expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
-      const overlay: OverlayRenderer = async (_head, frames, f) => {
-        asked.push(f);
-        const { width, height } = montageLayout(f);
+      const overlay: OverlayRenderer = async (_head, frames, format) => {
+        asked.push(format);
+        const { width, height } = montageLayout(format);
         return frames.map(() => transparentPng(dir, width, height));
       };
       // When: the montage video is created
@@ -113,11 +113,14 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
         p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
       );
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
-      let n = 0;
+      let callCount = 0;
       for (const [i, p] of pieces.entries()) {
         for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[n + k]!).toBeCloseTo(p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1), 2);
-        n += expected[i]!;
+          expect(got.frames[callCount + k]!).toBeCloseTo(
+            p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1),
+            2,
+          );
+        callCount += expected[i]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame

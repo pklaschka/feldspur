@@ -23,9 +23,14 @@ describe("friendlyWriteError", () => {
     ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.noWriteAccess`}         | ${{ dir: "/x" }}
     ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${W}.noWriteAccess`}         | ${{ dir: "/ziel" }}
   `("$code at $path becomes $expected", ({ code, path, folder, expected, values }) => {
-    const e = errno(code, path);
+    const error = errno(code, path);
     // Then: the error carries the code, the values for the text and the cause
-    expect(friendlyWriteError(e, folder)).toMatchObject({ code: expected, kind: "outside", params: values, cause: e });
+    expect(friendlyWriteError(error, folder)).toMatchObject({
+      code: expected,
+      kind: "outside",
+      params: values,
+      cause: error,
+    });
   });
 
   it("leaves other errors unchanged", () => {
@@ -45,11 +50,11 @@ describe("friendlyWriteErrorIn", () => {
     ${"EBUSY"}  | ${"/tmp/feldspur-export-1/still-1.jpg"} | ${null}
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
   `("$code at $path, export folder /ziel/Tag: $expected", ({ code, path, expected }) => {
-    const e = errno(code, path);
-    const r = friendlyWriteErrorIn(e, "/ziel/Tag");
+    const error = errno(code, path);
+    const friendly = friendlyWriteErrorIn(error, "/ziel/Tag");
     // Errors outside the export folder (expected null) stay unchanged; a full disk applies everywhere.
-    if (expected === null) expect(r).toBe(e);
-    else expect(r).toMatchObject({ code: expected });
+    if (expected === null) expect(friendly).toBe(error);
+    else expect(friendly).toMatchObject({ code: expected });
   });
 });
 
@@ -57,14 +62,14 @@ describe("ensureWritable", () => {
   const dir = mkdtempSync(join(tmpdir(), "feldspur-write-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   it("accepts new and writable files", async () => {
-    const f = join(dir, "da.docx");
-    writeFileSync(f, "x");
-    await expect(ensureWritable([f, join(dir, "new.xlsx")])).resolves.toBeUndefined();
+    const filePath = join(dir, "da.docx");
+    writeFileSync(filePath, "x");
+    await expect(ensureWritable([filePath, join(dir, "new.xlsx")])).resolves.toBeUndefined();
   });
   it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("reports a read-only file", async () => {
-    const f = join(dir, "geschuetzt.docx");
-    writeFileSync(f, "x");
-    chmodSync(f, 0o444);
-    await expect(ensureWritable([f])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
+    const filePath = join(dir, "geschuetzt.docx");
+    writeFileSync(filePath, "x");
+    chmodSync(filePath, 0o444);
+    await expect(ensureWritable([filePath])).rejects.toMatchObject({ code: "media/write-check.noWriteAccess" });
   });
 });

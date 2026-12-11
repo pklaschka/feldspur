@@ -104,8 +104,8 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     const level = (sec: number) => 40 + sec * 20;
     const drawn = new Map<number, Buffer>();
     const overlay: OverlayRenderer = async (_head, shown) =>
-      shown.map((f) => {
-        const sec = second(f.timeOfDayMs);
+      shown.map((frame) => {
+        const sec = second(frame.timeOfDayMs);
         if (!drawn.has(sec)) drawn.set(sec, grayPng(dir, level(sec)));
         return drawn.get(sec)!;
       });
@@ -123,11 +123,11 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     );
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
     // Then: every piece begins exactly on the frame at its position, the stills follow at one-second intervals
-    let n = 0;
+    let callCount = 0;
     for (const [i, p] of pieces.entries()) {
       for (let k = 0; k < expected[i]!; k++)
-        expect(frames[n + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
-      n += expected[i]!;
+        expect(frames[callCount + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
+      callCount += expected[i]!;
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
     // second

@@ -38,7 +38,7 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video on 
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Fehler", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const p = join(dir, "leer.png");
+    const emptyPng = join(dir, "leer.png");
     execFileSync("ffmpeg", [
       "-v",
       "error",
@@ -49,9 +49,9 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video on 
       "color=c=black@0:s=1280x720,format=rgba",
       "-frames:v",
       "1",
-      p,
+      emptyPng,
     ]);
-    png = readFileSync(p);
+    png = readFileSync(emptyPng);
   });
   afterAll(() => {
     store?.close();

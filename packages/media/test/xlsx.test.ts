@@ -9,16 +9,16 @@ import type { SessionTranscript } from "../src/session-transcript.ts";
 import { columnName, xlsx } from "../src/xlsx.ts";
 
 /** Read ZIP (only what xlsx() writes): name → text. */
-export function unzip(buf: Buffer): Record<string, string> {
+export function unzip(buffer: Buffer): Record<string, string> {
   const out: Record<string, string> = {};
   let at = 0;
-  while (buf.readUInt32LE(at) === 0x04034b50) {
-    const size = buf.readUInt32LE(at + 18);
-    const nameLen = buf.readUInt16LE(at + 26);
-    const extra = buf.readUInt16LE(at + 28);
-    const name = buf.subarray(at + 30, at + 30 + nameLen).toString("utf8");
+  while (buffer.readUInt32LE(at) === 0x04034b50) {
+    const size = buffer.readUInt32LE(at + 18);
+    const nameLen = buffer.readUInt16LE(at + 26);
+    const extra = buffer.readUInt16LE(at + 28);
+    const name = buffer.subarray(at + 30, at + 30 + nameLen).toString("utf8");
     const start = at + 30 + nameLen + extra;
-    out[name] = inflateRawSync(buf.subarray(start, start + size)).toString("utf8");
+    out[name] = inflateRawSync(buffer.subarray(start, start + size)).toString("utf8");
     at = start + size;
   }
   return out;
@@ -40,13 +40,13 @@ describe("Excel file", () => {
 
   it("writes text and numbers into a valid archive", () => {
     // When: a table with special characters, a number and an empty row is written
-    const buf = xlsx([
+    const buffer = xlsx([
       ["Name", "Zahl"],
       ["Ä & <b>", 1.5],
       [null, ""],
     ]);
     // Then: a valid archive with escaped text, number and empty row
-    const files = unzip(buf);
+    const files = unzip(buffer);
     expect(Object.keys(files)).toContain("[Content_Types].xml");
     const sheet = files["xl/worksheets/sheet1.xml"]!;
     expect(sheet).toContain('<c r="A2" t="inlineStr"><is><t xml:space="preserve">Ä &amp; &lt;b&gt;</t></is></c>');
@@ -94,8 +94,8 @@ describe("Document variables for MAXQDA", () => {
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
     expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);
-    const v = Object.fromEntries(head!.map((k, i) => [k, row![i]]));
-    expect(v).toMatchObject({
+    const rowObject = Object.fromEntries(head!.map((k, i) => [k, row![i]]));
+    expect(rowObject).toMatchObject({
       Einsatz: "Testmarkt",
       Datum: "2026-09-14",
       Ort: "Marktplatz",

@@ -41,41 +41,41 @@ export function hasX265(): boolean {
   }
 }
 
-export function makeVideo(path: string, opts: { seconds: number; creationTime?: string; codec?: "hevc" }) {
+export function makeVideo(path: string, options: { seconds: number; creationTime?: string; codec?: "hevc" }) {
   ff(
     "-f",
     "lavfi",
     "-i",
-    `testsrc2=size=160x90:rate=10:duration=${opts.seconds}`,
+    `testsrc2=size=160x90:rate=10:duration=${options.seconds}`,
     "-f",
     "lavfi",
     "-i",
-    `sine=frequency=440:duration=${opts.seconds}`,
-    ...(opts.codec === "hevc" ? ["-c:v", "libx265", "-preset", "ultrafast"] : h264()),
+    `sine=frequency=440:duration=${options.seconds}`,
+    ...(options.codec === "hevc" ? ["-c:v", "libx265", "-preset", "ultrafast"] : h264()),
     "-c:a",
     "aac",
     "-shortest",
-    ...(opts.creationTime ? ["-metadata", `creation_time=${opts.creationTime}`] : []),
+    ...(options.creationTime ? ["-metadata", `creation_time=${options.creationTime}`] : []),
     path,
   );
 }
 
 export function makeAudio(
   path: string,
-  opts: { seconds: number; creationTime?: string; bwf?: { date: string; time: string } },
+  options: { seconds: number; creationTime?: string; bwf?: { date: string; time: string } },
 ) {
   ff(
     "-f",
     "lavfi",
     "-i",
-    `sine=frequency=220:duration=${opts.seconds}`,
-    ...(opts.creationTime ? ["-metadata", `creation_time=${opts.creationTime}`] : []),
-    ...(opts.bwf
+    `sine=frequency=220:duration=${options.seconds}`,
+    ...(options.creationTime ? ["-metadata", `creation_time=${options.creationTime}`] : []),
+    ...(options.bwf
       ? [
           "-metadata",
-          `origination_date=${opts.bwf.date}`,
+          `origination_date=${options.bwf.date}`,
           "-metadata",
-          `origination_time=${opts.bwf.time}`,
+          `origination_time=${options.bwf.time}`,
           "-write_bext",
           "1",
         ]
@@ -149,25 +149,36 @@ export function makePhoto(
  * in paragraphs, so entries can be drawn on it as frames.
  */
 export function makeDiaryPage(path: string, seed: number) {
-  const w = 620;
-  const h = 877;
+  const width = 620;
+  const height = 877;
   const boxes: string[] = [];
-  for (let y = 70; y < h - 40; y += 26) boxes.push(`drawbox=x=40:y=${y}:w=${w - 80}:h=1:color=0xc9d6e8:t=fill`);
-  boxes.push(`drawbox=x=78:y=40:w=1:h=${h - 70}:color=0xe8b4b4:t=fill`);
-  let r = seed * 9301 + 49297;
-  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  for (let top = 70; top < height - 40; top += 26)
+    boxes.push(`drawbox=x=40:y=${top}:w=${width - 80}:h=1:color=0xc9d6e8:t=fill`);
+  boxes.push(`drawbox=x=78:y=40:w=1:h=${height - 70}:color=0xe8b4b4:t=fill`);
+  let randomState = seed * 9301 + 49297;
+  const rnd = () => (randomState = (randomState * 9301 + 49297) % 233280) / 233280;
   let line = 0;
-  for (let y = 70 + 26 * 1; y < h - 60; y += 26, line++) {
+  for (let top = 70 + 26 * 1; top < height - 60; top += 26, line++) {
     if (line % 7 === 6) continue; // Absatz
     const words = 3 + Math.floor(rnd() * 6);
-    let x = line % 7 === 0 ? 92 : 88;
-    for (let k = 0; k < words && x < w - 70; k++) {
-      const len = 18 + Math.floor(rnd() * 46);
-      boxes.push(`drawbox=x=${x}:y=${y - 12}:w=${Math.min(len, w - 50 - x)}:h=3:color=0x3a3f58:t=fill`);
-      x += len + 9;
+    let left = line % 7 === 0 ? 92 : 88;
+    for (let k = 0; k < words && left < width - 70; k++) {
+      const length = 18 + Math.floor(rnd() * 46);
+      boxes.push(`drawbox=x=${left}:y=${top - 12}:w=${Math.min(length, width - 50 - left)}:h=3:color=0x3a3f58:t=fill`);
+      left += length + 9;
     }
   }
-  ff("-f", "lavfi", "-i", `color=c=0xf6f0e1:size=${w}x${h}:duration=1`, "-vf", boxes.join(","), "-frames:v", "1", path);
+  ff(
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=0xf6f0e1:size=${width}x${height}:duration=1`,
+    "-vf",
+    boxes.join(","),
+    "-frames:v",
+    "1",
+    path,
+  );
 }
 
 /**
@@ -183,7 +194,7 @@ export function makePdf(path: string, pages: string[][]) {
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const kids = pages.map((lines) => {
     const ops = ["0.96 0.94 0.88 rg 0 0 420 595 re f", "0.23 0.25 0.35 rg", "BT /F1 14 Tf 40 540 Td 22 TL"];
-    for (const l of lines) ops.push(`(${esc(l)}) Tj T*`);
+    for (const line of lines) ops.push(`(${esc(line)}) Tj T*`);
     ops.push("ET");
     const stream = ops.join("\n");
     const content = add(`<< /Length ${Buffer.byteLength(stream, "latin1")} >>\nstream\n${stream}\nendstream`);
@@ -201,7 +212,7 @@ export function makePdf(path: string, pages: string[][]) {
   });
   const xref = Buffer.byteLength(out, "latin1");
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-  for (const o of offsets) out += `${String(o).padStart(10, "0")} 00000 n \n`;
+  for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
   out += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   writeFileSync(path, out, "latin1");
 }
@@ -225,47 +236,49 @@ export function makeFieldDay(dir: string) {
 }
 
 /** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
-function audioExpr(opts: { talk?: [number, number][]; claps?: number[] }): string {
+function audioExpr(options: { talk?: [number, number][]; claps?: number[] }): string {
   const noise = "0.003*(random(0)-0.5)";
-  const talk = (opts.talk ?? []).map(([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`);
-  const claps = (opts.claps ?? []).map((c) => `if(between(t,${c},${c + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${c})*40),0)`);
+  const talk = (options.talk ?? []).map(([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`);
+  const claps = (options.claps ?? []).map(
+    (c) => `if(between(t,${c},${c + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${c})*40),0)`,
+  );
   return [noise, ...talk, ...claps].join("+");
 }
 
 export function makeSyncAudio(
   path: string,
-  opts: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
+  options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
 ) {
   ff(
     "-f",
     "lavfi",
     "-i",
-    `aevalsrc=exprs='${audioExpr(opts)}':s=8000:d=${opts.seconds}`,
+    `aevalsrc=exprs='${audioExpr(options)}':s=8000:d=${options.seconds}`,
     "-c:a",
     "aac",
-    ...(opts.creationTime ? ["-metadata", `creation_time=${opts.creationTime}`] : []),
+    ...(options.creationTime ? ["-metadata", `creation_time=${options.creationTime}`] : []),
     path,
   );
 }
 
 export function makeSyncVideo(
   path: string,
-  opts: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
+  options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
 ) {
   ff(
     "-f",
     "lavfi",
     "-i",
-    `testsrc2=size=160x90:rate=5:duration=${opts.seconds}`,
+    `testsrc2=size=160x90:rate=5:duration=${options.seconds}`,
     "-f",
     "lavfi",
     "-i",
-    `aevalsrc=exprs='${audioExpr(opts)}':s=8000:d=${opts.seconds}`,
+    `aevalsrc=exprs='${audioExpr(options)}':s=8000:d=${options.seconds}`,
     ...h264(),
     "-c:a",
     "aac",
     "-shortest",
-    ...(opts.creationTime ? ["-metadata", `creation_time=${opts.creationTime}`] : []),
+    ...(options.creationTime ? ["-metadata", `creation_time=${options.creationTime}`] : []),
     path,
   );
 }
