@@ -25,7 +25,7 @@ import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
 import { Button, cssVars, Sheet, Switch } from "../ui/index.ts";
-import { calendarDays, clockLabel, placeGroups, position, type Axis } from "./calendar.ts";
+import { calendarDays, timeOfDayLabel, placeGroups, position, type Axis } from "./calendar.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
 import styles from "./FieldCalendar.module.css";
@@ -58,7 +58,7 @@ export function FieldCalendar(props: {
   sessions: readonly OverviewSession[];
   skipped: ReadonlySet<string>;
   onToggle: (sessionId: string, chosen: boolean) => void;
-  onOpenAt: (sessionId: string, clock: number | undefined) => void;
+  onOpenAt: (sessionId: string, timeOfDayMs: number | undefined) => void;
 }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
@@ -81,8 +81,9 @@ export function FieldCalendar(props: {
     if (share === null) return void delete list.dataset.hover;
     list.dataset.hover = "";
     list.style.setProperty("--at", `${share * 100}%`);
-    const clock = list.querySelector("[data-clock]");
-    if (clock) clock.textContent = clockLabel(axis.fromMs + share * (axis.toMs - axis.fromMs));
+    const timeOfDayLabelElement = list.querySelector("[data-time-of-day]");
+    if (timeOfDayLabelElement)
+      timeOfDayLabelElement.textContent = timeOfDayLabel(axis.fromMs + share * (axis.toMs - axis.fromMs));
   };
   return (
     <Sheet
@@ -163,7 +164,7 @@ function AxisRow(props: { axis: Axis }) {
             </span>
           );
         })}
-        <span data-clock className={styles.clock} />
+        <span data-time-of-day className={styles.timeOfDay} />
       </div>
     </li>
   );

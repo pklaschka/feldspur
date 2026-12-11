@@ -1,7 +1,7 @@
 /**
  * Room “Transkription” (transcription): transcript, diary, context and notes on sources.
  *
- * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `timeOfDayMs`,
  * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
@@ -34,13 +34,13 @@ export interface PageNumberingInput {
   spread: boolean;
 }
 
-/** A transcript line; clockMs = time of day, as long as the source is placed. */
+/** A transcript line; timeOfDayMs = time of day, as long as the source is placed. */
 export interface TranscriptRow {
   id: string;
   sourceId: string;
   /** Point in the recording */
   atMs: number;
-  clockMs: number | null;
+  timeOfDayMs: number | null;
   speaker: string;
   text: string;
 }

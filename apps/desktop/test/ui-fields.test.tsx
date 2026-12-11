@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * The form controls of the UI (`apps/desktop/src/renderer/ui`): that a field connects label, hint and error with its
- * control, how the clock field and the tag field react to keys, and that changes are announced to screen readers in
+ * control, how the time-of-day field and the tag field react to keys, and that changes are announced to screen readers in
  * one place.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -9,7 +9,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
   announce,
   Checkbox,
-  ClockInput,
+  TimeOfDayInput,
   Field,
   RadioGroup,
   Select,
@@ -133,10 +133,10 @@ describe("Checkbox and radio group", () => {
 
 describe("Clock field", () => {
   it("masks what is typed and steps with the arrow keys", async () => {
-    // Given: a clock field whose value the test holds
+    // Given: a time-of-day field whose value the test holds
     let value = "";
     const onChange = vi.fn((next: string) => (value = next));
-    const render = () => <ClockInput aria-label="Notiert um" value={value} onChange={onChange} />;
+    const render = () => <TimeOfDayInput aria-label="Notiert um" value={value} onChange={onChange} />;
     const host = await show(render());
     const input = host.querySelector("input")!;
 
@@ -161,7 +161,7 @@ describe("Clock field", () => {
   `("on leaving with “$value”: commits $committed, invalid=$invalid", async ({ value, committed, invalid }) => {
     const onCommit = vi.fn();
     const host = await show(
-      <ClockInput aria-label="Notiert um" value={value} onChange={() => {}} onCommit={onCommit} />,
+      <TimeOfDayInput aria-label="Notiert um" value={value} onChange={() => {}} onCommit={onCommit} />,
     );
     const input = host.querySelector("input")!;
     expect(input.getAttribute("aria-invalid")).toBe(invalid);
@@ -177,7 +177,7 @@ describe("Clock field and Enter", () => {
     const onCommit = vi.fn();
     const host = await show(
       <form onSubmit={(event) => event.preventDefault()}>
-        <ClockInput aria-label="Notiert um" value="930" onChange={onChange} onCommit={onCommit} />
+        <TimeOfDayInput aria-label="Notiert um" value="930" onChange={onChange} onCommit={onCommit} />
       </form>,
     );
     await press(host.querySelector("input")!, "Enter");
@@ -186,11 +186,11 @@ describe("Clock field and Enter", () => {
   });
 
   it("on its own keeps focus, and leaving afterwards does not report the same time twice", async () => {
-    // Given: a clock field outside a form that holds its value, focused
+    // Given: a time-of-day field outside a form that holds its value, focused
     let value = "930";
     const onCommit = vi.fn();
     const render = () => (
-      <ClockInput aria-label="Notiert um" value={value} onChange={(next) => (value = next)} onCommit={onCommit} />
+      <TimeOfDayInput aria-label="Notiert um" value={value} onChange={(next) => (value = next)} onCommit={onCommit} />
     );
     const host = await show(render());
     const input = host.querySelector("input")!;

@@ -20,7 +20,7 @@ export const VIEWER_CSS = String.raw`
   --ocker: #e6ab68; --moos: #7f8f5a;
   --k-video: #3b5d85; --k-audio: #44692f; --good: #44692f;
   --warn: #8f5a07; --warn-soft: #f6e7c9; --bad: #a3302f;
-  --st-clock: #5f6b73; --st-card: #5f6c71; --st-episode: #1d2b33; --st-start: #2a52be;
+  --st-time-of-day: #5f6b73; --st-card: #5f6c71; --st-episode: #1d2b33; --st-start: #2a52be;
   --st-photo: #8a4fbf; --st-diary: #a8571f; --st-sync: #107a5f;
   --mark: #f6dc8c; --mark-ink: #26241f;
   --frame: #1c130e; --frame-2: #2a1c14; --frame-ink: #f5ecdf; --frame-muted: #c9b7a2;
@@ -37,7 +37,7 @@ export const VIEWER_CSS = String.raw`
   --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
   --k-video: #91b2da; --k-audio: #a0c584; --good: #a0c584;
   --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-  --st-clock: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
+  --st-time-of-day: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
   --st-photo: #cfa6ee; --st-diary: #e8a672; --st-sync: #79cfb2;
   --mark: #6b5516; --mark-ink: #fff3cf;
   --frame: #070605; --frame-2: #1a1410;
@@ -54,7 +54,7 @@ export const VIEWER_CSS = String.raw`
     --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
     --k-video: #91b2da; --k-audio: #a0c584; --good: #a0c584;
     --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-    --st-clock: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
+    --st-time-of-day: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
     --st-photo: #cfa6ee; --st-diary: #e8a672; --st-sync: #79cfb2;
     --mark: #6b5516; --mark-ink: #fff3cf;
     --frame: #070605; --frame-2: #1a1410;
@@ -263,13 +263,13 @@ svg.fl { flex: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#ctx-btn, .c-head) .kmark { background: var(--ink-2); color: var(--panel); border-color: var(--ink-2); } }
 
 .scroll { flex: 1; min-height: 0; overflow-y: auto; scroll-padding-top: 56px; font-size: calc(16px * var(--fs)); line-height: 1.5; }
-.meta { display: none; padding: 16px 22px 6px; color: var(--st-clock); font-size: 0.9em; max-width: 78ch; gap: 1px; }
+.meta { display: none; padding: 16px 22px 6px; color: var(--st-time-of-day); font-size: 0.9em; max-width: 78ch; gap: 1px; }
 .tr { list-style: none; margin: 0; padding: 0 0 40vh; }
 /* Randspalte: Uhrzeit, dann das Zeichen der Zeilenart (Linien-Icons der Marke) */
 .ln { display: grid; grid-template-columns: var(--gut, calc(72px * var(--fs))) 20px minmax(0, 68ch); column-gap: 10px; padding: 4px 22px; cursor: pointer; overflow-wrap: anywhere; }
 .tr[data-time="mark"] { --gut: calc(108px * var(--fs)); }
 .ln:hover { background: var(--panel-2); }
-.tm { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--st-clock); align-self: start; font-size: calc(14.7px * var(--fs)); line-height: calc(24px * var(--fs)); white-space: nowrap; }
+.tm { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--st-time-of-day); align-self: start; font-size: calc(14.7px * var(--fs)); line-height: calc(24px * var(--fs)); white-space: nowrap; }
 .ln:hover .tm { text-decoration: underline; text-underline-offset: 3px; }
 .gl { align-self: start; height: calc(24px * var(--fs)); display: grid; place-items: center; color: var(--kc, var(--line-2)); }
 .gl svg { width: 17px; height: 17px; }
@@ -277,9 +277,9 @@ svg.fl { flex: none; }
 .ln[aria-current="true"] { background: color-mix(in srgb, var(--accent-soft) 62%, var(--panel)); }
 .ln[aria-current="true"] .tm { color: var(--accent); font-weight: 600; }
 .tx { min-width: 0; }
-.tx .ck { color: var(--st-clock); font-size: 0.92em; }
+.tx .ck { color: var(--st-time-of-day); font-size: 0.92em; }
 .tx .hd { font-weight: 600; }
-.tx .src { color: var(--st-clock); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
+.tx .src { color: var(--st-time-of-day); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
 .tx .sp { font-weight: 600; }
 .tx .body { white-space: pre-line; }
 .k-card { --kc: var(--st-card); } .k-card .hd { color: var(--st-card); } .k-card .body { font-style: italic; }
@@ -296,7 +296,7 @@ svg.fl { flex: none; }
 .k-episode:hover, .k-episode[aria-current="true"] { background: var(--panel); }
 .k-episode .tx { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .k-episode h2 { font-size: 1.36em; color: var(--st-episode); white-space: nowrap; }
-.k-episode .body { color: var(--st-clock); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.k-episode .body { color: var(--st-time-of-day); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .k-episode .gl { color: var(--st-episode); height: calc(30px * var(--fs)); }
 .k-episode .tm { line-height: calc(30px * var(--fs)); }
 .where { display: flex; gap: 2px; width: 84px; height: 7px; flex: none; align-self: center; }
@@ -341,7 +341,7 @@ mark.cur { outline: 2px solid var(--accent); }
 .c-item { padding: 14px 20px 16px; border-bottom: 1px dashed var(--line-2); scroll-margin-top: 8px; }
 .c-item.flash { background: var(--accent-soft); }
 .c-item h3 { font: 600 1em/1.35 "Source Sans 3", system-ui, sans-serif; letter-spacing: 0; color: var(--st-episode); }
-.c-item .det { color: var(--st-clock); font-size: 0.9em; margin-top: 1px; }
+.c-item .det { color: var(--st-time-of-day); font-size: 0.9em; margin-top: 1px; }
 .c-item .det button { border: none; background: none; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .c-item .det button:hover { color: var(--accent); }
 .c-item .body { white-space: pre-line; margin-top: 6px; }

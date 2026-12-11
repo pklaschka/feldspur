@@ -8,10 +8,10 @@ import { Column, Pane, Place, Row, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 const DEVICES = [
-  { name: "Pixel 9 (Zuri)", files: 214, clock: "+00:00:02", state: "stimmt" },
-  { name: "Zoom H5", files: 37, clock: "−00:04:11", state: "zu prüfen" },
-  { name: "Sony ZV-E10", files: 96, clock: "+01:00:00", state: "zu prüfen" },
-  { name: "Feldtagebuch", files: 12, clock: "von Hand", state: "stimmt" },
+  { name: "Pixel 9 (Zuri)", files: 214, clockOffset: "+00:00:02", state: "stimmt" },
+  { name: "Zoom H5", files: 37, clockOffset: "−00:04:11", state: "zu prüfen" },
+  { name: "Sony ZV-E10", files: 96, clockOffset: "+01:00:00", state: "zu prüfen" },
+  { name: "Feldtagebuch", files: 12, clockOffset: "von Hand", state: "stimmt" },
 ] as const;
 
 function Tables() {
@@ -37,7 +37,7 @@ function Tables() {
               <tr key={device.name} aria-current={device.name === chosen ? "true" : undefined}>
                 <th scope="row">{device.name}</th>
                 <td data-align="end">{device.files}</td>
-                <td data-align="end">{device.clock}</td>
+                <td data-align="end">{device.clockOffset}</td>
                 <td>
                   <Badge tone={device.state === "stimmt" ? "good" : "warn"}>{device.state}</Badge>
                 </td>

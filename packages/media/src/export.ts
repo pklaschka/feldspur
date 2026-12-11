@@ -13,7 +13,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import {
-  formatClock,
+  formatTimeOfDay,
   formatDuration,
   sessionSegments,
   type DatasetInfo,
@@ -213,8 +213,8 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     ["Quellen", h.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(h.contextCount ? [["Kontextstücke", h.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? formatClock(first.fromMs) : ""],
-    ["Ende", last ? formatClock(last.toMs) : ""],
+    ["Beginn", first ? formatTimeOfDay(first.fromMs) : ""],
+    ["Ende", last ? formatTimeOfDay(last.toMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", h.modeLabel],
     ["Montage-ID", h.montageId],
@@ -318,12 +318,12 @@ export function protocolCsv(
       s.sha256,
       d?.label ?? "",
       d?.personId ? (persons.get(d.personId) ?? "") : "",
-      p ? formatClock(p.startMs) : "",
-      p && p.endMs !== p.startMs ? formatClock(p.endMs) : "",
+      p ? formatTimeOfDay(p.startMs) : "",
+      p && p.endMs !== p.startMs ? formatTimeOfDay(p.endMs) : "",
       p ? `± ${formatDuration(p.uncertaintyMs)}` : "",
       p?.basis.detail ??
         (withContext && roleOf(s) === "Kontext"
-          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(s.id) != null ? ` (Lage ${formatClock(contextResting.get(s.id)!)} ruht)` : ""}`
+          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(s.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(s.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       p && p.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),

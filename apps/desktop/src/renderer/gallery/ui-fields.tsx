@@ -1,9 +1,19 @@
 /**
  * States of the form controls from `ui` (stage 1 of the implementation plan, #251): field with label, hint and error,
- * text, choice from a list, checkbox, radio buttons, clock field and tag field. Sample texts are made up.
+ * text, choice from a list, checkbox, radio buttons, time-of-day field and tag field. Sample texts are made up.
  */
 import { useState } from "react";
-import { Checkbox, ClockInput, Field, RadioGroup, Select, Sheet, TagInput, TextArea, TextInput } from "../ui/index.ts";
+import {
+  Checkbox,
+  TimeOfDayInput,
+  Field,
+  RadioGroup,
+  Select,
+  Sheet,
+  TagInput,
+  TextArea,
+  TextInput,
+} from "../ui/index.ts";
 import { Column, Row, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -93,7 +103,7 @@ function Choices() {
   );
 }
 
-function ClockAndTags() {
+function TimeOfDayAndTags() {
   const [noted, setNoted] = useState("10:36");
   const [exact, setExact] = useState("10:36:04");
   const [wrong, setWrong] = useState("25:00");
@@ -103,13 +113,13 @@ function ClockAndTags() {
     <Stage title="Uhrzeit und Schlagworte">
       <Row label="Clock field: minutes, with seconds, not a time">
         <Field label="Notiert um">
-          <ClockInput value={noted} onChange={setNoted} />
+          <TimeOfDayInput value={noted} onChange={setNoted} />
         </Field>
         <Field label="Im Video zu sehen">
-          <ClockInput seconds value={exact} onChange={setExact} />
+          <TimeOfDayInput seconds value={exact} onChange={setExact} />
         </Field>
         <Field label="Uhr des Geräts" error="Diese Uhrzeit gibt es nicht.">
-          <ClockInput value={wrong} onChange={setWrong} />
+          <TimeOfDayInput value={wrong} onChange={setWrong} />
         </Field>
       </Row>
       <Column width="narrow">
@@ -128,5 +138,5 @@ function ClockAndTags() {
 export const UI_FIELDS: readonly GalleryState[] = [
   { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
   { id: "ui-choice", group: "ui", title: "Checkbox and radio group", render: () => <Choices /> },
-  { id: "ui-clock-tags", group: "ui", title: "Clock field and tag field", render: () => <ClockAndTags /> },
+  { id: "ui-clock-tags", group: "ui", title: "Clock field and tag field", render: () => <TimeOfDayAndTags /> },
 ];

@@ -5,7 +5,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatClock } from "@feldspur/core/time";
+import { formatTimeOfDay } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
@@ -202,8 +202,8 @@ function Placement(props: { row: SourceRow }) {
       </Badge>
     );
   }
-  if (endMs === null || endMs === startMs) return formatClock(startMs);
-  const [from, to] = [formatClock(startMs), formatClock(endMs)];
+  if (endMs === null || endMs === startMs) return formatTimeOfDay(startMs);
+  const [from, to] = [formatTimeOfDay(startMs), formatTimeOfDay(endMs)];
   return (
     <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
       {from} – {to}

@@ -8,7 +8,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { clockState, deviceGroups, deviceTally } from "../src/renderer/rooms/material/devices.ts";
+import { deviceClockState, deviceGroups, deviceTally } from "../src/renderer/rooms/material/devices.ts";
 import { filterCounts, offeredFilters } from "../src/renderer/rooms/material/filter.ts";
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
@@ -104,7 +104,7 @@ describe("a device's head", () => {
     ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}    | ${0}
     ${"Tagebuch"}           | ${"none"}      | ${null}    | ${0}
   `("says how the clock of $label stands: $kind", ({ label, kind, offsetMs, anchors }) => {
-    expect(clockState(device(label), view)).toEqual({ kind, offsetMs, anchors });
+    expect(deviceClockState(device(label), view)).toEqual({ kind, offsetMs, anchors });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {

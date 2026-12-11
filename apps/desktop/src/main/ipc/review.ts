@@ -33,7 +33,7 @@ import {
 } from "../context.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { parseClockNear, sessionSpan, setPageNumbering } from "../edits.ts";
+import { parseTimeOfDayNear, sessionSpan, setPageNumbering } from "../edits.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, timelineEnvelopes } from "../episodes.ts";
@@ -54,13 +54,13 @@ export type ReviewIpcErrors = ErrorsOf<typeof E>;
  * Margin note of a diary page: the noted-at time of its first entry. If the page has none yet, one is created covering
  * the whole page (frame without dimensions). An empty time withdraws the noted-at time. Returns the session id.
  */
-function setDiaryNote(s: ProjectStore, sourceId: string, clock: string): string {
+function setDiaryNote(s: ProjectStore, sourceId: string, noteTimeOfDay: string): string {
   const src = s.getSource(sourceId);
   if (src.kind !== "diary") throw E.notDiaryPage();
   const session = s.getSession(src.sessionId);
   const entries = s.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
-  const notedAtMs = clock.trim()
-    ? parseClockNear(session.date, clock, sessionSpan(s, session.id), { seconds: false })
+  const notedAtMs = noteTimeOfDay.trim()
+    ? parseTimeOfDayNear(session.date, noteTimeOfDay, sessionSpan(s, session.id), { seconds: false })
     : null;
   const first = entries[0];
   if (first) s.updateDiaryEntry(first.id, { notedAtMs });
@@ -137,8 +137,8 @@ export function registerReviewIpc(): void {
   });
 
   // Diary: margin note, entries with frames, page numbering.
-  undoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, clock: string) =>
-    setDiaryNote(s, sourceId, clock),
+  undoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, noteTimeOfDay: string) =>
+    setDiaryNote(s, sourceId, noteTimeOfDay),
   );
 
   undoable(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_e, sourceId: string, region: Region) => {

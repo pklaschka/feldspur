@@ -8,8 +8,8 @@ import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
 import { errorLine } from "../../errors/index.ts";
 import { Checkbox, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
-import { ClockBadge } from "./ClockBadge.tsx";
-import { clockState, deviceTally, type DeviceGroup } from "./devices.ts";
+import { DeviceClockBadge } from "./DeviceClockBadge.tsx";
+import { deviceClockState, deviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { FileRow } from "./FileRow.tsx";
@@ -121,7 +121,7 @@ function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]
   const person = device?.personShort || device?.personName;
   return (
     <span className={styles.facts}>
-      {device && <ClockBadge state={clockState(device, props.view)} />}
+      {device && <DeviceClockBadge state={deviceClockState(device, props.view)} />}
       <Tally rows={props.own} />
       {person && (
         <span>

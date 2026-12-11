@@ -67,7 +67,7 @@ msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
 #. How many anchors tie a device's recordings to other recordings
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "{anchors, plural, one {# Anker} other {# Anker}}"
 msgstr "{anchors, plural, one {# Anker} other {# Anker}}"
 
@@ -1984,17 +1984,17 @@ msgid "Gehört zu"
 msgstr "Gehört zu"
 
 #. A device's clock runs behind the reference clock by {span} (m:ss)
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "geht {span} nach"
 msgstr "geht {span} nach"
 
 #. A device's clock runs ahead of the reference clock by {span} (m:ss)
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "geht {span} vor"
 msgstr "geht {span} vor"
 
 #. A device's clock shows the same time as the reference clock
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "geht richtig"
 msgstr "geht richtig"
 
@@ -2110,12 +2110,12 @@ msgid "heute, {time}"
 msgstr "heute, {time}"
 
 #. Placeholder of a time field: hours, minutes
-#: apps/desktop/src/renderer/ui/ClockInput.tsx
+#: apps/desktop/src/renderer/ui/TimeOfDayInput.tsx
 msgid "hh:mm"
 msgstr "hh:mm"
 
 #. Placeholder of a time field: hours, minutes, seconds
-#: apps/desktop/src/renderer/ui/ClockInput.tsx
+#: apps/desktop/src/renderer/ui/TimeOfDayInput.tsx
 msgid "hh:mm:ss"
 msgstr "hh:mm:ss"
 
@@ -3008,7 +3008,7 @@ msgid "Räume"
 msgstr "Räume"
 
 #. Badge on the device all other clocks are measured against
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "Referenzuhr"
 msgstr "Referenzuhr"
 
@@ -3314,7 +3314,7 @@ msgid "Übersicht"
 msgstr "Übersicht"
 
 #. Badge on a device whose clock has not been compared with the reference clock yet
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "Uhr nicht abgeglichen"
 msgstr "Uhr nicht abgeglichen"
 
@@ -3502,12 +3502,12 @@ msgid "Vorschau"
 msgstr "Vorschau"
 
 #. Badge: the audio analysis suggests the device's clock runs behind by {span} (m:ss)
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "Vorschlag: {span} nach"
 msgstr "Vorschlag: {span} nach"
 
 #. Badge: the audio analysis suggests the device's clock runs ahead by {span} (m:ss)
-#: apps/desktop/src/renderer/rooms/material/ClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
 msgid "Vorschlag: {span} vor"
 msgstr "Vorschlag: {span} vor"
 

@@ -24,7 +24,7 @@ const DESK = {
   /** Who carried the device. */
   person: "person",
   /** The time zone of its clock and how its UTC timestamps are read. */
-  clock: "clock",
+  deviceClock: "deviceClock",
   /** The day its clock stood on, if that was wrong. */
   date: "date",
   /** Putting its files under another device. */
@@ -86,7 +86,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const direct = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
-  const hasClock = device.kind !== "diary" && device.kind !== "note";
+  const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
   const close = () => setDesk(null);
   return (
     <>
@@ -103,13 +103,13 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
         <MenuItem icon="pen" onSelect={props.onRename}>{t`Umbenennen`}</MenuItem>
         <MenuItem detail={device.personShort} onSelect={() => setDesk("person")}>{t`Person zuordnen…`}</MenuItem>
-        {hasClock && (
+        {hasOwnClock && (
           <MenuItem
             detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
-            onSelect={() => setDesk("clock")}
+            onSelect={() => setDesk("deviceClock")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
-        {hasClock && (
+        {hasOwnClock && (
           <MenuItem
             disabled={shownDay(device, view) === null}
             detail={device.dateShiftDays ? t`berichtigt` : undefined}
@@ -120,7 +120,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setDesk("merge")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
-        {hasClock && (
+        {hasOwnClock && (
           <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
         )}
         {/* lingui-reset */}
@@ -145,7 +145,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         </MenuItem>
       </MenuButton>
       <DevicePerson device={device} sessionId={sessionId} open={desk === "person"} onClose={close} />
-      <DeviceClock device={device} session={view.session} open={desk === "clock"} onClose={close} />
+      <DeviceClock device={device} session={view.session} open={desk === "deviceClock"} onClose={close} />
       <DeviceDate device={device} view={view} open={desk === "date"} onClose={close} />
       <DeviceMerge device={device} view={view} open={desk === "merge"} onClose={close} />
     </>

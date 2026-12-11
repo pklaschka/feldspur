@@ -64,11 +64,11 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
           else next.add(sessionId);
           setSkipped(next);
         }}
-        onOpenAt={(sessionId, clock) =>
+        onOpenAt={(sessionId, timeOfDayMs) =>
           void navigate({
             to: "/session/$sessionId/$room",
             params: { sessionId, room: "timeline" },
-            search: clock === undefined ? {} : { clock: Math.round(clock) },
+            search: timeOfDayMs === undefined ? {} : { timeOfDay: Math.round(timeOfDayMs) },
           })
         }
       />

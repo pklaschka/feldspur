@@ -10,7 +10,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/db/store.ts";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatClock } from "../src/time.ts";
+import { formatTimeOfDay } from "../src/time.ts";
 import { T } from "./scenario.ts";
 
 let dir: string;
@@ -108,9 +108,9 @@ describe("Project file", () => {
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 });
     const res = resolveTimeline(input);
-    expect(formatClock(res.placements.get(video.id)!.startMs)).toBe("10:16:00");
-    expect(formatClock(res.placements.get(audio.id)!.startMs)).toBe("10:15:00");
-    expect(formatClock(res.placements.get(page.id)!.startMs)).toBe("10:12:00");
+    expect(formatTimeOfDay(res.placements.get(video.id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(res.placements.get(audio.id)!.startMs)).toBe("10:15:00");
+    expect(formatTimeOfDay(res.placements.get(page.id)!.startMs)).toBe("10:12:00");
     again.close();
   });
 

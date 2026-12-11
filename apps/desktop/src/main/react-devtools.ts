@@ -7,7 +7,7 @@
  * (`neverBundle` in `vite.config.ts`), so the packaged app neither contains nor calls it.
  */
 
-import { session } from "electron";
+import { session as electronSession } from "electron";
 
 /**
  * How long the window waits for the extension at most. The first start downloads it, and a stalled connection must
@@ -35,7 +35,7 @@ async function install(): Promise<void> {
     const { installExtension, REACT_DEVELOPER_TOOLS } = await import("electron-devtools-installer");
     // The installer still calls `session.loadExtension`, which Electron reports as deprecated; harmless.
     const extension = await installExtension(REACT_DEVELOPER_TOOLS);
-    await session.defaultSession.serviceWorkers.startWorkerForScope(extension.url);
+    await electronSession.defaultSession.serviceWorkers.startWorkerForScope(extension.url);
     console.info(`React DevTools ${extension.version} loaded`);
   } catch (error) {
     console.warn("React DevTools not loaded:", error);

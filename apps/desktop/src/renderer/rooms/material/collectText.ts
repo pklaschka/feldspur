@@ -4,7 +4,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { formatClock } from "@feldspur/core/time";
+import { formatTimeOfDay } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
 import { KIND_COUNT, KINDS } from "./kinds.ts";
@@ -31,7 +31,7 @@ export function collectedText(result: Taken, i18n: I18n): string {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
   } else {
     const list = tallyList(found, i18n);
-    const [from, to] = [found.fromMs, found.toMs].map((ms) => (ms === null ? "" : formatClock(ms).slice(0, 5)));
+    const [from, to] = [found.fromMs, found.toMs].map((ms) => (ms === null ? "" : formatTimeOfDay(ms).slice(0, 5)));
     sentences.push(
       found.fromMs === null || found.toMs === null
         ? i18n._(

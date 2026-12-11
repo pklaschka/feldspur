@@ -6,7 +6,7 @@
  *
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
-import { formatClock, formatDuration, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatTimeOfDay, formatDuration, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 
 const args = process.argv.slice(2);
@@ -71,8 +71,8 @@ const rows = input.sources.map((s) => {
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
   const position = p
     ? p.endMs > p.startMs
-      ? `${formatClock(p.startMs)} – ${formatClock(p.endMs)}`
-      : formatClock(p.startMs)
+      ? `${formatTimeOfDay(p.startMs)} – ${formatTimeOfDay(p.endMs)}`
+      : formatTimeOfDay(p.startMs)
     : "?";
   const status = p ? [STATUS[p.status], ...p.notes].join(" · ") : STATUS.unplaced;
   const corr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";

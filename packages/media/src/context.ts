@@ -9,7 +9,7 @@
  */
 import {
   diaryPageLabel,
-  formatClock,
+  formatTimeOfDay,
   type ContextItem,
   type DiaryEntry,
   type DiaryMode,
@@ -57,7 +57,7 @@ export interface ContextPiece {
 }
 
 /** Time of day without seconds (“13:05”). */
-const hm = (ms: number) => formatClock(ms).slice(0, 5);
+const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 

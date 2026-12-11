@@ -5,7 +5,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { effectiveLocal, formatClock, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { effectiveLocal, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   applyImport,
@@ -57,11 +57,11 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
   });
 
   it("reads time evidence from metadata, EXIF and file names", () => {
-    expect(byName("C0012.MP4").evidence.map((e) => [e.kind, formatClock(e.localMs)])).toEqual([
+    expect(byName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.localMs)])).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
     expect(new Date(byName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
-    expect(byName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatClock(e.localMs)])).toEqual([
+    expect(byName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
       ["EXIF", "10:12:34"],
     ]);
     expect(byName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
@@ -93,8 +93,8 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
       b: { sourceId: src("C0012.MP4").id, atMediaMs: 20_000 },
     });
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatClock(tl.placements.get(src("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatClock(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(tl.placements.get(src("C0012.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -109,7 +109,7 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [c] = await scanPaths([wav]);
     // Then: it is read as time evidence
-    expect(c!.evidence.map((e) => [e.detail, formatClock(e.localMs)])).toEqual([
+    expect(c!.evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
       ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
     ]);
   });
@@ -138,7 +138,7 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
     expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(true);
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatClock(tl.placements.get(res.sources[0]!.id)!.startMs)).toBe("13:29:15");
+    expect(formatTimeOfDay(tl.placements.get(res.sources[0]!.id)!.startMs)).toBe("13:29:15");
     store.close();
   });
 
@@ -159,7 +159,7 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     const input = store.loadResolveInput(session.id);
     const first = res.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
-    expect(formatClock(effectiveLocal(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
+    expect(formatTimeOfDay(effectiveLocal(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
     store.close();
   });
 });

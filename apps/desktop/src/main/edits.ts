@@ -3,13 +3,13 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseClockNear`, `sessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * steps. The time helpers (`parseTimeOfDayNear`, `sessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
  * Almost all functions return the session id so the caller can build the new view (`undoableView`).
  */
 import {
   combineUncertainty,
   effectiveLocal,
-  formatClock,
+  formatTimeOfDay,
   formatDuration,
   LEVEL_MANUAL_RANGE_DB,
   localMs,
@@ -33,7 +33,7 @@ import { nowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
-  clockInvalid: input<{ given: string; format: string }>(),
+  timeOfDayInvalid: input<{ given: string; format: string }>(),
   positionSeconds: input<{ given: string }>(),
   positionFormat: input<{ given: string }>(),
   fileWithoutDevice: state(),
@@ -71,19 +71,19 @@ const TIME_ORIGIN_IN_LOG = {
  * Split a time of day "10:15", "10:15:30" or "10.15" into hour/minute/second and check the ranges (hour 0–23, minute
  * and second 0–59). With `seconds: false`, seconds are not allowed.
  */
-export function parseClock(text: string, opts: { seconds?: boolean } = {}): { h: number; mi: number; se: number } {
+export function parseTimeOfDay(text: string, opts: { seconds?: boolean } = {}): { h: number; mi: number; se: number } {
   const seconds = opts.seconds ?? true;
   const m = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(text.trim());
   const format = seconds ? "hh:mm[:ss]" : "hh:mm";
-  if (!m || (!seconds && m[3] !== undefined)) throw E.clockInvalid({ given: text, format });
+  if (!m || (!seconds && m[3] !== undefined)) throw E.timeOfDayInvalid({ given: text, format });
   const [h, mi, se] = [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)];
-  if (h > 23 || mi > 59 || se > 59) throw E.clockInvalid({ given: text, format });
+  if (h > 23 || mi > 59 || se > 59) throw E.timeOfDayInvalid({ given: text, format });
   return { h, mi, se };
 }
 
 /** "10:15", "10:15:30", "10.15" → local time on the session's day. */
-export function parseClockOnDate(date: string, text: string, opts: { seconds?: boolean } = {}): number {
-  const { h, mi, se } = parseClock(text, opts);
+export function parseTimeOfDayOnDate(date: string, text: string, opts: { seconds?: boolean } = {}): number {
+  const { h, mi, se } = parseTimeOfDay(text, opts);
   const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
   return localMs(y, mo, d, h, mi, se);
 }
@@ -99,13 +99,13 @@ const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
  * `near` (a point or span of the recordings). Only days that `near` touches (with a three-hour margin) are candidates;
  * on a tie and without `near`, the session day is kept.
  */
-export function parseClockNear(
+export function parseTimeOfDayNear(
   date: string,
   text: string,
   near: { fromMs: number; toMs: number } | null,
   opts: { seconds?: boolean } = {},
 ): number {
-  const base = parseClockOnDate(date, text, opts);
+  const base = parseTimeOfDayOnDate(date, text, opts);
   if (!near) return base;
   const lo = dayOf(near.fromMs - NEAR_DAY_MARGIN_MS);
   const hi = dayOf(near.toMs + NEAR_DAY_MARGIN_MS);
@@ -193,7 +193,7 @@ export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(s.loadResolveInput(session.id)).placements.get(src.id);
   const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : sessionSpan(s, session.id);
-  const local = parseClockNear(session.date, input.clock, near);
+  const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
   if (input.syncDevice && input.kind === "manual") syncDeviceClock(s, src.id, at, local, uncertaintyMs);
@@ -207,7 +207,7 @@ export function addTimeEvidence(s: ProjectStore, input: TimeInput): Id {
     localMs: local,
     uncertaintyMs,
     detail: logDetailOfTime(input, where),
-    raw: input.clock.trim(),
+    raw: input.timeOfDay.trim(),
   });
   return session.id;
 }
@@ -285,7 +285,7 @@ export function decidePlacement(s: ProjectStore, input: DecideInput): Id {
   const decision: Decision = { at: nowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
-        `Entschieden: ${kindHolds(basisKind)} (${formatClock(startMs)}).`,
+        `Entschieden: ${kindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
         ...against.map(
           (x) =>
             `${kindName(x.kind)} ${kindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
@@ -304,7 +304,7 @@ export function decidePlacement(s: ProjectStore, input: DecideInput): Id {
     localMs: startMs,
     uncertaintyMs,
     detail: sentence,
-    raw: formatClock(startMs),
+    raw: formatTimeOfDay(startMs),
     decision,
   });
   return session.id;

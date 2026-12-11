@@ -80,7 +80,7 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
      test). */
-  --st-clock: #5f6b73;
+  --st-time-of-day: #5f6b73;
   --st-card: #6b7a80;
   --st-episode: #1d2b33;
   --st-start: #2a52be;
@@ -187,7 +187,7 @@
     --rail-tint: 0.03;
     --shadow: 0 0 0;
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
-    --st-clock: #a9b2b7;
+    --st-time-of-day: #a9b2b7;
     --st-card: #a3b0b5;
     --st-episode: #efe8dc;
     --st-start: #9fb6f2;

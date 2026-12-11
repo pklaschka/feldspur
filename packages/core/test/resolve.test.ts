@@ -6,10 +6,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { combineUncertainty, resolveTimeline } from "../src/resolve.ts";
-import { formatClock } from "../src/time.ts";
+import { formatTimeOfDay } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, T, testMarket } from "./scenario.ts";
 
-const clock = (ms: number | undefined) => (ms === undefined ? undefined : formatClock(ms));
+const clock = (ms: number | undefined) => (ms === undefined ? undefined : formatTimeOfDay(ms));
 
 describe("Time resolution on the test market", () => {
   // Given: the made-up market day from scenario.ts (recorder as reference, camera with clap, two phones)
@@ -80,7 +80,7 @@ describe("time resolution: special cases", () => {
     const res = resolveTimeline(input);
     const pl = res.placements.get("LEIH.MP4")!;
     // Then: it lies 5 s before the clap via the anchor
-    expect(formatClock(pl.startMs)).toBe("10:40:25");
+    expect(formatTimeOfDay(pl.startMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
     expect(pl.basis.detail).toBe("Sync-Signal mit V-02");
     expect(pl.status).toBe("ok");
@@ -113,7 +113,7 @@ describe("time resolution: special cases", () => {
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
     // Then: the manual entry applies, and the difference to the metadata is reported
-    expect(formatClock(pl.startMs)).toBe("10:20:00");
+    expect(formatTimeOfDay(pl.startMs)).toBe("10:20:00");
     expect(pl.status).toBe("check");
     expect(pl.conflicts).toHaveLength(1);
     expect(pl.conflicts[0]!.differenceMs).toBe(T(10, 12, 30) - T(10, 20));
@@ -144,7 +144,7 @@ describe("time resolution: special cases", () => {
     expect(cam.basis).toBe("spoken");
     expect(cam.offsetMs).toBe(167_000);
     // The first clip has no announcement, but lies correctly via the synced clock.
-    expect(formatClock(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
     expect(res.placements.get("C0012.MP4")!.status).toBe("check"); // ± 2,2 s
   });
 
@@ -171,8 +171,8 @@ describe("time resolution: special cases", () => {
     const cam = res.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("anchor");
     expect(cam.offsetMs).toBe(167_000);
-    expect(formatClock(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
-    expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
     expect(res.anchorConflicts).toEqual([]);
   });
 
@@ -220,9 +220,9 @@ describe("time resolution: special cases", () => {
     const res = resolveTimeline(input);
     // Then: the camera stays at the anchor, the confirmed clip keeps its position
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
-    expect(formatClock(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(res.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
     expect(res.placements.get("C0012.MP4")!.basis.kind).toBe("checked");
-    expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
   it("an anchor beats an offset entered by hand for the same camera", () => {
@@ -235,7 +235,7 @@ describe("time resolution: special cases", () => {
     // Then: the anchor applies to the whole camera, without contradiction
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
     expect(res.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
-    expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
     expect(res.anchorConflicts).toEqual([]);
   });
 
@@ -262,7 +262,7 @@ describe("time resolution: special cases", () => {
     // Then: the anchor sets the camera clock, and the second clip follows it
     expect(res.deviceClocks.get("camA")!.basis).toBe("anchor");
     expect(res.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
-    expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
   /** Camera estimated by hand 28 s off, plus an anchor from the first clip to a photo from phone B (#228). */
@@ -333,7 +333,7 @@ describe("time resolution: special cases", () => {
     const res = resolveTimeline(input);
     // Then: the entered offset counts
     expect(res.deviceClocks.get("camA")!.basis).toBe("manual");
-    expect(formatClock(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:12");
+    expect(formatTimeOfDay(res.placements.get("C0013.MP4")!.startMs)).toBe("10:40:12");
   });
 
   it("switched-off evidence does not count", () => {
@@ -353,7 +353,7 @@ describe("time resolution: special cases", () => {
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in Berlin local time
-    expect(formatClock(pl.startMs)).toBe("10:40:50");
+    expect(formatTimeOfDay(pl.startMs)).toBe("10:40:50");
   });
 
   it("time zone of the device clock: local-time evidence is converted into session time", () => {
@@ -365,7 +365,7 @@ describe("time resolution: special cases", () => {
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in session time
-    expect(formatClock(pl.startMs)).toBe("10:40:50");
+    expect(formatTimeOfDay(pl.startMs)).toBe("10:40:50");
   });
 
   it("the time zone does not apply to announced or manually set times", () => {
@@ -378,7 +378,7 @@ describe("time resolution: special cases", () => {
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the manual entry stays unchanged
-    expect(formatClock(pl.startMs)).toBe("10:40:50");
+    expect(formatTimeOfDay(pl.startMs)).toBe("10:40:50");
   });
 
   it("without a reference clock no position is certain", () => {

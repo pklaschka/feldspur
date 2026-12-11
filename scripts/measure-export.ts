@@ -147,7 +147,7 @@ const BASE = (() => {
  */
 function overlayPng(f: OverlayFrame): Buffer {
   const rows = Buffer.from(BASE);
-  const digits = String(Math.floor(f.clockMs / 1000)).padStart(6, "0");
+  const digits = String(Math.floor(f.timeOfDayMs / 1000)).padStart(6, "0");
   for (const [i, d] of [...digits].entries())
     for (let k = 0; k < 7; k++)
       if ((Number(d) + k * 3) % 5 < 3)

@@ -1,6 +1,6 @@
-/* Clock field (`ClockInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field. */
+/* Clock field (`TimeOfDayInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field. */
 @layer ui {
-  .clockInput {
+  .timeOfDayInput {
     /* As wide as the time it holds, frame included: hh:mm, or hh:mm:ss with seconds. */
     --minutes-width: 4.25rem;
     --seconds-width: 5.75rem;

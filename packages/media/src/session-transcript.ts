@@ -15,7 +15,7 @@
  */
 import { createHash } from "node:crypto";
 import {
-  formatClock,
+  formatTimeOfDay,
   formatDuration,
   planMontage,
   resolveTimeline,
@@ -64,7 +64,7 @@ export interface EntryOrigin {
   /** Position in the recording in ms (line, sync). */
   atMs?: number;
   /** Time of day of the position (session local time in ms, `LocalMs`); for episodes their start, `endMs` their end. */
-  clockMs: number;
+  timeOfDayMs: number;
   endMs?: number;
 }
 
@@ -74,9 +74,9 @@ export interface SessionTranscriptEntry {
   montageMs: number;
   kind: SessionTranscriptKind;
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
-  clock: string;
+  timeOfDay: string;
   /** Time of day as a number (start for spans), for overlays. Session local time in ms (`LocalMs`). */
-  clockMs?: number;
+  timeOfDayMs?: number;
   /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
   head: string;
   body: string;
@@ -177,7 +177,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const hm = (ms: number) => formatClock(ms).slice(0, 5);
+const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function timestamp(ms: number): string {
@@ -259,10 +259,10 @@ export function buildSessionTranscript(
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
-        clock: formatClock(seg.fromMs),
+        timeOfDay: formatTimeOfDay(seg.fromMs),
         head: `Episode ${seg.episode.index}`,
-        body: `${formatClock(seg.fromMs)}–${formatClock(seg.toMs)}, Quellen: ${names.join(", ")}`,
-        origin: { kind: "episode", id: "", clockMs: seg.fromMs, endMs: seg.toMs },
+        body: `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}, Quellen: ${names.join(", ")}`,
+        origin: { kind: "episode", id: "", timeOfDayMs: seg.fromMs, endMs: seg.toMs },
       });
       continue;
     }
@@ -284,14 +284,14 @@ export function buildSessionTranscript(
       loudHere.length
         ? `Prüfhinweis: laut um ${loudHere
             .sort((a, b) => a - b)
-            .map(formatClock)
+            .map(formatTimeOfDay)
             .join(", ")}`
         : "",
     ].filter(Boolean);
     push({
       montageMs: seg.montageStartMs,
       kind: "card",
-      clock: span > 0 ? `${formatClock(seg.fromMs)}–${formatClock(seg.toMs)}` : formatClock(seg.fromMs),
+      timeOfDay: span > 0 ? `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}` : formatTimeOfDay(seg.fromMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -310,10 +310,10 @@ export function buildSessionTranscript(
         {
           montageMs: at,
           kind: "start",
-          clock: formatClock(p.startMs),
+          timeOfDay: formatTimeOfDay(p.startMs),
           head: `${what} ${s.label} beginnt`,
           body: `${s.fileName}${who(s) ? `, ${who(s)}` : ""}${follows}. Zeit: ${basis(s)}`,
-          origin: { kind: "source", id: s.id, clockMs: p.startMs },
+          origin: { kind: "source", id: s.id, timeOfDayMs: p.startMs },
         },
         p.startMs,
       );
@@ -324,12 +324,12 @@ export function buildSessionTranscript(
         {
           montageMs: at,
           kind: "photo",
-          clock: formatClock(p.startMs),
-          clockMs: p.startMs,
+          timeOfDay: formatTimeOfDay(p.startMs),
+          timeOfDayMs: p.startMs,
           head: `Foto ${s.label}`,
           body: `${s.fileName}${who(s) ? `, ${who(s)}` : ""}. Zeit: ${basis(s)}`,
           images: [{ sourceId: s.id }],
-          origin: { kind: "source", id: s.id, clockMs: p.startMs },
+          origin: { kind: "source", id: s.id, timeOfDayMs: p.startMs },
         },
         p.startMs,
       );
@@ -372,13 +372,13 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        clock: `${hm(dp.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(dp.fromMs)}–${hm(dp.toMs)})`,
-        clockMs: dp.notedAtMs,
+        timeOfDay: `${hm(dp.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(dp.fromMs)}–${hm(dp.toMs)})`,
+        timeOfDayMs: dp.notedAtMs,
         head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page ? { origin: { kind: "diary" as const, id: e.id, clockMs: dp.notedAtMs } } : {}),
+        ...(page ? { origin: { kind: "diary" as const, id: e.id, timeOfDayMs: dp.notedAtMs } } : {}),
       },
       dp.notedAtMs,
     );
@@ -396,10 +396,10 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "sync",
-        clock: formatClock(t),
+        timeOfDay: formatTimeOfDay(t),
         head: "Sync-Signal",
         body: `Klatschen in ${label(a.a.sourceId)} und ${label(a.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: a.a.sourceId, atMs: a.a.atMediaMs, clockMs: t },
+        origin: { kind: "sync", id: a.a.sourceId, atMs: a.a.atMediaMs, timeOfDayMs: t },
       },
       t,
     );
@@ -419,17 +419,17 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "line",
-        clock: formatClock(t),
+        timeOfDay: formatTimeOfDay(t),
         head: transcribed.size > 1 ? label(l.sourceId) : "",
         body: `${speaker}${l.text}`,
         ...(l.speaker ? { speaker: l.speaker } : {}),
-        origin: { kind: "line", id: l.sourceId, atMs: l.atMs, clockMs: t },
+        origin: { kind: "line", id: l.sourceId, atMs: l.atMs, timeOfDayMs: t },
       },
       t,
     );
   }
 
-  push({ montageMs: plan.durationMs, kind: "end", clock: "", head: "Ende", body: "Ende der Montage" });
+  push({ montageMs: plan.durationMs, kind: "end", timeOfDay: "", head: "Ende", body: "Ende der Montage" });
   // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
   const lead = (e: SessionTranscriptEntry) =>
     e.kind === "card" || e.kind === "episode" ? 0 : e.kind === "end" ? 2 : 1;
@@ -494,9 +494,9 @@ export function buildSessionTranscript(
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
 export function entryText(e: SessionTranscriptEntry): string {
-  const clock = e.clock ? `Uhrzeit ${e.clock} · ` : "";
+  const timeOfDayText = e.timeOfDay ? `Uhrzeit ${e.timeOfDay} · ` : "";
   const head = e.head ? `${e.head}: ` : "";
-  return `${timestamp(e.montageMs)} ${clock}${head}${e.body}`;
+  return `${timestamp(e.montageMs)} ${timeOfDayText}${head}${e.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).

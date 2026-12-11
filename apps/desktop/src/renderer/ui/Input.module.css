@@ -1,6 +1,6 @@
 /*
  * Fields (`Input.tsx`): one line of text, several lines, a choice from a list. All three share the frame `.input`;
- * what differs hangs on the element (`textarea`, `select`). `ClockInput` and `TagInput` use the same frame.
+ * what differs hangs on the element (`textarea`, `select`). `TimeOfDayInput` and `TagInput` use the same frame.
  */
 @layer ui {
   .input {

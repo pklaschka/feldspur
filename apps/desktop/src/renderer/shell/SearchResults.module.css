@@ -6,7 +6,7 @@
   .searchResults {
     /* A hit's columns: the kind of place and its time of day, each as wide as its longest value. */
     --kind-width: 4.5rem;
-    --clock-width: 4.25rem;
+    --time-of-day-width: 4.25rem;
     /* Room above and below a hit and the line below the list: less than a step of the grid, so more hits fit. */
     --row-pad: 6px;
 
@@ -44,7 +44,7 @@
   /* One hit: what kind of place it is, its time of day, and the text with the query marked. */
   .hit {
     display: grid;
-    grid-template-columns: var(--kind-width) var(--clock-width) 1fr;
+    grid-template-columns: var(--kind-width) var(--time-of-day-width) 1fr;
     align-items: baseline;
     column-gap: var(--space-3);
     padding: var(--row-pad) var(--space-4);
@@ -69,7 +69,7 @@
     white-space: nowrap;
   }
 
-  .clock {
+  .timeOfDay {
     color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;

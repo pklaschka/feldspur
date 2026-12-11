@@ -9,7 +9,7 @@
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parseClockNear, sessionSpan } from "./edits.ts";
+import { parseTimeOfDayNear, sessionSpan } from "./edits.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/diary", {
@@ -116,7 +116,7 @@ export function deleteEntry(s: ProjectStore, entryId: Id): Id {
 
 /**
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
- * a time of day without a date and is assigned to the matching day (`parseClockNear`). Returns the session id.
+ * a time of day without a date and is assigned to the matching day (`parseTimeOfDayNear`). Returns the session id.
  */
 export function patchEntry(s: ProjectStore, entryId: Id, patch: DiaryPatch): Id {
   const e = s.getDiaryEntry(entryId);
@@ -124,7 +124,7 @@ export function patchEntry(s: ProjectStore, entryId: Id, patch: DiaryPatch): Id 
   const next: Partial<DiaryEntry> = {};
   if (patch.notedAt !== undefined) {
     next.notedAtMs = patch.notedAt.trim()
-      ? parseClockNear(session.date, patch.notedAt, sessionSpan(s, session.id))
+      ? parseTimeOfDayNear(session.date, patch.notedAt, sessionSpan(s, session.id))
       : null;
   }
   if (patch.lookbackMin !== undefined) {

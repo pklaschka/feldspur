@@ -2,7 +2,7 @@
  * Room “Material”: sources and devices, time evidence, anchors and sync, levels, collecting and checking the originals.
  * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
  *
- * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `timeOfDayMs`,
  * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
@@ -253,7 +253,7 @@ export interface TimeInput {
   sourceId: string;
   kind: "manual" | "spoken";
   /** "10:15" or "10:15:30" */
-  clock: string;
+  timeOfDay: string;
   /** Point in the recording, "3:20"; empty = start. */
   atMedia: string;
   precision: Precision;

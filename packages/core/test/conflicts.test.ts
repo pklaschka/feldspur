@@ -11,7 +11,7 @@ import {
   type EvidenceComparison,
   type Placement,
 } from "../src/resolve.ts";
-import { formatClock, localMs, localToUtc } from "../src/time.ts";
+import { formatTimeOfDay, localMs, localToUtc } from "../src/time.ts";
 import { T, testMarket } from "./scenario.ts";
 
 type Ev = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "localMs">;
@@ -341,7 +341,7 @@ describe("Decisions", () => {
       clockOffsetMs: 120_000,
     });
     expect(state(p)).toEqual(["decided", "ok"]);
-    expect(formatClock(p.startMs)).toBe("10:30:07");
+    expect(formatTimeOfDay(p.startMs)).toBe("10:30:07");
   });
 
   it("a confirmation without contradiction also follows the newly synced clock (#117)", () => {
@@ -350,7 +350,7 @@ describe("Decisions", () => {
       uncertaintyMs: 60_000,
     };
     const { p } = photo([exif, chk], { offsetBasis: "manual", clockOffsetMs: 20_000, clockOffsetUncertaintyMs: 500 });
-    expect(formatClock(p.startMs)).toBe("10:31:47");
+    expect(formatTimeOfDay(p.startMs)).toBe("10:31:47");
     expect(p.basis.kind).toBe("checked");
     expect(p.status).toBe("ok");
   });

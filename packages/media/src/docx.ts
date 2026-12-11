@@ -42,12 +42,13 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
 /** Colour of a context item's heading line (like episodes: ink, neutral). Preview: --st-context. */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 /** Colour of the time of day after the timestamp and of the heading lines. */
-export const SESSION_TRANSCRIPT_CLOCK_COLOR = "5F6B73";
+export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
 
 /** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
 function entryParagraphs(e: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
   const runs: TextRun[] = [new TextRun({ text: `${timestamp(e.montageMs)} ` })];
-  if (e.clock) runs.push(new TextRun({ text: `Uhrzeit ${e.clock} · `, color: SESSION_TRANSCRIPT_CLOCK_COLOR }));
+  if (e.timeOfDay)
+    runs.push(new TextRun({ text: `Uhrzeit ${e.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
   if (e.head) {
     runs.push(
       new TextRun({
@@ -111,7 +112,7 @@ function contextParagraphs(c: SessionTranscriptContext, stills: (Still | null)[]
       spacing: { before: 200 },
       children: [
         new TextRun({ text: c.head, bold: true, color: SESSION_TRANSCRIPT_CONTEXT_COLOR }),
-        ...(c.details ? [new TextRun({ text: c.details, color: SESSION_TRANSCRIPT_CLOCK_COLOR })] : []),
+        ...(c.details ? [new TextRun({ text: c.details, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR })] : []),
       ],
     }),
     ...imageParagraphs(c.images, stills, width),
@@ -134,7 +135,7 @@ function contextSection(transcript: SessionTranscript, opts: DocxOptions, width:
       children: [
         new TextRun({
           text: "Diese Stücke gehören nicht in die Chronologie und haben keine Zeitmarke.",
-          color: SESSION_TRANSCRIPT_CLOCK_COLOR,
+          color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR,
           size: 20,
         }),
       ],
@@ -180,7 +181,7 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, opts:
           ...meta.map(
             (t) =>
               new Paragraph({
-                children: [new TextRun({ text: t, color: SESSION_TRANSCRIPT_CLOCK_COLOR, size: 20 })],
+                children: [new TextRun({ text: t, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR, size: 20 })],
                 alignment: AlignmentType.LEFT,
               }),
           ),

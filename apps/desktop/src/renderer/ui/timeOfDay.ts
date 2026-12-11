@@ -1,11 +1,11 @@
 /**
- * The mask of the clock field (`ClockInput.tsx`) as pure functions: what stands in the field after a keystroke, where
+ * The mask of the normalized field (`TimeOfDayInput.tsx`) as pure functions: what stands in the field after a keystroke, where
  * the caret belongs, what a finished entry means and how the arrow keys step. The value is always text (“hh:mm” or
  * “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
  */
 
-/** Options of the clock mask. */
-export interface ClockOptions {
+/** Options of the normalized mask. */
+export interface TimeOfDayOptions {
   /** Seconds allowed (“hh:mm:ss”). */
   seconds?: boolean;
 }
@@ -18,7 +18,7 @@ const SEPARATOR = /[:.,h ]/;
  *
  * @param options Whether the field takes seconds.
  */
-export const clockLength = (options: ClockOptions = {}) => (options.seconds ? 8 : 5);
+export const timeOfDayLength = (options: TimeOfDayOptions = {}) => (options.seconds ? 8 : 5);
 
 /**
  * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
@@ -89,10 +89,10 @@ function maskInside(input: string, caret: number, parts: number): { value: strin
  * @returns `value`: the text the field shows now. `caret`: index in `value` before which the caret belongs, so the
  *   caller can put it there (`setSelectionRange`) instead of letting it jump to the end.
  */
-export function maskClock(
+export function maskTimeOfDay(
   input: string,
   caret = input.length,
-  options: ClockOptions = {},
+  options: TimeOfDayOptions = {},
 ): { value: string; caret: number } {
   const parts = options.seconds ? 3 : 2;
   const atEnd = caret >= input.length;
@@ -123,7 +123,7 @@ export function maskClock(
  * @returns The time as “hh:mm” or “hh:mm:ss” (with seconds only when they were typed), "" for an empty entry, `null`
  *   for an entry that is no time.
  */
-export function normalizeClock(input: string, options: ClockOptions = {}): string | null {
+export function normalizeTimeOfDay(input: string, options: TimeOfDayOptions = {}): string | null {
   const text = input.trim();
   if (!text) return "";
   const match =
@@ -147,10 +147,11 @@ export function normalizeClock(input: string, options: ClockOptions = {}): strin
  * @param options Whether the field takes seconds.
  * @returns The moved time as “hh:mm” or “hh:mm:ss”, or `value` unchanged when it is no time or empty.
  */
-export function stepClock(value: string, minutes: number, options: ClockOptions = {}): string {
-  const clock = normalizeClock(value, options);
-  if (!clock) return value;
-  const total = (((Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;
+export function stepTimeOfDay(value: string, minutes: number, options: TimeOfDayOptions = {}): string {
+  const normalized = normalizeTimeOfDay(value, options);
+  if (!normalized) return value;
+  const total =
+    (((Number(normalized.slice(0, 2)) * 60 + Number(normalized.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;
   const two = (n: number) => String(n).padStart(2, "0");
-  return `${two(Math.floor(total / 60))}:${two(total % 60)}${clock.slice(5)}`;
+  return `${two(Math.floor(total / 60))}:${two(total % 60)}${normalized.slice(5)}`;
 }
