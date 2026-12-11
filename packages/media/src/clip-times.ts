@@ -16,7 +16,7 @@
  * entry point is `refineClipTimes`; `packages/media/src/import.ts` calls it when applying the import plan
  * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
-import type { StampMeans } from "@feldspur/core/model";
+import type { StampMeaning } from "@feldspur/core/model";
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
@@ -272,12 +272,12 @@ function timecodeDraft(c: TimedClip, off: { offsetMs: number; uncertaintyMs: num
  * Sharpen the time evidence of all clips per device: read creation_time as the end of recording where the device writes
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  *
- * @param means What the creation time of a device's recordings means, by device key, where someone has settled it
- *   (`Device.stampMeans`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
+ * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled it
+ *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
  */
 export function refineClipTimes(
   cands: ImportCandidate[],
-  means: (deviceKey: string) => StampMeans = () => "auto",
+  stampMeaningOf: (deviceKey: string) => StampMeaning = () => "auto",
 ): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
   cands.forEach((c, i) => {
@@ -287,7 +287,7 @@ export function refineClipTimes(
   const out = [...cands];
   for (const [deviceKey, idx] of byDevice) {
     const group = idx.map((i) => cands[i]!);
-    const settled = means(deviceKey);
+    const settled = stampMeaningOf(deviceKey);
     if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
       for (const i of idx) {
         const c = out[i]!;

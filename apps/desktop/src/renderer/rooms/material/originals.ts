@@ -27,53 +27,53 @@ export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || F
  * Checking and searching the originals of a session.
  *
  * @param sessionId The session whose originals are meant.
- * @returns `run`: what runs on this session's originals right now (`null`: nothing); `busy`: some run on originals is
- *   going on or was just asked for, here or elsewhere; `outcome`: how the last run here ended, until `dismiss`;
+ * @returns `run`: what runs on this session's originals right now (`null`: nothing); `isBusy`: some run on originals
+ *   is going on or was just asked for, here or elsewhere; `outcome`: how the last run here ended, until `dismiss`;
  *   `check` and `search` start a run (a call while one runs does nothing).
  */
 export function useOriginals(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: running = null } = useQuery(originalsRunQuery(platform));
+  const { data: currentRun = null } = useQuery(originalsRunQuery(platform));
   const { data: outcome } = useQuery(originalsOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
-  const failed = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
-  const begin = (id: string) => setOriginalsOutcome(client, id, null);
-  const check = useMutation({
+  const rememberFailure = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
+  const forgetOutcome = (id: string) => setOriginalsOutcome(client, id, null);
+  const checkMutation = useMutation({
     mutationKey: ORIGINALS_RUN_MUTATION,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
     mutationFn: async (id: string) => {
       await platform.checkOriginals(id, false);
       return platform.getSession(id);
     },
-    onMutate: begin,
+    onMutate: forgetOutcome,
     onSuccess: (view, id) => {
       setSessionView(client, id, view);
       invalidateProjectOriginals(client);
       setOriginalsOutcome(client, id, { kind: "checked" });
     },
-    onError: failed,
+    onError: rememberFailure,
   });
-  const search = useMutation({
+  const searchMutation = useMutation({
     mutationKey: ORIGINALS_RUN_MUTATION,
     mutationFn: (id: string) => platform.searchOriginals(id),
-    onMutate: begin,
-    onSuccess: (found, id) => {
-      if (!found) return; // the folder dialog was cancelled
-      setSessionView(client, id, found.view);
+    onMutate: forgetOutcome,
+    onSuccess: (reply, id) => {
+      if (!reply) return; // the folder dialog was cancelled
+      setSessionView(client, id, reply.view);
       invalidateProjectOriginals(client);
-      setOriginalsOutcome(client, id, { kind: "searched", result: found.result });
+      setOriginalsOutcome(client, id, { kind: "searched", result: reply.result });
     },
-    onError: failed,
+    onError: rememberFailure,
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const busy = () => running !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
+  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
   return {
-    run: running?.sessionId === sessionId ? running : null,
-    busy: running !== null || check.isPending || search.isPending,
+    run: currentRun?.sessionId === sessionId ? currentRun : null,
+    isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
     outcome,
-    check: () => !busy() && check.mutate(sessionId),
-    search: () => !busy() && search.mutate(sessionId),
+    check: () => !isBusyNow() && checkMutation.mutate(sessionId),
+    search: () => !isBusyNow() && searchMutation.mutate(sessionId),
     dismiss: () => setOriginalsOutcome(client, sessionId, null),
   };
 }
@@ -85,7 +85,7 @@ export function useOriginals(sessionId: string) {
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink` and `accept`, which take the source's row; `isPending` while the dialog is open or the file is
+ * @returns `relink` and `acceptNewVersion`, which take the source's row; `isPending` while the dialog is open or the file is
  *   being read.
  */
 export function useRelink(sessionId: string) {
@@ -93,41 +93,41 @@ export function useRelink(sessionId: string) {
   const client = useQueryClient();
   const { i18n, t } = useLingui();
   /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
-  const changed = (view: SessionView | null, text: string) => {
+  const showChange = (view: SessionView | null, text: string) => {
     if (!view) return; // the file dialog was cancelled
     setSessionView(client, sessionId, view);
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const failed = (error: unknown) => showToast({ text: errorLine(error, i18n) });
-  const relink = useMutation({
+  const showFailure = (error: unknown) => showToast({ text: errorLine(error, i18n) });
+  const relinkMutation = useMutation({
     mutationFn: (row: SourceRow) => platform.relinkOriginal(row.id),
-    onSuccess: (view, { label }) =>
-      changed(
+    onSuccess: (view, { label: fileLabel }) =>
+      showChange(
         view,
         t({
-          comment: "Message after choosing the original file for one source; {label}: its short label, e.g. V-04",
-          message: `${label}: Original wieder verknüpft.`,
+          comment: "Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04",
+          message: `${fileLabel}: Original wieder verknüpft.`,
         }),
       ),
-    onError: failed,
+    onError: showFailure,
   });
-  const accept = useMutation({
+  const acceptMutation = useMutation({
     mutationFn: (row: SourceRow) => platform.acceptOriginalVersion(row.id),
-    onSuccess: (view, { label }) =>
-      changed(
+    onSuccess: (view, { label: fileLabel }) =>
+      showChange(
         view,
         t({
           comment:
-            "Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history",
-          message: `${label}: Neue Fassung übernommen.`,
+            "Message after taking the changed file as the new original; {fileLabel}: its short label, e.g. V-02. Undo is in the history",
+          message: `${fileLabel}: Neue Fassung übernommen.`,
         }),
       ),
-    onError: failed,
+    onError: showFailure,
   });
   return {
-    relink: (row: SourceRow) => relink.mutate(row),
-    accept: (row: SourceRow) => accept.mutate(row),
-    isPending: relink.isPending || accept.isPending,
+    relink: (row: SourceRow) => relinkMutation.mutate(row),
+    acceptNewVersion: (row: SourceRow) => acceptMutation.mutate(row),
+    isPending: relinkMutation.isPending || acceptMutation.isPending,
   };
 }

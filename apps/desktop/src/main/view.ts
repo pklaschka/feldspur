@@ -24,7 +24,7 @@ import {
   effectiveGainDb,
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
-import { quickStates } from "./originals.ts";
+import { readQuickStates } from "./originals.ts";
 import { shortOf } from "./short.ts";
 import { projectFormat } from "./montage-format.ts";
 import type {
@@ -131,7 +131,7 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  *
  * @returns `null` if none of the evidence is a creation time.
  */
-function stampRead(evidence: readonly TimeEvidence[]): "start" | "end" | null {
+function detectStampMeaning(evidence: readonly TimeEvidence[]): "start" | "end" | null {
   const stamps = evidence.filter((e) => e.kind === "metadata" && e.raw.startsWith("creation_time="));
   if (stamps.length === 0) return null;
   return stamps.some((e) => e.atMediaMs > 0) ? "end" : "start";
@@ -164,7 +164,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const source = sourceById.get(id);
     return source ? diaryPageLabel(source, region) : "?";
   };
-  const files = quickStates(input.sources);
+  const files = readQuickStates(input.sources);
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const entry of input.diaryEntries)
@@ -284,8 +284,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       timestampsAreUtc: device.timestampsAreUtc,
       timeZone: device.timeZone,
       dateShiftDays: device.dateShiftDays,
-      stampMeans: device.stampMeans,
-      stampRead: stampRead(input.evidence.filter((e) => own.has(e.sourceId))),
+      stampMeaning: device.stampMeaning,
+      detectedStampMeaning: detectStampMeaning(input.evidence.filter((e) => own.has(e.sourceId))),
     };
   };
   const allDevices = input.devices.map(toRow);
@@ -396,23 +396,23 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       };
     })
     .sort((a, b) => a.key.localeCompare(b.key))
-    .map(({ e }, i) => {
-      const diaryPlacement = res.diary.get(e.id);
+    .map(({ e: diaryEntry }, i) => {
+      const diaryPlacement = res.diary.get(diaryEntry.id);
       return {
-        role: e.role,
-        title: e.title,
-        contextMade: e.contextMade,
-        refs: e.contextRefs,
-        contextPosition: res.context.find((c) => c.entryId === e.id)?.position ?? null,
-        id: e.id,
+        role: diaryEntry.role,
+        title: diaryEntry.title,
+        contextMade: diaryEntry.contextMade,
+        refs: diaryEntry.contextRefs,
+        contextPosition: res.context.find((c) => c.entryId === diaryEntry.id)?.position ?? null,
+        id: diaryEntry.id,
         number: i + 1,
-        notedAt: e.notedAtMs === null ? null : formatTimeOfDay(e.notedAtMs).slice(0, 5),
+        notedAt: diaryEntry.notedAtMs === null ? null : formatTimeOfDay(diaryEntry.notedAtMs).slice(0, 5),
         window: diaryPlacement ? { fromMs: diaryPlacement.fromMs, toMs: diaryPlacement.toMs } : null,
-        lookbackMin: e.lookbackMs === null ? null : e.lookbackMs / 60_000,
-        mode: e.mode,
-        shortText: e.shortText,
-        fullText: e.fullText,
-        regions: e.regions.map((region) => {
+        lookbackMin: diaryEntry.lookbackMs === null ? null : diaryEntry.lookbackMs / 60_000,
+        mode: diaryEntry.mode,
+        shortText: diaryEntry.shortText,
+        fullText: diaryEntry.fullText,
+        regions: diaryEntry.regions.map((region) => {
           const source = sourceById.get(region.sourceId);
           return {
             ...region,

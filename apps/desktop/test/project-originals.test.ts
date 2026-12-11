@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { acceptNewVersion, allSources, searchAmong } from "../src/main/originals.ts";
-import { checkProjectOriginals, projectOriginals } from "../src/main/project-originals.ts";
+import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../src/main/originals.ts";
+import { buildProjectOriginals, checkProjectOriginals } from "../src/main/project-originals.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -64,14 +64,35 @@ describe("the originals of the whole project", () => {
     writeFileSync(c.originalPath, "ton-c-länger");
 
     // When
-    const originals = projectOriginals(store);
+    const originals = buildProjectOriginals(store);
 
     // Then
     expect(originals.total).toBe(5);
     expect(originals.folders).toEqual([
-      { dir: join(dir, "markt"), sessionIds: [first.id], files: 2, missing: 1, changed: 0, unchecked: 1 },
-      { dir: join(dir, "tagebuch"), sessionIds: [first.id, second.id], files: 2, missing: 0, changed: 0, unchecked: 2 },
-      { dir: join(dir, "verein"), sessionIds: [second.id], files: 1, missing: 0, changed: 1, unchecked: 0 },
+      {
+        dir: join(dir, "markt"),
+        sessionIds: [first.id],
+        fileCount: 2,
+        missingCount: 1,
+        changedCount: 0,
+        uncheckedCount: 1,
+      },
+      {
+        dir: join(dir, "tagebuch"),
+        sessionIds: [first.id, second.id],
+        fileCount: 2,
+        missingCount: 0,
+        changedCount: 0,
+        uncheckedCount: 2,
+      },
+      {
+        dir: join(dir, "verein"),
+        sessionIds: [second.id],
+        fileCount: 1,
+        missingCount: 0,
+        changedCount: 1,
+        uncheckedCount: 0,
+      },
     ]);
     expect(originals.atRisk).toEqual([
       expect.objectContaining({
@@ -93,7 +114,7 @@ describe("the originals of the whole project", () => {
     // Given: A has new content of the same size
     const { a } = seed();
     writeFileSync(a.originalPath, "TON-A");
-    expect(projectOriginals(store).atRisk).toEqual([]);
+    expect(buildProjectOriginals(store).atRisk).toEqual([]);
 
     // When
     const seen: number[] = [];
@@ -103,7 +124,7 @@ describe("the originals of the whole project", () => {
     expect(originals.atRisk).toEqual([
       expect.objectContaining({ sourceId: a.id, state: "changed", mismatch: { kind: "checksum" } }),
     ]);
-    expect(originals.folders.every((folder) => folder.unchecked === 0)).toBe(true);
+    expect(originals.folders.every((folder) => folder.uncheckedCount === 0)).toBe(true);
     expect(originals.checkedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(seen.at(-1)).toBe(5);
   });
@@ -116,10 +137,10 @@ describe("the originals of the whole project", () => {
       writeFileSync(join(dir, "neu", src.fileName), src.fileName === "A.wav" ? "ton-a" : "ton-c");
       rmSync(src.originalPath);
     }
-    const inMarkt = allSources(store).filter((src) => src.originalPath.startsWith(join(dir, "markt")));
+    const inMarkt = listAllSources(store).filter((src) => src.originalPath.startsWith(join(dir, "markt")));
 
     // When
-    const result = await searchAmong(store, inMarkt, join(dir, "neu"));
+    const result = await searchOriginalsAmong(store, inMarkt, join(dir, "neu"));
 
     // Then: A is linked again, C stays where it was stored
     expect(result.relinked.map((found) => found.label)).toEqual([a.label]);
@@ -139,12 +160,14 @@ describe("taking a changed file as the new original", () => {
     // Then
     expect(sessionId).not.toBe(first.id);
     expect(store.getSource(c.id)).toMatchObject({ sizeBytes: 22, sha256: sha("ton-c, neu geschnitten") });
-    expect(projectOriginals(store).atRisk).toEqual([]);
+    expect(buildProjectOriginals(store).atRisk).toEqual([]);
     expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
 
     // When: undone, then the file counts as changed again
     store.history.undo();
-    expect(projectOriginals(store).atRisk).toEqual([expect.objectContaining({ sourceId: c.id, state: "changed" })]);
+    expect(buildProjectOriginals(store).atRisk).toEqual([
+      expect.objectContaining({ sourceId: c.id, state: "changed" }),
+    ]);
   });
 
   it("says so when the file is not there", async () => {

@@ -8,7 +8,7 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { errorLine } from "../../errors/index.ts";
 import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
-import { commonSwitch } from "./fileTasks.ts";
+import { kindToSwitchAllTo } from "./fileTasks.ts";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -29,13 +29,13 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
   const { i18n, t } = useLingui();
   const { rows, view } = props;
   const change = useSessionChange(view.session.id);
-  const ids = rows.map((row) => row.id);
-  const count = rows.length;
-  const none = () => material.send({ type: "chooseNone" });
-  const act = (call: Parameters<typeof change.mutate>[0]) =>
-    change.mutate(call, { onSuccess: none, onError: (error) => showToast({ text: errorLine(error, i18n) }) });
-  const home = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
-  const kind = commonSwitch(rows);
+  const chosenIds = rows.map((row) => row.id);
+  const chosenCount = rows.length;
+  const letGoOfAll = () => material.send({ type: "chooseNone" });
+  const changeAndLetGo = (call: Parameters<typeof change.mutate>[0]) =>
+    change.mutate(call, { onSuccess: letGoOfAll, onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
+  const targetKind = kindToSwitchAllTo(rows);
   return (
     <section
       className={styles.selectionBar}
@@ -44,15 +44,20 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
       <p className={styles.count} role="status">
         <Plural
           comment="In the bar shown while files are chosen; #: how many"
-          value={count}
+          value={chosenCount}
           one="# Datei gewählt"
           other="# Dateien gewählt"
         />
       </p>
-      <Devices view={view} home={home} onMove={(to) => act((platform) => platform.moveSources(ids, to))} ids={ids} />
-      {kind && (
-        <Button size="sm" onClick={() => act((platform) => platform.setSourcesKind(ids, kind))}>
-          {kind === "diary" ? (
+      <DeviceMoveMenu
+        view={view}
+        sharedDeviceId={sharedDeviceId}
+        chosenIds={chosenIds}
+        onMoveTo={(deviceId) => changeAndLetGo((platform) => platform.moveSources(chosenIds, deviceId))}
+      />
+      {targetKind && (
+        <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.setSourcesKind(chosenIds, targetKind))}>
+          {targetKind === "diary" ? (
             <Trans comment="Button in the bar of chosen files: the chosen photos become diary pages">
               Als Tagebuchseiten führen
             </Trans>
@@ -63,23 +68,32 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           )}
         </Button>
       )}
-      <Button
-        size="sm"
-        onClick={() => material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: ids } })}
-      >
-        <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
-          Anderer Einsatz…
-        </Trans>
-      </Button>
-      <Button size="sm" onClick={() => act((platform) => platform.removeSources(ids))}>
+      <SessionMoveButton chosenIds={chosenIds} />
+      <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.removeSources(chosenIds))}>
         <Trans comment="Button in the bar of chosen files: removes them from the session; the originals stay">
           Aus dem Einsatz nehmen
         </Trans>
       </Button>
-      <LetGo onLetGo={none} />
+      <LetGoLink onLetGo={letGoOfAll} />
       <Hint />
       <DragPicture rows={rows} />
     </section>
+  );
+}
+
+/** The button “Anderer Einsatz…” of the bar: opens the dialog that moves the chosen files into another session. */
+function SessionMoveButton(props: { chosenIds: readonly string[] }) {
+  return (
+    <Button
+      size="sm"
+      onClick={() =>
+        material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: props.chosenIds } })
+      }
+    >
+      <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
+        Anderer Einsatz…
+      </Trans>
+    </Button>
   );
 }
 
@@ -87,17 +101,17 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
  * “Auswahl aufheben” with its key. Esc belongs to whatever lies on top (a dialog, a menu) before it lets the selection
  * go.
  */
-function LetGo(props: { onLetGo: () => void }) {
-  const letGo = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
+function LetGoLink(props: { onLetGo: () => void }) {
+  const command = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
   useCommand(MATERIAL_COMMANDS.chooseNone, () => {
     if (!document.querySelector("dialog[open], :popover-open")) props.onLetGo();
   });
   return (
     <>
-      <LinkButton onClick={props.onLetGo} aria-keyshortcuts={letGo.ariaKeys}>
-        {letGo.label}
+      <LinkButton onClick={props.onLetGo} aria-keyshortcuts={command.ariaKeys}>
+        {command.label}
       </LinkButton>
-      {letGo.keys && <Kbd>{letGo.keys}</Kbd>}
+      {command.keys && <Kbd>{command.keys}</Kbd>}
     </>
   );
 }
@@ -106,14 +120,14 @@ function LetGo(props: { onLetGo: () => void }) {
  * The button “Anderes Gerät” of the bar with the devices of the session as its menu, and “Neues Gerät…”, which opens
  * the dialog that asks for a name.
  *
- * @param props.home The device that holds every chosen file, if there is one; it is not offered.
- * @param props.onMove Called with the id of the device chosen.
+ * @param props.sharedDeviceId The device that holds every chosen file, if there is one; it is not offered.
+ * @param props.onMoveTo Called with the id of the device chosen.
  */
-function Devices(props: {
+function DeviceMoveMenu(props: {
   view: SessionView;
-  ids: readonly string[];
-  home: string | null | undefined;
-  onMove: (deviceId: string) => void;
+  chosenIds: readonly string[];
+  sharedDeviceId: string | null | undefined;
+  onMoveTo: (deviceId: string) => void;
 }) {
   const { t } = useLingui();
   return (
@@ -122,9 +136,9 @@ function Devices(props: {
       label={t({ comment: "Button in the bar of chosen files: opens the list of devices", message: "Anderes Gerät" })}
     >
       {props.view.allDevices
-        .filter((device) => device.id !== props.home)
+        .filter((device) => device.id !== props.sharedDeviceId)
         .map((device) => (
-          <MenuItem key={device.id} onSelect={() => props.onMove(device.id)}>
+          <MenuItem key={device.id} onSelect={() => props.onMoveTo(device.id)}>
             {device.label}
           </MenuItem>
         ))}
@@ -133,7 +147,7 @@ function Devices(props: {
         onSelect={() =>
           material.send({
             type: "openFileDialog",
-            dialog: { kind: "deviceMove", sourceIds: props.ids, startOnNew: true },
+            dialog: { kind: "deviceMove", sourceIds: props.chosenIds, startOnNew: true },
           })
         }
       >
@@ -148,14 +162,14 @@ function Devices(props: {
 /** How to choose more files with the pointer, below the buttons of the bar. */
 function Hint() {
   const { t } = useLingui();
-  const mac = currentPlatform() === "mac";
-  const shift = mac ? "⇧" : t({ comment: "Name of the Shift key", message: "Umschalt" });
-  const mod = mac ? "⌘" : t({ comment: "Name of the Ctrl key", message: "Strg" });
+  const isMac = currentPlatform() === "mac";
+  const shiftKey = isMac ? "⇧" : t({ comment: "Name of the Shift key", message: "Umschalt" });
+  const ctrlKey = isMac ? "⌘" : t({ comment: "Name of the Ctrl key", message: "Strg" });
   return (
     <p className={styles.hint}>
-      <Trans comment="Hint in the bar of chosen files; {shift}, {mod}: names of the Shift key and of Ctrl (Cmd on the Mac)">
-        <Kbd>{shift}</Kbd> + Klick wählt einen Bereich, <Kbd>{mod}</Kbd> + Klick einzelne Dateien. Zieh die Auswahl auf
-        ein anderes Gerät.
+      <Trans comment="Hint in the bar of chosen files; {shiftKey}, {ctrlKey}: names of the Shift key and of Ctrl (Cmd on the Mac)">
+        <Kbd>{shiftKey}</Kbd> + Klick wählt einen Bereich, <Kbd>{ctrlKey}</Kbd> + Klick einzelne Dateien. Zieh die
+        Auswahl auf ein anderes Gerät.
       </Trans>
     </p>
   );

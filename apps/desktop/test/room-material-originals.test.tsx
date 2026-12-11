@@ -100,8 +100,8 @@ describe("originals in the room", () => {
     // When
     await click(button("Originale prüfen"));
     // The main process says what runs.
-    const progress = { phase: "check", done: 6, total: 23, fileName: "C0002.MP4" } as const;
-    await report({ sessionId: SESSION_ID, task: "check", progress, cancelling: false });
+    const progress = { phase: "checking", done: 6, total: 23, fileName: "C0002.MP4" } as const;
+    await report({ sessionId: SESSION_ID, task: "checking", progress, cancelling: false });
 
     // Then
     expect(checkOriginals).toHaveBeenCalledWith(SESSION_ID, false);
@@ -126,8 +126,8 @@ describe("originals in the room", () => {
     // Given: the main process says a check of this session runs (after a reload, for example)
     const run: OriginalsRun = {
       sessionId: SESSION_ID,
-      task: "check",
-      progress: { phase: "check", done: 2, total: 23, fileName: "C0001.MP4" },
+      task: "checking",
+      progress: { phase: "checking", done: 2, total: 23, fileName: "C0001.MP4" },
       cancelling: false,
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
