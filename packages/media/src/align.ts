@@ -75,27 +75,28 @@ export function bestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number): L
   }
   const scores = new Float64Array(2 * maxLag + 1);
   for (let lag = -maxLag; lag <= maxLag; lag++) {
-    const shift = lag + maxLag;
-    const sum = prefixSum[shift + size]! - prefixSum[shift]!;
-    const sumOfSquares = prefixSumOfSquares[shift + size]! - prefixSumOfSquares[shift]!;
+    const scoreIndex = lag + maxLag;
+    const sum = prefixSum[scoreIndex + size]! - prefixSum[scoreIndex]!;
+    const sumOfSquares = prefixSumOfSquares[scoreIndex + size]! - prefixSumOfSquares[scoreIndex]!;
     const varB = sumOfSquares - (sum * sum) / size;
     if (varB <= 0) continue;
     let dot = 0;
-    for (let i = 0; i < size; i++) dot += centeredA[i]! * featuresB[shift + i]!;
+    for (let i = 0; i < size; i++) dot += centeredA[i]! * featuresB[scoreIndex + i]!;
     // za has zero mean, so the mean of b drops out of the dot product.
-    scores[shift] = dot / (normA * Math.sqrt(varB));
+    scores[scoreIndex] = dot / (normA * Math.sqrt(varB));
   }
-  let best = 0;
-  for (let k = 1; k < scores.length; k++) if (scores[k]! > scores[best]!) best = k;
+  let bestIndex = 0;
+  for (let index = 1; index < scores.length; index++) if (scores[index]! > scores[bestIndex]!) bestIndex = index;
   // Second-best lag at least 50 ms away.
   const guard = Math.round(50 / ALIGN_FRAME_MS);
-  let second = 0;
-  for (let k = 0; k < scores.length; k++) if (Math.abs(k - best) > guard && scores[k]! > second) second = scores[k]!;
-  const score = Math.max(0, scores[best]!);
+  let secondScore = 0;
+  for (let index = 0; index < scores.length; index++)
+    if (Math.abs(index - bestIndex) > guard && scores[index]! > secondScore) secondScore = scores[index]!;
+  const score = Math.max(0, scores[bestIndex]!);
   return {
-    lag: best - maxLag,
+    lag: bestIndex - maxLag,
     score: Math.round(score * 1000) / 1000,
-    distinctness: second > 0 ? Math.round((score / second) * 100) / 100 : 99,
+    distinctness: secondScore > 0 ? Math.round((score / secondScore) * 100) / 100 : 99,
   };
 }
 

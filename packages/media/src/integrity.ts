@@ -355,13 +355,16 @@ export function exportVerdict(
   const kind = new Map(sources.map((s) => [s.id, s.kind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
-  for (const check of checks) {
-    if (check.state === "ok" || check.state === "unchecked") continue;
-    const k = kind.get(check.sourceId);
+  for (const fileCheck of checks) {
+    if (fileCheck.state === "ok" || fileCheck.state === "unchecked") continue;
+    const sourceKind = kind.get(fileCheck.sourceId);
     // Without the file the export aborts: the session transcript needs images, the montage video audio and video.
-    const needed = k === "photo" || k === "diary" || (options.video && (k === "audio" || k === "video"));
-    if ((check.state === "missing" || check.state === "unreadable") && needed) blocking.push(check);
-    else warnings.push(check);
+    const needed =
+      sourceKind === "photo" ||
+      sourceKind === "diary" ||
+      (options.video && (sourceKind === "audio" || sourceKind === "video"));
+    if ((fileCheck.state === "missing" || fileCheck.state === "unreadable") && needed) blocking.push(fileCheck);
+    else warnings.push(fileCheck);
   }
   return { blocking, warnings };
 }
