@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { formatSpan, setLocale } from "../src/renderer/i18n/index.ts";
+import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { clockState, deviceGroups, deviceTally } from "../src/renderer/rooms/material/devices.ts";
 import { filterCounts, offeredFilters } from "../src/renderer/rooms/material/filter.ts";
@@ -177,7 +177,7 @@ describe("the room's own state", () => {
   });
 });
 
-describe("lengths of recordings", () => {
+describe("durations of recordings", () => {
   it.each`
     ms           | text
     ${0}         | ${"0:00"}
@@ -185,7 +185,7 @@ describe("lengths of recordings", () => {
     ${8_940_000} | ${"2:29:00"}
     ${59_600}    | ${"1:00"}
   `("writes $ms ms as $text", ({ ms, text }) => {
-    expect(formatSpan(ms)).toBe(text);
+    expect(formatDurationDigits(ms)).toBe(text);
   });
 });
 

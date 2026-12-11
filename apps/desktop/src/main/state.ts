@@ -25,7 +25,7 @@ let store: ProjectStore | null = null;
 let win: BrowserWindow | null = null;
 /** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
 let failedPath: string | null = null;
-/** Running collection per session, for cancelling. */
+/** Collecting run per session, for cancelling. */
 export const importing = new Map<string, AbortController>();
 /** Sessions whose audio tracks are currently being analysed, for cancelling. */
 export const analyzing = new Map<string, AbortController>();

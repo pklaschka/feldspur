@@ -8,7 +8,7 @@ const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes("Fi
 
 /**
  * The area of the room “Material” that takes dropped files and folders: the whole room. While files hover over it, a
- * frame and one line say that they can be dropped; on the drop, their paths go to `onDrop`. While `busy` (a collection
+ * frame and one line say that they can be dropped; on the drop, their paths go to `onDrop`. While `busy` (a collecting run
  * runs) the area takes nothing and the pointer shows “not here”. It is marked `data-dropzone`, so the window's guard
  * against stray files (`shell/StrayDrop`) leaves it alone.
  *

@@ -15,7 +15,7 @@ import {
   type TimeOrigin,
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { formatDate, formatLength } from "../../i18n/index.ts";
+import { formatDate, formatDurationShort } from "../../i18n/index.ts";
 import { Button, ClockInput, Dialog, Field, LinkButton, normalizeClock, Note, Segmented } from "../../ui/index.ts";
 import { contextOffer } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
@@ -183,7 +183,7 @@ function Choices(props: {
           value={props.precision}
           onChange={props.onPrecision}
           options={PRECISIONS.map((value) => {
-            const span = formatLength(PRECISION_MS[value], i18n.locale);
+            const span = formatDurationShort(PRECISION_MS[value], i18n.locale);
             return {
               value,
               label: t({
@@ -202,7 +202,7 @@ function Choices(props: {
 function Outcome(props: { row: SourceRow; time: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { time } = props;
-  const span = formatLength(PRECISION_MS[props.precision], i18n.locale);
+  const span = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
   return (
     <Note>
       {props.row.kind === "photo" ? (
