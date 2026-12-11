@@ -67,14 +67,7 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           )}
         </Button>
       )}
-      <Button
-        size="sm"
-        onClick={() => material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: chosenIds } })}
-      >
-        <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
-          Anderer Einsatz…
-        </Trans>
-      </Button>
+      <SessionMoveButton chosenIds={chosenIds} />
       <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.removeSources(chosenIds))}>
         <Trans comment="Button in the bar of chosen files: removes them from the session; the originals stay">
           Aus dem Einsatz nehmen
@@ -86,6 +79,22 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
       <Hint />
       <DragPicture rows={rows} />
     </section>
+  );
+}
+
+/** The button “Anderer Einsatz…” of the bar: opens the dialog that moves the chosen files into another session. */
+function SessionMoveButton(props: { chosenIds: readonly string[] }) {
+  return (
+    <Button
+      size="sm"
+      onClick={() =>
+        material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: props.chosenIds } })
+      }
+    >
+      <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
+        Anderer Einsatz…
+      </Trans>
+    </Button>
   );
 }
 

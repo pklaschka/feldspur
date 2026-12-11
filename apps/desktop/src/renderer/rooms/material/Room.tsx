@@ -72,7 +72,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           <Collected
             collected={collected}
             sessionDate={view.session.date}
-            present={new Set(view.rows.map((row) => row.id))}
+            presentIds={new Set(view.rows.map((row) => row.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onMoveDay={(day) =>

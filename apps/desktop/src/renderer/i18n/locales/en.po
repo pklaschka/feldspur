@@ -86,20 +86,10 @@ msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# change} other {# changes}}"
 
-#. Moving files into another session: sentence below the heading; #: how many files
-#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
-msgid "{count, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
-msgstr ""
-
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "{count, plural, one {# Datei} other {# Dateien}}"
 msgstr "{count, plural, one {# file} other {# files}}"
-
-#. Note after collecting; #: how many files; {date}: a calendar day other than the session's
-#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "{count, plural, one {# der neuen Dateien stammt vom {date}.} other {# der neuen Dateien stammen vom {date}.}}"
-msgstr ""
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -204,6 +194,16 @@ msgstr "{farFromDate, plural, one {# source far from the date} other {# sources 
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 msgstr "{fileCount, plural, one {# file will then belong to the chosen device and get its clock.} other {# files will then belong to the chosen device and get its clock.}}"
+
+#. Moving files into another session: sentence below the heading; #: how many files
+#: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
+msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
+msgstr ""
+
+#. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
+#: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
+msgid "{fileCount, plural, one {# der neuen Dateien stammt vom {dayText}.} other {# der neuen Dateien stammen vom {dayText}.}}"
+msgstr ""
 
 #. Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
@@ -1231,9 +1231,9 @@ msgstr ""
 msgid "Dieser Einsatz"
 msgstr "This field session"
 
-#. Note about files of another day; {own}: the session's calendar day
+#. Note about files of another day; {sessionDateText}: the session's calendar day
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
-msgid "Dieser Einsatz ist vom {own}. Gehören sie in einen eigenen Einsatz?"
+msgid "Dieser Einsatz ist vom {sessionDateText}. Gehören sie in einen eigenen Einsatz?"
 msgstr ""
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
