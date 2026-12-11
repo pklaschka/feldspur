@@ -13,8 +13,8 @@ const FORMULA_START = /^[=+\-@\t\r]/;
 
 const cell = (value: unknown): string => {
   const raw = value === null || value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value);
-  const s = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
-  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const safe = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
+  return /[;"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
 /** Rows as CSV text; the first row is usually the column headers. */

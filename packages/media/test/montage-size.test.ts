@@ -11,10 +11,10 @@ import type { SessionTranscript } from "../src/session-transcript.ts";
 function piece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece {
   const ref = (deviceId?: string) => ({ source: { deviceId } }) as unknown as Piece["videos"][number];
   return {
-    f0: 0,
-    f1: min * 60 * 25,
+    startFrame: 0,
+    endFrame: min * 60 * 25,
     kind: "episode",
-    clock0: 0,
+    startTimeOfDayMs: 0,
     title: "",
     body: "",
     videos: Array.from({ length: videos }, () => ref()),

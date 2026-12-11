@@ -74,8 +74,8 @@ function entryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[]
 function imageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
   const out: Paragraph[] = [];
   images.forEach((ref, i) => {
-    const s = stills[i];
-    if (!s) {
+    const still = stills[i];
+    if (!still) {
       out.push(
         new Paragraph({
           children: [
@@ -89,14 +89,14 @@ function imageParagraphs(images: ImageRef[], stills: (Still | null)[], width: nu
       );
       return;
     }
-    const w = Math.min(width, s.width);
+    const w = Math.min(width, still.width);
     out.push(
       new Paragraph({
         children: [
           new ImageRun({
             type: "jpg",
-            data: s.data,
-            transformation: { width: w, height: Math.round((s.height / s.width) * w) },
+            data: still.data,
+            transformation: { width: w, height: Math.round((still.height / still.width) * w) },
           }),
         ],
       }),
@@ -106,21 +106,25 @@ function imageParagraphs(images: ImageRef[], stills: (Still | null)[], width: nu
 }
 
 /** A context item: heading line without timestamp, images, text with soft line breaks. */
-function contextParagraphs(c: SessionTranscriptContext, stills: (Still | null)[], width: number): Paragraph[] {
+function contextParagraphs(context: SessionTranscriptContext, stills: (Still | null)[], width: number): Paragraph[] {
   const out = [
     new Paragraph({
       spacing: { before: 200 },
       children: [
-        new TextRun({ text: c.head, bold: true, color: SESSION_TRANSCRIPT_CONTEXT_COLOR }),
-        ...(c.details ? [new TextRun({ text: c.details, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR })] : []),
+        new TextRun({ text: context.head, bold: true, color: SESSION_TRANSCRIPT_CONTEXT_COLOR }),
+        ...(context.details
+          ? [new TextRun({ text: context.details, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR })]
+          : []),
       ],
     }),
-    ...imageParagraphs(c.images, stills, width),
+    ...imageParagraphs(context.images, stills, width),
   ];
-  if (c.body)
+  if (context.body)
     out.push(
       new Paragraph({
-        children: c.body.split(/\r?\n/).map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined })),
+        children: context.body
+          .split(/\r?\n/)
+          .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined })),
       }),
     );
   return out;
@@ -155,17 +159,17 @@ export function contextHeaderLine(count: number | undefined): string {
 /** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
 export async function sessionTranscriptDocx(transcript: SessionTranscript, options: DocxOptions): Promise<Buffer> {
   const h = transcript.header;
-  const [y, m, d] = h.date.split("-");
+  const [year, month, day] = h.date.split("-");
   const meta = [
-    `Feldtag: ${d}.${m}.${y}${h.place ? `, ${h.place}` : ""}`,
+    `Feldtag: ${day}.${month}.${year}${h.place ? `, ${h.place}` : ""}`,
     h.researchers.length ? `Forschende: ${h.researchers.join(", ")}` : "",
     h.reference ? `Referenzuhr: ${h.reference}` : "",
     `Mediendatei: ${options.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
     h.sources.length ? `Quellen: ${h.sources.join(", ")}` : "",
     ...Object.entries(h.extra)
-      .filter(([, v]) => v.trim())
-      .map(([k, v]) => `${k}: ${v}`),
-    ...(h.dataset ?? []).map(([k, v]) => `${k}: ${v}`),
+      .filter(([, value]) => value.trim())
+      .map(([key, value]) => `${key}: ${value}`),
+    ...(h.dataset ?? []).map(([key, value]) => `${key}: ${value}`),
     contextHeaderLine(h.contextCount),
     "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
@@ -177,11 +181,11 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, optio
     sections: [
       {
         children: [
-          new Paragraph({ text: `${h.title} · ${d}.${m}.${y}`, heading: HeadingLevel.HEADING_1 }),
+          new Paragraph({ text: `${h.title} · ${day}.${month}.${year}`, heading: HeadingLevel.HEADING_1 }),
           ...meta.map(
-            (t) =>
+            (text) =>
               new Paragraph({
-                children: [new TextRun({ text: t, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR, size: 20 })],
+                children: [new TextRun({ text, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR, size: 20 })],
                 alignment: AlignmentType.LEFT,
               }),
           ),

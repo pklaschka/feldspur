@@ -53,13 +53,13 @@ const esc = htmlEscape;
  * Table with heading. The heading stands above the scroll area so it stays in place on narrow screens;
  * short cells (numbers, extensions, montage ID) never wrap.
  */
-export function tableHtml(t: MethodsTable, id: string): string {
-  const cell = (c: string) => `<td${c.length <= 24 ? ' class="nw"' : ""}>${esc(c)}</td>`;
+export function tableHtml(table: MethodsTable, id: string): string {
+  const cell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
   return (
-    `<p class="cap" id="${id}">${esc(t.caption)}</p>` +
+    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
-    `<thead><tr>${t.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${t.rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></div>`
+    `<thead><tr>${table.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${table.rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></div>`
   );
 }
 
@@ -104,11 +104,11 @@ th:last-child, td:last-child { padding-right: 0; }
  * with their
  * line breaks. Without details the section is left out, unless the metadata is included: then it says where it is.
  */
-function datasetHtml(d: ExportDescription, crate: boolean): string {
-  if (!d.entered.length && !crate) return "";
-  const value = (v: string) => esc(v).replace(/\r?\n/g, "<br>");
-  const list = d.entered.length
-    ? `<dl>\n${d.entered.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${value(v)}</dd>`).join("\n")}\n</dl>`
+function datasetHtml(description: ExportDescription, crate: boolean): string {
+  if (!description.entered.length && !crate) return "";
+  const value = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+  const list = description.entered.length
+    ? `<dl>\n${description.entered.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${value(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = crate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
@@ -120,20 +120,20 @@ function datasetHtml(d: ExportDescription, crate: boolean): string {
  * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
  * number, not each one individually: the checksum list and metadata list the individual files.
  */
-function fileList(files: string[], role: (f: string) => string, missing: string[]): string {
+function fileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
   const copies = files.filter((f) => f.startsWith(`${ORIGINALS_DIR}/`));
   const rows = files
     .filter((f) => !f.startsWith(`${ORIGINALS_DIR}/`))
     .map((f) => `<dt>${esc(f)}</dt><dd>${esc(role(f))}</dd>`);
   if (copies.length) {
-    const n = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
+    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
     const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
     // Directly after the contents, before LIESMICH and checksum list.
     const at = rows.findIndex((r) => r.startsWith(`<dt>${README_NAME}<`) || r.startsWith(`<dt>${MANIFEST_NAME}<`));
     rows.splice(
       at < 0 ? rows.length : at,
       0,
-      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${n}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
     );
   }
   return rows.join("\n");
@@ -147,9 +147,9 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
   const title = `${h.title} · ${germanDate(h.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
-  const d = options.description ?? describeExport(transcript, { files, format: options.format });
-  const roles = new Map(d.files.map((f) => [f.name, f.role]));
-  const role = (f: string) => roles.get(f) || fileRole(f, options.format);
+  const description = options.description ?? describeExport(transcript, { files, format: options.format });
+  const roles = new Map(description.files.map((f) => [f.name, f.role]));
+  const role = (fileName: string) => roles.get(fileName) || fileRole(fileName, options.format);
   return `<!doctype html>
 <html lang="de">
 <head>
@@ -166,7 +166,7 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
 <h1>${esc(title)}</h1>
 <p class="sub">Ausgabe eines Feldeinsatzes${h.place ? ` (${esc(h.place)})` : ""}, Montage-ID <span class="id">${esc(h.montageId)}</span>, ${esc(h.modeLabel)}</p>
 
-${datasetHtml(d, files.includes(RO_CRATE_NAME))}
+${datasetHtml(description, files.includes(RO_CRATE_NAME))}
 <h2>Was in diesem Ordner liegt</h2>
 <dl>
 ${fileList(files, role, options.missingOriginals ?? [])}

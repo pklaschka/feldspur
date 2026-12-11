@@ -109,19 +109,21 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
-      const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / frames)));
+      const expected = pieces.map((p) =>
+        p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
+      );
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let n = 0;
       for (const [i, p] of pieces.entries()) {
         for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[n + k]!).toBeCloseTo(p.f0 / frames + k * (p.videos.length ? 1 / frames : 1), 2);
+          expect(got.frames[n + k]!).toBeCloseTo(p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1), 2);
         n += expected[i]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
       // before the PTS and the first segment has only one still)
       expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(pieces.at(-1)!.f1 / frames, 2);
+      expect(got.video).toBeCloseTo(pieces.at(-1)!.endFrame / frames, 2);
     },
   );
 

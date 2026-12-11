@@ -163,8 +163,8 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       if (options.onStdout) {
         try {
           options.onStdout(chunk);
-        } catch (e) {
-          stop(e);
+        } catch (spawnError) {
+          stop(spawnError);
         }
         return;
       }
@@ -175,18 +175,18 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       }
       out.push(chunk);
     });
-    child.stderr.on("data", (d: Buffer) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       touch();
-      error = (error + d.toString()).slice(-STDERR_KEEP);
+      error = (error + chunk.toString()).slice(-STDERR_KEEP);
     });
-    child.on("error", (e) => {
+    child.on("error", (childError) => {
       // Start error (program missing) or error while terminating; without a process no close comes.
       if (child.pid === undefined) {
-        log("ffmpeg", `#${run} cannot be started: ${e.message}`);
+        log("ffmpeg", `#${run} cannot be started: ${childError.message}`);
         finish(() =>
           reject(
-            new ToolError(`${tool} cannot be started: ${e.message}`, tool, null, error, {
-              cause: e,
+            new ToolError(`${tool} cannot be started: ${childError.message}`, tool, null, error, {
+              cause: childError,
               notStarted: true,
             }),
           ),

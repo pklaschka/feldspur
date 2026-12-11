@@ -37,8 +37,8 @@ export interface Envelope {
 export async function computeEnvelope(path: string, options: { signal?: AbortSignal } = {}): Promise<Envelope> {
   const out: number[] = [];
   let carry: Buffer = Buffer.alloc(0);
-  let sumSq = 0;
-  let n = 0;
+  let sumOfSquares = 0;
+  let samplesInFrame = 0;
   await runTool(
     "ffmpeg",
     [
@@ -66,19 +66,19 @@ export async function computeEnvelope(path: string, options: { signal?: AbortSig
         const buffer: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
         const whole = buffer.length - (buffer.length % 4);
         for (let i = 0; i < whole; i += 4) {
-          const v = buffer.readFloatLE(i);
-          sumSq += v * v;
-          if (++n === SAMPLES_PER_FRAME) {
-            out.push(toDb(Math.sqrt(sumSq / n)));
-            sumSq = 0;
-            n = 0;
+          const sample = buffer.readFloatLE(i);
+          sumOfSquares += sample * sample;
+          if (++samplesInFrame === SAMPLES_PER_FRAME) {
+            out.push(toDb(Math.sqrt(sumOfSquares / samplesInFrame)));
+            sumOfSquares = 0;
+            samplesInFrame = 0;
           }
         }
         carry = buffer.subarray(whole);
       },
     },
   );
-  if (n > 0) out.push(toDb(Math.sqrt(sumSq / n)));
+  if (samplesInFrame > 0) out.push(toDb(Math.sqrt(sumOfSquares / samplesInFrame)));
   return { rate: ENVELOPE_RATE, db: Float32Array.from(out) };
 }
 
@@ -100,10 +100,10 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
   return { rate, db };
 }
 
-function percentile(values: Float32Array, p: number): number {
+function percentile(values: Float32Array, fraction: number): number {
   if (values.length === 0) return DB_FLOOR;
   const sorted = values.toSorted();
-  return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]!;
+  return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
 }
 
 // ── Idle gaps and loud passages ──────────────────────────────────────────
@@ -183,14 +183,14 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
 
   const loudInIdle: LoudEvent[] = [];
   for (const interval of idle) {
-    const a = Math.round(interval.startMs / frameMs);
-    const b = Math.min(envelope.db.length, Math.round(interval.endMs / frameMs));
-    let i = a;
-    while (i < b) {
+    const startFrame = Math.round(interval.startMs / frameMs);
+    const endFrame = Math.min(envelope.db.length, Math.round(interval.endMs / frameMs));
+    let i = startFrame;
+    while (i < endFrame) {
       if (envelope.db[i]! >= floor + loudMargin) {
         let peak = i;
         let j = i;
-        while (j < b && envelope.db[j]! >= floor + loudMargin) {
+        while (j < endFrame && envelope.db[j]! >= floor + loudMargin) {
           if (envelope.db[j]! > envelope.db[peak]!) peak = j;
           j++;
         }
@@ -216,14 +216,14 @@ export function onsetStrength(envelope: Envelope): Float32Array {
     out[i] = Math.max(0, envelope.db[i]! - envelope.db[i - 1]! - ONSET_GATE_DB);
   // Zero mean and normalized, so the correlation lies between −1 and 1.
   let mean = 0;
-  for (const v of out) mean += v;
+  for (const value of out) mean += value;
   mean /= out.length || 1;
-  let sq = 0;
+  let sumOfSquares = 0;
   for (let i = 0; i < out.length; i++) {
     out[i] = out[i]! - mean;
-    sq += out[i]! * out[i]!;
+    sumOfSquares += out[i]! * out[i]!;
   }
-  const norm = Math.sqrt(sq) || 1;
+  const norm = Math.sqrt(sumOfSquares) || 1;
   for (let i = 0; i < out.length; i++) out[i] = out[i]! / norm;
   return out;
 }
@@ -231,76 +231,77 @@ export function onsetStrength(envelope: Envelope): Float32Array {
 /** Minimum rise from one envelope value to the next (dB) from which `onsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
 
-function nextPow2(n: number): number {
-  let p = 1;
-  while (p < n) p <<= 1;
-  return p;
+function nextPow2(minimum: number): number {
+  let power = 1;
+  while (power < minimum) power <<= 1;
+  return power;
 }
 
 /** In-place Radix-2-FFT. */
-function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
+function fft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
+  const size = real.length;
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
     if (i < j) {
-      [re[i], re[j]] = [re[j]!, re[i]!];
-      [im[i], im[j]] = [im[j]!, im[i]!];
+      [real[i], real[j]] = [real[j]!, real[i]!];
+      [imag[i], imag[j]] = [imag[j]!, imag[i]!];
     }
   }
-  for (let length = 2; length <= n; length <<= 1) {
-    const ang = ((inverse ? 2 : -2) * Math.PI) / length;
-    const wr = Math.cos(ang);
-    const wi = Math.sin(ang);
-    for (let i = 0; i < n; i += length) {
-      let cr = 1;
-      let ci = 0;
+  for (let length = 2; length <= size; length <<= 1) {
+    const angle = ((inverse ? 2 : -2) * Math.PI) / length;
+    const stepReal = Math.cos(angle);
+    const stepImag = Math.sin(angle);
+    for (let i = 0; i < size; i += length) {
+      let twiddleReal = 1;
+      let twiddleImag = 0;
       for (let k = 0; k < length / 2; k++) {
-        const a = i + k;
-        const b = a + length / 2;
-        const tr = re[b]! * cr - im[b]! * ci;
-        const ti = re[b]! * ci + im[b]! * cr;
-        re[b] = re[a]! - tr;
-        im[b] = im[a]! - ti;
-        re[a] = re[a]! + tr;
-        im[a] = im[a]! + ti;
-        const ncr = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = ncr;
+        const upper = i + k;
+        const lower = upper + length / 2;
+        const productReal = real[lower]! * twiddleReal - imag[lower]! * twiddleImag;
+        const productImag = real[lower]! * twiddleImag + imag[lower]! * twiddleReal;
+        real[lower] = real[upper]! - productReal;
+        imag[lower] = imag[upper]! - productImag;
+        real[upper] = real[upper]! + productReal;
+        imag[upper] = imag[upper]! + productImag;
+        const nextTwiddleReal = twiddleReal * stepReal - twiddleImag * stepImag;
+        twiddleImag = twiddleReal * stepImag + twiddleImag * stepReal;
+        twiddleReal = nextTwiddleReal;
       }
     }
   }
   if (inverse) {
-    for (let i = 0; i < n; i++) {
-      re[i] = re[i]! / n;
-      im[i] = im[i]! / n;
+    for (let i = 0; i < size; i++) {
+      real[i] = real[i]! / size;
+      imag[i] = imag[i]! / size;
     }
   }
 }
 
 /** corr[k] = Σ a[i + k] · b[i] for k = −(b.length−1) … a.length−1. */
-function crossCorrelate(a: Float32Array, b: Float32Array): { values: Float64Array; zeroIndex: number } {
-  const n = nextPow2(a.length + b.length);
-  const ar = new Float64Array(n);
-  const ai = new Float64Array(n);
-  const br = new Float64Array(n);
-  const bi = new Float64Array(n);
-  ar.set(a);
-  br.set(b);
-  fft(ar, ai, false);
-  fft(br, bi, false);
-  for (let i = 0; i < n; i++) {
+function crossCorrelate(signalA: Float32Array, signalB: Float32Array): { values: Float64Array; zeroIndex: number } {
+  const size = nextPow2(signalA.length + signalB.length);
+  const realA = new Float64Array(size);
+  const imagA = new Float64Array(size);
+  const realB = new Float64Array(size);
+  const imagB = new Float64Array(size);
+  realA.set(signalA);
+  realB.set(signalB);
+  fft(realA, imagA, false);
+  fft(realB, imagB, false);
+  for (let i = 0; i < size; i++) {
     // A · conj(B)
-    const r = ar[i]! * br[i]! + ai[i]! * bi[i]!;
-    const im = ai[i]! * br[i]! - ar[i]! * bi[i]!;
-    ar[i] = r;
-    ai[i] = im;
+    const productReal = realA[i]! * realB[i]! + imagA[i]! * imagB[i]!;
+    const productImag = imagA[i]! * realB[i]! - realA[i]! * imagB[i]!;
+    realA[i] = productReal;
+    imagA[i] = productImag;
   }
-  fft(ar, ai, true);
-  const values = new Float64Array(a.length + b.length - 1);
-  for (let k = -(b.length - 1); k < a.length; k++) values[k + b.length - 1] = ar[(k + n) % n]!;
-  return { values, zeroIndex: b.length - 1 };
+  fft(realA, imagA, true);
+  const values = new Float64Array(signalA.length + signalB.length - 1);
+  for (let k = -(signalB.length - 1); k < signalA.length; k++)
+    values[k + signalB.length - 1] = realA[(k + size) % size]!;
+  return { values, zeroIndex: signalB.length - 1 };
 }
 
 export interface OffsetEstimate {
@@ -324,50 +325,55 @@ export interface OffsetOptions {
  * onset strengths of their envelopes. Precision about 10 ms (one envelope step),
  * somewhat better with parabolic interpolation.
  */
-export function estimateOffset(envelope: Envelope, b: Envelope, options: OffsetOptions = {}): OffsetEstimate | null {
-  if (envelope.rate !== b.rate) throw bug("media/audio", "envelopes with different rates");
-  const frameMs = 1000 / envelope.rate;
+export function estimateOffset(
+  envelopeA: Envelope,
+  envelopeB: Envelope,
+  options: OffsetOptions = {},
+): OffsetEstimate | null {
+  if (envelopeA.rate !== envelopeB.rate) throw bug("media/audio", "envelopes with different rates");
+  const frameMs = 1000 / envelopeA.rate;
   let offsetFrames = 0;
-  let aEnv = envelope.db;
+  let dbA = envelopeA.db;
   // With a known offset only look at the matching section of A: saves time for long recordings.
   if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
     const from = Math.max(0, Math.floor((options.expectedLagMs - options.searchMs) / frameMs));
     const to = Math.min(
-      envelope.db.length,
-      Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + b.db.length,
+      envelopeA.db.length,
+      Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + envelopeB.db.length,
     );
     if (to - from < 2) return null;
-    aEnv = envelope.db.subarray(from, to);
+    dbA = envelopeA.db.subarray(from, to);
     offsetFrames = from;
   }
-  const oa = onsetStrength({ rate: envelope.rate, db: aEnv });
-  const ob = onsetStrength(b);
-  if (oa.length < 2 || ob.length < 2) return null;
-  const { values, zeroIndex } = crossCorrelate(oa, ob);
+  const onsetsA = onsetStrength({ rate: envelopeA.rate, db: dbA });
+  const onsetsB = onsetStrength(envelopeB);
+  if (onsetsA.length < 2 || onsetsB.length < 2) return null;
+  const { values, zeroIndex } = crossCorrelate(onsetsA, onsetsB);
 
-  let lo = 0;
-  let hi = values.length - 1;
+  let searchFrom = 0;
+  let searchTo = values.length - 1;
   if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
     const center = Math.round(options.expectedLagMs / frameMs) - offsetFrames + zeroIndex;
-    const w = Math.round(options.searchMs / frameMs);
-    lo = Math.max(0, center - w);
-    hi = Math.min(values.length - 1, center + w);
+    const searchFrames = Math.round(options.searchMs / frameMs);
+    searchFrom = Math.max(0, center - searchFrames);
+    searchTo = Math.min(values.length - 1, center + searchFrames);
   }
-  let best = lo;
-  for (let i = lo; i <= hi; i++) if (values[i]! > values[best]!) best = i;
+  let best = searchFrom;
+  for (let i = searchFrom; i <= searchTo; i++) if (values[i]! > values[best]!) best = i;
   // Second highest peak outside ±1 s around the best one.
   const guard = Math.round(1000 / frameMs);
   let second = 0;
-  for (let i = lo; i <= hi; i++) if (Math.abs(i - best) > guard && values[i]! > second) second = values[i]!;
+  for (let i = searchFrom; i <= searchTo; i++)
+    if (Math.abs(i - best) > guard && values[i]! > second) second = values[i]!;
 
   // Parabola through the neighbours for fractions of a step.
   let frac = 0;
   if (best > 0 && best < values.length - 1) {
-    const y0 = values[best - 1]!;
-    const y1 = values[best]!;
-    const y2 = values[best + 1]!;
-    const d = y0 - 2 * y1 + y2;
-    if (d < 0) frac = (0.5 * (y0 - y2)) / d;
+    const before = values[best - 1]!;
+    const peak = values[best]!;
+    const after = values[best + 1]!;
+    const curvature = before - 2 * peak + after;
+    if (curvature < 0) frac = (0.5 * (before - after)) / curvature;
   }
   const lagFrames = best - zeroIndex + offsetFrames + frac;
   const score = Math.max(0, values[best]!);
@@ -435,11 +441,11 @@ export interface AudioLevel {
  * audio analysis (null = not measured); it is only needed in “automatic” mode.
  */
 export function audioLevelOf(
-  s: Pick<Source, "levelMode" | "levelGainDb" | "levelCompress">,
+  source: Pick<Source, "levelMode" | "levelGainDb" | "levelCompress">,
   measuredDb: number | null,
 ): AudioLevel | null {
-  const gainDb = effectiveGainDb(s, measuredDb);
-  return levelActive(s, gainDb) ? { gainDb, compress: s.levelCompress } : null;
+  const gainDb = effectiveGainDb(source, measuredDb);
+  return levelActive(source, gainDb) ? { gainDb, compress: source.levelCompress } : null;
 }
 
 /**
@@ -450,10 +456,10 @@ export function levelFilter(level: AudioLevel | null): string {
   if (!level) return "";
   const parts = [`volume=${level.gainDb.toFixed(1)}dB`];
   if (level.compress) {
-    const c = COMPRESSOR;
+    const compressor = COMPRESSOR;
     parts.push(
-      `acompressor=threshold=${dbToGain(c.thresholdDb).toFixed(5)}:ratio=${c.ratio}:knee=${dbToGain(c.kneeDb).toFixed(3)}` +
-        `:attack=${c.attackMs}:release=${c.releaseMs}:makeup=${dbToGain(c.makeupDb).toFixed(3)}`,
+      `acompressor=threshold=${dbToGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${dbToGain(compressor.kneeDb).toFixed(3)}` +
+        `:attack=${compressor.attackMs}:release=${compressor.releaseMs}:makeup=${dbToGain(compressor.makeupDb).toFixed(3)}`,
     );
   }
   // level=disabled: otherwise alimiter raises the level itself.

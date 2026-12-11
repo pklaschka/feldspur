@@ -215,13 +215,16 @@ function lanesOf(
   // the bars lie exactly where the recording can be heard in the video.
   const pieces = planPieces(transcript, fps);
   const frameMs = 1000 / fps;
-  const clips = new Map<Id, { label: string; file: string; f0: number; f1: number; source: Id; fromMs: number }[]>();
+  const clips = new Map<
+    Id,
+    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMs: number }[]
+  >();
   const boosts = new Map<Id, number>();
-  const wave = (c: { source: Id; fromMs: number; f0: number; f1: number }) => {
+  const wave = (c: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
     const envelope = envelopes?.get(c.source);
     if (!envelope) return {};
     if (!boosts.has(c.source)) boosts.set(c.source, waveBoost(envelope));
-    return waveOf(envelope, c.fromMs, (c.f1 - c.f0) * frameMs, boosts.get(c.source));
+    return waveOf(envelope, c.fromMs, (c.endFrame - c.startFrame) * frameMs, boosts.get(c.source));
   };
   const kinds = new Map<Id, Set<string>>();
   for (const p of pieces)
@@ -234,13 +237,13 @@ function lanesOf(
       clips.set(device, list);
       // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === a.source.label);
-      if (last && last.f1 === p.f0) last.f1 = p.f1;
+      if (last && last.endFrame === p.startFrame) last.endFrame = p.endFrame;
       else
         list.push({
           label: a.source.label,
           file: a.source.fileName,
-          f0: p.f0,
-          f1: p.f1,
+          startFrame: p.startFrame,
+          endFrame: p.endFrame,
           source: a.source.id,
           fromMs: a.fromMs,
         });
@@ -253,12 +256,12 @@ function lanesOf(
     // Track 0 is the mix and belongs to no device, so search from 1.
     audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === d.deviceId),
     clips: (clips.get(d.deviceId) ?? [])
-      .toSorted((a, b) => a.f0 - b.f0)
+      .toSorted((a, b) => a.startFrame - b.startFrame)
       .map((c) => ({
         label: c.label,
         file: c.file,
-        m0: Math.round(c.f0 * frameMs),
-        m1: Math.round(c.f1 * frameMs),
+        m0: Math.round(c.startFrame * frameMs),
+        m1: Math.round(c.endFrame * frameMs),
         ...wave(c),
       })),
   }));

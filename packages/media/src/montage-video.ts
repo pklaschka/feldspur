@@ -121,11 +121,11 @@ export interface MediaRef {
  */
 export interface Piece {
   /** Boundaries in frames from the start of the montage (`f1` exclusive). */
-  f0: number;
-  f1: number;
+  startFrame: number;
+  endFrame: number;
   kind: OverlayFrame["kind"];
   /** Time of day at the start of the piece, session local time in ms (it runs along except in cards). */
-  clock0: number;
+  startTimeOfDayMs: number;
   title: string;
   body: string;
   /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
@@ -152,12 +152,12 @@ async function ffProgress(args: string[], onTimeMs: (ms: number) => void, signal
     signal,
     // ffmpeg reports progress about every half second; if it stops, the process is hanging.
     idleTimeoutMs: STALL_MS,
-    onStdout: (d) => {
-      buffer += d.toString();
+    onStdout: (chunk) => {
+      buffer += chunk.toString();
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
-      for (const l of lines) {
-        const match = /^out_time_us=(\d+)/.exec(l);
+      for (const line of lines) {
+        const match = /^out_time_us=(\d+)/.exec(line);
         if (match) onTimeMs(Number(match[1]) / 1000);
       }
     },
@@ -211,11 +211,11 @@ export function estimateMontageBytes(
   const stillKbps = STILL_KBPS * pictureScale(format, true);
   let video = 0;
   const perDevice = new Map<Id, number>();
-  for (const p of pieces) {
-    const frames = p.f1 - p.f0;
-    video += bytes(p.videos.length ? videoKbps : stillKbps, frames);
-    if (p.audios.length) video += bytes(MIX_KBPS, frames);
-    for (const id of new Set(p.audios.map((a) => a.source.deviceId).filter((d): d is Id => !!d)))
+  for (const piece of pieces) {
+    const frames = piece.endFrame - piece.startFrame;
+    video += bytes(piece.videos.length ? videoKbps : stillKbps, frames);
+    if (piece.audios.length) video += bytes(MIX_KBPS, frames);
+    for (const id of new Set(piece.audios.map((a) => a.source.deviceId).filter((d): d is Id => !!d)))
       perDevice.set(id, (perDevice.get(id) ?? 0) + bytes(DEVICE_TRACK_KBPS, frames));
   }
   const tracks = [...perDevice.values()];
@@ -298,7 +298,7 @@ export async function pickEncoder(
   works: (enc: string[], format: MontageFormat) => Promise<boolean> = encoderWorks,
   format: MontageFormat = DEFAULT_FORMAT,
 ): Promise<string[]> {
-  const has = (n: string) => new RegExp(`^\\s*V\\S*\\s+${n}\\s`, "m").test(listing);
+  const has = (codec: string) => new RegExp(`^\\s*V\\S*\\s+${codec}\\s`, "m").test(listing);
   const known = encoders(format)
     .filter(([codec]) => has(codec))
     .map(([codec, ...args]) => ["-c:v", codec, ...args]);
@@ -334,12 +334,12 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   const { input, resolved, plan } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const place = (id: Id) => resolved.placements.get(id);
-  const av = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
+  const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
   const frame = (ms: number) => Math.round(ms / frameMs(fps));
-  const covering = (source: Source, t: number) => {
+  const covering = (source: Source, atMs: number) => {
     const placement = place(source.id)!;
-    return t >= placement.startMs && t < placement.endMs;
+    return atMs >= placement.startMs && atMs < placement.endMs;
   };
   const describe = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -352,10 +352,10 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     if (seg.kind === "card" && plan.mode !== "realtime") {
       const card = transcript.entries.find((e) => e.kind === "card" && e.montageMs === seg.montageStartMs);
       pieces.push({
-        f0: frame(seg.montageStartMs),
-        f1: frame(seg.montageStartMs + seg.montageMs),
+        startFrame: frame(seg.montageStartMs),
+        endFrame: frame(seg.montageStartMs + seg.montageMs),
         kind: "card",
-        clock0: seg.fromMs,
+        startTimeOfDayMs: seg.fromMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.timeOfDay}\n${card.body}` : "",
         videos: [],
@@ -367,23 +367,23 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     // Episode (or interval in real time): cut points at the start and end of every recording.
     const from = seg.fromMs;
     const to = seg.toMs;
-    const toM = (t: number) => seg.montageStartMs + (t - from);
+    const toMontageMs = (atMs: number) => seg.montageStartMs + (atMs - from);
     const cuts = new Set<number>([from, to]);
-    for (const s of av) {
-      const p = place(s.id)!;
-      if (p.startMs > from && p.startMs < to) cuts.add(p.startMs);
-      if (p.endMs > from && p.endMs < to) cuts.add(p.endMs);
+    for (const recording of recordings) {
+      const recordingPlacement = place(recording.id)!;
+      if (recordingPlacement.startMs > from && recordingPlacement.startMs < to) cuts.add(recordingPlacement.startMs);
+      if (recordingPlacement.endMs > from && recordingPlacement.endMs < to) cuts.add(recordingPlacement.endMs);
     }
     const sorted = [...cuts].sort((a, b) => a - b);
     for (let i = 0; i + 1 < sorted.length; i++) {
-      const a = sorted[i]!;
-      const b = sorted[i + 1]!;
-      const f0 = frame(toM(a));
-      const f1 = frame(toM(b));
-      if (f1 <= f0) continue;
+      const cutMs = sorted[i]!;
+      const nextCutMs = sorted[i + 1]!;
+      const startFrame = frame(toMontageMs(cutMs));
+      const endFrame = frame(toMontageMs(nextCutMs));
+      if (endFrame <= startFrame) continue;
       // Between two cut points the same runs everywhere; the middle avoids edge cases exactly on the boundary.
-      const mid = (a + b) / 2;
-      const running = av.filter((s) => covering(s, mid));
+      const mid = (cutMs + nextCutMs) / 2;
+      const running = recordings.filter((s) => covering(s, mid));
       const videos = running
         .filter((s) => s.kind === "video")
         .sort((x, y) => place(x.id)!.startMs - place(y.id)!.startMs)
@@ -399,14 +399,14 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
       const ref = (source: Source): MediaRef => ({
         source,
-        fromMs: a - place(source.id)!.startMs,
+        fromMs: cutMs - place(source.id)!.startMs,
         label: describe(source),
       });
       pieces.push({
-        f0,
-        f1,
+        startFrame,
+        endFrame,
         kind: seg.kind === "episode" ? "episode" : "gap",
-        clock0: a,
+        startTimeOfDayMs: cutMs,
         title: !transcript.episodes
           ? ""
           : seg.kind === "episode"
@@ -421,9 +421,9 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     }
   }
   // Make gapless (rounding): every piece ends where the next begins.
-  pieces.sort((a, b) => a.f0 - b.f0);
-  for (let i = 0; i + 1 < pieces.length; i++) pieces[i]!.f1 = pieces[i + 1]!.f0;
-  return pieces.filter((p) => p.f1 > p.f0);
+  pieces.sort((a, b) => a.startFrame - b.startFrame);
+  for (let i = 0; i + 1 < pieces.length; i++) pieces[i]!.endFrame = pieces[i + 1]!.startFrame;
+  return pieces.filter((p) => p.endFrame > p.startFrame);
 }
 
 const span = (placement: Placement) => placement.endMs - placement.startMs;
@@ -443,12 +443,12 @@ export interface DeviceTrack {
  */
 export function deviceTracksOf(transcript: SessionTranscript, pieces: Piece[] = planPieces(transcript)): DeviceTrack[] {
   const sounding = new Map<Id, Set<string>>();
-  for (const p of pieces)
-    for (const a of p.audios) {
-      const id = a.source.deviceId;
+  for (const piece of pieces)
+    for (const audio of piece.audios) {
+      const id = audio.source.deviceId;
       if (!id) continue;
       if (!sounding.has(id)) sounding.set(id, new Set());
-      sounding.get(id)!.add(a.source.label);
+      sounding.get(id)!.add(audio.source.label);
     }
   return transcript.input.devices
     .filter((d) => sounding.has(d.id))
@@ -468,29 +468,29 @@ export function overlayHeader(transcript: SessionTranscript): OverlayHeader {
 }
 
 /** Overlay at a position in a piece (ms from the start of the piece); `fps` as when planning the pieces. */
-function frameAt(p: Piece, offsetMs: number, fps: number): OverlayFrame {
-  const media = (m: MediaRef): OverlayMedia => ({
-    label: m.label,
-    fileName: m.source.fileName,
-    atMs: m.fromMs + offsetMs,
+function frameAt(piece: Piece, offsetMs: number, fps: number): OverlayFrame {
+  const media = (mediaRef: MediaRef): OverlayMedia => ({
+    label: mediaRef.label,
+    fileName: mediaRef.source.fileName,
+    atMs: mediaRef.fromMs + offsetMs,
   });
-  const shown = new Set(p.videos.map((v) => v.source.id));
+  const shown = new Set(piece.videos.map((v) => v.source.id));
   return {
-    montageMs: p.f0 * frameMs(fps) + offsetMs,
-    timeOfDayMs: p.kind === "card" ? p.clock0 : p.clock0 + offsetMs,
-    kind: p.kind,
-    title: p.title,
-    body: p.body,
-    tiles: p.videos.map(media),
-    sounds: p.audios.filter((a) => !shown.has(a.source.id)).map(media),
+    montageMs: piece.startFrame * frameMs(fps) + offsetMs,
+    timeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + offsetMs,
+    kind: piece.kind,
+    title: piece.title,
+    body: piece.body,
+    tiles: piece.videos.map(media),
+    sounds: piece.audios.filter((a) => !shown.has(a.source.id)).map(media),
   };
 }
 
 /** One overlay per started second of the piece: the video does not show the time of day finer than per second. */
-function framesFor(p: Piece, fps: number): OverlayFrame[] {
+function framesFor(piece: Piece, fps: number): OverlayFrame[] {
   // Computed in whole frames: (f1 − f0) · 1000 / fps would yield 1000.0000000000002 ms for 30 frames at 30 frames/s.
-  const n = Math.ceil((p.f1 - p.f0) / fps);
-  return Array.from({ length: n }, (_, k) => frameAt(p, k * 1000, fps));
+  const seconds = Math.ceil((piece.endFrame - piece.startFrame) / fps);
+  return Array.from({ length: seconds }, (_, k) => frameAt(piece, k * 1000, fps));
 }
 
 export interface MontageVideoOptions {
@@ -548,17 +548,17 @@ const LOOK_VERSION = 6;
 /** Splits pieces into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function chunks(pieces: Piece[], fps: number): Piece[] {
   const most = CHUNK_S * fps;
-  return pieces.flatMap((p) => {
+  return pieces.flatMap((piece) => {
     const out: Piece[] = [];
-    for (let f0 = p.f0; f0 < p.f1; f0 += most) {
-      const shift = (f0 - p.f0) * frameMs(fps);
+    for (let startFrame = piece.startFrame; startFrame < piece.endFrame; startFrame += most) {
+      const shift = (startFrame - piece.startFrame) * frameMs(fps);
       out.push({
-        ...p,
-        f0,
-        f1: Math.min(p.f1, f0 + most),
-        clock0: p.kind === "card" ? p.clock0 : p.clock0 + shift,
-        videos: p.videos.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
-        audios: p.audios.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
+        ...piece,
+        startFrame,
+        endFrame: Math.min(piece.endFrame, startFrame + most),
+        startTimeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + shift,
+        videos: piece.videos.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
+        audios: piece.audios.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
       });
     }
     return out;
@@ -572,21 +572,21 @@ function chunks(pieces: Piece[], fps: number): Piece[] {
  */
 async function pool<T>(
   items: T[],
-  n: number,
+  limit: number,
   work: (item: T, i: number) => Promise<void>,
   signal?: AbortSignal,
-  onError?: (e: unknown) => void,
+  onError?: (failure: unknown) => void,
 ): Promise<void> {
   let next = 0;
   let failed = false;
-  const workers = Array.from({ length: Math.max(1, Math.min(n, items.length)) }, async () => {
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
     while (next < items.length && !failed) {
       signal?.throwIfAborted();
       const i = next++;
-      await work(items[i]!, i).catch((e: unknown) => {
+      await work(items[i]!, i).catch((failure: unknown) => {
         failed = true;
-        onError?.(e);
-        throw e;
+        onError?.(failure);
+        throw failure;
       });
     }
   });
@@ -660,8 +660,8 @@ export async function renderMontage(
   const used = new Set<string>();
   // Identifier of an original file for the keys: path, size, modification time (fast, without reading the file).
   const fileId = async (path: string) => {
-    const st = await stat(path);
-    return `${path}|${st.size}|${st.mtimeMs}`;
+    const stats = await stat(path);
+    return `${path}|${stats.size}|${stats.mtimeMs}`;
   };
 
   // Which audio sources per piece: all running ones on top of each other or only the main source.
@@ -683,8 +683,8 @@ export async function renderMontage(
     }
     return got;
   };
-  const soundOf = async (p: Piece) => {
-    const wanted = options.audioMix === "main" ? p.audios.slice(0, 1) : p.audios;
+  const soundOf = async (piece: Piece) => {
+    const wanted = options.audioMix === "main" ? piece.audios.slice(0, 1) : piece.audios;
     const ok = await Promise.all(wanted.map((a) => hasSound(a.source)));
     return wanted.filter((_, k) => ok[k]);
   };
@@ -700,13 +700,13 @@ export async function renderMontage(
       .update(
         JSON.stringify(
           await Promise.all(
-            pieces.map(async (p, i) => [
-              p.f1 - p.f0,
+            pieces.map(async (piece, i) => [
+              piece.endFrame - piece.startFrame,
               await Promise.all(
-                sounds[i]!.map(async (a) => [
-                  await fileId(a.source.originalPath),
-                  a.fromMs,
-                  options.levels?.get(a.source.id) ?? null,
+                sounds[i]!.map(async (audio) => [
+                  await fileId(audio.source.originalPath),
+                  audio.fromMs,
+                  options.levels?.get(audio.source.id) ?? null,
                 ]),
               ),
             ]),
@@ -722,9 +722,9 @@ export async function renderMontage(
     }
     log("montage", `mixes audio anew: ${cached}`);
     const aList: string[] = [];
-    for (const [i, p] of pieces.entries()) {
+    for (const [i, piece] of pieces.entries()) {
       signal?.throwIfAborted();
-      const durS = ((p.f1 - p.f0) * oneFrameMs) / 1000;
+      const durS = ((piece.endFrame - piece.startFrame) * oneFrameMs) / 1000;
       const aOut = join(dir, `${tag}-${i}.pcm`);
       const samples = Math.round(durS * RATE);
       // Exactly as long as the piece's image to the sample: pad audio that is too short with silence, cut audio that is
@@ -739,11 +739,11 @@ export async function renderMontage(
       } else {
         // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
         const args: string[] = [];
-        const f: string[] = [];
-        for (const [k, a] of source.entries()) {
-          args.push("-ss", (a.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3), "-i", a.source.originalPath);
-          const level = levelFilter(options.levels?.get(a.source.id) ?? null);
-          f.push(
+        const filters: string[] = [];
+        for (const [k, audio] of source.entries()) {
+          args.push("-ss", (audio.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3), "-i", audio.source.originalPath);
+          const level = levelFilter(options.levels?.get(audio.source.id) ?? null);
+          filters.push(
             `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${level ? `,${level}` : ""}[a${k}]`,
           );
         }
@@ -751,15 +751,15 @@ export async function renderMontage(
           source.length > 1
             ? `${source.map((_, k) => `[a${k}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
-        f.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
-        await ff([...args, "-filter_complex", f.join(";"), "-map", "[out]", ...RAW, aOut], signal);
+        filters.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
+        await ff([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
       }
       aList.push(aOut);
     }
     const m4a = join(dir, `${tag}.m4a`);
     await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, signal });
     await rename(m4a, cached).catch(() => copyFile(m4a, cached));
-    for (const f of aList) await rm(f, { force: true });
+    for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
   };
 
@@ -769,18 +769,18 @@ export async function renderMontage(
   const devices = options.deviceTracks ? deviceTracksOf(transcript, pieces) : [];
   const audioDone = (async () => {
     const all = await Promise.all(
-      pieces.map(async (p) => {
-        const ok = await Promise.all(p.audios.map((a) => hasSound(a.source)));
-        return p.audios.filter((_, k) => ok[k]);
+      pieces.map(async (piece) => {
+        const ok = await Promise.all(piece.audios.map((a) => hasSound(a.source)));
+        return piece.audios.filter((_, k) => ok[k]);
       }),
     );
     const withSound = devices.filter((d) => all.some((list) => list.some((a) => a.source.deviceId === d.deviceId)));
     const [mix, ...files] = await Promise.all([
       renderTrack("a", await Promise.all(pieces.map(soundOf)), `${MIX_KBPS}k`),
-      ...(withSound.length >= 2 ? withSound : []).map((d, k) =>
+      ...(withSound.length >= 2 ? withSound : []).map((deviceTrack, k) =>
         renderTrack(
           `g${k}`,
-          all.map((list) => list.filter((a) => a.source.deviceId === d.deviceId)),
+          all.map((list) => list.filter((a) => a.source.deviceId === deviceTrack.deviceId)),
           `${DEVICE_TRACK_KBPS}k`,
         ),
       ),
@@ -792,27 +792,28 @@ export async function renderMontage(
   audioDone.catch(fail);
 
   try {
-    const totalS = Math.round((pieces.at(-1)?.f1 ?? 0) / fps);
+    const totalS = Math.round((pieces.at(-1)?.endFrame ?? 0) / fps);
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const timeOfDayAt = (p: Piece, frames: number) => (p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs);
-    const endClockMs = last ? timeOfDayAt(last, last.f1 - last.f0) : 0;
+    const timeOfDayAt = (piece: Piece, frames: number) =>
+      piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + frames * oneFrameMs;
+    const endClockMs = last ? timeOfDayAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
-      let f = 0;
-      for (const v of doneFrames.values()) f += v;
+      let doneCount = 0;
+      for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
-      const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.f1 - p.f0);
-      const p = parts[open];
-      if (p)
+      const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
+      const openPart = parts[open];
+      if (openPart)
         options.onPosition?.({
           part: open + 1,
           parts: parts.length,
-          timeOfDayMs: timeOfDayAt(p, doneFrames.get(open) ?? 0),
+          timeOfDayMs: timeOfDayAt(openPart, doneFrames.get(open) ?? 0),
           endClockMs,
         });
-      options.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
+      options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
     };
     report();
 
@@ -821,23 +822,23 @@ export async function renderMontage(
     await pool(
       parts,
       parallel,
-      async (p, i) => {
-        const frameCount = p.f1 - p.f0;
+      async (part, i) => {
+        const frameCount = part.endFrame - part.startFrame;
         const durS = (frameCount * oneFrameMs) / 1000;
-        const frames = options.overlay ? framesFor(p, fps) : null;
+        const frames = options.overlay ? framesFor(part, fps) : null;
         const key = createHash("sha1")
           .update(
             JSON.stringify({
               v: LOOK_VERSION,
               enc,
               frameCount,
-              kind: p.kind,
+              kind: part.kind,
               videos: await Promise.all(
-                p.videos.map(async (v) => ({ id: await fileId(v.source.originalPath), fromMs: v.fromMs })),
+                part.videos.map(async (v) => ({ id: await fileId(v.source.originalPath), fromMs: v.fromMs })),
               ),
               // The position in the video does not belong to the image: segments stay valid if something changes before
               // them.
-              frames: frames?.map(({ montageMs: _m, ...f }) => f),
+              frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
               header: frames ? header : null,
               // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
               // format the
@@ -849,7 +850,7 @@ export async function renderMontage(
         const vOut = join(cacheDir, `${key}.mp4`);
         vFiles[i] = vOut;
         used.add(`${key}.mp4`);
-        const what = `Abschnitt ${i + 1}/${parts.length} (${durS.toFixed(1).replace(".", ",")} s, ${p.videos.length} ${p.videos.length === 1 ? "Video" : "Videos"})`;
+        const what = `Abschnitt ${i + 1}/${parts.length} (${durS.toFixed(1).replace(".", ",")} s, ${part.videos.length} ${part.videos.length === 1 ? "Video" : "Videos"})`;
         if (await exists(vOut)) {
           log("montage", `${what} from the cache: ${vOut}`);
           doneFrames.set(i, frameCount);
@@ -859,7 +860,7 @@ export async function renderMontage(
 
         log(
           "montage",
-          `${what} is being rendered: ${p.videos.map((v) => v.source.originalPath).join(", ") || "overlays only"}`,
+          `${what} is being rendered: ${part.videos.map((v) => v.source.originalPath).join(", ") || "overlays only"}`,
         );
         const pdir = join(dir, `p${i}`);
         await mkdir(pdir, { recursive: true });
@@ -869,7 +870,7 @@ export async function renderMontage(
         // (VideoToolbox) throughput that the segments with video lacked.
         // The stills go through ffmpeg back to back as if they were `fps` per second: that way the encoder gets the
         // same settings as in the segments with video. `stillTimes` moves them to their place in the video.
-        const still = p.videos.length === 0;
+        const still = part.videos.length === 0;
         // Started seconds counted in whole frames (see `framesFor`), not from the rounded duration.
         const stills = Math.ceil(frameCount / fps);
         const srcDur = still ? ((stills + 1) / fps).toFixed(3) : (stills + 1).toString();
@@ -878,11 +879,11 @@ export async function renderMontage(
         let last = "[0:v]";
         let input = 1;
         // Simultaneous videos side by side, each fitted into its cell.
-        const tiles = videoTiles(p.videos.length, layout);
-        for (const [k, v] of p.videos.entries()) {
+        const tiles = videoTiles(part.videos.length, layout);
+        for (const [k, video] of part.videos.entries()) {
           const box = tiles[k]!;
-          args.push("-hwaccel", "auto", "-ss", (v.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3));
-          args.push("-i", v.source.originalPath);
+          args.push("-hwaccel", "auto", "-ss", (video.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3));
+          args.push("-i", video.source.originalPath);
           filters.push(
             `[${input}:v]fps=${fps},scale=${box.w}:${box.h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
             `${last}[v${input}]overlay=x=${box.x}+(${box.w}-overlay_w)/2:y=${box.y}+(${box.h}-overlay_h)/2:eof_action=pass[b${input}]`,
@@ -932,12 +933,12 @@ export async function renderMontage(
           report();
         };
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
-        const hw = hwaccel && p.videos.length > 0;
+        const withHwaccel = hwaccel && part.videos.length > 0;
         try {
-          await ffProgress(hw ? full : withoutHwaccel(full), progress, signal);
+          await ffProgress(withHwaccel ? full : withoutHwaccel(full), progress, signal);
         } catch (error) {
           // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
-          if (!hw || signal?.aborted || !(error instanceof ToolError)) throw error;
+          if (!withHwaccel || signal?.aborted || !(error instanceof ToolError)) throw error;
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
@@ -966,9 +967,9 @@ export async function renderMontage(
     await writeFile(
       join(dir, "v.txt"),
       vFiles
-        .map((f, i) => {
-          const durS = ((parts[i]!.f1 - parts[i]!.f0) * oneFrameMs) / 1000;
-          return `file '${f.replace(/'/g, "'\\''")}'\nduration ${durS.toFixed(6)}`;
+        .map((videoFile, i) => {
+          const durS = ((parts[i]!.endFrame - parts[i]!.startFrame) * oneFrameMs) / 1000;
+          return `file '${videoFile.replace(/'/g, "'\\''")}'\nduration ${durS.toFixed(6)}`;
         })
         .join("\n"),
     );
@@ -989,12 +990,15 @@ export async function renderMontage(
     // does not; if the montage begins like that, the image track computed with PTS would come out one frame too short.
     // Where DTS and PTS are equal everywhere (the app's ffmpeg), nothing changes.
     const tail = parts.at(-1);
-    const packets = parts.reduce((n, p) => n + (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / fps)), 0);
+    const packets = parts.reduce(
+      (n, p) => n + (p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / fps)),
+      0,
+    );
     const lastStill =
       tail && !tail.videos.length
         ? [
             "-bsf:v",
-            `setts=pts=PTS:dts=DTS:duration=if(eq(N\\,${packets - 1})\\,${(tail.f1 / fps).toFixed(6)}/TB-DTS+STARTDTS\\,DURATION)`,
+            `setts=pts=PTS:dts=DTS:duration=if(eq(N\\,${packets - 1})\\,${(tail.endFrame / fps).toFixed(6)}/TB-DTS+STARTDTS\\,DURATION)`,
           ]
         : [];
     log("montage", `joins ${vFiles.length} segments and ${tracks.length} audio tracks: ${outFile}`);
@@ -1013,11 +1017,11 @@ export async function renderMontage(
         "-map",
         "0:v",
         ...tracks.flatMap((_, k) => ["-map", `${k + 1}:a`]),
-        ...tracks.flatMap((t, k) => [
+        ...tracks.flatMap((track, k) => [
           `-metadata:s:a:${k}`,
-          `title=${t.title}`,
+          `title=${track.title}`,
           `-metadata:s:a:${k}`,
-          `handler_name=${t.title}`,
+          `handler_name=${track.title}`,
           `-disposition:a:${k}`,
           k === 0 ? "default" : "0",
         ]),
@@ -1040,10 +1044,10 @@ export async function renderMontage(
       throw error;
     });
     // Clean up the cache: keep only what this export needed.
-    for (const f of await readdir(cacheDir)) {
-      if (used.has(f)) continue;
-      log("montage", `cleans up cache: ${join(cacheDir, f)}`);
-      await rm(join(cacheDir, f), { force: true });
+    for (const fileName of await readdir(cacheDir)) {
+      if (used.has(fileName)) continue;
+      log("montage", `cleans up cache: ${join(cacheDir, fileName)}`);
+      await rm(join(cacheDir, fileName), { force: true });
     }
     // Last used: determines when pruneMontageCache removes the folder.
     const now = new Date();
@@ -1054,11 +1058,11 @@ export async function renderMontage(
         ...audio.perDevice.map((d) => ({ title: d.track.title, deviceId: d.track.deviceId })),
       ],
     };
-  } catch (e) {
+  } catch (renderError) {
     // Only return once the audio is done too: afterwards exportSession deletes the working folder.
     inner.abort();
     await audioDone.catch(() => {});
-    throw outer?.aborted ? e : (firstError ?? e);
+    throw outer?.aborted ? renderError : (firstError ?? renderError);
   }
 }
 
@@ -1073,7 +1077,7 @@ async function exists(path: string): Promise<boolean> {
 
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
 function chapterFile(transcript: SessionTranscript): string {
-  const esc = (s: string) => s.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
+  const esc = (text: string) => text.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
   const h = transcript.header;
   const lines = [
     ";FFMETADATA1",
@@ -1081,16 +1085,16 @@ function chapterFile(transcript: SessionTranscript): string {
     `comment=${esc(`Feldspur-Montage. Quellen: ${h.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
     `date=${esc(h.date)}`,
   ];
-  for (const s of transcript.episodes ? sessionSegments(transcript.plan) : []) {
+  for (const segment of transcript.episodes ? sessionSegments(transcript.plan) : []) {
     const title =
-      s.kind === "episode"
-        ? `Episode ${s.episode.index} · ${formatTimeOfDay(s.fromMs)}–${formatTimeOfDay(s.toMs)}`
-        : `Zwischentafel · ${formatTimeOfDay(s.fromMs)}`;
+      segment.kind === "episode"
+        ? `Episode ${segment.episode.index} · ${formatTimeOfDay(segment.fromMs)}–${formatTimeOfDay(segment.toMs)}`
+        : `Zwischentafel · ${formatTimeOfDay(segment.fromMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",
-      `START=${Math.round(s.montageStartMs)}`,
-      `END=${Math.round(s.montageStartMs + s.montageMs)}`,
+      `START=${Math.round(segment.montageStartMs)}`,
+      `END=${Math.round(segment.montageStartMs + segment.montageMs)}`,
       `title=${esc(title)}`,
     );
   }
@@ -1111,9 +1115,9 @@ export async function pruneMontageCache(
 ): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
   const removed: string[] = [];
-  for (const e of entries) {
-    if (!e.isDirectory()) continue;
-    const dir = join(root, e.name);
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const dir = join(root, entry.name);
     const { mtimeMs } = await stat(dir);
     if (now - mtimeMs < maxAgeMs) continue;
     log("montage", `removes old cache: ${dir}`);

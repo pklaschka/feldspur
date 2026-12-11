@@ -25,9 +25,9 @@ export function noteText(source: Pick<Source, "kind" | "fileName" | "originalPat
   if (!isPlainText(source)) return null;
   let stamp: string;
   try {
-    const st = statSync(source.originalPath);
-    if (!st.isFile() || st.size > MAX_BYTES) return null;
-    stamp = `${st.size}:${st.mtimeMs}`;
+    const stats = statSync(source.originalPath);
+    if (!stats.isFile() || stats.size > MAX_BYTES) return null;
+    stamp = `${stats.size}:${stats.mtimeMs}`;
   } catch {
     return null;
   }

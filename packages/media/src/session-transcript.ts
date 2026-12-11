@@ -177,15 +177,15 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const hoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function timestamp(ms: number): string {
-  const t = Math.max(0, Math.round(ms / 100));
-  const tenths = t % 10;
-  const s = Math.floor(t / 10);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `#${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}-${tenths}#`;
+  const tenthsTotal = Math.max(0, Math.round(ms / 100));
+  const tenths = tenthsTotal % 10;
+  const seconds = Math.floor(tenthsTotal / 10);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `#${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}-${tenths}#`;
 }
 
 export interface SessionTranscriptOptions {
@@ -211,7 +211,7 @@ export function buildSessionTranscript(
   const resolved = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
-  const ep = sessionEpisodes(store, sessionId, { input, resolved, analyses });
+  const episodes = sessionEpisodes(store, sessionId, { input, resolved, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
@@ -223,7 +223,7 @@ export function buildSessionTranscript(
   ].filter((t): t is number => t !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
-    ep,
+    episodes,
     (kind, id) =>
       kind === "source"
         ? photos.has(id)
@@ -249,8 +249,8 @@ export function buildSessionTranscript(
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
   // #153).
   const realMs = new Map<SessionTranscriptEntry, number>();
-  const push = (e: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, atMs?: number) => {
-    const entry = { images: [], ...e };
+  const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, atMs?: number) => {
+    const entry = { images: [], ...draft };
     entries.push(entry);
     if (atMs !== undefined) realMs.set(entry, atMs);
   };
@@ -307,40 +307,40 @@ export function buildSessionTranscript(
   }
 
   // Sources: start of audio/video, photos.
-  for (const s of input.sources) {
-    const p = resolved.placements.get(s.id);
-    if (!p || s.partOf) continue;
-    if (s.kind === "audio" || s.kind === "video") {
-      const at = plan.toMontage(p.startMs);
+  for (const file of input.sources) {
+    const filePlacement = resolved.placements.get(file.id);
+    if (!filePlacement || file.partOf) continue;
+    if (file.kind === "audio" || file.kind === "video") {
+      const at = plan.toMontage(filePlacement.startMs);
       if (at === null) continue;
-      const what = s.kind === "video" ? "Video" : "Audio";
-      const follows = s.follows ? `, setzt ${label(s.follows)} fort` : "";
+      const what = file.kind === "video" ? "Video" : "Audio";
+      const follows = file.follows ? `, setzt ${label(file.follows)} fort` : "";
       push(
         {
           montageMs: at,
           kind: "start",
-          timeOfDay: formatTimeOfDay(p.startMs),
-          head: `${what} ${s.label} beginnt`,
-          body: `${s.fileName}${who(s) ? `, ${who(s)}` : ""}${follows}. Zeit: ${basis(s)}`,
-          origin: { kind: "source", id: s.id, timeOfDayMs: p.startMs },
+          timeOfDay: formatTimeOfDay(filePlacement.startMs),
+          head: `${what} ${file.label} beginnt`,
+          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}${follows}. Zeit: ${basis(file)}`,
+          origin: { kind: "source", id: file.id, timeOfDayMs: filePlacement.startMs },
         },
-        p.startMs,
+        filePlacement.startMs,
       );
-    } else if (s.kind === "photo") {
-      const at = plan.toMontage(p.startMs, s.id);
+    } else if (file.kind === "photo") {
+      const at = plan.toMontage(filePlacement.startMs, file.id);
       if (at === null) continue;
       push(
         {
           montageMs: at,
           kind: "photo",
-          timeOfDay: formatTimeOfDay(p.startMs),
-          timeOfDayMs: p.startMs,
-          head: `Foto ${s.label}`,
-          body: `${s.fileName}${who(s) ? `, ${who(s)}` : ""}. Zeit: ${basis(s)}`,
-          images: [{ sourceId: s.id }],
-          origin: { kind: "source", id: s.id, timeOfDayMs: p.startMs },
+          timeOfDay: formatTimeOfDay(filePlacement.startMs),
+          timeOfDayMs: filePlacement.startMs,
+          head: `Foto ${file.label}`,
+          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}. Zeit: ${basis(file)}`,
+          images: [{ sourceId: file.id }],
+          origin: { kind: "source", id: file.id, timeOfDayMs: filePlacement.startMs },
         },
-        p.startMs,
+        filePlacement.startMs,
       );
     }
   }
@@ -348,13 +348,13 @@ export function buildSessionTranscript(
   // Context: before the chronology, without time mark (issue #108).
   const pieces = contextPieces(input, resolved, persons);
   const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
-  const context: SessionTranscriptContext[] = pieces.map((p) => ({
-    key: p.item.key,
-    position: p.item.position,
-    head: `Kontext · ${p.name}`,
-    details: contextHeadDetails(p),
-    body: contextBody(p),
-    images: p.images,
+  const context: SessionTranscriptContext[] = pieces.map((piece) => ({
+    key: piece.item.key,
+    position: piece.item.position,
+    head: `Kontext · ${piece.name}`,
+    details: contextHeadDetails(piece),
+    body: contextBody(piece),
+    images: piece.images,
   }));
 
   // Diary: at the start of the lookback.
@@ -381,7 +381,7 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${hm(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(diaryPlacement.fromMs)}–${hm(diaryPlacement.toMs)})`,
+        timeOfDay: `${hoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hoursAndMinutes(diaryPlacement.fromMs)}–${hoursAndMinutes(diaryPlacement.toMs)})`,
         timeOfDayMs: diaryPlacement.notedAtMs,
         head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
@@ -396,21 +396,21 @@ export function buildSessionTranscript(
   // Confirmed claps as sync signal.
   for (const anchor of input.anchors) {
     if (anchor.proposed || anchor.kind !== "clap") continue;
-    const p = resolved.placements.get(anchor.a.sourceId);
-    if (!p) continue;
-    const t = p.startMs + anchor.a.atMediaMs;
-    const at = plan.toMontage(t);
+    const clapPlacement = resolved.placements.get(anchor.a.sourceId);
+    if (!clapPlacement) continue;
+    const clapMs = clapPlacement.startMs + anchor.a.atMediaMs;
+    const at = plan.toMontage(clapMs);
     if (at === null) continue;
     push(
       {
         montageMs: at,
         kind: "sync",
-        timeOfDay: formatTimeOfDay(t),
+        timeOfDay: formatTimeOfDay(clapMs),
         head: "Sync-Signal",
         body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, timeOfDayMs: t },
+        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, timeOfDayMs: clapMs },
       },
-      t,
+      clapMs,
     );
   }
 
@@ -418,23 +418,23 @@ export function buildSessionTranscript(
   const transcript = store.listTranscript(sessionId);
   const transcribed = new Set(transcript.map((l) => l.sourceId));
   for (const line of transcript) {
-    const p = resolved.placements.get(line.sourceId);
-    if (!p) continue;
-    const t = p.startMs + line.atMs;
-    const at = plan.toMontage(t);
+    const linePlacement = resolved.placements.get(line.sourceId);
+    if (!linePlacement) continue;
+    const lineMs = linePlacement.startMs + line.atMs;
+    const at = plan.toMontage(lineMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
-        timeOfDay: formatTimeOfDay(t),
+        timeOfDay: formatTimeOfDay(lineMs),
         head: transcribed.size > 1 ? label(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, timeOfDayMs: t },
+        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, timeOfDayMs: lineMs },
       },
-      t,
+      lineMs,
     );
   }
 
@@ -452,9 +452,10 @@ export function buildSessionTranscript(
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
-  for (const p of pieces) {
-    if (p.source) contextSources.add(p.source.id);
-    for (const r of p.entry?.regions ?? []) contextSources.add(sourceById.get(r.sourceId)?.partOf ?? r.sourceId);
+  for (const piece of pieces) {
+    if (piece.source) contextSources.add(piece.source.id);
+    for (const region of piece.entry?.regions ?? [])
+      contextSources.add(sourceById.get(region.sourceId)?.partOf ?? region.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 

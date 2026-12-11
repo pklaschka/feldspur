@@ -40,8 +40,8 @@ export const ORIGINALS_DIR = "Originale";
  * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
  * in the middle so the extension stays: without it nobody would later know what kind of file it is.
  */
-function pathPart(s: string): string {
-  const clean = s
+function pathPart(text: string): string {
+  const clean = text
     .normalize("NFC")
     // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
@@ -70,7 +70,7 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
       const label = id ? (devices.find((d) => d.id === id)?.label ?? "Gerät") : "Ohne Gerät";
       const base = pathPart(label);
       let name = base;
-      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base}_${n}`;
+      for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
       used.add(name.toLowerCase());
       folder.set(id, name);
     }
@@ -87,9 +87,11 @@ export function originalsBytes(sources: readonly Source[]): number {
   return sources.reduce((n, s) => n + s.sizeBytes, 0);
 }
 
-const GB = 1024 ** 3;
-const sizeText = (b: number) =>
-  b >= GB ? `${(b / GB).toFixed(1).replace(".", ",")} GB` : `${Math.ceil(b / 1024 ** 2)} MB`;
+const BYTES_PER_GB = 1024 ** 3;
+const sizeText = (bytes: number) =>
+  bytes >= BYTES_PER_GB
+    ? `${(bytes / BYTES_PER_GB).toFixed(1).replace(".", ",")} GB`
+    : `${Math.ceil(bytes / 1024 ** 2)} MB`;
 
 /**
  * Is there enough space for `bytes` in folder `dir` (or the nearest existing folder above)? Leaves 1 % and at least 200
@@ -177,8 +179,8 @@ export async function copyOriginals(
       const written = done;
       const sha = await sha256File(dest, {
         signal: options.signal,
-        onBytes: (b) => {
-          done = written + b;
+        onBytes: (bytes) => {
+          done = written + bytes;
           report();
         },
       });
@@ -199,10 +201,11 @@ export async function copyOriginals(
 export async function pruneOriginalsDir(outDir: string): Promise<void> {
   const root = join(outDir, ORIGINALS_DIR);
   if (!existsSync(root)) return;
-  const walk = async (d: string): Promise<boolean> => {
+  const walk = async (folder: string): Promise<boolean> => {
     let empty = true;
-    for (const e of await readdir(d, { withFileTypes: true })) {
-      if (e.isDirectory() && (await walk(join(d, e.name)))) await rm(join(d, e.name), { recursive: true });
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      if (entry.isDirectory() && (await walk(join(folder, entry.name))))
+        await rm(join(folder, entry.name), { recursive: true });
       else empty = false;
     }
     return empty;
@@ -238,9 +241,9 @@ export function parseManifest(text: string): { sha: string; path: string }[] {
 /** All files under `dir` as paths with “/”, relative to `dir`. */
 async function listFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
-  for (const e of await readdir(dir, { withFileTypes: true, recursive: true })) {
-    if (!e.isFile()) continue;
-    out.push(relative(dir, join(e.parentPath, e.name)).split(sep).join("/"));
+  for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile()) continue;
+    out.push(relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"));
   }
   return out;
 }
@@ -263,27 +266,27 @@ export async function verifyFolder(
   if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
   const result: FolderCheck = { dir, listed: entries.length, ok: 0, missing: [], changed: [], extra: [] };
   const sizes = new Map<string, number>();
-  for (const e of entries) {
-    const st = await stat(join(dir, ...e.path.split("/"))).catch(() => null);
-    if (st?.isFile()) sizes.set(e.path, st.size);
+  for (const entry of entries) {
+    const stats = await stat(join(dir, ...entry.path.split("/"))).catch(() => null);
+    if (stats?.isFile()) sizes.set(entry.path, stats.size);
   }
   const total = [...sizes.values()].reduce((a, b) => a + b, 0);
   let done = 0;
   options.onProgress?.(0, total);
-  for (const e of entries) {
+  for (const entry of entries) {
     options.signal?.throwIfAborted();
-    if (!sizes.has(e.path)) {
-      result.missing.push(e.path);
+    if (!sizes.has(entry.path)) {
+      result.missing.push(entry.path);
       continue;
     }
     const before = done;
-    const sha = await sha256File(join(dir, ...e.path.split("/")), {
+    const sha = await sha256File(join(dir, ...entry.path.split("/")), {
       signal: options.signal,
       onBytes: (b) => options.onProgress?.(before + b, total),
     });
-    done = before + sizes.get(e.path)!;
-    if (sha === e.sha) result.ok++;
-    else result.changed.push(e.path);
+    done = before + sizes.get(entry.path)!;
+    if (sha === entry.sha) result.ok++;
+    else result.changed.push(entry.path);
   }
   const listed = new Set([...entries.map((e) => e.path), MANIFEST_NAME]);
   result.extra = (await listFiles(dir)).filter(

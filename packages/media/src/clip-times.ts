@@ -43,68 +43,70 @@ const OVERLAP_MS = 2_000;
 export const END_STAMP_UNCERTAINTY_MS = 3_000;
 
 /** The evidence from the general creation_time, as long as it is still read as the start of recording. */
-const isCreationTime = (e: EvidenceDraft) =>
-  e.kind === "metadata" && e.raw.startsWith("creation_time=") && e.atMediaMs === 0;
+const isCreationTime = (evidence: EvidenceDraft) =>
+  evidence.kind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
 
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function gridResidual(x: number, grid: boolean): number {
   if (!grid) return Math.abs(x);
   if (Math.abs(x) > 14 * 3_600_000 + END_TOLERANCE_MS) return Infinity;
-  const r = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
-  return Math.min(r, QUARTER_HOUR - r);
+  const remainder = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
+  return Math.min(remainder, QUARTER_HOUR - remainder);
 }
 
 /**
  * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
  * zone may lie in between: then the distance counts up to whole quarter hours.
  */
-export function creationTimeMeans(c: Pick<ImportCandidate, "evidence" | "durationMs">): "start" | "end" | null {
-  const ct = c.evidence.find(isCreationTime);
-  const name = c.evidence.find((e) => e.kind === "filename");
-  const durationMs = c.durationMs;
-  if (!ct || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
-  const bothUtc = ct.utcMs != null && name.utcMs != null;
-  const d = bothUtc ? ct.utcMs! - name.utcMs! : ct.localMs - name.localMs;
+export function creationTimeMeans(candidate: Pick<ImportCandidate, "evidence" | "durationMs">): "start" | "end" | null {
+  const creationTime = candidate.evidence.find(isCreationTime);
+  const name = candidate.evidence.find((e) => e.kind === "filename");
+  const durationMs = candidate.durationMs;
+  if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
+  const bothUtc = creationTime.utcMs != null && name.utcMs != null;
+  const distanceMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
     if (!bothUtc) return null;
-    const startFit = Math.abs(d) <= SHORT_START_TOLERANCE_MS;
-    const endFit = d - durationMs >= -SHORT_START_TOLERANCE_MS && d - durationMs <= END_TOLERANCE_MS;
+    const startFit = Math.abs(distanceMs) <= SHORT_START_TOLERANCE_MS;
+    const endFit = distanceMs - durationMs >= -SHORT_START_TOLERANCE_MS && distanceMs - durationMs <= END_TOLERANCE_MS;
     if (endFit && !startFit) return "end";
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = gridResidual(d, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = gridResidual(d - durationMs, !bothUtc) <= END_TOLERANCE_MS;
+  const startFit = gridResidual(distanceMs, !bothUtc) <= END_TOLERANCE_MS;
+  const endFit = gridResidual(distanceMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
 }
 
 /** Would the clips overlap if their stamps applied at `atStart` (start) or at the end? */
-function overlaps(clips: { at: number; dur: number }[], atStart: boolean): number {
+function overlaps(clips: { atMs: number; durationMs: number }[], atStart: boolean): number {
   const spans = clips
-    .map((c) => (atStart ? { from: c.at, to: c.at + c.dur } : { from: c.at - c.dur, to: c.at }))
+    .map((c) => (atStart ? { from: c.atMs, to: c.atMs + c.durationMs } : { from: c.atMs - c.durationMs, to: c.atMs }))
     .toSorted((a, b) => a.from - b.from);
-  let n = 0;
-  for (let i = 1; i < spans.length; i++) if (spans[i]!.from < spans[i - 1]!.to - OVERLAP_MS) n++;
-  return n;
+  let overlapCount = 0;
+  for (let i = 1; i < spans.length; i++) if (spans[i]!.from < spans[i - 1]!.to - OVERLAP_MS) overlapCount++;
+  return overlapCount;
 }
 
 /** Does a device write creation_time as the end? File names decide by majority, otherwise the overlap test. */
 export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
   let end = 0;
   let start = 0;
-  for (const c of candidates) {
-    const v = creationTimeMeans(c);
-    if (v === "end") end++;
-    else if (v === "start") start++;
+  for (const candidate of candidates) {
+    const means = creationTimeMeans(candidate);
+    if (means === "end") end++;
+    else if (means === "start") start++;
   }
   if (end !== start) return end > start;
-  const clips = candidates.flatMap((c) => {
-    const ct = c.evidence.find(isCreationTime);
-    return ct && c.durationMs ? [{ at: ct.localMs, dur: c.durationMs }] : [];
+  const clips = candidates.flatMap((candidate) => {
+    const creationTime = candidate.evidence.find(isCreationTime);
+    return creationTime && candidate.durationMs
+      ? [{ atMs: creationTime.localMs, durationMs: candidate.durationMs }]
+      : [];
   });
   return clips.length >= 2 && overlaps(clips, true) > 0 && overlaps(clips, false) === 0;
 }
@@ -113,9 +115,9 @@ export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "
  * Attach the same stamp to the end of recording: the time of day stays, it now applies to the last position of the
  * file.
  */
-function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
+function asEnd(evidence: EvidenceDraft, durationMs: number): EvidenceDraft {
   return {
-    ...e,
+    ...evidence,
     atMediaMs: durationMs,
     uncertaintyMs: END_STAMP_UNCERTAINTY_MS,
     detail: "Metadaten (Aufnahmeende: das Gerät schreibt das Datum beim Abschließen der Datei)",
@@ -126,12 +128,12 @@ function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
  * "10:34:39:08" (also "." before the frames) → frames since midnight. Drop-frame timecode (written with ";") is not
  * supported and yields null.
  */
-export function timecodeFrames(tc: string, nominalFps: number): number | null {
-  const match = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
+export function timecodeFrames(timecode: string, nominalFps: number): number | null {
+  const match = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(timecode.trim());
   if (!match) return null;
-  const [h, mi, s, f] = match.slice(1).map(Number) as [number, number, number, number];
-  if (h > 23 || mi > 59 || s > 59 || f >= nominalFps) return null;
-  return ((h * 60 + mi) * 60 + s) * nominalFps + f;
+  const [hours, minutes, seconds, frames] = match.slice(1).map(Number) as [number, number, number, number];
+  if (hours > 23 || minutes > 59 || seconds > 59 || frames >= nominalFps) return null;
+  return ((hours * 60 + minutes) * 60 + seconds) * nominalFps + frames;
 }
 
 /** A clip with camera timecode and a clock evidence it can be compared against. */
@@ -141,28 +143,28 @@ interface TimedClip {
   /** Clock evidence at the start of the file (camera clock, to the second). */
   base: EvidenceDraft;
   /** Timecode as written in the file. */
-  tc: string;
+  timecode: string;
   /** Timecode of the first frame as true time since the timecode's midnight, in ms. */
-  tcMs: number;
+  timecodeMs: number;
   /** Duration of one frame in ms. */
   frameMs: number;
   /** Frame rate as a fraction (“30000/1001”), only for the evidence's raw text. */
   fps: string;
 }
 
-function timedClip(c: ImportCandidate, index: number): TimedClip | null {
-  const probe = c.metadata.media as MediaProbe | undefined;
-  const tc = probe?.tags["timecode"];
+function timedClip(candidate: ImportCandidate, index: number): TimedClip | null {
+  const probe = candidate.metadata.media as MediaProbe | undefined;
+  const timecode = probe?.tags["timecode"];
   const rate = probe?.frameRate;
   // The most precise clock evidence at the start of the file: Apple, camera XML or creation_time.
-  const base = c.evidence.find((e) => e.kind === "metadata" && e.atMediaMs === 0);
-  if (!tc || !rate || !base) return null;
+  const base = candidate.evidence.find((e) => e.kind === "metadata" && e.atMediaMs === 0);
+  if (!timecode || !rate || !base) return null;
   const nominal = Math.round(rate.num / rate.den);
-  const frames = timecodeFrames(tc, nominal);
+  const frames = timecodeFrames(timecode, nominal);
   if (frames === null) return null;
   // At 29.97 and 23.976 the timecode counts frames, not seconds: true time = frames / true frame rate.
-  const tcMs = (frames * rate.den * 1000) / rate.num;
-  return { index, base, tc, tcMs, frameMs: (rate.den * 1000) / rate.num, fps: `${rate.num}/${rate.den}` };
+  const timecodeMs = (frames * rate.den * 1000) / rate.num;
+  return { index, base, timecode, timecodeMs, frameMs: (rate.den * 1000) / rate.num, fps: `${rate.num}/${rate.den}` };
 }
 
 /**
@@ -173,14 +175,14 @@ function timedClip(c: ImportCandidate, index: number): TimedClip | null {
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function residuals(clips: { timeOfDayMs: number; tcMs: number }[]): number[] {
+function residuals(clips: { timeOfDayMs: number; timecodeMs: number }[]): number[] {
   if (!clips.length) return [];
-  const first = clips[0]!.timeOfDayMs - clips[0]!.tcMs;
-  return clips.map((c) => {
-    let r = c.timeOfDayMs - c.tcMs;
-    while (r - first > DAY / 2) r -= DAY;
-    while (first - r > DAY / 2) r += DAY;
-    return r;
+  const first = clips[0]!.timeOfDayMs - clips[0]!.timecodeMs;
+  return clips.map((clip) => {
+    let residual = clip.timeOfDayMs - clip.timecodeMs;
+    while (residual - first > DAY / 2) residual -= DAY;
+    while (first - residual > DAY / 2) residual += DAY;
+    return residual;
   });
 }
 
@@ -191,19 +193,19 @@ function residuals(clips: { timeOfDayMs: number; tcMs: number }[]): number[] {
  * runs only during recording or was reset), there is no result.
  */
 export function timecodeOffset(
-  clips: { timeOfDayMs: number; tcMs: number; frameMs: number }[],
+  clips: { timeOfDayMs: number; timecodeMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
-  const rs = residuals(clips);
+  const residualList = residuals(clips);
   const frameMs = Math.max(...clips.map((c) => c.frameMs));
-  const lo = Math.max(...rs);
-  const hi = Math.min(...rs) + 1000;
-  if (lo - hi > TC_SPREAD_MS - 1000) return null;
-  const half = Math.round(Math.abs(hi - lo) / 2);
+  const latestStart = Math.max(...residualList);
+  const earliestEnd = Math.min(...residualList) + 1000;
+  if (latestStart - earliestEnd > TC_SPREAD_MS - 1000) return null;
+  const half = Math.round(Math.abs(earliestEnd - latestStart) / 2);
   return {
-    offsetMs: (lo + hi) / 2,
+    offsetMs: (latestStart + earliestEnd) / 2,
     // Intersection: half width. Exceeded: the scatter beyond the truncation.
-    uncertaintyMs: Math.max(hi >= lo ? half : 2 * half, Math.round(frameMs / 2)),
+    uncertaintyMs: Math.max(earliestEnd >= latestStart ? half : 2 * half, Math.round(frameMs / 2)),
   };
 }
 
@@ -211,24 +213,24 @@ export function timecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function timecodeGroups(clips: { timeOfDayMs: number; tcMs: number }[]): number[][] {
-  const rs = residuals(clips);
-  let left = rs.map((r, i) => ({ r, i })).toSorted((a, b) => a.r - b.r);
+export function timecodeGroups(clips: { timeOfDayMs: number; timecodeMs: number }[]): number[][] {
+  const residualList = residuals(clips);
+  let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];
   for (;;) {
     let best: typeof left = [];
-    for (let a = 0, b = 0; a < left.length; a++) {
-      while (b < left.length && left[b]!.r - left[a]!.r <= TC_SPREAD_MS) b++;
-      if (b - a > best.length) best = left.slice(a, b);
+    for (let first = 0, end = 0; first < left.length; first++) {
+      while (end < left.length && left[end]!.residual - left[first]!.residual <= TC_SPREAD_MS) end++;
+      if (end - first > best.length) best = left.slice(first, end);
     }
     if (best.length < 2) return groups;
-    groups.push(best.map((x) => x.i).toSorted((x, y) => x - y));
+    groups.push(best.map((x) => x.index).toSorted((x, y) => x - y));
     const taken = new Set(best);
     left = left.filter((x) => !taken.has(x));
   }
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (value: number) => String(value).padStart(2, "0");
 /**
  * Distance clock − timecode relative to the day (−12 h to +12 h): the clock is a point in time, the timecode time since
  * midnight.
@@ -237,34 +239,39 @@ export const formatOffset = (offsetMs: number) => {
   const ms = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
   const sign = ms < 0 ? "−" : "+";
   const tenths = Math.round(Math.abs(ms) / 100);
-  const h = Math.floor(tenths / 36_000);
-  const m = Math.floor((tenths % 36_000) / 600);
-  return `${sign}${h}:${pad(m)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
+  const hours = Math.floor(tenths / 36_000);
+  const minutes = Math.floor((tenths % 36_000) / 600);
+  return `${sign}${hours}:${pad(minutes)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
 };
 
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function timecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = candidates.flatMap((c, i) => timedClip(c, i) ?? []);
-  const timed = all.map((c) => ({ timeOfDayMs: c.base.localMs, tcMs: c.tcMs, frameMs: c.frameMs }));
+  const timed = all.map((c) => ({ timeOfDayMs: c.base.localMs, timecodeMs: c.timecodeMs, frameMs: c.frameMs }));
   const out = new Map<number, EvidenceDraft>();
   for (const group of timecodeGroups(timed)) {
-    const off = timecodeOffset(group.map((g) => timed[g]!));
-    if (off) for (const g of group) out.set(all[g]!.index, timecodeDraft(all[g]!, off, group.length));
+    const offset = timecodeOffset(group.map((g) => timed[g]!));
+    if (offset)
+      for (const position of group) out.set(all[position]!.index, timecodeDraft(all[position]!, offset, group.length));
   }
   return out;
 }
 
-function timecodeDraft(c: TimedClip, off: { offsetMs: number; uncertaintyMs: number }, n: number): EvidenceDraft {
-  const localMs = Math.round(c.tcMs + off.offsetMs);
+function timecodeDraft(
+  clip: TimedClip,
+  offset: { offsetMs: number; uncertaintyMs: number },
+  clipCount: number,
+): EvidenceDraft {
+  const localMs = Math.round(clip.timecodeMs + offset.offsetMs);
   return {
     kind: "metadata",
     clock: "device",
     atMediaMs: 0,
     localMs,
-    utcMs: c.base.utcMs != null ? localMs + (c.base.utcMs - c.base.localMs) : null,
-    uncertaintyMs: off.uncertaintyMs,
-    detail: `Kamera-Timecode ${c.tc} (bildgenau; Abstand zur Kamerauhr aus ${n} Clips)`,
-    raw: `timecode=${c.tc} fps=${c.fps} uhr−timecode=${formatOffset(off.offsetMs)}`,
+    utcMs: clip.base.utcMs != null ? localMs + (clip.base.utcMs - clip.base.localMs) : null,
+    uncertaintyMs: offset.uncertaintyMs,
+    detail: `Kamera-Timecode ${clip.timecode} (bildgenau; Abstand zur Kamerauhr aus ${clipCount} Clips)`,
+    raw: `timecode=${clip.timecode} fps=${clip.fps} uhr−timecode=${formatOffset(offset.offsetMs)}`,
   };
 }
 
@@ -280,9 +287,9 @@ export function refineClipTimes(
   means: (deviceKey: string) => StampMeans = () => "auto",
 ): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
-  candidates.forEach((c, i) => {
-    if (c.kind !== "video" && c.kind !== "audio") return;
-    byDevice.set(c.deviceKey, [...(byDevice.get(c.deviceKey) ?? []), i]);
+  candidates.forEach((candidate, i) => {
+    if (candidate.kind !== "video" && candidate.kind !== "audio") return;
+    byDevice.set(candidate.deviceKey, [...(byDevice.get(candidate.deviceKey) ?? []), i]);
   });
   const out = [...candidates];
   for (const [deviceKey, index] of byDevice) {
@@ -290,16 +297,19 @@ export function refineClipTimes(
     const settled = means(deviceKey);
     if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
       for (const i of index) {
-        const c = out[i]!;
-        const durationMs = c.durationMs;
+        const candidate = out[i]!;
+        const durationMs = candidate.durationMs;
         if (!durationMs) continue;
-        out[i] = { ...c, evidence: c.evidence.map((e) => (isCreationTime(e) ? asEnd(e, durationMs) : e)) };
+        out[i] = {
+          ...candidate,
+          evidence: candidate.evidence.map((e) => (isCreationTime(e) ? asEnd(e, durationMs) : e)),
+        };
       }
     }
     // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
     // The keys of `tc` are positions in `idx`. The timecode evidence goes first in the list.
-    const tc = timecodeEvidence(index.map((i) => out[i]!));
-    tc.forEach((timecode, j) => {
+    const timecodeEvidenceByPosition = timecodeEvidence(index.map((i) => out[i]!));
+    timecodeEvidenceByPosition.forEach((timecode, j) => {
       const i = index[j]!;
       out[i] = { ...out[i]!, evidence: [timecode, ...out[i]!.evidence] };
     });

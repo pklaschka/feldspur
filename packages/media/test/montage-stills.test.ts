@@ -118,13 +118,15 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     });
     // Then: without video one frame per started second, with video 25 per second
     const frames = videoFrames(out);
-    const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / FPS)));
+    const expected = pieces.map((p) =>
+      p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / FPS),
+    );
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
     // Then: every piece begins exactly on the frame at its position, the stills follow at one-second intervals
     let n = 0;
     for (const [i, p] of pieces.entries()) {
       for (let k = 0; k < expected[i]!; k++)
-        expect(frames[n + k]!.at).toBeCloseTo(p.f0 / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
+        expect(frames[n + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
       n += expected[i]!;
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
@@ -150,6 +152,6 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     ) as { streams: { codec_type: string; duration: string }[] };
     const [v, a] = ["video", "audio"].map((k) => Number(streams.streams.find((s) => s.codec_type === k)!.duration));
     expect(Math.abs(v! - a!)).toBeLessThan(0.08);
-    expect(v!).toBeCloseTo(pieces.at(-1)!.f1 / FPS, 2);
+    expect(v!).toBeCloseTo(pieces.at(-1)!.endFrame / FPS, 2);
   });
 });

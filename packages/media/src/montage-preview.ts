@@ -36,7 +36,7 @@ export interface PreviewPiece {
   toMs: number;
   kind: OverlayFrame["kind"];
   /** Time of day at the start of the piece (session local time in ms, `LocalMs`). */
-  clock0: number;
+  startTimeOfDayMs: number;
   title: string;
   body: string;
   videos: PreviewMedia[];
@@ -53,23 +53,23 @@ export interface MontagePreview {
   pieces: PreviewPiece[];
 }
 
-const media = (m: MediaRef): PreviewMedia => ({
-  sourceId: m.source.id,
-  fromMs: m.fromMs,
-  label: m.label,
-  fileName: m.source.fileName,
-  kind: m.source.kind === "video" ? "video" : "audio",
+const media = (mediaRef: MediaRef): PreviewMedia => ({
+  sourceId: mediaRef.source.id,
+  fromMs: mediaRef.fromMs,
+  label: mediaRef.label,
+  fileName: mediaRef.source.fileName,
+  kind: mediaRef.source.kind === "video" ? "video" : "audio",
 });
 
-const toPreview = (p: Piece, fps: number): PreviewPiece => ({
-  fromMs: (p.f0 * 1000) / fps,
-  toMs: (p.f1 * 1000) / fps,
-  kind: p.kind,
-  clock0: p.clock0,
-  title: p.title,
-  body: p.body,
-  videos: p.videos.map(media),
-  audios: p.audios.map(media),
+const toPreview = (piece: Piece, fps: number): PreviewPiece => ({
+  fromMs: (piece.startFrame * 1000) / fps,
+  toMs: (piece.endFrame * 1000) / fps,
+  kind: piece.kind,
+  startTimeOfDayMs: piece.startTimeOfDayMs,
+  title: piece.title,
+  body: piece.body,
+  videos: piece.videos.map(media),
+  audios: piece.audios.map(media),
 });
 
 /** Preview from a finished session transcript; reads no file and starts no ffmpeg. */

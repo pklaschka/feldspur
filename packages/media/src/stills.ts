@@ -61,12 +61,14 @@ export async function renderStill(
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
   const maxW = options.maxWidth ?? 1000;
-  const r = ref.region;
+  const region = ref.region;
   const filters: string[] = [];
   // A frame over (almost) the whole image needs no cropping.
-  if (r && (r.w < 0.999 || r.h < 0.999)) {
-    const f = (v: number) => v.toFixed(5);
-    filters.push(`crop=iw*${f(r.w)}:ih*${f(r.h)}:iw*${f(r.x)}:ih*${f(r.y)}`);
+  if (region && (region.w < 0.999 || region.h < 0.999)) {
+    const fraction = (value: number) => value.toFixed(5);
+    filters.push(
+      `crop=iw*${fraction(region.w)}:ih*${fraction(region.h)}:iw*${fraction(region.x)}:ih*${fraction(region.y)}`,
+    );
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);

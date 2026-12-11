@@ -57,7 +57,7 @@ export interface ContextPiece {
 }
 
 /** Time of day without seconds (“13:05”). */
-const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const hoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
@@ -75,7 +75,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
     return [device?.label, personOf(source)].filter(Boolean).join(", ");
   };
   return resolved.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => hm(m.notedAtMs));
+    const mentionedAt = item.mentionedBy.map((m) => hoursAndMinutes(m.notedAtMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (noteText(source) ?? "") : "";
@@ -121,7 +121,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt: diaryEntry.notedAtMs === null ? null : hm(diaryEntry.notedAtMs),
+      notedAt: diaryEntry.notedAtMs === null ? null : hoursAndMinutes(diaryEntry.notedAtMs),
       mentionedAt,
       images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };
@@ -132,20 +132,20 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
  * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
  * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
-export function contextHeadDetails(p: ContextPiece): string {
-  const person = p.person ? ` (${p.person})` : "";
-  const first = p.title ? ` · ${p.find}${person}` : person;
+export function contextHeadDetails(piece: ContextPiece): string {
+  const person = piece.person ? ` (${piece.person})` : "";
+  const first = piece.title ? ` · ${piece.find}${person}` : person;
   const rest = [
-    p.made ? `entstanden: ${p.made}` : "",
-    p.notedAt ? `notiert ${p.notedAt}` : "",
-    p.mentionedAt.length ? `erwähnt um ${p.mentionedAt.join(", ")}` : "",
+    piece.made ? `entstanden: ${piece.made}` : "",
+    piece.notedAt ? `notiert ${piece.notedAt}` : "",
+    piece.mentionedAt.length ? `erwähnt um ${piece.mentionedAt.join(", ")}` : "",
   ].filter(Boolean);
   return first + rest.map((r) => ` · ${r}`).join("");
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
-export function contextBody(p: ContextPiece): string {
-  if (p.source) return p.text ? `Volltext: ${p.text}` : "";
-  const modeLabel = p.mode === "full" ? "Volltext" : p.mode === "short" ? "Kurzform" : "nur Scan";
-  return p.text ? `${modeLabel}: ${p.text}` : modeLabel;
+export function contextBody(piece: ContextPiece): string {
+  if (piece.source) return piece.text ? `Volltext: ${piece.text}` : "";
+  const modeLabel = piece.mode === "full" ? "Volltext" : piece.mode === "short" ? "Kurzform" : "nur Scan";
+  return piece.text ? `${modeLabel}: ${piece.text}` : modeLabel;
 }

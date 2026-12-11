@@ -23,7 +23,7 @@ export const FRAME_RATES = [10, 15, 25, 30] as const;
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
-  /** Frames per second, one of `FRAME_RATES`; the boundaries of the pieces (`Piece.f0`/`f1`) depend on it too. */
+  /** Frames per second, one of `FRAME_RATES`; the boundaries of the pieces (`Piece.startFrame`/`endFrame`) depend on it too. */
   fps: number;
 }
 
@@ -32,12 +32,12 @@ export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
 
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
 export function montageFormat(value: unknown): MontageFormat {
-  const v = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
+  const given = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
   const pick = (list: readonly number[], x: unknown, fallback: number) =>
     typeof x === "number" && list.includes(x) ? x : fallback;
   return {
-    height: pick(RESOLUTIONS, v.height, DEFAULT_FORMAT.height),
-    fps: pick(FRAME_RATES, v.fps, DEFAULT_FORMAT.fps),
+    height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
+    fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
   };
 }
 
@@ -81,24 +81,24 @@ export interface MontageLayout {
 
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
-const even = (n: number) => Math.round(n / 2) * 2;
+const even = (size: number) => Math.round(size / 2) * 2;
 
 /** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
 export function montageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
-  const h = format.height;
-  const w = widthOf(h);
-  const u = Math.max(MIN_U, h / 720);
+  const height = format.height;
+  const width = widthOf(height);
+  const unit = Math.max(MIN_U, height / 720);
   // Even heights, so ffmpeg places the cells without rounding (yuv420p).
-  const top = even(52 * u);
-  const bottom = even(36 * u);
+  const top = even(52 * unit);
+  const bottom = even(36 * unit);
   return {
-    w,
-    h,
+    w: width,
+    h: height,
     fps: format.fps,
-    u,
-    top: { x: 0, y: 0, w, h: top },
-    main: { x: 0, y: top, w, h: h - top - bottom },
-    bottom: { x: 0, y: h - bottom, w, h: bottom },
+    u: unit,
+    top: { x: 0, y: 0, w: width, h: top },
+    main: { x: 0, y: top, w: width, h: height - top - bottom },
+    bottom: { x: 0, y: height - bottom, w: width, h: bottom },
   };
 }
 
@@ -109,23 +109,23 @@ export const MAX_TILES = 4;
  * Cells for simultaneous videos in the main area: one fills it, two stand side by side,
  * three and four in a 2 × 2 grid. Even dimensions, so ffmpeg places them without rounding.
  */
-export function videoTiles(n: number, layout: MontageLayout = montageLayout()): Box[] {
-  const m = layout.main;
-  if (n <= 1) return [{ ...m }];
-  const w = Math.floor(m.w / 2 / 2) * 2;
-  if (n === 2) {
+export function videoTiles(tileCount: number, layout: MontageLayout = montageLayout()): Box[] {
+  const main = layout.main;
+  if (tileCount <= 1) return [{ ...main }];
+  const w = Math.floor(main.w / 2 / 2) * 2;
+  if (tileCount === 2) {
     // 16:9 side by side, vertically centred.
     const h = Math.floor((w * 9) / 16 / 2) * 2;
-    const y = m.y + even((m.h - h) / 2);
+    const y = main.y + even((main.h - h) / 2);
     return [
-      { x: m.x, y, w, h },
-      { x: m.x + w, y, w, h },
+      { x: main.x, y, w, h },
+      { x: main.x + w, y, w, h },
     ];
   }
-  const h = Math.floor(m.h / 2 / 2) * 2;
-  return Array.from({ length: Math.min(n, MAX_TILES) }, (_, i) => ({
-    x: m.x + (i % 2) * w,
-    y: m.y + Math.floor(i / 2) * h,
+  const h = Math.floor(main.h / 2 / 2) * 2;
+  return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, i) => ({
+    x: main.x + (i % 2) * w,
+    y: main.y + Math.floor(i / 2) * h,
     w,
     h,
   }));

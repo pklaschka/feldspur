@@ -132,18 +132,20 @@ export async function analyzeSession(
   const proposals = proposeAnchors({ ...input, resolved, envelopes });
   store.replaceProposedAnchors(
     sessionId,
-    proposals.map((p) => ({
+    proposals.map((proposal) => ({
       sessionId,
-      kind: p.method,
-      a: { sourceId: p.refSourceId, atMediaMs: p.refAtMs },
-      b: { sourceId: p.sourceId, atMediaMs: p.atMs },
+      kind: proposal.method,
+      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMs },
+      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMs },
       // Claps are sharper than comparing whole audio tracks.
       // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
-      uncertaintyMs: p.method === "clap" ? 20 : 50,
-      confidence: Math.round(Math.min(1, p.confidence === "high" ? 0.5 + p.score / 2 : p.score / 2) * 100) / 100,
+      uncertaintyMs: proposal.method === "clap" ? 20 : 50,
+      confidence:
+        Math.round(Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2) * 100) /
+        100,
       note:
-        p.method === "clap"
-          ? `${p.votes} ${p.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
+        proposal.method === "clap"
+          ? `${proposal.votes} ${proposal.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
           : "Tonspuren stimmen überein",
     })),
   );

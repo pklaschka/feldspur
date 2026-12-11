@@ -27,21 +27,22 @@ export const FINGERPRINT_VERSION = 2;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function stable(value: unknown): string {
-  return JSON.stringify(value, (_k, v: unknown) => {
-    if (v instanceof Map) return [...v.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
-    if (v instanceof Uint8Array) return undefined;
-    if (typeof v === "function") return undefined;
-    return v;
+  return JSON.stringify(value, (_key, entry: unknown) => {
+    if (entry instanceof Map)
+      return [...entry.entries()].sort(([keyA], [keyB]) => String(keyA).localeCompare(String(keyB)));
+    if (entry instanceof Uint8Array) return undefined;
+    if (typeof entry === "function") return undefined;
+    return entry;
   });
 }
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function fileStampText(path: string): string {
   try {
-    const st = statSync(path);
-    return st.isFile() ? `${st.size}:${Math.round(st.mtimeMs)}` : "missing";
+    const stats = statSync(path);
+    return stats.isFile() ? `${stats.size}:${Math.round(stats.mtimeMs)}` : "missing";
   } catch {
     return "missing";
   }
@@ -135,9 +136,9 @@ export function settingsDifference(then: ExportSettings, now: ExportSettings): s
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
   const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
-  const [format, b] = [formatOf(then), formatOf(now)];
-  if (then.video && now.video && (format.height !== b.height || format.fps !== b.fps))
-    out.push(`damals ${formatText(format)}, jetzt ${formatText(b)}`);
+  const [thenFormat, nowFormat] = [formatOf(then), formatOf(now)];
+  if (then.video && now.video && (thenFormat.height !== nowFormat.height || thenFormat.fps !== nowFormat.fps))
+    out.push(`damals ${formatText(thenFormat)}, jetzt ${formatText(nowFormat)}`);
   return out;
 }
 

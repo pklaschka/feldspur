@@ -57,20 +57,21 @@ export async function probeMedia(path: string, options: { signal?: AbortSignal }
       timeoutMs: PROBE_TIMEOUT_MS,
     },
   );
-  const j = JSON.parse(stdout) as FfprobeJson;
+  const probed = JSON.parse(stdout) as FfprobeJson;
   const tags: Record<string, string> = {};
   // Stream tags first, container tags overwrite: the container is authoritative.
-  for (const s of j.streams ?? []) for (const [k, v] of Object.entries(s.tags ?? {})) tags[k.toLowerCase()] ??= v;
-  for (const [k, v] of Object.entries(j.format?.tags ?? {})) tags[k.toLowerCase()] = v;
-  const video = j.streams?.find((s) => s.codec_type === "video");
-  const durationSeconds = Number(j.format?.duration);
+  for (const stream of probed.streams ?? [])
+    for (const [key, value] of Object.entries(stream.tags ?? {})) tags[key.toLowerCase()] ??= value;
+  for (const [key, value] of Object.entries(probed.format?.tags ?? {})) tags[key.toLowerCase()] = value;
+  const video = probed.streams?.find((s) => s.codec_type === "video");
+  const durationSeconds = Number(probed.format?.duration);
   const frameRate = parseFrameRate(video?.r_frame_rate);
   return {
     durationMs: Number.isFinite(durationSeconds) ? Math.round(durationSeconds * 1000) : null,
     hasVideo: !!video,
-    hasAudio: !!j.streams?.some((s) => s.codec_type === "audio"),
+    hasAudio: !!probed.streams?.some((s) => s.codec_type === "audio"),
     tags,
-    formatName: j.format?.format_name ?? "",
+    formatName: probed.format?.format_name ?? "",
     ...(video?.width ? { width: video.width } : {}),
     ...(video?.height ? { height: video.height } : {}),
     ...(frameRate ? { frameRate } : {}),
@@ -118,8 +119,8 @@ export async function readImageExif(path: string): Promise<ImageExif | null> {
   if (!raw) return null;
   const stringOrUndefined = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
   const out: ImageExif = {};
-  const set = <K extends keyof ImageExif>(k: K, v: ImageExif[K] | undefined) => {
-    if (v !== undefined) out[k] = v;
+  const set = <K extends keyof ImageExif>(key: K, value: ImageExif[K] | undefined) => {
+    if (value !== undefined) out[key] = value;
   };
   set("make", stringOrUndefined(raw.Make));
   set("model", stringOrUndefined(raw.Model));

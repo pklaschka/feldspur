@@ -175,9 +175,9 @@ export interface ExportResult {
 }
 
 /** File name without characters that bother Windows or macOS. */
-export function safeName(s: string): string {
+export function safeName(text: string): string {
   return (
-    s
+    text
       .normalize("NFC")
       // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
@@ -219,14 +219,14 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
     ["Montage", h.modeLabel],
     ["Montage-ID", h.montageId],
   ];
-  for (const [k, v] of Object.entries(h.extra)) {
+  for (const [key, value] of Object.entries(h.extra)) {
     // Custom fields must not overwrite built-in ones; MAXQDA allows at most 63 characters in the name.
-    const name = (vars.some(([n]) => n === k) ? `${k} (Einsatz)` : k).slice(0, 63);
-    if (k.trim()) vars.push([name, v]);
+    const name = (vars.some(([existing]) => existing === key) ? `${key} (Einsatz)` : key).slice(0, 63);
+    if (key.trim()) vars.push([name, value]);
   }
   return [
     ["Dokumentgruppe", "Dokumentname", ...vars.map(([k]) => k)],
-    ["", documentName, ...vars.map(([, v]) => v)],
+    ["", documentName, ...vars.map(([, value]) => value)],
   ];
 }
 
@@ -291,10 +291,10 @@ export function protocolCsv(
     const found = keys.flatMap((k) => (pieces.has(k) ? [pieces.get(k)!] : []));
     const made = [
       ...new Set(
-        found.map((c) =>
-          c.key.startsWith("source:")
+        found.map((context) =>
+          context.key.startsWith("source:")
             ? source.contextMade
-            : (input.diaryEntries.find((e) => `entry:${e.id}` === c.key)?.contextMade ?? ""),
+            : (input.diaryEntries.find((e) => `entry:${e.id}` === context.key)?.contextMade ?? ""),
         ),
       ),
     ].filter(Boolean);
@@ -500,25 +500,25 @@ export async function exportSession(
     // What lies in the folder can itself be an original (project opened from the export folder, copies linked as
     // originals): the export never removes such files, even if they do not belong to it this time.
     const originals = new Set(transcript.input.sources.map((s) => resolve(s.originalPath)));
-    for (const f of leftover) {
-      const path = outPath(outDir, f);
+    for (const fileName of leftover) {
+      const path = outPath(outDir, fileName);
       if (!existsSync(path)) continue;
       if (originals.has(resolve(path))) {
-        log("export", `stays because it is the original of a source: ${f}`);
+        log("export", `stays because it is the original of a source: ${fileName}`);
         continue;
       }
       if (resolve(path) === resolve(store.path)) {
-        log("export", `stays because it is the open project file: ${f}`);
+        log("export", `stays because it is the open project file: ${fileName}`);
         continue;
       }
       await rm(path, { force: true });
-      log("export", `removes ${f} from an earlier export (not included this time)`);
+      log("export", `removes ${fileName} from an earlier export (not included this time)`);
     }
     if (options.previousFiles?.some((f) => f.startsWith(`${ORIGINALS_DIR}/`))) await pruneOriginalsDir(outDir);
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
-      for (const c of copies) outPath(outDir, c.path);
+      for (const copy of copies) outPath(outDir, copy.path);
       mark(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
         previousFiles: options.previousFiles,
@@ -532,26 +532,26 @@ export async function exportSession(
     const sources = new Map(transcript.input.sources.map((s) => [s.id, s]));
     const withImages = transcript.entries.filter((e) => e.images.length);
     const stills = new Map<SessionTranscriptEntry, (Still | null)[]>();
-    let n = 0;
+    let stillCount = 0;
     for (const [i, entry] of withImages.entries()) {
       signal?.throwIfAborted();
       options.onProgress?.("Standbilder", i, withImages.length);
       const list: (Still | null)[] = [];
       for (const ref of entry.images) {
         const source = sources.get(ref.sourceId);
-        list.push(source ? await stillOf(source, ref, work, `still-${++n}`, options) : null);
+        list.push(source ? await stillOf(source, ref, work, `still-${++stillCount}`, options) : null);
       }
       stills.set(entry, list);
     }
     const contextStills = new Map<SessionTranscriptContext, (Still | null)[]>();
-    for (const c of transcript.context) {
+    for (const context of transcript.context) {
       signal?.throwIfAborted();
       const list: (Still | null)[] = [];
-      for (const ref of c.images) {
+      for (const ref of context.images) {
         const imageSource = sources.get(ref.sourceId);
-        list.push(imageSource ? await stillOf(imageSource, ref, work, `still-${++n}`, options) : null);
+        list.push(imageSource ? await stillOf(imageSource, ref, work, `still-${++stillCount}`, options) : null);
       }
-      contextStills.set(c, list);
+      contextStills.set(context, list);
     }
 
     files.push(...copied.files);
@@ -672,7 +672,7 @@ export async function exportSession(
     if (options.roCrate) {
       // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
       const sizes = new Map<string, number>();
-      for (const f of files) sizes.set(f, (await stat(outPath(outDir, f))).size);
+      for (const fileName of files) sizes.set(fileName, (await stat(outPath(outDir, fileName))).size);
       const json = roCrateJson(description, {
         exportedAt: options.exportedAt ?? nowIso(),
         sizes,
@@ -687,9 +687,9 @@ export async function exportSession(
       // Copies of the originals were already checked against their checksum while copying: do not read them a second
       // time.
       const known = new Map(copies.map((c) => [c.path, c.source.sha256]));
-      for (const [i, f] of files.entries()) {
+      for (const [i, fileName] of files.entries()) {
         options.onProgress?.("Prüfsummen", i, files.length);
-        lines.push(`${known.get(f) ?? (await sha256File(outPath(outDir, f), { signal }))}  ${f}`);
+        lines.push(`${known.get(fileName) ?? (await sha256File(outPath(outDir, fileName), { signal }))}  ${fileName}`);
       }
       await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
       wrote(MANIFEST_NAME);
@@ -697,9 +697,12 @@ export async function exportSession(
     options.onProgress?.("Fertig", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return { dir: outDir, files, durationMs: transcript.plan.durationMs };
-  } catch (e) {
-    log("export", `cancelled after ${logSince(started)}: ${e instanceof Error ? e.message : String(e)}`);
-    throw friendlyWriteErrorIn(e, outDir);
+  } catch (exportError) {
+    log(
+      "export",
+      `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
+    );
+    throw friendlyWriteErrorIn(exportError, outDir);
   } finally {
     // After a cancellation ffmpeg on Windows briefly keeps files in the working folder open (EBUSY). Try several times;
     // if cleanup still fails, the folder stays in the temp directory rather than masking the actual error or

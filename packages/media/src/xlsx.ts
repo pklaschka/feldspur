@@ -14,23 +14,24 @@ export type Cell = string | number | null;
 
 /** Column name as in Excel: 0 → A, 25 → Z, 26 → AA. */
 export function columnName(i: number): string {
-  let s = "";
-  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
-  return s;
+  let letters = "";
+  for (let rest = i + 1; rest > 0; rest = Math.floor((rest - 1) / 26))
+    letters = String.fromCharCode(65 + ((rest - 1) % 26)) + letters;
+  return letters;
 }
 
 function sheetXml(rows: Cell[][]): string {
   const body = rows
-    .map((row, r) => {
+    .map((row, rowIndex) => {
       const cells = row
-        .map((v, c) => {
-          const ref = `${columnName(c)}${r + 1}`;
-          if (v === null || v === "") return "";
-          if (typeof v === "number") return `<c r="${ref}"><v>${v}</v></c>`;
-          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(v)}</t></is></c>`;
+        .map((cell, columnIndex) => {
+          const ref = `${columnName(columnIndex)}${rowIndex + 1}`;
+          if (cell === null || cell === "") return "";
+          if (typeof cell === "number") return `<c r="${ref}"><v>${cell}</v></c>`;
+          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(cell)}</t></is></c>`;
         })
         .join("");
-      return `<row r="${r + 1}">${cells}</row>`;
+      return `<row r="${rowIndex + 1}">${cells}</row>`;
     })
     .join("");
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -73,10 +74,10 @@ function zip(entries: { name: string; data: Buffer }[]): Buffer {
   // Fixed timestamp 1.1.1980: same table → same file.
   const time = 0;
   const date = (0 << 9) | (1 << 5) | 1;
-  for (const e of entries) {
-    const name = Buffer.from(e.name, "utf8");
-    const packed = deflateRawSync(e.data);
-    const crc = crc32(e.data);
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, "utf8");
+    const packed = deflateRawSync(entry.data);
+    const crc = crc32(entry.data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
@@ -86,7 +87,7 @@ function zip(entries: { name: string; data: Buffer }[]): Buffer {
     local.writeUInt16LE(date, 12);
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(packed.length, 18);
-    local.writeUInt32LE(e.data.length, 22);
+    local.writeUInt32LE(entry.data.length, 22);
     local.writeUInt16LE(name.length, 26);
     local.writeUInt16LE(0, 28);
     locals.push(local, name, packed);
@@ -101,7 +102,7 @@ function zip(entries: { name: string; data: Buffer }[]): Buffer {
     dir.writeUInt16LE(date, 14);
     dir.writeUInt32LE(crc, 16);
     dir.writeUInt32LE(packed.length, 20);
-    dir.writeUInt32LE(e.data.length, 24);
+    dir.writeUInt32LE(entry.data.length, 24);
     dir.writeUInt16LE(name.length, 28);
     dir.writeUInt32LE(offset, 42);
     central.push(dir, name);

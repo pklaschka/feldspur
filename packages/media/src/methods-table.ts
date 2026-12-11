@@ -51,30 +51,30 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
   ["none", "ohne Uhrzeit"],
 ];
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
 export function hms(ms: number): string {
-  const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
 /** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
 function correction(ms: number): string {
-  const s = Math.round(Math.abs(ms) / 1000);
+  const seconds = Math.round(Math.abs(ms) / 1000);
   const sign = ms < 0 ? "−" : "+";
-  const h = Math.floor(s / 3600);
-  const m = Math.floor(s / 60) % 60;
-  return h ? `${sign}${h}:${pad(m)}:${pad(s % 60)}` : `${sign}${m}:${pad(s % 60)}`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
 }
 
 /** „2026-09-14“ → „14.09.2026“. */
 export function germanDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return y && m && d ? `${d}.${m}.${y}` : iso;
+  const [year, month, day] = iso.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : iso;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
 /**
  * Combine rows from several sessions: per kind and device, with `byKind` only per kind. Devices are created per
@@ -82,24 +82,26 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  */
 export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: boolean } = {}): MethodsMaterialRow[] {
   const rows = new Map<string, MethodsMaterialRow>();
-  for (const s of sessions) {
-    for (const r of s.material) {
-      const key = options.byKind ? r.kind : `${r.kind}\n${r.device}`;
+  for (const session of sessions) {
+    for (const row of session.material) {
+      const key = options.byKind ? row.kind : `${row.kind}\n${row.device}`;
       const sum = rows.get(key);
       if (!sum) {
         rows.set(key, {
-          ...r,
-          device: options.byKind ? "" : r.device,
-          basis: { ...r.basis },
-          correctionsMs: [...r.correctionsMs],
+          ...row,
+          device: options.byKind ? "" : row.device,
+          basis: { ...row.basis },
+          correctionsMs: [...row.correctionsMs],
         });
         continue;
       }
-      sum.files += r.files;
-      sum.durationMs += r.durationMs;
-      if (r.entries !== undefined) sum.entries = (sum.entries ?? 0) + r.entries;
-      for (const [k, n] of Object.entries(r.basis) as [MethodsBasis, number][]) sum.basis[k] = (sum.basis[k] ?? 0) + n;
-      for (const c of r.correctionsMs) if (!sum.correctionsMs.includes(c)) sum.correctionsMs.push(c);
+      sum.files += row.files;
+      sum.durationMs += row.durationMs;
+      if (row.entries !== undefined) sum.entries = (sum.entries ?? 0) + row.entries;
+      for (const [k, basisCount] of Object.entries(row.basis) as [MethodsBasis, number][])
+        sum.basis[k] = (sum.basis[k] ?? 0) + basisCount;
+      for (const correctionMs of row.correctionsMs)
+        if (!sum.correctionsMs.includes(correctionMs)) sum.correctionsMs.push(correctionMs);
     }
   }
   return [...rows.values()].sort(
@@ -118,9 +120,10 @@ export function basisText(row: MethodsMaterialRow): string {
       ? used[0]![1]
       : used.map(([k, label]) => `${label} (${row.basis[k]})`).join(", ") ||
         (row.kind === "diary" ? "notierte Uhrzeit" : "–");
-  const c = [...row.correctionsMs].sort((a, b) => a - b);
-  if (c.length === 1) text += `; Uhr um ${correction(c[0]!)} korrigiert`;
-  else if (c.length > 1) text += `; Uhr korrigiert (${correction(c[0]!)} bis ${correction(c.at(-1)!)})`;
+  const corrections = [...row.correctionsMs].sort((a, b) => a - b);
+  if (corrections.length === 1) text += `; Uhr um ${correction(corrections[0]!)} korrigiert`;
+  else if (corrections.length > 1)
+    text += `; Uhr korrigiert (${correction(corrections[0]!)} bis ${correction(corrections.at(-1)!)})`;
   return text;
 }
 
@@ -148,12 +151,12 @@ export function materialTable(sessions: MethodsNumbers[]): MethodsTable {
   return {
     caption: `Eingang: Aufzeichnungen aus ${span(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
-    rows: combineMaterial(sessions, { byKind: several }).map((r) => [
-      KIND_TEXT[r.kind],
-      ...(several ? [] : [r.device || "–"]),
-      countText(r),
-      r.kind === "audio" || r.kind === "video" ? hms(r.durationMs) : "–",
-      basisText(r),
+    rows: combineMaterial(sessions, { byKind: several }).map((row) => [
+      KIND_TEXT[row.kind],
+      ...(several ? [] : [row.device || "–"]),
+      countText(row),
+      row.kind === "audio" || row.kind === "video" ? hms(row.durationMs) : "–",
+      basisText(row),
     ]),
   };
 }
@@ -165,23 +168,25 @@ export const withOutput = <T extends MethodsNumbers>(sessions: T[]): T[] =>
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
   const rows: string[][] = [];
-  for (const s of withOutput(sessions).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))) {
-    const o = s.output;
-    const lines = count(o.lines, "Zeile", "Zeilen");
+  for (const session of withOutput(sessions).sort(
+    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
+  )) {
+    const output = session.output;
+    const lines = count(output.lines, "Zeile", "Zeilen");
     rows.push([
-      `${germanDate(s.date)} ${s.title}`,
+      `${germanDate(session.date)} ${session.title}`,
       "Einsatztranskript",
       ".docx",
-      o.context ? `${lines}, ${count(o.context, "Kontextstück", "Kontextstücke")}` : lines,
-      o.montageId,
+      output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
+      output.montageId,
     ]);
     // If something lies far from the date, the real-time montage bridges the gap; a length with five-digit hours would
     // not be an honest statement (#226). Cut by episodes the gap is only a card.
     const far =
-      o.farFromDate && o.mode === "Echtzeit"
-        ? `Länge unklar, ${count(o.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
+      output.farFromDate && output.mode === "Echtzeit"
+        ? `Länge unklar, ${count(output.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
         : "";
-    if (o.video) rows.push(["", "Montagevideo", ".mp4", `${far || hms(o.durationMs)}, ${o.mode}`, ""]);
+    if (output.video) rows.push(["", "Montagevideo", ".mp4", `${far || hms(output.durationMs)}, ${output.mode}`, ""]);
   }
   return {
     caption: "Ausgabe: Einsatztranskript und Montagevideo je Einsatz",
@@ -190,17 +195,17 @@ export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
   };
 }
 
-const mdCell = (s: string) => s.replace(/\|/g, "\\|") || " ";
+const mdCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
 
 /** Tables as Markdown, the line about the software below. */
 export function methodsMarkdown(tables: MethodsTable[], software: string): string {
-  const blocks = tables.map((t) =>
+  const blocks = tables.map((table) =>
     [
-      `**${t.caption}**`,
+      `**${table.caption}**`,
       "",
-      `| ${t.head.map(mdCell).join(" | ")} |`,
-      `| ${t.head.map(() => "---").join(" | ")} |`,
-      ...t.rows.map((r) => `| ${r.map(mdCell).join(" | ")} |`),
+      `| ${table.head.map(mdCell).join(" | ")} |`,
+      `| ${table.head.map(() => "---").join(" | ")} |`,
+      ...table.rows.map((r) => `| ${r.map(mdCell).join(" | ")} |`),
     ].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
@@ -212,11 +217,11 @@ const esc = htmlEscape;
 export function methodsHtml(tables: MethodsTable[], software: string): string {
   const cell = "border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top";
   const blocks = tables.map(
-    (t) =>
-      `<p><b>${esc(t.caption)}</b></p>\n` +
+    (table) =>
+      `<p><b>${esc(table.caption)}</b></p>\n` +
       `<table style="border-collapse:collapse">` +
-      `<thead><tr>${t.head.map((h) => `<th style="${cell}">${esc(h)}</th>`).join("")}</tr></thead>` +
-      `<tbody>${t.rows
+      `<thead><tr>${table.head.map((h) => `<th style="${cell}">${esc(h)}</th>`).join("")}</tr></thead>` +
+      `<tbody>${table.rows
         .map((r) => `<tr>${r.map((c) => `<td style="${cell}">${esc(c)}</td>`).join("")}</tr>`)
         .join("")}</tbody></table>\n`,
   );
@@ -225,7 +230,7 @@ export function methodsHtml(tables: MethodsTable[], software: string): string {
 
 /** Tables as text with tabs: the fallback if the target does not accept HTML (also for spreadsheets). */
 export function methodsPlain(tables: MethodsTable[], software: string): string {
-  const clean = (s: string) => s.replace(/[\t\n]+/g, " ");
+  const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
   const blocks = tables.map((t) =>
     [t.caption, [t.head, ...t.rows].map((r) => r.map(clean).join("\t")).join("\n")].join("\n"),
   );

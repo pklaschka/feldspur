@@ -127,7 +127,7 @@ export function methodsNumbers(
   const material = [...rows.values()].sort(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
   );
-  for (const r of material) r.correctionsMs.sort((a, b) => a - b);
+  for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {
     title: transcript.input.session.title,
     date: transcript.input.session.date,
@@ -135,10 +135,12 @@ export function methodsNumbers(
     sources: input.sources.filter((s) => !s.partOf).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
     // do not count.
-    unsynced: input.devices.filter((d) => {
-      const own = input.sources.filter((x) => x.deviceId === d.id && !x.partOf);
+    unsynced: input.devices.filter((listedDevice) => {
+      const own = input.sources.filter((x) => x.deviceId === listedDevice.id && !x.partOf);
       const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
-      return hasClock && !d.isReference && (resolved.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
+      return (
+        hasClock && !listedDevice.isReference && (resolved.deviceClocks.get(listedDevice.id)?.offsetMs ?? null) === null
+      );
     }).length,
     output: {
       base: baseName(transcript),

@@ -31,12 +31,19 @@ export function parseStamp(text: string): ParsedStamp | null {
   const norm = text.trim().replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
   const match = ISO_RE.exec(norm);
   if (!match) return null;
-  const [Y, M, D, h, mi, s] = match.slice(1, 7).map(Number) as [number, number, number, number, number, number];
-  if (!isValidLocal(Y, M, D, h, mi, s)) return null;
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  if (!isValidLocal(year, month, day, hour, minute, second)) return null;
   // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
-  if (Y < 2000 || (Y === 2000 && M === 1 && D === 1)) return null;
+  if (year < 2000 || (year === 2000 && month === 1 && day === 1)) return null;
   const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
-  const local = localMs(Y, M, D, h, mi, s, ms);
+  const local = localMs(year, month, day, hour, minute, second, ms);
   const zone = match[8] ?? null;
   let utc: number | null = null;
   if (zone === "Z") utc = local;
@@ -58,9 +65,9 @@ export function parseStamp(text: string): ParsedStamp | null {
  * see clip-times.ts.
  */
 export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
-  const t = probe.tags;
+  const tags = probe.tags;
   const out: EvidenceDraft[] = [];
-  const apple = t["com.apple.quicktime.creationdate"];
+  const apple = tags["com.apple.quicktime.creationdate"];
   const appleStamp = apple ? parseStamp(apple) : null;
   if (apple && appleStamp) {
     out.push({
@@ -74,7 +81,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       raw: `com.apple.quicktime.creationdate=${apple}`,
     });
   }
-  const xml = cameraXmlStart(t);
+  const xml = cameraXmlStart(tags);
   if (xml && out.length === 0) {
     const zoneText = xml.stamp.zone && xml.stamp.zone !== "Z" ? `, Zeitzone der Kamera ${xml.stamp.zone}` : "";
     out.push({
@@ -92,18 +99,18 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   // BWF (WAV from recorders): ffprobe shows origination_date/-time as "date" and
   // a time-only "creation_time"; some tools keep the original names.
   const bwfDate =
-    t["origination_date"] ?? (/^\d{4}[-:/]\d{2}[-:/]\d{2}$/.test(t["date"] ?? "") ? t["date"] : undefined);
+    tags["origination_date"] ?? (/^\d{4}[-:/]\d{2}[-:/]\d{2}$/.test(tags["date"] ?? "") ? tags["date"] : undefined);
   const bwfTime =
-    t["origination_time"] ??
-    (/^\d{2}[:.-]\d{2}[:.-]\d{2}$/.test(t["creation_time"] ?? "") ? t["creation_time"] : undefined);
+    tags["origination_time"] ??
+    (/^\d{2}[:.-]\d{2}[:.-]\d{2}$/.test(tags["creation_time"] ?? "") ? tags["creation_time"] : undefined);
   if (bwfDate && bwfTime) {
-    const s = parseStamp(`${bwfDate.replace(/[:/]/g, "-")}T${bwfTime.replace(/[-.]/g, ":")}`);
-    if (s) {
+    const stamp = parseStamp(`${bwfDate.replace(/[:/]/g, "-")}T${bwfTime.replace(/[-.]/g, ":")}`);
+    if (stamp) {
       out.push({
         kind: "metadata",
         clock: "device",
         atMediaMs: 0,
-        localMs: s.local,
+        localMs: stamp.local,
         utcMs: null,
         uncertaintyMs: 1000,
         detail: "Metadaten (BWF Aufnahmebeginn)",
@@ -112,9 +119,9 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
     }
   }
   // Only if none of the fields before yielded evidence.
-  const ct = t["creation_time"];
-  const ctStamp = ct ? parseStamp(ct) : null;
-  if (ct && ctStamp && out.length === 0) {
+  const creationTime = tags["creation_time"];
+  const ctStamp = creationTime ? parseStamp(creationTime) : null;
+  if (creationTime && ctStamp && out.length === 0) {
     out.push({
       kind: "metadata",
       clock: "device",
@@ -125,7 +132,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       utcMs: ctStamp.utc,
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn)",
-      raw: `creation_time=${ct}`,
+      raw: `creation_time=${creationTime}`,
     });
   }
   return out;
@@ -160,15 +167,15 @@ export function cameraXmlStart(
  */
 export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   if (!exif?.dateTimeOriginal) return [];
-  const s = parseStamp(exif.dateTimeOriginal);
-  if (!s) return [];
+  const stamp = parseStamp(exif.dateTimeOriginal);
+  if (!stamp) return [];
   const sub = exif.subSec ? Number(`0.${exif.subSec.replace(/\D/g, "")}`) * 1000 : 0;
   return [
     {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      localMs: s.local + Math.round(sub),
+      localMs: stamp.local + Math.round(sub),
       utcMs: null,
       uncertaintyMs: exif.subSec ? 50 : 1000,
       detail: "EXIF",
@@ -182,18 +189,18 @@ export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
  * carries none.
  */
 export function evidenceFromFilename(fileName: string, customPattern?: string | null): EvidenceDraft[] {
-  const f = timeFromFilename(fileName, customPattern);
-  if (!f) return [];
+  const filenameTime = timeFromFilename(fileName, customPattern);
+  if (!filenameTime) return [];
   return [
     {
       kind: "filename",
       clock: "device",
       atMediaMs: 0,
-      localMs: f.localMs,
+      localMs: filenameTime.localMs,
       // Pixel names carry UTC: converted like metadata marked as UTC.
-      utcMs: f.utc ? f.localMs : null,
-      uncertaintyMs: f.uncertaintyMs,
-      detail: f.utc ? `Dateiname „${f.matched}“ (UTC)` : `Dateiname „${f.matched}“`,
+      utcMs: filenameTime.utc ? filenameTime.localMs : null,
+      uncertaintyMs: filenameTime.uncertaintyMs,
+      detail: filenameTime.utc ? `Dateiname „${filenameTime.matched}“ (UTC)` : `Dateiname „${filenameTime.matched}“`,
       raw: fileName,
     },
   ];
