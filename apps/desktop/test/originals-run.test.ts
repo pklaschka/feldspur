@@ -8,7 +8,10 @@ import type { OriginalsRun } from "../src/shared/api.ts";
 const sent: (OriginalsRun | null)[] = [];
 vi.mock("../src/main/state.ts", () => ({
   mainWindow: () => ({
-    webContents: { isDestroyed: () => false, send: (_channel: string, run: OriginalsRun | null) => sent.push(run) },
+    webContents: {
+      isDestroyed: () => false,
+      send: (_channel: string, announcedRun: OriginalsRun | null) => sent.push(announcedRun),
+    },
   }),
 }));
 const { trackOriginalsRun, cancelOriginalsRun, originalsRunNow } = await import("../src/main/originals-run.ts");
@@ -62,7 +65,7 @@ describe("a run on originals", () => {
     sent.length = 0;
     let finish: () => void = () => {};
     let signal: AbortSignal | undefined;
-    const run = trackOriginalsRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
+    const trackedRun = trackOriginalsRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
       signal = given;
       return new Promise<void>((done) => (finish = done));
     });
@@ -72,7 +75,7 @@ describe("a run on originals", () => {
     cancelOriginalsRun();
     expect(sent).toHaveLength(2);
     finish();
-    await run;
+    await trackedRun;
     expect(sent.at(-1)).toBeNull();
   });
 });
