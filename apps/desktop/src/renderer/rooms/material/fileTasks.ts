@@ -57,3 +57,40 @@ export function contextOffer(row: SourceRow, view: SessionView): keyof typeof CO
     );
   return dated ? "dated" : "offer";
 }
+
+/** Whether a time of day can be entered for a file by hand: not for diary pages, whose time is their margin note. */
+export const takesClock = (row: SourceRow) => row.kind !== "diary" && !row.partOf;
+
+/** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
+const BY_NAME = new Intl.Collator(undefined, { numeric: true });
+
+/**
+ * The files of the same device that stand right before and after a file by name and have a time of day. A camera
+ * numbers its files in the order it took them, so the two times frame when a file without one was taken. Either is
+ * null when the device has no such file on that side.
+ */
+export function neighboursOf(row: SourceRow, view: SessionView): { before: SourceRow | null; after: SourceRow | null } {
+  const timed = (other: SourceRow) => other.startMs !== null && other.status !== "context";
+  const siblings = view.rows
+    .filter((other) => other.deviceId === row.deviceId && (other.id === row.id || timed(other)))
+    .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
+  const at = siblings.findIndex((other) => other.id === row.id);
+  return { before: siblings[at - 1] ?? null, after: siblings[at + 1] ?? null };
+}
+
+/** The chosen files that are still in the session, in the order of the list. */
+export function chosenRows(view: SessionView, chosen: readonly string[]): SourceRow[] {
+  const ids = new Set(chosen);
+  return view.rows.filter((row) => ids.has(row.id));
+}
+
+/**
+ * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
+ * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
+ */
+export function commonSwitch(rows: readonly SourceRow[]): "diary" | "photo" | null {
+  const pages = rows.filter((row) => !row.partOf);
+  if (pages.length === 0 || !pages.every(isImage)) return null;
+  if (pages.every((row) => row.kind === "photo")) return "diary";
+  return pages.every((row) => row.kind === "diary") ? "photo" : null;
+}

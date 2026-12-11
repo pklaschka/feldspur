@@ -87,7 +87,18 @@ const WITH_REMARKS: ImportResult = {
       unreadable("DSC_0090.MOV", "EIO", "i/o error, read"),
     ],
   },
+  otherDays: [],
   view: VIEW,
+};
+
+/** Three photos taken over that the camera dates to the day after the session. */
+const WITH_OTHER_DAY: ImportResult = {
+  ...WITH_REMARKS,
+  added: 3,
+  duplicates: 0,
+  warnings: [],
+  skipped: null,
+  otherDays: [{ date: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };
 
 /** The menu of the third device (the phone) and one of its entries by position. */
@@ -129,11 +140,24 @@ const DEVICE_STATES: readonly GalleryState[] = [
     render: after([{ click: DEVICE_MENU }, { click: deviceEntry(3) }], app(ROOM)),
   },
   {
+    id: "material-device-date",
+    group: "rooms/material",
+    title: "Material: the clock of a device stood on a wrong day",
+    render: after(
+      [
+        { click: DEVICE_MENU },
+        { click: deviceEntry(4) },
+        { type: "2026-09-16", into: "dialog[open] input[type=date]" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
     id: "material-device-merge",
     group: "rooms/material",
     title: "Material: merging a device with another, sent without a choice",
     render: after(
-      [{ click: DEVICE_MENU }, { click: deviceEntry(4) }, { click: 'dialog[open] button[type="submit"]' }],
+      [{ click: DEVICE_MENU }, { click: deviceEntry(5) }, { click: 'dialog[open] button[type="submit"]' }],
       app(ROOM),
     ),
   },
@@ -166,7 +190,7 @@ const FILE_STATES: readonly GalleryState[] = [
     render: after(
       [
         { click: fileMenu("v2") },
-        { click: fileEntry("v2", 1) },
+        { click: fileEntry("v2", 2) },
         { click: "dialog[open] fieldset label:last-of-type input" },
         { click: SEND },
       ],
@@ -177,13 +201,70 @@ const FILE_STATES: readonly GalleryState[] = [
     id: "material-file-page",
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
-    render: after([{ click: fileMenu("f14") }, { click: fileEntry("f14", 2) }], app(ROOM)),
+    render: after([{ click: fileMenu("f14") }, { click: fileEntry("f14", 3) }], app(ROOM)),
   },
   {
     id: "material-file-follows",
     group: "rooms/material",
     title: "Material: choosing the recording another continues, sent without a choice",
-    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 2) }, { click: SEND }], app(ROOM)),
+    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 3) }, { click: SEND }], app(ROOM)),
+  },
+  {
+    id: "material-file-session",
+    group: "rooms/material",
+    title: "Material: moving a file into a new session",
+    render: after(
+      [
+        { click: fileMenu("v2") },
+        { click: `main #file-v2 [role="menu"] [role="menuitem"]:nth-last-of-type(2)` },
+        { click: "dialog[open] fieldset label:last-of-type input" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
+    id: "material-file-clock",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a photo that has none",
+    render: after(
+      [
+        { click: "main #file-f14 td button:first-of-type" },
+        { type: "1105", into: "dialog[open] form input[type=text]" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
+    id: "material-file-clock-recording",
+    group: "rooms/material",
+    title: "Material: entering a time of day for a recording, sent without a time",
+    render: after([{ click: fileMenu("v2") }, { click: fileEntry("v2", 1) }, { click: SEND }], app(ROOM)),
+  },
+];
+
+/** The box that chooses a file, by the file's id in the fixture. */
+const fileBox = (id: string) => `main #file-${id} input[type="checkbox"]`;
+
+/** Several files chosen, and what the bar offers for them. */
+const CHOSEN_STATES: readonly GalleryState[] = [
+  {
+    id: "material-chosen",
+    group: "rooms/material",
+    title: "Material: three files of two devices are chosen",
+    render: after([{ click: fileBox("v1") }, { click: fileBox("v2") }, { click: fileBox("f14") }], app(ROOM)),
+  },
+  {
+    id: "material-chosen-photos",
+    group: "rooms/material",
+    title: "Material: photos are chosen and can become diary pages; the list of devices is open",
+    render: after(
+      [
+        { click: UNFOLD_SELECTOR },
+        { click: 'main section:nth-of-type(3) thead input[type="checkbox"]' },
+        { click: 'main section[aria-label] button[aria-haspopup="menu"]' },
+      ],
+      app(ROOM),
+    ),
   },
 ];
 
@@ -210,6 +291,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   ...DEVICE_STATES,
   ...FILE_STATES,
   ...ORIGINALS_STATES,
+  ...CHOSEN_STATES,
   {
     id: "material-empty",
     group: "rooms/material",
@@ -233,6 +315,12 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: collected, two files unreadable and one without a time of day",
     render: after([{ click: COLLECT_MORE_SELECTOR }], app(ROOM, collected(WITH_REMARKS))),
+  },
+  {
+    id: "material-collected-days",
+    group: "rooms/material",
+    title: "Material: collected, three of the new files are from the day after the session",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected(WITH_OTHER_DAY))),
   },
   {
     id: "material-cancelled",

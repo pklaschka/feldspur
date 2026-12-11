@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, Peaks, StampMeans } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -48,7 +48,7 @@ import type {
   ResearcherRow,
   SessionPatch,
 } from "./project.ts";
-import type { HistoryResult, ImportResult, SessionView } from "./session.ts";
+import type { HistoryResult, ImportResult, SessionMoved, SessionView } from "./session.ts";
 import type {
   ContextDetails,
   DiaryPatch,
@@ -176,6 +176,13 @@ export interface MaterialApi {
   setDeviceUtc(deviceId: string, utc: boolean): Promise<SessionView>;
   /** Time zone of the device clock (IANA); null = as the session. */
   setDeviceTimeZone(deviceId: string, timeZone: string | null): Promise<SessionView>;
+  /** The device clock stood on a wrong day: add `days` (real day minus shown day) to all it shows; 0 = none. */
+  setDeviceDateShift(deviceId: string, days: number): Promise<SessionView>;
+  /**
+   * Settle whether the creation time of the device's recordings means their start or their end (“auto”: decided
+   * when collecting). Rebuilds their time evidence from the stored metadata and holds for later collections.
+   */
+  setDeviceStampMeans(deviceId: string, means: StampMeans): Promise<SessionView>;
   /**
    * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
    * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short
@@ -188,6 +195,17 @@ export interface MaterialApi {
   removeSource(sourceId: string): Promise<SessionView>;
   /** Move a source to another device; { newLabel } creates a new device. */
   moveSource(sourceId: string, target: string | { newLabel: string }): Promise<SessionView>;
+  /** Take several files out of the session at once (one undo step with a message); the originals stay. */
+  removeSources(sourceIds: string[]): Promise<SessionView>;
+  /** Put several files under another device at once (one undo step); { newLabel } creates one device for all. */
+  moveSources(sourceIds: string[], target: string | { newLabel: string }): Promise<SessionView>;
+  /**
+   * Move files into another session, or into a new one made for them (`{ newTitle }`; it gets the day of the
+   * earliest file). One undo step with a message. Anchors and follow-up links to files that stay are cut.
+   */
+  moveSourcesToSession(sourceIds: string[], target: string | { newTitle: string }): Promise<SessionMoved>;
+  /** Treat several images as diary pages or as photos at once (one undo step). */
+  setSourcesKind(sourceIds: string[], kind: "diary" | "photo"): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
   /** Take a device out of the session with all its files; the originals stay. An undo step with a message. */

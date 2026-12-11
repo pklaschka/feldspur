@@ -5,6 +5,7 @@ export { announce } from "./announce.ts";
 export { Badge } from "./Badge.tsx";
 export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.tsx";
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
+export { normalizeClock } from "./clock.ts";
 export { ClockInput } from "./ClockInput.tsx";
 export { Dialog } from "./Dialog.tsx";
 export { cssVars } from "./cssVars.ts";

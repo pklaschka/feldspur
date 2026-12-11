@@ -81,6 +81,18 @@ export function setResearchers(client: QueryClient, researchers: ResearcherRow[]
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
 }
 
+/**
+ * Marks the cached views of every session but one as out of date; they are fetched anew when next shown. For steps
+ * that reach beyond the open session: files moved into another one, and undo or redo, which span the project.
+ *
+ * @param keep The session whose view the step's reply already brought; `null` if none.
+ */
+export function staleOtherSessions(client: QueryClient, keep: string | null): void {
+  void client.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === "view" && queryKey[1] !== keep,
+  });
+}
+
 const ORIGINALS_KEY = [...OVERVIEW_KEY, "originals"] as const;
 
 /**
@@ -98,11 +110,7 @@ export function projectOriginalsQuery(platform: Platform) {
  */
 export function setProjectOriginals(client: QueryClient, originals: ProjectOriginals): void {
   client.setQueryData(ORIGINALS_KEY, originals);
-  // Only the views: what a session's room holds about its runs (`collecting.ts`, `originals.ts`) is never fetched, and
-  // asking for it again would reset it to nothing.
-  void client.invalidateQueries({
-    predicate: (query) => query.queryKey[0] === SESSION_KEY && query.queryKey[2] === "view",
-  });
+  staleOtherSessions(client, null);
 }
 
 /** After a change to one session's originals elsewhere (its room), the page asks for the whole project again. */

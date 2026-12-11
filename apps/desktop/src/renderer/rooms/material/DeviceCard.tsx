@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatLength } from "../../i18n/index.ts";
 import { errorLine } from "../../errors/index.ts";
-import { Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
+import { Checkbox, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
 import { ClockBadge } from "./ClockBadge.tsx";
 import { clockState, deviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
@@ -16,23 +16,38 @@ import { FileRow } from "./FileRow.tsx";
 import { KIND_ICON } from "../../platform/index.ts";
 import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
+import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DeviceCard.module.css";
 
+/** What a list of files needs to know about the chosen ones. */
+interface ChoiceProps {
+  /** Ids of the chosen files. */
+  chosen: ReadonlySet<string>;
+  /** A file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
+  onChoose: (id: string, range: boolean) => void;
+}
+
 /** Properties of `DeviceCard`. */
-export interface DeviceCardProps {
+export interface DeviceCardProps extends ChoiceProps {
   group: DeviceGroup;
   /** The session the device belongs to: its anchors and suggestions say how the device's clock stands. */
   view: SessionView;
   /** Id of the file the address points at; its row is marked. */
   currentId: string | undefined;
+  /** How many chosen files could be dropped on this device; 0 when it holds them all already, or none is chosen. */
+  dropCount: number;
+  /** The chosen files were dropped on this device. */
+  onDropChosen: (deviceId: string) => void;
 }
 
 /**
  * A device of the session with its files: the head names the device, says how its clock stands (“Referenzuhr”, “geht
  * 2:47 vor · 1 Anker”, “Uhr nicht abgeglichen”) and counts what it holds; below it a table lists the files with
  * length, position, time evidence and the state of the original. From five photos on, a device's photos are folded
- * down to those that need a look; a link below the table shows them all. The button “⋯” opens the device's menu
+ * down to those that need a look; a link below the table shows them all. Each row has a box that chooses its file,
+ * and the box above them chooses all files shown; the chosen files can be dropped on another device, whose head
+ * then says what letting go does. The button “⋯” opens the device's menu
  * (`DeviceMenu`); “Umbenennen” turns the name into a field. Files that belong to no device come as a group of their
  * own (`group.device` is `null`), without a menu.
  */
@@ -43,7 +58,6 @@ export function DeviceCard(props: DeviceCardProps) {
   const own = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
-  const person = device?.personShort || device?.personName;
   const [renaming, setRenaming] = useState(false);
   const change = useSessionChange(view.session.id);
   const rename = (next: string | null) => {
@@ -54,9 +68,14 @@ export function DeviceCard(props: DeviceCardProps) {
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
   };
+  const target = useDropTarget({
+    disabled: !device || props.dropCount === 0,
+    onDrop: () => device && props.onDropChosen(device.id),
+  });
   return (
     <Sheet
       flush
+      element={target.element}
       className={styles.deviceCard}
       heading={
         <span className={styles.name} data-kind={device?.kind ?? "other"}>
@@ -65,40 +84,132 @@ export function DeviceCard(props: DeviceCardProps) {
         </span>
       }
       actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
-      description={
-        <span className={styles.facts}>
-          {device && <ClockBadge state={clockState(device, view)} />}
-          <Tally rows={own} />
-          {person && (
-            <span>
-              <Trans comment="In a device's head; {person}: initials or name of the researcher who carried the device">
-                geführt von {person}
-              </Trans>
-            </span>
-          )}
-        </span>
-      }
+      description={target.over ? <DropNote count={props.dropCount} /> : <Facts device={device} own={own} view={view} />}
     >
-      {group.shown.length > 0 && <Files group={group} view={view} name={name} currentId={props.currentId} />}
-      {device && (group.folded > 0 || group.unfolded) && (
-        <p className={styles.more}>
-          <LinkButton
-            aria-expanded={group.unfolded}
-            onClick={() => material.send({ type: "fold", deviceId: device.id, unfolded: !group.unfolded })}
-          >
-            <FoldLabel group={group} />
-          </LinkButton>
-        </p>
+      {group.shown.length > 0 && (
+        <Files
+          group={group}
+          view={view}
+          name={name}
+          currentId={props.currentId}
+          chosen={props.chosen}
+          onChoose={props.onChoose}
+        />
       )}
+      {device && (group.folded > 0 || group.unfolded) && <Fold group={group} deviceId={device.id} />}
     </Sheet>
   );
 }
 
+/** In a device's head while the chosen files hover over it: what letting go does. */
+function DropNote({ count }: { count: number }) {
+  return (
+    <strong className={styles.dropNote}>
+      <Plural
+        comment="In a device's head while chosen files are dragged over it; #: how many"
+        value={count}
+        one="Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr."
+        other="Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr."
+      />
+    </strong>
+  );
+}
+
+/** Below a device's name: how its clock stands, what it holds, and who carried it. */
+function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]; view: SessionView }) {
+  const { device } = props;
+  const person = device?.personShort || device?.personName;
+  return (
+    <span className={styles.facts}>
+      {device && <ClockBadge state={clockState(device, props.view)} />}
+      <Tally rows={props.own} />
+      {person && (
+        <span>
+          <Trans comment="In a device's head; {person}: initials or name of the researcher who carried the device">
+            geführt von {person}
+          </Trans>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The line below a folded table that shows all files of the device, or folds them again. */
+function Fold(props: { group: DeviceGroup; deviceId: string }) {
+  const { group } = props;
+  return (
+    <p className={styles.more}>
+      <LinkButton
+        aria-expanded={group.unfolded}
+        onClick={() => material.send({ type: "fold", deviceId: props.deviceId, unfolded: !group.unfolded })}
+      >
+        <FoldLabel group={group} />
+      </LinkButton>
+    </p>
+  );
+}
+
+/**
+ * The head row of a device's table: the box that chooses all files shown, and the names of the columns.
+ *
+ * @param props.ids The files the table shows.
+ * @param props.picked How many of them are chosen.
+ */
+function FilesHead(props: { name: string; ids: readonly string[]; picked: number }) {
+  const { t } = useLingui();
+  const { name, ids, picked } = props;
+  return (
+    <thead>
+      <tr>
+        <th scope="col" className={styles.chooseAll}>
+          <Checkbox
+            labelHidden
+            checked={picked === ids.length}
+            indeterminate={picked > 0 && picked < ids.length}
+            onChange={(on) => material.send({ type: "chooseAll", ids, on })}
+          >
+            <Trans comment="Name of the box above a device's files that chooses all of them; {name}: the device">
+              Alle Dateien von {name} auswählen
+            </Trans>
+          </Checkbox>
+        </th>
+        {/* lingui-set comment="Column heading in the table of a device's files" */}
+        <th scope="col">{t`Kurzzeichen`}</th>
+        <th scope="col">{t`Datei`}</th>
+        <th scope="col" data-align="end">
+          {t`Länge`}
+        </th>
+        <th scope="col">{t`Lage`}</th>
+        <th scope="col">{t`Zeitbeleg`}</th>
+        <th scope="col">{t`Original`}</th>
+        {/* lingui-reset */}
+        <th scope="col">
+          <span data-visually-hidden>
+            <Trans comment="Column of the files' table with the menu of each file; read by screen readers only">
+              Aktionen
+            </Trans>
+          </span>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
+/** Properties of `Files`. */
+interface FilesProps extends ChoiceProps {
+  group: DeviceGroup;
+  view: SessionView;
+  name: string;
+  currentId: string | undefined;
+}
+
 /** The table of a device's files; the columns have the same width in every device. */
-function Files(props: { group: DeviceGroup; view: SessionView; name: string; currentId: string | undefined }) {
+function Files(props: FilesProps) {
   const { t } = useLingui();
   const { name } = props;
   const labelOf = (id: string | null) => props.view.rows.find((row) => row.id === id)?.label ?? "";
+  const ids = props.group.shown.map(({ row }) => row.id);
+  const picked = ids.filter((id) => props.chosen.has(id)).length;
   return (
     <Table
       className={styles.files}
@@ -110,6 +221,7 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
       })}
     >
       <colgroup>
+        <col className={styles.chooseColumn} />
         <col className={styles.labelColumn} />
         <col />
         <col className={styles.lengthColumn} />
@@ -118,27 +230,7 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
         <col className={styles.originalColumn} />
         <col className={styles.moreColumn} />
       </colgroup>
-      <thead>
-        <tr>
-          {/* lingui-set comment="Column heading in the table of a device's files" */}
-          <th scope="col">{t`Kurzzeichen`}</th>
-          <th scope="col">{t`Datei`}</th>
-          <th scope="col" data-align="end">
-            {t`Länge`}
-          </th>
-          <th scope="col">{t`Lage`}</th>
-          <th scope="col">{t`Zeitbeleg`}</th>
-          <th scope="col">{t`Original`}</th>
-          {/* lingui-reset */}
-          <th scope="col">
-            <span data-visually-hidden>
-              <Trans comment="Column of the files' table with the menu of each file; read by screen readers only">
-                Aktionen
-              </Trans>
-            </span>
-          </th>
-        </tr>
-      </thead>
+      <FilesHead name={name} ids={ids} picked={picked} />
       <tbody>
         {props.group.shown.map(({ row, nested }) => (
           <FileRow
@@ -148,6 +240,8 @@ function Files(props: { group: DeviceGroup; view: SessionView; name: string; cur
             current={row.id === props.currentId}
             other={labelOf(row.follows ?? row.partOf)}
             view={props.view}
+            chosen={props.chosen.has(row.id)}
+            onChoose={props.onChoose}
           />
         ))}
       </tbody>

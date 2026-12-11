@@ -1,5 +1,6 @@
 /**
- * The dialogs about one file of the room “Material”: another device, a page for an image, a recording to continue.
+ * The dialogs about one file of the room “Material”: another device, another session, a time of day by hand, a page
+ * for an image, a recording to continue.
  * Drawn once by the room; which one is open and for which file is in the room's store (`desk`), set by the file's
  * menu. A list of several hundred files would otherwise carry three dialogs per row.
  */
@@ -8,24 +9,28 @@ import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
+import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /** A file as a choice names it: short label and file name. */
 const asOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
 
 /**
- * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “Als weiteres
- * Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it once in the room. Each dialog acts as one undo step
- * and closes; an error stays inside it.
+ * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
+ * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it
+ * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
  */
+// long-function: the dialogs of a file listed in one place, each only its texts and its call
 export function FileDesks(props: { view: SessionView }) {
   const { t } = useLingui();
   const { view } = props;
   const desk = material.useValue((state) => state.desk);
   const change = useSessionChange(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
-  const row = view.rows.find((candidate) => candidate.id === desk?.sourceId);
+  const rows = view.rows.filter((candidate) => desk?.sourceIds.includes(candidate.id));
+  const row = rows[0];
   const task = row ? desk?.task : undefined;
   const label = row?.label ?? "";
   const close = () => {
@@ -35,7 +40,9 @@ export function FileDesks(props: { view: SessionView }) {
   const act = (call: Parameters<typeof change.mutate>[0]) => change.mutate(call, { onSuccess: close });
   return (
     <>
-      <FileMove row={task === "move" ? row : undefined} view={view} onClose={close} />
+      <FileMove rows={task === "move" ? rows : []} fresh={desk?.fresh} view={view} onClose={close} />
+      <SessionMove rows={task === "session" ? rows : []} fresh={desk?.fresh} view={view} onClose={close} />
+      <TimeEntry row={task === "clock" ? row : undefined} view={view} onClose={close} />
       <ChoiceDialog
         open={task === "page"}
         onClose={close}

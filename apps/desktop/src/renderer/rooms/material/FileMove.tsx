@@ -1,7 +1,7 @@
 /**
- * The dialog “Anderes Gerät” of a file: puts the file under another device of the session, or under a new one.
+ * The dialog “Anderes Gerät”: puts a file, or the chosen files, under another device of the session or a new one.
  */
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
@@ -13,25 +13,42 @@ import styles from "./FileMove.module.css";
 const NEW = "";
 
 /**
- * The dialog “Anderes Gerät”: a choice among the other devices of the session and “Neues Gerät”, which asks for a
- * name. “Verschieben” moves the file as one undo step and closes; the file then gets the clock of its new device. A
- * device left without files disappears. Open while `row` is given; the choice starts fresh every time.
+ * The dialog “Anderes Gerät”: a choice among the devices of the session and “Neues Gerät”, which asks for a name.
+ * “Verschieben” moves the files as one undo step and closes; they then get the clock of their new device. A device
+ * left without files disappears. Open while `rows` names files; the choice starts fresh every time.
  *
- * @param props.row The file to move; `undefined` keeps the dialog closed.
+ * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
+ * @param props.fresh Start on “Neues Gerät”, with the field for its name.
  */
-export function FileMove(props: { row: SourceRow | undefined; view: SessionView; onClose: () => void }) {
+export function FileMove(props: {
+  rows: readonly SourceRow[];
+  fresh?: boolean;
+  view: SessionView;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
   const formId = useId();
-  const label = props.row?.label ?? "";
+  const { rows } = props;
+  const label = rows[0]?.label ?? "";
+  const count = rows.length;
   return (
     <Dialog
-      open={props.row !== undefined}
+      open={count > 0}
       onClose={props.onClose}
       title={t({ comment: "Heading of the dialog that puts a file under another device", message: "Anderes Gerät" })}
       description={
-        <Trans comment="Moving a file: sentence below the heading; {label}: the file's short label">
-          {label} gehört danach zum gewählten Gerät und bekommt dessen Uhr.
-        </Trans>
+        count === 1 ? (
+          <Trans comment="Moving a file: sentence below the heading; {label}: the file's short label">
+            {label} gehört danach zum gewählten Gerät und bekommt dessen Uhr.
+          </Trans>
+        ) : (
+          <Plural
+            comment="Moving several files: sentence below the heading; #: how many"
+            value={count}
+            one="# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr."
+            other="# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr."
+          />
+        )
       }
       actions={
         <>
@@ -44,26 +61,34 @@ export function FileMove(props: { row: SourceRow | undefined; view: SessionView;
         </>
       }
     >
-      {props.row && <Target id={formId} row={props.row} view={props.view} onDone={props.onClose} />}
+      {count > 0 && <Target id={formId} rows={rows} fresh={props.fresh} view={props.view} onDone={props.onClose} />}
     </Dialog>
   );
 }
 
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
-function Target(props: { id: string; row: SourceRow; view: SessionView; onDone: () => void }) {
+function Target(props: {
+  id: string;
+  rows: readonly SourceRow[];
+  fresh?: boolean;
+  view: SessionView;
+  onDone: () => void;
+}) {
   const { t } = useLingui();
   const change = useSessionChange(props.view.session.id);
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(props.fresh ? NEW : null);
   const [name, setName] = useState("");
   const [checked, setChecked] = useState(false);
-  const { id, deviceId } = props.row;
+  const ids = props.rows.map((row) => row.id);
+  // A device that already holds every chosen file is no place to move them to.
+  const home = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId) ? props.rows[0]!.deviceId : null;
   const incomplete = target === null || (target === NEW && !name.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setChecked(true);
     if (incomplete || change.isPending) return;
     const to = target === NEW ? { newLabel: name.trim() } : target;
-    change.mutate((platform) => platform.moveSource(id, to), { onSuccess: props.onDone });
+    change.mutate((platform) => platform.moveSources(ids, to), { onSuccess: props.onDone });
   };
   const fresh = {
     value: NEW,
@@ -77,7 +102,7 @@ function Target(props: { id: string; row: SourceRow; view: SessionView; onDone: 
         onChange={setTarget}
         options={[
           ...props.view.allDevices
-            .filter((device) => device.id !== deviceId)
+            .filter((device) => device.id !== home)
             .map((device) => ({ value: device.id, label: device.label })),
           fresh,
         ]}
@@ -95,7 +120,7 @@ function Target(props: { id: string; row: SourceRow; view: SessionView; onDone: 
       )}
       {checked && target === null && (
         <p role="alert" className={styles.missing}>
-          <Trans>Wähl das Gerät, zu dem die Datei gehören soll.</Trans>
+          <Trans>Wähl das Zielgerät.</Trans>
         </p>
       )}
       {change.error && <ErrorNote error={change.error} />}

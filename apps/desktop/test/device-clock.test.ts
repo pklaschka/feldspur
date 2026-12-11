@@ -1,0 +1,145 @@
+/**
+ * How a device's clock is read (`apps/desktop/src/main/device-clock.ts`): a clock that stood on a wrong day, and
+ * whether the creation time of its recordings means their start or their end. Checked against the main process.
+ */
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ProjectStore } from "@feldspur/core";
+import { dayStartMs } from "@feldspur/core/time";
+import { applyImport, evidenceFromFilename, evidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { setDeviceDateShift, setDeviceStampMeans } from "../src/main/device-clock.ts";
+import { buildSessionView } from "../src/main/view.ts";
+
+let dir: string;
+let store: ProjectStore;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "feldspur-clock-"));
+  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+});
+afterEach(() => {
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const DAY = 86_400_000;
+
+/** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */
+function clip(fileName: string, durationMs: number, creationTime: string): ImportCandidate {
+  const media = {
+    durationMs,
+    hasVideo: true,
+    hasAudio: true,
+    tags: { creation_time: creationTime },
+    formatName: "mp4",
+  };
+  return {
+    path: `/feld/${fileName}`,
+    fileName,
+    sizeBytes: 1,
+    sha256: createHash("sha256").update(fileName).digest("hex"),
+    kind: "video",
+    durationMs,
+    metadata: { media },
+    deviceKey: "model:kamera",
+    deviceLabel: "Kamera",
+    evidence: [...evidenceFromMediaTags(media), ...evidenceFromFilename(fileName)],
+    warnings: [],
+  };
+}
+
+/** A session with one camera whose two clips carry their start as creation time. */
+function seed() {
+  const session = store.addSession({ title: "Markt", date: "2026-09-14", place: "", extra: {} });
+  applyImport(store, session.id, [
+    clip("VID_20260914_101441.mp4", 177_000, "2026-09-14T08:14:42.000000Z"),
+    clip("VID_20260914_101905.mp4", 46_000, "2026-09-14T08:19:05.000000Z"),
+  ]);
+  const [device] = store.listDevices(session.id);
+  return { session, device: device! };
+}
+
+const starts = (sessionId: string) => buildSessionView(store, sessionId).rows.map((row) => row.startMs!);
+const stamps = (sessionId: string) => store.listEvidence(sessionId).filter((e) => e.raw.startsWith("creation_time="));
+
+describe("setDeviceDateShift", () => {
+  it("moves everything the device clock shows by whole days and keeps the times of day", () => {
+    const { session, device } = seed();
+    const before = starts(session.id);
+    setDeviceDateShift(store, device.id, 3);
+    expect(starts(session.id)).toEqual(before.map((ms) => ms + 3 * DAY));
+    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 3 });
+  });
+
+  it("takes the correction back with 0", () => {
+    const { session, device } = seed();
+    const before = starts(session.id);
+    setDeviceDateShift(store, device.id, -2);
+    setDeviceDateShift(store, device.id, 0);
+    expect(starts(session.id)).toEqual(before);
+  });
+
+  it("leaves a time entered by hand where it is", () => {
+    const { session, device } = seed();
+    const [source] = store.listSources(session.id);
+    const at = dayStartMs("2026-09-14") + 11 * 3_600_000;
+    store.addEvidence({
+      sourceId: source!.id,
+      kind: "manual",
+      clock: "true",
+      localMs: at,
+      uncertaintyMs: 0,
+      detail: "",
+    });
+    setDeviceDateShift(store, device.id, 5);
+    expect(buildSessionView(store, session.id).rows.find((row) => row.id === source!.id)!.startMs).toBe(at);
+  });
+
+  it("refuses half days and more than a century", () => {
+    const { device } = seed();
+    expect(() => setDeviceDateShift(store, device.id, 1.5)).toThrow(/daysNotWhole/);
+    expect(() => setDeviceDateShift(store, device.id, 40_000)).toThrow(/daysNotWhole/);
+  });
+});
+
+describe("setDeviceStampMeans", () => {
+  it("reads the creation times as the end of the recordings, from the stored metadata", () => {
+    const { session, device } = seed();
+    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ stampMeans: "auto", stampRead: "start" });
+    setDeviceStampMeans(store, device.id, "end");
+    expect(
+      stamps(session.id)
+        .map((e) => e.atMediaMs)
+        .toSorted((a, b) => a - b),
+    ).toEqual([46_000, 177_000]);
+    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ stampMeans: "end", stampRead: "end" });
+  });
+
+  it("goes back to what the files suggest with “auto”", () => {
+    const { session, device } = seed();
+    setDeviceStampMeans(store, device.id, "end");
+    setDeviceStampMeans(store, device.id, "auto");
+    expect(stamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
+  });
+
+  it("holds for what is collected from the device later", () => {
+    const { session, device } = seed();
+    setDeviceStampMeans(store, device.id, "end");
+    applyImport(store, session.id, [clip("VID_20260914_103000.mp4", 60_000, "2026-09-14T08:30:00.000000Z")]);
+    expect(
+      stamps(session.id)
+        .map((e) => e.atMediaMs)
+        .toSorted((a, b) => a - b),
+    ).toEqual([46_000, 60_000, 177_000]);
+  });
+
+  it("comes back with one undo", () => {
+    const { session, device } = seed();
+    store.history.record("Lesart der Zeitstempel geändert", () => setDeviceStampMeans(store, device.id, "end"));
+    store.history.undo();
+    expect(stamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
+    expect(store.getDevice(device.id).stampMeans).toBe("auto");
+  });
+});

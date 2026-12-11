@@ -529,7 +529,10 @@ export function applyImport(
     // Sharpen time evidence per device (end instead of start of recording, camera timecode), together with the already
     // collected clips of the same device: whoever collects bit by bit gets the same positions as all at once.
     const earlier = earlierClips(store, sessionId, candidates, devices);
-    const refinedAll = refineClipTimes([...candidates, ...earlier.map((e) => e.candidate)]);
+    const refinedAll = refineClipTimes(
+      [...candidates, ...earlier.map((e) => e.candidate)],
+      (key) => devices.get(key)?.stampMeans ?? "auto",
+    );
     const refreshPlan = replacementPlan(
       store,
       sessionId,
@@ -653,6 +656,23 @@ export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSour
   });
 }
 
+/**
+ * Build a device's read time evidence anew from the metadata stored with its recordings, without opening a file: for
+ * a setting that changes how they are read (`Device.stampMeans`). Recordings without stored metadata (collected with
+ * an old version) keep their evidence until “Zeitbelege neu lesen”.
+ *
+ * @returns For how many sources something changed.
+ */
+export function reapplyStored(store: ProjectStore, deviceId: Id): number {
+  const device = store.getDevice(deviceId);
+  const own = store.listSources(device.sessionId).filter((source) => source.deviceId === deviceId);
+  return applyReread(
+    store,
+    device.sessionId,
+    own.flatMap((source) => storedRead(source) ?? []),
+  );
+}
+
 /** Does reading again change anything (in evidence or metadata)? */
 export function rereadChanges(store: ProjectStore, sessionId: Id, read: RereadSource[]): boolean {
   return rereadPlan(store, sessionId, read).some((p) => p.gone.length || p.added.length || p.metadataChanged);
@@ -678,7 +698,12 @@ const asCandidate = (r: RereadSource, deviceKey = r.source.deviceId ?? r.source.
 
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
 function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
-  const refined = refineClipTimes(read.map((r) => asCandidate(r)));
+  // Here the device's id is the device key (`asCandidate`).
+  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeans]));
+  const refined = refineClipTimes(
+    read.map((r) => asCandidate(r)),
+    (id) => settled.get(id) ?? "auto",
+  );
   return replacementPlan(
     store,
     sessionId,

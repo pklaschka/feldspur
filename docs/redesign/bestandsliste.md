@@ -98,7 +98,8 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [ ] | Doppelklick öffnet das Element dort, wo man weiterarbeitet (Ton: Mitschreiben an der Stelle) (#276)      | `review/open.ts`                   | `rooms/timeline`, über die Adresse des Routers             |
 | [ ] | Klick auf die Zeitachse spult den Player                                                                 | `playback.tsx`                     | Store `playback`                                           |
 | [ ] | Die Zeitachse bleibt geladen, auch wenn ein anderer Schritt zu sehen ist                                 | `app/SessionPane.tsx`              | `shell`: Räume bleiben eingehängt, wo gemessen nötig       |
-| [ ] | Zeitbelege je Quelle ab- und einschalten, Uhrzeit von Hand                                               | `inspector/Evidence.tsx`           | `rooms/material` (Zeitbelege, Stufe 3)                     |
+| [x] | Uhrzeit von Hand eintragen, mit Herkunft und Genauigkeit                                                 | `inspector/Evidence.tsx`           | `rooms/material` (`TimeEntry`, Stufe 3)                    |
+| [ ] | Zeitbelege je Quelle ab- und einschalten                                                                 | `inspector/Evidence.tsx`           | `rooms/timeline` (Seitenleiste, Stufe 4)                   |
 
 ## Zeitachse: Tagebuch und Entscheiden (`rooms/timeline`, Stufe 5)
 

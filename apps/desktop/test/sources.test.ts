@@ -12,12 +12,15 @@ import {
   linkFollowUps,
   mergeDevices,
   moveSource,
+  moveSources,
   removeDevice,
   removeSource,
+  removeSources,
   setDevicePerson,
   setFollows,
   setPartOf,
   setSourceKind,
+  setSourcesKind,
 } from "../src/main/sources.ts";
 import { buildSessionView } from "../src/main/view.ts";
 
@@ -130,6 +133,41 @@ describe("Maintaining sources", () => {
         .map((d) => d.label)
         .sort(),
     ).toEqual(["Feldnotizen", "GoPro", "Rekorder", "Tagebuch"]);
+  });
+
+  it("takes several files out as one step, and undo brings them all back", () => {
+    // Given: the recorder's three files
+    const { session, rec, a1, a2, a3 } = seed();
+
+    // When: all three go at once
+    store.history.record("Dateien aus dem Einsatz genommen: 3", () => removeSources(store, [a1.id, a2.id, a3.id]));
+
+    // Then: they and their empty device are gone
+    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(0);
+    expect(store.listDevices(session.id).some((d) => d.id === rec.id)).toBe(false);
+
+    // When: undone once, everything is back
+    store.history.undo();
+    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(3);
+  });
+
+  it("puts several files under one new device, or an existing one", () => {
+    const { session, g1, g2, rec, a3 } = seed();
+
+    // When: both videos and a recording go to a new device, it is created once and takes all three
+    moveSources(store, [g1.id, g2.id, a3.id], { newLabel: "Leihkamera" });
+    const devices = store.listDevices(session.id).filter((d) => d.label === "Leihkamera");
+    expect(devices).toHaveLength(1);
+    for (const id of [g1.id, g2.id, a3.id]) expect(store.getSource(id).deviceId).toBe(devices[0]!.id);
+    // Then: the GoPro, left empty, is gone
+    expect(store.listDevices(session.id).some((d) => d.label === "GoPro")).toBe(false);
+
+    // When: they go to the recorder, they lie there
+    moveSources(store, [g1.id, g2.id], rec.id);
+    expect(store.getSource(g2.id).deviceId).toBe(rec.id);
+
+    // When: nothing is chosen, the app says so
+    expect(() => moveSources(store, [], rec.id)).toThrow("main/sources.nothingChosen");
   });
 
   it("merges devices and passes on the reference", () => {
@@ -305,6 +343,18 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getSource(photo.id)).toMatchObject({ kind: "photo", label: "F-001", deviceId: phone.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "photo", deviceId: phone.id });
     expect(store.getDevice(phone.id).isReference).toBe(true);
+  });
+
+  it("several images become diary pages at once; a further image chosen with its page follows it", () => {
+    const { session, phone, photo, part } = seedPhoto();
+    const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, durationMs: null, metadata: {} };
+    const other = store.addSource({ ...base, deviceId: phone.id, kind: "photo", fileName: "IMG_3.jpg", sha256: sha() });
+
+    // When: the page, its further image and another photo are switched together
+    setSourcesKind(store, [photo.id, part.id, other.id], "diary");
+
+    // Then: all three are diary pages
+    for (const id of [photo.id, part.id, other.id]) expect(store.getSource(id).kind).toBe("diary");
   });
 
   it("uses an existing diary device", () => {

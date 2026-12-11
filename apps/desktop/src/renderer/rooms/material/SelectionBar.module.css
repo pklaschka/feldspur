@@ -1,0 +1,51 @@
+/* The bar shown while files are chosen (`SelectionBar.tsx`): the count, what to do with them, and a hint below. */
+@layer app {
+  .selectionBar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--accent-soft);
+  }
+
+  .count {
+    margin-inline-end: var(--space-2);
+    font-weight: 600;
+  }
+
+  /* The hint takes a line of its own below the buttons. */
+  .hint {
+    flex-basis: 100%;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  /* The picture of a drag: drawn where nobody sees it, because the browser can only copy what is laid out. */
+  .dragPicture {
+    /* Far enough outside the window. */
+    --away: -100vw;
+
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: var(--away);
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--panel);
+    font-weight: 600;
+
+    & > span {
+      color: var(--ink-2);
+      font-weight: 400;
+      font-size: var(--text-small);
+    }
+  }
+}

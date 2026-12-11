@@ -18,7 +18,16 @@ const view = VIEW as SessionView;
 const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 0 };
-const TAKEN: ImportResult = { added: 5, duplicates: 0, relinked: 0, found: TALLY, warnings: [], skipped: null, view };
+const TAKEN: ImportResult = {
+  added: 5,
+  duplicates: 0,
+  relinked: 0,
+  found: TALLY,
+  warnings: [],
+  skipped: null,
+  otherDays: [],
+  view,
+};
 const reading = (done: number, total: number): ImportProgress => ({
   sessionId: SESSION_ID,
   phase: "reading",

@@ -10,27 +10,32 @@
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
-import { tallyRows } from "../import-tally.ts";
+import { otherDays, tallyRows } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
   type ImportResult,
+  type SessionMoved,
   type NewSessionInput,
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
+import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import {
   linkFollowUps,
   mergeDevices,
   moveSource,
+  moveSources,
   removeDevice,
   removeSource,
+  removeSources,
   setDevicePerson,
   setFollows,
   setPartOf,
   setSourceKind,
+  setSourcesKind,
 } from "../sources.ts";
 import { buildSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
@@ -114,11 +119,13 @@ export function registerSessionsIpc(): void {
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
     const view = buildSessionView(s, sessionId);
+    const added = new Set(res.sources.map((x) => x.id));
     return {
       added: res.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallyRows(view.rows, new Set(res.sources.map((x) => x.id))),
+      found: tallyRows(view.rows, added),
+      otherDays: otherDays(view.rows, added, view.session.date),
       duplicates: res.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
@@ -154,6 +161,26 @@ export function registerSessionsIpc(): void {
   undoableView(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (s, sourceId: string) => removeSource(s, sourceId));
   undoableView(IPC.moveSource, "Quelle verschoben", (s, sourceId: string, target: string | { newLabel: string }) =>
     moveSource(s, sourceId, target),
+  );
+  undoableView(
+    IPC.removeSources,
+    (_s, sourceIds: string[]) => `${NOTIFYING_STEP.sourcesRemoved}: ${sourceIds.length}`,
+    (s, sourceIds: string[]) => removeSources(s, sourceIds),
+  );
+  undoableView(IPC.moveSources, "Dateien verschoben", (s, sourceIds: string[], target: string | { newLabel: string }) =>
+    moveSources(s, sourceIds, target),
+  );
+  undoable(
+    IPC.moveSourcesToSession,
+    (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
+    (_e, sourceIds: string[], target: SessionTarget): SessionMoved => {
+      const s = requireStore();
+      const { from, to } = moveSourcesToSession(s, sourceIds, target);
+      return { view: buildSessionView(s, from), project: projectInfo()!, sessionId: to };
+    },
+  );
+  undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>
+    setSourcesKind(s, sourceIds, kind),
   );
   undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (s, fromId: string, intoId: string) =>
     mergeDevices(s, fromId, intoId),

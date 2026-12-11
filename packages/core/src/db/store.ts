@@ -452,6 +452,29 @@ export class ProjectStore {
     });
   }
 
+  /**
+   * Hand a source over to another session, under one of that session's devices. It gets the next free short label
+   * there; everything that hangs on the source alone (time evidence, transcript, notes, analysis) goes along. What
+   * ties it to other sources (anchors, diary frames, follow-ups) is the caller's to settle, see `rehomeAnchor` and
+   * `rehomeDiaryEntry`.
+   */
+  rehomeSource(id: Id, sessionId: Id, deviceId: Id | null): Source {
+    const source = this.getSource(id);
+    const label = this.nextLabel(sessionId, source.kind);
+    this.db.update(schema.sources).set({ sessionId, deviceId, label }).where(eq(schema.sources.id, id)).run();
+    return this.getSource(id);
+  }
+
+  /** Hand an anchor over to another session; both of its sources must lie there. */
+  rehomeAnchor(id: Id, sessionId: Id): void {
+    this.db.update(schema.anchors).set({ sessionId }).where(eq(schema.anchors.id, id)).run();
+  }
+
+  /** Hand a diary entry over to another session; the pages its frames lie on must be there. */
+  rehomeDiaryEntry(id: Id, sessionId: Id): void {
+    this.db.update(schema.diaryEntries).set({ sessionId }).where(eq(schema.diaryEntries.id, id)).run();
+  }
+
   /** Delete a device if no source belongs to it anymore. Returns whether it was deleted. */
   deleteDeviceIfEmpty(id: Id): boolean {
     const rest = this.db.select().from(schema.sources).where(eq(schema.sources.deviceId, id)).all();
