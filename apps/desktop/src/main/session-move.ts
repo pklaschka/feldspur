@@ -11,7 +11,7 @@ import { contextKey, type Device, type ProjectStore, type Source } from "@feldsp
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { dayStartMs, formatLocal } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
-import { sessionOf } from "./sources.ts";
+import { sessionOfSources } from "./sources.ts";
 import { buildSessionView } from "./view.ts";
 
 const E = defineErrors("main/session-move", {
@@ -115,7 +115,7 @@ export function moveSourcesToSession(
   sourceIds: readonly string[],
   target: SessionTarget,
 ): { from: string; to: string } {
-  const from = sessionOf(s, sourceIds);
+  const from = sessionOfSources(s, sourceIds);
   return s.transaction(() => {
     const all = s.listSources(from);
     const sources = withParts(all, sourceIds);

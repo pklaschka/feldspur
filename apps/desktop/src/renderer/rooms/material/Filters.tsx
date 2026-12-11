@@ -34,7 +34,7 @@ export function Filters(props: { counts: Record<FilterId, number> }) {
       size="sm"
       label={t({ comment: "Name of the group of filters above the list of files", message: "Dateien filtern" })}
       value={chosen}
-      onChange={(filter) => material.send({ type: "filter", filter })}
+      onChange={(filter) => material.send({ type: "setFilter", filter })}
       options={offeredFilters(props.counts, chosen).map((id) => ({
         value: id,
         label: i18n._(FILTER_LABEL[id]),

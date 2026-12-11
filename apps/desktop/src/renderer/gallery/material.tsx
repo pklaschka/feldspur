@@ -217,7 +217,7 @@ const FILE_STATES: readonly GalleryState[] = [
 ];
 
 /** The box that chooses a file, by the file's id in the fixture. */
-const fileBox = (id: string) => `main #file-${id} input[type="checkbox"]`;
+const fileCheckbox = (id: string) => `main #file-${id} input[type="checkbox"]`;
 
 /** Several files chosen, and what the bar offers for them. */
 const CHOSEN_STATES: readonly GalleryState[] = [
@@ -225,7 +225,10 @@ const CHOSEN_STATES: readonly GalleryState[] = [
     id: "material-chosen",
     group: "rooms/material",
     title: "Material: three files of two devices are chosen",
-    render: after([{ click: fileBox("v1") }, { click: fileBox("v2") }, { click: fileBox("f14") }], app(ROOM)),
+    render: after(
+      [{ click: fileCheckbox("v1") }, { click: fileCheckbox("v2") }, { click: fileCheckbox("f14") }],
+      app(ROOM),
+    ),
   },
   {
     id: "material-chosen-photos",
