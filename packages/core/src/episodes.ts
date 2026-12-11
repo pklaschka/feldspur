@@ -96,7 +96,7 @@ export function computeEpisodes(
   const mergeGap = options.mergeGapMs ?? toMilliseconds({ minutes: 5 });
   const pad = options.padMs ?? 10_000;
 
-  const spans: Span[] = [];
+  const recordedParts: Span[] = [];
   for (const source of sources) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
     const placement = resolved.placements.get(source.id);
@@ -124,22 +124,22 @@ export function computeEpisodes(
           ? normalize([...parts, editInterval])
           : normalize(parts).flatMap((x) => subtract(x, [editInterval]));
     }
-    for (const part of normalize(parts)) spans.push({ sourceId: source.id, ...part });
+    for (const part of normalize(parts)) recordedParts.push({ sourceId: source.id, ...part });
   }
-  spans.sort((a, b) => a.startMs - b.startMs);
+  recordedParts.sort((a, b) => a.startMs - b.startMs);
 
   const episodes: Episode[] = [];
-  for (const span of spans) {
+  for (const recordedPart of recordedParts) {
     const last = episodes.at(-1);
-    if (last && span.startMs - last.endMs < mergeGap) {
-      last.endMs = Math.max(last.endMs, span.endMs);
-      if (!last.sourceIds.includes(span.sourceId)) last.sourceIds.push(span.sourceId);
+    if (last && recordedPart.startMs - last.endMs < mergeGap) {
+      last.endMs = Math.max(last.endMs, recordedPart.endMs);
+      if (!last.sourceIds.includes(recordedPart.sourceId)) last.sourceIds.push(recordedPart.sourceId);
     } else {
       episodes.push({
         index: episodes.length + 1,
-        startMs: span.startMs,
-        endMs: span.endMs,
-        sourceIds: [span.sourceId],
+        startMs: recordedPart.startMs,
+        endMs: recordedPart.endMs,
+        sourceIds: [recordedPart.sourceId],
       });
     }
   }

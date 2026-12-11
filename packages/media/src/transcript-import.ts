@@ -77,9 +77,9 @@ function parseCues(text: string): ImportedLine[] {
     const at = stamp(lines[i]!.split("-->")[0]!);
     if (at === null) continue;
     const body = lines.slice(i + 1).join("\n");
-    const split = splitSpeaker(body);
-    const cleaned = clean(split.text);
-    if (cleaned) out.push({ atMs: at, speaker: split.speaker, text: cleaned });
+    const speakerAndText = splitSpeaker(body);
+    const cleaned = clean(speakerAndText.text);
+    if (cleaned) out.push({ atMs: at, speaker: speakerAndText.speaker, text: cleaned });
   }
   return out;
 }
@@ -97,11 +97,11 @@ function parseJson(text: string): ImportedLine[] {
   if (!Array.isArray(segs) || !segs.length) throw E.noSegments();
   return segs.flatMap((segment) => {
     if (typeof segment.start !== "number" || typeof segment.text !== "string") return [];
-    const split = segment.speaker
+    const speakerAndText = segment.speaker
       ? { speaker: speakerName(segment.speaker), text: segment.text }
       : splitSpeaker(segment.text);
-    const cleaned = clean(split.text);
-    return cleaned ? [{ atMs: Math.round(segment.start * 1000), speaker: split.speaker, text: cleaned }] : [];
+    const cleaned = clean(speakerAndText.text);
+    return cleaned ? [{ atMs: Math.round(segment.start * 1000), speaker: speakerAndText.speaker, text: cleaned }] : [];
   });
 }
 
@@ -113,9 +113,9 @@ function parseTsv(text: string): ImportedLine[] {
     .flatMap((line) => {
       const [start, , ...rest] = line.split("\t");
       if (!start || !/^\d+$/.test(start)) return [];
-      const split = splitSpeaker(rest.join("\t"));
-      const cleaned = clean(split.text);
-      return cleaned ? [{ atMs: Number(start), speaker: split.speaker, text: cleaned }] : [];
+      const speakerAndText = splitSpeaker(rest.join("\t"));
+      const cleaned = clean(speakerAndText.text);
+      return cleaned ? [{ atMs: Number(start), speaker: speakerAndText.speaker, text: cleaned }] : [];
     });
 }
 

@@ -560,25 +560,25 @@ export function applyImport(
     // collected clips of the same device: whoever collects bit by bit gets the same positions as all at once.
     const earlier = earlierClips(store, sessionId, candidates, devices);
     const refinedAll = refineClipTimes(
-      [...candidates, ...earlier.map((e) => e.candidate)],
+      [...candidates, ...earlier.map((clip) => clip.candidate)],
       (key) => devices.get(key)?.stampMeaning ?? "auto",
     );
     const refreshPlan = replacementPlan(
       store,
       sessionId,
-      earlier.map((e) => e.read),
+      earlier.map((clip) => clip.reading),
       refinedAll.slice(candidates.length).map((c) => c.evidence),
     );
-    for (const change of refreshPlan) {
-      for (const evidence of change.gone) store.deleteEvidence(evidence.id);
-      for (const draft of change.added) store.addEvidence({ ...draft, sourceId: change.source.id });
+    for (const replacement of refreshPlan) {
+      for (const evidence of replacement.gone) store.deleteEvidence(evidence.id);
+      for (const draft of replacement.added) store.addEvidence({ ...draft, sourceId: replacement.source.id });
     }
     result.refreshed = refreshPlan.filter((p) => p.gone.length || p.added.length).length;
-    for (const change of refreshPlan)
-      if (change.gone.length || change.added.length)
+    for (const replacement of refreshPlan)
+      if (replacement.gone.length || replacement.added.length)
         log(
           "collect",
-          `sharpens time evidence of ${change.source.label} (${change.gone.length} replaced, ${change.added.length} new)`,
+          `sharpens time evidence of ${replacement.source.label} (${replacement.gone.length} replaced, ${replacement.added.length} new)`,
         );
     // Chronologically by best evidence, so the short labels follow the order in the field.
     const ordered = refinedAll
@@ -683,13 +683,13 @@ const evidenceKey = (evidence: EvidenceDraft) =>
  * entries and decisions stay untouched. So do the device settings (UTC, time zone). Returns for how many sources
  * something changed.
  */
-export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSource[]): number {
-  const plan = rereadPlan(store, sessionId, read);
+export function applyReread(store: ProjectStore, sessionId: Id, readings: RereadSource[]): number {
+  const plan = rereadPlan(store, sessionId, readings);
   return store.transaction(() => {
-    for (const change of plan) {
-      for (const evidence of change.gone) store.deleteEvidence(evidence.id);
-      for (const draft of change.added) store.addEvidence({ ...draft, sourceId: change.source.id });
-      if (change.metadataChanged) store.updateSource(change.source.id, { metadata: change.metadata });
+    for (const replacement of plan) {
+      for (const evidence of replacement.gone) store.deleteEvidence(evidence.id);
+      for (const draft of replacement.added) store.addEvidence({ ...draft, sourceId: replacement.source.id });
+      if (replacement.metadataChanged) store.updateSource(replacement.source.id, { metadata: replacement.metadata });
     }
     return plan.filter((p) => p.gone.length || p.added.length).length;
   });
@@ -713,8 +713,8 @@ export function reapplyStored(store: ProjectStore, deviceId: Id): number {
 }
 
 /** Does reading again change anything (in evidence or metadata)? */
-export function rereadChanges(store: ProjectStore, sessionId: Id, read: RereadSource[]): boolean {
-  return rereadPlan(store, sessionId, read).some((p) => p.gone.length || p.added.length || p.metadataChanged);
+export function rereadChanges(store: ProjectStore, sessionId: Id, readings: RereadSource[]): boolean {
+  return rereadPlan(store, sessionId, readings).some((p) => p.gone.length || p.added.length || p.metadataChanged);
 }
 
 /**
@@ -722,34 +722,34 @@ export function rereadChanges(store: ProjectStore, sessionId: Id, read: RereadSo
  * the device key (without device, the source's).
  */
 const asCandidate = (
-  reread: RereadSource,
-  deviceKey = reread.source.deviceId ?? reread.source.id,
+  reading: RereadSource,
+  deviceKey = reading.source.deviceId ?? reading.source.id,
 ): ImportCandidate => ({
-  path: reread.source.originalPath,
-  fileName: reread.source.fileName,
-  sizeBytes: reread.source.sizeBytes,
-  sha256: reread.source.sha256,
-  kind: reread.source.kind,
-  durationMs: reread.source.durationMs,
-  metadata: reread.metadata,
+  path: reading.source.originalPath,
+  fileName: reading.source.fileName,
+  sizeBytes: reading.source.sizeBytes,
+  sha256: reading.source.sha256,
+  kind: reading.source.kind,
+  durationMs: reading.source.durationMs,
+  metadata: reading.metadata,
   deviceKey,
   deviceLabel: "",
-  evidence: reread.evidence,
+  evidence: reading.evidence,
   warnings: [],
 });
 
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
-function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
+function rereadPlan(store: ProjectStore, sessionId: Id, readings: RereadSource[]) {
   // Here the device's id is the device key (`asCandidate`).
   const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
   const refined = refineClipTimes(
-    read.map((r) => asCandidate(r)),
+    readings.map((reading) => asCandidate(reading)),
     (id) => settled.get(id) ?? "auto",
   );
   return replacementPlan(
     store,
     sessionId,
-    read,
+    readings,
     refined.map((c) => c.evidence),
   );
 }
@@ -775,39 +775,39 @@ function earlierClips(
   sessionId: Id,
   candidates: ImportCandidate[],
   devices: Map<string, Device>,
-): { read: RereadSource; candidate: ImportCandidate }[] {
+): { reading: RereadSource; candidate: ImportCandidate }[] {
   const keys = new Set(candidates.filter((c) => c.kind === "audio" || c.kind === "video").map((c) => c.deviceKey));
   const shas = new Set(candidates.map((c) => c.sha256));
   const sources = store.listSources(sessionId);
-  const out: { read: RereadSource; candidate: ImportCandidate }[] = [];
+  const out: { reading: RereadSource; candidate: ImportCandidate }[] = [];
   for (const key of keys) {
     const device = devices.get(key);
     if (!device) continue;
     const own = sources.filter((x) => x.deviceId === device.id && (x.kind === "audio" || x.kind === "video"));
-    const read = own.flatMap((x) => storedRead(x) ?? []);
-    if (!read.length || read.length !== own.length) continue;
-    if (rereadPlan(store, sessionId, read).some((p) => p.gone.length || p.added.length)) continue;
+    const readings = own.flatMap((x) => storedRead(x) ?? []);
+    if (!readings.length || readings.length !== own.length) continue;
+    if (rereadPlan(store, sessionId, readings).some((p) => p.gone.length || p.added.length)) continue;
     // Do not count files collected twice twice (they would overlap themselves).
-    for (const reread of read)
-      if (!shas.has(reread.source.sha256)) out.push({ read: reread, candidate: asCandidate(reread, key) });
+    for (const reading of readings)
+      if (!shas.has(reading.source.sha256)) out.push({ reading, candidate: asCandidate(reading, key) });
   }
   return out;
 }
 
-/** What changes in read evidence (metadata, file name) if `fresh[i]` applies for `read[i]`. */
-function replacementPlan(store: ProjectStore, sessionId: Id, read: RereadSource[], freshAll: EvidenceDraft[][]) {
+/** What changes in read evidence (metadata, file name) if `freshAll[i]` applies for `readings[i]`. */
+function replacementPlan(store: ProjectStore, sessionId: Id, readings: RereadSource[], freshAll: EvidenceDraft[][]) {
   const all = store.listEvidence(sessionId);
-  return read.map((reread, i) => {
+  return readings.map((reading, i) => {
     const fresh = freshAll[i]!;
-    const old = all.filter((e) => e.sourceId === reread.source.id && READ_KINDS.has(e.kind));
+    const old = all.filter((e) => e.sourceId === reading.source.id && READ_KINDS.has(e.kind));
     const freshKeys = new Set(fresh.map(evidenceKey));
     const oldKeys = new Set(old.map(evidenceKey));
     return {
-      source: reread.source,
-      metadata: reread.metadata,
+      source: reading.source,
+      metadata: reading.metadata,
       gone: old.filter((e) => !freshKeys.has(evidenceKey(e))),
       added: fresh.filter((e) => !oldKeys.has(evidenceKey(e))),
-      metadataChanged: JSON.stringify(reread.metadata) !== JSON.stringify(reread.source.metadata),
+      metadataChanged: JSON.stringify(reading.metadata) !== JSON.stringify(reading.source.metadata),
     };
   });
 }

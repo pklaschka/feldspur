@@ -132,7 +132,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
       expect(a.sampleRate).toBe(48_000);
       expect(a.config?.length).toBeGreaterThanOrEqual(2);
       const last = a.offsets.length - 1;
-      expect(a.times[last]! + a.durations[last]!).toBeCloseTo(info.durationS, 0);
+      expect(a.times[last]! + a.durations[last]!).toBeCloseTo(info.durationSeconds, 0);
       // Edit list: the AAC priming lies before 0.
       expect(a.times[0]!).toBeLessThanOrEqual(0);
       expect(a.offsets[last]! + a.sizes[last]!).toBeLessThanOrEqual(mp4.length);

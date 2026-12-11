@@ -50,8 +50,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // Remember access to the video under the first two blocks of the montage ID: they stand for the video,
   // the third block only for the text state.
   const videoKey = viewerData.montageId.split("-").slice(0, 3).join("-");
-  const DURATION_S = Math.max(0.001, viewerData.durationMs / 1000);
-  const clamp = (seconds: number) => Math.min(DURATION_S, Math.max(0, seconds));
+  const DURATION_SECONDS = Math.max(0.001, viewerData.durationMs / 1000);
+  const clamp = (seconds: number) => Math.min(DURATION_SECONDS, Math.max(0, seconds));
   /** Time of day (ms) at a position of the video (s); in a card it stands still. */
   const timeOfDayMsAt = (seconds: number) => {
     const ms = seconds * 1000;
@@ -73,7 +73,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     return `#${twoDigits(Math.floor(wholeSeconds / 3600))}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const percent = (seconds: number) => `${(seconds / DURATION_S) * 100}%`;
+  const percent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
   const app = byId("app");
   const video = host ? host.video : byId<HTMLVideoElement>("video-element");
   const transcriptList = byId("transcript");
@@ -105,7 +105,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     missing: false,
     // Visible section of the timeline (s) and its dimensions in px: width of the labels, width of the lane.
     viewFrom: 0,
-    viewTo: DURATION_S,
+    viewTo: DURATION_SECONDS,
     labelWidth: 0,
     trackWidth: 0,
     // Video file chosen by hand and, where the browser can, its file handle (for remembering access).
@@ -314,7 +314,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
   const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
-  const waves: { path: Element; data: Uint8Array; step: number; startS: number; durationS: number }[] = [];
+  const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
     const row = element("div", `timeline-row lane kind-${lane.kind}`);
     const labelCell = element("div", "timeline-lab");
@@ -366,7 +366,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         const binary = atob(clip.w);
         const data = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
-        const startS = clip.m0 / 1000;
+        const startSeconds = clip.m0 / 1000;
         const durationSeconds = Math.max(0.001, (clip.m1 - clip.m0) / 1000);
         clipElement.insertAdjacentHTML(
           "beforeend",
@@ -378,8 +378,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
           path: svg.firstElementChild!,
           data,
           step: clip.ws / 1000,
-          startS: startS,
-          durationS: durationSeconds,
+          startSeconds,
+          durationSeconds,
         });
       }
       clipElement.append(element("span", "", clip.label));
@@ -398,26 +398,26 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   byId("sound-button").hidden = controllable.length < 2;
 
   const seekSlider = byId<HTMLInputElement>("seek");
-  seekSlider.max = String(Math.floor(DURATION_S));
+  seekSlider.max = String(Math.floor(DURATION_SECONDS));
   seekSlider.addEventListener("input", () => seek(Number(seekSlider.value)));
 
   // Zoom: visible section v0…v1 (s). The lanes only shift their content (.zin).
-  const MIN_SPAN = Math.min(DURATION_S, 20);
-  function setView(fromS: number, toS: number) {
-    const span = Math.min(DURATION_S, Math.max(MIN_SPAN, toS - fromS));
-    let start = fromS;
-    if (start + span > DURATION_S) start = DURATION_S - span;
+  const MIN_VIEW_LENGTH = Math.min(DURATION_SECONDS, 20);
+  function setView(fromSeconds: number, toSeconds: number) {
+    const viewLength = Math.min(DURATION_SECONDS, Math.max(MIN_VIEW_LENGTH, toSeconds - fromSeconds));
+    let start = fromSeconds;
+    if (start + viewLength > DURATION_SECONDS) start = DURATION_SECONDS - viewLength;
     if (start < 0) start = 0;
     state.viewFrom = start;
-    state.viewTo = start + span;
-    timeline.style.setProperty("--zoom-offset", `${(-start / span) * 100}%`);
-    timeline.style.setProperty("--zoom-width", `${(DURATION_S / span) * 100}%`);
-    const zoom = DURATION_S / span;
+    state.viewTo = start + viewLength;
+    timeline.style.setProperty("--zoom-offset", `${(-start / viewLength) * 100}%`);
+    timeline.style.setProperty("--zoom-width", `${(DURATION_SECONDS / viewLength) * 100}%`);
+    const zoom = DURATION_SECONDS / viewLength;
     timeline.dataset.zoom = zoom < 1.01 ? "1" : "n";
     byId("zoom-level").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
     // The episodes' labels stay visible even if their start sticks out of the section on the left.
     episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
-      const cut = ((state.viewFrom - Number(episodeElement.dataset.m0) / 1000) / span) * state.trackWidth;
+      const cut = ((state.viewFrom - Number(episodeElement.dataset.m0) / 1000) / viewLength) * state.trackWidth;
       episodeElement.style.paddingLeft = cut > 0 ? `${cut + 11}px` : "";
     });
     drawGrid();
@@ -425,23 +425,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     placeHead();
   }
   function zoomAt(factor: number, at: number) {
-    const span = state.viewTo - state.viewFrom;
-    const next = Math.min(DURATION_S, Math.max(MIN_SPAN, span * factor));
-    const share = (at - state.viewFrom) / span;
-    setView(at - share * next, at - share * next + next);
+    const viewLength = state.viewTo - state.viewFrom;
+    const next = Math.min(DURATION_SECONDS, Math.max(MIN_VIEW_LENGTH, viewLength * factor));
+    const pointerFraction = (at - state.viewFrom) / viewLength;
+    setView(at - pointerFraction * next, at - pointerFraction * next + next);
   }
   /** Waveforms: one bar per BAR_PX, only in the visible section (and a bit beyond). */
   const BAR_PX = 1.6;
   function drawWaves() {
     if (!state.trackWidth) return;
-    const span = state.viewTo - state.viewFrom;
+    const viewLength = state.viewTo - state.viewFrom;
     for (const wave of waves) {
       // Bar width in seconds: bound to a fixed grid so nothing flickers when shifting.
-      const bar = Math.max(wave.step, (span / state.trackWidth) * BAR_PX);
-      const firstBar = Math.max(0, Math.floor((state.viewFrom - span * 0.5 - wave.startS) / bar));
+      const bar = Math.max(wave.step, (viewLength / state.trackWidth) * BAR_PX);
+      const firstBar = Math.max(0, Math.floor((state.viewFrom - viewLength * 0.5 - wave.startSeconds) / bar));
       const endBar = Math.min(
-        Math.ceil(wave.durationS / bar),
-        Math.ceil((state.viewTo + span * 0.5 - wave.startS) / bar),
+        Math.ceil(wave.durationSeconds / bar),
+        Math.ceil((state.viewTo + viewLength * 0.5 - wave.startSeconds) / bar),
       );
       let path = "";
       for (let barIndex = firstBar; barIndex < endBar; barIndex++) {
@@ -458,7 +458,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       wave.path.setAttribute("d", path);
       // Zoomed in far, the bars get wider so no comb appears.
       (wave.path as SVGElement).style.strokeWidth =
-        `${Math.max(1.5, (bar / span) * state.trackWidth - 0.6).toFixed(2)}px`;
+        `${Math.max(1.5, (bar / viewLength) * state.trackWidth - 0.6).toFixed(2)}px`;
     }
   }
   let waveFrame = 0;
@@ -474,12 +474,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const grid = byId("grid");
     grid.textContent = "";
     if (!state.trackWidth) return;
-    const span = state.viewTo - state.viewFrom;
-    const step = STEPS.find((s) => (s / span) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
+    const viewLength = state.viewTo - state.viewFrom;
+    const step = STEPS.find((s) => (s / viewLength) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
     // In real time round by time of day (full quarter hours), otherwise by video time.
     const offset = viewerData.realtime ? (timeOfDayMsAt(0) / 1000) % step : 0;
     for (let time = Math.ceil((state.viewFrom + offset) / step) * step - offset; time <= state.viewTo; time += step) {
-      const x = ((time - state.viewFrom) / span) * state.trackWidth;
+      const x = ((time - state.viewFrom) / viewLength) * state.trackWidth;
       if (x < 30 || x > state.trackWidth - 20) continue;
       const line = element("i");
       line.style.left = `${x}px`;
@@ -503,18 +503,18 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     placeHead();
   }
   function placeHead() {
-    const span = state.viewTo - state.viewFrom;
-    const x = ((state.time - state.viewFrom) / span) * state.trackWidth;
+    const viewLength = state.viewTo - state.viewFrom;
+    const x = ((state.time - state.viewFrom) / viewLength) * state.trackWidth;
     const playhead = byId("playhead");
     playhead.style.visibility = x < -1 || x > state.trackWidth + 1 ? "hidden" : "visible";
     playhead.style.transform = `translateX(${x}px)`;
   }
   /** When playing and jumping, the playhead stays in the section. */
   function keepInView() {
-    const span = state.viewTo - state.viewFrom;
-    if (span >= DURATION_S) return;
-    if (state.time < state.viewFrom || state.time > state.viewTo - span * 0.04)
-      setView(state.time - span * 0.1, state.time + span * 0.9);
+    const viewLength = state.viewTo - state.viewFrom;
+    if (viewLength >= DURATION_SECONDS) return;
+    if (state.time < state.viewFrom || state.time > state.viewTo - viewLength * 0.04)
+      setView(state.time - viewLength * 0.1, state.time + viewLength * 0.9);
   }
   const timeAtPointer = (event: { clientX: number }) => {
     const rect = timeline.getBoundingClientRect();
@@ -540,9 +540,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   timeline.addEventListener("pointermove", (event) => {
     if (drag === "pan") {
-      const span = state.viewTo - state.viewFrom;
-      const fromS = panFrom.viewFrom - ((event.clientX - panFrom.x) / (state.trackWidth || 1)) * span;
-      setView(fromS, fromS + span);
+      const viewLength = state.viewTo - state.viewFrom;
+      const fromSeconds = panFrom.viewFrom - ((event.clientX - panFrom.x) / (state.trackWidth || 1)) * viewLength;
+      setView(fromSeconds, fromSeconds + viewLength);
       return;
     }
     if (drag === "seek") seek(timeAtPointer(event));
@@ -576,10 +576,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       const dx = event.deltaX * unit;
       const dy = event.deltaY * unit;
-      const span = state.viewTo - state.viewFrom;
+      const viewLength = state.viewTo - state.viewFrom;
       if (event.shiftKey || Math.abs(dx) > Math.abs(dy)) {
-        const shift = ((event.shiftKey && !dx ? dy : dx) / (state.trackWidth || 1)) * span;
-        setView(state.viewFrom + shift, state.viewTo + shift);
+        const panSeconds = ((event.shiftKey && !dx ? dy : dx) / (state.trackWidth || 1)) * viewLength;
+        setView(state.viewFrom + panSeconds, state.viewTo + panSeconds);
         return;
       }
       zoomAt(Math.exp(dy * 0.0016), timeAtPointer(event));
@@ -598,7 +598,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
     ),
   );
-  byId("zoom-all").addEventListener("click", () => setView(0, DURATION_S));
+  byId("zoom-all").addEventListener("click", () => setView(0, DURATION_SECONDS));
   addEventListener("resize", layoutTimeline);
   // Playhead, grid and waves compute in px with the measured width, the content of the lanes sits in %. If
   // the width of the lanes changes without a new window size (scroll bar, labels on the left, notice bars, granting
@@ -624,9 +624,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     setMissing(false);
     const duration = video.duration;
     const warn = byId("warn");
-    if (Number.isFinite(duration) && Math.abs(duration - DURATION_S) > 2) {
+    if (Number.isFinite(duration) && Math.abs(duration - DURATION_SECONDS) > 2) {
       byId("warn-text").textContent =
-        `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_S)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
+        `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_SECONDS)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
       warn.hidden = false;
     } else warn.hidden = true;
     const native = nativeTracks();
@@ -643,7 +643,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   function setPlaying(on: boolean) {
     if (state.missing) return;
     if (on) {
-      if (state.time >= DURATION_S - 0.05) seek(0);
+      if (state.time >= DURATION_SECONDS - 0.05) seek(0);
       void video.play().catch(() => setPlayingUi(false));
       engine?.audioContext.resume().catch(() => {});
     } else video.pause();
@@ -875,10 +875,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   new ResizeObserver(() => {
     // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
     if (!anchor || scrollTarget || noting) return;
-    const shift = offsetInScroller(anchor.li) - anchor.dy;
-    if (Math.abs(shift) < 1) return;
+    const scrollOffset = offsetInScroller(anchor.li) - anchor.dy;
+    if (Math.abs(scrollOffset) < 1) return;
     state.scriptScrollUntil = Math.max(state.scriptScrollUntil, performance.now() + 100);
-    scroller.scrollTop += shift;
+    scroller.scrollTop += scrollOffset;
   }).observe(transcriptList);
   byId("back").addEventListener("click", () => setFollow(true));
   byId("follow").addEventListener("click", () => setFollow(!state.follow));
@@ -1019,8 +1019,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     cache: Map<string, Promise<{ buffer: AudioBuffer; start: number } | null>>;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
-    /** The video time `videoS` plays at the audio time `audioS` (seconds of `audioContext`); null = stopped. */
-    anchor: { audioS: number; videoS: number } | null;
+    /** The video time `videoSeconds` plays at the audio time `audioSeconds` (seconds of `audioContext`); null = stopped. */
+    anchor: { audioSeconds: number; videoSeconds: number } | null;
     /** Counts up at every stop: blocks requested for an earlier run are discarded. */
     generation: number;
     timer: number;
@@ -1074,9 +1074,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     return low;
   };
   async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number) {
-    const startS = blockIndex * BLOCK;
-    const fromIndex = lowerBound(track.times, startS);
-    const toIndex = lowerBound(track.times, startS + BLOCK);
+    const startSeconds = blockIndex * BLOCK;
+    const fromIndex = lowerBound(track.times, startSeconds);
+    const toIndex = lowerBound(track.times, startSeconds + BLOCK);
     if (toIndex <= fromIndex) return null;
     // Two packets before it to let the decoder settle; their output is discarded.
     const decodeFrom = Math.max(0, fromIndex - 2);
@@ -1152,8 +1152,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const active = engine;
     if (!active || !active.anchor) return;
     const now = active.audioContext.currentTime;
-    const videoNow = active.anchor.videoS + (now - active.anchor.audioS);
-    if (Math.abs(video.currentTime - videoNow) > 0.12 && now > active.anchor.audioS + 0.3) {
+    const videoNow = active.anchor.videoSeconds + (now - active.anchor.audioSeconds);
+    if (Math.abs(video.currentTime - videoNow) > 0.12 && now > active.anchor.audioSeconds + 0.3) {
       engineRestart();
       return;
     }
@@ -1167,7 +1167,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         active.scheduled.add(key);
         void loadBlock(active, trackIndex, blockIndex).then((decoded) => {
           if (!decoded || active.generation !== gen || !active.anchor) return;
-          const when = active.anchor.audioS + (decoded.start - active.anchor.videoS);
+          const when = active.anchor.audioSeconds + (decoded.start - active.anchor.videoSeconds);
           const source = active.audioContext.createBufferSource();
           source.buffer = decoded.buffer;
           source.connect(active.gains[trackIndex]!);
@@ -1202,7 +1202,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!active || !engineWanted() || video.paused) return;
     void active.audioContext.resume().catch(() => {});
     const lead = 0.15;
-    active.anchor = { audioS: active.audioContext.currentTime + lead, videoS: video.currentTime + lead };
+    active.anchor = { audioSeconds: active.audioContext.currentTime + lead, videoSeconds: video.currentTime + lead };
     pump();
     active.timer = setInterval(pump, 200) as unknown as number;
   }
@@ -1292,7 +1292,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     byId("sound-error").hidden = false;
   }
   byId("sound-expected").textContent =
-    `${viewerData.mediaFile} · ${formatVideoTime(DURATION_S)} · ${viewerData.audio.length} Tonspuren`;
+    `${viewerData.mediaFile} · ${formatVideoTime(DURATION_SECONDS)} · ${viewerData.audio.length} Tonspuren`;
   byId("sound-found").textContent = `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
 
   // Remember access (only Chrome and Edge can store a file handle), in IndexedDB (nothing else is stored).
@@ -1339,11 +1339,15 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       info = null;
     }
     byId("sound-wait").hidden = true;
-    if (!info || info.audio.length !== viewerData.audio.length || Math.abs(info.durationS - DURATION_S) > 2) {
+    if (
+      !info ||
+      info.audio.length !== viewerData.audio.length ||
+      Math.abs(info.durationSeconds - DURATION_SECONDS) > 2
+    ) {
       if (!quiet)
         soundError(
           "Das ist ein anderes Video.",
-          `${file.name} · ${info ? `${formatVideoTime(info.durationS)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
+          `${file.name} · ${info ? `${formatVideoTime(info.durationSeconds)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
         );
       return false;
     }
@@ -1601,9 +1605,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const match = /^#t=(\d+)/.exec(location.hash);
   if (match) state.time = clamp(Number(match[1]));
-  byId("now-duration").textContent = ` von ${formatVideoTime(DURATION_S)}`;
+  byId("now-duration").textContent = ` von ${formatVideoTime(DURATION_SECONDS)}`;
   layoutTimeline();
-  setView(0, DURATION_S);
+  setView(0, DURATION_SECONDS);
   mix();
   update();
   state.scriptScrollUntil = performance.now() + 500;
