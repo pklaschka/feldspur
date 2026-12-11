@@ -211,12 +211,4 @@ describe("the room in the app", () => {
     // Then
     expect(host.querySelector('main tr[aria-current="true"] th')?.textContent).toBe("F-012");
   });
-
-  it("says so when nothing is collected yet", async () => {
-    // When
-    const { host } = await open(ROOM, { ...view, rows: [], allDevices: [], devices: [] });
-
-    // Then
-    expect(host.querySelector("main")?.textContent).toContain("In diesem Einsatz ist noch nichts eingesammelt.");
-  });
 });

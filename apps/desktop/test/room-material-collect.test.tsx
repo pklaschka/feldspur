@@ -1,0 +1,287 @@
+// @vitest-environment happy-dom
+/**
+ * Collecting in the room “Material” (`apps/desktop/src/renderer/rooms/material`): starting it by button and by drop,
+ * progress that outlives the room, cancelling, and what the room says at the end.
+ */
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { ImportProgress, ImportResult, SessionView } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { i18n } from "../src/renderer/i18n/locale.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { collectedShare, fileOf } from "../src/renderer/rooms/material/collect.ts";
+import { collectedText } from "../src/renderer/rooms/material/collectText.ts";
+import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
+
+const view = VIEW as SessionView;
+const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
+const ROOM = `/session/${SESSION_ID}/material`;
+const TALLY = { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 0 };
+const TAKEN: ImportResult = { added: 5, duplicates: 0, relinked: 0, found: TALLY, warnings: [], skipped: null, view };
+const reading = (done: number, total: number): ImportProgress => ({
+  sessionId: SESSION_ID,
+  phase: "reading",
+  done,
+  total,
+  bytesDone: done * 100,
+  bytesTotal: total * 100,
+  path: "/Volumes/Feld/C0001.MP4",
+  reused: 0,
+  bytesReused: 0,
+  found: TALLY,
+});
+
+beforeEach(() => setLocale("de"));
+
+describe("the message after collecting", () => {
+  it("names what came in per kind and the span by the devices' clocks, without judging it", () => {
+    expect(collectedText(TAKEN, i18n)).toBe(
+      "Eingesammelt: 1 Video und 4 Fotos, von 10:19 bis 10:31 Uhr nach den Uhren der Geräte.",
+    );
+  });
+
+  it("leaves out the span when no file carries a time", () => {
+    const found = { ...TALLY, kinds: { diary: 2 }, fromMs: null, toMs: null };
+    expect(collectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
+  });
+
+  it("says what was already there and which missing originals came back", () => {
+    expect(collectedText({ ...TAKEN, added: 0, duplicates: 3, relinked: 1 }, i18n)).toBe(
+      "Nichts Neues eingesammelt. 3 Dateien waren schon da. 1 fehlendes Original ist wieder da.",
+    );
+  });
+});
+
+describe("progress of a collection", () => {
+  it("follows the bytes read, and is unknown while files are still searched for", () => {
+    expect(collectedShare(null)).toBeUndefined();
+    expect(collectedShare({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
+    expect(collectedShare(reading(3, 12))).toBe(0.25);
+  });
+
+  it("names a file without its folders on Windows and elsewhere", () => {
+    expect([fileOf("C:\\Feld\\Tag 1\\a.wav"), fileOf("/Volumes/Feld/a.wav"), fileOf("a.wav")]).toEqual([
+      "a.wav",
+      "a.wav",
+      "a.wav",
+    ]);
+  });
+});
+
+describe("collecting in the app", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+
+  /** An app whose main process reads files until the test lets the collection end. */
+  async function collectingApp(session: SessionView = NO_FILES, calls: Partial<Platform> = {}) {
+    let finish: (result: ImportResult) => void = () => {};
+    const ending = new Promise<ImportResult>((resolve) => (finish = resolve));
+    let report: (progress: ImportProgress) => void = () => {};
+    const main = {
+      getSession: vi.fn(async () => session),
+      pickFiles: vi.fn(async () => ["/Volumes/Feld"]),
+      importPaths: vi.fn(() => ending),
+      cancelImport: vi.fn(async () => {}),
+      onImportProgress: vi.fn((heard: (progress: ImportProgress) => void) => {
+        report = heard;
+        return () => {};
+      }),
+      ...calls,
+    };
+    const app = await openApp(ROOM, PROJECT, main);
+    const room = () => app.host.querySelector("main")!;
+    return {
+      ...app,
+      main,
+      room,
+      button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
+      progress: () => room().querySelector("progress"),
+      report: (progress: ImportProgress) =>
+        act(async () => {
+          report(progress);
+          await settle();
+        }),
+      end: (result: ImportResult) =>
+        act(async () => {
+          finish(result);
+          await settle();
+        }),
+    };
+  }
+
+  it("invites to collect in a session without files", async () => {
+    // When
+    const { room, button } = await collectingApp();
+
+    // Then
+    expect(room().querySelector("h2")?.textContent).toBe("Zieh alles hierher, was bei diesem Einsatz entstanden ist.");
+    expect([button("Dateien einsammeln…"), button("Ordner einsammeln…")]).not.toContain(undefined);
+  });
+
+  it.each`
+    name                     | what
+    ${"Dateien einsammeln…"} | ${"files"}
+    ${"Ordner einsammeln…"}  | ${"folders"}
+  `("reads what the dialog behind “$name” returns into the open session", async ({ name, what }) => {
+    // Given
+    const { main, button } = await collectingApp();
+
+    // When
+    await click(button(name));
+
+    // Then
+    expect(main.pickFiles).toHaveBeenCalledWith(what);
+    expect(main.importPaths).toHaveBeenCalledWith(SESSION_ID, ["/Volumes/Feld"]);
+  });
+
+  it("starts nothing when the dialog was closed without a choice", async () => {
+    // Given
+    const { main, button } = await collectingApp(NO_FILES, { pickFiles: async () => [] });
+
+    // When
+    await click(button("Dateien einsammeln…"));
+
+    // Then
+    expect(main.importPaths).not.toHaveBeenCalled();
+  });
+
+  it("takes files dropped on the room", async () => {
+    // Given
+    const { main, host } = await collectingApp(NO_FILES, { pathForFile: (file: File) => `/Feld/${file.name}` });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.assign(drop, { dataTransfer: { types: ["Files"], files: [new File([], "a.wav"), new File([], "b.jpg")] } });
+
+    // When
+    await act(async () => {
+      host.querySelector("[data-dropzone]")!.dispatchEvent(drop);
+      await settle();
+    });
+
+    // Then
+    expect(main.importPaths).toHaveBeenCalledWith(SESSION_ID, ["/Feld/a.wav", "/Feld/b.jpg"]);
+    expect(drop.defaultPrevented).toBe(true);
+  });
+
+  it("shows how far reading is and lets nothing else be collected meanwhile", async () => {
+    // Given
+    const { room, button, progress, report } = await collectingApp(view);
+    await click(button("Dateien einsammeln…"));
+    expect(room().textContent).toContain("Feldspur sucht Dateien.");
+
+    // When
+    await report(reading(3, 12));
+
+    // Then
+    expect(room().textContent).toContain("Feldspur sammelt 12 Dateien ein.");
+    expect(room().textContent).toContain("gerade C0001.MP4");
+    expect(progress()?.value).toBe(0.25);
+    expect([button("Dateien einsammeln…")?.disabled, button("Ordner einsammeln…")?.disabled]).toEqual([true, true]);
+  });
+
+  it("keeps the collection in view in the bar after the room was left", async () => {
+    // Given
+    const { host, button, report } = await collectingApp(view);
+    await click(button("Dateien einsammeln…"));
+    await report(reading(3, 12));
+
+    // When
+    await click(host.querySelector('nav[aria-label="Räume"] a[href$="/timeline"]'));
+
+    // Then
+    const card = host.querySelector('nav[aria-label="Projekt"] a[href$="/material"]:has(progress)');
+    expect(card?.textContent).toContain("Einsammeln läuft");
+    expect(card?.textContent).toContain("3 von 12 Dateien");
+  });
+
+  it("lists the new files and says what came in once everything is read", async () => {
+    // Given
+    const { room, host, button, progress, end } = await collectingApp();
+    await click(button("Dateien einsammeln…"));
+
+    // When
+    await end(TAKEN);
+
+    // Then
+    expect(progress()).toBeNull();
+    expect(room().querySelectorAll("section h2")).toHaveLength(view.allDevices.length);
+    expect(toasts()).toEqual([expect.stringContaining("Eingesammelt: 1 Video und 4 Fotos")]);
+    expect(host.querySelector('nav[aria-label="Projekt"] progress')).toBeNull();
+  });
+
+  it("names the files it could not read and those about which something stayed unknown", async () => {
+    // Given
+    const { room, button, end } = await collectingApp(view);
+    await click(button("Dateien einsammeln…"));
+    const skipped = {
+      code: "main/ipc/sessions.filesSkipped",
+      origin: "main/ipc/sessions",
+      kind: "outside" as const,
+      params: { count: 1, total: 6 },
+      message: "",
+      errors: [
+        {
+          code: "media/import.fileUnreadable",
+          origin: "media/import",
+          kind: "outside" as const,
+          params: { fileName: "DSC_0090.MOV" },
+          message: "",
+        },
+      ],
+    };
+
+    // When
+    await end({ ...TAKEN, skipped, warnings: [{ fileName: "IMG_0234.jpg", kind: "noTime" }] });
+
+    // Then
+    expect(room().textContent).toContain("Eine von 6 Dateien ließ sich nicht einsammeln.");
+    expect(room().textContent).toContain("DSC_0090.MOV: Die Datei ließ sich nicht lesen.");
+    expect(room().textContent).toContain("IMG_0234.jpg Keine Uhrzeit gefunden.");
+
+    // When
+    await click(button("Ausblenden"));
+
+    // Then
+    expect(room().textContent).not.toContain("DSC_0090.MOV");
+  });
+
+  it("cancels on request and says that nothing was taken over", async () => {
+    // Given
+    const { main, room, button, end } = await collectingApp();
+    await click(button("Dateien einsammeln…"));
+
+    // When
+    await click(button("Abbrechen"));
+
+    // Then
+    expect(main.cancelImport).toHaveBeenCalledWith(SESSION_ID);
+    expect(room().textContent).toContain("Feldspur bricht ab.");
+    expect(button("Abbrechen")?.disabled).toBe(true);
+
+    // When
+    await end({ cancelled: { read: 3, total: 12 } });
+
+    // Then
+    expect(room().textContent).toContain("Einsammeln abgebrochen, nichts übernommen.");
+    expect(room().textContent).toContain("3 von 12 Dateien waren gelesen.");
+    expect(toasts()).toEqual([]);
+  });
+
+  it("shows why a collection failed as a whole", async () => {
+    // Given
+    const { room, button } = await collectingApp(NO_FILES, {
+      importPaths: async () => {
+        throw new Error("EIO");
+      },
+    });
+
+    // When
+    await click(button("Dateien einsammeln…"));
+
+    // Then
+    expect(room().querySelector('[role="alert"]')?.textContent).toContain("Das hat nicht geklappt");
+    expect(button("Dateien einsammeln…")?.disabled).toBe(false);
+  });
+});

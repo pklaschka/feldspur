@@ -18,6 +18,7 @@ export { Note } from "./Note.tsx";
 export { useOverflows } from "./overflow.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { Placeholder } from "./Placeholder.tsx";
+export { Progress } from "./Progress.tsx";
 export { Caption } from "./Caption.tsx";
 export { LinkButton } from "./LinkButton.tsx";
 export { Resizer } from "./Resizer.tsx";

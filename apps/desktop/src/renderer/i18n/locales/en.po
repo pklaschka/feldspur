@@ -62,6 +62,11 @@ msgstr "(not typed yet)"
 msgid "{anchors, plural, one {# Anker} other {# Anker}}"
 msgstr "{anchors, plural, one {# anchor} other {# anchors}}"
 
+#. {app}: name of the app; the rooms are named as in the tabs
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
+msgstr "{app} places everything on the timeline by time of day. There you sync the clocks and place the diary; in Transcription you write along, and Preview shows it all together. The output is a folder for MAXQDA and for the archive."
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# change} other {# changes}}"
@@ -111,6 +116,11 @@ msgstr "{count, plural, one {# video} other {# videos}}"
 msgid "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 msgstr "{count, plural, one {# other file} other {# other files}}"
 
+#. Note after collecting, above a list of files with what could not be read about each
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "{count, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
+msgstr "{count, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
+
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
@@ -120,6 +130,21 @@ msgstr "{count, plural, one {One} other {#}} of {total} files could not be colle
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plural, one {ließ} other {ließen}} sich nicht analysieren."
 msgstr "{count, plural, one {One} other {#}} of {total} audio tracks could not be analyzed."
+
+#. While collecting; {done}, {total}: counts of files; {read}, {all}: sizes such as “1,2 GB”
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "{done} von {total} · {read} von {all}"
+msgstr "{done} of {total} · {read} of {all}"
+
+#. On the card in the bar while collecting; {done}, {total}: counts of files
+#: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
+msgid "{done} von {total} Dateien"
+msgstr "{done} of {total} files"
+
+#. Message after collecting: files that are in the session already and were not added again
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
+msgstr "{duplicates, plural, one {# file was already there.} other {# files were already there.}}"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
@@ -225,10 +250,25 @@ msgstr "{lines, plural, one {# line} other {# lines}}"
 msgid "{problem}"
 msgstr ""
 
+#. Note after a cancelled collection; {read}, {total}: counts of files
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
+msgstr "{read} of {total} files had been read. On the next attempt Feldspur will not read them again."
+
 #. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{reason}."
 msgstr ""
+
+#. Message after collecting: files whose original was missing and has now been found again
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
+msgstr "{relinked, plural, one {# missing original is back.} other {# missing originals are back.}}"
+
+#. While collecting: files that an earlier, cancelled attempt had read already
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "{reused, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
+msgstr "{reused, plural, one {# already read on the last attempt} other {# already read on the last attempt}}"
 
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
@@ -272,6 +312,16 @@ msgstr ""
 msgid "{total, plural, one {# Treffer.} other {# Treffer.}}"
 msgstr "{total, plural, one {# hit.} other {# hits.}}"
 
+#. While collecting, second step: every file is read (kind, length, time of day, checksum)
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "{total, plural, one {Feldspur sammelt # Datei ein.} other {Feldspur sammelt # Dateien ein.}}"
+msgstr "{total, plural, one {Feldspur is collecting # file.} other {Feldspur is collecting # files.}}"
+
+#. While collecting, first step: files are being searched for in the chosen folders; the count grows
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "{total, plural, one {Feldspur sucht Dateien: # gefunden.} other {Feldspur sucht Dateien: # gefunden.}}"
+msgstr "{total, plural, one {Feldspur is looking for files: # found.} other {Feldspur is looking for files: # found.}}"
+
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "{total, plural, one {zu # Einsatz} other {zu allen # Einsätzen}}"
 msgstr "{total, plural, one {for # field session} other {for all # field sessions}}"
@@ -292,9 +342,11 @@ msgstr "Remove {who}"
 
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Cancel"
@@ -465,6 +517,11 @@ msgstr "type up the recordings"
 msgid "Aus {fileName} ließ sich kein Standbild lesen."
 msgstr ""
 
+#. Link in a note: takes the note away, nothing else changes
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "Ausblenden"
+msgstr "Hide"
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -529,6 +586,11 @@ msgstr "Page Down"
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild auf"
 msgstr "Page Up"
+
+#. While collecting; {found}: what was read so far, such as “2 Videos und 14 Fotos”
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "Bisher gelesen: {found}."
+msgstr "Read so far: {found}."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Bitte dort schließen und erneut ausgeben."
@@ -669,6 +731,11 @@ msgstr "File not found"
 msgid "Dateien des Tages einsammeln"
 msgstr "collect the day's files"
 
+#. Command, button and menu entry: opens the system's dialog to choose files that are read into the session
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Dateien einsammeln…"
+msgstr "Collect files…"
+
 #. Name of the group of filters above the list of files
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Dateien filtern"
@@ -753,6 +820,10 @@ msgstr ""
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr ""
 
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Die Datei ließ sich nicht untersuchen; Länge und Uhrzeit fehlen womöglich."
+msgstr "The file could not be examined; length and time of day may be missing."
+
 #. Overview: shown while the main process counts the sessions' key figures
 #: apps/desktop/src/renderer/project/Overview.tsx
 msgid "Die Einsätze werden gezählt …"
@@ -783,6 +854,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Lage hat sich inzwischen geändert."
 msgstr ""
+
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Die Länge ließ sich nicht lesen."
+msgstr "The length could not be read."
 
 #. Backups: {keep} is how many automatic backups are kept
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -969,9 +1044,34 @@ msgstr "A time of day such as 10:15 shows everything in that minute."
 msgid "Einfügen"
 msgstr "Paste"
 
+#. Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”; {from}, {to}: times of day as hh:mm, read from the devices' own clocks
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Eingesammelt: {list}, von {from} bis {to} Uhr nach den Uhren der Geräte."
+msgstr "Collected: {list}, from {from} to {to} by the devices' clocks."
+
+#. Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Eingesammelt: {list}."
+msgstr "Collected: {list}."
+
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
 msgstr "Once for the project, all optional. Every export names them in its header, in the README (LIESMICH) and in the metadata."
+
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+#: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
+msgid "Einsammeln"
+msgstr "Collecting"
+
+#. Note after a cancelled collection
+#: apps/desktop/src/renderer/rooms/material/Collected.tsx
+msgid "Einsammeln abgebrochen, nichts übernommen."
+msgstr "Collecting cancelled, nothing taken over."
+
+#. Title of the small card in the bar on the left while files are being collected
+#: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
+msgid "Einsammeln läuft"
+msgstr "Collecting"
 
 #. Heading of the question before deleting a session; {title}: its name
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -1074,6 +1174,10 @@ msgstr "Look up again"
 msgid "Erschienen"
 msgstr "Released"
 
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts."
+msgstr "Only once everything is read does it enter the field session, all at once. Cancelling leaves nothing behind."
+
 #. Search: below a list that was cut off; {shown} hits are listed, {total} were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit."
@@ -1139,6 +1243,11 @@ msgstr "Hide Feldspur"
 msgid "Feldspur beenden"
 msgstr "Quit Feldspur"
 
+#. While collecting, after “Abbrechen”
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "Feldspur bricht ab."
+msgstr "Feldspur is cancelling."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr ""
@@ -1150,6 +1259,11 @@ msgstr "Feldspur is asking Zenodo …"
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehören nicht dazu."
 msgstr "Feldspur backs up the project file by itself. The original files are not part of it."
+
+#. While collecting, first step, before anything was found
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "Feldspur sucht Dateien."
+msgstr "Feldspur is looking for files."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
@@ -1265,6 +1379,11 @@ msgstr ""
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetches the list of versions from zenodo.org. Nothing from your project is sent."
+
+#. While collecting; {file}: name of the file being read right now
+#: apps/desktop/src/renderer/rooms/material/Collecting.tsx
+msgid "gerade {file}"
+msgstr "now {file}"
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -1412,10 +1531,6 @@ msgstr ""
 msgid "In allen Einsätzen suchen"
 msgstr "Search all field sessions"
 
-#: apps/desktop/src/renderer/rooms/material/Room.tsx
-msgid "In diesem Einsatz ist noch nichts eingesammelt."
-msgstr "Nothing has been collected in this field session yet."
-
 #. {name}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
@@ -1463,6 +1578,10 @@ msgstr ""
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Seiten angegeben."
 msgstr ""
+
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext."
+msgstr "No time of day found. Enter it on the timeline or keep the file as context."
 
 #. Heading of the key figures on the project overview
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -1552,6 +1671,11 @@ msgstr "Copy the project's list"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Lizenz"
 msgstr "Licence"
+
+#. Shown while files are dragged over the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DropZone.tsx
+msgid "Loslassen, um die Dateien einzusammeln"
+msgstr "Drop to collect the files"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -1691,6 +1815,10 @@ msgstr "Nothing to output: no source lies on the timeline."
 msgid "Nichts gefunden für „{short}“."
 msgstr "Nothing found for “{short}”."
 
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Nichts Neues eingesammelt."
+msgstr "Nothing new collected."
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Removes the field session from the project. The original files stay where they are."
@@ -1800,6 +1928,11 @@ msgstr "Without a title, every export is named after field session and date."
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "ohne Uhrzeit"
 msgstr "no time of day"
+
+#. Command, button and menu entry: opens the system's dialog to choose folders whose files are read into the session
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Ordner einsammeln…"
+msgstr "Collect folders…"
 
 #. Button that shows the folder with the backups in the file manager
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -2212,6 +2345,11 @@ msgstr "Try again. If it happens again, a note with the details below helps us."
 msgid "Video"
 msgstr "Video"
 
+#. {app}: name of the app
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die Dateien nur und lässt sie, wo sie sind."
+msgstr "Videos, audio recordings, photos, diary scans and notes, one by one or as whole folders. {app} only reads the files and leaves them where they are."
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Vollbild"
@@ -2318,6 +2456,11 @@ msgstr "Other"
 msgid "weiteres Bild zu {other}"
 msgstr "further image of {other}"
 
+#. Link: opens the handbook's list of file formats in the browser
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "Welche Formate gehen?"
+msgstr "Which formats work?"
+
 #. Link below a device's table: folds the long row of photos again
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Weniger zeigen"
@@ -2421,6 +2564,10 @@ msgstr ""
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Zenodo ist nicht erreichbar."
 msgstr "Zenodo cannot be reached."
+
+#: apps/desktop/src/renderer/rooms/material/Empty.tsx
+msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
+msgstr "Drag everything here that this field session produced."
 
 #. Button: copies the citation shown above to the clipboard
 #: apps/desktop/src/renderer/shell/Citation.tsx

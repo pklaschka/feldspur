@@ -11,7 +11,14 @@ import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { tallyRows } from "../import-tally.ts";
-import { IPC, type ImportResult, type NewSessionInput, type SessionPatch } from "../../shared/api.ts";
+import {
+  IPC,
+  PICK_KINDS,
+  type ImportResult,
+  type NewSessionInput,
+  type PickKind,
+  type SessionPatch,
+} from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import {
@@ -52,10 +59,10 @@ export function registerSessionsIpc(): void {
 
   handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
 
-  handle(IPC.pickFiles, async () => {
+  handle(IPC.pickFiles, async (_e, what: PickKind) => {
     const r = await dialog.showOpenDialog(parentWindow(), {
-      title: "Quellen hinzufügen",
-      properties: ["openFile", "openDirectory", "multiSelections"],
+      title: PICK_KINDS[what],
+      properties: [what === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
     return r.canceled ? [] : r.filePaths;
   });

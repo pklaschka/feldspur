@@ -71,8 +71,8 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 
 | ✓   | Feinheit                                                                                                | Heute                            | Neu                                                 |
 | --- | ------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------- |
-| [ ] | Zähler je Quellenart während des Lesens, danach der Tag in einem Satz, ohne Wertung (#197)              | `importText.ts`, `Collect.tsx`   | `rooms/material`; `importText.ts` wird übernommen   |
-| [ ] | Einsammeln lässt sich abbrechen, auch nach einem Wechsel                                                | `importState.ts`                 | `rooms/material` über `platform`                    |
+| [x] | Zähler je Quellenart während des Lesens, danach der Tag in einem Satz, ohne Wertung (#197)              | `importText.ts`, `Collect.tsx`   | `rooms/material`; `importText.ts` wird übernommen   |
+| [x] | Einsammeln lässt sich abbrechen, auch nach einem Wechsel                                                | `importState.ts`                 | `rooms/material` über `platform`                    |
 | [x] | Lange Dateilisten: feste Höhe, Unterkante blendet aus, solange noch etwas folgt (#166)                  | `collectLayout.ts`, `styles.css` | `ui` (rollende Liste), ggf. mit TanStack Virtual    |
 | [ ] | Fußzeile der Karte nennt, wie viele Dateien noch zu prüfen sind oder keine Zeit haben                   | `collectLayout.ts`               | `rooms/material`                                    |
 | [ ] | Neue oder gesuchte Quelle rollt in den Blick                                                            | `Collect.tsx`                    | `rooms/material`                                    |

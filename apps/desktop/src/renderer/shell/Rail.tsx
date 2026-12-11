@@ -12,6 +12,7 @@ import { useCommand, useCommandInfo } from "../commands/index.ts";
 import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { citationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
+import { CollectingCard } from "../rooms/material/index.ts";
 import { Caption, cssVars, Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
@@ -20,8 +21,8 @@ import styles from "./Rail.module.css";
 
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
- * list of sessions (each with its date, name and menu) with “Neuer Einsatz…”, and at the foot the link to “Projekt
- * und Datensatz” and the version. Switching between sessions keeps the room.
+ * list of sessions (each with its date, name and menu) with “Neuer Einsatz…”, and at the foot a card while files are
+ * being collected, the link to “Projekt und Datensatz” and the version. Switching between sessions keeps the room.
  *
  * @param props.width Width in CSS pixels; whoever lays out the frame keeps it.
  * @param props.edge The handle at the bar's right edge that resizes it; it belongs to the bar's landmark.
@@ -56,6 +57,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           {add.label}
         </button>
         <div className={styles.foot}>
+          <CollectingCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
             <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">

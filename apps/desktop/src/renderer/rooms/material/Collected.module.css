@@ -1,0 +1,21 @@
+/* What a collection left to look at (`Collected.tsx`): one or two notes, and below them the link that closes them. */
+@layer app {
+  .collected {
+    /* The list of files scrolls inside the note from this height on, so many files do not push the devices away. */
+    --most: 12rem;
+
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .files {
+    max-block-size: var(--most);
+    overflow-y: auto;
+    font-size: var(--text-small);
+  }
+
+  .close {
+    font-size: var(--text-small);
+    text-align: end;
+  }
+}

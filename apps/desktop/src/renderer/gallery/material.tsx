@@ -1,7 +1,11 @@
 /**
  * States of the gallery for the room “Material” (stage 3 of the implementation plan, #251): the list of devices and
- * files as it opens, filtered, with a device's photos unfolded, with a file the address points at, and empty.
+ * files as it opens, filtered, with a device's photos unfolded, with a file the address points at, empty, and
+ * while and after collecting.
  */
+import type { WireError } from "@feldspur/core/errors";
+import type { ImportProgress, ImportResult } from "../../shared/api.ts";
+import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -10,6 +14,77 @@ const ROOM = `/session/${SESSION_ID}/material`;
 /** A filter above the list by its position, and the link that unfolds a device's photos. */
 const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type(${position}) input`;
 const UNFOLD_SELECTOR = 'main section button[aria-expanded="false"]';
+
+/** The first button of the room: “Ordner einsammeln…” above the list, “Dateien einsammeln…” in the empty room. */
+const COLLECT_SELECTOR = "[data-dropzone] button";
+const NEVER = new Promise<never>(() => {});
+const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
+
+/** A report of the main process while it reads the files. */
+const READING: ImportProgress = {
+  sessionId: SESSION_ID,
+  phase: "reading",
+  done: 3,
+  total: 5,
+  bytesDone: 1_840_000_000,
+  bytesTotal: 2_950_000_000,
+  path: "/Volumes/Feld/2026-09-14/PXL_20260914_102412.mp4",
+  reused: 0,
+  bytesReused: 0,
+  found: { kinds: { video: 1, photo: 2 }, devices: 1, fromMs: null, toMs: null, durationMs: 0 },
+};
+
+/** A collection that the click on “wählen…” starts and that then stands at `progress` (or still searches). */
+function collecting(progress: ImportProgress | null): Partial<Platform> {
+  return {
+    pickFiles: async () => ["/Volumes/Feld/2026-09-14"],
+    importPaths: () => NEVER,
+    onImportProgress: (report) => {
+      if (progress) setTimeout(() => report(progress), 0);
+      return () => {};
+    },
+  };
+}
+
+/** A collection that the click on “wählen…” starts and that ends at once with `result`. */
+function collected(result: ImportResult): Partial<Platform> {
+  return {
+    pickFiles: async () => ["/Volumes/Feld"],
+    importPaths: async () => result,
+    onImportProgress: () => () => {},
+  };
+}
+
+const unreadable = (fileName: string, code: string, message: string): WireError => ({
+  code: "media/import.fileUnreadable",
+  origin: "media/import",
+  kind: "outside",
+  params: { fileName },
+  message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
+  cause: { name: "Error", message: `${code}: ${message}`, code },
+});
+
+/** Five files taken over, two skipped, and one about which something stayed unknown. */
+const WITH_REMARKS: ImportResult = {
+  added: 5,
+  duplicates: 1,
+  relinked: 0,
+  found: { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 448_000 },
+  warnings: [{ fileName: "IMG_0234.jpg", kind: "noTime" }],
+  skipped: {
+    code: "main/ipc/sessions.filesSkipped",
+    origin: "main/ipc/sessions",
+    kind: "outside",
+    params: { count: 2, total: 7 },
+    message: 'main/ipc/sessions.filesSkipped {"count":2,"total":7} [2 Einzelfehler]',
+    channel: "session:import",
+    errors: [
+      unreadable("IMG_0418.HEIC", "EINVAL", "unsupported format"),
+      unreadable("DSC_0090.MOV", "EIO", "i/o error, read"),
+    ],
+  },
+  view: VIEW,
+};
 
 /** All states of the room “Material”. */
 export const MATERIAL_STATES: readonly GalleryState[] = [
@@ -35,6 +110,30 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-empty",
     group: "rooms/material",
     title: "Material: nothing collected yet",
-    render: app(ROOM, { getSession: async () => ({ ...VIEW, rows: [], allDevices: [], devices: [] }) }),
+    render: app(ROOM, { getSession: async () => NO_FILES }),
+  },
+  {
+    id: "material-collecting-search",
+    group: "rooms/material",
+    title: "Material: collecting into an empty session, still searching for files",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, { getSession: async () => NO_FILES, ...collecting(null) })),
+  },
+  {
+    id: "material-collecting",
+    group: "rooms/material",
+    title: "Material: collecting, three of five files read (with the card in the bar)",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collecting(READING))),
+  },
+  {
+    id: "material-collected",
+    group: "rooms/material",
+    title: "Material: collected, two files unreadable and one without a time of day",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected(WITH_REMARKS))),
+  },
+  {
+    id: "material-cancelled",
+    group: "rooms/material",
+    title: "Material: collecting cancelled",
+    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected({ cancelled: { read: 3, total: 5 } }))),
   },
 ];

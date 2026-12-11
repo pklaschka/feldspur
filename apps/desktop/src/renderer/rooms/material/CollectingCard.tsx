@@ -1,0 +1,47 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
+import type { ProjectInfo } from "../../../shared/api.ts";
+import { formatDate } from "../../i18n/index.ts";
+import { Progress } from "../../ui/index.ts";
+import { collectedShare, useCollect } from "./collect.ts";
+import styles from "./CollectingCard.module.css";
+
+/**
+ * The running collection as a small card for the bar on the left, visible in every room and on every page: that
+ * Feldspur is collecting, into which session, how many files are read, and a bar. The card is a link to that
+ * session's room “Material”, where the collection can be cancelled. Draws nothing while no collection runs.
+ *
+ * @param props.sessions The project's sessions, for the name of the one being collected into.
+ */
+export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
+  const { i18n, t } = useLingui();
+  const { running } = useCollect();
+  if (!running) return null;
+  const session = props.sessions.find((s) => s.id === running.sessionId);
+  const { progress } = running;
+  const [done, total] = [progress?.done ?? 0, progress?.total ?? 0];
+  return (
+    <Link
+      to="/session/$sessionId/$room"
+      params={{ sessionId: running.sessionId, room: "material" }}
+      className={styles.collectingCard}
+    >
+      <strong>
+        <Trans comment="Title of the small card in the bar on the left while files are being collected">
+          Einsammeln läuft
+        </Trans>
+      </strong>
+      <span className={styles.where}>
+        {session && <span>{`${formatDate(session.date, i18n.locale)} ${session.title}`}</span>}
+        {progress?.phase === "reading" && (
+          <span>
+            <Trans comment="On the card in the bar while collecting; {done}, {total}: counts of files">
+              {done} von {total} Dateien
+            </Trans>
+          </span>
+        )}
+      </span>
+      <Progress label={t`Einsammeln`} value={collectedShare(progress)} className={styles.bar} />
+    </Link>
+  );
+}

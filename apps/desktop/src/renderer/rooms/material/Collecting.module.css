@@ -1,0 +1,40 @@
+/* The running collection in the room (`Collecting.tsx`): a sheet with one line of state, a bar and a remark. */
+@layer app {
+  .collecting {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* The state and, at the end of the line, “Abbrechen”. */
+  .line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .state {
+    flex: 1;
+    min-inline-size: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* What follows the sentence: counts, the file in hand; parted by dots. */
+  .detail {
+    color: var(--ink-2);
+
+    & > * + *::before {
+      content: " · ";
+    }
+  }
+
+  /* A long file name breaks anywhere rather than pushing “Abbrechen” out of the sheet. */
+  .file {
+    overflow-wrap: anywhere;
+  }
+
+  .aside {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

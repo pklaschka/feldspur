@@ -1,0 +1,50 @@
+/* The room without files (`Empty.tsx`): an invitation in the middle of the room, with a remark below it. */
+@layer app {
+  .empty {
+    /* The measure of the invitation and of the text inside and below it. */
+    --measure: 40rem;
+    --text-measure: 27rem;
+
+    display: grid;
+    gap: var(--space-4);
+    inline-size: min(100%, var(--measure));
+    margin: auto;
+    padding-block: var(--space-6);
+  }
+
+  /* The sheet that asks for files; its dashed line says “drop here”. */
+  .invitation {
+    display: grid;
+    gap: var(--space-3);
+    border: var(--hairline) dashed var(--line-2);
+    border-radius: var(--radius-surface);
+    padding: var(--space-6);
+    background-color: var(--panel);
+
+    & > p {
+      max-inline-size: var(--text-measure);
+    }
+  }
+
+  .heading {
+    max-inline-size: var(--text-measure);
+    font-size: var(--text-headline);
+    text-wrap: balance;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .after {
+    max-inline-size: var(--text-measure);
+    color: var(--ink-2);
+  }
+
+  .links {
+    font-size: var(--text-small);
+  }
+}

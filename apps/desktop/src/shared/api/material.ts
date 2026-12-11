@@ -301,6 +301,20 @@ export interface ProposalRow {
 
 export type { ScanTally } from "@feldspur/media";
 
+/**
+ * What the dialog for collecting lets choose, each with the title of its window. This list is the source of
+ * `PickKind`.
+ */
+export const PICK_KINDS = {
+  /** Single files, several at once. */
+  files: "Dateien einsammeln",
+  /** Whole folders; everything inside is collected. */
+  folders: "Ordner einsammeln",
+} as const satisfies Record<string, string>;
+
+/** What the dialog for collecting lets choose: a key of `PICK_KINDS`. */
+export type PickKind = keyof typeof PICK_KINDS;
+
 /** Progress while collecting (see ScanProgress in @feldspur/media). */
 export interface ImportProgress extends ScanProgress {
   sessionId: string;

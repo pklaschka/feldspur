@@ -32,6 +32,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
 | Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
+| Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                  |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
 
 `Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.

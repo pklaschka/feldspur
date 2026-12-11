@@ -18,6 +18,7 @@ import type {
   OriginalsCheck,
   OriginalsProgress,
   OriginalsSearch,
+  PickKind,
   TimeInput,
 } from "./material.ts";
 import type {
@@ -144,8 +145,11 @@ export interface SessionApi {
 
 /** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */
 export interface MaterialApi {
-  /** “Quellen hinzufügen” (add sources) dialog (files and folders); empty on cancel. */
-  pickFiles(): Promise<string[]>;
+  /**
+   * The system's dialog for choosing what to collect; empty on cancel. Files and folders are asked for separately:
+   * on Windows and Linux one dialog cannot offer both.
+   */
+  pickFiles(what: PickKind): Promise<string[]>;
   /**
    * Collecting: read files and folders (checksum, metadata) and add them as sources to the session. The originals stay
    * where they are. Not an undo step.

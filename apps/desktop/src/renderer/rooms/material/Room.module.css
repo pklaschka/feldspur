@@ -4,9 +4,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
+    flex: 1;
+    align-content: start;
+    inline-size: 100%;
     max-inline-size: var(--page-width);
     margin-inline: auto;
     padding: var(--space-4) var(--space-6) var(--space-8);
+
+    /* The invitation of the empty room stands in the middle. */
+    &[data-empty] {
+      align-content: center;
+    }
   }
 
   .tools {
@@ -16,7 +24,15 @@
     gap: var(--space-2);
   }
 
-  .empty {
+  /* The buttons that collect, at the end of the row. */
+  .collect {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  /* The sentence that stands in for the devices when the filter lets nothing through. */
+  .none {
     padding: var(--space-5) var(--space-6);
     color: var(--muted);
   }
