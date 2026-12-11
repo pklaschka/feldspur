@@ -11,7 +11,7 @@ import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { collectingNow, reportCollecting } from "../collecting.ts";
-import { otherDays, tallyRows } from "../import-tally.ts";
+import { findOtherDays, tallyRows } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -130,13 +130,13 @@ export function registerSessionsIpc(): void {
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
     const view = buildSessionView(s, sessionId);
-    const added = new Set(res.sources.map((x) => x.id));
+    const addedIds = new Set(res.sources.map((x) => x.id));
     return {
       added: res.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallyRows(view.rows, added),
-      otherDays: otherDays(view.rows, added, view.session.date),
+      found: tallyRows(view.rows, addedIds),
+      otherDays: findOtherDays(view.rows, addedIds, view.session.date),
       duplicates: res.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
@@ -187,8 +187,8 @@ export function registerSessionsIpc(): void {
     (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
     (_e, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const s = requireStore();
-      const { from, to } = moveSourcesToSession(s, sourceIds, target);
-      return { view: buildSessionView(s, from), project: projectInfo()!, sessionId: to };
+      const { fromSessionId, toSessionId } = moveSourcesToSession(s, sourceIds, target);
+      return { view: buildSessionView(s, fromSessionId), project: projectInfo()!, sessionId: toSessionId };
     },
   );
   undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>

@@ -185,8 +185,8 @@ const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "ki
   timestampsAreUtc: false,
   timeZone: null,
   dateShiftDays: 0,
-  stampMeans: "auto",
-  stampRead: given.kind === "video" || given.kind === "audio" ? "start" : null,
+  stampMeaning: "auto",
+  detectedStampMeaning: given.kind === "video" || given.kind === "audio" ? "start" : null,
   ...given,
 });
 
@@ -211,7 +211,7 @@ export const DEVICES: DeviceRow[] = [
     timestampsAreUtc: true,
     checkedCount: 1,
     // Collecting took its creation times for the end of recording (as phones write them).
-    stampRead: "end",
+    detectedStampMeaning: "end",
   }),
   device({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
   device({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),

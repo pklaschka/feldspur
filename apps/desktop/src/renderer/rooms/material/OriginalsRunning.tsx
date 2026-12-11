@@ -11,7 +11,7 @@ import styles from "./OriginalsRunning.module.css";
 export function OriginalsRunning(props: { run: OriginalsRun }) {
   const { t } = useLingui();
   const { task, progress } = props.run;
-  const share = task === "check" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
+  const doneShare = task === "checking" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
   const fileName = progress?.fileName ?? "";
   return (
     <Sheet className={styles.originalsRunning}>
@@ -23,7 +23,7 @@ export function OriginalsRunning(props: { run: OriginalsRun }) {
       </p>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
-        value={share}
+        value={doneShare}
       />
       <p className={styles.aside}>
         <Trans>Feldspur liest die Originale nur und verändert keins.</Trans>
@@ -36,7 +36,7 @@ export function OriginalsRunning(props: { run: OriginalsRun }) {
 function Headline(props: { run: OriginalsRun }) {
   const { task, progress } = props.run;
   const done = progress?.done ?? 0;
-  if (task === "check") {
+  if (task === "checking") {
     const total = progress?.total ?? 0;
     const at = Math.min(done + 1, total);
     return total > 0 ? (
@@ -47,7 +47,7 @@ function Headline(props: { run: OriginalsRun }) {
       <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
     );
   }
-  if (progress?.phase === "check") {
+  if (progress?.phase === "checking") {
     return (
       <Trans comment="While searching a folder, second step: files of the right size are compared by checksum">
         Feldspur vergleicht Prüfsummen.
