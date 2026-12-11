@@ -4,7 +4,7 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, clock, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, sessionDayAt, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 
 const session = (id: string, title: string, date: string): ProjectSession => ({
   id,
@@ -67,14 +67,14 @@ export const VIEW = {
     {
       sourceId: "v2",
       atMs: 410_000,
-      clockMs: clock(10, 40, 2),
+      clockMs: sessionDayAt(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
       sourceId: "a1",
       atMs: 2_291_000,
-      clockMs: clock(10, 40, 11),
+      clockMs: sessionDayAt(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
@@ -87,7 +87,7 @@ export const VIEW = {
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
       notedAt: "10:56",
-      window: { fromMs: clock(10, 41), toMs: clock(10, 56) },
+      window: { fromMs: sessionDayAt(10, 41), toMs: sessionDayAt(10, 56) },
       regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
     },
   ],

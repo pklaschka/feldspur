@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { dayStartMs } from "@feldspur/core/time";
+import { addDays, toLocalMs } from "@feldspur/core/time";
 import { applyImport, evidenceFromFilename, evidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
@@ -23,8 +23,6 @@ afterEach(() => {
   store.close();
   rmSync(dir, { recursive: true, force: true });
 });
-
-const DAY = 86_400_000;
 
 /** A clip as collecting reads it: the name carries local time, the stamp the same moment in UTC. */
 function clip(fileName: string, durationMs: number, creationTime: string): ImportCandidate {
@@ -69,7 +67,7 @@ describe("setDeviceDateShift", () => {
     const { session, device } = seed();
     const before = starts(session.id);
     setDeviceDateShift(store, device.id, 3);
-    expect(starts(session.id)).toEqual(before.map((ms) => ms + 3 * DAY));
+    expect(starts(session.id)).toEqual(before.map((ms) => addDays(ms, 3)));
     expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 3 });
   });
 
@@ -84,7 +82,7 @@ describe("setDeviceDateShift", () => {
   it("leaves a time entered by hand where it is", () => {
     const { session, device } = seed();
     const [source] = store.listSources(session.id);
-    const at = dayStartMs("2026-09-14") + 11 * 3_600_000;
+    const at = toLocalMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
     store.addEvidence({
       sourceId: source!.id,
       kind: "manual",
