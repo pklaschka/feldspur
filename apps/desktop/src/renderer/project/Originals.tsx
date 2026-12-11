@@ -23,8 +23,8 @@ import styles from "./Originals.module.css";
  */
 export function Originals() {
   const project = useProjectOriginals();
-  const { originals, run, isBusy } = project;
-  const shownError = project.error ?? project.check.error ?? project.search.error;
+  const { originals, activeRun, isBusy } = project;
+  const shownError = project.error ?? project.checkError ?? project.searchError;
   const hasNoOriginals = originals?.total === 0;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
@@ -36,12 +36,12 @@ export function Originals() {
         actions={
           !hasNoOriginals && (
             <>
-              <Button icon="shield" disabled={isBusy} onClick={project.check.start}>
+              <Button icon="shield" disabled={isBusy} onClick={project.startCheck}>
                 <Trans comment="Button: reads every original of the project again and compares its checksum">
                   Alle Prüfsummen prüfen
                 </Trans>
               </Button>
-              <Button variant="primary" icon="folder" disabled={isBusy} onClick={() => project.search.start()}>
+              <Button variant="primary" icon="folder" disabled={isBusy} onClick={() => project.startSearch()}>
                 <Trans comment="Button: opens a folder dialog and looks there for originals Feldspur does not find">
                   Originale suchen…
                 </Trans>
@@ -51,8 +51,10 @@ export function Originals() {
         }
       >
         <div className={styles.content}>
-          {run && <RunProgress run={run} onCancel={project.cancel} />}
-          {project.search.result && <SearchResult result={project.search.result} onDismiss={project.search.dismiss} />}
+          {activeRun && <RunProgress activeRun={activeRun} onCancel={project.cancelRun} />}
+          {project.searchResult && (
+            <SearchResult result={project.searchResult} onDismiss={project.dismissSearchResult} />
+          )}
           {originals && <Body originals={originals} actions={project} busy={isBusy} />}
         </div>
       </Sheet>
@@ -114,7 +116,7 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
         onRelink={actions.relink}
         busy={props.busy}
       />
-      <OriginalFolders folders={originals.folders} onSearch={actions.search.start} busy={props.busy} />
+      <OriginalFolders folders={originals.folders} onSearch={actions.startSearch} busy={props.busy} />
       <p className={styles.checked}>
         {checkedAtText ? (
           <Trans comment="Below the folders of originals; {checkedAtText}: date and time of the last full check">
@@ -126,7 +128,7 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
           </Trans>
         )}{" "}
         {!checkedAtText && !props.busy && (
-          <LinkButton onClick={actions.check.start}>
+          <LinkButton onClick={actions.startCheck}>
             <Trans comment="Link after the sentence that the originals were not read in full yet">Jetzt prüfen</Trans>
           </LinkButton>
         )}
@@ -139,9 +141,9 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
  * A check or search while it runs: what Feldspur does, the file in hand, a bar; a check can be stopped (what was read
  * so far counts).
  */
-function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
+function RunProgress(props: { activeRun: OriginalsRun; onCancel: () => void }) {
   const { t } = useLingui();
-  const { task, progress, cancelling } = props.run;
+  const { task, progress, cancelling } = props.activeRun;
   const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
   const doneShare = task === "checking" && total > 0 ? doneCount / total : undefined;
@@ -150,7 +152,7 @@ function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
       <div className={styles.runningLine}>
         <p>
           <strong>
-            <Headline run={props.run} />
+            <Headline activeRun={props.activeRun} />
           </strong>{" "}
           {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
         </p>
@@ -174,8 +176,8 @@ function RunProgress(props: { run: OriginalsRun; onCancel: () => void }) {
 }
 
 /** The sentence that says what Feldspur is doing right now. */
-function Headline(props: { run: OriginalsRun }) {
-  const { task, progress } = props.run;
+function Headline(props: { activeRun: OriginalsRun }) {
+  const { task, progress } = props.activeRun;
   const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
   const currentNumber = Math.min(doneCount + 1, total);
@@ -209,7 +211,7 @@ function Headline(props: { run: OriginalsRun }) {
 function SearchResult(props: { result: OriginalsSearch; onDismiss: () => void }) {
   const { relinked, rejected, truncated } = props.result;
   const relinkedCount = relinked.length;
-  const scannedCount = props.result.scanned;
+  const scannedCount = props.result.scannedCount;
   const labels = relinked.map((found) => found.label).join(", ");
   return (
     <Note

@@ -385,8 +385,9 @@ export interface OriginalsSearch {
   /** Files with the same name that do not match. */
   rejected: { label: string; path: string; reason: Mismatch }[];
   /** Short labels of the sources that are still missing. */
-  stillOpen: string[];
-  scanned: number;
+  stillMissing: string[];
+  /** How many files the search looked at. */
+  scannedCount: number;
   truncated: boolean;
 }
 
