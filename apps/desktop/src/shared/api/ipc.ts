@@ -24,7 +24,9 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:` and `progress`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
- * - `export.ts` (exporting, originals): `export:`, `originals:`, `shell:`
+ * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
+ * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
+ *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
  *
  * Channels ending in `…:progress` and `progress` are messages from the main process to the UI, not calls. `overlay:`
  * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
@@ -150,6 +152,10 @@ export const IPC = {
   checkOriginals: "originals:check",
   searchOriginals: "originals:search",
   relinkOriginal: "originals:relink",
+  acceptOriginalVersion: "originals:accept-version",
+  projectOriginals: "originals:project",
+  checkProjectOriginals: "originals:check-project",
+  searchProjectOriginals: "originals:search-project",
   originalsProgress: "originals:progress",
   checkFolder: "export:check-folder",
   cancelFolderCheck: "export:cancel-check-folder",

@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo, ResearcherRow, SessionView } from "../../shared/api.ts";
+import type { ProjectInfo, ProjectOriginals, ResearcherRow, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;
@@ -79,6 +79,35 @@ export function setResearchers(client: QueryClient, researchers: ResearcherRow[]
   void client.invalidateQueries({ queryKey: [SESSION_KEY] });
   // The overview offers the researchers at the devices as creators of the dataset.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
+}
+
+const ORIGINALS_KEY = [...OVERVIEW_KEY, "originals"] as const;
+
+/**
+ * How the originals of the whole project stand (page “Originaldateien”). Its key lies below that of the overview, so
+ * undo and redo, which count the project anew, also ask for it again; nothing else invalidates it except a change to
+ * the originals.
+ */
+export function projectOriginalsQuery(platform: Platform) {
+  return queryOptions({ queryKey: ORIGINALS_KEY, queryFn: () => platform.projectOriginals(), staleTime: 0 });
+}
+
+/**
+ * Inserts the originals of the project returned by a call. A relinked or newly taken original changes what the
+ * sessions show in their room “Material”, so their views are asked for again.
+ */
+export function setProjectOriginals(client: QueryClient, originals: ProjectOriginals): void {
+  client.setQueryData(ORIGINALS_KEY, originals);
+  // Only the views: what a session's room holds about its runs (`collecting.ts`, `originals.ts`) is never fetched, and
+  // asking for it again would reset it to nothing.
+  void client.invalidateQueries({
+    predicate: (query) => query.queryKey[0] === SESSION_KEY && query.queryKey[2] === "view",
+  });
+}
+
+/** After a change to one session's originals elsewhere (its room), the page asks for the whole project again. */
+export function invalidateProjectOriginals(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: ORIGINALS_KEY });
 }
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */

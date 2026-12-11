@@ -19,6 +19,7 @@ import type {
   OriginalsProgress,
   OriginalsSearch,
   PickKind,
+  ProjectOriginals,
   TimeInput,
 } from "./material.ts";
 import type {
@@ -259,6 +260,21 @@ export interface MaterialApi {
   searchOriginals(sessionId: string): Promise<{ view: SessionView; result: OriginalsSearch } | null>;
   /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
+  /**
+   * “Neue Fassung übernehmen”: the file now at the source's path becomes its original (size and checksum are taken
+   * over); one undo step. Returns the source's session as the UI shows it.
+   */
+  acceptOriginalVersion(sourceId: string): Promise<SessionView>;
+  /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
+  projectOriginals(): Promise<ProjectOriginals>;
+  /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onOriginalsProgress`. */
+  checkProjectOriginals(): Promise<ProjectOriginals>;
+  /**
+   * Choose a folder and search it for the project's missing or changed originals; linked only with a matching
+   * checksum. With `dir`, only originals stored in that folder are searched for, and the dialog starts there.
+   * null = cancelled.
+   */
+  searchProjectOriginals(dir?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
   onOriginalsProgress(cb: (p: OriginalsProgress) => void): () => void;
   /**
    * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its

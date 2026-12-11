@@ -34,6 +34,25 @@ export function formatDate(isoDate: string, locale: string): string {
 }
 
 /**
+ * A calendar day without its year, where the year goes without saying (sessions of one project): “14.09.” in German,
+ * “14 Sept” in English.
+ *
+ * @param isoDate Calendar day as ISO text, “2026-09-14”.
+ * @param locale UI language (`i18n.locale`).
+ * @returns The formatted day; the input unchanged if it is not a calendar day.
+ */
+export function formatDay(isoDate: string, locale: string): string {
+  try {
+    const day = Temporal.PlainDate.from(isoDate);
+    // `Intl` writes “14.9.” for a German day without year; the sessions list writes both digits.
+    if (locale === "de") return `${pad(day.day)}.${pad(day.month)}.`;
+    return day.toLocaleString(intlLocale(locale), { day: "numeric", month: "short" });
+  } catch {
+    return isoDate;
+  }
+}
+
+/**
  * A moment for display, in the computer's own time: “29.11.2026, 18:40” in German.
  *
  * @param iso ISO text. With a zone (“…Z”) it is an instant and shown in local time; without one it already is local.

@@ -1,5 +1,5 @@
 /**
- * Checking and searching a session's originals in the TanStack Query cache: what runs and how the last run ended. Like
+ * Checking and searching originals (of a session, or of the whole project) in the TanStack Query cache: what runs and how the last run ended. Like
  * collecting (`collecting.ts`), both lie outside any component, so the progress is still there after a switch of room,
  * and the outcome is still there when the room opens again. The work runs in the main process; whoever starts it (the
  * room “Material”) writes what it hears in here.
@@ -64,4 +64,22 @@ export function originalsOutcomeQuery(sessionId: string) {
 /** Remembers how the last run on a session's originals ended, or (`null`) that the note about it was read. */
 export function setOriginalsOutcome(client: QueryClient, sessionId: string, outcome: OriginalsOutcome | null): void {
   client.setQueryData(outcomeKey(sessionId), outcome);
+}
+
+const PROJECT_RUN_KEY = ["originals", "run"] as const;
+
+/**
+ * A check or search over the originals of the whole project (page “Originaldateien”) that has not answered yet;
+ * `null` while none runs. Kept apart from the sessions' runs: it covers files of every session.
+ */
+export function projectOriginalsRunQuery() {
+  return queryOptions({ queryKey: PROJECT_RUN_KEY, queryFn: (): OriginalsRun | null => null, initialData: null });
+}
+
+/** Sets the run over the whole project, or changes it (see `setOriginalsRun`). */
+export function setProjectOriginalsRun(
+  client: QueryClient,
+  next: OriginalsRun | null | ((now: OriginalsRun | null) => OriginalsRun | null),
+): void {
+  client.setQueryData(PROJECT_RUN_KEY, next);
 }

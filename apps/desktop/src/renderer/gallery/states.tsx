@@ -10,6 +10,7 @@ import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, failure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
+import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
@@ -198,6 +199,7 @@ export const STATES: readonly GalleryState[] = [
   },
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
+  ...PROJECT_ORIGINALS_STATES,
   {
     id: "session-unknown",
     group: "shell",

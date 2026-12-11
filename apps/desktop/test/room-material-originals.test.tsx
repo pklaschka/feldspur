@@ -175,4 +175,22 @@ describe("originals in the room", () => {
     expect(toasts()).toContainEqual("V-04: Original wieder verknüpft.");
     expect(room().querySelector("#file-v4")?.textContent).toContain("unverändert");
   });
+
+  it("takes a changed file as the new version from the file's menu", async () => {
+    // Given
+    const acceptOriginalVersion = vi.fn<Platform["acceptOriginalVersion"]>(async () => withFile("v2", "ok"));
+    const { room } = await originalsApp(withFile("v2", "changed"), { acceptOriginalVersion });
+
+    // When
+    await click(room().querySelector('#file-v2 button[aria-haspopup="menu"]'));
+    const entry = [...room().querySelectorAll('#file-v2 [role="menuitem"]')].find(
+      (item) => item.textContent === "Neue Fassung übernehmen",
+    );
+    await click(entry);
+
+    // Then
+    expect(acceptOriginalVersion).toHaveBeenCalledWith("v2");
+    expect(toasts()).toContainEqual("V-02: Neue Fassung übernommen.");
+    expect(room().querySelector("#file-v2")?.textContent).toContain("unverändert");
+  });
 });

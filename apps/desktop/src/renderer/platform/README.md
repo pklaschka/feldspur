@@ -16,7 +16,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `collectingQuery()`, `setCollecting()`: das laufende Einsammeln (Fortschritt, „bricht ab“); `collectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging. Beides wird nie geholt, nur eingesetzt.
 - `originalsRunQuery()`, `setOriginalsRun()`: was an den Originalen eines Einsatzes läuft (prüfen, suchen) mit
-  Fortschritt; `originalsOutcomeQuery()`, `setOriginalsOutcome()`: wie der letzte Lauf endete.
+  Fortschritt; `originalsOutcomeQuery()`, `setOriginalsOutcome()`: wie der letzte Lauf endete;
+  `projectOriginalsRunQuery()`, `setProjectOriginalsRun()`: dasselbe für das ganze Projekt.
+- `projectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
+  Projekts stehen (Seite „Originaldateien“).
 - `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher

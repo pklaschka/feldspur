@@ -417,6 +417,8 @@ export class ProjectStore {
         | "firstPage"
         | "pageSpread"
         | "originalPath"
+        | "sizeBytes"
+        | "sha256"
         | "role"
         | "contextOrder"
         | "contextMade"
