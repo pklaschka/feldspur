@@ -6,10 +6,8 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { formatClock } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
-import type { ImportResult } from "../../../shared/api.ts";
+import type { Taken } from "../../platform/index.ts";
 import { KIND_COUNT, KINDS } from "./kinds.ts";
-
-type Taken = Exclude<ImportResult, { cancelled: unknown }>;
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
 export function tallyList(found: ScanTally, i18n: I18n): string {

@@ -1,17 +1,21 @@
 /**
  * Collecting in the TanStack Query cache: the collection that is running and, per session, how the last one ended.
  * Both lie outside any component, so progress and “Abbrechen” are still there after a switch of room or session, and
- * the bar on the left can show them everywhere. The work itself runs in the main process; whoever starts it (the room
- * “Material”) writes what it hears in here.
+ * the bar on the left can show them everywhere.
+ *
+ * The data flows one way: a component starts the mutation (`collectMutation`), the main process does the work and
+ * reports, this file writes each report into the cache, and components read the cache. Nothing outside this file
+ * writes the two entries, apart from closing a note that was read (`dismissCollected`).
  *
  * Neither is ever fetched: the main process pushes progress and answers once at the end, so the cache only holds what
  * was set.
  */
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { mutationOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
-import type { ImportProgress } from "../../shared/api.ts";
-import { SESSION_KEY } from "./queries.ts";
+import type { ImportProgress, ImportResult } from "../../shared/api.ts";
+import type { Platform } from "./platform.ts";
+import { SESSION_KEY, setSessionView } from "./queries.ts";
 
 /** A collection that is running. At most one runs at a time. */
 export interface Collecting {
@@ -40,13 +44,24 @@ export function collectingQuery() {
   return queryOptions({ queryKey: COLLECTING_KEY, queryFn: (): Collecting | null => null, initialData: null });
 }
 
+/** What one collection reads, and where to. */
+interface CollectJob {
+  /** The session the files go to. */
+  sessionId: string;
+  /** Files and folders; folders are searched through. */
+  paths: string[];
+}
+
+/** What `importPaths` replies when files were taken over. */
+export type Taken = Exclude<ImportResult, { cancelled: unknown }>;
+
 /**
  * Sets the running collection, or changes it.
  *
  * @param next The new state, or a function from the current one (for progress and “cancelling”, which only apply
  *   while a collection runs).
  */
-export function setCollecting(
+function setCollecting(
   client: QueryClient,
   next: Collecting | null | ((now: Collecting | null) => Collecting | null),
 ): void {
@@ -62,7 +77,57 @@ export function collectedQuery(sessionId: string) {
   });
 }
 
-/** Remembers how a session's collection ended, or (`null`) that the note about it was read. */
-export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
+/** Remembers how a session's collection ended, or (`null`) that there is nothing left to say. */
+function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
   client.setQueryData(collectedKey(sessionId), collected);
+}
+
+/** The note about how a session's collection ended was read: forgets it. */
+export function dismissCollected(client: QueryClient, sessionId: string): void {
+  setCollected(client, sessionId, null);
+}
+
+/**
+ * One collection from start to end, for `useMutation`: asks the main process to read the files and keeps the cache
+ * in step with what it reports (running, progress, the new view, how it ended). The callbacks belong to the mutation,
+ * not to a component, so they also run when the room that started it has been left meanwhile.
+ *
+ * @param onTaken Called once files were taken over, after the cache holds the new view (for a message).
+ */
+export function collectMutation(platform: Platform, client: QueryClient, onTaken?: (result: Taken) => void) {
+  return mutationOptions({
+    mutationKey: ["collect"],
+    mutationFn: (job: CollectJob) => platform.importPaths(job.sessionId, job.paths),
+    onMutate: ({ sessionId }) => {
+      setCollected(client, sessionId, null);
+      setCollecting(client, { sessionId, progress: null, cancelling: false });
+      const stop = platform.onImportProgress((progress) =>
+        setCollecting(client, (now) => (now?.sessionId === progress.sessionId ? { ...now, progress } : now)),
+      );
+      return { stop };
+    },
+    onSettled: (_result, _error, _job, context) => {
+      context?.stop();
+      setCollecting(client, null);
+    },
+    onSuccess: (result, { sessionId }) => {
+      if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
+      setSessionView(client, sessionId, result.view);
+      if (result.warnings.length > 0 || result.skipped)
+        setCollected(client, sessionId, { kind: "done", warnings: result.warnings, skipped: result.skipped });
+      onTaken?.(result);
+    },
+    onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
+  });
+}
+
+/**
+ * Asks the main process to stop the running collection; nothing is taken over then. The cache says “cancelling”
+ * until the main process has answered. Does nothing when none runs or it is already being cancelled.
+ */
+export function cancelCollecting(platform: Platform, client: QueryClient): void {
+  const now = client.getQueryData(collectingQuery().queryKey);
+  if (!now || now.cancelling) return;
+  setCollecting(client, { ...now, cancelling: true });
+  void platform.cancelImport(now.sessionId);
 }
