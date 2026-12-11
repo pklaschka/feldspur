@@ -2,7 +2,7 @@
  * The dialog “Datum der Geräteuhr war falsch” of a device: for a clock that stood on a wrong day, as after a battery
  * change or when it was never set.
  */
-import { dayStartMs, formatLocal } from "@feldspur/core/time";
+import { addDays, countDaysBetween, toCalendarDay } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
@@ -13,8 +13,6 @@ import { Button, Dialog, Field, LinkButton, TextInput } from "../../ui/index.ts"
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DeviceDate.module.css";
 
-const DAY_MS = 86_400_000;
-
 /**
  * The day the device's clock showed for its earliest file, before any correction of the day: what the dialog starts
  * from.
@@ -24,13 +22,7 @@ const DAY_MS = 86_400_000;
 export function findDayShownByClock(device: DeviceRow, view: SessionView): string | null {
   const starts = view.rows.flatMap((row) => (row.deviceId === device.id && row.startMs !== null ? [row.startMs] : []));
   if (starts.length === 0) return null;
-  return formatLocal(Math.min(...starts) - device.dateShiftDays * DAY_MS).slice(0, 10);
-}
-
-/** Whole days from one calendar day to another; `null` if `to` is no day (the field is empty or half typed). */
-function daysBetween(from: string, to: string): number | null {
-  const dayCount = (dayStartMs(to) - dayStartMs(from)) / DAY_MS;
-  return Number.isInteger(dayCount) ? dayCount : null;
+  return toCalendarDay(addDays(Math.min(...starts), -device.dateShiftDays));
 }
 
 /**
@@ -96,10 +88,10 @@ function CorrectDayForm(props: {
   const change = useSessionChange(session.id);
   // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
   const initialDay = device.dateShiftDays
-    ? formatLocal(dayStartMs(clockDay) + device.dateShiftDays * DAY_MS).slice(0, 10)
+    ? Temporal.PlainDate.from(clockDay).add({ days: device.dateShiftDays }).toString()
     : session.date;
   const [correctDay, setCorrectDay] = useState(initialDay);
-  const shiftDays = daysBetween(clockDay, correctDay);
+  const shiftDays = countDaysBetween(clockDay, correctDay);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (shiftDays === null || change.isPending) return;
