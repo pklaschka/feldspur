@@ -90,6 +90,8 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
     LINE,
     command(MATERIAL_COMMANDS.collectFiles),
     command(MATERIAL_COMMANDS.collectFolders),
+    command(MATERIAL_COMMANDS.checkOriginals),
+    command(MATERIAL_COMMANDS.searchOriginals),
     LINE,
     command(PROJECT_COMMANDS.openBackup),
   ];
@@ -116,6 +118,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
         role("copy"),
         role("paste"),
         role("selectAll"),
+        command(MATERIAL_COMMANDS.chooseNone),
         LINE,
         command(NAV_COMMANDS.search),
       ],

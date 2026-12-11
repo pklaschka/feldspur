@@ -72,7 +72,13 @@ describe("Checking originals", () => {
     const cache = new HashCache();
     const r = await checkSources([ok, sameSize, grown, gone, folder], { cache });
     expect(r.map((c) => c.state)).toEqual(["ok", "changed", "changed", "missing", "unreadable"]);
-    expect(r[1]!.detail).toMatch(/Prüfsumme/);
+    expect(r.map((c) => c.mismatch)).toEqual([
+      null,
+      { kind: "checksum" },
+      { kind: "size", found: 6, expected: 4 },
+      { kind: "notFound" },
+      { kind: "notAFile" },
+    ]);
     // Then: the quick check knows the result afterwards without reading again
     expect(quickCheck(ok, cache).state).toBe("ok");
     expect(quickCheck(sameSize, cache).state).toBe("changed");
@@ -84,9 +90,12 @@ describe("Checking originals", () => {
     writeFileSync(join(dir, "fremd.wav"), "anderer");
     writeFileSync(join(dir, "kopie.wav"), "original");
     // Then: only the copy is accepted, a missing file is not
-    expect(await verifyOriginal(src, join(dir, "fremd.wav"))).toMatchObject({ ok: false });
+    expect(await verifyOriginal(src, join(dir, "fremd.wav"))).toEqual({
+      ok: false,
+      reason: { kind: "size", found: 7, expected: 8 },
+    });
     expect(await verifyOriginal(src, join(dir, "kopie.wav"))).toMatchObject({ ok: true });
-    expect(await verifyOriginal(src, join(dir, "gibtsnicht.wav"))).toMatchObject({ ok: false });
+    expect(await verifyOriginal(src, join(dir, "gibtsnicht.wav"))).toEqual({ ok: false, reason: { kind: "notFound" } });
   });
 });
 
@@ -111,7 +120,7 @@ describe("Finding moved originals again", () => {
       { sourceId: renamed.id, path: join(dir, "new", "tief", "Markt_Video.mp4") },
     ]);
     expect(r.rejected).toEqual([
-      { sourceId: wrong.id, path: join(dir, "new", "IMG_0231.jpg"), reason: "Prüfsumme passt nicht" },
+      { sourceId: wrong.id, path: join(dir, "new", "IMG_0231.jpg"), reason: { kind: "checksum" } },
     ]);
     expect(r.truncated).toBe(false);
   });
@@ -142,10 +151,10 @@ describe("Check before the export", () => {
     const gps = source("g.gpx", "3", "gps");
     const changed = source("c.wav", "4");
     const checks = [
-      { sourceId: audio.id, state: "missing" as const, detail: "" },
-      { sourceId: photo.id, state: "ok" as const, detail: "" },
-      { sourceId: gps.id, state: "missing" as const, detail: "" },
-      { sourceId: changed.id, state: "changed" as const, detail: "" },
+      { sourceId: audio.id, state: "missing" as const, mismatch: null },
+      { sourceId: photo.id, state: "ok" as const, mismatch: null },
+      { sourceId: gps.id, state: "missing" as const, mismatch: null },
+      { sourceId: changed.id, state: "changed" as const, mismatch: null },
     ];
     const all = [audio, photo, gps, changed];
     // When: with montage video, then the missing audio blocks; GPS and change only warn
@@ -154,7 +163,7 @@ describe("Check before the export", () => {
     expect(withVideo.warnings.map((c) => c.sourceId)).toEqual([gps.id, changed.id]);
     // When: without montage video, then the audio does not block, but a missing photo does
     expect(exportVerdict(all, checks, { video: false }).blocking).toEqual([]);
-    const missingPhoto = [{ sourceId: photo.id, state: "missing" as const, detail: "" }];
+    const missingPhoto = [{ sourceId: photo.id, state: "missing" as const, mismatch: null }];
     expect(exportVerdict(all, missingPhoto, { video: false }).blocking).toHaveLength(1);
   });
 });

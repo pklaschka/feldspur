@@ -29,12 +29,28 @@ import { log } from "./log.ts";
  */
 export type FileState = "ok" | "unchecked" | "changed" | "missing" | "unreadable";
 
+/**
+ * Why a file is not (or not yet known to be) the original, as values: the UI writes the sentence in its language. Sizes
+ * in bytes.
+ * - notFound: there is no file at the path
+ * - notAFile: the path leads to a folder or something else that is not a file
+ * - noAccess: there, but not readable; `code` is the system's error code (`EACCES`, `EIO` …) or empty
+ * - size: the size differs from the one at collecting
+ * - checksum: same size, but the SHA-256 differs
+ */
+export type Mismatch =
+  | { kind: "notFound" }
+  | { kind: "notAFile" }
+  | { kind: "noAccess"; code: string }
+  | { kind: "size"; found: number; expected: number }
+  | { kind: "checksum" };
+
 /** Check result for a source (`Source`). */
 export interface FileCheck {
   sourceId: Id;
   state: FileState;
-  /** Short sentence for the UI, e.g. “Größe anders: 12 MB statt 14 MB”. */
-  detail: string;
+  /** Why the file is not the original; `null` while it may still be (`ok`, `unchecked`). */
+  mismatch: Mismatch | null;
 }
 
 /** What a check knows about a file; serves as the key for already computed checksums. */
@@ -70,24 +86,25 @@ export class HashCache {
   }
 }
 
-const MB = 1024 * 1024;
-function size(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < MB) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 * MB) return `${(n / MB).toFixed(1).replace(".", ",")} MB`;
-  return `${(n / 1024 / MB).toFixed(2).replace(".", ",")} GB`;
+/** A mismatch in a line of the log (English, for developers). */
+function logText(m: Mismatch): string {
+  if (m.kind === "size") return `size ${m.found} instead of ${m.expected} bytes`;
+  if (m.kind === "noAccess") return `not readable (${m.code || "unknown"})`;
+  return m.kind;
 }
 
-type Stat = { ok: true; stamp: FileStamp } | { ok: false; state: "missing" | "unreadable"; detail: string };
+type Stat =
+  | { ok: true; stamp: FileStamp }
+  | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
 
-function fromError(e: unknown): Stat {
+function fromError(e: unknown): Stat & { ok: false } {
   const code = (e as NodeJS.ErrnoException).code;
-  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", detail: "Datei nicht gefunden" };
-  return { ok: false, state: "unreadable", detail: `Nicht lesbar (${code ?? (e as Error).message})` };
+  if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
+  return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
 }
 
 function fromStat(path: string, st: { isFile(): boolean; size: number; mtimeMs: number }): Stat {
-  if (!st.isFile()) return { ok: false, state: "unreadable", detail: "Unter dem Pfad liegt keine Datei" };
+  if (!st.isFile()) return { ok: false, state: "unreadable", mismatch: { kind: "notAFile" } };
   return { ok: true, stamp: { path, size: st.size, mtimeMs: st.mtimeMs } };
 }
 
@@ -113,18 +130,14 @@ async function statLater(path: string): Promise<Stat> {
  * Without `hash` a file with a matching size stays “unchecked”, never “ok”.
  */
 function judge(src: Source, st: Stat, hash: string | undefined): FileCheck {
-  if (!st.ok) return { sourceId: src.id, state: st.state, detail: st.detail };
+  const sourceId = src.id;
+  if (!st.ok) return { sourceId, state: st.state, mismatch: st.mismatch };
   if (st.stamp.size !== src.sizeBytes) {
-    return {
-      sourceId: src.id,
-      state: "changed",
-      detail: `Größe anders: ${size(st.stamp.size)} statt ${size(src.sizeBytes)}`,
-    };
+    return { sourceId, state: "changed", mismatch: { kind: "size", found: st.stamp.size, expected: src.sizeBytes } };
   }
-  if (hash === undefined) return { sourceId: src.id, state: "unchecked", detail: "Datei da, Prüfsumme nicht geprüft" };
-  if (hash !== src.sha256)
-    return { sourceId: src.id, state: "changed", detail: "Prüfsumme anders als beim Einsammeln" };
-  return { sourceId: src.id, state: "ok", detail: "Unverändert" };
+  if (hash === undefined) return { sourceId, state: "unchecked", mismatch: null };
+  if (hash !== src.sha256) return { sourceId, state: "changed", mismatch: { kind: "checksum" } };
+  return { sourceId, state: "ok", mismatch: null };
 }
 
 /**
@@ -170,9 +183,9 @@ export async function checkSources(
         });
       } catch (e) {
         if (opts.signal?.aborted) throw e;
-        const bad = fromError(e) as { state: "unreadable"; detail: string };
-        log("check", `${src.label} ${src.originalPath}: not readable (${bad.detail})`);
-        out.push({ sourceId: src.id, ...bad });
+        const bad = fromError(e);
+        log("check", `${src.label} ${src.originalPath}: ${logText(bad.mismatch)}`);
+        out.push({ sourceId: src.id, state: bad.state, mismatch: bad.mismatch });
         before += src.sizeBytes;
         continue;
       }
@@ -180,7 +193,7 @@ export async function checkSources(
     const verdict = judge(src, st, hash);
     log(
       "check",
-      `${src.label} ${src.originalPath}: ${verdict.state}${"detail" in verdict && verdict.detail ? ` (${verdict.detail})` : ""}`,
+      `${src.label} ${src.originalPath}: ${verdict.state}${verdict.mismatch ? ` (${logText(verdict.mismatch)})` : ""}`,
     );
     out.push(verdict);
     before += src.sizeBytes;
@@ -193,23 +206,23 @@ export async function checkSources(
 /** States in which the stored file is not (or no longer) the original. */
 export const NEEDS_RELINK: ReadonlySet<FileState> = new Set(["missing", "unreadable", "changed"]);
 
-/** Result of `verifyOriginal`; `reason` is a sentence for the UI. */
-export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: string };
+/** Result of `verifyOriginal`; `reason` says, as values, why the file is not the original. */
+export type VerifyResult = { ok: true; stamp: FileStamp } | { ok: false; reason: Mismatch };
 
 /** Is the file at path exactly the original of src? Only then may the path be taken over. */
 export async function verifyOriginal(src: Source, path: string, cache?: HashCache): Promise<VerifyResult> {
   const st = await statLater(path);
-  if (!st.ok) return { ok: false, reason: st.detail };
+  if (!st.ok) return { ok: false, reason: st.mismatch };
   if (st.stamp.size !== src.sizeBytes) {
-    return { ok: false, reason: `Größe passt nicht (${size(st.stamp.size)} statt ${size(src.sizeBytes)})` };
+    return { ok: false, reason: { kind: "size", found: st.stamp.size, expected: src.sizeBytes } };
   }
   let hash: string;
   try {
     hash = await (cache ?? new HashCache()).hash(st.stamp);
   } catch (e) {
-    return { ok: false, reason: (fromError(e) as { detail: string }).detail };
+    return { ok: false, reason: fromError(e).mismatch };
   }
-  if (hash !== src.sha256) return { ok: false, reason: "Prüfsumme passt nicht: andere Datei mit gleicher Größe" };
+  if (hash !== src.sha256) return { ok: false, reason: { kind: "checksum" } };
   return { ok: true, stamp: st.stamp };
 }
 
@@ -218,7 +231,7 @@ export interface FindResult {
   /** Found and confirmed by checksum. */
   found: { sourceId: Id; path: string }[];
   /** Files with the same name that do not match (different size or checksum): not taken over. */
-  rejected: { sourceId: Id; path: string; reason: string }[];
+  rejected: { sourceId: Id; path: string; reason: Mismatch & { kind: "size" | "checksum" } }[];
   /** Files searched. */
   scanned: number;
   /** The search stopped at maxFiles. */
@@ -229,7 +242,7 @@ export interface FindOptions {
   cache?: HashCache;
   /** Look at at most this many files (protection against searching whole drives). */
   maxFiles?: number;
-  /** So viele Ebenen von Unterordnern (Standard 8). */
+  /** At most this many levels of subfolders (default 8). */
   maxDepth?: number;
   onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void;
 }
@@ -318,9 +331,9 @@ export async function findOriginals(sources: Source[], dir: string, opts: FindOp
     }
     // Same name, but not the original: report it, so it is clear why nothing was taken over.
     for (const c of sameName.filter((x) => basename(x.path).toLowerCase() === lower)) {
-      let reason = `Größe passt nicht (${size(c.size)} statt ${size(src.sizeBytes)})`;
-      if (c.size === src.sizeBytes) reason = "Prüfsumme passt nicht";
-      log("originals", `${src.label} not taken over: ${c.path} (${reason})`);
+      const reason: FindResult["rejected"][number]["reason"] =
+        c.size === src.sizeBytes ? { kind: "checksum" } : { kind: "size", found: c.size, expected: src.sizeBytes };
+      log("originals", `${src.label} not taken over: ${c.path} (${logText(reason)})`);
       rejected.push({ sourceId: src.id, path: c.path, reason });
     }
   }

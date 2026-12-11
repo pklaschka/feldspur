@@ -7,14 +7,17 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { FILTERS } from "./filter.ts";
 import { contextOffer, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
+import { needsRelink, useRelink } from "./originals.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /**
  * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a
  * page or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep
- * the file as context or bring it back, and take it out of the session. Which entries appear depends on the kind of
+ * the file as context or bring it back, choose the file of an original that is not at its place, and take it out of
+ * the session. Which entries appear depends on the kind of
  * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
  *
  * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
@@ -25,6 +28,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { row, view, other } = props;
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
+  const { relink, accept } = useRelink(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
@@ -86,6 +90,15 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         <MenuItem onSelect={() => act((platform) => platform.setContext(key, true))}>
           {row.kind === "diary" ? t`Seite als Kontext führen` : t`Als Kontext führen`}
         </MenuItem>
+      )}
+      {needsRelink(row) && (
+        <>
+          <MenuSeparator />
+          <MenuItem onSelect={() => relink(row)}>{t`Originaldatei wählen…`}</MenuItem>
+          {FILTERS.originalChanged(row) && (
+            <MenuItem onSelect={() => accept(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
+          )}
+        </>
       )}
       <MenuSeparator />
       {!row.partOf && <MenuItem onSelect={() => ask("session")}>{t`In anderen Einsatz legen…`}</MenuItem>}

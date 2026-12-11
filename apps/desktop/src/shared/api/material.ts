@@ -21,7 +21,7 @@ import type {
   SourceKind,
 } from "@feldspur/core";
 import type { StampMeans } from "@feldspur/core/model";
-import type { FileCheck, FileState, ScanProgress } from "@feldspur/media";
+import type { FileCheck, FileState, Mismatch, ScanProgress } from "@feldspur/media";
 
 /**
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
@@ -340,7 +340,7 @@ export interface ProposalRow {
   b: AnchorEnd;
 }
 
-export type { ScanTally } from "@feldspur/media";
+export type { ScanTally, Mismatch } from "@feldspur/media";
 
 /**
  * What the dialog for collecting lets choose, each with the title of its window. This list is the source of
@@ -356,9 +356,17 @@ export const PICK_KINDS = {
 /** What the dialog for collecting lets choose: a key of `PICK_KINDS`. */
 export type PickKind = keyof typeof PICK_KINDS;
 
-/** Progress while collecting (see ScanProgress in @feldspur/media). */
-export interface ImportProgress extends ScanProgress {
+/**
+ * The collection that runs in the main process. The main process says it in full whenever it changes
+ * (`onCollecting`) and on request (`getCollecting`); at most one runs at a time.
+ */
+export interface Collecting {
+  /** The session the files go to. */
   sessionId: string;
+  /** How far reading has come (see `ScanProgress` in `@feldspur/media`); `null` until the first file is found. */
+  progress: ScanProgress | null;
+  /** “Abbrechen” was asked for; it is over once reading has stopped. */
+  cancelling: boolean;
 }
 
 /** Result of a full check of the originals (existence, size, SHA-256). */
@@ -374,11 +382,51 @@ export interface OriginalsCheck {
 export interface OriginalsSearch {
   relinked: { label: string; path: string }[];
   /** Files with the same name that do not match. */
-  rejected: { label: string; path: string; reason: string }[];
+  rejected: { label: string; path: string; reason: Mismatch }[];
   /** Short labels of the sources that are still missing. */
   stillOpen: string[];
   scanned: number;
   truncated: boolean;
+}
+
+/** A source whose original is not at its place or changed, as the page “Originaldateien” lists it. */
+export interface OriginalAtRisk {
+  sourceId: string;
+  sessionId: string;
+  label: string;
+  fileName: string;
+  /** `missing` also covers files Feldspur may not read: either way it does not get at them. */
+  state: "missing" | "changed";
+  /** Why, as far as known; the quick check only knows a different size, the full one also the checksum. */
+  mismatch: Mismatch | null;
+}
+
+/** A folder in which originals of the project lie, with how they stand. */
+export interface OriginalsFolder {
+  /** The folder's path as stored at collecting (or at the last relinking). */
+  dir: string;
+  /** Ids of the sessions whose files lie here, in the order of the sessions. */
+  sessionIds: string[];
+  /** Files in the folder. */
+  files: number;
+  /** Of them, not found or not readable. */
+  missing: number;
+  /** Of them, there but no longer the file from collecting. */
+  changed: number;
+  /** Of them, there with the right size, but not yet compared by checksum in this run of the app. */
+  unchecked: number;
+}
+
+/** The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”. */
+export interface ProjectOriginals {
+  /** All sources of the project. */
+  total: number;
+  /** The folders, sorted by path. */
+  folders: OriginalsFolder[];
+  /** Every source whose original is not found or changed, in the order of sessions and labels. */
+  atRisk: OriginalAtRisk[];
+  /** When every original was last read in full in this run of the app (ISO time); `null`: not yet. */
+  checkedAt: string | null;
 }
 
 export type { FolderCheck } from "@feldspur/media";
@@ -389,9 +437,24 @@ export interface FolderCheckProgress {
   total: number;
 }
 
-/** Progress while checking or searching for the originals (`onOriginalsProgress`). */
+/**
+ * A check or search of originals that runs. The main process holds it and says it in full whenever it changes
+ * (`onOriginalsRun`, `getOriginalsRun`); at most one runs at a time.
+ */
+export interface OriginalsRun {
+  /** The session whose originals are meant; `null` for the whole project (page “Originaldateien”). */
+  sessionId: string | null;
+  /** What runs: `check` reads every original again, `search` looks in a chosen folder for those not at their place. */
+  task: OriginalsProgress["phase"];
+  /** The last progress; `null` until the first report. */
+  progress: OriginalsProgress | null;
+  /** “Abbrechen” was asked for; it is over once reading has stopped. */
+  cancelling: boolean;
+}
+
+/** How far a check or search of the originals has come (`OriginalsRun.progress`). */
 export interface OriginalsProgress {
-  sessionId: string;
+  /** `check` reads files in full; a search first looks through the folder (`search`), then reads candidates (`check`). */
   phase: "check" | "search";
   done: number;
   /** 0 = unknown (when searching a folder). */

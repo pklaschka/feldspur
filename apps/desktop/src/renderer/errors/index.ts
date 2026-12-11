@@ -3,3 +3,4 @@
  */
 export { describeError, errorLine } from "./describe.ts";
 export { ErrorNote } from "./ErrorNote.tsx";
+export { mismatchText } from "./mismatch.ts";

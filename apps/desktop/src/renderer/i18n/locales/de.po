@@ -57,6 +57,10 @@ msgstr "„{name}“ bleibt geöffnet."
 msgid "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn sie anders heißt."
+msgstr "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn sie anders heißt."
+
 #. Search: in place of the text of a diary entry not typed yet
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "(noch nicht abgetippt)"
@@ -71,6 +75,21 @@ msgstr "{anchors, plural, one {# Anker} other {# Anker}}"
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 msgstr "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
+
+#. Note in the room “Material”: originals that are no longer the files that were collected
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{changed, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
+msgstr "{changed, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
+
+#. Table of folders: files that changed
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "{changed, plural, one {# verändert} other {# verändert}}"
+msgstr "{changed, plural, one {# verändert} other {# verändert}}"
+
+#. Note about changed originals, after the first sentence that counts them
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{changed, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
+msgstr "{changed, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
 
 #. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -137,10 +156,22 @@ msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 msgid "{count, plural, one {# Notiz} other {# Notizen}}"
 msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
 
+#. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
+#. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{count, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
+msgstr "{count, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
+
 #. Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
 msgstr "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
+
+#. Page “Originaldateien”: originals that are no longer the files that were collected
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{count, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
+msgstr "{count, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
 
 #. Part of the line in a device's head that counts its files per kind
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
@@ -186,6 +217,11 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
+#. Page “Originaldateien”: the session the files not found belong to; {sessions}: its title in quotes
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{count, plural, one {Sie gehört zum Einsatz {sessions}.} =2 {Beide gehören zum Einsatz {sessions}.} other {Sie gehören alle zum Einsatz {sessions}.}}"
+msgstr "{count, plural, one {Sie gehört zum Einsatz {sessions}.} =2 {Beide gehören zum Einsatz {sessions}.} other {Sie gehören alle zum Einsatz {sessions}.}}"
+
 #. Entering a time by hand, below the file name; {device}: name of the device
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "{device} · keine lesbare Uhrzeit in der Datei"
@@ -195,6 +231,18 @@ msgstr "{device} · keine lesbare Uhrzeit in der Datei"
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "{device} · liegt bisher bei {clock}"
 msgstr "{device} · liegt bisher bei {clock}"
+
+#. Name of the link “Ordner suchen…” for screen readers; {dir}: the folder's old path. Keep the link's text in it
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "{dir}: Ordner suchen…"
+msgstr "{dir}: Ordner suchen…"
+
+#. While searching a folder for originals, first step; the count of files looked at grows
+#. While searching a folder for originals, first step; the count of files looked at grows
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "{done, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
+msgstr "{done, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 
 #. While collecting; {done}, {total}: counts of files; {read}, {all}: sizes such as “1,2 GB”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -255,6 +303,11 @@ msgstr "{folded, plural, one {# weitere zeigen} other {# weitere zeigen}}"
 msgid "{folderName}: Der Ordner ließ sich nicht öffnen."
 msgstr "{folderName}: Der Ordner ließ sich nicht öffnen."
 
+#. Table of folders with originals: {found} of {files} files are found
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "{found} von {files}"
+msgstr "{found} von {files}"
+
 #. A span on the timeline; {from}, {to}: times of day as hh:mm:ss
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "{from} – {to}"
@@ -264,6 +317,11 @@ msgstr "{from} – {to}"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
+
+#. Page “Originaldateien”, a changed file; {label}: short label, {fileName}: the file's name
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{label} · {fileName}"
+msgstr "{label} · {fileName}"
 
 #. Name of the box that chooses a file for a step on several; {label}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -320,15 +378,46 @@ msgstr "{label} ist keine Ton- oder Videoaufnahme."
 msgid "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 msgstr "{label} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
 
+#. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
+#. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{label}: <0>{path}</0> nicht übernommen."
+msgstr "{label}: <0>{path}</0> nicht übernommen."
+
 #. {label}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{label}: Diese Datei ist nicht das Original."
 msgstr "{label}: Diese Datei ist nicht das Original."
 
+#. Name of the button “Neue Fassung übernehmen” for screen readers; {label}: the file's short label. Keep the button's text in it
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{label}: Neue Fassung übernehmen"
+msgstr "{label}: Neue Fassung übernehmen"
+
+#. Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history
+#. Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history
+#: apps/desktop/src/renderer/project/useProjectOriginals.ts
+#: apps/desktop/src/renderer/rooms/material/originals.ts
+msgid "{label}: Neue Fassung übernommen."
+msgstr "{label}: Neue Fassung übernommen."
+
 #. Field calendar: name of a session's track without any material, a button; {label}: its date and name. Must contain the visible text “Noch nichts auf der Zeitachse”.
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 msgstr "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
+
+#. Message after choosing the original file for one source; {label}: its short label, e.g. V-04
+#. Message after choosing the original file for one source; {label}: its short label, e.g. V-04
+#: apps/desktop/src/renderer/project/useProjectOriginals.ts
+#: apps/desktop/src/renderer/rooms/material/originals.ts
+msgid "{label}: Original wieder verknüpft."
+msgstr "{label}: Original wieder verknüpft."
+
+#. Name of the button “Ursprüngliche Datei suchen…” for screen readers; {label}: the file's short label. Keep the button's text in it
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{label}: Ursprüngliche Datei suchen…"
+msgstr "{label}: Ursprüngliche Datei suchen…"
 
 #. Field calendar: name of a session's track, which is a button; {label}: its date and name
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
@@ -338,6 +427,16 @@ msgstr "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{lines, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lines, plural, one {# Zeile} other {# Zeilen}}"
+
+#. Table of folders: files Feldspur does not find
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "{missing, plural, one {# fehlt} other {# fehlen}}"
+msgstr "{missing, plural, one {# fehlt} other {# fehlen}}"
+
+#. Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "{missing, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
+msgstr "{missing, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
 
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
@@ -349,11 +448,6 @@ msgstr "{problem}"
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
-
-#. {reason}: finished sentence or system message, not translated; keep unchanged
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "{reason}."
-msgstr "{reason}."
 
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
@@ -402,6 +496,11 @@ msgstr "{tool} konnte eine Datei nicht verarbeiten."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{tool} lässt sich nicht starten."
 msgstr "{tool} lässt sich nicht starten."
+
+#. Page “Originaldateien”: {count} originals not found out of {total}; “findet nicht” rather than “fehlt”
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "{total, plural, one {{count} von # Originaldatei} other {{count} von # Originaldateien}} findet Feldspur nicht."
+msgstr "{total, plural, one {{count} von # Originaldatei} other {{count} von # Originaldateien}} findet Feldspur nicht."
 
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{total, plural, one {# Treffer.} other {# Treffer.}}"
@@ -455,10 +554,12 @@ msgstr "<0>Neues Gerät:</0> Zieh die Auswahl hierher, wenn sie von einem Gerät
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the running collection; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/NewSession.tsx
+#: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/ChoiceDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
@@ -513,10 +614,30 @@ msgstr "Alle Dateien von {name} auswählen"
 msgid "Alle einblenden"
 msgstr "Alle einblenden"
 
+#. Table of folders with originals: the folder holds files of every session
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "alle Einsätze"
+msgstr "alle Einsätze"
+
 #. Search: in all sessions of the project
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alle Einsätze"
 msgstr "Alle Einsätze"
+
+#. Note after checking every original again, when all are in order
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Alle Originale sind da und unverändert."
+msgstr "Alle Originale sind da und unverändert."
+
+#. Note after a search for originals, when none is missing any more
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Alle Originale sind wieder da."
+msgstr "Alle Originale sind wieder da."
+
+#. Button: reads every original of the project again and compares its checksum
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Alle Prüfsummen prüfen"
+msgstr "Alle Prüfsummen prüfen"
 
 #. Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -752,7 +873,11 @@ msgid "Aus dem Tagebuch"
 msgstr "Aus dem Tagebuch"
 
 #. Link in a note: takes the note away, nothing else changes
+#. Link in a note: takes the note away, nothing else changes
+#. Link in a note: takes the note away, nothing else changes
+#: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
 msgid "Ausblenden"
 msgstr "Ausblenden"
 
@@ -916,6 +1041,11 @@ msgstr "Bitte warten, dann löschen."
 msgid "Breite der Leiste"
 msgstr "Breite der Leiste"
 
+#. While a check of the originals is being stopped
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Bricht ab…"
+msgstr "Bricht ab…"
+
 #. Column “Original” of the files' table: how the original file stands
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "da, noch nicht geprüft"
@@ -1016,6 +1146,16 @@ msgstr "Datei"
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Datei nicht gefunden"
 msgstr "Datei nicht gefunden"
+
+#. Link beside the state of an original that is missing or changed: choose the file in the system's dialog
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Datei wählen…"
+msgstr "Datei wählen…"
+
+#. Table of folders with originals: column with the count of files
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Dateien"
+msgstr "Dateien"
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -1162,6 +1302,16 @@ msgstr "Die Geräte gehören zu verschiedenen Einsätzen."
 msgid "Die gewählten Dateien gehören zu verschiedenen Einsätzen."
 msgstr "Die gewählten Dateien gehören zu verschiedenen Einsätzen."
 
+#. Why a file is not taken as the original of a recording or image; one sentence after the file's name
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Die Größe passt nicht zur Datei vom Einsammeln."
+msgstr "Die Größe passt nicht zur Datei vom Einsammeln."
+
+#. Why a file is not taken as the original of a recording or image; one sentence after the file's name
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Die Größe stimmt, aber die Prüfsumme passt nicht: Es ist eine andere Datei."
+msgstr "Die Größe stimmt, aber die Prüfsumme passt nicht: Es ist eine andere Datei."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Kopie braucht einen anderen Namen als die Sicherung."
 msgstr "Die Kopie braucht einen anderen Namen als die Sicherung."
@@ -1233,6 +1383,13 @@ msgstr "Die Stelle liegt hinter dem Ende der Aufnahme."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Stelle liegt hinter dem Ende von {label}."
 msgstr "Die Stelle liegt hinter dem Ende von {label}."
+
+#. After a search for originals that stopped early; {scanned}: count of files looked at
+#. After a search for originals that stopped early; {scanned}: count of files looked at
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner."
+msgstr "Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Tonspuren dieses Einsatzes werden gerade analysiert."
@@ -1418,6 +1575,11 @@ msgstr "Einsammeln abgebrochen, nichts übernommen."
 #: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
 msgid "Einsammeln läuft"
 msgstr "Einsammeln läuft"
+
+#. Table of folders with originals: column with the sessions whose files lie there
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Einsatz"
+msgstr "Einsatz"
 
 #. Heading of the question before deleting a session; {title}: its name
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -1618,6 +1780,51 @@ msgstr "Feldspur bricht ab."
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 
+#. Why a file is not taken as the original; {code}: error code of the operating system, e.g. EACCES
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Feldspur darf die Datei nicht lesen ({code})."
+msgstr "Feldspur darf die Datei nicht lesen ({code})."
+
+#. Why a file is not taken as the original
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Feldspur darf die Datei nicht lesen."
+msgstr "Feldspur darf die Datei nicht lesen."
+
+#. Note in the room “Material”: some originals are not at their place, others changed
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Feldspur findet {missing, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changed, plural, one {# ist verändert} other {# sind verändert}}."
+msgstr "Feldspur findet {missing, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changed, plural, one {# ist verändert} other {# sind verändert}}."
+
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "Feldspur liest die Originale nur und verändert keins."
+msgstr "Feldspur liest die Originale nur und verändert keins."
+
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
+msgstr "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
+
+#. While every original is read again; {at}, {total}: counts of files
+#. While every original is read again; {at}, {total}: counts of files
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "Feldspur prüft die Originale: {at} von {total}."
+msgstr "Feldspur prüft die Originale: {at} von {total}."
+
+#. While every original is read again, before the first report
+#. While every original is read again, before the first report
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "Feldspur prüft die Originale."
+msgstr "Feldspur prüft die Originale."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur prüft oder sucht gerade schon Originale."
+msgstr "Feldspur prüft oder sucht gerade schon Originale."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur sammelt gerade schon ein."
+msgstr "Feldspur sammelt gerade schon ein."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur schlägt bei Zenodo nach …"
@@ -1630,6 +1837,13 @@ msgstr "Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehör
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "Feldspur sucht Dateien."
 msgstr "Feldspur sucht Dateien."
+
+#. While searching a folder, second step: files of the right size are compared by checksum
+#. While searching a folder, second step: files of the right size are compared by checksum
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "Feldspur vergleicht Prüfsummen."
+msgstr "Feldspur vergleicht Prüfsummen."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand."
@@ -1744,6 +1958,10 @@ msgstr "Für diesen Einsatz läuft gerade eine Ausgabe."
 msgid "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
 msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert."
 
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim Ausgeben ein."
+msgstr "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim Ausgeben ein."
+
 #. In a device's head; {person}: initials or name of the researcher who carried the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "geführt von {person}"
@@ -1854,6 +2072,16 @@ msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in 
 msgid "Größe"
 msgstr "Größe"
 
+#. Table of folders: the size of every file is right, the checksums were not compared yet
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Größe stimmt"
+msgstr "Größe stimmt"
+
+#. Page “Originaldateien”: why a file counts as changed
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Größe weicht ab."
+msgstr "Größe weicht ab."
+
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
 #: apps/desktop/src/renderer/project/Start.tsx
@@ -1939,10 +2167,23 @@ msgstr "Im Einzelnen"
 msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "Im JSON wurden keine Segmente gefunden."
 
+#. Link from the page “Originaldateien” to the first file not found in the room “Material”
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Im Material zeigen"
+msgstr "Im Material zeigen"
+
 #. Button: shows the saved file in the system's file manager
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Im Ordner zeigen"
 msgstr "Im Ordner zeigen"
+
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur die Originale."
+msgstr "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur die Originale."
+
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte Dateien sind nicht mehr die vom Einsammeln."
+msgstr "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte Dateien sind nicht mehr die vom Einsammeln."
 
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Im Projekt ist noch nichts eingetragen."
@@ -1990,6 +2231,13 @@ msgstr "In anderen Einsatz legen…"
 msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
 msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
 
+#. After a search for originals that found none
+#. After a search for originals that found none
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "In diesem Ordner lag keins der gesuchten Originale."
+msgstr "In diesem Ordner lag keins der gesuchten Originale."
+
 #. {name}: Dateiname
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
@@ -2007,10 +2255,6 @@ msgstr "In diesem Raum"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "In diesen Einsatz wird schon eingesammelt."
-msgstr "In diesen Einsatz wird schon eingesammelt."
 
 #. Button in the note about files of another day: opens the dialog that moves them
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -2030,6 +2274,11 @@ msgstr "Initialen"
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 msgstr "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
+
+#. Link after the sentence that the originals were not read in full yet
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Jetzt prüfen"
+msgstr "Jetzt prüfen"
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -2320,6 +2569,13 @@ msgstr "Name des Projekts:"
 msgid "Name oder Adresse der Lizenz."
 msgstr "Name oder Adresse der Lizenz."
 
+#. Button: takes the changed file as it is now as the original; can be undone
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Neue Fassung übernehmen"
+msgstr "Neue Fassung übernehmen"
+
 #. Heading of the dialog that creates a session
 #. Moving files: the choice that creates a session for them
 #: apps/desktop/src/renderer/project/NewSession.tsx
@@ -2361,6 +2617,11 @@ msgstr "Nicht gefunden"
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "nicht lesbar"
 msgstr "nicht lesbar"
+
+#. Page “Originaldateien”: a file counts as changed, the reason is not known
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "nicht mehr die Datei vom Einsammeln."
+msgstr "nicht mehr die Datei vom Einsammeln."
 
 #. Entry in a file's menu: the recording stops continuing another; {other}: the other recording
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
@@ -2419,6 +2680,10 @@ msgstr "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Noch keine Originale. Feldspur merkt sich ihren Ort, sobald du im Raum „Material“ Dateien einsammelst."
+msgstr "Noch keine Originale. Feldspur merkt sich ihren Ort, sobald du im Raum „Material“ Dateien einsammelst."
+
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit."
 msgstr "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit."
@@ -2443,6 +2708,11 @@ msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
 msgstr "Nur der Name ist nötig. Alles hier kannst du später ändern."
 
+#. Link in the note about originals: narrows the list to the files concerned
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Nur diese zeigen"
+msgstr "Nur diese zeigen"
+
 #. Dataset preview: marks a line that holds for this session only
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "nur dieser Einsatz"
@@ -2460,6 +2730,11 @@ msgstr "Nur Fotos und Tagebuchseiten lassen sich umstellen."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
+
+#. Link in the note about originals: narrows the list to the files whose original is not found
+#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+msgid "Nur nicht gefundene zeigen"
+msgstr "Nur nicht gefundene zeigen"
 
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt."
@@ -2515,10 +2790,25 @@ msgstr "ohne Uhrzeit"
 msgid "ORCID iD"
 msgstr "ORCID iD"
 
+#. Table of folders with originals: column with the folder's path
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Ordner"
+msgstr "Ordner"
+
 #. Command, button and menu entry: opens the system's dialog to choose folders whose files are read into the session
 #: apps/desktop/src/renderer/rooms/material/commands.ts
 msgid "Ordner einsammeln…"
 msgstr "Ordner einsammeln…"
+
+#. Page “Originaldateien”: name of the table of folders for screen readers
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Ordner mit Originalen"
+msgstr "Ordner mit Originalen"
+
+#. Table of folders: link that opens a folder dialog to find the files of this folder
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Ordner suchen…"
+msgstr "Ordner suchen…"
 
 #. Button that shows the folder with the backups in the file manager
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -2539,6 +2829,47 @@ msgstr "Original fehlt"
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Original verändert"
 msgstr "Original verändert"
+
+#. Name of the link “Datei wählen…” for screen readers; {label}: the file's short label
+#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+msgid "Originaldatei für {label} wählen…"
+msgstr "Originaldatei für {label} wählen…"
+
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Originaldatei wählen…"
+msgstr "Originaldatei wählen…"
+
+#. Heading of the part on the original files of a project
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Originaldateien"
+msgstr "Originaldateien"
+
+#. Name of the bar while the originals are checked or searched
+#. Name of the bar while the originals are checked or searched
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+msgid "Originale"
+msgstr "Originale"
+
+#. Heading of a box beside the originals
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Originale mitgeben"
+msgstr "Originale mitgeben"
+
+#. Command and button in the room “Material”: reads every original file of the session again and compares size and checksum with collecting
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Originale prüfen"
+msgstr "Originale prüfen"
+
+#. Button: opens a folder dialog and looks there for originals Feldspur does not find
+#. Command and button: opens the system's dialog to choose a folder in which Feldspur looks for original files that are missing or changed
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/commands.ts
+msgid "Originale suchen…"
+msgstr "Originale suchen…"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -2638,6 +2969,11 @@ msgstr "Prüfe die Internetverbindung oder versuche es später noch einmal."
 msgid "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
 msgstr "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde."
 
+#. Page “Originaldateien”: why a file counts as changed
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Prüfsumme weicht ab."
+msgstr "Prüfsumme weicht ab."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
@@ -2695,6 +3031,11 @@ msgstr "Schließen"
 msgid "Schon eingetragen"
 msgstr "Schon eingetragen"
 
+#. Below the folders of originals, before the first full check since Feldspur started
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin vergleicht Feldspur nur die Größe."
+msgstr "Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin vergleicht Feldspur nur die Größe."
+
 #. Joining an image to a page: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/FileDesks.tsx
 msgid "Seite"
@@ -2751,6 +3092,11 @@ msgstr "Sicherungen"
 msgid "Sicherungen, neueste zuerst"
 msgstr "Sicherungen, neueste zuerst"
 
+#. Page “Originaldateien”: the sessions the files not found belong to; {sessions}: their titles in quotes, joined with “und”
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Sie gehören zu den Einsätzen {sessions}."
+msgstr "Sie gehören zu den Einsätzen {sessions}."
+
 #. Project file too new; {found}: schema number of the file, {supported}: highest number this version reads
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
@@ -2794,6 +3140,10 @@ msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eint
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
 msgstr "So zeigt es die Geräteuhr, nichts wird verschoben."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Sobald das fertig ist, geht es weiter."
+msgstr "Sobald das fertig ist, geht es weiter."
 
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
@@ -2980,6 +3330,11 @@ msgstr "Um {query} Uhr liegt in keinem Einsatz ein Eintrag."
 msgid "Umbenennen"
 msgstr "Umbenennen"
 
+#. Heading of a box beside the originals
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Umgezogen oder neue Festplatte?"
+msgstr "Umgezogen oder neue Festplatte?"
+
 #. Name of a key as printed on the keyboard
 #. Name of the Shift key
 #: apps/desktop/src/renderer/commands/label.ts
@@ -2992,12 +3347,24 @@ msgstr "Umschalt"
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr "Unbekannte Zeitzone „{given}“."
 
+#. Why a file is not taken as the original of a recording or image; one sentence after the file's name
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Unter dem Pfad liegt keine Datei mehr."
+msgstr "Unter dem Pfad liegt keine Datei mehr."
+
+#. Why a file is not taken as the original of a recording or image; one sentence after the file's name
+#: apps/desktop/src/renderer/errors/mismatch.ts
+msgid "Unter dem Pfad liegt keine Datei, sondern zum Beispiel ein Ordner."
+msgstr "Unter dem Pfad liegt keine Datei, sondern zum Beispiel ein Ordner."
+
 #. Below the heading “Hier endet die Spur”: the address names no session and no room
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 
 #. Column “Original” of the files' table: how the original file stands
+#. Table of folders: every file is the one that was collected
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "unverändert"
 msgstr "unverändert"
@@ -3011,6 +3378,11 @@ msgstr "Urheber*in des Datensatzes"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Urheber*innen"
 msgstr "Urheber*innen"
+
+#. Button: opens a file dialog to choose an unchanged copy of the original
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Ursprüngliche Datei suchen…"
+msgstr "Ursprüngliche Datei suchen…"
 
 #. Column “Original” of the files' table: how the original file stands
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -3333,6 +3705,10 @@ msgstr "Zeitbeleg"
 msgid "Zeitbelege neu lesen"
 msgstr "Zeitbelege neu lesen"
 
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Zeiten und Mitschrift bleiben, wie sie sind."
+msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
+
 #. Clock of a device: name of the choice of what the creation time of its recordings means
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Zeitstempel der Aufnahmen meinen"
@@ -3428,6 +3804,11 @@ msgstr "Zuletzt automatisch gesichert: {last}"
 msgid "Zuletzt geöffnet"
 msgstr "Zuletzt geöffnet"
 
+#. Below the folders of originals; {when}: date and time of the last full check
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Zuletzt vollständig geprüft: {when}"
+msgstr "Zuletzt vollständig geprüft: {when}"
+
 #. First stop of the Tab key: skips the bar and the header and moves focus to the page's content
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Zum Inhalt springen"
@@ -3467,3 +3848,8 @@ msgstr "Zurück in die Chronologie"
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Zusammenlegen"
 msgstr "Zusammenlegen"
+
+#. Table of folders with originals: column with how the files stand
+#: apps/desktop/src/renderer/project/OriginalFolders.tsx
+msgid "Zustand"
+msgstr "Zustand"

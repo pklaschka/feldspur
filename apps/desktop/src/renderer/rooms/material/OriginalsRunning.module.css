@@ -1,0 +1,23 @@
+/* A running check or search of the originals (`OriginalsRunning.tsx`): a sheet with one line, a bar and a remark. */
+@layer app {
+  .originalsRunning {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .state {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The file in hand, after the sentence; a long name breaks anywhere. */
+  .file {
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .aside {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

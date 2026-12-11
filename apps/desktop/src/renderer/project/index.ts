@@ -2,6 +2,7 @@
 export { PROJECT_COMMANDS, SESSION_COMMANDS } from "./commands.ts";
 export { Overview } from "./Overview.tsx";
 export { Backups } from "./Backups.tsx";
+export { Originals } from "./Originals.tsx";
 export { Researchers } from "./Researchers.tsx";
 export { ChangeLog } from "./ChangeLog.tsx";
 export { DatasetPart } from "./DatasetPage.tsx";

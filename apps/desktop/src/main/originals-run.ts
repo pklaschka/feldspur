@@ -1,0 +1,62 @@
+/**
+ * The check or search of originals that runs, as the UI gets to know it: the main process holds the state and says it
+ * in full whenever it changes, like the running collection (`collecting.ts`). `ipc/export.ts` (a session's originals)
+ * and `ipc/originals.ts` (the whole project) run their work through `asOriginalsRun`; the UI listens
+ * (`onOriginalsRun`) and can ask (`getOriginalsRun`), for example after it was reloaded.
+ */
+import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
+import { IPC, type OriginalsProgress, type OriginalsRun } from "../shared/api.ts";
+import { mainWindow } from "./state.ts";
+
+const E = defineErrors("main/originals-run", {
+  /** A second check or search was asked for while one runs; they read the same files. */
+  originalsRunning: busy(),
+});
+
+/** Errors of the runs on originals. */
+export type OriginalsRunErrors = ErrorsOf<typeof E>;
+
+let running: OriginalsRun | null = null;
+let stopper: AbortController | null = null;
+
+/** The check or search that runs right now; `null` while none runs. */
+export const originalsRunNow = (): OriginalsRun | null => running;
+
+/** Remembers the running check or search and tells the window. */
+function report(next: OriginalsRun | null): void {
+  running = next;
+  const contents = mainWindow()?.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IPC.originalsRun, running);
+}
+
+/**
+ * Runs a check or search as the one run on originals: says that it starts, passes every progress on, and says that it
+ * is over, also when it fails.
+ *
+ * @param start Whose originals and what kind of run.
+ * @param work The work; it reports its progress through the function it is given, and may stop early when the signal
+ *   it is given is aborted (`cancelOriginalsRun`).
+ * @throws `originalsRunning` while another run is not over yet.
+ */
+export async function asOriginalsRun<T>(
+  start: Pick<OriginalsRun, "sessionId" | "task">,
+  work: (progress: (progress: OriginalsProgress) => void, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  if (running) throw E.originalsRunning();
+  const ctrl = new AbortController();
+  stopper = ctrl;
+  report({ ...start, progress: null, cancelling: false });
+  try {
+    return await work((progress) => running && report({ ...running, progress }), ctrl.signal);
+  } finally {
+    stopper = null;
+    report(null);
+  }
+}
+
+/** Asks the running check or search to stop; a run that cannot stop early ends as usual. */
+export function cancelOriginalsRun(): void {
+  if (!running || !stopper || running.cancelling) return;
+  stopper.abort();
+  report({ ...running, cancelling: true });
+}

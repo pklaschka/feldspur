@@ -32,11 +32,6 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
   const ids = rows.map((row) => row.id);
   const count = rows.length;
   const none = () => material.send({ type: "chooseNone" });
-  const letGo = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
-  // Esc belongs to whatever lies on top (a dialog, a menu) before it lets the selection go.
-  useCommand(MATERIAL_COMMANDS.chooseNone, () => {
-    if (!document.querySelector("dialog[open], :popover-open")) none();
-  });
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onSuccess: none, onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const home = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
@@ -78,13 +73,29 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           Aus dem Einsatz nehmen
         </Trans>
       </Button>
-      <LinkButton onClick={none} aria-keyshortcuts={letGo.ariaKeys}>
-        {letGo.label}
-      </LinkButton>
-      {letGo.keys && <Kbd>{letGo.keys}</Kbd>}
+      <LetGo onLetGo={none} />
       <Hint />
       <DragPicture rows={rows} />
     </section>
+  );
+}
+
+/**
+ * “Auswahl aufheben” with its key. Esc belongs to whatever lies on top (a dialog, a menu) before it lets the selection
+ * go.
+ */
+function LetGo(props: { onLetGo: () => void }) {
+  const letGo = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
+  useCommand(MATERIAL_COMMANDS.chooseNone, () => {
+    if (!document.querySelector("dialog[open], :popover-open")) props.onLetGo();
+  });
+  return (
+    <>
+      <LinkButton onClick={props.onLetGo} aria-keyshortcuts={letGo.ariaKeys}>
+        {letGo.label}
+      </LinkButton>
+      {letGo.keys && <Kbd>{letGo.keys}</Kbd>}
+    </>
   );
 }
 

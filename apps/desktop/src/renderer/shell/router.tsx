@@ -4,7 +4,7 @@
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
- * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log).
+ * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original files).
  * - `/session/<session>/<room>`: a room of a session.
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.
@@ -24,7 +24,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { Backups, ChangeLog, DatasetPart, Researchers } from "../project/index.ts";
+import { Backups, ChangeLog, DatasetPart, Originals, Researchers } from "../project/index.ts";
 import { projectQuery, recentProjectsQuery, sessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -108,6 +108,7 @@ const researchersRoute = createRoute({
 });
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
 const logRoute = createRoute({ getParentRoute: () => projectRoute, path: "log", component: ChangeLog });
+const originalsRoute = createRoute({ getParentRoute: () => projectRoute, path: "originals", component: Originals });
 
 const sessionRoute = createRoute({
   getParentRoute: () => frameRoute,
@@ -141,7 +142,14 @@ const routeTree = rootRoute.addChildren([
   startRoute,
   frameRoute.addChildren([
     overviewRoute,
-    projectRoute.addChildren([projectIndexRoute, datasetRoute, researchersRoute, backupsRoute, logRoute]),
+    projectRoute.addChildren([
+      projectIndexRoute,
+      datasetRoute,
+      researchersRoute,
+      backupsRoute,
+      logRoute,
+      originalsRoute,
+    ]),
     sessionRoute.addChildren([sessionIndexRoute, roomRoute]),
   ]),
 ]);

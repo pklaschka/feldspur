@@ -1,0 +1,262 @@
+/**
+ * The part “Originaldateien” of “Projekt und Datensatz”: where the originals of every session lie and how they stand.
+ * Feldspur only reads them; checking reads every file in full, searching recognises files by checksum, and only
+ * relinking or taking a changed file as the new version changes the project (both can be undone).
+ *
+ * The values come from the main process (`apps/desktop/src/main/project-originals.ts`).
+ */
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import type { OriginalsRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import { ErrorNote, mismatchText } from "../errors/index.ts";
+import { formatDateTime } from "../i18n/index.ts";
+import { Button, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
+import { OriginalFolders } from "./OriginalFolders.tsx";
+import { OriginalsAtRisk } from "./OriginalsAtRisk.tsx";
+import { useProjectOriginals } from "./useProjectOriginals.ts";
+import styles from "./Originals.module.css";
+
+/**
+ * The part “Originaldateien” of “Projekt und Datensatz”: a sheet with “Alle Prüfsummen prüfen” and “Originale
+ * suchen…”, the originals that are changed or not found with their next steps, the folders as a table and when all
+ * were last read in full; below it two boxes on moving to another disk and on handing the originals over. Takes no
+ * props: it reads the originals itself.
+ */
+export function Originals() {
+  const project = useProjectOriginals();
+  const { originals, run, busy } = project;
+  const failed = project.error ?? project.check.error ?? project.search.error;
+  const none = originals?.total === 0;
+  return (
+    <div className={styles.originals}>
+      {failed ? <ErrorNote error={failed} /> : null}
+      <Sheet
+        heading={<Trans comment="Heading of the part on the original files of a project">Originaldateien</Trans>}
+        description={<Trans>Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an.</Trans>}
+        actions={
+          !none && (
+            <>
+              <Button icon="shield" disabled={busy} onClick={project.check.start}>
+                <Trans comment="Button: reads every original of the project again and compares its checksum">
+                  Alle Prüfsummen prüfen
+                </Trans>
+              </Button>
+              <Button variant="primary" icon="folder" disabled={busy} onClick={() => project.search.start()}>
+                <Trans comment="Button: opens a folder dialog and looks there for originals Feldspur does not find">
+                  Originale suchen…
+                </Trans>
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className={styles.content}>
+          {run && <Running run={run} onCancel={project.cancel} />}
+          {project.search.found && <Found result={project.search.found} onDismiss={project.search.dismiss} />}
+          {originals && <Body originals={originals} actions={project} busy={busy} />}
+        </div>
+      </Sheet>
+      <Hints none={none} />
+    </div>
+  );
+}
+
+/** The two boxes below the sheet: moving to another disk, handing the originals over. */
+function Hints(props: { none: boolean }) {
+  const { none } = props;
+  return (
+    <div className={styles.cards}>
+      {/* Without originals there is nothing to search for yet. */}
+      {!none && (
+        <Sheet
+          quiet
+          heading={<Trans comment="Heading of a box beside the originals">Umgezogen oder neue Festplatte?</Trans>}
+        >
+          <p>
+            <Trans>
+              „Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn
+              sie anders heißt.
+            </Trans>
+          </p>
+        </Sheet>
+      )}
+      <Sheet quiet heading={<Trans comment="Heading of a box beside the originals">Originale mitgeben</Trans>}>
+        <p>
+          <Trans>
+            Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim
+            Ausgeben ein.
+          </Trans>
+        </p>
+      </Sheet>
+    </div>
+  );
+}
+
+/** The sheet's content once the originals are known: files at risk, the folders, when all were read in full. */
+function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof useProjectOriginals>; busy: boolean }) {
+  const { i18n } = useLingui();
+  const { originals, actions } = props;
+  if (originals.total === 0) {
+    return (
+      <p className={styles.muted}>
+        <Trans>
+          Noch keine Originale. Feldspur merkt sich ihren Ort, sobald du im Raum „Material“ Dateien einsammelst.
+        </Trans>
+      </p>
+    );
+  }
+  const when = originals.checkedAt && formatDateTime(originals.checkedAt, i18n.locale);
+  return (
+    <>
+      <OriginalsAtRisk originals={originals} onAccept={actions.accept} onRelink={actions.relink} busy={props.busy} />
+      <OriginalFolders folders={originals.folders} onSearch={actions.search.start} busy={props.busy} />
+      <p className={styles.checked}>
+        {when ? (
+          <Trans comment="Below the folders of originals; {when}: date and time of the last full check">
+            Zuletzt vollständig geprüft: {when}
+          </Trans>
+        ) : (
+          <Trans comment="Below the folders of originals, before the first full check since Feldspur started">
+            Seit dem Start von Feldspur noch nicht vollständig geprüft. Bis dahin vergleicht Feldspur nur die Größe.
+          </Trans>
+        )}{" "}
+        {!when && !props.busy && (
+          <LinkButton onClick={actions.check.start}>
+            <Trans comment="Link after the sentence that the originals were not read in full yet">Jetzt prüfen</Trans>
+          </LinkButton>
+        )}
+      </p>
+    </>
+  );
+}
+
+/**
+ * A check or search while it runs: what Feldspur does, the file in hand, a bar; a check can be stopped (what was read
+ * so far counts).
+ */
+function Running(props: { run: OriginalsRun; onCancel: () => void }) {
+  const { t } = useLingui();
+  const { task, progress, cancelling } = props.run;
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const share = task === "check" && total > 0 ? done / total : undefined;
+  return (
+    <div className={styles.running} role="status">
+      <div className={styles.runningLine}>
+        <p>
+          <strong>
+            <Headline run={props.run} />
+          </strong>{" "}
+          {progress?.fileName && <span className={styles.file}>{progress.fileName}</span>}
+        </p>
+        {task === "check" &&
+          (cancelling ? (
+            <span className={styles.muted}>
+              <Trans comment="While a check of the originals is being stopped">Bricht ab…</Trans>
+            </span>
+          ) : (
+            <Button size="sm" onClick={props.onCancel}>
+              <Trans comment="Button: stops the check of all originals; what was read so far counts">Abbrechen</Trans>
+            </Button>
+          ))}
+      </div>
+      <Progress
+        label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
+        value={share}
+      />
+    </div>
+  );
+}
+
+/** The sentence that says what Feldspur is doing right now. */
+function Headline(props: { run: OriginalsRun }) {
+  const { task, progress } = props.run;
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const at = Math.min(done + 1, total);
+  if (task === "check") {
+    return total > 0 ? (
+      <Trans comment="While every original is read again; {at}, {total}: counts of files">
+        Feldspur prüft die Originale: {at} von {total}.
+      </Trans>
+    ) : (
+      <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
+    );
+  }
+  if (progress?.phase === "check") {
+    return (
+      <Trans comment="While searching a folder, second step: files of the right size are compared by checksum">
+        Feldspur vergleicht Prüfsummen.
+      </Trans>
+    );
+  }
+  return (
+    <Plural
+      comment="While searching a folder for originals, first step; the count of files looked at grows"
+      value={done}
+      one="Feldspur durchsucht den Ordner: # Datei angesehen."
+      other="Feldspur durchsucht den Ordner: # Dateien angesehen."
+    />
+  );
+}
+
+/** What the last search came to: linked again, passed over with the reason, stopped early. */
+function Found(props: { result: OriginalsSearch; onDismiss: () => void }) {
+  const { relinked, rejected, truncated, scanned } = props.result;
+  const count = relinked.length;
+  const labels = relinked.map((found) => found.label).join(", ");
+  return (
+    <Note
+      // A file passed over is no good news, even next to one that was found.
+      tone={count > 0 && rejected.length === 0 ? "good" : "info"}
+      role="status"
+      actions={
+        <LinkButton onClick={props.onDismiss}>
+          <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
+        </LinkButton>
+      }
+      title={
+        count > 0 ? (
+          <Plural
+            comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
+            value={count}
+            one={`# Original wieder verknüpft: ${labels}.`}
+            other={`# Originale wieder verknüpft: ${labels}.`}
+          />
+        ) : (
+          <Trans comment="After a search for originals that found none">
+            In diesem Ordner lag keins der gesuchten Originale.
+          </Trans>
+        )
+      }
+    >
+      {truncated && (
+        <p>
+          <Trans comment="After a search for originals that stopped early; {scanned}: count of files looked at">
+            Die Suche hat nach {scanned} Dateien aufgehört. Wähl einen engeren Ordner.
+          </Trans>
+        </p>
+      )}
+      {rejected.length > 0 && (
+        <ul className={styles.rejected}>
+          {rejected.map((file) => (
+            <Rejected key={`${file.label} ${file.path}`} file={file} />
+          ))}
+        </ul>
+      )}
+    </Note>
+  );
+}
+
+/** A file of the same name that a search passed over, with the reason. */
+function Rejected(props: { file: OriginalsSearch["rejected"][number] }) {
+  const { i18n } = useLingui();
+  const { label, path, reason } = props.file;
+  return (
+    <li>
+      <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
+        {label}: <span className={styles.path}>{path}</span> nicht übernommen.
+      </Trans>{" "}
+      {i18n._(mismatchText(reason))}
+    </li>
+  );
+}

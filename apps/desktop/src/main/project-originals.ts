@@ -1,0 +1,83 @@
+/**
+ * The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”: per folder how the
+ * files stand, which originals are not found or changed, and a full check of all of them. Without Electron, so it can
+ * be tested directly; checking a single session and relinking live in `originals.ts`.
+ *
+ * When the last full check ran is kept in memory per open project, like the checksums themselves: it is not research
+ * data and is not written into the project file.
+ */
+import { dirname } from "node:path";
+import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
+import { nowIso } from "@feldspur/core/time";
+import { checkSources, type FileCheck } from "@feldspur/media";
+import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
+import { allSources, hashCache, quickStates } from "./originals.ts";
+
+/** When every original of a project was last read in full, as an ISO time. */
+const checkedAt = new WeakMap<ProjectStore, string>();
+
+/** The folders of the sources, each with its counts; sessions in their order, folders by path. */
+function foldersOf(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
+  const order = new Map(sessions.map((session, index) => [session.id, index]));
+  const byDir = new Map<string, OriginalsFolder>();
+  for (const src of sources) {
+    const dir = dirname(src.originalPath);
+    const folder = byDir.get(dir) ?? { dir, sessionIds: [], files: 0, missing: 0, changed: 0, unchecked: 0 };
+    byDir.set(dir, folder);
+    if (!folder.sessionIds.includes(src.sessionId)) folder.sessionIds.push(src.sessionId);
+    folder.files++;
+    const state = checks.get(src.id)?.state;
+    if (state === "missing" || state === "unreadable") folder.missing++;
+    if (state === "changed") folder.changed++;
+    if (state === "unchecked") folder.unchecked++;
+  }
+  const folders = [...byDir.values()];
+  for (const folder of folders) folder.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  return folders.toSorted((a, b) => a.dir.localeCompare(b.dir));
+}
+
+/** The sources whose original is not found or changed, with why. */
+function atRiskOf(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
+  return sources.flatMap((src): OriginalAtRisk[] => {
+    const check = checks.get(src.id);
+    if (!check || check.state === "ok" || check.state === "unchecked") return [];
+    const state = check.state === "changed" ? "changed" : "missing";
+    const { id: sourceId, sessionId, label, fileName } = src;
+    return [{ sourceId, sessionId, label, fileName, state, mismatch: check.mismatch }];
+  });
+}
+
+/** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
+export function projectOriginals(s: ProjectStore): ProjectOriginals {
+  const sources = allSources(s);
+  const checks = quickStates(sources);
+  return {
+    total: sources.length,
+    folders: foldersOf(sources, checks, s.listSessions()),
+    atRisk: atRiskOf(sources, checks),
+    checkedAt: checkedAt.get(s) ?? null,
+  };
+}
+
+/**
+ * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
+ *
+ * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
+ * @returns The new state, as `projectOriginals` gives it.
+ */
+export async function checkProjectOriginals(
+  s: ProjectStore,
+  opts: {
+    onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ProjectOriginals> {
+  const sources = allSources(s);
+  await checkSources(sources, {
+    cache: hashCache,
+    signal: opts.signal,
+    onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
+  });
+  checkedAt.set(s, nowIso());
+  return projectOriginals(s);
+}

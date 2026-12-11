@@ -25,6 +25,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `OtherDays.tsx`                                          | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz? |
 | `SessionMove.tsx`, `useSessionMove.ts`                   | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                |
 | `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar               |
+| `originals.ts`                                           | Originale prüfen und suchen (`useOriginals`), eine Datei wählen (`useRelink`)         |
+| `OriginalsRunning.tsx`, `OriginalsNote.tsx`              | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis      |
 | `commands.ts`                                            | Befehle des Raums                                                                     |
 | `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                   |
 
@@ -32,14 +34,15 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Menü eines Geräts, Umbenennen, Person
 zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
-wählen, Fortsetzung wählen, in anderen Einsatz legen.
+wählen, Fortsetzung wählen, in anderen Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da,
+Ergebnis einer Suche.
 
 **Regeln im Raum:**
 
-- Das laufende Einsammeln liegt im Zwischenspeicher von Query (`platform/collecting.ts`), nicht im Raum: Es
-  übersteht den Wechsel von Raum und Einsatz. Die Mutation und alles, was sie in den Zwischenspeicher schreibt, steht
-  dort (`collectMutation`); `useCollect` startet sie, bricht ab und zeigt am Ende die Meldung. Es läuft höchstens ein
-  Einsammeln zur selben Zeit.
+- Das laufende Einsammeln gehört dem Hauptprozess; er sagt den Stand an, `platform` legt ihn in den Zwischenspeicher
+  von Query (`platform/README.md`, „Laufende Vorgänge“). Deshalb übersteht es den Wechsel von Raum und Einsatz.
+  `useCollect` fragt nur an (eine gewöhnliche Mutation), setzt die Antwort ein und zeigt die Meldung. Es läuft
+  höchstens ein Einsammeln zur selben Zeit.
 - Der Hauptprozess liefert Werte (`basisKind`, `file`, `conflict.state`), die Sätze dazu stehen hier (`BASIS_TEXT`,
   `FILE_STATE`).
 - Ab fünf Fotos faltet ein Gerät seine Fotos weg, außer denen, die einen Blick brauchen (ohne Uhrzeit, Widerspruch,
@@ -65,6 +68,8 @@ wählen, Fortsetzung wählen, in anderen Einsatz legen.
   Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
+- Den Lauf beim Prüfen und Suchen der Originale führt wie beim Einsammeln der Hauptprozess (Form D;
+  `platform/originals.ts` spiegelt ihn), er übersteht also den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
+  (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
 
-**Noch offen in Stufe 3 (#251):** Originale suchen und neu zuordnen (eigener Stapel ab #349).
 Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

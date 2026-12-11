@@ -1,0 +1,133 @@
+/**
+ * The originals from the room's side: checking all of them again, searching a folder for those that are not at their
+ * place, choosing the file for one. Each is an ordinary mutation that asks the main process and puts its answer into
+ * the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it arrives in the cache
+ * through `platform` (`originalsRunQuery`).
+ */
+import { useLingui } from "@lingui/react/macro";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import { errorLine } from "../../errors/index.ts";
+import {
+  invalidateProjectOriginals,
+  ORIGINALS_RUN_MUTATION,
+  originalsOutcomeQuery,
+  originalsRunQuery,
+  setOriginalsOutcome,
+  setSessionView,
+  usePlatform,
+} from "../../platform/index.ts";
+import { showToast } from "../../ui/index.ts";
+import { FILTERS } from "./filter.ts";
+
+/** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
+export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
+
+/**
+ * Checking and searching the originals of a session.
+ *
+ * @param sessionId The session whose originals are meant.
+ * @returns `run`: what runs on this session's originals right now (`null`: nothing); `busy`: some run on originals is
+ *   going on or was just asked for, here or elsewhere; `outcome`: how the last run here ended, until `dismiss`;
+ *   `check` and `search` start a run (a call while one runs does nothing).
+ */
+export function useOriginals(sessionId: string) {
+  const platform = usePlatform();
+  const client = useQueryClient();
+  const { data: running = null } = useQuery(originalsRunQuery(platform));
+  const { data: outcome } = useQuery(originalsOutcomeQuery(sessionId));
+  // On the mutations, not on the calls: they also run when the room has been left meanwhile.
+  const failed = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
+  const begin = (id: string) => setOriginalsOutcome(client, id, null);
+  const check = useMutation({
+    mutationKey: ORIGINALS_RUN_MUTATION,
+    // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
+    mutationFn: async (id: string) => {
+      await platform.checkOriginals(id, false);
+      return platform.getSession(id);
+    },
+    onMutate: begin,
+    onSuccess: (view, id) => {
+      setSessionView(client, id, view);
+      invalidateProjectOriginals(client);
+      setOriginalsOutcome(client, id, { kind: "checked" });
+    },
+    onError: failed,
+  });
+  const search = useMutation({
+    mutationKey: ORIGINALS_RUN_MUTATION,
+    mutationFn: (id: string) => platform.searchOriginals(id),
+    onMutate: begin,
+    onSuccess: (found, id) => {
+      if (!found) return; // the folder dialog was cancelled
+      setSessionView(client, id, found.view);
+      invalidateProjectOriginals(client);
+      setOriginalsOutcome(client, id, { kind: "searched", result: found.result });
+    },
+    onError: failed,
+  });
+  // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
+  const busy = () => running !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
+  return {
+    run: running?.sessionId === sessionId ? running : null,
+    busy: running !== null || check.isPending || search.isPending,
+    outcome,
+    check: () => !busy() && check.mutate(sessionId),
+    search: () => !busy() && search.mutate(sessionId),
+    dismiss: () => setOriginalsOutcome(client, sessionId, null),
+  };
+}
+
+/**
+ * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
+ * (it only counts with a matching checksum; otherwise the message says why not), or, for a changed file, taking it as
+ * it is now as the new original. Both are steps of the history and answer with a message at the lower edge. Only the
+ * rows that need it use this, so the other rows carry no mutation.
+ *
+ * @param sessionId The session whose view the reply replaces.
+ * @returns `relink` and `accept`, which take the source's row; `isPending` while the dialog is open or the file is
+ *   being read.
+ */
+export function useRelink(sessionId: string) {
+  const platform = usePlatform();
+  const client = useQueryClient();
+  const { i18n, t } = useLingui();
+  /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
+  const changed = (view: SessionView | null, text: string) => {
+    if (!view) return; // the file dialog was cancelled
+    setSessionView(client, sessionId, view);
+    invalidateProjectOriginals(client);
+    showToast({ text });
+  };
+  const failed = (error: unknown) => showToast({ text: errorLine(error, i18n) });
+  const relink = useMutation({
+    mutationFn: (row: SourceRow) => platform.relinkOriginal(row.id),
+    onSuccess: (view, { label }) =>
+      changed(
+        view,
+        t({
+          comment: "Message after choosing the original file for one source; {label}: its short label, e.g. V-04",
+          message: `${label}: Original wieder verknüpft.`,
+        }),
+      ),
+    onError: failed,
+  });
+  const accept = useMutation({
+    mutationFn: (row: SourceRow) => platform.acceptOriginalVersion(row.id),
+    onSuccess: (view, { label }) =>
+      changed(
+        view,
+        t({
+          comment:
+            "Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history",
+          message: `${label}: Neue Fassung übernommen.`,
+        }),
+      ),
+    onError: failed,
+  });
+  return {
+    relink: (row: SourceRow) => relink.mutate(row),
+    accept: (row: SourceRow) => accept.mutate(row),
+    isPending: relink.isPending || accept.isPending,
+  };
+}

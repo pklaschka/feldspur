@@ -15,8 +15,8 @@ import {
   type IpcReply,
   type ExportProgress,
   type FeldspurApi,
-  type ImportProgress,
-  type OriginalsProgress,
+  type Collecting,
+  type OriginalsRun,
   type ProjectExportProgress,
   type FolderCheckProgress,
 } from "../shared/api.ts";
@@ -65,10 +65,11 @@ const api: FeldspurApi = {
   pickFiles: (what) => call(IPC.pickFiles, what),
   importPaths: (id, paths) => call(IPC.importPaths, id, paths),
   cancelImport: (id) => call(IPC.cancelImport, id),
-  onImportProgress: (cb) => {
-    const listener = (_e: unknown, p: ImportProgress) => cb(p);
-    ipcRenderer.on(IPC.importProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.importProgress, listener);
+  getCollecting: () => call(IPC.getCollecting),
+  onCollecting: (cb) => {
+    const listener = (_e: unknown, collecting: Collecting | null) => cb(collecting);
+    ipcRenderer.on(IPC.collecting, listener);
+    return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
   setReference: (id) => call(IPC.setReference, id),
   setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
@@ -196,6 +197,10 @@ const api: FeldspurApi = {
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),
   searchOriginals: (id) => call(IPC.searchOriginals, id),
   relinkOriginal: (id) => call(IPC.relinkOriginal, id),
+  acceptOriginalVersion: (id) => call(IPC.acceptOriginalVersion, id),
+  projectOriginals: () => call(IPC.projectOriginals),
+  checkProjectOriginals: () => call(IPC.checkProjectOriginals),
+  searchProjectOriginals: (dir) => call(IPC.searchProjectOriginals, dir),
   checkFolder: (dir) => call(IPC.checkFolder, dir),
   cancelFolderCheck: () => call(IPC.cancelFolderCheck),
   onFolderCheckProgress: (cb) => {
@@ -203,10 +208,12 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.folderCheckProgress, listener);
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
-  onOriginalsProgress: (cb) => {
-    const listener = (_e: unknown, p: OriginalsProgress) => cb(p);
-    ipcRenderer.on(IPC.originalsProgress, listener);
-    return () => ipcRenderer.removeListener(IPC.originalsProgress, listener);
+  getOriginalsRun: () => call(IPC.getOriginalsRun),
+  cancelOriginalsRun: () => call(IPC.cancelOriginalsRun),
+  onOriginalsRun: (cb) => {
+    const listener = (_e: unknown, run: OriginalsRun | null) => cb(run);
+    ipcRenderer.on(IPC.originalsRun, listener);
+    return () => ipcRenderer.removeListener(IPC.originalsRun, listener);
   },
 };
 

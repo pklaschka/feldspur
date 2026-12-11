@@ -13,12 +13,13 @@ import type {
   AnchorInput,
   DecideInput,
   FolderCheckProgress,
-  ImportProgress,
+  Collecting,
   LevelInput,
   OriginalsCheck,
-  OriginalsProgress,
+  OriginalsRun,
   OriginalsSearch,
   PickKind,
+  ProjectOriginals,
   TimeInput,
 } from "./material.ts";
 import type {
@@ -167,7 +168,15 @@ export interface MaterialApi {
   importPaths(sessionId: string, paths: string[]): Promise<ImportResult>;
   /** Cancel the running collection; nothing is taken over. */
   cancelImport(sessionId: string): Promise<void>;
-  onImportProgress(cb: (p: ImportProgress) => void): () => void;
+  /** The collection that runs right now; `null` while none runs. */
+  getCollecting(): Promise<Collecting | null>;
+  /**
+   * Hears the running collection in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
+   * once it is over (taken over, cancelled or failed).
+   *
+   * @returns Stops listening.
+   */
+  onCollecting(cb: (collecting: Collecting | null) => void): () => void;
   /** Make this device the session's reference clock. */
   setReference(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;
@@ -277,7 +286,27 @@ export interface MaterialApi {
   searchOriginals(sessionId: string): Promise<{ view: SessionView; result: OriginalsSearch } | null>;
   /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
-  onOriginalsProgress(cb: (p: OriginalsProgress) => void): () => void;
+  /**
+   * “Neue Fassung übernehmen”: the file now at the source's path becomes its original (size and checksum are taken
+   * over); one undo step. Returns the source's session as the UI shows it.
+   */
+  acceptOriginalVersion(sourceId: string): Promise<SessionView>;
+  /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
+  projectOriginals(): Promise<ProjectOriginals>;
+  /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onOriginalsRun`. */
+  checkProjectOriginals(): Promise<ProjectOriginals>;
+  /**
+   * Choose a folder and search it for the project's missing or changed originals; linked only with a matching
+   * checksum. With `dir`, only originals stored in that folder are searched for, and the dialog starts there.
+   * null = cancelled.
+   */
+  searchProjectOriginals(dir?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
+  /** The check or search of originals that runs right now; `null` while none runs. */
+  getOriginalsRun(): Promise<OriginalsRun | null>;
+  /** The check or search of originals in full, whenever it changes; `null` once it is over. */
+  onOriginalsRun(cb: (run: OriginalsRun | null) => void): () => void;
+  /** Asks the running check over the whole project to stop; what was read so far counts. */
+  cancelOriginalsRun(): Promise<void>;
   /**
    * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
    * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable
