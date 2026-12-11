@@ -114,7 +114,7 @@ export async function searchOriginals(
   s: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
   const sources = s.listSources(sessionId);
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
@@ -122,7 +122,7 @@ export async function searchOriginals(
   const checks = await checkSources(sources, { cache: hashCache });
   const open = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
   const wanted = sources.filter((x) => open.has(x.id));
-  if (!wanted.length) return { relinked: [], rejected: [], stillOpen: [], scanned: 0, truncated: false };
+  if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const r = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (r.found.length) {
     s.history.record(r.found.length === 1 ? RELINK_LABEL : `${r.found.length} Originaldateien neu verknüpft`, () => {
@@ -134,8 +134,8 @@ export async function searchOriginals(
   return {
     relinked: r.found.map((f) => ({ label: label(f.sourceId), path: f.path })),
     rejected: r.rejected.map((x) => ({ label: label(x.sourceId), path: x.path, reason: x.reason })),
-    stillOpen: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
-    scanned: r.scanned,
+    stillMissing: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
+    scannedCount: r.scanned,
     truncated: r.truncated,
   };
 }

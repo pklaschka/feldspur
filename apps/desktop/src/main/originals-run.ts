@@ -32,16 +32,16 @@ function announceRun(next: OriginalsRun | null): void {
  * Runs a check or search as the one run on originals: says that it starts, passes every progress on, and says that it
  * is over, also when it fails.
  *
- * @param run Whose originals and what kind of run.
+ * @param newRun Whose originals and what kind of run.
  * @param work The work; it reports its progress through the function it is given.
  * @throws `originalsRunning` while another run is not over yet.
  */
 export async function trackOriginalsRun<T>(
-  run: Omit<OriginalsRun, "progress">,
+  newRun: Omit<OriginalsRun, "progress">,
   work: (reportProgress: (progress: OriginalsProgress) => void) => Promise<T>,
 ): Promise<T> {
   if (currentRun) throw E.originalsRunning();
-  announceRun({ ...run, progress: null });
+  announceRun({ ...newRun, progress: null });
   try {
     return await work((progress) => currentRun && announceRun({ ...currentRun, progress }));
   } finally {
