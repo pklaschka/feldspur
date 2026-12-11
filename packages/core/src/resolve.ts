@@ -334,15 +334,19 @@ function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
   return clocks;
 }
 
+const DAY_MS = 86_400_000;
+
 /**
  * Session local time according to the device clock: timestamps marked as UTC converted depending on the device setting,
- * local-time stamps from the device clock's time zone into the session's.
+ * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
+ * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
 export function effectiveLocal(ev: TimeEvidence, device: Device | undefined, tz: string): number {
-  if (ev.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(ev.utcMs, tz);
+  const days = ev.clock === "device" ? (device?.dateShiftDays ?? 0) * DAY_MS : 0;
+  if (ev.utcMs !== null && device?.timestampsAreUtc) return utcToLocal(ev.utcMs, tz) + days;
   if (ev.clock === "device" && device?.timeZone && device.timeZone !== tz)
-    return utcToLocal(localToUtc(ev.localMs, device.timeZone), tz);
-  return ev.localMs;
+    return utcToLocal(localToUtc(ev.localMs, device.timeZone), tz) + days;
+  return ev.localMs + days;
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */

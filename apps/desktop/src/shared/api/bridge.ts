@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, Peaks, StampMeans } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -175,6 +175,13 @@ export interface MaterialApi {
   setDeviceUtc(deviceId: string, utc: boolean): Promise<SessionView>;
   /** Time zone of the device clock (IANA); null = as the session. */
   setDeviceTimeZone(deviceId: string, timeZone: string | null): Promise<SessionView>;
+  /** The device clock stood on a wrong day: add `days` (real day minus shown day) to all it shows; 0 = none. */
+  setDeviceDateShift(deviceId: string, days: number): Promise<SessionView>;
+  /**
+   * Settle whether the creation time of the device's recordings means their start or their end (“auto”: decided
+   * when collecting). Rebuilds their time evidence from the stored metadata and holds for later collections.
+   */
+  setDeviceStampMeans(deviceId: string, means: StampMeans): Promise<SessionView>;
   /**
    * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
    * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short

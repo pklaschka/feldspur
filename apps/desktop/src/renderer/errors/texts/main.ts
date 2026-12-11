@@ -246,6 +246,8 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/session.timeZoneUnknown": timeZoneUnknown,
   "main/session.lookback": LOOKBACK,
 
+  "main/device-clock.daysNotWhole": { title: msg`Das Datum liegt zu weit vom Datum der Geräteuhr entfernt.` },
+
   "main/session-move.sameSession": { title: msg`Die Dateien liegen schon in diesem Einsatz.` },
   "main/session-move.titleMissing": { title: msg`Bitte einen Namen für den neuen Einsatz angeben.` },
   "main/session-move.alreadyThere": ({ fileName }) => ({

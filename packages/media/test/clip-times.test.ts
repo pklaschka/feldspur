@@ -91,6 +91,20 @@ describe("creation_time: start or end?", () => {
     expect(refineClipTimes(cs).map((c) => ct(c).atMediaMs)).toEqual([0, 0]);
   });
 
+  it("follows what someone settled for the device, against what the files suggest", () => {
+    // Given: a device whose clips look like start, and one whose clips look like end
+    const starts = [
+      cand("VID_20260914_101441.mp4", probe(177_000, { creation_time: "2026-09-14T08:14:42.000000Z" }), "x"),
+      cand("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
+    ];
+    // When: the first is settled as end and the second as start
+    const asEnd = refineClipTimes(starts, () => "end");
+    const asStart = refineClipTimes(pixel(), (key) => (key === "model:pixel" ? "start" : "auto"));
+    // Then: the setting wins
+    expect(asEnd.map((c) => ct(c).atMediaMs)).toEqual([177_000, 46_000]);
+    expect(asStart.map((c) => ct(c).atMediaMs)).toEqual([0, 0, 0]);
+  });
+
   it("without time of day in the name: overlap reveals the end", () => {
     // Given: two clips without time of day in the name that would overlap if read as start
     const cs = [

@@ -1,13 +1,16 @@
 /**
- * The dialog “Zeitzone der Geräteuhr” of a device: the zone its clock was set to and, for files that carry a
- * timestamp marked as UTC, whether that mark is to be believed.
+ * The dialog “Zeitzone der Geräteuhr” of a device: the zone its clock was set to, for files that carry a timestamp
+ * marked as UTC whether that mark is to be believed, and for recordings whether their timestamp means the start or
+ * the end.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
+import type { StampMeans } from "@feldspur/core/model";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { timeZones, zoneName } from "../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../ui/index.ts";
+import type { Platform } from "../../platform/index.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DeviceClock.module.css";
 
@@ -15,9 +18,11 @@ import styles from "./DeviceClock.module.css";
 const AS_SESSION = "";
 
 /**
- * The dialog “Zeitzone der Geräteuhr”: the zone the device's clock was set to (by default the session's), and, only
- * for a device whose files carry timestamps marked as UTC, whether these are converted to local time or read as they
- * stand. “Übernehmen” saves what changed, each setting as its own undo step, and closes. The caller holds `open`.
+ * The dialog “Zeitzone der Geräteuhr”: the zone the device's clock was set to (by default the session's); only for a
+ * device whose files carry timestamps marked as UTC, whether these are converted to local time or read as they
+ * stand; and only for a device with recordings that carry a creation time, whether that time means the start of a
+ * recording or its end (found out when collecting, settled here for good, also for what is collected later).
+ * “Übernehmen” saves what changed, each setting as its own undo step, and closes. The caller holds `open`.
  *
  * @param props.session The session of the device: its zone is the default, its day decides the offsets shown.
  */
@@ -67,16 +72,21 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
   const change = useSessionChange(session.id);
   const [zone, setZone] = useState(device.timeZone ?? AS_SESSION);
   const [utc, setUtc] = useState(device.timestampsAreUtc);
+  const [means, setMeans] = useState(device.stampMeans);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (change.isPending) return;
-    const newZone = zone !== (device.timeZone ?? AS_SESSION);
-    const newUtc = utc !== device.timestampsAreUtc;
-    if (!newZone && !newUtc) return props.onDone();
+    const calls: ((platform: Platform) => Promise<SessionView>)[] = [];
+    if (zone !== (device.timeZone ?? AS_SESSION)) calls.push((p) => p.setDeviceTimeZone(device.id, zone || null));
+    if (utc !== device.timestampsAreUtc) calls.push((p) => p.setDeviceUtc(device.id, utc));
+    if (means !== device.stampMeans) calls.push((p) => p.setDeviceStampMeans(device.id, means));
+    if (calls.length === 0) return props.onDone();
     change.mutate(
       async (platform) => {
-        const view = newZone ? await platform.setDeviceTimeZone(device.id, zone || null) : null;
-        return newUtc ? platform.setDeviceUtc(device.id, utc) : view!;
+        // One after the other: each reply is the whole view, and the last one has to hold every change.
+        let view: SessionView | undefined;
+        for (const call of calls) view = await call(platform);
+        return view!;
       },
       { onSuccess: props.onDone },
     );
@@ -100,6 +110,7 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
         </Select>
       </Field>
       {device.hasUtcStamps && <UtcChoice utc={utc} onChange={setUtc} />}
+      {device.stampRead && <StampChoice means={means} read={device.stampRead} onChange={setMeans} />}
       {change.error && <ErrorNote error={change.error} />}
     </form>
   );
@@ -129,6 +140,52 @@ function UtcChoice(props: { utc: boolean; onChange: (utc: boolean) => void }) {
           label: t({
             comment: "Timestamps marked as UTC: the device wrote local time under that mark",
             message: "Sind Ortszeit, so lesen, wie sie dastehen",
+          }),
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * For recordings: whether the creation time in the file means the start of the recording or its end. “Automatisch”
+ * says what collecting made of it.
+ *
+ * @param props.read How the device's recordings are read right now.
+ */
+function StampChoice(props: { means: StampMeans; read: "start" | "end"; onChange: (means: StampMeans) => void }) {
+  const { t } = useLingui();
+  const found =
+    props.read === "end"
+      ? t({ comment: "Below the choice “Automatisch”: what was found for this device", message: "erkannt: das Ende" })
+      : t({
+          comment: "Below the choice “Automatisch”: what was found for this device",
+          message: "erkannt: den Anfang",
+        });
+  return (
+    <RadioGroup
+      legend={t({
+        comment: "Clock of a device: name of the choice of what the creation time of its recordings means",
+        message: "Zeitstempel der Aufnahmen meinen",
+      })}
+      value={props.means}
+      onChange={(value) => props.onChange(value as StampMeans)}
+      options={[
+        {
+          value: "auto",
+          label: t({ comment: "What a recording's timestamp means: let Feldspur find out", message: "Automatisch" }),
+          description: props.means === "auto" ? found : undefined,
+        },
+        {
+          value: "start",
+          label: t({ comment: "What a recording's timestamp means", message: "Immer den Anfang der Aufnahme" }),
+        },
+        {
+          value: "end",
+          label: t({ comment: "What a recording's timestamp means", message: "Immer das Ende der Aufnahme" }),
+          description: t({
+            comment: "Below the choice “Immer das Ende der Aufnahme”",
+            message: "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen.",
           }),
         },
       ]}

@@ -4,7 +4,7 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, clock, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 
 const session = (id: string, title: string, date: string): ProjectSession => ({
   id,
@@ -50,8 +50,6 @@ export const RECENT: readonly RecentProject[] = [
 
 /** The running app as the bar's foot names it. */
 export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };
-
-const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + minutes) * 60 + seconds) * 1000;
 
 /**
  * What a session holds, as far as the frame and the rooms built so far need it. Devices and files are complete

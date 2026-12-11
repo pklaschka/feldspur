@@ -20,6 +20,7 @@ import type {
   PlacementStatus,
   SourceKind,
 } from "@feldspur/core";
+import type { StampMeans } from "@feldspur/core/model";
 import type { FileCheck, FileState, ScanProgress } from "@feldspur/media";
 
 /**
@@ -304,6 +305,15 @@ export interface DeviceRow {
   timestampsAreUtc: boolean;
   /** Time zone the device clock is set to; null = as the session. */
   timeZone: string | null;
+  /** Days added to everything the device clock shows because it stood on a wrong day; 0 = none. */
+  dateShiftDays: number;
+  /** What the creation time of the device's recordings means, as settled; “auto” = by file names and overlaps. */
+  stampMeans: StampMeans;
+  /**
+   * How the creation time of the device's recordings is read right now: “end” if their evidence lies at the end of
+   * the file, “start” if at the start; null if the device has no recording with such a time.
+   */
+  stampRead: "start" | "end" | null;
 }
 
 /**
