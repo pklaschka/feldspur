@@ -248,7 +248,7 @@ export interface FindOptions {
   maxFiles?: number;
   /** At most this many levels of subfolders (default 8). */
   maxDepth?: number;
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void;
+  onProgress?: (scanned: number, phase: "searching" | "checking", fileName: string) => void;
 }
 
 /**
@@ -288,7 +288,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
         truncated = true;
         return;
       }
-      if (scanned % 500 === 0) options.onProgress?.(scanned, "search", entry.name);
+      if (scanned % 500 === 0) options.onProgress?.(scanned, "searching", entry.name);
       const isName = names.has(entry.name.toLowerCase());
       const stats = await statLater(entryPath);
       if (!stats.ok) continue;
@@ -315,7 +315,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
       );
     let hit: string | null = null;
     for (const candidate of candidates) {
-      options.onProgress?.(++checked, "check", basename(candidate.path));
+      options.onProgress?.(++checked, "checking", basename(candidate.path));
       let h: string;
       try {
         h = await cache.hash(candidate);

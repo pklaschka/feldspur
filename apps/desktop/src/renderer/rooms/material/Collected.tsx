@@ -1,4 +1,5 @@
 import { fromWire } from "@feldspur/core/errors";
+import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
@@ -19,7 +20,7 @@ import styles from "./Collected.module.css";
  * the next collecting run starts.
  *
  * @param props.sessionDate The session's calendar day, “2026-09-14”.
- * @param props.present Ids of the files in the session now: files of another day that are gone are not asked about.
+ * @param props.presentIds Ids of the files in the session now: files of another day that are gone are not asked about.
  * @param props.onClose Takes the note away.
  * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
  * @param props.onKeepDay Called with the other day whose files stay.
@@ -28,14 +29,14 @@ import styles from "./Collected.module.css";
 export function Collected(props: {
   collected: Outcome;
   sessionDate: string;
-  present: ReadonlySet<string>;
+  presentIds: ReadonlySet<string>;
   onClose: () => void;
   onMoveDay: (day: OtherDay) => void;
   onKeepDay: (day: OtherDay) => void;
   onRetry: (paths: string[]) => void;
 }) {
   const { collected } = props;
-  const close = (
+  const closeLink = (
     <LinkButton onClick={props.onClose}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
     </LinkButton>
@@ -44,45 +45,52 @@ export function Collected(props: {
     return (
       <div className={styles.collected}>
         <ErrorNote error={collected.error} />
-        <p className={styles.close}>{close}</p>
+        <p className={styles.close}>{closeLink}</p>
       </div>
     );
   }
   if (collected.kind === "cancelled") {
-    const { read, total } = collected;
-    return (
-      <Note
-        role="status"
-        actions={close}
-        title={
-          <Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>
-        }
-      >
-        {total > 0 && (
-          <p>
-            <Trans comment="Note after a cancelled collecting run; {read}, {total}: counts of files">
-              {read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.
-            </Trans>
-          </p>
-        )}
-      </Note>
-    );
+    return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
-  const days = collected.otherDays
-    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => props.present.has(id)) }))
-    .filter((day) => day.sourceIds.length > 0);
-  const remarks = collected.skipped !== null || collected.warnings.length > 0;
-  if (!remarks && days.length === 0) return null;
+  const otherDays = stillPresent(collected.otherDays, props.presentIds);
+  const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
+  if (!hasRemarks && otherDays.length === 0) return null;
   return (
     <div className={styles.collected}>
       {collected.skipped && (
-        <Skipped error={collected.skipped} paths={collected.skippedPaths} onRetry={props.onRetry} />
+        <SkippedFiles error={collected.skipped} paths={collected.skippedPaths} onRetry={props.onRetry} />
       )}
       {collected.warnings.length > 0 && <Warnings warnings={collected.warnings} />}
-      <OtherDays days={days} sessionDate={props.sessionDate} onMove={props.onMoveDay} onKeep={props.onKeepDay} />
+      <OtherDays
+        days={otherDays}
+        sessionDate={props.sessionDate}
+        onMoveDay={props.onMoveDay}
+        onKeepDay={props.onKeepDay}
+      />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
-      {remarks && <p className={styles.close}>{close}</p>}
+      {hasRemarks && <p className={styles.close}>{closeLink}</p>}
     </div>
+  );
+}
+
+/** The note after a cancelled collecting run: nothing was taken over, and how far reading had come. */
+function CancelledNote(props: { readCount: number; totalCount: number; closeLink: ReactNode }) {
+  const { readCount, totalCount } = props;
+  return (
+    <Note
+      role="status"
+      actions={props.closeLink}
+      title={<Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>}
+    >
+      {totalCount > 0 && (
+        <p>
+          <Trans comment="Note after a cancelled collecting run; {readCount}, {totalCount}: counts of files">
+            {readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch
+            einmal.
+          </Trans>
+        </p>
+      )}
+    </Note>
   );
 }
 
@@ -114,8 +122,15 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
   );
 }
 
+/** The other days with only the files that are still in the session; days without any drop out. */
+function stillPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
+  return otherDays
+    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => presentIds.has(id)) }))
+    .filter((day) => day.sourceIds.length > 0);
+}
+
 /** Handbook section with the formats the app window shows, and how to convert the others. */
-const FORMATS = "sec-formate";
+const FORMATS_SECTION = "sec-formate";
 const FORMAT_NOT_SHOWN = "media/import.formatNotShown";
 
 /**
@@ -125,22 +140,22 @@ const FORMAT_NOT_SHOWN = "media/import.formatNotShown";
  *
  * @param props.paths The skipped paths, in the order of the individual errors.
  */
-function Skipped(props: {
+function SkippedFiles(props: {
   error: Extract<Outcome, { kind: "done" }>["skipped"] & object;
   paths: readonly string[];
   onRetry: (paths: string[]) => void;
 }) {
   const platform = usePlatform();
   const error = fromWire(props.error);
-  const handbook = () => void platform.openCitationLink(handbookAt(FORMATS));
-  const formats = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
+  const openFormatsSection = () => void platform.openCitationLink(handbookAt(FORMATS_SECTION));
+  const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
   return (
     <ErrorNote
       error={error}
-      partAction={(code, index) => {
+      renderPartAction={(code, index) => {
         if (code === FORMAT_NOT_SHOWN) {
           return (
-            <LinkButton onClick={handbook}>
+            <LinkButton onClick={openFormatsSection}>
               <Trans comment="Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting">
                 So geht es
               </Trans>
@@ -155,8 +170,8 @@ function Skipped(props: {
         );
       }}
       actions={
-        formats && (
-          <LinkButton onClick={handbook}>
+        hasFormatReason && (
+          <LinkButton onClick={openFormatsSection}>
             <Trans comment="Link: opens the handbook's list of file formats in the browser">
               Welche Formate gehen?
             </Trans>

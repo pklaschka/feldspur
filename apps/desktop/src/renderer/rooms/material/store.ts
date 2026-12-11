@@ -51,11 +51,13 @@ export type MaterialEvent =
   | { type: "openFileDialog"; dialog: FileDialogRequest }
   /** Closes the dialog about files that is open. */
   | { type: "closeFileDialog" }
+  /** Chooses a file that is not chosen, or lets a chosen one go. */
+  | { type: "toggleChosen"; id: string }
   /**
-   * Chooses a file or lets it go. With `range`, every file between the one chosen last and this one is chosen too;
-   * `order` is the list as it is shown, which only the page knows.
+   * Chooses every file from the one chosen last up to this one (Shift). `order` is the list as it is shown, which only
+   * the page knows.
    */
-  | { type: "choose"; id: string; range: boolean; order: readonly string[] }
+  | { type: "chooseRangeTo"; id: string; order: readonly string[] }
   /** Chooses several files at once or lets them go: the box above a device's files. */
   | { type: "chooseAll"; ids: readonly string[]; chosen: boolean }
   /** Lets every file go. */
@@ -69,23 +71,11 @@ const START: MaterialState = {
   rangeAnchorId: null,
 };
 
-/** The files a click with Shift adds: everything between the anchor and the clicked file, in the shown order. */
-function rangeUpTo(order: readonly string[], rangeAnchorId: string | null, id: string): readonly string[] {
-  const [from, to] = [order.indexOf(rangeAnchorId ?? id), order.indexOf(id)];
-  if (from < 0 || to < 0) return [id];
+/** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
+function idsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
+  const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
+  if (from < 0 || to < 0) return [toId];
   return order.slice(Math.min(from, to), Math.max(from, to) + 1);
-}
-
-/** Choosing one file, or a range up to it. */
-function choose(state: MaterialState, event: Extract<MaterialEvent, { type: "choose" }>): void {
-  if (event.range) {
-    const added = rangeUpTo(event.order, state.rangeAnchorId, event.id).filter((id) => !state.chosenIds.includes(id));
-    state.chosenIds = [...state.chosenIds, ...added];
-    return;
-  }
-  const wasChosen = state.chosenIds.includes(event.id);
-  state.chosenIds = wasChosen ? state.chosenIds.filter((id) => id !== event.id) : [...state.chosenIds, event.id];
-  state.rangeAnchorId = wasChosen ? null : event.id;
 }
 
 /** The next state of the room after an event. */
@@ -105,9 +95,17 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.unfoldedDeviceIds = event.unfolded ? [...rest, event.deviceId] : rest;
       return;
     }
-    case "choose":
-      choose(state, event);
+    case "toggleChosen": {
+      const wasChosen = state.chosenIds.includes(event.id);
+      state.chosenIds = wasChosen ? state.chosenIds.filter((id) => id !== event.id) : [...state.chosenIds, event.id];
+      state.rangeAnchorId = wasChosen ? null : event.id;
       return;
+    }
+    case "chooseRangeTo": {
+      const inRange = idsInRange(event.order, state.rangeAnchorId, event.id);
+      state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
+      return;
+    }
     case "chooseAll": {
       const rest = state.chosenIds.filter((id) => !event.ids.includes(id));
       state.chosenIds = event.chosen ? [...rest, ...event.ids] : rest;

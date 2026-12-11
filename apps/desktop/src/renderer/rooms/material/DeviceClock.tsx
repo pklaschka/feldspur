@@ -5,7 +5,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { StampMeans } from "@feldspur/core/model";
+import type { StampMeaning } from "@feldspur/core/model";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { timeZones, zoneName } from "../../i18n/index.ts";
@@ -70,16 +70,19 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
   const { t } = useLingui();
   const { device, session } = props;
   const change = useSessionChange(session.id);
-  const [zone, setZone] = useState(device.timeZone ?? AS_SESSION);
-  const [utc, setUtc] = useState(device.timestampsAreUtc);
-  const [means, setMeans] = useState(device.stampMeans);
+  const [timeZone, setTimeZone] = useState(device.timeZone ?? AS_SESSION);
+  const [stampsAreUtc, setStampsAreUtc] = useState(device.timestampsAreUtc);
+  const [stampMeaning, setStampMeaning] = useState(device.stampMeaning);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (change.isPending) return;
     const calls: ((platform: Platform) => Promise<SessionView>)[] = [];
-    if (zone !== (device.timeZone ?? AS_SESSION)) calls.push((p) => p.setDeviceTimeZone(device.id, zone || null));
-    if (utc !== device.timestampsAreUtc) calls.push((p) => p.setDeviceUtc(device.id, utc));
-    if (means !== device.stampMeans) calls.push((p) => p.setDeviceStampMeans(device.id, means));
+    if (timeZone !== (device.timeZone ?? AS_SESSION))
+      calls.push((platform) => platform.setDeviceTimeZone(device.id, timeZone || null));
+    if (stampsAreUtc !== device.timestampsAreUtc)
+      calls.push((platform) => platform.setDeviceUtc(device.id, stampsAreUtc));
+    if (stampMeaning !== device.stampMeaning)
+      calls.push((platform) => platform.setDeviceStampMeaning(device.id, stampMeaning));
     if (calls.length === 0) return props.onDone();
     change.mutate(
       async (platform) => {
@@ -95,7 +98,7 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
   return (
     <form id={props.id} className={styles.deviceClock} onSubmit={submit}>
       <Field label={t({ comment: "Time zone of a device: label of the choice of zone", message: "Zeitzone" })}>
-        <Select data-autofocus value={zone} onChange={(event) => setZone(event.target.value)}>
+        <Select data-autofocus value={timeZone} onChange={(event) => setTimeZone(event.target.value)}>
           <option value={AS_SESSION}>
             {t({
               comment: "Time zone of a device: the default choice; {sessionZone}: the session's zone with its offset",
@@ -109,15 +112,17 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
           ))}
         </Select>
       </Field>
-      {device.hasUtcStamps && <UtcChoice utc={utc} onChange={setUtc} />}
-      {device.stampRead && <StampChoice means={means} read={device.stampRead} onChange={setMeans} />}
+      {device.hasUtcStamps && <UtcChoice stampsAreUtc={stampsAreUtc} onChange={setStampsAreUtc} />}
+      {device.detectedStampMeaning && (
+        <StampMeaningChoice chosen={stampMeaning} detected={device.detectedStampMeaning} onChange={setStampMeaning} />
+      )}
       {change.error && <ErrorNote error={change.error} />}
     </form>
   );
 }
 
 /** For files whose timestamp is marked as UTC: whether the mark is believed or the device wrote local time under it. */
-function UtcChoice(props: { utc: boolean; onChange: (utc: boolean) => void }) {
+function UtcChoice(props: { stampsAreUtc: boolean; onChange: (stampsAreUtc: boolean) => void }) {
   const { t } = useLingui();
   return (
     <RadioGroup
@@ -125,7 +130,7 @@ function UtcChoice(props: { utc: boolean; onChange: (utc: boolean) => void }) {
         comment: "Time zone of a device: name of the choice for timestamps that are marked as UTC",
         message: "Zeitstempel in UTC (Metadaten, Dateiname)",
       })}
-      value={props.utc ? "utc" : "local"}
+      value={props.stampsAreUtc ? "utc" : "local"}
       onChange={(value) => props.onChange(value === "utc")}
       options={[
         {
@@ -151,12 +156,17 @@ function UtcChoice(props: { utc: boolean; onChange: (utc: boolean) => void }) {
  * For recordings: whether the creation time in the file means the start of the recording or its end. “Automatisch”
  * says what collecting made of it.
  *
- * @param props.read How the device's recordings are read right now.
+ * @param props.chosen What is chosen in the dialog right now.
+ * @param props.detected How Feldspur reads the device's recordings right now.
  */
-function StampChoice(props: { means: StampMeans; read: "start" | "end"; onChange: (means: StampMeans) => void }) {
+function StampMeaningChoice(props: {
+  chosen: StampMeaning;
+  detected: "start" | "end";
+  onChange: (stampMeaning: StampMeaning) => void;
+}) {
   const { t } = useLingui();
-  const found =
-    props.read === "end"
+  const detectedText =
+    props.detected === "end"
       ? t({ comment: "Below the choice “Automatisch”: what was found for this device", message: "erkannt: das Ende" })
       : t({
           comment: "Below the choice “Automatisch”: what was found for this device",
@@ -168,13 +178,13 @@ function StampChoice(props: { means: StampMeans; read: "start" | "end"; onChange
         comment: "Clock of a device: name of the choice of what the creation time of its recordings means",
         message: "Zeitstempel der Aufnahmen meinen",
       })}
-      value={props.means}
-      onChange={(value) => props.onChange(value as StampMeans)}
+      value={props.chosen}
+      onChange={(value) => props.onChange(value as StampMeaning)}
       options={[
         {
           value: "auto",
           label: t({ comment: "What a recording's timestamp means: let Feldspur find out", message: "Automatisch" }),
-          description: props.means === "auto" ? found : undefined,
+          description: props.chosen === "auto" ? detectedText : undefined,
         },
         {
           value: "start",

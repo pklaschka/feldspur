@@ -24,8 +24,11 @@ import styles from "./DeviceCard.module.css";
 interface ChoiceProps {
   /** Ids of the chosen files. */
   chosenIds: ReadonlySet<string>;
-  /** A file is to be chosen or let go; `range` asks for everything from the file chosen last up to this one. */
-  onChoose: (id: string, range: boolean) => void;
+  /**
+   * A file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
+   * to this one.
+   */
+  onToggleChosen: (id: string, extendRange: boolean) => void;
 }
 
 /** Properties of `DeviceCard`. */
@@ -68,14 +71,14 @@ export function DeviceCard(props: DeviceCardProps) {
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
   };
-  const target = useDropTarget({
+  const dropTarget = useDropTarget({
     disabled: !device || props.dropCount === 0,
     onDrop: () => device && props.onDropChosen(device.id),
   });
   return (
     <Sheet
       flush
-      element={target.element}
+      sectionProps={dropTarget.targetProps}
       className={styles.deviceCard}
       heading={
         <span className={styles.name} data-kind={device?.kind ?? "other"}>
@@ -84,7 +87,9 @@ export function DeviceCard(props: DeviceCardProps) {
         </span>
       }
       actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
-      description={target.over ? <DropNote count={props.dropCount} /> : <Facts device={device} own={own} view={view} />}
+      description={
+        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={own} view={view} />
+      }
     >
       {group.shown.length > 0 && (
         <Files
@@ -93,7 +98,7 @@ export function DeviceCard(props: DeviceCardProps) {
           name={name}
           currentId={props.currentId}
           chosenIds={props.chosenIds}
-          onChoose={props.onChoose}
+          onToggleChosen={props.onToggleChosen}
         />
       )}
       {device && (group.folded > 0 || group.unfolded) && <Fold group={group} deviceId={device.id} />}
@@ -240,8 +245,8 @@ function Files(props: FilesProps) {
             current={row.id === props.currentId}
             other={labelOf(row.follows ?? row.partOf)}
             view={props.view}
-            chosen={props.chosenIds.has(row.id)}
-            onChoose={props.onChoose}
+            isChosen={props.chosenIds.has(row.id)}
+            onToggleChosen={props.onToggleChosen}
           />
         ))}
       </tbody>

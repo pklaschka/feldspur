@@ -1,0 +1,26 @@
+import { useEffect, useRef } from "react";
+import { fileRowId } from "./FileRow.tsx";
+
+/**
+ * Rolls a file that has just appeared in the list into view: after collecting more files into a session that already
+ * shows some, or when a step that took a file away is undone. Nothing moves when the room opens or another session is
+ * shown, and nothing when the new file is folded away or filtered out.
+ *
+ * @param sessionId The session the list belongs to.
+ * @param shownIds Ids of the files as the list shows them, top to bottom.
+ * @param allRows All files of the session, shown or not.
+ */
+export function useScrollToNewFile(
+  sessionId: string,
+  shownIds: readonly string[],
+  allRows: readonly { id: string }[],
+): void {
+  const previousList = useRef<{ sessionId: string; ids: ReadonlySet<string> } | null>(null);
+  useEffect(() => {
+    const previous = previousList.current;
+    previousList.current = { sessionId, ids: new Set(allRows.map((row) => row.id)) };
+    if (previous?.sessionId !== sessionId) return;
+    const newId = shownIds.find((id) => !previous.ids.has(id));
+    if (newId) document.getElementById(fileRowId(newId))?.scrollIntoView({ block: "nearest" });
+  }, [sessionId, shownIds, allRows]);
+}

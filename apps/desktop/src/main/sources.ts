@@ -77,7 +77,7 @@ export function moveSource(store: ProjectStore, sourceId: string, target: string
  * The session several chosen files belong to. One step acts on one session: files of several, or none at all, are
  * refused.
  */
-export function sessionOf(store: ProjectStore, sourceIds: readonly string[]): string {
+export function sessionOfSources(store: ProjectStore, sourceIds: readonly string[]): string {
   const sessions = new Set(sourceIds.map((id) => store.getSource(id).sessionId));
   if (sessions.size === 0) throw E.nothingChosen();
   if (sessions.size > 1) throw E.filesOtherSessions();
@@ -91,11 +91,11 @@ export function sessionOf(store: ProjectStore, sourceIds: readonly string[]): st
  * @returns The session id.
  */
 export function removeSources(store: ProjectStore, sourceIds: readonly string[]): string {
-  const sessionId = sessionOf(store, sourceIds);
+  const sessionId = sessionOfSources(store, sourceIds);
   store.transaction(() => {
     // Parts first: removing their page before them would leave them without one for a moment.
-    const chosen = sourceIds.map((id) => store.getSource(id));
-    for (const source of chosen.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+    const sources = sourceIds.map((id) => store.getSource(id));
+    for (const source of sources.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
       removeSource(store, source.id);
     }
   });
@@ -113,7 +113,7 @@ export function moveSources(
   sourceIds: readonly string[],
   target: string | { newLabel: string },
 ): string {
-  const sessionId = sessionOf(store, sourceIds);
+  const sessionId = sessionOfSources(store, sourceIds);
   store.transaction(() => {
     let to = target;
     for (const id of sourceIds) {
@@ -132,7 +132,7 @@ export function moveSources(
  * @returns The session id.
  */
 export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: "diary" | "photo"): string {
-  const sessionId = sessionOf(store, sourceIds);
+  const sessionId = sessionOfSources(store, sourceIds);
   store.transaction(() => {
     for (const id of sourceIds) {
       if (!store.getSource(id).partOf) setSourceKind(store, id, kind);

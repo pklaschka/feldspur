@@ -37,7 +37,7 @@ export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>):
  *
  * @param sessionDate The session's calendar day, “2026-09-14”.
  */
-export function otherDays(rows: readonly SourceRow[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
+export function findOtherDays(rows: readonly SourceRow[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
   const days = new Map<string, string[]>();
   for (const row of rows) {
     if (!ids.has(row.id) || row.startMs === null) continue;
