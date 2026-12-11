@@ -1,4 +1,4 @@
-/* The running collection in the room (`Collecting.tsx`): a sheet with one line of state, a bar and a remark. */
+/* The collecting run in the room (`Collecting.tsx`): a sheet with one line of state, a bar and a remark. */
 @layer app {
   .collecting {
     display: grid;

@@ -41,9 +41,8 @@ const FILTER_IDS = Object.keys(FILTERS) as FilterId[];
  * @param rows All files of the session.
  */
 export function filterCounts(rows: readonly SourceRow[]): Record<FilterId, number> {
-  const counts = Object.fromEntries(FILTER_IDS.map((id) => [id, 0])) as Record<FilterId, number>;
-  for (const row of rows) for (const id of FILTER_IDS) if (FILTERS[id](row)) counts[id]++;
-  return counts;
+  const countFor = (id: FilterId) => rows.filter(FILTERS[id]).length;
+  return Object.fromEntries(FILTER_IDS.map((id) => [id, countFor(id)])) as Record<FilterId, number>;
 }
 
 /**

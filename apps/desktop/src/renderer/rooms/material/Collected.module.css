@@ -1,4 +1,4 @@
-/* What a collection left to look at (`Collected.tsx`): one or two notes, and below them the link that closes them. */
+/* What collecting left to look at (`Collected.tsx`): one or two notes, and below them the link that closes them. */
 @layer app {
   .collected {
     /* The list of files scrolls inside the note from this height on, so many files do not push the devices away. */
