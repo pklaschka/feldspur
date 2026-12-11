@@ -3,9 +3,14 @@
  * clock, a camera that runs ahead, a phone with a suggestion and a conflict, a camera full of photos whose clock is
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
+import { toLocalMs } from "@feldspur/core/time";
 import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
 
-const clock = (hours: number, minutes: number, seconds = 0) => ((hours * 60 + minutes) * 60 + seconds) * 1000;
+const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
+
+/** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
+export const sessionDayAt = (hour: number, minute: number, second = 0) =>
+  toLocalMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
 const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
@@ -79,16 +84,16 @@ const photo = (number: number, at: number | null, of: typeof PHONE | typeof CAME
 export const SOURCES: SourceRow[] = [
   recording(
     { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
-    clock(10, 2),
-    clock(12, 31),
+    sessionDayAt(10, 2),
+    sessionDayAt(12, 31),
   ),
   recording(
     { id: "v1", label: "V-01", kind: "video", fileName: "C0001.MP4", ...TRIPOD },
-    clock(10, 8, 10),
-    clock(10, 21, 12),
+    sessionDayAt(10, 8, 10),
+    sessionDayAt(10, 21, 12),
   ),
-  ...[1, 2, 3, 4, 5].map((n) => photo(n, clock(10, 12 + n, 7 * n), PHONE, `PXL_20260914_1012${10 + n}.jpg`)),
-  photo(9, clock(10, 19, 44), CAMERA, "IMG_0229.jpg"),
+  ...[1, 2, 3, 4, 5].map((n) => photo(n, sessionDayAt(10, 12 + n, 7 * n), PHONE, `PXL_20260914_1012${10 + n}.jpg`)),
+  photo(9, sessionDayAt(10, 19, 44), CAMERA, "IMG_0229.jpg"),
   recording(
     {
       id: "v3",
@@ -99,19 +104,19 @@ export const SOURCES: SourceRow[] = [
       conflict: { state: "open", severity: "strong", worstMs: 448_000, count: 1, staleBecause: [] },
       ...PHONE,
     },
-    clock(10, 24, 12),
-    clock(10, 31, 40),
+    sessionDayAt(10, 24, 12),
+    sessionDayAt(10, 31, 40),
   ),
   recording(
     { id: "v2", label: "V-02", kind: "video", fileName: "C0002.MP4", ...TRIPOD },
-    clock(10, 33, 12),
-    clock(10, 52, 16),
+    sessionDayAt(10, 33, 12),
+    sessionDayAt(10, 52, 16),
   ),
-  ...[10, 11, 12, 13, 15, 16, 17].map((n) => photo(n, clock(10, 30 + n, 3 * n), CAMERA, `IMG_02${20 + n}.jpg`)),
+  ...[10, 11, 12, 13, 15, 16, 17].map((n) => photo(n, sessionDayAt(10, 30 + n, 3 * n), CAMERA, `IMG_02${20 + n}.jpg`)),
   recording(
     { id: "v4", label: "V-04", kind: "video", fileName: "C0003.MP4", file: "missing", followedBy: "v5", ...TRIPOD },
-    clock(11, 44),
-    clock(12, 10, 10),
+    sessionDayAt(11, 44),
+    sessionDayAt(12, 10, 10),
   ),
   recording(
     {
@@ -124,21 +129,21 @@ export const SOURCES: SourceRow[] = [
       basisKind: "follows",
       ...TRIPOD,
     },
-    clock(12, 10, 10),
-    clock(12, 28, 10),
+    sessionDayAt(12, 10, 10),
+    sessionDayAt(12, 28, 10),
   ),
   recording(
     { id: "a2", label: "A-02", kind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
-    clock(13, 5),
-    clock(13, 40),
+    sessionDayAt(13, 5),
+    sessionDayAt(13, 40),
   ),
   source({
     id: "t1",
     label: "T-01",
     kind: "diary",
     fileName: "Heft_Seite_1.jpg",
-    startMs: clock(10, 41),
-    endMs: clock(10, 56),
+    startMs: sessionDayAt(10, 41),
+    endMs: sessionDayAt(10, 56),
     basisKind: "diary",
     hasDeviceClock: false,
     parts: ["t1b"],
@@ -149,8 +154,8 @@ export const SOURCES: SourceRow[] = [
     label: "T-01b",
     kind: "diary",
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
-    startMs: clock(10, 41),
-    endMs: clock(10, 56),
+    startMs: sessionDayAt(10, 41),
+    endMs: sessionDayAt(10, 56),
     basisKind: "part",
     hasDeviceClock: false,
     partOf: "t1",
@@ -181,6 +186,9 @@ const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "ki
   checkedCount: 0,
   timestampsAreUtc: false,
   timeZone: null,
+  dateShiftDays: 0,
+  stampMeaning: "auto",
+  detectedStampMeaning: given.kind === "video" || given.kind === "audio" ? "start" : null,
   ...given,
 });
 
@@ -204,6 +212,8 @@ export const DEVICES: DeviceRow[] = [
     hasUtcStamps: true,
     timestampsAreUtc: true,
     checkedCount: 1,
+    // Collecting took its creation times for the end of recording (as phones write them).
+    detectedStampMeaning: "end",
   }),
   device({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
   device({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),

@@ -16,12 +16,16 @@
  * entry point is `refineClipTimes`; `packages/media/src/import.ts` calls it when applying the import plan
  * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
+import type { StampMeaning } from "@feldspur/core/model";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
 
-const QUARTER_HOUR = 15 * 60_000;
-const DAY = 86_400_000;
+const QUARTER_HOUR = toMilliseconds({ minutes: 15 });
+const DAY = toMilliseconds({ hours: 24 });
+/** The widest gap between time zones: an offset beyond it is no time zone. */
+const MAX_ZONE_OFFSET_MS = toMilliseconds({ hours: 14 });
 /**
  * This far creation_time may deviate from the end according to the file name: phones write the date only after saving.
  */
@@ -48,7 +52,7 @@ const isCreationTime = (e: EvidenceDraft) =>
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
 function gridResidual(x: number, grid: boolean): number {
   if (!grid) return Math.abs(x);
-  if (Math.abs(x) > 14 * 3_600_000 + END_TOLERANCE_MS) return Infinity;
+  if (Math.abs(x) > MAX_ZONE_OFFSET_MS + END_TOLERANCE_MS) return Infinity;
   const r = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
   return Math.min(r, QUARTER_HOUR - r);
 }
@@ -270,17 +274,24 @@ function timecodeDraft(c: TimedClip, off: { offsetMs: number; uncertaintyMs: num
 /**
  * Sharpen the time evidence of all clips per device: read creation_time as the end of recording where the device writes
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
+ *
+ * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled it
+ *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
  */
-export function refineClipTimes(cands: ImportCandidate[]): ImportCandidate[] {
+export function refineClipTimes(
+  cands: ImportCandidate[],
+  stampMeaningOf: (deviceKey: string) => StampMeaning = () => "auto",
+): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
   cands.forEach((c, i) => {
     if (c.kind !== "video" && c.kind !== "audio") return;
     byDevice.set(c.deviceKey, [...(byDevice.get(c.deviceKey) ?? []), i]);
   });
   const out = [...cands];
-  for (const idx of byDevice.values()) {
+  for (const [deviceKey, idx] of byDevice) {
     const group = idx.map((i) => cands[i]!);
-    if (deviceWritesEnd(group)) {
+    const settled = stampMeaningOf(deviceKey);
+    if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
       for (const i of idx) {
         const c = out[i]!;
         const dur = c.durationMs;

@@ -14,7 +14,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DeviceCard.tsx`, `devices.ts`                           | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr   |
 | `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                           |
 | `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
-| `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone und UTC, zusammenlegen                        |
+| `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                     |
+| `DeviceDate.tsx`                                         | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
 | `useSessionChange.ts`                                    | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht      |
 | `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
 | `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                            |
@@ -30,7 +31,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Menü eines Geräts, Umbenennen, Person
-zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
+zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
 wählen, Fortsetzung wählen, in anderen Einsatz legen.
 
 **Regeln im Raum:**

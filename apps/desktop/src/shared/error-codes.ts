@@ -23,6 +23,7 @@ import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
 import type { ResearchersErrors } from "../main/researchers.ts";
+import type { DeviceClockErrors } from "../main/device-clock.ts";
 import type { SessionErrors } from "../main/session.ts";
 import type { SessionMoveErrors } from "../main/session-move.ts";
 import type { SourcesErrors } from "../main/sources.ts";
@@ -46,6 +47,7 @@ export type MainErrors = BackupErrors &
   OriginalsErrors &
   ProjectExportErrors &
   ResearchersErrors &
+  DeviceClockErrors &
   SessionErrors &
   SessionMoveErrors &
   SourcesErrors &

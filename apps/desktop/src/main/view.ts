@@ -20,6 +20,7 @@ import {
   type ProjectStore,
   type Source,
   type SourceKind,
+  type TimeEvidence,
   effectiveGainDb,
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
@@ -115,6 +116,18 @@ const KIND_RANK = ["video", "audio", "photo", "diary", "gps", "note", "other"] a
  *
  * @param kinds The kinds of the device's sources; `other` for a device without sources.
  */
+/**
+ * How the creation time of a device's recordings is read right now, from where its evidence lies in the files: at
+ * the end once collecting (or the device's setting) took it for the end of recording.
+ *
+ * @returns `null` if none of the evidence is a creation time.
+ */
+function detectStampMeaning(evidence: readonly TimeEvidence[]): "start" | "end" | null {
+  const stamps = evidence.filter((e) => e.kind === "metadata" && e.raw.startsWith("creation_time="));
+  if (stamps.length === 0) return null;
+  return stamps.some((e) => e.atMediaMs > 0) ? "end" : "start";
+}
+
 export function dominantKind(kinds: readonly SourceKind[]): SourceKind {
   return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
 }
@@ -254,6 +267,9 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       ).size,
       timestampsAreUtc: d.timestampsAreUtc,
       timeZone: d.timeZone,
+      dateShiftDays: d.dateShiftDays,
+      stampMeaning: d.stampMeaning,
+      detectedStampMeaning: detectStampMeaning(input.evidence.filter((e) => own.has(e.sourceId))),
     };
   };
   const allDevices = input.devices.map(toRow);

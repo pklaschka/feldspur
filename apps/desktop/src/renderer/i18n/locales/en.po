@@ -190,6 +190,16 @@ msgstr "{duplicates, plural, one {# file was already there.} other {# files were
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# source far from the date} other {# sources far from the date}}"
 
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} nach vorn."
+msgstr "{fileCount, plural, one {# file of the device moves} other {All # files of the device move}} {dayCount, plural, one {# day} other {# days}} forward."
+
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} zurück."
+msgstr "{fileCount, plural, one {# file of the device moves} other {All # files of the device move}} {dayCount, plural, one {# day} other {# days}} back."
+
 #. Moving several files: sentence below the heading; #: how many
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
@@ -444,6 +454,7 @@ msgstr "<0>New device:</0> Drag the selection here if it comes from a device tha
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -452,6 +463,7 @@ msgstr "<0>New device:</0> Drag the selection here if it comes from a device tha
 #: apps/desktop/src/renderer/rooms/material/ChoiceDialog.tsx
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -782,6 +794,11 @@ msgstr "Clear selection"
 msgid "automatisch"
 msgstr "automatic"
 
+#. What a recording's timestamp means: let Feldspur find out
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Automatisch"
+msgstr "Automatically"
+
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Bearbeiten"
@@ -804,6 +821,16 @@ msgstr "On opening, on closing and every 30 minutes if something has changed. Al
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "bekommt den Tag der Dateien, Ort und Zeitzone von diesem Einsatz"
 msgstr ""
+
+#. Button that moves a device's files to the right day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Berichtigen"
+msgstr "Correct"
+
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "berichtigt"
+msgstr "corrected"
 
 #. Dataset details: label of the description
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -902,6 +929,10 @@ msgstr "Then five rooms lead through the field session"
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 msgstr "After it comes {afterLabel} at {afterTime}; nothing from this device before it."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
+msgstr "The date is too far from the date of the device's clock."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das ergäbe einen Kreis von Folgeaufnahmen."
@@ -1028,6 +1059,16 @@ msgstr "Date"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
 msgstr ""
+
+#. Heading of the dialog that corrects the day of a device's clock
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Datum der Geräteuhr war falsch"
+msgstr "Date of the device's clock was wrong"
+
+#. Entry in a device's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "Datum der Geräteuhr war falsch…"
+msgstr "Date of the device's clock was wrong…"
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
@@ -1474,6 +1515,16 @@ msgstr "Remove"
 msgid "Episode {index}"
 msgstr "Episode {index}"
 
+#. Below the choice “Automatisch”: what was found for this device
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "erkannt: das Ende"
+msgstr "found: the end"
+
+#. Below the choice “Automatisch”: what was found for this device
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "erkannt: den Anfang"
+msgstr "found: the start"
+
 #. Search: appended to a work note that is ticked off
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "erledigt"
@@ -1909,6 +1960,16 @@ msgstr ""
 msgid "Im Zitat steht die DOI für alle Versionen."
 msgstr "The citation carries the DOI for all versions."
 
+#. What a recording's timestamp means
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Immer das Ende der Aufnahme"
+msgstr "Always the end of the recording"
+
+#. What a recording's timestamp means
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Immer den Anfang der Aufnahme"
+msgstr "Always the start of the recording"
+
 #. {dir}: path of the folder; {name}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
@@ -2115,6 +2176,11 @@ msgstr "Licence"
 msgid "Loslassen, um die Dateien einzusammeln"
 msgstr "Drop to collect the files"
 
+#. Below the choice “Immer das Ende der Aufnahme”
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
+msgstr "Some phones and cameras only write the time when they close the file."
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
@@ -2202,6 +2268,11 @@ msgstr "Sample text in the handbook"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "After a version is released, this takes a few minutes."
+
+#. Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
+msgstr "By the device's clock, the first file begins on <0>{clockDayText}</0>."
 
 #. Field calendar: switch that groups the sessions by their place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -2590,6 +2661,11 @@ msgstr "Rooms"
 msgid "Referenzuhr"
 msgstr "Reference clock"
 
+#. Wrong date of a device's clock: label of the date field
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Richtiger Tag"
+msgstr "Right day"
+
 #. Button in a message: takes the step back
 #. Command: reverts the last change
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -2714,6 +2790,11 @@ msgstr "How it appears in this field session's export"
 msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 msgstr "What an entry refers to begins this many minutes before the noted time."
 
+#. Wrong date of a device's clock: the chosen day is the one the clock shows
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
+msgstr "That is what the device's clock shows, nothing is moved."
+
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "If a field session should say something different, enter it in its session details."
@@ -2732,6 +2813,11 @@ msgstr "Language"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "springt an die Stelle"
 msgstr "jumps to the spot"
+
+#. Wrong date of a device's clock: sentence below the heading; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den richtigen ein. Die Uhrzeiten bleiben, wie sie sind."
+msgstr "If the clock of {label} stood on a wrong day, for instance after a battery change, enter the right one here. The times of day stay as they are."
 
 #. Backups: column with the moment the backup was written
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -3174,6 +3260,11 @@ msgstr "As in the project: {fromProject}"
 msgid "Wie im Projekt: {inheritedNames}"
 msgstr "As in the project: {inheritedNames}"
 
+#. Link in the dialog for a wrong date: puts the day the device's clock showed into the field
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "Wieder das Datum der Geräteuhr nehmen"
+msgstr "Take the date of the device's clock again"
+
 #. Button in a message: does the undone step again
 #. Command: restores the reverted change (redo)
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -3241,6 +3332,11 @@ msgstr "Time evidence"
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "Zeitbelege neu lesen"
 msgstr "Re-read time evidence"
+
+#. Clock of a device: name of the choice of what the creation time of its recordings means
+#: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+msgid "Zeitstempel der Aufnahmen meinen"
+msgstr "Timestamps of the recordings mean"
 
 #. Time zone of a device: name of the choice for timestamps that are marked as UTC
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx

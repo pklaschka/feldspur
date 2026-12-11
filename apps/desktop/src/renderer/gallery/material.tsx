@@ -127,11 +127,24 @@ const DEVICE_STATES: readonly GalleryState[] = [
     render: after([{ click: DEVICE_MENU }, { click: deviceEntry(3) }], app(ROOM)),
   },
   {
+    id: "material-device-date",
+    group: "rooms/material",
+    title: "Material: the clock of a device stood on a wrong day",
+    render: after(
+      [
+        { click: DEVICE_MENU },
+        { click: deviceEntry(4) },
+        { type: "2026-09-16", into: "dialog[open] input[type=date]" },
+      ],
+      app(ROOM),
+    ),
+  },
+  {
     id: "material-device-merge",
     group: "rooms/material",
     title: "Material: merging a device with another, sent without a choice",
     render: after(
-      [{ click: DEVICE_MENU }, { click: deviceEntry(4) }, { click: 'dialog[open] button[type="submit"]' }],
+      [{ click: DEVICE_MENU }, { click: deviceEntry(5) }, { click: 'dialog[open] button[type="submit"]' }],
       app(ROOM),
     ),
   },

@@ -227,4 +227,9 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE persons ADD COLUMN short TEXT NOT NULL DEFAULT '';
   ALTER TABLE persons ADD COLUMN orcid TEXT NOT NULL DEFAULT '';
   `,
+  // 18: per device, a clock that stood on a wrong day and what the creation time of its recordings means (#251)
+  `
+  ALTER TABLE devices ADD COLUMN date_shift_days INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
+  `,
 ];

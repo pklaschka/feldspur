@@ -8,7 +8,7 @@
  * from which `packages/core/src/resolve.ts` recomputes it.
  */
 import { existsSync } from "node:fs";
-import type { ProjectStore } from "@feldspur/core";
+import type { ProjectStore, StampMeaning } from "@feldspur/core";
 import {
   analyzeSession,
   applyReread,
@@ -19,6 +19,7 @@ import {
   type RereadSource,
 } from "@feldspur/media";
 import { handle } from "./handle.ts";
+import { setDeviceDateShift, setDeviceStampMeaning } from "../device-clock.ts";
 import { IPC, type AnchorInput, type LevelInput, type TimeInput } from "../../shared/api.ts";
 import {
   addManualAnchor,
@@ -119,6 +120,14 @@ export function registerSyncIpc(): void {
               isReference: false,
             },
       ).sessionId,
+  );
+  undoableView(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
+    setDeviceDateShift(s, deviceId, days),
+  );
+  undoableView(
+    IPC.setDeviceStampMeaning,
+    "Lesart der Zeitstempel geändert",
+    (s, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(s, deviceId, stampMeaning),
   );
   undoableView(IPC.setDeviceTimeZone, "Zeitzone geändert", (s, deviceId: string, timeZone: string | null) => {
     const zone = timeZone?.trim() || null;

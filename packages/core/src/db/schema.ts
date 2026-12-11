@@ -79,6 +79,10 @@ export const devices = sqliteTable(
     timestampsAreUtc: bool("timestamps_are_utc").notNull().default(true),
     timeZone: text("time_zone"),
     filenamePattern: text("filename_pattern"),
+    dateShiftDays: integer("date_shift_days").notNull().default(0),
+    stampMeaning: text("stamp_meaning", { enum: ["auto", "start", "end"] })
+      .notNull()
+      .default("auto"),
   },
   (t) => [index("devices_session").on(t.sessionId)],
 );

@@ -29,6 +29,46 @@ function toPlain(t: LocalMs): Temporal.PlainDateTime {
 
 const MS = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
+/** A calendar date with time of day, without zone, as LocalMs; the way back from `toPlainDateTime`. */
+export function toLocalMs(plain: Temporal.PlainDateTime): LocalMs {
+  return plain.toZonedDateTime("UTC").epochMilliseconds;
+}
+
+/** LocalMs as a calendar date with time of day, for computing with the calendar (fractions of a ms are dropped). */
+export function toPlainDateTime(t: LocalMs): Temporal.PlainDateTime {
+  return toPlain(t);
+}
+
+/** The calendar day of a LocalMs: "2026-09-14". */
+export function toCalendarDay(t: LocalMs): string {
+  return toPlain(t).toPlainDate().toString();
+}
+
+/**
+ * Move a LocalMs by whole calendar days; the time of day stays, fractions of a millisecond too. LocalMs knows no
+ * clock change, so a day is always the same span of wall-clock time.
+ */
+export function addDays(t: LocalMs, days: number): LocalMs {
+  if (days === 0) return t;
+  const whole = Math.floor(t);
+  return toLocalMs(toPlain(whole).add({ days })) + (t - whole);
+}
+
+/**
+ * Whole days from one calendar day ("2026-09-14") to another, negative if `to` lies before `from`.
+ *
+ * @returns `null` if either is no calendar day (an empty or half typed date field, 31 February).
+ */
+export function countDaysBetween(from: string, to: string): number | null {
+  if (!isCalendarDate(from) || !isCalendarDate(to)) return null;
+  return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
+}
+
+/** A span written as a Temporal duration (`{ minutes: 5 }`) in milliseconds, for limits and tolerances. */
+export function toMilliseconds(span: Temporal.DurationLike): number {
+  return Temporal.Duration.from(span).total("milliseconds");
+}
+
 /**
  * Date and time of day (month 1–12) → LocalMs. Validates nothing; `isValidLocal` is for that. Fields outside their
  * range overflow, downwards too (hour 24 is midnight of the next day, hour −1 is 23:00 of the previous day, 31 February

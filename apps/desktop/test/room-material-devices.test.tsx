@@ -50,6 +50,7 @@ describe("the menu of a device", () => {
       "Umbenennen",
       "Person zuordnen…TA",
       "Zeitzone der Geräteuhr…",
+      "Datum der Geräteuhr war falsch…",
       "Mit anderem Gerät zusammenlegen…",
       "Zeitbelege neu lesen",
       "Bestätigung entfernen (1 Datei)",
@@ -173,10 +174,29 @@ describe("the dialogs of a device", () => {
   });
 
   it("asks only a device with UTC timestamps how to read them", async () => {
-    const plain = { ...view, allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false })) };
+    const plain = {
+      ...view,
+      allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
+    };
     await open({ getSession: async () => plain });
     await choose("Zeitzone der Geräteuhr");
     expect(dialog().querySelector('input[type="radio"]')).toBeNull();
+  });
+
+  it("says how the recordings' timestamps were read and settles it for good", async () => {
+    // Given: collecting took the phone's creation times for the end of recording
+    const setDeviceStampMeaning = vi.fn(async (_id: string, _stampMeaning: string) => view);
+    await open({ setDeviceStampMeaning });
+    await choose("Zeitzone der Geräteuhr");
+    const group = [...dialog().querySelectorAll("fieldset")].at(-1)!;
+    expect(group.querySelector("legend")!.textContent).toBe("Zeitstempel der Aufnahmen meinen");
+    expect(group.querySelector("label")!.textContent).toContain("erkannt: das Ende");
+    // When: “Immer den Anfang” is chosen and sent
+    await click(group.querySelectorAll('input[type="radio"]')[1]);
+    await submit();
+    await settle();
+    // Then
+    expect(setDeviceStampMeaning).toHaveBeenCalledWith("phone", "start");
   });
 
   it("merges the device into the chosen one and asks for a choice first", async () => {
@@ -195,6 +215,64 @@ describe("the dialogs of a device", () => {
     await settle();
     // Then: the phone goes into the recorder
     expect(mergeDevices).toHaveBeenCalledWith("phone", "recorder");
+  });
+});
+
+describe("a clock that stood on a wrong day", () => {
+  const dateField = () => dialog().querySelector<HTMLInputElement>('input[type="date"]')!;
+
+  it("says which day the clock shows and starts on the session's day", async () => {
+    await open();
+    await choose("Datum der Geräteuhr war falsch");
+    expect(dialog().textContent).toContain("Nach der Geräteuhr beginnt die erste Datei am 14.09.2026.");
+    expect(dateField().value).toBe("2026-09-14");
+    expect(dialog().textContent).toContain("So zeigt es die Geräteuhr, nichts wird verschoben.");
+  });
+
+  it("moves the device's files by the days between the two", async () => {
+    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => view);
+    await open({ setDeviceDateShift });
+    await choose("Datum der Geräteuhr war falsch");
+    await type(dateField(), "2026-09-16");
+    expect(dialog().textContent).toContain("Alle 6 Dateien des Geräts rücken um 2 Tage nach vorn.");
+    await submit();
+    await settle();
+    expect(setDeviceDateShift).toHaveBeenCalledWith("phone", 2);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  it("takes an earlier correction back with the clock's own day", async () => {
+    // Given: the phone was moved three days forward before
+    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => view);
+    const corrected = {
+      ...view,
+      allDevices: view.allDevices.map((d) => (d.id === "phone" ? { ...d, dateShiftDays: 3 } : d)),
+    };
+    await open({ getSession: async () => corrected, setDeviceDateShift });
+    await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
+    expect(entries().map((entry) => entry.textContent)).toContain("Datum der Geräteuhr war falsch…berichtigt");
+    await click(entries().find((entry) => entry.textContent.startsWith("Datum der Geräteuhr")));
+    expect(dialog().textContent).toContain("am 11.09.2026.");
+    expect(dateField().value).toBe("2026-09-14");
+    // When
+    await click(
+      [...dialog().querySelectorAll("form button")].find((b) => b.textContent.startsWith("Wieder das Datum")),
+    );
+    await submit();
+    await settle();
+    // Then
+    expect(setDeviceDateShift).toHaveBeenCalledWith("phone", 0);
+  });
+
+  it("is not offered for a device none of whose files has a time", async () => {
+    const untimed = {
+      ...view,
+      rows: view.rows.map((row) => (row.deviceId === "phone" ? { ...row, startMs: null } : row)),
+    };
+    await open({ getSession: async () => untimed });
+    await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
+    const entry = entries().find((candidate) => candidate.textContent.startsWith("Datum der Geräteuhr"))!;
+    expect(entry.getAttribute("aria-disabled") ?? String((entry as HTMLButtonElement).disabled)).toBe("true");
   });
 });
 

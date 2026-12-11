@@ -14,6 +14,7 @@ import { utcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
+import { DeviceDate, findDayShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -24,6 +25,8 @@ const DESK = {
   person: "person",
   /** The time zone of its clock and how its UTC timestamps are read. */
   clock: "clock",
+  /** The day its clock stood on, if that was wrong. */
+  date: "date",
   /** Putting its files under another device. */
   merge: "merge",
 } as const satisfies Record<string, string>;
@@ -106,6 +109,13 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
             onSelect={() => setDesk("clock")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
+        {hasClock && (
+          <MenuItem
+            disabled={findDayShownByClock(device, view) === null}
+            detail={device.dateShiftDays ? t`berichtigt` : undefined}
+            onSelect={() => setDesk("date")}
+          >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
+        )}
         <MenuSeparator />
         <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setDesk("merge")}>
           {t`Mit anderem Gerät zusammenlegen…`}
@@ -136,6 +146,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
       </MenuButton>
       <DevicePerson device={device} sessionId={sessionId} open={desk === "person"} onClose={close} />
       <DeviceClock device={device} session={view.session} open={desk === "clock"} onClose={close} />
+      <DeviceDate device={device} view={view} open={desk === "date"} onClose={close} />
       <DeviceMerge device={device} view={view} open={desk === "merge"} onClose={close} />
     </>
   );
