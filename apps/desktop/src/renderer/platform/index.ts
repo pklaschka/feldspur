@@ -4,6 +4,7 @@ export { collectedQuery, collectingQuery, setCollected, type Collected } from ".
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
+export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
 export {

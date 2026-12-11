@@ -148,6 +148,29 @@ describe("checking positions", () => {
     expect(formatClock(manual.startMs!)).toBe("10:30:00");
   });
 
+  it("keeps where a time by hand comes from and how precise it is", () => {
+    // Given: a photo of the session
+    const { session, photo } = seed();
+
+    // When: a time is entered as estimated, within five minutes
+    addTimeEvidence(store, {
+      sourceId: photo.id,
+      kind: "manual",
+      clock: "11:05",
+      atMedia: "",
+      precision: "near",
+      origin: "estimated",
+      note: "",
+    });
+
+    // Then: the evidence says so, and the photo lies there with that uncertainty
+    const placed = row(session.id, photo.id);
+    const manual = placed.evidence.find((e) => e.kind === "manual")!;
+    expect(manual.detail).toBe("Von Hand, geschätzt");
+    expect(manual.uncertaintyMs).toBe(5 * 60_000);
+    expect(formatClock(placed.startMs!)).toBe("11:05:00");
+  });
+
   it("confirms nothing if the position has moved in the meantime", () => {
     const { session, video } = seed();
     const r = row(session.id, video.id);

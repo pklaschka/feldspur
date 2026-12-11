@@ -219,8 +219,33 @@ export interface AlignResult {
   distinctness: number;
 }
 
-/** Precision of a manual entry: ± 1 second, ± 1 minute, ± 15 minutes (`PRECISION_MS`, `main/edits.ts`). */
-export type Precision = "exact" | "approx" | "rough";
+/** How precise a time of day entered by hand is: ± in ms per level. */
+export const PRECISION_MS = {
+  /** To the second: read off a clock that shows seconds, or a mark set while listening. */
+  exact: 1_000,
+  /** To the minute. */
+  approx: 60_000,
+  /** Within five minutes. */
+  near: 5 * 60_000,
+  /** Within a quarter of an hour. */
+  rough: 15 * 60_000,
+} as const satisfies Record<string, number>;
+
+/** Precision of a manual entry: the keys of `PRECISION_MS`. */
+export type Precision = keyof typeof PRECISION_MS;
+
+/** Where a time of day entered by hand comes from; the accompanying log says so. */
+export const TIME_ORIGIN = {
+  /** Estimated from memory or from what the file shows. */
+  estimated: "estimated",
+  /** Read off a clock, for example one visible in the picture. */
+  read: "read",
+  /** Taken from the field diary. */
+  diary: "diary",
+} as const satisfies Record<string, string>;
+
+/** Origin of a manual entry: the keys of `TIME_ORIGIN`. */
+export type TimeOrigin = keyof typeof TIME_ORIGIN;
 
 /** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTime`). */
 export interface TimeInput {
@@ -231,6 +256,8 @@ export interface TimeInput {
   /** Point in the recording, "3:20"; empty = start. */
   atMedia: string;
   precision: Precision;
+  /** Only for "manual": where the person knows the time from. Without it the log says only “Von Hand”. */
+  origin?: TimeOrigin;
   note: string;
   /**
    * Only for "manual": set the device's clock accordingly, so all other files of the device move along (offset = device

@@ -1,0 +1,41 @@
+/*
+ * The dialog “Uhrzeit eintragen” (`TimeEntry.tsx`): the time with where it comes from and how precise it is, and what
+ * follows from it. The file it is about stands above (`TimeEntrySubject`).
+ */
+@layer app {
+  .timeEntry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin-block-start: var(--space-3);
+  }
+
+  .fields {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* The time and the day it is on, on one line. */
+  .timeOfDayField {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .sessionDate {
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  /* A row of choices as wide as its words, not as the column it stands in. */
+  .segmentedChoice {
+    justify-self: start;
+    inline-size: fit-content;
+  }
+
+  /* “Lieber als Kontext führen” stands apart from the buttons, at the other end of their row. */
+  .keepAsContext {
+    margin-inline-end: auto;
+    align-self: center;
+  }
+}

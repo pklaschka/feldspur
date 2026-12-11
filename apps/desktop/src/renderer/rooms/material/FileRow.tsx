@@ -12,6 +12,7 @@ import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import styles from "./FileRow.module.css";
+import { UntimedLinks } from "./UntimedLinks.tsx";
 
 /**
  * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
@@ -79,8 +80,9 @@ export const fileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
  * One row of a device's table of files: short label, file name, length, position on the timeline, what that position
- * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose time evidence is in conflict say
- * so with a badge. Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose
+ * time evidence is in conflict say so with a badge; the one without a time also offers what to do about it
+ * (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { i18n } = useLingui();
@@ -99,6 +101,11 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         <Placement row={row} />
       </td>
       <td>
+        {row.startMs === null && row.status !== "context" && (
+          <span className={styles.untimed}>
+            <UntimedLinks row={row} view={props.view} />
+          </span>
+        )}
         {row.basisKind && i18n._(BASIS_TEXT[row.basisKind](props.other))}
         {row.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(row.basisKind) && (
           <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">

@@ -7,12 +7,12 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
-import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /**
- * The button “⋯” at the end of a file's row with its menu: put the file under another device, join an image to a
+ * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a
  * page or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep
  * the file as context or bring it back, and take it out of the session. Which entries appear depends on the kind of
  * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
@@ -42,6 +42,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      {canEnterTimeByHand(row) && <MenuItem onSelect={() => ask("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
       {!row.partOf && <MenuItem onSelect={() => ask("move")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>

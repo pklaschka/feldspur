@@ -1,0 +1,237 @@
+/**
+ * The dialog “Uhrzeit eintragen” of a file: a time of day by hand for a file that has none in its data, or whose own
+ * time is wrong. Says where the time comes from and how precise it is, because the accompanying log repeats both.
+ */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useId, useState, type FormEvent } from "react";
+import { contextKey } from "@feldspur/core/resolve";
+import {
+  PRECISION_MS,
+  type Precision,
+  type SessionView,
+  type SourceRow,
+  type TimeOrigin,
+} from "../../../shared/api.ts";
+import { ErrorNote } from "../../errors/index.ts";
+import { formatDate, formatDurationShort } from "../../i18n/index.ts";
+import { Button, ClockInput, Dialog, Field, LinkButton, normalizeClock, Note, Segmented } from "../../ui/index.ts";
+import { contextChoiceFor } from "./fileTasks.ts";
+import styles from "./TimeEntry.module.css";
+import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
+import { useSessionChange } from "./useSessionChange.ts";
+
+/** Where the person knows the time from, in words, and how precise such a time usually is. */
+const TIME_ORIGINS = {
+  // lingui-set comment="Entering a time by hand: a choice under “Woher weißt du sie?”"
+  estimated: { label: msg`Geschätzt`, usualPrecision: "near" },
+  read: { label: msg`Abgelesen`, usualPrecision: "approx" },
+  diary: { label: msg`Aus dem Tagebuch`, usualPrecision: "near" },
+  // lingui-reset
+} as const satisfies Record<TimeOrigin, { label: MessageDescriptor; usualPrecision: Precision }>;
+
+/** The precisions the dialog offers. To the second is left to anchors and marks on the timeline. */
+const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Precision[];
+
+/**
+ * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
+ * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
+ * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
+ * context instead. Open while `row` is given; the form starts fresh every time.
+ *
+ * @param props.row The file to give a time; `undefined` keeps the dialog closed.
+ */
+export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView; onClose: () => void }) {
+  const { t } = useLingui();
+  const formId = useId();
+  const { row, view } = props;
+  const change = useSessionChange(view.session.id);
+  const fileLabel = row?.label ?? "";
+  const close = () => {
+    change.reset();
+    props.onClose();
+  };
+  return (
+    <Dialog
+      open={row !== undefined}
+      onClose={close}
+      dismiss="esc"
+      title={t({
+        comment: "Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label",
+        message: `Uhrzeit für ${fileLabel} eintragen`,
+      })}
+      actions={
+        <>
+          {row && contextChoiceFor(row, view) === "offer" && (
+            <LinkButton
+              className={styles.keepAsContext}
+              onClick={() =>
+                change.mutate((platform) => platform.setContext(contextKey.source(row.id), true), { onSuccess: close })
+              }
+            >
+              <Trans comment="Entering a time by hand: keeps the file without a time of day beside the chronology">
+                Lieber als Kontext führen
+              </Trans>
+            </LinkButton>
+          )}
+          <Button onClick={close}>
+            <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
+          </Button>
+          <Button variant="primary" type="submit" form={formId}>
+            <Trans comment="Button that saves the time of day entered by hand">Eintragen</Trans>
+          </Button>
+        </>
+      }
+    >
+      {row && <EntryForm id={formId} row={row} view={view} change={change} onDone={close} />}
+    </Dialog>
+  );
+}
+
+/** The dialog's form, made anew each time it opens. */
+function EntryForm(props: {
+  id: string;
+  row: SourceRow;
+  view: SessionView;
+  change: ReturnType<typeof useSessionChange>;
+  onDone: () => void;
+}) {
+  const { row, view, change } = props;
+  const [typedTime, setTypedTime] = useState("");
+  const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
+  // Null follows what is usual for the origin, until the person chooses.
+  const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
+  const [submitTried, setSubmitTried] = useState(false);
+  const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
+  const timeOfDay = typedTime ? normalizeClock(typedTime) : null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitTried(true);
+    if (timeOfDay === null || change.isPending) return;
+    const manualTime = {
+      sourceId: row.id,
+      kind: "manual",
+      clock: timeOfDay,
+      atMedia: "",
+      precision,
+      origin: timeOrigin,
+      note: "",
+    } as const;
+    change.mutate((platform) => platform.addTime(manualTime), { onSuccess: props.onDone });
+  };
+  return (
+    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
+      <TimeEntrySubject row={row} view={view} />
+      <div className={styles.fields}>
+        <Field
+          layout="row"
+          label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
+          error={submitTried && timeOfDay === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
+        >
+          <TimeOfDayField value={typedTime} onChange={setTypedTime} sessionDate={view.session.date} />
+        </Field>
+        <OriginAndPrecisionChoices
+          timeOrigin={timeOrigin}
+          onTimeOriginChange={setTimeOrigin}
+          precision={precision}
+          onPrecisionChange={setChosenPrecision}
+        />
+      </div>
+      {timeOfDay !== null && <EntryOutcome row={row} timeOfDay={timeOfDay} precision={precision} />}
+      {change.error && <ErrorNote error={change.error} />}
+    </form>
+  );
+}
+
+/** The time field with the day it is on beside it. */
+function TimeOfDayField(props: { value: string; onChange: (value: string) => void; sessionDate: string }) {
+  const { i18n } = useLingui();
+  const date = formatDate(props.sessionDate, i18n.locale);
+  return (
+    <span className={styles.timeOfDayField}>
+      <ClockInput data-autofocus value={props.value} onChange={props.onChange} />
+      <span className={styles.sessionDate}>
+        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {date}: a date">
+          am {date}
+        </Trans>
+      </span>
+    </span>
+  );
+}
+
+/** The two questions about the time: where it comes from and how precise it is. */
+function OriginAndPrecisionChoices(props: {
+  timeOrigin: TimeOrigin;
+  onTimeOriginChange: (timeOrigin: TimeOrigin) => void;
+  precision: Precision;
+  onPrecisionChange: (precision: Precision) => void;
+}) {
+  const { i18n, t } = useLingui();
+  const originQuestion = t({
+    comment: "Entering a time by hand: question above three choices",
+    message: "Woher weißt du sie?",
+  });
+  const precisionQuestion = t({
+    comment: "Entering a time by hand: question above three choices",
+    message: "Wie genau?",
+  });
+  return (
+    <>
+      <Field layout="row" label={originQuestion}>
+        <Segmented
+          size="sm"
+          className={styles.segmentedChoice}
+          label={originQuestion}
+          value={props.timeOrigin}
+          onChange={props.onTimeOriginChange}
+          options={Object.entries(TIME_ORIGINS).map(([value, { label }]) => ({
+            value: value as TimeOrigin,
+            label: i18n._(label),
+          }))}
+        />
+      </Field>
+      <Field layout="row" label={precisionQuestion}>
+        <Segmented
+          size="sm"
+          className={styles.segmentedChoice}
+          label={precisionQuestion}
+          value={props.precision}
+          onChange={props.onPrecisionChange}
+          options={PRECISIONS.map((value) => {
+            const tolerance = formatDurationShort(PRECISION_MS[value], i18n.locale);
+            return {
+              value,
+              label: t({
+                comment: "Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”",
+                message: `auf ${tolerance}`,
+              }),
+            };
+          })}
+        />
+      </Field>
+    </>
+  );
+}
+
+/** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
+function EntryOutcome(props: { row: SourceRow; timeOfDay: string; precision: Precision }) {
+  const { i18n } = useLingui();
+  const { timeOfDay } = props;
+  const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
+  return (
+    <Note>
+      {props.row.kind === "photo" ? (
+        <Trans comment="Entering a time by hand: what follows for a photo; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”">
+          Das Foto liegt dann bei <strong>{timeOfDay}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“. So
+          steht es auch im Begleitprotokoll.
+        </Trans>
+      ) : (
+        <Trans comment="Entering a time by hand: what follows for a recording or other file; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”">
+          Die Datei beginnt dann um <strong>{timeOfDay}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“. So
+          steht es auch im Begleitprotokoll.
+        </Trans>
+      )}
+    </Note>
+  );
+}

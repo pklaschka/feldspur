@@ -1,0 +1,93 @@
+/**
+ * The top of the dialog “Uhrzeit eintragen” (`TimeEntry.tsx`): the file the time is for, with what helps to guess
+ * when it was made.
+ */
+import { Trans } from "@lingui/react/macro";
+import { formatClock } from "@feldspur/core/time";
+import { useState } from "react";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import { useMediaAddress } from "../../platform/index.ts";
+import { timedNeighboursOf } from "./fileTasks.ts";
+import styles from "./TimeEntrySubject.module.css";
+
+/**
+ * The file a time of day is being entered for: its picture where it is an image, its name, its device, what time it
+ * has so far, and the times of the files the same device made right before and after it. Those two frame when the
+ * file was made, since a camera numbers its files in order. Part of the dialog “Uhrzeit eintragen”.
+ */
+export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
+  const { row, view } = props;
+  // An original that is not at its place shows no picture; the dialog works without it.
+  const [pictureFailed, setPictureFailed] = useState(false);
+  const mediaAddress = useMediaAddress();
+  const deviceName = row.deviceLabel;
+  return (
+    <div className={styles.timeEntrySubject}>
+      {row.previewable && !pictureFailed && (
+        <img src={mediaAddress(row.id)} alt="" onError={() => setPictureFailed(true)} />
+      )}
+      <div className={styles.knownFacts}>
+        <p className={styles.fileName}>{row.fileName}</p>
+        <p>
+          {row.startMs === null ? (
+            <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device">
+              {deviceName} · keine lesbare Uhrzeit in der Datei
+            </Trans>
+          ) : (
+            <CurrentTime deviceName={deviceName} currentTime={formatClock(row.startMs)} />
+          )}
+        </p>
+        <p>
+          <NeighbourTimes row={row} view={view} />
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Where a file that already has a time lies so far. */
+function CurrentTime(props: { deviceName: string; currentTime: string }) {
+  const { deviceName, currentTime } = props;
+  return (
+    <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day">
+      {deviceName} · liegt bisher bei {currentTime}
+    </Trans>
+  );
+}
+
+/** One sentence on the timed files of the same device right before and after this one by name. */
+function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
+  const { before, after } = timedNeighboursOf(props.row, props.view);
+  const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
+  const [beforeTime, afterTime] = [before, after].map((other) =>
+    other?.startMs == null ? "" : formatClock(other.startMs),
+  );
+  // lingui-set comment="Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day"
+  if (before && after) {
+    return (
+      <Trans>
+        Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}.
+      </Trans>
+    );
+  }
+  if (before) {
+    return (
+      <Trans>
+        Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät.
+      </Trans>
+    );
+  }
+  if (after) {
+    return (
+      <Trans>
+        Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
+      </Trans>
+    );
+  }
+  // lingui-reset
+  return (
+    <Trans comment="Entering a time by hand: no other file of the device has a time of day">
+      Von diesem Gerät hat keine andere Datei eine Uhrzeit.
+    </Trans>
+  );
+}

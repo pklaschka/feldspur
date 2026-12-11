@@ -65,6 +65,7 @@ describe("the menu of a file", () => {
     await open();
     await click(line("f14").querySelector('button[aria-haspopup="menu"]'));
     expect(entries("f14")).toEqual([
+      "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Als weiteres Bild zu einer Seite…",
       "Als Tagebuchseite führen",
@@ -76,7 +77,12 @@ describe("the menu of a file", () => {
   it("offers a recording that continues another to stop doing so, and no context", async () => {
     await open();
     await click(line("v5").querySelector('button[aria-haspopup="menu"]'));
-    expect(entries("v5")).toEqual(["Anderes Gerät…", "Nicht mehr Fortsetzung von V-04", "Aus dem Einsatz nehmen"]);
+    expect(entries("v5")).toEqual([
+      "Uhrzeit eintragen…",
+      "Anderes Gerät…",
+      "Nicht mehr Fortsetzung von V-04",
+      "Aus dem Einsatz nehmen",
+    ]);
   });
 
   it("offers a further image of a page only to leave its page or the session", async () => {
