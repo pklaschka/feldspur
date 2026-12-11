@@ -4,7 +4,8 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Collecting } from "../../../shared/api.ts";
+import type { Collecting, PickKind } from "../../../shared/api.ts";
+import { errorLine } from "../../errors/index.ts";
 import { collectingQuery, setCollected, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { collectedText } from "./collectText.ts";
@@ -32,7 +33,8 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  * arrives in the cache through `platform`.
  *
  * @returns `running`: the collecting run (`null`: none); `start`: reads files and folders into a session, a
- *   call while one runs does nothing; `cancel`: asks the main process to stop, after which nothing is taken over.
+ *   call while one runs does nothing; `pick`: asks for files or folders in the system's dialog and starts with them (a
+ *   failing dialog says so at the lower edge); `cancel`: asks the main process to stop, after which nothing is taken over.
  */
 export function useCollect() {
   const platform = usePlatform();
@@ -52,13 +54,19 @@ export function useCollect() {
     },
     onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
   });
+  const start = (sessionId: string, paths: string[]) => {
+    // Asked from the mutation cache too: two drops in a row come before the main process has said that one runs.
+    const busy = running !== null || client.isMutating({ mutationKey: COLLECT_KEY }) > 0;
+    if (paths.length > 0 && !busy) collect.mutate({ sessionId, paths });
+  };
   return {
     running,
-    start: (sessionId: string, paths: string[]) => {
-      // Asked from the mutation cache too: two drops in a row come before the main process has said that one runs.
-      const busy = running !== null || client.isMutating({ mutationKey: COLLECT_KEY }) > 0;
-      if (paths.length > 0 && !busy) collect.mutate({ sessionId, paths });
-    },
+    start,
+    pick: (sessionId: string, what: PickKind) =>
+      void platform.pickFiles(what).then(
+        (paths) => start(sessionId, paths),
+        (error: unknown) => showToast({ text: errorLine(error, i18n) }),
+      ),
     cancel: () => {
       if (running && !running.cancelling) void platform.cancelImport(running.sessionId);
     },
