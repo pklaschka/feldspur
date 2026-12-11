@@ -20,14 +20,14 @@ const MAX_DATE_SHIFT_DAYS = 36_525;
  * Say by how many days a device's clock stood on the wrong day; 0 takes the correction back. Everything the clock
  * shows moves by whole days, the times of day stay.
  *
- * @param shiftDays Real day minus the day the clock showed.
+ * @param correctionDays Real day minus the day the clock showed.
  * @returns The session id.
- * @throws `main/device-clock.daysNotWhole` if `shiftDays` is no whole number of at most a century.
+ * @throws `main/device-clock.daysNotWhole` if `correctionDays` is no whole number of at most a century.
  */
-export function setDeviceDateShift(s: ProjectStore, deviceId: string, shiftDays: number): string {
-  if (!Number.isInteger(shiftDays) || Math.abs(shiftDays) > MAX_DATE_SHIFT_DAYS)
-    throw E.daysNotWhole({ given: shiftDays });
-  return s.updateDevice(deviceId, { dateShiftDays: shiftDays }).sessionId;
+export function setDeviceDateShift(store: ProjectStore, deviceId: string, correctionDays: number): string {
+  if (!Number.isInteger(correctionDays) || Math.abs(correctionDays) > MAX_DATE_SHIFT_DAYS)
+    throw E.daysNotWhole({ given: correctionDays });
+  return store.updateDevice(deviceId, { dateShiftDays: correctionDays }).sessionId;
 }
 
 /**
@@ -37,10 +37,10 @@ export function setDeviceDateShift(s: ProjectStore, deviceId: string, shiftDays:
  *
  * @returns The session id.
  */
-export function setDeviceStampMeaning(s: ProjectStore, deviceId: string, stampMeaning: StampMeaning): string {
-  return s.transaction(() => {
-    const { sessionId } = s.updateDevice(deviceId, { stampMeaning });
-    reapplyStored(s, deviceId);
+export function setDeviceStampMeaning(store: ProjectStore, deviceId: string, stampMeaning: StampMeaning): string {
+  return store.transaction(() => {
+    const { sessionId } = store.updateDevice(deviceId, { stampMeaning });
+    reapplyStored(store, deviceId);
     return sessionId;
   });
 }
