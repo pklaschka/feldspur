@@ -42,7 +42,7 @@ export function testMarket() {
     timeZone: null,
     filenamePattern: null,
     dateShiftDays: 0,
-    stampMeans: "auto",
+    stampMeaning: "auto",
     ...extra,
   });
   const devices = [

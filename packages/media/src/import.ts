@@ -531,7 +531,7 @@ export function applyImport(
     const earlier = earlierClips(store, sessionId, candidates, devices);
     const refinedAll = refineClipTimes(
       [...candidates, ...earlier.map((e) => e.candidate)],
-      (key) => devices.get(key)?.stampMeans ?? "auto",
+      (key) => devices.get(key)?.stampMeaning ?? "auto",
     );
     const refreshPlan = replacementPlan(
       store,
@@ -658,7 +658,7 @@ export function applyReread(store: ProjectStore, sessionId: Id, read: RereadSour
 
 /**
  * Build a device's read time evidence anew from the metadata stored with its recordings, without opening a file: for
- * a setting that changes how they are read (`Device.stampMeans`). Recordings without stored metadata (collected with
+ * a setting that changes how they are read (`Device.stampMeaning`). Recordings without stored metadata (collected with
  * an old version) keep their evidence until “Zeitbelege neu lesen”.
  *
  * @returns For how many sources something changed.
@@ -699,7 +699,7 @@ const asCandidate = (r: RereadSource, deviceKey = r.source.deviceId ?? r.source.
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
 function rereadPlan(store: ProjectStore, sessionId: Id, read: RereadSource[]) {
   // Here the device's id is the device key (`asCandidate`).
-  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeans]));
+  const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
   const refined = refineClipTimes(
     read.map((r) => asCandidate(r)),
     (id) => settled.get(id) ?? "auto",

@@ -86,16 +86,6 @@ msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
-#. Wrong date of a device's clock; {count}: files of the device; {days}: days they move to a later day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} nach vorn."
-msgstr "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} nach vorn."
-
-#. Wrong date of a device's clock; {count}: files of the device; {days}: days they move to an earlier day
-#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} zurück."
-msgstr "{count, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {days, plural, one {# Tag} other {# Tage}} zurück."
-
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "{count, plural, one {# Datei} other {# Dateien}}"
@@ -199,6 +189,16 @@ msgstr "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
+
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} nach vorn."
+msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} nach vorn."
+
+#. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day
+#: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
+msgid "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} zurück."
+msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Dateien des Geräts rücken}} um {dayCount, plural, one {# Tag} other {# Tage}} zurück."
 
 #. Moving several files: sentence below the heading; #: how many
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
@@ -2269,10 +2269,10 @@ msgstr "Mustertext im Handbuch"
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 
-#. Wrong date of a device's clock; {shownText}: the day its clock shows for the earliest file
+#. Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
-msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{shownText}</0>."
-msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{shownText}</0>."
+msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
+msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 
 #. Field calendar: switch that groups the sessions by their place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
