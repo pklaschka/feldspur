@@ -69,17 +69,17 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     );
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);
-  const shiftDays = next.date ? (countDaysBetween(before.date, next.date) ?? 0) : 0;
+  const dateChangeDays = next.date ? (countDaysBetween(before.date, next.date) ?? 0) : 0;
   store.transaction(() => {
     store.updateSession(sessionId, next);
-    if (!shiftDays) return;
+    if (!dateChangeDays) return;
     for (const evidence of store.listEvidence(sessionId)) {
       if (!followsSessionDate(evidence)) continue;
-      store.updateEvidenceTime(evidence.id, addDays(evidence.localMs, shiftDays));
+      store.updateEvidenceTime(evidence.id, addDays(evidence.localMs, dateChangeDays));
     }
     for (const diaryEntry of store.listDiaryEntries(sessionId)) {
       if (diaryEntry.notedAtMs !== null)
-        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: addDays(diaryEntry.notedAtMs, shiftDays) });
+        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: addDays(diaryEntry.notedAtMs, dateChangeDays) });
     }
   });
 }
