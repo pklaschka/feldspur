@@ -89,6 +89,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       <MenuSeparator />
+      {!row.partOf && <MenuItem onSelect={() => openDialog("sessionMove")}>{t`In anderen Einsatz legen…`}</MenuItem>}
       <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>

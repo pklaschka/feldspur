@@ -11,17 +11,19 @@ import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { collectingNow, reportCollecting } from "../collecting.ts";
-import { tallyRows } from "../import-tally.ts";
+import { findOtherDays, tallyRows } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
   type ImportResult,
+  type SessionMoved,
   type NewSessionInput,
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
 import { exportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
+import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import {
   linkFollowUps,
   mergeDevices,
@@ -124,11 +126,13 @@ export function registerSessionsIpc(): void {
       res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
     const view = buildSessionView(s, sessionId);
+    const addedIds = new Set(res.sources.map((x) => x.id));
     return {
       added: res.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallyRows(view.rows, new Set(res.sources.map((x) => x.id))),
+      found: tallyRows(view.rows, addedIds),
+      otherDays: findOtherDays(view.rows, addedIds, view.session.date),
       duplicates: res.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
@@ -172,6 +176,15 @@ export function registerSessionsIpc(): void {
   );
   undoableView(IPC.moveSources, "Dateien verschoben", (s, sourceIds: string[], target: string | { newLabel: string }) =>
     moveSources(s, sourceIds, target),
+  );
+  undoable(
+    IPC.moveSourcesToSession,
+    (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
+    (_e, sourceIds: string[], target: SessionTarget): SessionMoved => {
+      const s = requireStore();
+      const { fromSessionId, toSessionId } = moveSourcesToSession(s, sourceIds, target);
+      return { view: buildSessionView(s, fromSessionId), project: projectInfo()!, sessionId: toSessionId };
+    },
   );
   undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>
     setSourcesKind(s, sourceIds, kind),

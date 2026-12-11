@@ -5,7 +5,8 @@
  * `apps/desktop/src/main/ipc/sessions.ts`, tested in `apps/desktop/test/import-tally.test.ts`.
  */
 import type { SourceKind } from "@feldspur/core/model";
-import type { ScanTally, SourceRow } from "../shared/api.ts";
+import { formatLocal } from "@feldspur/core/time";
+import type { OtherDay, ScanTally, SourceRow } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
@@ -28,4 +29,20 @@ export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>):
     toMs = toMs === null ? end : Math.max(toMs, end);
   }
   return { kinds, devices: devices.size, fromMs, toMs, durationMs };
+}
+
+/**
+ * The sources `ids` (the newly added ones) that lie on another day than the session, by day: a card with two days
+ * of material was probably meant for two sessions. Files without a time say nothing and are left out.
+ *
+ * @param sessionDate The session's calendar day, “2026-09-14”.
+ */
+export function findOtherDays(rows: readonly SourceRow[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
+  const days = new Map<string, string[]>();
+  for (const row of rows) {
+    if (!ids.has(row.id) || row.startMs === null) continue;
+    const date = formatLocal(row.startMs).slice(0, 10);
+    if (date !== sessionDate) days.set(date, [...(days.get(date) ?? []), row.id]);
+  }
+  return [...days].map(([date, sourceIds]) => ({ date, sourceIds })).toSorted((a, b) => a.date.localeCompare(b.date));
 }

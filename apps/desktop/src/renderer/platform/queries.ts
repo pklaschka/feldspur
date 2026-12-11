@@ -77,9 +77,22 @@ export function researchersQuery(platform: Platform) {
 export function setResearchers(client: QueryClient, researchers: ResearcherRow[]): void {
   client.setQueryData(RESEARCHERS_KEY, researchers);
   // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
-  void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === "view" });
+  invalidateOtherSessionViews(client, null);
   // The overview offers the researchers at the devices as creators of the dataset.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY, exact: true });
+}
+
+/**
+ * Marks the cached views of every session but one as out of date; they are fetched anew when next shown. For steps
+ * that reach beyond the open session: files moved into another one, and undo or redo, which span the project.
+ *
+ * @param exceptSessionId The session whose view the step's reply already brought; `null` if none.
+ */
+export function invalidateOtherSessionViews(client: QueryClient, exceptSessionId: string | null): void {
+  void client.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === SESSION_KEY && queryKey[2] === "view" && queryKey[1] !== exceptSessionId,
+  });
 }
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */

@@ -11,7 +11,13 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useCommand } from "../commands/index.ts";
 import { errorLine } from "../errors/index.ts";
-import { historyQuery, setProject, setSessionView, usePlatform } from "../platform/index.ts";
+import {
+  historyQuery,
+  setProject,
+  setSessionView,
+  invalidateOtherSessionViews,
+  usePlatform,
+} from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { notifies, placeOfTarget } from "./history.ts";
@@ -45,6 +51,8 @@ export function History() {
     onSuccess: (result, redo) => {
       setProject(client, result.project);
       if (sessionId && result.view) setSessionView(client, sessionId, result.view);
+      // The history spans the project: a step may have changed sessions that are not open.
+      invalidateOtherSessionViews(client, sessionId);
       if (!result.label) return;
       const { label } = result;
       const place = sessionId ? placeOfTarget(result.target, result.view) : null;

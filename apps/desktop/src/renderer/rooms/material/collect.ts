@@ -49,7 +49,8 @@ export function useCollect() {
     onSuccess: (result, { sessionId }) => {
       if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
       setSessionView(client, sessionId, result.view);
-      setCollected(client, sessionId, { kind: "done", warnings: result.warnings, skipped: result.skipped });
+      const { warnings, skipped, otherDays } = result;
+      setCollected(client, sessionId, { kind: "done", warnings, skipped, otherDays });
       showToast({ text: collectedText(result, i18n) });
     },
     onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),

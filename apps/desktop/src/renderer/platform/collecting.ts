@@ -11,14 +11,22 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { WireError } from "@feldspur/core/errors";
 import type { ImportWarning } from "@feldspur/media";
-import type { Collecting } from "../../shared/api.ts";
+import type { Collecting, OtherDay } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 import { SESSION_KEY } from "./queries.ts";
 
 /** How a session's last collecting run ended, as far as it still needs a look. */
 export type Collected =
-  /** Taken over, but not without remarks: files that were skipped, or files about which something stayed unknown. */
-  | { kind: "done"; warnings: { fileName: string; kind: ImportWarning }[]; skipped: WireError | null }
+  /**
+   * Taken over, but not without remarks: files that were skipped, files about which something stayed unknown, or
+   * files of another day than the session's.
+   */
+  | {
+      kind: "done";
+      warnings: { fileName: string; kind: ImportWarning }[];
+      skipped: WireError | null;
+      otherDays: OtherDay[];
+    }
   /** Cancelled: nothing was taken over. */
   | { kind: "cancelled"; read: number; total: number }
   /** Failed as a whole: nothing was taken over. */
@@ -61,4 +69,17 @@ export function collectedQuery(sessionId: string) {
  */
 export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
   client.setQueryData(collectedKey(sessionId), collected);
+}
+
+/**
+ * The files of another day stay in the session: forgets the question about that day. Whether the note has anything
+ * left to say is for the note to judge (`Collected.tsx`).
+ *
+ * @param date The calendar day, “2026-09-15”.
+ */
+export function keepOtherDay(client: QueryClient, sessionId: string, date: string): void {
+  const collected = client.getQueryData(collectedQuery(sessionId).queryKey);
+  if (collected?.kind !== "done") return;
+  const otherDays = collected.otherDays.filter((day) => day.date !== date);
+  setCollected(client, sessionId, { ...collected, otherDays });
 }

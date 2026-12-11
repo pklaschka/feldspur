@@ -47,7 +47,7 @@ import type {
   ResearcherRow,
   SessionPatch,
 } from "./project.ts";
-import type { HistoryResult, ImportResult, SessionView } from "./session.ts";
+import type { HistoryResult, ImportResult, SessionMoved, SessionView } from "./session.ts";
 import type {
   ContextDetails,
   DiaryPatch,
@@ -199,6 +199,11 @@ export interface MaterialApi {
   removeSources(sourceIds: string[]): Promise<SessionView>;
   /** Put several files under another device at once (one undo step); { newLabel } creates one device for all. */
   moveSources(sourceIds: string[], target: string | { newLabel: string }): Promise<SessionView>;
+  /**
+   * Move files into another session, or into a new one made for them (`{ newTitle }`; it gets the day of the
+   * earliest file). One undo step with a message. Anchors and follow-up links to files that stay are cut.
+   */
+  moveSourcesToSession(sourceIds: string[], target: string | { newTitle: string }): Promise<SessionMoved>;
   /** Treat several images as diary pages or as photos at once (one undo step). */
   setSourcesKind(sourceIds: string[], kind: "diary" | "photo"): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */

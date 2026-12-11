@@ -18,7 +18,8 @@ const SHOWN_LABELS = 3;
 /**
  * The bar that takes the place of the filters while files are chosen. It says how many files are chosen and acts on
  * all of them as one undo step: put them under another device (a menu of the devices, and “Neues Gerät…”, which asks
- * for a name), treat images as diary pages or photos, take them out of the session. “Auswahl aufheben” lets them go.
+ * for a name), move them into another session (a dialog), treat images as diary pages or photos, take them out of
+ * the session. “Auswahl aufheben” lets them go.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
  *
  * @param props.rows The chosen files.
@@ -66,6 +67,7 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           )}
         </Button>
       )}
+      <SessionMoveButton chosenIds={chosenIds} />
       <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.removeSources(chosenIds))}>
         <Trans comment="Button in the bar of chosen files: removes them from the session; the originals stay">
           Aus dem Einsatz nehmen
@@ -77,6 +79,22 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
       <Hint />
       <DragPicture rows={rows} />
     </section>
+  );
+}
+
+/** The button “Anderer Einsatz…” of the bar: opens the dialog that moves the chosen files into another session. */
+function SessionMoveButton(props: { chosenIds: readonly string[] }) {
+  return (
+    <Button
+      size="sm"
+      onClick={() =>
+        material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: props.chosenIds } })
+      }
+    >
+      <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
+        Anderer Einsatz…
+      </Trans>
+    </Button>
   );
 }
 

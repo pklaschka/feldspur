@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { errorLine } from "../../errors/index.ts";
-import { collectedQuery, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
+import { collectedQuery, keepOtherDay, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
@@ -68,7 +68,21 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           </div>
         )}
         {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
-        {collected && <Collected collected={collected} onClose={() => setCollected(client, sessionId, null)} />}
+        {collected && (
+          <Collected
+            collected={collected}
+            sessionDate={view.session.date}
+            presentIds={new Set(view.rows.map((row) => row.id))}
+            onClose={() => setCollected(client, sessionId, null)}
+            onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
+            onMoveDay={(day) =>
+              material.send({
+                type: "openFileDialog",
+                dialog: { kind: "sessionMove", sourceIds: day.sourceIds, startOnNew: true },
+              })
+            }
+          />
+        )}
         {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>

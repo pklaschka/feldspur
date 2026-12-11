@@ -77,7 +77,7 @@ export function moveSource(s: ProjectStore, sourceId: string, target: string | {
  * The session several chosen files belong to. One step acts on one session: files of several, or none at all, are
  * refused.
  */
-function sessionOfSources(s: ProjectStore, sourceIds: readonly string[]): string {
+export function sessionOfSources(s: ProjectStore, sourceIds: readonly string[]): string {
   const sessions = new Set(sourceIds.map((id) => s.getSource(id).sessionId));
   if (sessions.size === 0) throw E.nothingChosen();
   if (sessions.size > 1) throw E.filesOtherSessions();

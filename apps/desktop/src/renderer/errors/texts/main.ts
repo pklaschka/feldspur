@@ -246,6 +246,16 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/session.timeZoneUnknown": timeZoneUnknown,
   "main/session.lookback": LOOKBACK,
 
+  "main/session-move.sameSession": { title: msg`Die Dateien liegen schon in diesem Einsatz.` },
+  "main/session-move.titleMissing": { title: msg`Bitte einen Namen für den neuen Einsatz angeben.` },
+  "main/session-move.alreadyThere": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of a file that was to be moved into another session",
+      message: `${fileName} liegt in dem anderen Einsatz schon.`,
+    }),
+    hint: msg`Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest.`,
+  }),
+
   "main/sources.nothingChosen": { title: msg`Keine Datei gewählt.` },
   "main/sources.filesOtherSessions": { title: msg`Die gewählten Dateien gehören zu verschiedenen Einsätzen.` },
   "main/sources.deviceOtherSession": { title: msg`Das Gerät gehört zu einem anderen Einsatz.` },

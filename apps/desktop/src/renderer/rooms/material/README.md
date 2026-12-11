@@ -7,28 +7,31 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 
 **Aufbau:**
 
-| Datei                                                    | Aufgabe                                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `Room.tsx`                                               | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“ |
-| `Filters.tsx`, `filter.ts`                               | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht     |
-| `DeviceCard.tsx`, `devices.ts`                           | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr  |
-| `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                          |
-| `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                      |
-| `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone und UTC, zusammenlegen                       |
-| `useSessionChange.ts`                                    | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht     |
-| `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals               |
-| `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                           |
-| `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu              |
-| `DropZone.tsx`, `Empty.tsx`                              | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                  |
-| `Collecting.tsx`, `Collected.tsx`                        | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                |
-| `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar              |
-| `commands.ts`                                            | Befehle des Raums                                                                    |
-| `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                  |
+| Datei                                                    | Aufgabe                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Room.tsx`                                               | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“  |
+| `Filters.tsx`, `filter.ts`                               | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht      |
+| `DeviceCard.tsx`, `devices.ts`                           | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr   |
+| `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                           |
+| `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
+| `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone und UTC, zusammenlegen                        |
+| `useSessionChange.ts`                                    | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht      |
+| `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
+| `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                            |
+| `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |
+| `DropZone.tsx`, `Empty.tsx`                              | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                   |
+| `Collecting.tsx`, `Collected.tsx`                        | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                 |
+| `OtherDays.tsx`                                          | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz? |
+| `SessionMove.tsx`, `useSessionMove.ts`                   | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                |
+| `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar               |
+| `commands.ts`                                            | Befehle des Raums                                                                     |
+| `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                   |
 
 **Zustände** (Galerie, Gruppe `rooms/material`): Liste, gefiltert, Fotos aufgeklappt, Datei aus der Adresse markiert,
-leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, abgebrochen; Menü eines Geräts, Umbenennen, Person
+leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
+abgebrochen; Menü eines Geräts, Umbenennen, Person
 zuordnen (mit und ohne Forschende), Zeitzone, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
-wählen, Fortsetzung wählen.
+wählen, Fortsetzung wählen, in anderen Einsatz legen.
 
 **Regeln im Raum:**
 

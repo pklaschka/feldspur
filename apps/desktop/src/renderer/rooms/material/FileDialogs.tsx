@@ -1,6 +1,6 @@
 /**
- * The dialogs about one file of the room “Material”: another device, a time of day by hand, a page for an image, a
- * recording to continue.
+ * The dialogs about one file of the room “Material”: another device, another session, a time of day by hand, a page
+ * for an image, a recording to continue.
  * Drawn once by the room; which one is open and for which file is in the room's store (`shownFileDialog`), set by the file's
  * menu. A list of several hundred files would otherwise carry three dialogs per row.
  */
@@ -9,6 +9,7 @@ import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -17,9 +18,9 @@ import { useSessionChange } from "./useSessionChange.ts";
 const asOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
 
 /**
- * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “Uhrzeit
- * eintragen”, “Als weiteres Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it once in the room. Each dialog acts as one undo step
- * and closes; an error stays inside it.
+ * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
+ * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it
+ * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
  */
 // long-function: the dialogs of a file listed in one place, each only its texts and its call
 export function FileDialogs(props: { view: SessionView }) {
@@ -42,6 +43,12 @@ export function FileDialogs(props: { view: SessionView }) {
       <FileMove
         rows={dialogKind === "deviceMove" ? rows : []}
         startOnNewDevice={shownDialog?.startOnNew}
+        view={view}
+        onClose={closeDialog}
+      />
+      <SessionMove
+        rows={dialogKind === "sessionMove" ? rows : []}
+        startOnNewSession={shownDialog?.startOnNew}
         view={view}
         onClose={closeDialog}
       />
