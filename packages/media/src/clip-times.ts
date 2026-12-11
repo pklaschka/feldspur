@@ -58,7 +58,9 @@ function gridResidual(x: number, grid: boolean): number {
  * Does creation_time match the start or the end according to the file name? If only one of the two carries UTC, a time
  * zone may lie in between: then the distance counts up to whole quarter hours.
  */
-export function creationTimeMeans(candidate: Pick<ImportCandidate, "evidence" | "durationMs">): "start" | "end" | null {
+export function detectCreationTimeMeaning(
+  candidate: Pick<ImportCandidate, "evidence" | "durationMs">,
+): "start" | "end" | null {
   const creationTime = candidate.evidence.find(isCreationTime);
   const name = candidate.evidence.find((e) => e.kind === "filename");
   const durationMs = candidate.durationMs;
@@ -82,8 +84,8 @@ export function creationTimeMeans(candidate: Pick<ImportCandidate, "evidence" | 
   return null;
 }
 
-/** Would the clips overlap if their stamps applied at `atStart` (start) or at the end? */
-function overlaps(clips: { atMs: number; durationMs: number }[], atStart: boolean): number {
+/** How many clips would overlap if their stamps applied at the start (`atStart`) or at the end? */
+function countOverlaps(clips: { atMs: number; durationMs: number }[], atStart: boolean): number {
   const spans = clips
     .map((c) => (atStart ? { from: c.atMs, to: c.atMs + c.durationMs } : { from: c.atMs - c.durationMs, to: c.atMs }))
     .toSorted((a, b) => a.from - b.from);
@@ -94,21 +96,21 @@ function overlaps(clips: { atMs: number; durationMs: number }[], atStart: boolea
 
 /** Does a device write creation_time as the end? File names decide by majority, otherwise the overlap test. */
 export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
-  let end = 0;
-  let start = 0;
+  let endCount = 0;
+  let startCount = 0;
   for (const candidate of candidates) {
-    const means = creationTimeMeans(candidate);
-    if (means === "end") end++;
-    else if (means === "start") start++;
+    const meaning = detectCreationTimeMeaning(candidate);
+    if (meaning === "end") endCount++;
+    else if (meaning === "start") startCount++;
   }
-  if (end !== start) return end > start;
+  if (endCount !== startCount) return endCount > startCount;
   const clips = candidates.flatMap((candidate) => {
     const creationTime = candidate.evidence.find(isCreationTime);
     return creationTime && candidate.durationMs
       ? [{ atMs: creationTime.localMs, durationMs: candidate.durationMs }]
       : [];
   });
-  return clips.length >= 2 && overlaps(clips, true) > 0 && overlaps(clips, false) === 0;
+  return clips.length >= 2 && countOverlaps(clips, true) > 0 && countOverlaps(clips, false) === 0;
 }
 
 /**

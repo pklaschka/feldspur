@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { formatLocal, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import {
-  creationTimeMeans,
+  detectCreationTimeMeaning,
   deviceWritesEnd,
   END_STAMP_UNCERTAINTY_MS,
   refineClipTimes,
@@ -63,10 +63,10 @@ describe("creation_time: start or end?", () => {
   it("recognizes the end when file name + length match the stamp", () => {
     // Given: three Pixel clips whose name carries the start and whose stamp carries the end
     const [a, b, short] = pixel();
-    expect(creationTimeMeans(a!)).toBe("end");
-    expect(creationTimeMeans(b!)).toBe("end");
+    expect(detectCreationTimeMeaning(a!)).toBe("end");
+    expect(detectCreationTimeMeaning(b!)).toBe("end");
     // Short, but name and stamp carry UTC: the narrow probe decides (issue #151).
-    expect(creationTimeMeans(short!)).toBe("end");
+    expect(detectCreationTimeMeaning(short!)).toBe("end");
   });
 
   it("reads all clips of the device as end, including the short ones", () => {
@@ -87,7 +87,7 @@ describe("creation_time: start or end?", () => {
       cand("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
     ];
     // Name in local time, stamp in UTC: two hours apart, still recognized as start.
-    expect(creationTimeMeans(cs[0]!)).toBe("start");
+    expect(detectCreationTimeMeaning(cs[0]!)).toBe("start");
     expect(refineClipTimes(cs).map((c) => ct(c).atMediaMs)).toEqual([0, 0]);
   });
 
@@ -376,10 +376,10 @@ describe("RC findings v0.3.0", () => {
   it("short Pixel clip alone: stamp as end, no contradiction (issue #151)", () => {
     // Given: a single short Pixel clip, stamp 15 s after the name
     const c = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:16.000000Z" }));
-    expect(creationTimeMeans(c)).toBe("end");
+    expect(detectCreationTimeMeaning(c)).toBe("end");
     // When: the stamp matches the start, then even a short clip stays at the start
     const start = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:01.000000Z" }));
-    expect(creationTimeMeans(start)).toBe("start");
+    expect(detectCreationTimeMeaning(start)).toBe("start");
     // When: it is collected, then it lies at the name, without contradiction
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
