@@ -197,6 +197,10 @@ const api: FeldspurApi = {
   checkOriginals: (id, video) => call(IPC.checkOriginals, id, video),
   searchOriginals: (id) => call(IPC.searchOriginals, id),
   relinkOriginal: (id) => call(IPC.relinkOriginal, id),
+  acceptOriginalVersion: (id) => call(IPC.acceptOriginalVersion, id),
+  projectOriginals: () => call(IPC.projectOriginals),
+  checkProjectOriginals: () => call(IPC.checkProjectOriginals),
+  searchProjectOriginals: (dir) => call(IPC.searchProjectOriginals, dir),
   checkFolder: (dir) => call(IPC.checkFolder, dir),
   cancelFolderCheck: () => call(IPC.cancelFolderCheck),
   onFolderCheckProgress: (cb) => {
@@ -205,6 +209,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
   getOriginalsRun: () => call(IPC.getOriginalsRun),
+  cancelOriginalsRun: () => call(IPC.cancelOriginalsRun),
   onOriginalsRun: (cb) => {
     const listener = (_e: unknown, run: OriginalsRun | null) => cb(run);
     ipcRenderer.on(IPC.originalsRun, listener);

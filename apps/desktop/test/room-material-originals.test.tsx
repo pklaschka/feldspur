@@ -101,7 +101,7 @@ describe("originals in the room", () => {
     await click(button("Originale prüfen"));
     // The main process says what runs.
     const progress = { phase: "check", done: 6, total: 23, fileName: "C0002.MP4" } as const;
-    await report({ sessionId: SESSION_ID, task: "check", progress });
+    await report({ sessionId: SESSION_ID, task: "check", progress, cancelling: false });
 
     // Then
     expect(checkOriginals).toHaveBeenCalledWith(SESSION_ID, false);
@@ -128,6 +128,7 @@ describe("originals in the room", () => {
       sessionId: SESSION_ID,
       task: "check",
       progress: { phase: "check", done: 2, total: 23, fileName: "C0001.MP4" },
+      cancelling: false,
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
     const { room, button } = await originalsApp(view, { getOriginalsRun: async () => run, checkOriginals });
@@ -192,5 +193,23 @@ describe("originals in the room", () => {
     // Then
     expect(toasts()).toContainEqual("V-04: Original wieder verknüpft.");
     expect(room().querySelector("#file-v4")?.textContent).toContain("unverändert");
+  });
+
+  it("takes a changed file as the new version from the file's menu", async () => {
+    // Given
+    const acceptOriginalVersion = vi.fn<Platform["acceptOriginalVersion"]>(async () => withFile("v2", "ok"));
+    const { room } = await originalsApp(withFile("v2", "changed"), { acceptOriginalVersion });
+
+    // When
+    await click(room().querySelector('#file-v2 button[aria-haspopup="menu"]'));
+    const entry = [...room().querySelectorAll('#file-v2 [role="menuitem"]')].find(
+      (item) => item.textContent === "Neue Fassung übernehmen",
+    );
+    await click(entry);
+
+    // Then
+    expect(acceptOriginalVersion).toHaveBeenCalledWith("v2");
+    expect(toasts()).toContainEqual("V-02: Neue Fassung übernommen.");
+    expect(room().querySelector("#file-v2")?.textContent).toContain("unverändert");
   });
 });

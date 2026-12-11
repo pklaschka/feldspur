@@ -9,12 +9,14 @@
  * by the view (`view.ts`, state per source), collecting (`ipc/sessions.ts`), the audio analysis (`ipc/sync.ts`) and
  * above all the export (`export.ts`, `ipc/export.ts`; in the UI `Originals.tsx`).
  */
+import { stat } from "node:fs/promises";
 import type { Id, ProjectStore, Source } from "@feldspur/core";
 import {
   checkSources,
   exportVerdict,
   findOriginals,
   HashCache,
+  log,
   NEEDS_RELINK,
   quickCheck,
   verifyOriginal,
@@ -33,9 +35,10 @@ const E = defineErrors("main/originals", {
 export type OriginalsErrors = ErrorsOf<typeof E>;
 
 /** One cache for the whole app session: it depends on path, size and modification time, not on the project. */
-const hashCache = new HashCache();
+export const hashCache = new HashCache();
 
 const RELINK_LABEL = "Originaldatei neu verknüpft";
+const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
 export function quickStates(sources: Source[]): Map<Id, FileCheck> {
@@ -116,7 +119,19 @@ export async function searchOriginals(
   dir: string,
   onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
 ): Promise<OriginalsSearch> {
-  const sources = s.listSources(sessionId);
+  return searchAmong(s, s.listSources(sessionId), dir, onProgress);
+}
+
+/**
+ * Search a folder for those of `sources` whose original is missing or changed, and relink all with a matching checksum
+ * as one step of the history.
+ */
+export async function searchAmong(
+  s: ProjectStore,
+  sources: Source[],
+  dir: string,
+  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
@@ -138,6 +153,33 @@ export async function searchOriginals(
     scanned: r.scanned,
     truncated: r.truncated,
   };
+}
+
+/**
+ * Take the file now at a source's path as its original (“Neue Fassung übernehmen”): its size and checksum replace the
+ * ones from collecting. Times, transcript and notes stay as they are. One step of the history.
+ *
+ * @returns The id of the source's session.
+ */
+export async function acceptNewVersion(s: ProjectStore, sourceId: Id): Promise<Id> {
+  const src = s.getSource(sourceId);
+  let size: number;
+  let sha256: string;
+  try {
+    const st = await stat(src.originalPath);
+    size = st.size;
+    sha256 = await hashCache.hash({ path: src.originalPath, size: st.size, mtimeMs: st.mtimeMs });
+  } catch (cause) {
+    throw E.originalUnreachable({ fileName: src.fileName }, { cause });
+  }
+  log("originals", `${src.label} new version taken over: ${src.originalPath} (${size} bytes)`);
+  s.history.record(NEW_VERSION_LABEL, () => s.updateSource(sourceId, { sizeBytes: size, sha256 }));
+  return src.sessionId;
+}
+
+/** Every source of the project, session by session. */
+export function allSources(s: ProjectStore): Source[] {
+  return s.listSessions().flatMap((session) => s.listSources(session.id));
 }
 
 /**

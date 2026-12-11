@@ -3,6 +3,7 @@
  * in `apps/desktop/src/shared/api.ts`; it also notes which channel is answered in which file of this folder.
  */
 import { registerExportIpc } from "./export.ts";
+import { registerOriginalsIpc } from "./originals.ts";
 import { registerProjectIpc } from "./project.ts";
 import { registerResearchersIpc } from "./researchers.ts";
 import { registerReviewIpc } from "./review.ts";
@@ -16,4 +17,5 @@ export function registerIpc(): void {
   registerSyncIpc();
   registerReviewIpc();
   registerExportIpc();
+  registerOriginalsIpc();
 }

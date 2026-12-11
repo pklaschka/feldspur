@@ -1,6 +1,6 @@
 /**
  * The run on originals as the main process holds it (`apps/desktop/src/main/originals-run.ts`): it says start,
- * progress and end in full, also when the work fails, and lets only one run at a time.
+ * progress and end in full, also when the work fails, lets only one run at a time, and can be asked to stop.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { OriginalsRun } from "../src/shared/api.ts";
@@ -11,7 +11,7 @@ vi.mock("../src/main/state.ts", () => ({
     webContents: { isDestroyed: () => false, send: (_channel: string, run: OriginalsRun | null) => sent.push(run) },
   }),
 }));
-const { asOriginalsRun, originalsRunNow } = await import("../src/main/originals-run.ts");
+const { asOriginalsRun, cancelOriginalsRun, originalsRunNow } = await import("../src/main/originals-run.ts");
 
 describe("a run on originals", () => {
   it("says start, every progress and the end in full", async () => {
@@ -23,8 +23,13 @@ describe("a run on originals", () => {
     });
     expect(result).toBe("fertig");
     expect(sent).toEqual([
-      { sessionId: "s1", task: "check", progress: null },
-      { sessionId: "s1", task: "check", progress: { phase: "check", done: 0, total: 2, fileName: "a.mp4" } },
+      { sessionId: "s1", task: "check", progress: null, cancelling: false },
+      {
+        sessionId: "s1",
+        task: "check",
+        progress: { phase: "check", done: 0, total: 2, fileName: "a.mp4" },
+        cancelling: false,
+      },
       null,
     ]);
     expect(originalsRunNow()).toBeNull();
@@ -51,5 +56,23 @@ describe("a run on originals", () => {
     });
     finish();
     await first;
+  });
+
+  it("passes a request to stop on to the work and says that it stops", async () => {
+    sent.length = 0;
+    let finish: () => void = () => {};
+    let signal: AbortSignal | undefined;
+    const run = asOriginalsRun({ sessionId: null, task: "check" }, (_progress, given) => {
+      signal = given;
+      return new Promise<void>((done) => (finish = done));
+    });
+    cancelOriginalsRun();
+    expect(signal?.aborted).toBe(true);
+    expect(originalsRunNow()?.cancelling).toBe(true);
+    cancelOriginalsRun();
+    expect(sent).toHaveLength(2);
+    finish();
+    await run;
+    expect(sent.at(-1)).toBeNull();
   });
 });

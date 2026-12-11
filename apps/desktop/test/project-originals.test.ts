@@ -1,0 +1,155 @@
+/**
+ * The originals of the whole project (`apps/desktop/src/main/project-originals.ts`) and taking a changed file as the
+ * new original (`acceptNewVersion` in `apps/desktop/src/main/originals.ts`).
+ */
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ProjectStore } from "@feldspur/core";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { acceptNewVersion, allSources, searchAmong } from "../src/main/originals.ts";
+import { checkProjectOriginals, projectOriginals } from "../src/main/project-originals.ts";
+
+let dir: string;
+let store: ProjectStore;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "feldspur-project-orig-"));
+  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+});
+afterEach(() => {
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const sha = (content: string) => createHash("sha256").update(content).digest("hex");
+
+/** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
+function seed() {
+  const first = store.addSession({ title: "Markt", date: "2026-09-07", place: "", extra: {} });
+  const second = store.addSession({ title: "Verein", date: "2026-09-10", place: "", extra: {} });
+  const add = (sessionId: string, folder: string, fileName: string, content: string) => {
+    mkdirSync(join(dir, folder), { recursive: true });
+    const originalPath = join(dir, folder, fileName);
+    writeFileSync(originalPath, content);
+    const kind = fileName.endsWith(".jpg") ? "diary" : "audio";
+    return store.addSource({
+      sessionId,
+      deviceId: null,
+      kind,
+      fileName,
+      originalPath,
+      sizeBytes: Buffer.byteLength(content),
+      sha256: sha(content),
+      durationMs: null,
+      metadata: {},
+    });
+  };
+  return {
+    first,
+    second,
+    a: add(first.id, "markt", "A.wav", "ton-a"),
+    b: add(first.id, "markt", "B.wav", "ton-b"),
+    c: add(second.id, "verein", "C.wav", "ton-c"),
+    page1: add(first.id, "tagebuch", "S1.jpg", "seite-1"),
+    page2: add(second.id, "tagebuch", "S2.jpg", "seite-2"),
+  };
+}
+
+describe("the originals of the whole project", () => {
+  it("counts per folder, names the sessions that use it, and lists what is not found", () => {
+    // Given: B is gone, C grew
+    const { first, second, b, c } = seed();
+    rmSync(b.originalPath);
+    writeFileSync(c.originalPath, "ton-c-länger");
+
+    // When
+    const originals = projectOriginals(store);
+
+    // Then
+    expect(originals.total).toBe(5);
+    expect(originals.folders).toEqual([
+      { dir: join(dir, "markt"), sessionIds: [first.id], files: 2, missing: 1, changed: 0, unchecked: 1 },
+      { dir: join(dir, "tagebuch"), sessionIds: [first.id, second.id], files: 2, missing: 0, changed: 0, unchecked: 2 },
+      { dir: join(dir, "verein"), sessionIds: [second.id], files: 1, missing: 0, changed: 1, unchecked: 0 },
+    ]);
+    expect(originals.atRisk).toEqual([
+      expect.objectContaining({
+        sourceId: b.id,
+        sessionId: first.id,
+        state: "missing",
+        mismatch: { kind: "notFound" },
+      }),
+      expect.objectContaining({
+        sourceId: c.id,
+        state: "changed",
+        mismatch: expect.objectContaining({ kind: "size" }),
+      }),
+    ]);
+    expect(originals.checkedAt).toBeNull();
+  });
+
+  it("finds a changed file of the same size only by reading it, and remembers when it read everything", async () => {
+    // Given: A has new content of the same size
+    const { a } = seed();
+    writeFileSync(a.originalPath, "TON-A");
+    expect(projectOriginals(store).atRisk).toEqual([]);
+
+    // When
+    const seen: number[] = [];
+    const originals = await checkProjectOriginals(store, { onProgress: (done) => seen.push(done) });
+
+    // Then
+    expect(originals.atRisk).toEqual([
+      expect.objectContaining({ sourceId: a.id, state: "changed", mismatch: { kind: "checksum" } }),
+    ]);
+    expect(originals.folders.every((folder) => folder.unchecked === 0)).toBe(true);
+    expect(originals.checkedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(seen.at(-1)).toBe(5);
+  });
+
+  it("searches a folder only for the originals stored in one folder when asked to", async () => {
+    // Given: everything was moved, but only the folder “markt” is meant
+    const { a, c } = seed();
+    mkdirSync(join(dir, "neu"));
+    for (const src of [a, c]) {
+      writeFileSync(join(dir, "neu", src.fileName), src.fileName === "A.wav" ? "ton-a" : "ton-c");
+      rmSync(src.originalPath);
+    }
+    const inMarkt = allSources(store).filter((src) => src.originalPath.startsWith(join(dir, "markt")));
+
+    // When
+    const result = await searchAmong(store, inMarkt, join(dir, "neu"));
+
+    // Then: A is linked again, C stays where it was stored
+    expect(result.relinked.map((found) => found.label)).toEqual([a.label]);
+    expect(store.getSource(c.id).originalPath).toBe(join(dir, "verein", "C.wav"));
+  });
+});
+
+describe("taking a changed file as the new original", () => {
+  it("takes over size and checksum as one step that can be undone", async () => {
+    // Given
+    const { first, c } = seed();
+    writeFileSync(c.originalPath, "ton-c, neu geschnitten");
+
+    // When
+    const sessionId = await acceptNewVersion(store, c.id);
+
+    // Then
+    expect(sessionId).not.toBe(first.id);
+    expect(store.getSource(c.id)).toMatchObject({ sizeBytes: 22, sha256: sha("ton-c, neu geschnitten") });
+    expect(projectOriginals(store).atRisk).toEqual([]);
+    expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
+
+    // When: undone, then the file counts as changed again
+    store.history.undo();
+    expect(projectOriginals(store).atRisk).toEqual([expect.objectContaining({ sourceId: c.id, state: "changed" })]);
+  });
+
+  it("says so when the file is not there", async () => {
+    const { b } = seed();
+    rmSync(b.originalPath);
+    await expect(acceptNewVersion(store, b.id)).rejects.toMatchObject({ code: "main/originals.originalUnreachable" });
+  });
+});

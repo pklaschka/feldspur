@@ -350,6 +350,11 @@ msgstr "{label}: <0>{path}</0> nicht übernommen."
 msgid "{label}: Diese Datei ist nicht das Original."
 msgstr "{label}: Diese Datei ist nicht das Original."
 
+#. Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history
+#: apps/desktop/src/renderer/rooms/material/originals.ts
+msgid "{label}: Neue Fassung übernommen."
+msgstr "{label}: Neue Fassung übernommen."
+
 #. Field calendar: name of a session's track without any material, a button; {label}: its date and name. Must contain the visible text “Noch nichts auf der Zeitachse”.
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{label}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
@@ -2432,6 +2437,11 @@ msgstr "Name des Projekts:"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Name oder Adresse der Lizenz."
 msgstr "Name oder Adresse der Lizenz."
+
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Neue Fassung übernehmen"
+msgstr "Neue Fassung übernehmen"
 
 #. Heading of the dialog that creates a session
 #. Moving files: the choice that creates a session for them

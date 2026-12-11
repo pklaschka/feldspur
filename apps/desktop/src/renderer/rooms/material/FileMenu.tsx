@@ -7,6 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { FILTERS } from "./filter.ts";
 import { contextOffer, isImage, isRecording, pagesFor, predecessorsFor, takesClock } from "./fileTasks.ts";
 import { material, type FileDesk } from "./store.ts";
 import { needsRelink, useRelink } from "./originals.ts";
@@ -27,7 +28,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { row, view, other } = props;
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
-  const { relink } = useRelink(view.session.id);
+  const { relink, accept } = useRelink(view.session.id);
   const act = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   const ask = (task: FileDesk["task"]) => material.send({ type: "desk", desk: { task, sourceIds: [id] } });
@@ -94,6 +95,9 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         <>
           <MenuSeparator />
           <MenuItem onSelect={() => relink(row)}>{t`Originaldatei wählen…`}</MenuItem>
+          {FILTERS.originalChanged(row) && (
+            <MenuItem onSelect={() => accept(row)}>{t`Neue Fassung übernehmen`}</MenuItem>
+          )}
         </>
       )}
       <MenuSeparator />

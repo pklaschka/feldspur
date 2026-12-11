@@ -14,6 +14,7 @@ const CHECKING: OriginalsRun = {
   sessionId: SESSION_ID,
   task: "check",
   progress: { phase: "check", done: 6, total: 23, fileName: "C0002.MP4" },
+  cancelling: false,
 };
 /** “Originale prüfen” above the list, and “Originale suchen…” in the note about originals not at their place. */
 const CHECK_SELECTOR = "[data-dropzone] span > button:nth-of-type(1)";

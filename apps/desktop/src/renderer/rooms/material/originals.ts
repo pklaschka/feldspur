@@ -6,9 +6,10 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import {
+  ORIGINALS_RUN_MUTATION,
   originalsOutcomeQuery,
   originalsRunQuery,
   setOriginalsOutcome,
@@ -17,9 +18,6 @@ import {
 } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-
-/** Key of the mutations that start a run on originals, to tell whether one was just asked for. */
-const RUN_KEY = ["originals", "run"];
 
 /** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
 export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
@@ -41,7 +39,7 @@ export function useOriginals(sessionId: string) {
   const failed = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
   const begin = (id: string) => setOriginalsOutcome(client, id, null);
   const check = useMutation({
-    mutationKey: RUN_KEY,
+    mutationKey: ORIGINALS_RUN_MUTATION,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
     mutationFn: async (id: string) => {
       await platform.checkOriginals(id, false);
@@ -55,7 +53,7 @@ export function useOriginals(sessionId: string) {
     onError: failed,
   });
   const search = useMutation({
-    mutationKey: RUN_KEY,
+    mutationKey: ORIGINALS_RUN_MUTATION,
     mutationFn: (id: string) => platform.searchOriginals(id),
     onMutate: begin,
     onSuccess: (found, id) => {
@@ -66,7 +64,7 @@ export function useOriginals(sessionId: string) {
     onError: failed,
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const busy = () => running !== null || client.isMutating({ mutationKey: RUN_KEY }) > 0;
+  const busy = () => running !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION }) > 0;
   return {
     run: running?.sessionId === sessionId ? running : null,
     busy: running !== null || check.isPending || search.isPending,
@@ -78,30 +76,54 @@ export function useOriginals(sessionId: string) {
 }
 
 /**
- * Choosing the file for one source in the system's file dialog. It only counts with a matching checksum; otherwise the
- * message says why not. A row whose original is not at its place uses it, so the other rows carry no mutation.
+ * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
+ * (it only counts with a matching checksum; otherwise the message says why not), or, for a changed file, taking it as
+ * it is now as the new original. Both are steps of the history and answer with a message at the lower edge. Only the
+ * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink`, which takes the source's row; `isPending` while the dialog is open or the file is being read.
+ * @returns `relink` and `accept`, which take the source's row; `isPending` while the dialog is open or the file is
+ *   being read.
  */
 export function useRelink(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   const { i18n, t } = useLingui();
+  /** After a change: the session's new view and a message. */
+  const changed = (view: SessionView | null, text: string) => {
+    if (!view) return; // the file dialog was cancelled
+    setSessionView(client, sessionId, view);
+    showToast({ text });
+  };
+  const failed = (error: unknown) => showToast({ text: errorLine(error, i18n) });
   const relink = useMutation({
     mutationFn: (row: SourceRow) => platform.relinkOriginal(row.id),
-    onSuccess: (view, row) => {
-      if (!view) return; // the file dialog was cancelled
-      setSessionView(client, sessionId, view);
-      const label = row.label;
-      showToast({
-        text: t({
+    onSuccess: (view, { label }) =>
+      changed(
+        view,
+        t({
           comment: "Message after choosing the original file for one source; {label}: its short label, e.g. V-04",
           message: `${label}: Original wieder verknüpft.`,
         }),
-      });
-    },
-    onError: (error) => showToast({ text: errorLine(error, i18n) }),
+      ),
+    onError: failed,
   });
-  return { relink: (row: SourceRow) => relink.mutate(row), isPending: relink.isPending };
+  const accept = useMutation({
+    mutationFn: (row: SourceRow) => platform.acceptOriginalVersion(row.id),
+    onSuccess: (view, { label }) =>
+      changed(
+        view,
+        t({
+          comment:
+            "Message after taking the changed file as the new original; {label}: its short label, e.g. V-02. Undo is in the history",
+          message: `${label}: Neue Fassung übernommen.`,
+        }),
+      ),
+    onError: failed,
+  });
+  return {
+    relink: (row: SourceRow) => relink.mutate(row),
+    accept: (row: SourceRow) => accept.mutate(row),
+    isPending: relink.isPending || accept.isPending,
+  };
 }

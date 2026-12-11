@@ -17,6 +17,7 @@ const E = defineErrors("main/originals-run", {
 export type OriginalsRunErrors = ErrorsOf<typeof E>;
 
 let running: OriginalsRun | null = null;
+let stopper: AbortController | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
 export const originalsRunNow = (): OriginalsRun | null => running;
@@ -33,18 +34,29 @@ function report(next: OriginalsRun | null): void {
  * is over, also when it fails.
  *
  * @param start Whose originals and what kind of run.
- * @param work The work; it reports its progress through the function it is given.
+ * @param work The work; it reports its progress through the function it is given, and may stop early when the signal
+ *   it is given is aborted (`cancelOriginalsRun`).
  * @throws `originalsRunning` while another run is not over yet.
  */
 export async function asOriginalsRun<T>(
-  start: Omit<OriginalsRun, "progress">,
-  work: (progress: (progress: OriginalsProgress) => void) => Promise<T>,
+  start: Pick<OriginalsRun, "sessionId" | "task">,
+  work: (progress: (progress: OriginalsProgress) => void, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   if (running) throw E.originalsRunning();
-  report({ ...start, progress: null });
+  const ctrl = new AbortController();
+  stopper = ctrl;
+  report({ ...start, progress: null, cancelling: false });
   try {
-    return await work((progress) => running && report({ ...running, progress }));
+    return await work((progress) => running && report({ ...running, progress }), ctrl.signal);
   } finally {
+    stopper = null;
     report(null);
   }
+}
+
+/** Asks the running check or search to stop; a run that cannot stop early ends as usual. */
+export function cancelOriginalsRun(): void {
+  if (!running || !stopper || running.cancelling) return;
+  stopper.abort();
+  report({ ...running, cancelling: true });
 }
