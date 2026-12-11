@@ -91,15 +91,15 @@ function CorrectDayForm(props: {
     ? Temporal.PlainDate.from(clockDay).add({ days: device.dateShiftDays }).toString()
     : session.date;
   const [correctDay, setCorrectDay] = useState(initialDay);
-  const shiftDays = countDaysBetween(clockDay, correctDay);
+  const correctionDays = countDaysBetween(clockDay, correctDay);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (shiftDays === null || change.isPending) return;
-    if (shiftDays === device.dateShiftDays) return props.onDone();
-    change.mutate((platform) => platform.setDeviceDateShift(device.id, shiftDays), { onSuccess: props.onDone });
+    if (correctionDays === null || change.isPending) return;
+    if (correctionDays === device.dateShiftDays) return props.onDone();
+    change.mutate((platform) => platform.setDeviceDateShift(device.id, correctionDays), { onSuccess: props.onDone });
   };
   const clockDayText = formatDate(clockDay, i18n.locale);
-  const shiftText = useShiftText(shiftDays ?? 0, device.sourceCount);
+  const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
   return (
     <form id={props.id} className={styles.deviceDate} onSubmit={submit}>
       <p>
@@ -109,7 +109,7 @@ function CorrectDayForm(props: {
       </p>
       <Field
         label={t({ comment: "Wrong date of a device's clock: label of the date field", message: "Richtiger Tag" })}
-        hint={shiftDays === null ? undefined : shiftText}
+        hint={correctionDays === null ? undefined : correctionText}
       >
         <TextInput
           data-autofocus
@@ -136,19 +136,19 @@ function CorrectDayForm(props: {
 /**
  * What “Berichtigen” will do, for below the date field: how far the files move, or that nothing moves.
  *
- * @param shiftDays Whole days from the day the clock showed to the chosen one.
+ * @param correctionDays Whole days from the day the clock showed to the chosen one.
  * @param fileCount How many files the device has.
  */
-function useShiftText(shiftDays: number, fileCount: number): string {
+function useCorrectionText(correctionDays: number, fileCount: number): string {
   const { t } = useLingui();
-  const dayCount = Math.abs(shiftDays);
-  if (shiftDays === 0) {
+  const dayCount = Math.abs(correctionDays);
+  if (correctionDays === 0) {
     return t({
       comment: "Wrong date of a device's clock: the chosen day is the one the clock shows",
       message: "So zeigt es die Geräteuhr, nichts wird verschoben.",
     });
   }
-  return shiftDays > 0
+  return correctionDays > 0
     ? t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day",
