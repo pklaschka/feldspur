@@ -357,7 +357,7 @@ export const PICK_KINDS = {
 export type PickKind = keyof typeof PICK_KINDS;
 
 /**
- * The collection that runs in the main process. The main process says it in full whenever it changes
+ * The collecting run in the main process. The main process says it in full whenever it changes
  * (`onCollecting`) and on request (`getCollecting`); at most one runs at a time.
  */
 export interface Collecting {

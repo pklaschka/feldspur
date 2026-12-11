@@ -1,6 +1,6 @@
 /**
  * The room “Material”: moving files into another session (bar of chosen files, menu of a file) and the question
- * after a collection that brought files of another day.
+ * after a collecting run that brought files of another day.
  *
  * @vitest-environment happy-dom
  */

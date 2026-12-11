@@ -1,5 +1,5 @@
 /**
- * The question after a collection that brought files of another day than the session's: a card that was not emptied
+ * The question after a collecting run that brought files of another day than the session's: a card that was not emptied
  * holds two days, and they were probably two sessions.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
