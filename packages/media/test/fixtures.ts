@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { MontageFormat } from "../src/layout.ts";
 
 export function hasFfmpeg(): boolean {
   try {
@@ -290,3 +291,9 @@ export function makeSyncDay(dir: string) {
   // Clip 2: real time 10:23:00 (= recorder 480 s), camera shows 10:25:47. Clap at 22.5 s.
   makeSyncVideo(join(dir, "C0002.MP4"), { seconds: 30, creationTime: "2026-09-14T08:25:47.000000Z", claps: [22.5] });
 }
+
+/**
+ * Smallest montage format (360p, 10 frames/s): for tests that need a real video but check neither its size nor its
+ * frame rate. Encodes several times faster than the default 720p25.
+ */
+export const SMALL: MontageFormat = { height: 360, fps: 10 };
