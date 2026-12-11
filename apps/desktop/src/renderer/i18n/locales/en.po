@@ -1326,6 +1326,10 @@ msgstr "Feldspur is cancelling."
 msgid "Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund."
 msgstr ""
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur sammelt gerade schon ein."
+msgstr "Feldspur is already collecting."
+
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur is asking Zenodo …"
@@ -1671,10 +1675,6 @@ msgstr "In this room"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
-msgstr ""
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "In diesen Einsatz wird schon eingesammelt."
 msgstr ""
 
 #. Dataset details: heading of the group about the content

@@ -4,7 +4,7 @@
  * while and after collecting.
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ImportProgress, ImportResult } from "../../shared/api.ts";
+import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -18,12 +18,10 @@ const UNFOLD_SELECTOR = 'main section p button[aria-expanded="false"]';
 
 /** The first button of the room: “Ordner einsammeln…” above the list, “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
-const NEVER = new Promise<never>(() => {});
 const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
 
-/** A report of the main process while it reads the files. */
-const READING: ImportProgress = {
-  sessionId: SESSION_ID,
+/** How far the main process has come while it reads the files. */
+const READING: Collecting["progress"] = {
   phase: "reading",
   done: 3,
   total: 5,
@@ -35,16 +33,9 @@ const READING: ImportProgress = {
   found: { kinds: { video: 1, photo: 2 }, devices: 1, fromMs: null, toMs: null, durationMs: 0 },
 };
 
-/** A collection that the click on “wählen…” starts and that then stands at `progress` (or still searches). */
-function collecting(progress: ImportProgress | null): Partial<Platform> {
-  return {
-    pickFiles: async () => ["/Volumes/Feld/2026-09-14"],
-    importPaths: () => NEVER,
-    onImportProgress: (report) => {
-      if (progress) setTimeout(() => report(progress), 0);
-      return () => {};
-    },
-  };
+/** The main process is collecting into the session and stands at `progress` (or still searches for files). */
+function collecting(progress: Collecting["progress"]): Partial<Platform> {
+  return { getCollecting: async () => ({ sessionId: SESSION_ID, progress, cancelling: false }) };
 }
 
 /** A collection that the click on “wählen…” starts and that ends at once with `result`. */
@@ -52,7 +43,6 @@ function collected(result: ImportResult): Partial<Platform> {
   return {
     pickFiles: async () => ["/Volumes/Feld"],
     importPaths: async () => result,
-    onImportProgress: () => () => {},
   };
 }
 
@@ -167,13 +157,13 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-collecting-search",
     group: "rooms/material",
     title: "Material: collecting into an empty session, still searching for files",
-    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, { getSession: async () => NO_FILES, ...collecting(null) })),
+    render: app(ROOM, { getSession: async () => NO_FILES, ...collecting(null) }),
   },
   {
     id: "material-collecting",
     group: "rooms/material",
     title: "Material: collecting, three of five files read (with the card in the bar)",
-    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collecting(READING))),
+    render: app(ROOM, collecting(READING)),
   },
   {
     id: "material-collected",
