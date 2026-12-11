@@ -280,13 +280,13 @@ const KIND_SENTENCE: Record<EvidenceKind, string> = {
 
 /** Precision in words: “sekundengenau”, “nur Minute”, “auf 15 Minuten genau”. */
 export function precisionText(uncertaintyMs: number): string {
-  const span = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
-  if (span.total("seconds") < 1.5) return "sekundengenau";
+  const uncertainty = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
+  if (uncertainty.total("seconds") < 1.5) return "sekundengenau";
   if (uncertaintyMs === MINUTE_ONLY_MS) return "nur Minute";
-  if (span.total("minutes") < 1) return `auf ${Math.round(span.total("seconds"))} Sekunden genau`;
-  if (span.total("hours") < 1) {
-    const min = Math.round(span.total("minutes"));
-    return min === 1 ? "auf 1 Minute genau" : `auf ${min} Minuten genau`;
+  if (uncertainty.total("minutes") < 1) return `auf ${Math.round(uncertainty.total("seconds"))} Sekunden genau`;
+  if (uncertainty.total("hours") < 1) {
+    const minuteCount = Math.round(uncertainty.total("minutes"));
+    return minuteCount === 1 ? "auf 1 Minute genau" : `auf ${minuteCount} Minuten genau`;
   }
   return `auf ${formatDuration(uncertaintyMs)} genau`;
 }
@@ -348,12 +348,12 @@ function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
 export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
-  const shiftDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
+  const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
   if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(utcToLocal(evidence.utcMs, timeZone), shiftDays);
+    return addDays(utcToLocal(evidence.utcMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
-    return addDays(utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone), shiftDays);
-  return addDays(evidence.localMs, shiftDays);
+    return addDays(utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone), correctionDays);
+  return addDays(evidence.localMs, correctionDays);
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
