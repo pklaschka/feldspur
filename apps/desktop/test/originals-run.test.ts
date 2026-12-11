@@ -65,7 +65,7 @@ describe("a run on originals", () => {
     sent.length = 0;
     let finish: () => void = () => {};
     let signal: AbortSignal | undefined;
-    const run = trackOriginalsRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
+    const trackedRun = trackOriginalsRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
       signal = given;
       return new Promise<void>((done) => (finish = done));
     });
@@ -75,7 +75,7 @@ describe("a run on originals", () => {
     cancelOriginalsRun();
     expect(sent).toHaveLength(2);
     finish();
-    await run;
+    await trackedRun;
     expect(sent.at(-1)).toBeNull();
   });
 });
