@@ -301,11 +301,11 @@ export function refineClipTimes(
     byDevice.set(candidate.deviceKey, [...(byDevice.get(candidate.deviceKey) ?? []), i]);
   });
   const out = [...candidates];
-  for (const [deviceKey, candidateIndexes] of byDevice) {
-    const group = candidateIndexes.map((i) => candidates[i]!);
+  for (const [deviceKey, candidateIndices] of byDevice) {
+    const group = candidateIndices.map((i) => candidates[i]!);
     const settled = stampMeaningOf(deviceKey);
     if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
-      for (const i of candidateIndexes) {
+      for (const i of candidateIndices) {
         const candidate = out[i]!;
         const durationMs = candidate.durationMs;
         if (!durationMs) continue;
@@ -316,10 +316,10 @@ export function refineClipTimes(
       }
     }
     // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
-    // The keys of `timecodeEvidenceByPosition` are positions in `candidateIndexes`. The timecode evidence goes first in the list.
-    const timecodeEvidenceByPosition = timecodeEvidence(candidateIndexes.map((i) => out[i]!));
+    // The keys of `timecodeEvidenceByPosition` are positions in `candidateIndices`. The timecode evidence goes first in the list.
+    const timecodeEvidenceByPosition = timecodeEvidence(candidateIndices.map((i) => out[i]!));
     timecodeEvidenceByPosition.forEach((timecode, j) => {
-      const i = candidateIndexes[j]!;
+      const i = candidateIndices[j]!;
       out[i] = { ...out[i]!, evidence: [timecode, ...out[i]!.evidence] };
     });
   }
