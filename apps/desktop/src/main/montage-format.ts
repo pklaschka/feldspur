@@ -6,23 +6,26 @@
  * via `ipc/export.ts` as an undo step. The selectable values live in `packages/media/src/layout.ts`.
  */
 import type { ProjectStore } from "@feldspur/core";
-import { montageFormat, type MontageFormat } from "@feldspur/media";
+import { toValidMontageFormat, type MontageFormat } from "@feldspur/media";
 
 /** Key in `project_meta` under which the format is stored. */
 const FORMAT_KEY = "montage_format";
 
 /** Montage video format for this project; without a (valid) entry the default, 1280 × 720 at 25 frames/s. */
-export function projectFormat(store: ProjectStore): MontageFormat {
-  const raw = store.getMeta(FORMAT_KEY);
+export function readProjectFormat(store: ProjectStore): MontageFormat {
+  const storedJson = store.getMeta(FORMAT_KEY);
   try {
-    return montageFormat(raw ? JSON.parse(raw) : null);
+    return toValidMontageFormat(storedJson ? JSON.parse(storedJson) : null);
   } catch {
-    return montageFormat(null);
+    return toValidMontageFormat(null);
   }
 }
 
-/** Remember the format for the project; invalid parts fall back to the default. */
+/**
+ * Store the format in the project. A height or frame rate that is not one of the selectable values is replaced by the
+ * default first, so the project file only ever holds a valid format.
+ */
 export function setProjectFormat(store: ProjectStore, format: MontageFormat): void {
-  const checked = montageFormat(format);
-  store.setMeta(FORMAT_KEY, JSON.stringify({ height: checked.height, fps: checked.fps }));
+  const validFormat = toValidMontageFormat(format);
+  store.setMeta(FORMAT_KEY, JSON.stringify({ height: validFormat.height, fps: validFormat.fps }));
 }
