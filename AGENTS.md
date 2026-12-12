@@ -267,7 +267,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`toValidMontageFormat()`); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
   `list…` für bloßes Liefern. Hinter dem Verb steht, WAS geliefert wird, ohne Rätselwort: nicht
   `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`projectInfo()`)
-  liest sich wie ein Wert. (#365)
+  liest sich wie ein Wert. (#365) Eine Prüfung darf auch ein Verb in der dritten Person sein, das schon wie eine
+  Ja/Nein-Frage liest (`acceptsDrag()`, `matches()`, `showsUndoMessage()`); ein `is…` davor macht es schlechter
+  (`isAcceptedDrag`). `isNotifying` hieße „meldet gerade“, nicht „meldet sich überhaupt“. (#370)
+- **Abkürzungen stehen in Namen wie geschrieben:** `FFmpeg`, `CSS` (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg`
+  oder `Css`. Ausnahme bei Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
@@ -300,7 +304,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
   `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
   `apps/desktop/src/renderer/styles/README.md`. (#324)
-- **Inline-Stile setzen nur CSS-Variablen** (`toCssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+- **Inline-Stile setzen nur CSS-Variablen** (`toCSSVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
