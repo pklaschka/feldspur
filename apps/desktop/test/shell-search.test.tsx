@@ -6,11 +6,11 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { highlight, indexSession, search, searchSessions, spotOf } from "../src/renderer/shell/search.ts";
+import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
-const plainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
+const toPlainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
@@ -28,7 +28,7 @@ const view = {
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startMs: plainDateTimeMs(10, 0),
+      startMs: toPlainDateTimeMs(10, 0),
     },
     { id: "t1", label: "T-01", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "", startMs: null },
   ],
@@ -36,14 +36,14 @@ const view = {
     {
       sourceId: "a1",
       atMs: 5_000,
-      plainDateTimeMs: plainDateTimeMs(10, 0) + 5_000,
+      plainDateTimeMs: toPlainDateTimeMs(10, 0) + 5_000,
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
     },
     {
       sourceId: "a1",
       atMs: 65_000,
-      plainDateTimeMs: plainDateTimeMs(10, 1) + 5_000,
+      plainDateTimeMs: toPlainDateTimeMs(10, 1) + 5_000,
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
     },
@@ -56,15 +56,15 @@ const view = {
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAt: "10:30",
-      window: { fromMs: plainDateTimeMs(10, 15), toMs: plainDateTimeMs(10, 30) },
+      window: { fromMs: toPlainDateTimeMs(10, 15), toMs: toPlainDateTimeMs(10, 30) },
       regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
     },
   ],
-  episodes: [{ index: 1, startMs: plainDateTimeMs(10, 0), endMs: plainDateTimeMs(10, 30), sourceLabels: ["A-01"] }],
+  episodes: [{ index: 1, startMs: toPlainDateTimeMs(10, 0), endMs: toPlainDateTimeMs(10, 30), sourceLabels: ["A-01"] }],
 } as unknown as SessionView;
 
 /** The index of a session whose transcript has exactly these lines. */
-const lines = (...texts: string[]) =>
+const indexLines = (...texts: string[]) =>
   indexSession(
     {
       ...view,
@@ -86,9 +86,9 @@ describe("what a search finds", () => {
       ["line", "A-01"],
       ["diary", "T-01 · 2"],
     ]);
-    expect(spotOf(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
+    expect(toSpot(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
     // The entry itself, so typing opens on its page (also in the middle of a PDF)
-    expect(spotOf(hits[1]!)).toEqual({ entry: "e1" });
+    expect(toSpot(hits[1]!)).toEqual({ entry: "e1" });
   });
 
   it.each`
@@ -126,7 +126,7 @@ describe("what a search finds", () => {
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: plainDateTimeMs(hh, mm) + ss * 1000 }],
+        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: toPlainDateTimeMs(hh, mm) + ss * 1000 }],
       },
       WORDS,
     );
@@ -135,14 +135,14 @@ describe("what a search finds", () => {
 
   it("finds an episode by any minute it runs through, and a time of day written in a text", () => {
     expect(search(items, "10:15", 60).hits.map((x) => x.kind)).toEqual(["episode"]);
-    expect(search(lines("Treffpunkt um 23:59 am Tor"), "23:59", 60).total).toBe(1);
+    expect(search(indexLines("Treffpunkt um 23:59 am Tor"), "23:59", 60).total).toBe(1);
   });
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: plainDateTimeMs(10, 2) });
-    expect(spotOf(note!)).toEqual({ source: "a1", at: 120_000 });
-    expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
+    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: toPlainDateTimeMs(10, 2) });
+    expect(toSpot(note!)).toEqual({ source: "a1", at: 120_000 });
+    expect(toSpot(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
   it("builds the index of a view once and again when the language changes", () => {
@@ -151,17 +151,17 @@ describe("what a search finds", () => {
   });
 
   it("counts all hits, even if only the first are returned", () => {
-    const many = lines(...Array.from({ length: 5 }, (_, i) => `Eintrag ${i}`));
+    const many = indexLines(...Array.from({ length: 5 }, (_, i) => `Eintrag ${i}`));
     expect(search(many, "eintrag", 3)).toMatchObject({ total: 5, hits: { length: 3 } });
   });
 
   it("keeps the hits of several sessions apart and shares the limit between them", () => {
-    const one = lines("Brunnen eins", "Brunnen zwei");
+    const one = indexLines("Brunnen eins", "Brunnen zwei");
     const found = searchSessions(
       [
         { id: "s1", index: one },
         { id: "s2", index: null },
-        { id: "s3", index: lines("kein Treffer") },
+        { id: "s3", index: indexLines("kein Treffer") },
         { id: "s4", index: one },
       ],
       "brunnen",
@@ -208,14 +208,14 @@ describe("search dialog", () => {
         await settle();
       });
     };
-    const key = async (init: KeyboardEventInit) => {
+    const pressKey = async (init: KeyboardEventInit) => {
       await act(async () => {
         field.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
         await settle();
       });
     };
-    const options = () => [...dialog.querySelectorAll('[role="option"]')];
-    return { ...app, dialog, field, type, key, options };
+    const getOptions = () => [...dialog.querySelectorAll('[role="option"]')];
+    return { ...app, dialog, field, type, key: pressKey, options: getOptions };
   };
 
   it("opens with Ctrl+K, also from the button in the header, and searches the open session first", async () => {

@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getBackupDir, listBackups, ProjectStore } from "@feldspur/core";
+import { getBackupDir, getBackups, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { AUTO_BACKUP_INTERVAL_MS, AutoBackup } from "../src/main/backup.ts";
 
@@ -25,12 +25,12 @@ afterEach(() => {
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-const automatic = () => listBackups(store.path).filter((b) => b.kind === "automatic");
+const getAutomaticBackups = () => getBackups(store.path).filter((b) => b.kind === "automatic");
 
 describe("Automatic backup", () => {
   it("does not back up a newly created project right on opening", () => {
     auto.attach(store, { fresh: true });
-    expect(automatic()).toEqual([]);
+    expect(getAutomaticBackups()).toEqual([]);
   });
 
   it("backs up the state before the session on opening", () => {
@@ -38,7 +38,7 @@ describe("Automatic backup", () => {
     addSession("Vorher");
     // When: it is opened, then there is one backup
     auto.attach(store, { fresh: false });
-    expect(automatic()).toHaveLength(1);
+    expect(getAutomaticBackups()).toHaveLength(1);
   });
 
   it("does not back up again on opening if the last backup is less than 30 minutes old", () => {
@@ -47,7 +47,7 @@ describe("Automatic backup", () => {
     // When: it is opened again ten minutes later, then there is still one backup
     now += 10 * 60_000;
     new AutoBackup(() => now).attach(store, { fresh: false });
-    expect(automatic()).toHaveLength(1);
+    expect(getAutomaticBackups()).toHaveLength(1);
   });
 
   it("while working, backs up only on changes and at most every 30 minutes", () => {
@@ -55,32 +55,32 @@ describe("Automatic backup", () => {
     // When: 30 minutes pass without a change, then no backup
     now += AUTO_BACKUP_INTERVAL_MS;
     auto.tick();
-    expect(automatic()).toHaveLength(0);
+    expect(getAutomaticBackups()).toHaveLength(0);
     // When: something is changed, then one right away
     addSession("A");
     auto.tick();
-    expect(automatic()).toHaveLength(1);
+    expect(getAutomaticBackups()).toHaveLength(1);
     // When: something is changed again five minutes later, then no further one yet
     addSession("B");
     now += 5 * 60_000;
     auto.tick();
-    expect(automatic()).toHaveLength(1);
+    expect(getAutomaticBackups()).toHaveLength(1);
     // When: another 30 minutes pass, then the second one
     now += AUTO_BACKUP_INTERVAL_MS;
     auto.tick();
-    expect(automatic()).toHaveLength(2);
+    expect(getAutomaticBackups()).toHaveLength(2);
   });
 
   it("backs up on closing what was added since the last backup", () => {
     // When: it is closed without a change, then no backup
     auto.attach(store, { fresh: true });
     auto.detach();
-    expect(automatic()).toHaveLength(0);
+    expect(getAutomaticBackups()).toHaveLength(0);
     // When: it is closed after a change, then the backup contains the change
     auto.attach(store, { fresh: true });
     addSession("Zum Schluss");
     auto.detach();
-    const [last] = automatic();
+    const [last] = getAutomaticBackups();
     const reopened = ProjectStore.open(last!.path);
     expect(reopened.listSessions().map((s) => s.title)).toEqual(["Zum Schluss"]);
     reopened.close();
@@ -94,7 +94,7 @@ describe("Automatic backup", () => {
       now += AUTO_BACKUP_INTERVAL_MS;
       auto.tick();
     }
-    expect(automatic()).toHaveLength(10);
+    expect(getAutomaticBackups()).toHaveLength(10);
   });
 
   it("reports a failed backup without disturbing the work", () => {

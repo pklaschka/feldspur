@@ -100,19 +100,19 @@ function Sessions(props: { ids: string[] }) {
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
-  const day = (date: string) => <time dateTime={date}>{formatDay(date, i18n.locale)}</time>;
+  const formatDayElement = (date: string) => <time dateTime={date}>{formatDay(date, i18n.locale)}</time>;
   const onlySession = sessions.length === 1 ? sessions[0] : undefined;
   if (onlySession) {
     return (
       <>
-        {day(onlySession.date)} {onlySession.title}
+        {formatDayElement(onlySession.date)} {onlySession.title}
       </>
     );
   }
   return sessions.map((session, index) => (
     <Fragment key={session.id}>
       {index > 0 && ", "}
-      {day(session.date)}
+      {formatDayElement(session.date)}
     </Fragment>
   ));
 }

@@ -8,7 +8,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
-import { projectQuery, usePlatform } from "../../platform/index.ts";
+import { getProjectQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
 import { material } from "./store.ts";
 import { useSessionMove } from "./useSessionMove.ts";
@@ -83,7 +83,7 @@ export function SessionMove(props: {
 function useSessionOptions(sessionId: string) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
-  const { data: project } = useQuery(projectQuery(platform));
+  const { data: project } = useQuery(getProjectQuery(platform));
   const otherSessions = (project?.sessions ?? [])
     .filter((other) => other.id !== sessionId)
     .map((other) => ({ value: other.id, label: other.title, description: formatDate(other.date, i18n.locale) }));

@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatDate } from "../src/renderer/i18n/index.ts";
-import { placeOf, rememberPlace, startPlace, storedRailWidth } from "../src/renderer/shell/place.ts";
+import { placeOf, rememberPlace, startPlace, getStoredRailWidth } from "../src/renderer/shell/place.ts";
 import type { ProjectInfo } from "../src/shared/api.ts";
 
 const project = {
@@ -13,23 +13,23 @@ const project = {
   name: "Feldforschung",
   sessions: [{ id: "s1", title: "Zoo", date: "2026-09-14", place: "" }],
 } as ProjectInfo;
-const session = (room: string) => ({ to: "/session/$sessionId/$room", params: { sessionId: "s1", room } });
+const createSessionTarget = (room: string) => ({ to: "/session/$sessionId/$room", params: { sessionId: "s1", room } });
 
 describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
 
   it.each`
-    address                   | place                         | scenario
-    ${"/overview"}            | ${{ to: "/overview" }}        | ${"the overview"}
-    ${"/project/log"}         | ${{ to: "/project/log" }}     | ${"a part of the project's settings"}
-    ${"/project"}             | ${{ to: "/project/dataset" }} | ${"the page as remembered before its parts had addresses"}
-    ${"/project/attic"}       | ${null}                       | ${"a part that does not exist"}
-    ${"/project/log/extra"}   | ${null}                       | ${"an address below a part"}
-    ${"/session/s1/timeline"} | ${session("timeline")}        | ${"a room of a session"}
-    ${"/session/s9/timeline"} | ${null}                       | ${"a session that is not in the project"}
-    ${"/session/s1/basement"} | ${null}                       | ${"a room that does not exist"}
-    ${"/session/s1"}          | ${null}                       | ${"a session without a room"}
-    ${"/"}                    | ${null}                       | ${"the start"}
+    address                   | place                              | scenario
+    ${"/overview"}            | ${{ to: "/overview" }}             | ${"the overview"}
+    ${"/project/log"}         | ${{ to: "/project/log" }}          | ${"a part of the project's settings"}
+    ${"/project"}             | ${{ to: "/project/dataset" }}      | ${"the page as remembered before its parts had addresses"}
+    ${"/project/attic"}       | ${null}                            | ${"a part that does not exist"}
+    ${"/project/log/extra"}   | ${null}                            | ${"an address below a part"}
+    ${"/session/s1/timeline"} | ${createSessionTarget("timeline")} | ${"a room of a session"}
+    ${"/session/s9/timeline"} | ${null}                            | ${"a session that is not in the project"}
+    ${"/session/s1/basement"} | ${null}                            | ${"a room that does not exist"}
+    ${"/session/s1"}          | ${null}                            | ${"a session without a room"}
+    ${"/"}                    | ${null}                            | ${"the start"}
   `("reads “$address” as $scenario", ({ address, place }) => {
     expect(placeOf(address, project)).toEqual(place);
   });
@@ -40,13 +40,13 @@ describe("place remembered per project", () => {
 
   it("opens a project where work stopped", () => {
     rememberPlace(project, "/session/s1/preview");
-    expect(startPlace(project)).toEqual(session("preview"));
+    expect(startPlace(project)).toEqual(createSessionTarget("preview"));
   });
 
   it("keeps the remembered place when the address names none", () => {
     rememberPlace(project, "/session/s1/preview");
     rememberPlace(project, "/session/gone/preview");
-    expect(startPlace(project)).toEqual(session("preview"));
+    expect(startPlace(project)).toEqual(createSessionTarget("preview"));
   });
 
   it("falls back to the overview when the remembered session has been deleted", () => {
@@ -72,7 +72,7 @@ describe("width of the bar", () => {
     ${"garbage"} | ${216} | ${"not a number"}
   `("is $width for “$stored”: $scenario", ({ stored, width }) => {
     if (stored !== null) localStorage.setItem("feldspur.railWidth", stored);
-    expect(storedRailWidth()).toBe(width);
+    expect(getStoredRailWidth()).toBe(width);
   });
 });
 

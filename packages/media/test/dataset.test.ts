@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   cleanDataset,
-  describeExport,
+  getExportDescription,
   formatPeople,
   toKeywordList,
   findLicenseUrl,
@@ -30,8 +30,8 @@ import { exportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
 import { toCrateId, NO_LICENSE, PROFILE_URL, createRoCrateJson } from "../src/ro-crate.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
-import { sessionTranscriptHtml } from "../src/viewer/html.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
+import { formatSessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
@@ -145,7 +145,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const createTranscript = () => buildSessionTranscript(store, sessionId);
+  const createTranscript = () => createSessionTranscript(store, sessionId);
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
@@ -166,7 +166,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details prefills only title and authors, from session and researchers", () => {
-    const description = describeExport(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
     expect(description.title).toBe("Markt · 14.09.2026");
     expect(description.titleEntered).toBe(false);
     expect(description.creators).toEqual([{ name: "Mara Beispiel" }]);
@@ -176,7 +176,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("names sources with device, person and time in UTC, without the computer's path", () => {
-    const description = describeExport(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
     expect(description.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
@@ -189,7 +189,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
       exportReadmeHtml(createTranscript(), {
         files: ["Feldtag.docx"],
         video: false,
-        description: describeExport(createTranscript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
+        description: getExportDescription(createTranscript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
       });
     expect(formatHtml()).not.toContain("Angaben zum Datensatz");
     const text = formatHtml({ title: "Marktstudie", creators: "Mara <Beispiel>\nJo Muster" });
@@ -258,7 +258,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
-    const description = describeExport(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
     const crate = JSON.parse(
       createRoCrateJson(description, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() }),
     ) as {
@@ -274,7 +274,10 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
 
   it("gives every node of the metadata its own identifier, even with similar names and characters like # in the file name", () => {
     // Given: two devices and two people whose names would yield the same identifier, and a file with “#”
-    const base = describeExport(createTranscript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
+    const base = getExportDescription(createTranscript(), {
+      files: ["Feldtag_Markt_#2.docx"],
+      persons: store.listPersons(),
+    });
     const [a, b] = base.sources;
     const description = {
       ...base,
@@ -357,7 +360,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
     const docx = result.files.find((f) => f.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
-    expect(sessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
+    expect(formatSessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
       "Titel des Datensatzes: Marktstudie",
     );
     // When: the details are deleted again, then the ID is as before

@@ -9,7 +9,7 @@
  */
 
 /** Digits only: milliseconds. Anything else: undefined (then the notation with a colon applies). Impossible: null. */
-export function digitsDurationMs(text: string): number | null | undefined {
+export function parseDigitsDurationMs(text: string): number | null | undefined {
   const t = text.trim();
   if (!/^\d+$/.test(t)) return undefined;
   if (t.length <= 2) return Number(t) * 1000;
@@ -21,9 +21,9 @@ export function digitsDurationMs(text: string): number | null | undefined {
 }
 
 /** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */
-export function digitsDurationText(text: string): string {
+export function formatDigitsDuration(text: string): string {
   const t = text.trim();
-  if (!/^\d{3,}$/.test(t) || digitsDurationMs(t) === null) return text;
+  if (!/^\d{3,}$/.test(t) || parseDigitsDurationMs(t) === null) return text;
   const seconds = t.slice(-2);
   const minutes = t.slice(-4, -2);
   return t.length > 4 ? `${Number(t.slice(0, -4))}:${minutes}:${seconds}` : `${Number(minutes)}:${seconds}`;

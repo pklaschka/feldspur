@@ -10,10 +10,17 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { FIELD_LABEL, OP_LABEL, TABLE_LABEL, fieldChanges, showValue, stepLabel } from "../../shared/changelog.ts";
+import {
+  FIELD_LABEL,
+  OP_LABEL,
+  TABLE_LABEL,
+  getFieldChanges,
+  formatValue,
+  formatStepLabel,
+} from "../../shared/changelog.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
-import { changeLogQuery, usePlatform } from "../platform/index.ts";
+import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, Sheet } from "../ui/index.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
@@ -26,7 +33,7 @@ import styles from "./ChangeLog.module.css";
  */
 export function ChangeLog() {
   const platform = usePlatform();
-  const log = useInfiniteQuery(changeLogQuery(platform));
+  const log = useInfiniteQuery(getChangeLogQuery(platform));
   const save = useMutation({ mutationFn: () => platform.exportChangeLog() });
   const steps = log.data?.pages.flat();
   const failed = log.error ?? save.error;
@@ -109,7 +116,7 @@ function Step(props: { step: ChangeStep }) {
           <span className={styles.at}>{formatDateTime(step.at, i18n.locale, true)}</span>
           {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
           <span className={styles.label} data-derived={!step.label || undefined}>
-            {stepLabel(step)}
+            {formatStepLabel(step)}
           </span>
           <span className={styles.count}>
             <Plural value={count} one="# Änderung" other="# Änderungen" />
@@ -129,7 +136,7 @@ function Step(props: { step: ChangeStep }) {
 /** One changed row: its area and what happened to it, below it the fields with their values before and after. */
 function Change(props: { change: ChangeEntry }) {
   const { change } = props;
-  const fields = fieldChanges(change);
+  const fields = getFieldChanges(change);
   return (
     <li>
       <div className={styles.row}>
@@ -146,9 +153,9 @@ function Change(props: { change: ChangeEntry }) {
               <div key={field.field}>
                 <dt>{FIELD_LABEL[field.field] ?? field.field}</dt>
                 <dd>
-                  {wasBefore && <del>{showValue(field.before, 80, field.field)}</del>}
+                  {wasBefore && <del>{formatValue(field.before, 80, field.field)}</del>}
                   {wasBefore && isAfter && " → "}
-                  {isAfter && <ins>{showValue(field.after, 80, field.field)}</ins>}
+                  {isAfter && <ins>{formatValue(field.after, 80, field.field)}</ins>}
                 </dd>
               </div>
             );

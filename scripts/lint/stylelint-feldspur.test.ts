@@ -12,7 +12,7 @@ import { layerOf, mainClassOf } from "./stylelint-feldspur.mjs";
 const RENDERER = join(dirname(fileURLToPath(import.meta.url)), "../../apps/desktop/src/renderer");
 
 /** Names of the rules that fire on this stylesheet, sorted. */
-async function fired(file: string, code: string): Promise<string[]> {
+async function getFiredRules(file: string, code: string): Promise<string[]> {
   const { results } = await stylelint.lint({ code, codeFilename: join(RENDERER, file), config });
   return results.flatMap((result) => result.warnings.map((warning) => warning.rule)).sort();
 }
@@ -56,6 +56,6 @@ describe("Rules for stylesheets", () => {
     ${"a calculation of names only"}         | ${"ui/Tab.module.css"}    | ${"@layer ui { .tab { --inner: calc(var(--radius-control) - var(--hairline)); margin: var(--inner); } }"} | ${[]}
     ${"the tokens may write values out"}     | ${"styles/tokens.css"}    | ${":root { --accent: #a4441f; --text-body: 14.5px; --motion: 150ms; }"}                                   | ${[]}
   `("$scenario", async ({ file, code, rules }) => {
-    expect(await fired(file, code)).toEqual(rules);
+    expect(await getFiredRules(file, code)).toEqual(rules);
   });
 });

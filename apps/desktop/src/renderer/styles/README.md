@@ -57,7 +57,7 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **Eine Klasse je Element, dazu höchstens ihre Variante.** Eine Variante ist ein Wert aus einer Tabelle der
   Komponente (`variant`, `tone`, `size`, `layout`, `align`), und die Tabelle führt als Wert die Klasse:
   `primary: styles.primary`, `sm: styles.small`, für die gewöhnliche Variante `undefined`. Die Komponente setzt sie
-  mit `cx(styles.button, VARIANTS[variant])`, das Module schreibt sie in die Hauptklasse geschachtelt (`&.primary`).
+  mit `joinClassNames(styles.button, VARIANTS[variant])`, das Module schreibt sie in die Hauptklasse geschachtelt (`&.primary`).
   Zustände bleiben Attribute: `aria-current`, `aria-pressed`, `:disabled`, `[data-open]`. So hat das, was
   Hilfstechnik hört, und das, was das Auge sieht, eine Quelle. (Zuri, #328)
 - **Zustände im JSX ohne `=""`.** Ein Zustand, der an oder aus ist, steht als `data-dense={props.dense || undefined}`

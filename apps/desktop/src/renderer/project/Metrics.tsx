@@ -15,11 +15,11 @@ import {
   formatMethodsMarkdown,
   formatMethodsPlainText,
   getOutputTable,
-  softwareLine,
+  formatSoftwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
 import { usePlatform } from "../platform/index.ts";
-import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
+import { Button, joinClassNames, LinkButton, Sheet, Table } from "../ui/index.ts";
 import styles from "./Metrics.module.css";
 
 /** The ways to copy the tables. */
@@ -54,7 +54,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   const [copied, setCopied] = useState<{ what: Copied; of: string }>({ what: null, of: key });
   const status = copied.of === key ? copied.what : null;
   const tables = [getMaterialTable([...chosen]), getOutputTable([...chosen])];
-  const software = softwareLine({
+  const software = formatSoftwareLine({
     version: citation.version,
     released: citation.released,
     doi: citation.versionDoi?.doi ?? ALL_VERSIONS_DOI,
@@ -152,7 +152,7 @@ function CopyStatus(props: { copied: Copied }) {
   return (
     <p
       role="status"
-      className={cx(copied && styles.copied)}
+      className={joinClassNames(copied && styles.copied)}
       data-failed={copied === "failed" || undefined}
       data-visually-hidden={!copied || undefined}
     >

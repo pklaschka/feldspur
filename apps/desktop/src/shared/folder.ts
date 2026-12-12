@@ -9,7 +9,7 @@
  * Path without the file name (Windows and Unix paths). With `home`, the home folder becomes “~”, so what distinguishes
  * the path remains (“~/Forschung/Otter/Tag 2” instead of “/Users/name/Forschung/Otter/Tag 2”).
  */
-export function folderOf(path: string, home?: string) {
+export function formatFolder(path: string, home?: string) {
   const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   const folder = cut > 0 ? path.slice(0, cut) : cut === 0 ? path.slice(0, 1) : path;
   if (!home) return folder;

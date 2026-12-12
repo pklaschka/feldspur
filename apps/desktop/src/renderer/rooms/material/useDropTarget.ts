@@ -15,9 +15,9 @@ import { isChosenFilesDrag } from "./drag.ts";
  */
 export function useDropTarget(options: { disabled?: boolean; onDrop: () => void }) {
   const [isOver, setIsOver] = useState(false);
-  const acceptsDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event);
+  const isAcceptedDrag = (event: DragEvent) => !options.disabled && isChosenFilesDrag(event);
   const allowDrop = (event: DragEvent) => {
-    if (!acceptsDrag(event)) return;
+    if (!isAcceptedDrag(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setIsOver(true);
@@ -31,7 +31,7 @@ export function useDropTarget(options: { disabled?: boolean; onDrop: () => void 
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOver(false);
     },
     onDrop: (event: DragEvent) => {
-      if (!acceptsDrag(event)) return;
+      if (!isAcceptedDrag(event)) return;
       event.preventDefault();
       setIsOver(false);
       options.onDrop();

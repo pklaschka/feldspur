@@ -1,4 +1,4 @@
-import { cssVars } from "../../ui/index.ts";
+import { toCssVars } from "../../ui/index.ts";
 import styles from "./Spacer.module.css";
 
 /**
@@ -8,5 +8,5 @@ import styles from "./Spacer.module.css";
  * @param props.height The room in pixels.
  */
 export function Spacer(props: { height: number }) {
-  return <div className={styles.spacer} style={cssVars({ height: props.height })} />;
+  return <div className={styles.spacer} style={toCssVars({ height: props.height })} />;
 }

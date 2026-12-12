@@ -4,7 +4,7 @@
  * comes from `ui.css`. Where a choice only applies with “Speichern” (save), use `Checkbox`.
  */
 import type { ReactNode } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Switch.module.css";
 
 /** Properties of `Switch`. */
@@ -20,7 +20,7 @@ export interface SwitchProps {
 /** An on/off switch with its label. */
 export function Switch(props: SwitchProps) {
   return (
-    <label className={cx(styles.switch, props.className)}>
+    <label className={joinClassNames(styles.switch, props.className)}>
       <input
         type="checkbox"
         role="switch"

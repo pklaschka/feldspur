@@ -4,7 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
-import { handbookAt } from "../../../shared/handbook.ts";
+import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { WARNING_TEXT } from "./collectText.ts";
@@ -52,7 +52,7 @@ export function Collected(props: {
   if (collected.kind === "cancelled") {
     return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
-  const otherDays = stillPresent(collected.otherDays, props.presentIds);
+  const otherDays = keepPresent(collected.otherDays, props.presentIds);
   const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
   if (!hasRemarks && otherDays.length === 0) return null;
   return (
@@ -123,7 +123,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
 }
 
 /** The other days with only the files that are still in the session; days without any drop out. */
-function stillPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
+function keepPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
   return otherDays
     .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => presentIds.has(id)) }))
     .filter((day) => day.sourceIds.length > 0);
@@ -147,7 +147,7 @@ function SkippedFiles(props: {
 }) {
   const platform = usePlatform();
   const error = restoreFromWire(props.error);
-  const openFormatsSection = () => void platform.openCitationLink(handbookAt(FORMATS_SECTION));
+  const openFormatsSection = () => void platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION));
   const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
   return (
     <ErrorNote

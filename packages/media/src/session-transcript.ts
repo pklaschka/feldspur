@@ -3,7 +3,7 @@
  * video.
  * From it the .docx for MAXQDA and the overlays in the video are created.
  *
- * Context: hub of the “Ausgeben” (export) step. `buildSessionTranscript` reads the session from the project file,
+ * Context: hub of the “Ausgeben” (export) step. `createSessionTranscript` reads the session from the project file,
  * has `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage`
  * (core)
  * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored,
@@ -202,7 +202,7 @@ export interface SessionTranscriptOptions {
  * Builds the session transcript from the current state of the project. Reads only from the project file (and, for notes
  * in the context, their original files); writes nothing. The same state yields the same montage ID.
  */
-export function buildSessionTranscript(
+export function createSessionTranscript(
   store: ProjectStore,
   sessionId: Id,
   options: SessionTranscriptOptions = {},

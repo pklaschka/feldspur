@@ -242,7 +242,7 @@ describe("permanent change log", () => {
 
 describe("deleting a session", () => {
   /** Everything that belongs to a session, as the store returns it. */
-  function snapshot(store: ProjectStore, sessionId: string) {
+  function takeSnapshot(store: ProjectStore, sessionId: string) {
     return {
       sessions: store.listSessions(),
       devices: store.listDevices(sessionId),
@@ -328,7 +328,7 @@ describe("deleting a session", () => {
   it("removes sources, evidence, diary and transcript; undo brings everything back", () => {
     // Given: a session with three sources, anchor, diary, transcript and analysis, plus a second session
     const { store, session, other } = seed();
-    const before = snapshot(store, session.id);
+    const before = takeSnapshot(store, session.id);
     expect(before.sources).toHaveLength(3);
     expect(before.anchors).toHaveLength(1);
     expect(before.analyses).toHaveLength(1);
@@ -336,7 +336,7 @@ describe("deleting a session", () => {
     // When: the session is deleted, only the other one remains, without leftovers
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
-    const gone = snapshot(store, session.id);
+    const gone = takeSnapshot(store, session.id);
     expect(gone).toMatchObject({
       devices: [],
       sources: [],
@@ -352,12 +352,12 @@ describe("deleting a session", () => {
 
     // When: undone, everything is as before
     expect(store.history.undo()).toBe("Einsatz gelöscht");
-    expect(snapshot(store, session.id)).toEqual(before);
+    expect(takeSnapshot(store, session.id)).toEqual(before);
     // When: redone and undone again, the same holds
     store.history.redo();
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
     store.history.undo();
-    expect(snapshot(store, session.id)).toEqual(before);
+    expect(takeSnapshot(store, session.id)).toEqual(before);
   });
 
   it("appears with every row in the change log", () => {

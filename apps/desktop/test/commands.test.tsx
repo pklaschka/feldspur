@@ -12,8 +12,8 @@ import {
   bindKeys,
   defineCommands,
   findConflicts,
-  keyLabel,
-  keyProblem,
+  formatKeyLabel,
+  findKeyProblem,
   runCommand,
 } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -41,7 +41,7 @@ describe("rules for keys", () => {
     ${"Mod+z"}         | ${false}
     ${"Mod+Bogus"}     | ${false}
   `("$key: allowed $works", ({ key, works }) => {
-    expect(keyProblem(key) === null, keyProblem(key) ?? "").toBe(works);
+    expect(findKeyProblem(key) === null, findKeyProblem(key) ?? "").toBe(works);
   });
 
   it("rejects a digit as a character at registration and names the position as the way out", () => {
@@ -49,12 +49,12 @@ describe("rules for keys", () => {
   });
 
   it("rejects the same key twice in the same scope, even with modifiers in a different order", () => {
-    const twice = () =>
+    const defineTwice = () =>
       defineCommands("app", {
         a: { label: msg`A`, keys: ["Mod+Shift+K"] },
         b: { label: msg`B`, keys: ["Shift+Mod+K"] },
       });
-    expect(twice).toThrow("app.a and app.b");
+    expect(defineTwice).toThrow("app.a and app.b");
   });
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {
@@ -131,6 +131,6 @@ describe("Labels", () => {
     ${"Mod+Enter"}    | ${"linux"}   | ${"de"}  | ${null}   | ${"Strg+↵"}
   `("$key on $system in $language: $text", ({ key, system, language, layout, text }) => {
     setLocale(language);
-    expect(keyLabel(key, system, layout, i18n)).toBe(text);
+    expect(formatKeyLabel(key, system, layout, i18n)).toBe(text);
   });
 });

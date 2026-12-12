@@ -33,7 +33,7 @@ const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: s
 const tables = (Object.values(schema) as unknown[]).filter((t): t is SQLiteTable => is(t, SQLiteTable));
 
 /** Default value as SQLite names it in PRAGMA table_info. */
-function drizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
+function getDrizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
   if (!col.hasDefault || col.default === undefined) return null;
   const defaultValue = col.default as unknown;
   if (is(defaultValue, SQL))
@@ -94,7 +94,7 @@ describe("schema of the project file", () => {
           name: c.name,
           type: c.getSQLType().toLowerCase(),
           notNull: c.notNull || c.primary || pkCols.has(c.name),
-          dflt: DEFAULT_EXCEPTIONS[`${name}.${c.name}`]?.file ?? drizzleDefault(c),
+          dflt: DEFAULT_EXCEPTIONS[`${name}.${c.name}`]?.file ?? getDrizzleDefault(c),
           pk: c.primary || pkCols.has(c.name),
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -108,7 +108,7 @@ describe("schema of the project file", () => {
     )("deliberately differs for %s", (column, exception) => {
       // The exception only holds as long as both sides look exactly like this; if one changes, it must be justified
       // again.
-      expect(drizzleDefault(tableConfig.columns.find((c) => c.name === column)!)).toBe(exception.drizzle);
+      expect(getDrizzleDefault(tableConfig.columns.find((c) => c.name === column)!)).toBe(exception.drizzle);
       expect(info.find((c) => c.name === column)!.dflt_value).toBe(exception.file);
       expect(exception.why).not.toBe("");
     });

@@ -13,7 +13,7 @@
  *
  * **The pointer line:** moving the pointer over any track shows one line through all rows and the clock time above
  * it. The list holds both as a CSS variable (`--at`, a percentage) and a data attribute (`data-hover`), set directly
- * on the element (`hoverAt`), so moving the pointer redraws no row.
+ * on the element (`showHoverAt`), so moving the pointer redraws no row.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
@@ -24,8 +24,8 @@ import { useRef, useState } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
-import { Button, cssVars, Sheet, Switch } from "../ui/index.ts";
-import { calendarDays, timeOfDayLabel, placeGroups, position, type Axis } from "./calendar.ts";
+import { Button, toCssVars, Sheet, Switch } from "../ui/index.ts";
+import { getCalendarDays, formatTimeOfDayLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
 import styles from "./FieldCalendar.module.css";
@@ -66,16 +66,16 @@ export function FieldCalendar(props: {
   const [byPlace, setByPlace] = useState(() => readStored(BY_PLACE_KEY) === "1");
   const groups = byPlace ? placeGroups(sessions) : [{ place: null, sessions: [...sessions] }];
   // The axis spans all days, so it stays put while ticks are set and removed.
-  const axis = getCalendarAxis(calendarDays(sessions));
+  const axis = getCalendarAxis(getCalendarDays(sessions));
   const shown = groups.flatMap((group) => group.sessions).filter((session) => !skipped.has(session.sessionId));
   const saveMutation = useMutation({
     // In the order shown, so grouped by place if that is on.
-    mutationFn: () => platform.saveFieldCalendar(calendarDays(shown)),
+    mutationFn: () => platform.saveFieldCalendar(getCalendarDays(shown)),
   });
   // The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
   // redraws no row. `share` is the place on the axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it.
   const days = useRef<HTMLUListElement>(null);
-  const hoverAt = (share: number | null) => {
+  const showHoverAt = (share: number | null) => {
     const list = days.current;
     if (!list) return;
     if (share === null) return void delete list.dataset.hover;
@@ -83,7 +83,7 @@ export function FieldCalendar(props: {
     list.style.setProperty("--at", `${share * 100}%`);
     const timeOfDayLabelElement = list.querySelector("[data-time-of-day]");
     if (timeOfDayLabelElement)
-      timeOfDayLabelElement.textContent = timeOfDayLabel(axis.fromMs + share * (axis.toMs - axis.fromMs));
+      timeOfDayLabelElement.textContent = formatTimeOfDayLabel(axis.fromMs + share * (axis.toMs - axis.fromMs));
   };
   return (
     <Sheet
@@ -127,7 +127,7 @@ export function FieldCalendar(props: {
               chosen={!skipped.has(session.sessionId)}
               onToggle={(chosen) => props.onToggle(session.sessionId, chosen)}
               onOpenAt={(at) => props.onOpenAt(session.sessionId, at)}
-              onHover={hoverAt}
+              onHover={showHoverAt}
             />
           )),
         ])}
@@ -150,7 +150,7 @@ export function FieldCalendar(props: {
 /**
  * The row of hours above the tracks: a label for every hour of `axis.ticks` at its percentage, in the tracks' column.
  * Past midnight the label counts on (“+1 02:00”). The dark label with the clock time under the pointer sits here too,
- * hidden until the list says the pointer is over a track; `hoverAt` writes its text, `--at` its place.
+ * hidden until the list says the pointer is over a track; `showHoverAt` writes its text, `--at` its place.
  * Hidden from screen readers: the tracks name their session, and the hours carry no information of their own.
  */
 function AxisRow(props: { axis: Axis }) {
@@ -159,11 +159,11 @@ function AxisRow(props: { axis: Axis }) {
     <li aria-hidden="true" className={styles.axis}>
       <div className={styles.hours}>
         {axis.ticks.map((tick) => {
-          const at = position(axis, tick);
+          const at = getAxisPercent(axis, tick);
           // At the edges flush with the track, so the hour does not stick out of the sheet.
           const edge = at <= 0 ? "start" : at >= 100 ? "end" : undefined;
           return (
-            <span key={tick} className={styles.hour} data-edge={edge} style={cssVars({ tick: `${at}%` })}>
+            <span key={tick} className={styles.hour} data-edge={edge} style={toCssVars({ tick: `${at}%` })}>
               {formatHourLabel(tick)}:00
             </span>
           );

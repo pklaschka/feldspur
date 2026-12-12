@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
 import { planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 const FPS = DEFAULT_FORMAT.fps;
@@ -96,7 +96,7 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
 
   it("shows one frame per second and stays as long as the audio", { timeout: 120_000 }, async () => {
     // Given: a montage of audio alone, audio with video and audio alone again
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     const pieces = planPieces(transcript);
     expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day

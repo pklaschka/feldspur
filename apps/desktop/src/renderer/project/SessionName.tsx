@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
-import { errorLine } from "../errors/index.ts";
+import { formatErrorLine } from "../errors/index.ts";
 import { showToast, TextInput } from "../ui/index.ts";
 import { useSessionActions } from "./SessionActions.tsx";
 import { useSessions } from "./useSessions.ts";
@@ -34,7 +34,7 @@ export function SessionName(props: { session: ProjectSession }) {
       update.mutate(
         { sessionId: session.id, patch: { title } },
         // The field is gone and the old name is back; without a message the new one would seem lost.
-        { onError: (error) => showToast({ text: errorLine(error, i18n) }) },
+        { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) },
       );
     }
     sessionActions.stopRenaming();

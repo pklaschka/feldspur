@@ -347,7 +347,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     const placement = place(source.id)!;
     return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
   };
-  const describe = (source: Source) => {
+  const formatSourceName = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     return `${source.label} ${device?.label ?? ""}`.trim();
   };
@@ -406,7 +406,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       const toMediaRef = (source: Source): MediaRef => ({
         source,
         fromMs: cutPlainDateTimeMs - place(source.id)!.startMs,
-        label: describe(source),
+        label: formatSourceName(source),
       });
       pieces.push({
         startFrame,
@@ -466,7 +466,7 @@ export function getDeviceTracks(
 }
 
 /** Name of the first audio track, depending on the mix. */
-export function mixTrackTitle(audioMix: "all" | "main" = "all"): string {
+export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
   return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
 }
 
@@ -546,7 +546,7 @@ export interface MontagePosition {
   parts: number;
   /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
   plainDateTimeMs: number;
-  endClockMs: number;
+  endPlainDateTimeMs: number;
 }
 
 /** Longer pieces are split into segments of this length (in seconds): renderable in parallel, fine progress. */
@@ -806,9 +806,9 @@ export async function renderMontage(
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `getOverlayFrames`); only otherwise it runs on with the frames.
-    const plainDateTimeMsAt = (piece: Piece, frames: number) =>
+    const getPlainDateTimeMsAt = (piece: Piece, frames: number) =>
       piece.kind === "card" ? piece.startPlainDateTimeMs : piece.startPlainDateTimeMs + frames * oneFrameMs;
-    const endClockMs = last ? plainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
+    const endPlainDateTimeMs = last ? getPlainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
       let doneCount = 0;
       for (const frames of doneFrames.values()) doneCount += frames;
@@ -820,8 +820,8 @@ export async function renderMontage(
         options.onPosition?.({
           part: unfinishedIndex + 1,
           parts: parts.length,
-          plainDateTimeMs: plainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
-          endClockMs,
+          plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
+          endPlainDateTimeMs: endPlainDateTimeMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
     };
@@ -993,7 +993,7 @@ export async function renderMontage(
     signal?.throwIfAborted();
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
-      { file: audio.mix, title: mixTrackTitle(options.audioMix) },
+      { file: audio.mix, title: formatMixTrackTitle(options.audioMix) },
       ...audio.perDevice.map((d) => ({ file: d.file, title: d.track.title })),
     ];
     const meta = 1 + tracks.length;

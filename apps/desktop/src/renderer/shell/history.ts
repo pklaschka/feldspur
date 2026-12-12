@@ -9,7 +9,7 @@
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { RoomId } from "./rooms.ts";
-import { roomOf, type SpotSearch } from "./spot.ts";
+import { getRoom, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
@@ -19,7 +19,7 @@ const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
  *
  * @param label Label of the step; often with an addition after a colon (“Lage bestätigt: F-003”), which does not count.
  */
-export function notifies(label: string): boolean {
+export function isNotifying(label: string): boolean {
   return NOTIFY.has(label.split(":")[0]!);
 }
 
@@ -38,8 +38,8 @@ export interface ShownPlace {
  */
 export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
   if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
-  const room = roomOf(target.kind);
-  // The diary entry itself, in the same form as the search names it (`spotOf` in `search.ts`).
+  const room = getRoom(target.kind);
+  // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
   if (target.kind === "diary") return { room, search: { entry: target.entryId } };
   const { sourceId: source, atMs: at } = target;
   return { room, search: at === undefined ? { source } : { source, at } };

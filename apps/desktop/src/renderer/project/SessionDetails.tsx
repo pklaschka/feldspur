@@ -12,12 +12,12 @@ import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset } from "@feldspur/media/dataset";
 import { useRef, useState } from "react";
 import type { ProjectSession, SessionPatch, SessionView } from "../../shared/api.ts";
-import { timeZones, zoneName } from "../i18n/index.ts";
+import { getTimeZones, formatZoneName } from "../i18n/index.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { sessionViewQuery, usePlatform } from "../platform/index.ts";
+import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
 import { isSameDataset } from "./DatasetFields.tsx";
-import { ExtraFields, extraRecord, type ExtraPair } from "./ExtraFields.tsx";
+import { ExtraFields, toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
 import { useSessions } from "./useSessions.ts";
@@ -36,7 +36,7 @@ interface Draft {
 }
 
 /** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
-function draftOf(view: SessionView): Draft {
+function toDraft(view: SessionView): Draft {
   const { session } = view;
   return {
     title: session.title,
@@ -50,7 +50,7 @@ function draftOf(view: SessionView): Draft {
 }
 
 /** Minutes from the text of the field; a comma counts as a decimal point. `null` for anything but 0 to 1440. */
-function minutesOf(text: string): number | null {
+function parseMinutes(text: string): number | null {
   const minutes = Number(text.trim().replace(",", "."));
   return text.trim() && Number.isFinite(minutes) && minutes >= 0 && minutes <= 1440 ? minutes : null;
 }
@@ -59,21 +59,21 @@ function minutesOf(text: string): number | null {
  * What differs between the form and the project, as the fields to save.
  *
  * @param draft The form as typed.
- * @param saved The same fields as the project has them (`draftOf(view)`).
+ * @param saved The same fields as the project has them (`toDraft(view)`).
  * @returns Only fields that changed and can be saved: a name left empty, a missing date and a reach that is no
  *   number of minutes stay out (their field says what is wrong). `null` if nothing is left.
  */
-export function changes(draft: Draft, saved: Draft): SessionPatch | null {
+export function getChanges(draft: Draft, saved: Draft): SessionPatch | null {
   const patch: SessionPatch = {};
   const title = draft.title.trim();
   if (title && title !== saved.title) patch.title = title;
   if (draft.date && draft.date !== saved.date) patch.date = draft.date;
   if (draft.place.trim() !== saved.place) patch.place = draft.place.trim();
   if (draft.timeZone !== saved.timeZone) patch.timeZone = draft.timeZone;
-  const minutes = minutesOf(draft.lookback);
-  if (minutes !== null && minutes !== minutesOf(saved.lookback)) patch.diaryLookbackMin = minutes;
-  const extra = extraRecord(draft.extra);
-  if (JSON.stringify(extra) !== JSON.stringify(extraRecord(saved.extra))) patch.extra = extra;
+  const minutes = parseMinutes(draft.lookback);
+  if (minutes !== null && minutes !== parseMinutes(saved.lookback)) patch.diaryLookbackMin = minutes;
+  const extra = toExtraRecord(draft.extra);
+  if (JSON.stringify(extra) !== JSON.stringify(toExtraRecord(saved.extra))) patch.extra = extra;
   if (!isSameDataset(draft.dataset, saved.dataset)) patch.dataset = cleanDataset(draft.dataset);
   return Object.keys(patch).length ? patch : null;
 }
@@ -103,7 +103,7 @@ export function SessionDetails(props: {
   }
   const [shown, setShown] = useState(session);
   if (session && session !== shown) setShown(session);
-  const { data: view } = useQuery({ ...sessionViewQuery(platform, shown?.id ?? ""), enabled: Boolean(shown) });
+  const { data: view } = useQuery({ ...getSessionViewQuery(platform, shown?.id ?? ""), enabled: Boolean(shown) });
   if (!view) return null;
   return (
     <Form
@@ -121,7 +121,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
   const { t } = useLingui();
   const { update } = useSessions();
   const sessionId = props.view.session.id;
-  const saved = draftOf(props.view);
+  const saved = toDraft(props.view);
   const [opened] = useState(saved);
   const [draft, setDraft] = useState(saved);
   // Errors show once a field was left, not while typing.
@@ -131,7 +131,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
   const sent = useRef<Draft | null>(null);
   const save = (next: Draft = draft) => {
     setLeft(true);
-    const patch = changes(next, (update.isPending && sent.current) || saved);
+    const patch = getChanges(next, (update.isPending && sent.current) || saved);
     if (!patch) return;
     sent.current = next;
     update.mutate(
@@ -150,7 +150,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
     save();
     props.onClose();
   };
-  const dirty = changes(opened, saved) !== null || changes(draft, saved) !== null;
+  const dirty = getChanges(opened, saved) !== null || getChanges(draft, saved) !== null;
   return (
     <Dialog
       open={props.open}
@@ -232,9 +232,9 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
               save(next);
             }}
           >
-            {timeZones(draft.timeZone).map((zone) => (
+            {getTimeZones(draft.timeZone).map((zone) => (
               <option key={zone} value={zone}>
-                {zoneName(zone, draft.date)}
+                {formatZoneName(zone, draft.date)}
               </option>
             ))}
           </Select>
@@ -246,7 +246,7 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
             message: "Tagebuch reicht zurück",
           })}
           error={
-            left && minutesOf(draft.lookback) === null && <Trans>Trag eine Zahl von 0 bis 1440 Minuten ein.</Trans>
+            left && parseMinutes(draft.lookback) === null && <Trans>Trag eine Zahl von 0 bis 1440 Minuten ein.</Trans>
           }
           hint={<Trans>So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht.</Trans>}
         >

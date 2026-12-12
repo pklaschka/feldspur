@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cssVars } from "../../ui/index.ts";
+import { toCssVars } from "../../ui/index.ts";
 import styles from "./Column.module.css";
 
 /** Widths a column of the gallery may have at most, as CSS lengths. */
@@ -25,7 +25,7 @@ export function Column(props: { width?: keyof typeof COLUMN_WIDTH; end?: boolean
     <div
       className={styles.column}
       data-end={props.end || undefined}
-      style={cssVars({ width: COLUMN_WIDTH[props.width ?? "full"] })}
+      style={toCssVars({ width: COLUMN_WIDTH[props.width ?? "full"] })}
     >
       {props.children}
     </div>

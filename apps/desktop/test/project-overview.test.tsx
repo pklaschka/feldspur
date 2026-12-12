@@ -10,11 +10,11 @@ import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
-  calendarDays,
-  plainDateTimeMsAt,
-  timeOfDayLabel,
+  getCalendarDays,
+  getPlainDateTimeMsAt,
+  formatTimeOfDayLabel,
   placeGroups,
-  position,
+  getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
 import { click, closeApps, openApp, settle } from "./shell-app.tsx";
 
@@ -33,20 +33,21 @@ afterEach(closeApps);
 
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
-const rows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
-const sheet = (heading: string) =>
+const getRows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
+const getSheet = (heading: string) =>
   [...document.querySelectorAll("main section")].find((s) => s.querySelector("h2")?.textContent === heading)!;
-const button = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
-const statuses = () => [...document.querySelectorAll('main [role="status"]')].map((s) => s.textContent).filter(Boolean);
+const getButton = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
+const getStatuses = () =>
+  [...document.querySelectorAll('main [role="status"]')].map((s) => s.textContent).filter(Boolean);
 
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
-    const at = (place: string, date: string) => ({ ...FIRST, place, date });
+    const createSessionAt = (place: string, date: string) => ({ ...FIRST, place, date });
     const groups = placeGroups([
-      at("", "2026-09-01"),
-      at("Zoo", "2026-09-02"),
-      at("Hafen", "2026-09-03"),
-      at(" Zoo ", "2026-09-04"),
+      createSessionAt("", "2026-09-01"),
+      createSessionAt("Zoo", "2026-09-02"),
+      createSessionAt("Hafen", "2026-09-03"),
+      createSessionAt(" Zoo ", "2026-09-04"),
     ]);
     expect(groups.map((g) => [g.place, g.sessions.map((s) => s.date)])).toEqual([
       ["Zoo", ["2026-09-02", "2026-09-04"]],
@@ -56,30 +57,30 @@ describe("arithmetic of the field calendar", () => {
   });
 
   it("labels a time of day, also past midnight", () => {
-    expect(timeOfDayLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
-    expect(timeOfDayLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
+    expect(formatTimeOfDayLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
+    expect(formatTimeOfDayLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
   });
 
   it("places a time on the axis in percent", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(position(axis, 9 * HOUR)).toBe(0);
-    expect(position(axis, 10 * HOUR)).toBe(25);
-    expect(position(axis, 13 * HOUR)).toBe(100);
+    expect(getAxisPercent(axis, 9 * HOUR)).toBe(0);
+    expect(getAxisPercent(axis, 10 * HOUR)).toBe(25);
+    expect(getAxisPercent(axis, 13 * HOUR)).toBe(100);
   });
 
   it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(plainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
-    expect(plainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
-    expect(plainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
+    expect(getPlainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
+    expect(getPlainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
+    expect(getPlainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
   });
 });
 
 describe("field calendar", () => {
   it("shows one row per session with what was counted and what each still needs", async () => {
     await openPage();
-    expect(sheet("Feldkalender")).toBeDefined();
-    expect(rows().map((row) => row.textContent)).toEqual([
+    expect(getSheet("Feldkalender")).toBeDefined();
+    expect(getRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
       expect.stringMatching(
         /Zoo, zweiter Tag15\.09\.2026 · Zoo23 Quellen · 412 Zeilen2 Uhren ohne AbgleichZur ZeitachseAusgabe veraltetZur Ausgabe$/,
@@ -88,13 +89,13 @@ describe("field calendar", () => {
         /21\.09\.2026 · ElefantenhausNoch nichts auf der ZeitachseNoch kein MaterialMaterial einsammeln$/,
       ),
     ]);
-    const links = [...rows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const links = [...getRows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/session/session-2", "/session/session-2/timeline", "/session/session-2/output"]);
   });
 
   it("draws the marks of a day into its track", async () => {
     await openPage();
-    const track = rows()[0]!.querySelector("button")!;
+    const track = getRows()[0]!.querySelector("button")!;
     expect(track.getAttribute("aria-label")).toBe(
       "14.09.2026 Zoo, erster Tag: Zeitachse an der angeklickten Uhrzeit öffnen",
     );
@@ -106,7 +107,7 @@ describe("field calendar", () => {
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
     const { history } = await openPage({ getSession: async () => ({ rows: [] }) as never });
-    await click(rows()[0]!.querySelector("button"));
+    await click(getRows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
     expect(history.location.search).toBe(`?plainDateTimeMs=${getDayStart("2026-09-14") + 10 * HOUR}`);
   });
@@ -126,21 +127,21 @@ describe("field calendar", () => {
   it("saves the sessions with a tick as a graphic and says where", async () => {
     const saveFieldCalendar = vi.fn(async () => "/Bilder/Feldkalender.svg");
     await openPage({ saveFieldCalendar });
-    await click(rows()[2]!.querySelector('input[type="checkbox"]'));
-    await click(button("Als Grafik speichern…"));
-    expect(saveFieldCalendar).toHaveBeenCalledWith(calendarDays([FIRST, SECOND]));
-    expect(statuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
+    await click(getRows()[2]!.querySelector('input[type="checkbox"]'));
+    await click(getButton("Als Grafik speichern…"));
+    expect(saveFieldCalendar).toHaveBeenCalledWith(getCalendarDays([FIRST, SECOND]));
+    expect(getStatuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
   });
 
   it("keeps the axis over all days", () => {
-    expect(getCalendarAxis(calendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
+    expect(getCalendarAxis(getCalendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
   });
 });
 
 describe("key figures", () => {
   it("shows the two tables over all sessions and the line that names the software", async () => {
     await openPage();
-    const metrics = sheet("Kennwerte für den Methodenteil");
+    const metrics = getSheet("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu allen 3 Einsätzen");
     expect(metrics.querySelectorAll("table")).toHaveLength(2);
     expect(metrics.textContent).toContain("FS-RBAV-DDHU-CP6G");
@@ -149,41 +150,41 @@ describe("key figures", () => {
 
   it("counts only the sessions with a tick", async () => {
     await openPage();
-    await click(rows()[1]!.querySelector('input[type="checkbox"]'));
-    const metrics = sheet("Kennwerte für den Methodenteil");
+    await click(getRows()[1]!.querySelector('input[type="checkbox"]'));
+    const metrics = getSheet("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu 2 von 3 Einsätzen mit Häkchen");
     expect(metrics.textContent).not.toContain("FS-53SQ-KK2P-9RTA");
-    await click(rows()[0]!.querySelector('input[type="checkbox"]'));
-    await click(rows()[2]!.querySelector('input[type="checkbox"]'));
+    await click(getRows()[0]!.querySelector('input[type="checkbox"]'));
+    await click(getRows()[2]!.querySelector('input[type="checkbox"]'));
     expect(metrics.querySelectorAll("table")).toHaveLength(0);
     expect(metrics.textContent).toContain("Kein Einsatz hat ein Häkchen.");
-    expect(button("Als Tabelle für Word kopieren")?.hasAttribute("disabled")).toBe(true);
+    expect(getButton("Als Tabelle für Word kopieren")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("copies the tables as HTML with text, or as Markdown, and says so", async () => {
     const copyTable = vi.fn(async (_html: string, _text: string) => {});
     const copyText = vi.fn(async (_text: string) => {});
     await openPage({ copyTable, copyText });
-    await click(button("Als Tabelle für Word kopieren"));
+    await click(getButton("Als Tabelle für Word kopieren"));
     expect(copyTable.mock.calls[0]![0]).toContain("<table");
     expect(copyTable.mock.calls[0]![1]).toContain("FS-RBAV-DDHU-CP6G");
-    expect(statuses()).toEqual(["Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."]);
-    await click(button("Als Markdown kopieren"));
+    expect(getStatuses()).toEqual(["Kopiert. Einfügen ergibt in Word, LibreOffice und Pages echte Tabellen."]);
+    await click(getButton("Als Markdown kopieren"));
     expect(copyText.mock.calls[0]![0]).toContain("| ");
-    expect(statuses()).toEqual(["Als Markdown kopiert."]);
+    expect(getStatuses()).toEqual(["Als Markdown kopiert."]);
   });
 
   it("says when copying failed", async () => {
     await openPage({ copyTable: () => Promise.reject(new Error("no clipboard")) });
-    await click(button("Als Tabelle für Word kopieren"));
-    expect(statuses()).toEqual(["Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."]);
+    await click(getButton("Als Tabelle für Word kopieren"));
+    expect(getStatuses()).toEqual(["Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von Hand."]);
   });
 });
 
 describe("overview while counting", () => {
   it("says that the sessions are being counted", async () => {
     await openPage({ projectOverview: () => new Promise(() => {}) });
-    expect(statuses()).toEqual(["Die Einsätze werden gezählt …"]);
+    expect(getStatuses()).toEqual(["Die Einsätze werden gezählt …"]);
   });
 
   it("shows the error when counting fails", async () => {

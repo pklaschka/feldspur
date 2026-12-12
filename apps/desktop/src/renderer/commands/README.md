@@ -38,7 +38,7 @@ gemeint ist:
 `apps/desktop/test/commands-layouts.test.ts` spielt alle angemeldeten Befehle gegen acht Layouts auf drei Systemen
 durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Taste liegen.
 
-Angezeigt wird, was auf der Tastatur der Person steht (`keyLabel`): Namen wie „Strg“ in der Sprache der
+Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
 
 ## Dateien

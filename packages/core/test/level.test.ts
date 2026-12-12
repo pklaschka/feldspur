@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { COMPRESSOR, getEffectiveGainDb, LEVEL_TARGET_DB, isLevelActive, getSpeechLevelDb } from "../src/level.ts";
 
-const setting = (patch: Partial<Parameters<typeof getEffectiveGainDb>[0]> = {}) => ({
+const createSetting = (patch: Partial<Parameters<typeof getEffectiveGainDb>[0]> = {}) => ({
   levelMode: "auto" as const,
   levelGainDb: 0,
   levelCompress: true,
@@ -40,19 +40,19 @@ describe("gain", () => {
     ${-80}        | ${30}                   | ${"at most 30 dB louder"}
     ${null}       | ${0}                    | ${"not at all in silence"}
   `("adjusts automatically: $scenario", ({ speechLevelDb, gainDb }) => {
-    expect(getEffectiveGainDb(setting(), speechLevelDb)).toBe(gainDb);
+    expect(getEffectiveGainDb(createSetting(), speechLevelDb)).toBe(gainDb);
   });
 
   it("by hand the set value applies up to 40 dB, switched off nothing", () => {
-    expect(getEffectiveGainDb(setting({ levelMode: "manual", levelGainDb: 7.5 }), -60)).toBe(7.5);
-    expect(getEffectiveGainDb(setting({ levelMode: "manual", levelGainDb: 99 }), null)).toBe(40);
-    expect(getEffectiveGainDb(setting({ levelMode: "off" }), -60)).toBe(0);
+    expect(getEffectiveGainDb(createSetting({ levelMode: "manual", levelGainDb: 7.5 }), -60)).toBe(7.5);
+    expect(getEffectiveGainDb(createSetting({ levelMode: "manual", levelGainDb: 99 }), null)).toBe(40);
+    expect(getEffectiveGainDb(createSetting({ levelMode: "off" }), -60)).toBe(0);
   });
 
   it("the level takes effect as soon as it is on and amplifies or compresses", () => {
-    expect(isLevelActive(setting({ levelMode: "off" }), 0)).toBe(false);
-    expect(isLevelActive(setting({ levelCompress: false }), 0)).toBe(false);
-    expect(isLevelActive(setting(), 0)).toBe(true);
+    expect(isLevelActive(createSetting({ levelMode: "off" }), 0)).toBe(false);
+    expect(isLevelActive(createSetting({ levelCompress: false }), 0)).toBe(false);
+    expect(isLevelActive(createSetting(), 0)).toBe(true);
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {

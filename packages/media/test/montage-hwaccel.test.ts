@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage } from "../src/montage-video.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { setToolPaths, getToolPaths } from "../src/tools.ts";
 import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
 
@@ -74,7 +74,7 @@ exec ${quoteShell(before.ffmpeg)} "$@"
 
   it("reports the actual error and keeps hardware decoding", { timeout: 120_000 }, async () => {
     // Given: the segment fails with and without hardware decoding
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     writeFileSync(broken, "");
     // When: the montage video is rendered, then the error of the run without hardware decoding comes back
     await expect(
@@ -91,7 +91,7 @@ exec ${quoteShell(before.ffmpeg)} "$@"
     { timeout: 120_000 },
     async () => {
       // Given: an ffmpeg that crashes on -hwaccel, and no successful run without yet
-      const transcript = buildSessionTranscript(store, sessionId);
+      const transcript = createSessionTranscript(store, sessionId);
       const out = join(dir, "montage.mp4");
       const progress: number[] = [];
       // When: the montage video is rendered twice (the second time without cache)

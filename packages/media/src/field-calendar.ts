@@ -186,7 +186,8 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   const ROW = CALENDAR_KINDS.length * LANE + 18;
   const LEGEND = 30;
   const HEIGHT = TOP + days.length * ROW + LEGEND;
-  const toX = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
+  const toX = (fromDayStartMs: number) =>
+    LEFT + ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
   const formatDiamondSvg = (centerX: number, centerY: number) =>
     `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;

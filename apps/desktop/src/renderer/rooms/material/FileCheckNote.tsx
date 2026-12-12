@@ -7,7 +7,7 @@ import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { OriginalsSearch, SourceRow } from "../../../shared/api.ts";
-import { ErrorNote, mismatchText } from "../../errors/index.ts";
+import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
@@ -219,7 +219,7 @@ function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
       <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
         {label}: <span className={styles.path}>{path}</span> nicht übernommen.
       </Trans>{" "}
-      {i18n._(mismatchText(reason))}
+      {i18n._(getMismatchText(reason))}
     </li>
   );
 }

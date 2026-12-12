@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { compileFilenamePattern, parseTimeFromFilename } from "../src/filename.ts";
 import { formatLocal } from "../src/time.ts";
 
-const at = (name: string, pattern?: string) => {
+const parseAt = (name: string, pattern?: string) => {
   const parsed = parseTimeFromFilename(name, pattern);
   return parsed && { time: formatLocal(parsed.localMs), unc: parsed.uncertaintyMs };
 };
@@ -24,7 +24,7 @@ describe("time of day from file names", () => {
     ${"DJI_20260914103215_0001.MP4"}           | ${"2026-09-14T10:32:15.500"} | ${500}
     ${"REC_20260914_1032.m4a"}                 | ${"2026-09-14T10:32:30"}     | ${30_000}
   `("$file yields $clock ± $uncertaintyMs ms", ({ file, clock, uncertaintyMs }) => {
-    expect(at(file)).toEqual({ time: clock, unc: uncertaintyMs });
+    expect(parseAt(file)).toEqual({ time: clock, unc: uncertaintyMs });
   });
 
   it.each`
@@ -44,11 +44,11 @@ describe("time of day from file names", () => {
     ${"PTT-20260914-WA0001.opus"} | ${"date without time of day"}
     ${"IMG_20261340_256199.jpg"}  | ${"Monat 13, Stunde 25"}
   `("$file yields no time of day ($reason)", ({ file }) => {
-    expect(at(file)).toBeNull();
+    expect(parseAt(file)).toBeNull();
   });
 
   it("a custom pattern on the device takes precedence", () => {
-    expect(at("Interview_14.09.2026_1032.wav", "*DD.MM.YYYY_hhmm")).toEqual({
+    expect(parseAt("Interview_14.09.2026_1032.wav", "*DD.MM.YYYY_hhmm")).toEqual({
       time: "2026-09-14T10:32:30",
       unc: 30_000,
     });

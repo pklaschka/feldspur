@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../src/main/originals.ts";
-import { buildProjectOriginals, checkProjectOriginals } from "../src/main/project-originals.ts";
+import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../src/main/originals.ts";
+import { getProjectOriginals, checkProjectOriginals } from "../src/main/project-originals.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -22,7 +22,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const sha256Of = (content: string) => createHash("sha256").update(content).digest("hex");
+const computeSha256 = (content: string) => createHash("sha256").update(content).digest("hex");
 
 /** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
 function seed() {
@@ -40,7 +40,7 @@ function seed() {
       fileName,
       originalPath,
       sizeBytes: Buffer.byteLength(content),
-      sha256: sha256Of(content),
+      sha256: computeSha256(content),
       durationMs: null,
       metadata: {},
     });
@@ -64,7 +64,7 @@ describe("the originals of the whole project", () => {
     writeFileSync(sourceC.originalPath, "ton-c-länger");
 
     // When
-    const originals = buildProjectOriginals(store);
+    const originals = getProjectOriginals(store);
 
     // Then
     expect(originals.total).toBe(5);
@@ -114,7 +114,7 @@ describe("the originals of the whole project", () => {
     // Given: A has new content of the same size
     const { sourceA } = seed();
     writeFileSync(sourceA.originalPath, "TON-A");
-    expect(buildProjectOriginals(store).atRisk).toEqual([]);
+    expect(getProjectOriginals(store).atRisk).toEqual([]);
 
     // When
     const seen: number[] = [];
@@ -137,7 +137,7 @@ describe("the originals of the whole project", () => {
       writeFileSync(join(dir, "neu", source.fileName), source.fileName === "A.wav" ? "ton-a" : "ton-c");
       rmSync(source.originalPath);
     }
-    const inMarkt = listAllSources(store).filter((source) => source.originalPath.startsWith(join(dir, "markt")));
+    const inMarkt = getAllSources(store).filter((source) => source.originalPath.startsWith(join(dir, "markt")));
 
     // When
     const result = await searchOriginalsAmong(store, inMarkt, join(dir, "neu"));
@@ -159,13 +159,16 @@ describe("taking a changed file as the new original", () => {
 
     // Then
     expect(sessionId).not.toBe(first.id);
-    expect(store.getSource(sourceC.id)).toMatchObject({ sizeBytes: 22, sha256: sha256Of("ton-c, neu geschnitten") });
-    expect(buildProjectOriginals(store).atRisk).toEqual([]);
+    expect(store.getSource(sourceC.id)).toMatchObject({
+      sizeBytes: 22,
+      sha256: computeSha256("ton-c, neu geschnitten"),
+    });
+    expect(getProjectOriginals(store).atRisk).toEqual([]);
     expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
 
     // When: undone, then the file counts as changed again
     store.history.undo();
-    expect(buildProjectOriginals(store).atRisk).toEqual([
+    expect(getProjectOriginals(store).atRisk).toEqual([
       expect.objectContaining({ sourceId: sourceC.id, state: "changed" }),
     ]);
   });

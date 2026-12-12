@@ -41,7 +41,7 @@
  * - `busy`: something else is running right now. Try again later.
  * - `missing`: something is not (or no longer) there: an entry, a file.
  * - `outside`: the environment does not cooperate: drive, ffmpeg, network, foreign file.
- * - `createBugError`: the code did not expect this. The UI shows a general text and the details to pass on.
+ * - `bug`: the code did not expect this. The UI shows a general text and the details to pass on.
  */
 export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bug";
 
@@ -127,7 +127,7 @@ export class FeldspurError extends Error {
     this.detail = init.detail;
     this.channel = init.channel;
     this.errors = init.errors ?? [];
-    this.causeChain = init.cause === undefined ? undefined : describeCause(init.cause);
+    this.causeChain = init.cause === undefined ? undefined : toCauseInfo(init.cause);
   }
 
   /** First link of the cause chain as one line (`Name: message`), e.g. for the log. */
@@ -152,7 +152,7 @@ export function formatCauseLine(cause: CauseInfo): string {
  * stops at `CAUSE_DEPTH` links and at cycles. Only an error that already occurred on the way here counts as a cycle;
  * the same error in two branches (such as a shared cause) appears in both.
  */
-export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
+export function toCauseInfo(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
   if (!(cause instanceof Error)) {
     return { name: cause === null ? "null" : typeof cause, message: toSafeString(cause) };
   }
@@ -171,8 +171,8 @@ export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = ne
   // An error already written down (e.g. transferred) brings its chain along; it counts towards the depth too.
   if (cause instanceof FeldspurError && cause.cause === undefined) {
     info.cause = cause.causeChain && trimChain(cause.causeChain, depth + 1);
-  } else if (cause.cause !== undefined) info.cause = describeCause(cause.cause, depth + 1, path);
-  if (nested.length) info.errors = nested.map((e) => describeCause(e, depth + 1, path));
+  } else if (cause.cause !== undefined) info.cause = toCauseInfo(cause.cause, depth + 1, path);
+  if (nested.length) info.errors = nested.map((e) => toCauseInfo(e, depth + 1, path));
   path.delete(cause);
   return info;
 }
@@ -215,20 +215,20 @@ export interface ErrorDef<P extends ErrorParams = ErrorParams> {
   readonly params?: P;
 }
 
-const def =
+const defineError =
   (kind: ErrorKind) =>
   <P extends ErrorParams = {}>(): ErrorDef<P> => ({ kind });
 
 /** An input does not fit. */
-export const input = def("input");
+export const input = defineError("input");
 /** The action does not fit the state. */
-export const state = def("state");
+export const state = defineError("state");
 /** Something else is running right now. */
-export const busy = def("busy");
+export const busy = defineError("busy");
 /** Something is not (or no longer) there. */
-export const missing = def("missing");
+export const missing = defineError("missing");
 /** The environment does not cooperate. */
-export const outside = def("outside");
+export const outside = defineError("outside");
 
 /** A registered error: calling it creates it, `code` names the code, `is` recognizes it. */
 export interface ErrorFactory<C extends string, P extends ErrorParams> {
@@ -322,7 +322,7 @@ export function restoreFromWire(wireError: WireError): FeldspurError {
     errors: wireError.errors?.map(restoreFromWire),
   });
   error.message = wireError.message;
-  // No stack without a transferred stack: the one created here only points to `fromWire`.
+  // No stack without a transferred stack: the one created here only points to `restoreFromWire`.
   if (wireError.stack) error.stack = wireError.stack;
   else delete (error as { stack?: string }).stack;
   Object.defineProperty(error, "causeChain", { value: wireError.cause });
