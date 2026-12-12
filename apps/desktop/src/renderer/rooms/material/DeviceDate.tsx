@@ -2,7 +2,7 @@
  * The dialog “Datum der Geräteuhr war falsch” of a device: for a clock that stood on a wrong day, as after a battery
  * change or when it was never set.
  */
-import { addDays, countDaysBetween, toCalendarDay } from "@feldspur/core/time";
+import { addDays, countDaysBetween, toPlainDateString } from "@feldspur/core/time";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
@@ -22,7 +22,7 @@ import styles from "./DeviceDate.module.css";
 export function findDayShownByClock(device: DeviceRow, view: SessionView): string | null {
   const starts = view.rows.flatMap((row) => (row.deviceId === device.id && row.startMs !== null ? [row.startMs] : []));
   if (starts.length === 0) return null;
-  return toCalendarDay(addDays(Math.min(...starts), -device.dateShiftDays));
+  return toPlainDateString(addDays(Math.min(...starts), -device.dateShiftDays));
 }
 
 /**

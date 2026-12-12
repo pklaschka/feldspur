@@ -28,7 +28,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkFfmpeg } from "./check-ffmpeg.mjs";
+import { checkFFmpeg } from "./check-ffmpeg.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const line = process.env.FFMPEG_LINE ?? "8.1";
@@ -38,7 +38,7 @@ const out = join(root, "apps", "desktop", "vendor", "ffmpeg", `${platform}-${arc
 
 /** Aborts if the build lacks something the app needs (see check-ffmpeg.mjs). */
 function verify() {
-  const problems = checkFfmpeg(join(out, platform === "win32" ? "ffmpeg.exe" : "ffmpeg"));
+  const problems = checkFFmpeg(join(out, platform === "win32" ? "ffmpeg.exe" : "ffmpeg"));
   if (problems.length) throw new Error(`ffmpeg in ${out} is not sufficient:\n- ${problems.join("\n- ")}`);
 }
 

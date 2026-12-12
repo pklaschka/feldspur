@@ -333,7 +333,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`queryKey[2] === "view"`); ein Test prüft, dass der Hinweis den Schritt übersteht. (Selbst-Review Stufe 3, #343)
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
-  `countDaysBetween`, `toCalendarDay`, `toLocalMs`), nicht über `86_400_000`, `* 60_000` oder `formatLocal(…).slice(0, 10)`.
+  `countDaysBetween`, `toPlainDateString`, `toLocalMs`), nicht über `86_400_000`, `* 60_000` oder `formatLocal(…).slice(0, 10)`.
   Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
   gereicht wird weiter `LocalMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 

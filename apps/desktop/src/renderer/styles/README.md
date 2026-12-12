@@ -77,7 +77,7 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 - **Gerechnet wird nur mit Namen.** In `calc()`, `clamp()`, `min()` und `max()` steht keine nackte Länge, auch
   nicht in einer Variablen, die rechnet. So sieht man an jeder Rechnung, woraus sie besteht.
 - **Inline-Stile setzen nur Variablen.** Was erst zur Laufzeit feststeht (eine Lage in Prozent, eine Breite aus den
-  Einstellungen), gibt der Code mit `style={cssVars({ width: props.width })}` (`ui/cssVars.ts`) als `--width` weiter.
+  Einstellungen), gibt der Code mit `style={toCSSVars({ width: props.width })}` (`ui/cssVars.ts`) als `--width` weiter.
   Das Module legt einen Vorgabewert fest und benutzt die Variable (`--width: auto; inline-size: var(--width);`); fehlt
   der Wert, bleibt die Vorgabe. Eigenschaften wie `left` oder `maxHeight` stehen nie im `style`.
 - **Das Element sagt, was es ist.** Eine Gruppe von Feldern ist ein `<fieldset>` mit `<legend>`, nicht
