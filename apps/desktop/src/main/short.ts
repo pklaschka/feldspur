@@ -12,7 +12,7 @@ const SHORT_LENGTH = 4;
  *
  * @returns Up to `SHORT_LENGTH` capital letters; empty for a name without letters or digits.
  */
-export function initials(name: string): string {
+export function getInitials(name: string): string {
   // Per word its first letter or digit: “(Gast)” gives “G”, punctuation alone gives nothing.
   const firsts = name.split(/[\s-]+/).flatMap((word) => word.match(/[\p{L}\p{N}]/u) ?? []);
   return clipShort(firsts.join("").toLocaleUpperCase());
@@ -22,6 +22,6 @@ export function initials(name: string): string {
 export const clipShort = (text: string) => [...text].slice(0, SHORT_LENGTH).join("");
 
 /** The short label a person is shown with: the one entered, otherwise the initials of the name. */
-export function shortOf(person: Pick<Person, "name" | "short">): string {
-  return person.short || initials(person.name);
+export function getPersonShort(person: Pick<Person, "name" | "short">): string {
+  return person.short || getInitials(person.name);
 }

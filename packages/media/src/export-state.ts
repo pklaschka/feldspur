@@ -19,7 +19,7 @@ import { join } from "node:path";
 import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore, Source } from "@feldspur/core";
 import { baseName, documentVariables, protocolCsv } from "./export.ts";
 import { sessionDataset } from "./dataset.ts";
-import { formatText, montageFormat } from "./layout.ts";
+import { formatText, toValidMontageFormat } from "./layout.ts";
 import { buildSessionTranscript, entryText, type SessionTranscript } from "./session-transcript.ts";
 
 /** Method of the fingerprint. Increase when what goes into an export changes. */
@@ -135,7 +135,7 @@ export function settingsDifference(then: ExportSettings, now: ExportSettings): s
     .map((k) => `damals ${SETTING_TEXT[k][then[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
-  const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
+  const formatOf = (x: ExportSettings) => toValidMontageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
   const [thenFormat, nowFormat] = [formatOf(then), formatOf(now)];
   if (then.video && now.video && (thenFormat.height !== nowFormat.height || thenFormat.fps !== nowFormat.fps))
     out.push(`damals ${formatText(thenFormat)}, jetzt ${formatText(nowFormat)}`);

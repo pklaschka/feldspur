@@ -7,21 +7,21 @@ import type { FileCheckRun } from "../src/shared/api.ts";
 
 const sent: (FileCheckRun | null)[] = [];
 vi.mock("../src/main/state.ts", () => ({
-  mainWindow: () => ({
+  getMainWindow: () => ({
     webContents: {
       isDestroyed: () => false,
       send: (_channel: string, announcedRun: FileCheckRun | null) => sent.push(announcedRun),
     },
   }),
 }));
-const { trackFileCheckRun, cancelFileCheckRun, fileCheckRunNow } = await import("../src/main/file-check-run.ts");
+const { trackFileCheckRun, cancelFileCheckRun, getFileCheckRunNow } = await import("../src/main/file-check-run.ts");
 
 describe("a run on originals", () => {
   it("says start, every progress and the end in full", async () => {
     sent.length = 0;
     const result = await trackFileCheckRun({ sessionId: "s1", task: "checking" }, async (progress) => {
       progress({ phase: "checking", done: 0, total: 2, fileName: "a.mp4" });
-      expect(fileCheckRunNow()?.progress?.fileName).toBe("a.mp4");
+      expect(getFileCheckRunNow()?.progress?.fileName).toBe("a.mp4");
       return "fertig";
     });
     expect(result).toBe("fertig");
@@ -35,7 +35,7 @@ describe("a run on originals", () => {
       },
       null,
     ]);
-    expect(fileCheckRunNow()).toBeNull();
+    expect(getFileCheckRunNow()).toBeNull();
   });
 
   it("says that it is over when the work fails", async () => {
@@ -71,7 +71,7 @@ describe("a run on originals", () => {
     });
     cancelFileCheckRun();
     expect(signal?.aborted).toBe(true);
-    expect(fileCheckRunNow()?.cancelling).toBe(true);
+    expect(getFileCheckRunNow()?.cancelling).toBe(true);
     cancelFileCheckRun();
     expect(sent).toHaveLength(2);
     finish();
