@@ -19,16 +19,16 @@ import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 
-/** The dialogs of the menu; at most one is open. */
+/** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
 const DEVICE_DIALOG_KEYS = {
   /** Who carried the device. */
-  devicePerson: "devicePerson",
+  devicePersonDialog: "devicePersonDialog",
   /** The time zone of its clock and how its UTC timestamps are read. */
-  deviceClock: "deviceClock",
+  deviceClockDialog: "deviceClockDialog",
   /** The day its clock stood on, if that was wrong. */
-  deviceDate: "deviceDate",
+  deviceDateDialog: "deviceDateDialog",
   /** Putting its files under another device. */
-  deviceMerge: "deviceMerge",
+  deviceMergeDialog: "deviceMergeDialog",
 } as const satisfies Record<string, string>;
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */

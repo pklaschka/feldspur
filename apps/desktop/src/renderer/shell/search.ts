@@ -9,7 +9,7 @@ import type { SpotKind, SpotSearch } from "./spot.ts";
 
 /** What every hit has, whatever it points at. */
 interface HitBase {
-  /** Time of day for sorting and display (session's local time, ms); `null` without a place on the timeline. */
+  /** Point on the timeline for sorting and display (session's local time, `LocalMs`); `null` without a place there. */
   plainDateTimeMs: number | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
   untilMs?: number;
