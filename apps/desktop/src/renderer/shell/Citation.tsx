@@ -23,7 +23,7 @@ import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
 import { HELP_COMMANDS } from "./commands.ts";
 import styles from "./Citation.module.css";
 
-type Lookup = UseMutationResult<CitationLookup, Error, void>;
+type LookupMutation = UseMutationResult<CitationLookup, Error, void>;
 
 /** The citation dialog; the caller holds whether it is open. */
 // long-function: format, copy feedback and the lookup all change the one citation shown
@@ -35,7 +35,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   const [format, setFormat] = useState<CitationFormat>("apa");
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
-  const lookup = useMutation({
+  const lookupMutation = useMutation({
     mutationFn: () => platform.lookupCitationDoi(),
     onSuccess: (result) => {
       if (result.state !== "found") return;
@@ -51,8 +51,8 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   });
   const leave = () => {
     // Leaving cancels a lookup that is still running.
-    if (lookup.isPending) void platform.cancelCitationLookup();
-    lookup.reset();
+    if (lookupMutation.isPending) void platform.cancelCitationLookup();
+    lookupMutation.reset();
     setCopied(null);
     props.onClose();
   };
@@ -108,7 +108,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
             ]}
           />
           <CitationText format={format} input={input} exact={info.versionDoi !== null} />
-          <LookupNote info={info} lookup={lookup} />
+          <LookupNote info={info} lookupMutation={lookupMutation} />
           <p className={styles.aside}>
             {t`Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID.`}
           </p>
@@ -164,18 +164,18 @@ function CitationText(props: { format: CitationFormat; input: CitationInput; exa
 
 /** The note under the citation: says which DOI the citation carries and offers the lookup on Zenodo. */
 // long-function: one note per outcome of the lookup, each with its own sentence and next step
-function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
+function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
-  const { info, lookup } = props;
+  const { info, lookupMutation } = props;
   const version = info.version;
   const again = (
-    <Button size="sm" onClick={() => lookup.mutate()}>
+    <Button size="sm" onClick={() => lookupMutation.mutate()}>
       {t({ comment: "Button: asks Zenodo once more for the DOI of this version", message: "Erneut nachschlagen" })}
     </Button>
   );
   const stillRight = t`Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen.`;
-  if (lookup.isPending)
+  if (lookupMutation.isPending)
     return (
       <Note
         role="status"
@@ -193,7 +193,7 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
     return (
       <Note
         tone="good"
-        role={lookup.isSuccess ? "status" : undefined}
+        role={lookupMutation.isSuccess ? "status" : undefined}
         title={t({
           comment: "Citation: the DOI of this version was filled in; {version}: such as 0.6.0",
           message: `DOI von Version ${version} eingesetzt.`,
@@ -214,14 +214,14 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
       </Note>
     );
   }
-  if (lookup.isError) return <ErrorNote error={lookup.error} />;
-  if (lookup.data?.state === "offline")
+  if (lookupMutation.isError) return <ErrorNote error={lookupMutation.error} />;
+  if (lookupMutation.data?.state === "offline")
     return (
       <Note tone="warn" role="status" title={t`Zenodo ist nicht erreichbar.`} actions={again}>
         {t`Prüfe die Internetverbindung oder versuche es später noch einmal.`} {stillRight}
       </Note>
     );
-  if (lookup.data?.state === "missing")
+  if (lookupMutation.data?.state === "missing")
     return (
       <Note
         role="status"
@@ -238,7 +238,7 @@ function LookupNote(props: { info: CitationInfo; lookup: Lookup }) {
     <Note
       title={t`Im Zitat steht die DOI für alle Versionen.`}
       actions={
-        <Button size="sm" data-action="lookup" onClick={() => lookup.mutate()}>
+        <Button size="sm" data-action="lookup" onClick={() => lookupMutation.mutate()}>
           {t({
             comment: "Button: asks zenodo.org for the DOI of exactly this version of the app",
             message: "DOI dieser Version nachschlagen",

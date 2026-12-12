@@ -109,7 +109,7 @@ function SessionChoiceForm(props: {
   const { t } = useLingui();
   const { session } = props.view;
   const options = useSessionOptions(session.id);
-  const sessionMove = useSessionMove(session.id);
+  const sessionMoveMutation = useSessionMove(session.id);
   const [chosenSessionId, setChosenSessionId] = useState<string | null>(props.startOnNewSession ? NEW_SESSION : null);
   const [newSessionTitle, setNewSessionTitle] = useState(props.startOnNewSession ? session.title : "");
   // Messages about missing choices appear only once the button was pressed.
@@ -118,8 +118,8 @@ function SessionChoiceForm(props: {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (isIncomplete || sessionMove.isPending) return;
-    sessionMove.mutate(
+    if (isIncomplete || sessionMoveMutation.isPending) return;
+    sessionMoveMutation.mutate(
       {
         sourceIds: props.rows.map((row) => row.id),
         target: chosenSessionId === NEW_SESSION ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
@@ -157,7 +157,7 @@ function SessionChoiceForm(props: {
           <Trans>Wähl den Zieleinsatz.</Trans>
         </p>
       )}
-      {sessionMove.error && <ErrorNote error={sessionMove.error} />}
+      {sessionMoveMutation.error && <ErrorNote error={sessionMoveMutation.error} />}
     </form>
   );
 }

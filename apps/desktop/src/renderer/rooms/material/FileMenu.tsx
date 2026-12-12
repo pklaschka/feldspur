@@ -27,10 +27,10 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { i18n, t } = useLingui();
   const { row, view, other } = props;
   const { id, label } = row;
-  const sessionChange = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChange(view.session.id);
   const { relink, acceptNewVersion } = useRelink(view.session.id);
-  const runChange = (call: Parameters<typeof sessionChange.mutate>[0]) =>
-    sessionChange.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+  const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
+    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
   const context = getContextChoice(row, view);

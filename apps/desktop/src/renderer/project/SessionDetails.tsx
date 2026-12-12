@@ -119,7 +119,7 @@ export function SessionDetails(props: {
 // long-function: the fields share one draft and one way of saving; apart they would pass both around
 function Form(props: { open: boolean; view: SessionView; onClose: () => void; onDelete: (sessionId: string) => void }) {
   const { t } = useLingui();
-  const { update } = useSessions();
+  const { updateMutation } = useSessions();
   const sessionId = props.view.session.id;
   const saved = toDraft(props.view);
   const [opened] = useState(saved);
@@ -131,10 +131,10 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
   const sent = useRef<Draft | null>(null);
   const save = (next: Draft = draft) => {
     setLeft(true);
-    const patch = getChanges(next, (update.isPending && sent.current) || saved);
+    const patch = getChanges(next, (updateMutation.isPending && sent.current) || saved);
     if (!patch) return;
     sent.current = next;
-    update.mutate(
+    updateMutation.mutate(
       { sessionId, patch },
       {
         onSuccess: () => announce(t(SAVED)),
@@ -170,11 +170,11 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
             </Trans>
           </Button>
           <SavedMark
-            count={update.submittedAt}
-            shown={update.isSuccess && !update.isPending}
+            count={updateMutation.submittedAt}
+            shown={updateMutation.isSuccess && !updateMutation.isPending}
             className={styles.saved}
           />
-          <Button variant="ghost" disabled={!dirty || update.isPending} onClick={discard}>
+          <Button variant="ghost" disabled={!dirty || updateMutation.isPending} onClick={discard}>
             <Trans comment="Button: restores the details as they were when the dialog was opened">
               Änderungen verwerfen
             </Trans>
@@ -269,14 +269,14 @@ function Form(props: { open: boolean; view: SessionView; onClose: () => void; on
         />
         <SessionDataset
           value={draft.dataset}
-          saved={update.isSuccess && !update.isPending ? update.submittedAt : 0}
+          saved={updateMutation.isSuccess && !updateMutation.isPending ? updateMutation.submittedAt : 0}
           onChange={(dataset, complete) => {
             const next = { ...draft, dataset };
             setDraft(next);
             if (complete) save(next);
           }}
         />
-        {update.error && <ErrorNote error={update.error} />}
+        {updateMutation.error && <ErrorNote error={updateMutation.error} />}
       </div>
     </Dialog>
   );

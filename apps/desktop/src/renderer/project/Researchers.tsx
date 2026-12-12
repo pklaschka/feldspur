@@ -26,9 +26,9 @@ type Editing = { researcher?: ResearcherRow } | null;
  * names show up. Takes no props: it reads the researchers itself.
  */
 export function Researchers() {
-  const { researchers, error, remove } = useResearchers();
+  const { researchers, error, removeMutation } = useResearchers();
   const [editing, setEditing] = useState<Editing>(null);
-  const failed = error ?? remove.error;
+  const failed = error ?? removeMutation.error;
   // A section of the page “Projekt und Datensatz” without a name of its own: the sheet inside is the named region
   // “Forschende”, a second region with the same name would only repeat it.
   return (
@@ -56,7 +56,7 @@ export function Researchers() {
             <ResearcherList
               researchers={researchers}
               onEdit={(researcher) => setEditing({ researcher })}
-              onRemove={(id) => remove.mutate(id)}
+              onRemove={(id) => removeMutation.mutate(id)}
             />
           )}
           <p className={styles.how}>
