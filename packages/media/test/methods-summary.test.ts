@@ -14,7 +14,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { getMethodsSummary } from "../src/methods-summary.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { getOutputTable } from "../src/methods-table.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncAudio, makeSyncDay } from "./fixtures.ts";
+import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncAudio, makeSyncDay } from "./fixtures.ts";
 
 const SETTINGS: ExportSettings = {
   video: true,
@@ -32,7 +32,7 @@ const SETTINGS: ExportSettings = {
   videoFps: 25,
 };
 
-describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
+describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -171,7 +171,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Sources far from the session's date (#226)", () => {
+describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () => {
   let dir: string;
   let store: ProjectStore;
 

@@ -16,7 +16,7 @@
 import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
-import { getDeviceTracks, planPieces } from "../montage-video.ts";
+import { getDeviceTracks, planShots } from "../montage-video.ts";
 import {
   formatTimeMark,
   type EntryOrigin,
@@ -215,9 +215,9 @@ function getLanes(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same pieces and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
+  // The same shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
   // the bars lie exactly where the recording can be heard in the video.
-  const pieces = planPieces(transcript, fps);
+  const shots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
@@ -236,29 +236,29 @@ function getLanes(
     );
   };
   const kinds = new Map<Id, Set<string>>();
-  for (const piece of pieces)
-    for (const audio of piece.audios) {
+  for (const shot of shots)
+    for (const audio of shot.audios) {
       const device = audio.source.deviceId;
       if (!device) continue;
       if (!kinds.has(device)) kinds.set(device, new Set());
       kinds.get(device)!.add(audio.source.kind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
-      // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
+      // If the shot follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === audio.source.label);
-      if (last && last.endFrame === piece.startFrame) last.endFrame = piece.endFrame;
+      if (last && last.endFrame === shot.startFrame) last.endFrame = shot.endFrame;
       else
         list.push({
           label: audio.source.label,
           file: audio.source.fileName,
-          startFrame: piece.startFrame,
-          endFrame: piece.endFrame,
+          startFrame: shot.startFrame,
+          endFrame: shot.endFrame,
           source: audio.source.id,
           fromMs: audio.fromMs,
         });
     }
   const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;
-  return getDeviceTracks(transcript, pieces).map((track) => ({
+  return getDeviceTracks(transcript, shots).map((track) => ({
     title: track.title,
     kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
