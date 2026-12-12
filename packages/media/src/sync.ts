@@ -52,7 +52,7 @@ export interface ProposeInput {
   evidence: TimeEvidence[];
   session: { timeZone: string };
   /** The current position of all sources; from it follows which recordings count as reliably placed. */
-  resolved: ResolveResult;
+  resolvedTimeline: ResolveResult;
   /** Envelope per source from the audio analysis; recordings without an envelope are left out. */
   envelopes: Map<Id, Envelope>;
 }
@@ -77,14 +77,14 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
   const maxOffset = options.maxOffsetMs ?? 400 * 86_400_000;
   const searchMs = options.searchMs ?? 10 * 60_000;
-  const { resolved } = input;
+  const { resolvedTimeline } = input;
 
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
   const trustedIds = new Set<Id>();
   for (const s of input.sources) {
-    const placement = resolved.placements.get(s.id);
+    const placement = resolvedTimeline.placements.get(s.id);
     if (!placement || !isAv(s) || !input.envelopes.has(s.id)) continue;
-    const clock = s.deviceId ? resolved.deviceClocks.get(s.deviceId) : undefined;
+    const clock = s.deviceId ? resolvedTimeline.deviceClocks.get(s.deviceId) : undefined;
     if (placement.basis.kind === "manual" || placement.basis.kind === "anchor" || clock?.offsetMs != null)
       trustedIds.add(s.id);
   }
@@ -95,7 +95,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // Sync signals of the reference side in real time.
   const refEvents: { sourceId: Id; t: Transient; trueMs: number }[] = [];
   for (const s of trusted) {
-    const start = resolved.placements.get(s.id)!.startMs;
+    const start = resolvedTimeline.placements.get(s.id)!.startMs;
     for (const t of detectTransients(input.envelopes.get(s.id)!))
       refEvents.push({ sourceId: s.id, t, trueMs: start + t.atMs });
   }
@@ -113,10 +113,10 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // 1. Audio comparison per clip against every overlapping reference recording.
   for (const s of pending) {
     const envelope = input.envelopes.get(s.id)!;
-    const guess = resolved.placements.get(s.id)?.startMs;
+    const guess = resolvedTimeline.placements.get(s.id)?.startMs;
     let best: AnchorProposal | null = null;
     for (const r of trusted) {
-      const rp = resolved.placements.get(r.id)!;
+      const rp = resolvedTimeline.placements.get(r.id)!;
       const good = (e: ReturnType<typeof estimateOffset>) => !!e && e.score >= 0.25 && e.distinctness >= 1.5;
       let est = estimateOffset(
         input.envelopes.get(r.id)!,
@@ -181,7 +181,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       // Precedence: more votes, then smaller deviation (clocks are rarely far off).
       const prior = byDevice
         ? Math.abs(p.value)
-        : Math.abs(p.value - (resolved.placements.get(p.s.id)?.startMs ?? p.value));
+        : Math.abs(p.value - (resolvedTimeline.placements.get(p.s.id)?.startMs ?? p.value));
       if (distinct > bestDistinct || (distinct === bestDistinct && prior < bestPrior)) {
         bestCluster = cluster;
         bestPrior = prior;

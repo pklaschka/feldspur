@@ -85,7 +85,7 @@ describe("Document variables for MAXQDA", () => {
         { id: "d2", label: "ungenutzt" },
       ],
     },
-    resolved: { placements: new Map([["s1", {}]]) },
+    resolvedTimeline: { placements: new Map([["s1", {}]]) },
   } as unknown as SessionTranscript;
 
   it("starts with document group and document name, then one column per variable", () => {

@@ -24,10 +24,10 @@ const MINI_EPISODE_HALF_MS = 15_000;
 /** Recordings with audio that run between fromMs and toMs (time of day), with their position. */
 function findRunningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
   const input = store.loadResolveInput(sessionId);
-  const resolved = resolveTimeline(input);
+  const resolvedTimeline = resolveTimeline(input);
   return input.sources.flatMap((source) => {
     if (source.kind !== "audio" && source.kind !== "video") return [];
-    const placement = resolved.placements.get(source.id);
+    const placement = resolvedTimeline.placements.get(source.id);
     if (!placement || placement.endMs <= fromMs || placement.startMs >= toMs) return [];
     return [{ source, startMs: placement.startMs, endMs: placement.endMs }];
   });
