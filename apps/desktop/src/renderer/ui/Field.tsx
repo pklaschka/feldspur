@@ -10,7 +10,7 @@
  */
 import { createContext, use, useEffect, useId, useRef, type ReactNode } from "react";
 import { announce } from "./announce.ts";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Field.module.css";
 import { Icon } from "./Icon.tsx";
 
@@ -93,7 +93,7 @@ export function Field(props: FieldProps) {
   const errorId = `${id}-error`;
   const describedBy = [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
+    <div className={joinClassNames(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}>
       <label htmlFor={id} className={styles.label}>
         {props.label}
       </label>
@@ -134,7 +134,7 @@ export function FieldGroup(props: {
   return (
     <fieldset
       aria-describedby={props.hint ? hintId : undefined}
-      className={cx(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}
+      className={joinClassNames(styles.field, LAYOUTS[props.layout ?? "stack"], props.className)}
     >
       <legend className={styles.label}>{props.label}</legend>
       <div className={styles.control}>

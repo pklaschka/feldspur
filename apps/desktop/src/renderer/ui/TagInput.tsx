@@ -9,7 +9,7 @@ import { announce } from "./announce.ts";
 import { useFieldAttributes } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import styles from "./TagInput.module.css";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import { FIELD_FRAME } from "./Input.tsx";
 
 /** Splits typed or pasted text at commas, semicolons and line breaks into clean entries without doubles. */
@@ -92,7 +92,7 @@ export function TagInput(props: TagInputProps) {
   return (
     // The frame looks like an input; a click into its empty part puts the caret into the field inside.
     <div
-      className={cx(FIELD_FRAME, styles.tagInput)}
+      className={joinClassNames(FIELD_FRAME, styles.tagInput)}
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();

@@ -9,7 +9,7 @@
  *
  * @param locale UI language (`i18n.locale`).
  */
-export function intlLocale(locale: string): string {
+export function toIntlLocale(locale: string): string {
   return locale === "en" ? "en-GB" : locale;
 }
 
@@ -23,7 +23,7 @@ export function intlLocale(locale: string): string {
 export function formatDate(isoDate: string, locale: string): string {
   try {
     // In English the month as a word, so the order cannot be misread.
-    return Temporal.PlainDate.from(isoDate).toLocaleString(intlLocale(locale), {
+    return Temporal.PlainDate.from(isoDate).toLocaleString(toIntlLocale(locale), {
       day: "2-digit",
       month: locale === "de" ? "2-digit" : "short",
       year: "numeric",
@@ -45,8 +45,8 @@ export function formatDay(isoDate: string, locale: string): string {
   try {
     const day = Temporal.PlainDate.from(isoDate);
     // The sessions list writes both digits in German (“14.09.”, not “14.9.”).
-    if (locale === "de") return day.toLocaleString(intlLocale(locale), { day: "2-digit", month: "2-digit" });
-    return day.toLocaleString(intlLocale(locale), { day: "numeric", month: "short" });
+    if (locale === "de") return day.toLocaleString(toIntlLocale(locale), { day: "2-digit", month: "2-digit" });
+    return day.toLocaleString(toIntlLocale(locale), { day: "numeric", month: "short" });
   } catch {
     return isoDate;
   }
@@ -65,7 +65,7 @@ export function formatDateTime(iso: string, locale: string, seconds = false): st
     const local = /Z|[+-]\d\d:?\d\d$/.test(iso)
       ? Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDateTime()
       : Temporal.PlainDateTime.from(iso);
-    return local.toLocaleString(intlLocale(locale), {
+    return local.toLocaleString(toIntlLocale(locale), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -86,13 +86,13 @@ export function formatDateTime(iso: string, locale: string, seconds = false): st
  */
 export function formatBytes(bytes: number, locale: string): string {
   const [unit, size] = bytes >= 1e9 ? ["gigabyte", 1e9] : bytes >= 1e6 ? ["megabyte", 1e6] : ["kilobyte", 1e3];
-  return new Intl.NumberFormat(intlLocale(locale), { style: "unit", unit, maximumFractionDigits: 1 }).format(
+  return new Intl.NumberFormat(toIntlLocale(locale), { style: "unit", unit, maximumFractionDigits: 1 }).format(
     bytes / size,
   );
 }
 
 /** Two digits: 4 → “04”. */
-const twoDigits = (value: number) => String(value).padStart(2, "0");
+const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /**
  * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in
@@ -107,7 +107,9 @@ export function formatDurationDigits(ms: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor(totalSeconds / 60) % 60;
   const seconds = totalSeconds % 60;
-  return hours > 0 ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}` : `${minutes}:${twoDigits(seconds)}`;
+  return hours > 0
+    ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}`
+    : `${minutes}:${padTwoDigits(seconds)}`;
 }
 
 /**
@@ -124,5 +126,5 @@ export function formatDurationShort(ms: number, locale: string): string {
     totalSeconds < 60
       ? { seconds: totalSeconds }
       : { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
-  return new Intl.DurationFormat(intlLocale(locale), { style: "short" }).format(parts);
+  return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
 }

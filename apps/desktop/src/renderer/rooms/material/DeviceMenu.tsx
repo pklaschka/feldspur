@@ -9,8 +9,8 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
-import { utcOffset } from "../../i18n/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { formatUtcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
@@ -60,7 +60,7 @@ function useReread(device: DeviceRow, sessionId: string) {
         });
       }
     },
-    onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
   });
 }
 
@@ -83,8 +83,8 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
   const sessionChange = useSessionChange(sessionId);
   const rereadMutation = useReread(device, sessionId);
-  const direct = (call: Parameters<typeof sessionChange.mutate>[0]) =>
-    sessionChange.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const changeDirectly = (call: Parameters<typeof sessionChange.mutate>[0]) =>
+    sessionChange.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
   const closeDialog = () => setShownDialog(null);
@@ -108,7 +108,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         >{t`Person zuordnen…`}</MenuItem>
         {hasOwnClock && (
           <MenuItem
-            detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
+            detail={device.timeZone ? formatUtcOffset(device.timeZone, view.session.date) : undefined}
             onSelect={() => setShownDialog("deviceClockDialog")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
@@ -131,7 +131,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         )}
         {/* lingui-reset */}
         {checkedCount > 0 && (
-          <MenuItem onSelect={() => direct((platform) => platform.clearDeviceChecks(id))}>
+          <MenuItem onSelect={() => changeDirectly((platform) => platform.clearDeviceChecks(id))}>
             {t({
               comment:
                 "Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it",
@@ -143,7 +143,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
           </MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem onSelect={() => direct((platform) => platform.removeDevice(id))}>
+        <MenuItem onSelect={() => changeDirectly((platform) => platform.removeDevice(id))}>
           {t({
             comment: "Entry in a device's menu: removes the device and its files from the session; the originals stay",
             message: "Gerät aus dem Einsatz nehmen",

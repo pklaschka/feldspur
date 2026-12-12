@@ -8,12 +8,12 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { chosenRows, kindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
+import { getChosenRows, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRows = (...ids: string[]) => chosenRows(view, ids);
+const getRows = (...ids: string[]) => getChosenRows(view, ids);
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -37,10 +37,10 @@ const shiftClick = async (element: Element) => {
 
 describe("what several files can do together", () => {
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
-    expect(kindToSwitchAllTo(getRows("f14"))).toBe("diary");
-    expect(kindToSwitchAllTo(getRows("t1", "t1b"))).toBe("photo");
-    expect(kindToSwitchAllTo(getRows("f14", "t1"))).toBeNull();
-    expect(kindToSwitchAllTo(getRows("f14", "v1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getRows("f14"))).toBe("diary");
+    expect(getKindToSwitchAllTo(getRows("t1", "t1b"))).toBe("photo");
+    expect(getKindToSwitchAllTo(getRows("f14", "t1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getRows("f14", "v1"))).toBeNull();
   });
 
   it("forgets chosen files that are no longer in the session", () => {

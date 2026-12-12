@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createBugError,
   CAUSE_DEPTH,
-  describeCause,
+  toCauseInfo,
   decodeWire,
   defineErrors,
   encodeWire,
@@ -127,17 +127,17 @@ describe("transfer", () => {
     const a = new Error("a");
     const b = new Error("b", { cause: a });
     Object.assign(a, { cause: b });
-    expect(describeCause(a)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
+    expect(toCauseInfo(a)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
 
     // The same cause in two branches is not a cycle
     const shared = new Error("gemeinsam");
-    const twice = describeCause(new AggregateError([shared, new Error("y", { cause: shared })], "beide"));
+    const twice = toCauseInfo(new AggregateError([shared, new Error("y", { cause: shared })], "beide"));
     expect(twice.errors).toMatchObject([{ message: "gemeinsam" }, { message: "y", cause: { message: "gemeinsam" } }]);
 
     let deep: Error = new Error("Grund");
     for (let i = 0; i < CAUSE_DEPTH + 5; i++) deep = new Error(`Stufe ${i}`, { cause: deep });
     let links = 0;
-    for (let causeInfo = describeCause(deep); causeInfo; causeInfo = causeInfo.cause!) links++;
+    for (let causeInfo = toCauseInfo(deep); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
 
     // An already transferred chain inside an error of our own counts towards the depth too
@@ -145,7 +145,7 @@ describe("transfer", () => {
     let wrapped: Error = carried;
     for (let i = 0; i < 3; i++) wrapped = new Error(`outer ${i}`, { cause: wrapped });
     links = 0;
-    for (let causeInfo = describeCause(wrapped); causeInfo; causeInfo = causeInfo.cause!) links++;
+    for (let causeInfo = toCauseInfo(wrapped); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
   });
 

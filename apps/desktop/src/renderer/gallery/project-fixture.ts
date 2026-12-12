@@ -6,7 +6,7 @@ import type { BackupOverview } from "../../shared/api.ts";
 
 const DIR = "/Beispiel/Zoo-Sicherungen";
 
-const backup = (createdAt: string, kind: BackupInfo["kind"], size: number): BackupInfo => {
+const createBackupInfo = (createdAt: string, kind: BackupInfo["kind"], size: number): BackupInfo => {
   const fileName = `Zoo_${createdAt.replaceAll(":", "-")}_${kind}.feldspur`;
   return { path: `${DIR}/${fileName}`, fileName, kind, createdAt, size };
 };
@@ -18,11 +18,11 @@ export const BACKUPS: BackupOverview = {
   lastAutomaticAt: "2026-11-30T14:02:00",
   lastError: null,
   backups: [
-    backup("2026-11-30T14:02:00", "automatic", 4_210_000),
-    backup("2026-11-30T13:31:00", "automatic", 4_190_000),
-    backup("2026-11-29T18:40:00", "manual", 4_100_000),
-    backup("2026-11-29T09:12:00", "before-update", 3_900_000),
-    backup("2026-11-28T17:55:00", "automatic", 880_000),
+    createBackupInfo("2026-11-30T14:02:00", "automatic", 4_210_000),
+    createBackupInfo("2026-11-30T13:31:00", "automatic", 4_190_000),
+    createBackupInfo("2026-11-29T18:40:00", "manual", 4_100_000),
+    createBackupInfo("2026-11-29T09:12:00", "before-update", 3_900_000),
+    createBackupInfo("2026-11-28T17:55:00", "automatic", 880_000),
   ],
 };
 

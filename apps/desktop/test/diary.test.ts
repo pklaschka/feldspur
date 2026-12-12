@@ -17,7 +17,7 @@ import {
   setRegionPage,
 } from "../src/main/diary.ts";
 import { setPageNumbering } from "../src/main/edits.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -56,7 +56,7 @@ describe("Typing up the diary", () => {
     const b = createEntry(store, p1.id, { x: 0.1, y: 0.1, w: 0.8, h: 0.3 }).entry;
     patchEntry(store, a.id, { notedAt: "14:23", shortText: "Streit am Käsestand", mode: "short" });
     patchEntry(store, b.id, { notedAt: "14:05", lookbackMin: 5, fullText: "Ankunft, viel los.", mode: "full" });
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
     expect(view.diary.map((d) => [d.number, d.id])).toEqual([
       [1, b.id],
@@ -81,14 +81,14 @@ describe("Typing up the diary", () => {
     addRegion(store, entry.id, p2.id, { x: 0, y: 0, w: 1, h: 0.2 });
     patchEntry(store, entry.id, { notedAt: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.diary[0]!.regions.map((r) => r.pageLabel)).toEqual(["T-01", "T-02"]);
     expect(view.rows.find((r) => r.id === p2.id)!.startMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, entry.id, 1);
-    expect(buildSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
+    expect(getSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
     removeRegion(store, entry.id, 0);
-    expect(buildSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diary).toHaveLength(0);
   });
 
   it("double pages: first left, then right, with page numbers from the notebook", () => {
@@ -103,7 +103,7 @@ describe("Typing up the diary", () => {
       { sourceId: p2.id, firstPage: 13, spread: true },
     ]);
     // Then: left comes before right, with page numbers from the notebook
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.diary.map((d) => [d.id, d.regions[0]!.pageLabel])).toEqual([
       [left.id, "T-01 · S. 11"],
       [right.id, "T-01 · S. 12"],
@@ -112,7 +112,7 @@ describe("Typing up the diary", () => {
     expect(view.rows.find((r) => r.id === p1.id)).toMatchObject({ firstPage: 11, pageSpread: true });
     // When: the numbering is removed, short label and half remain
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
-    expect(buildSessionView(store, session.id).diary[1]!.regions[0]!.pageLabel).toBe("T-01 rechts");
+    expect(getSessionView(store, session.id).diary[1]!.regions[0]!.pageLabel).toBe("T-01 rechts");
     // When: the first page number is negative, the app rejects it
     expect(() => setPageNumbering(store, [{ sourceId: p1.id, firstPage: -1, spread: false }])).toThrow();
   });
@@ -124,11 +124,11 @@ describe("Typing up the diary", () => {
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
     // When: page 23 is entered on the entry, it applies
     setRegionPage(store, entry.id, 0, 23);
-    let region = buildSessionView(store, session.id).diary[0]!.regions[0]!;
+    let region = getSessionView(store, session.id).diary[0]!.regions[0]!;
     expect(region).toMatchObject({ pageLabel: "T-01 · S. 23", pageNo: 23, pageNoOwn: true });
     // When: it is deleted, the scan's numbering applies again
     setRegionPage(store, entry.id, 0, null);
-    region = buildSessionView(store, session.id).diary[0]!.regions[0]!;
+    region = getSessionView(store, session.id).diary[0]!.regions[0]!;
     expect(region).toMatchObject({ pageLabel: "T-01 · S. 11", pageNo: 11, pageNoOwn: false });
     expect(store.getDiaryEntry(entry.id).regions[0]).not.toHaveProperty("pageNo");
     // When: the frame does not exist, the app rejects it
@@ -154,7 +154,7 @@ describe("Typing up the diary", () => {
     // When: the noted-at time is cleared and the entry deleted, it is gone
     patchEntry(store, entry.id, { notedAt: "" });
     deleteEntry(store, entry.id);
-    expect(buildSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diary).toHaveLength(0);
   });
 
   it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
@@ -181,7 +181,7 @@ describe("Typing up the diary", () => {
       sha256: "3".padStart(64, "0"),
     });
     expect(createEntry(store, p3.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry.mode).toBe("short");
-    expect(buildSessionView(store, session.id).diary).toHaveLength(3);
+    expect(getSessionView(store, session.id).diary).toHaveLength(3);
   });
 
   it("move and resize frames, page and page number stay", () => {

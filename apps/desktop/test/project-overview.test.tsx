@@ -10,11 +10,11 @@ import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
-  calendarDays,
-  plainDateTimeMsAt,
-  timeOfDayLabel,
+  getCalendarDays,
+  getPlainDateTimeMsAt,
+  formatTimeOfDayLabel,
   placeGroups,
-  position,
+  getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
 import { click, closeApps, openApp, settle } from "./shell-app.tsx";
 
@@ -57,22 +57,22 @@ describe("arithmetic of the field calendar", () => {
   });
 
   it("labels a time of day, also past midnight", () => {
-    expect(timeOfDayLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
-    expect(timeOfDayLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
+    expect(formatTimeOfDayLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
+    expect(formatTimeOfDayLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
   });
 
   it("places a time on the axis in percent", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(position(axis, 9 * HOUR)).toBe(0);
-    expect(position(axis, 10 * HOUR)).toBe(25);
-    expect(position(axis, 13 * HOUR)).toBe(100);
+    expect(getAxisPercent(axis, 9 * HOUR)).toBe(0);
+    expect(getAxisPercent(axis, 10 * HOUR)).toBe(25);
+    expect(getAxisPercent(axis, 13 * HOUR)).toBe(100);
   });
 
   it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(plainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
-    expect(plainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
-    expect(plainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
+    expect(getPlainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
+    expect(getPlainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
+    expect(getPlainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
   });
 });
 
@@ -129,12 +129,12 @@ describe("field calendar", () => {
     await openPage({ saveFieldCalendar });
     await click(getRows()[2]!.querySelector('input[type="checkbox"]'));
     await click(getButton("Als Grafik speichern…"));
-    expect(saveFieldCalendar).toHaveBeenCalledWith(calendarDays([FIRST, SECOND]));
+    expect(saveFieldCalendar).toHaveBeenCalledWith(getCalendarDays([FIRST, SECOND]));
     expect(getStatuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
   });
 
   it("keeps the axis over all days", () => {
-    expect(getCalendarAxis(calendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
+    expect(getCalendarAxis(getCalendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
   });
 });
 

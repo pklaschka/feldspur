@@ -2,7 +2,7 @@
  * Serve original files for preview and playback, with range requests so that audio and video can be seeked. Read-only.
  *
  * The UI must not access the disk itself. It loads originals via the address `feldspur-media://source/<source id>`
- * (`mediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` looks up the path in the open project and answers with
+ * (`getMediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` looks up the path in the open project and answers with
  * `createFileResponse`. Only the file types in `TYPES` are served.
  */
 import { createReadStream, statSync } from "node:fs";

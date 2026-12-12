@@ -5,11 +5,11 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { extraRecord } from "../src/renderer/project/ExtraFields.tsx";
-import { changes } from "../src/renderer/project/SessionDetails.tsx";
-import { setLocale, timeZones, utcOffset } from "../src/renderer/i18n/index.ts";
-import { addedSession } from "../src/renderer/project/useSessions.ts";
-import { notifies } from "../src/renderer/shell/history.ts";
+import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
+import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
+import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
+import { findAddedSession } from "../src/renderer/project/useSessions.ts";
+import { isNotifying } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
@@ -62,26 +62,26 @@ describe("what is saved from the session's details", () => {
   };
 
   it("names only the fields that changed, trimmed", () => {
-    expect(changes(saved, saved)).toBeNull();
-    expect(changes({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
+    expect(getChanges(saved, saved)).toBeNull();
+    expect(getChanges({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
       title: "Zoo am Morgen",
       place: "Gehege",
     });
-    expect(changes({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
+    expect(getChanges({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
       timeZone: "Europe/Lisbon",
       diaryLookbackMin: 12.5,
     });
   });
 
   it("leaves out what cannot be saved: no name, no date, a reach that is no number of minutes", () => {
-    expect(changes({ ...saved, title: "  ", date: "", lookback: "viel" }, saved)).toBeNull();
-    expect(changes({ ...saved, lookback: "1441" }, saved)).toBeNull();
-    expect(changes({ ...saved, lookback: "" }, saved)).toBeNull();
+    expect(getChanges({ ...saved, title: "  ", date: "", lookback: "viel" }, saved)).toBeNull();
+    expect(getChanges({ ...saved, lookback: "1441" }, saved)).toBeNull();
+    expect(getChanges({ ...saved, lookback: "" }, saved)).toBeNull();
   });
 
   it("saves extra fields as a whole, without rows that have no name", () => {
     expect(
-      changes(
+      getChanges(
         {
           ...saved,
           extra: [
@@ -92,40 +92,40 @@ describe("what is saved from the session's details", () => {
         saved,
       ),
     ).toEqual({ extra: { DOI: "10.1234/zoo" } });
-    expect(changes({ ...saved, extra: [["", ""]] }, saved)).toBeNull();
-    expect(extraRecord([["Projekt", "A 12"]])).toEqual({ Projekt: "A 12" });
+    expect(getChanges({ ...saved, extra: [["", ""]] }, saved)).toBeNull();
+    expect(toExtraRecord([["Projekt", "A 12"]])).toEqual({ Projekt: "A 12" });
   });
 
   it("saves the session's own dataset details as a whole, without empty fields", () => {
     const own = { ...saved, dataset: { license: " CC0 1.0 ", access: "  " } };
-    expect(changes(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
-    expect(changes({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
-    expect(changes(saved, own)).toEqual({ dataset: {} });
+    expect(getChanges(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
+    expect(getChanges({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
+    expect(getChanges(saved, own)).toEqual({ dataset: {} });
   });
 });
 
 describe("time zones", () => {
   it("lists the system's zones and keeps one it does not know", () => {
-    expect(timeZones("Europe/Berlin")).toContain("Europe/Berlin");
-    expect(timeZones("Europe/Berlin")).not.toContain("Mars/Olympus");
-    expect(timeZones("Mars/Olympus")[0]).toBe("Mars/Olympus");
+    expect(getTimeZones("Europe/Berlin")).toContain("Europe/Berlin");
+    expect(getTimeZones("Europe/Berlin")).not.toContain("Mars/Olympus");
+    expect(getTimeZones("Mars/Olympus")[0]).toBe("Mars/Olympus");
   });
 
   it("gives the offset from UTC on the day of the session", () => {
-    expect(utcOffset("Europe/Berlin", "2026-09-14")).toBe("UTC+2");
-    expect(utcOffset("Europe/Berlin", "2026-12-14")).toBe("UTC+1");
-    expect(utcOffset("America/St_Johns", "2026-09-14")).toBe("UTC−2:30");
-    expect(utcOffset("UTC", "2026-09-14")).toBe("UTC+0");
-    expect(utcOffset("Mars/Olympus", "2026-09-14")).toBe("");
-    expect(utcOffset("Europe/Berlin", "")).toBe("");
+    expect(formatUtcOffset("Europe/Berlin", "2026-09-14")).toBe("UTC+2");
+    expect(formatUtcOffset("Europe/Berlin", "2026-12-14")).toBe("UTC+1");
+    expect(formatUtcOffset("America/St_Johns", "2026-09-14")).toBe("UTC−2:30");
+    expect(formatUtcOffset("UTC", "2026-09-14")).toBe("UTC+0");
+    expect(formatUtcOffset("Mars/Olympus", "2026-09-14")).toBe("");
+    expect(formatUtcOffset("Europe/Berlin", "")).toBe("");
   });
 });
 
 describe("new session", () => {
   it("finds the session a call just created", () => {
-    expect(addedSession(createProjectWith(S1), PROJECT)).toBe("s2");
-    expect(addedSession(null, createProjectWith(S1))).toBe("s1");
-    expect(addedSession(PROJECT, PROJECT)).toBeUndefined();
+    expect(findAddedSession(createProjectWith(S1), PROJECT)).toBe("s2");
+    expect(findAddedSession(null, createProjectWith(S1))).toBe("s1");
+    expect(findAddedSession(PROJECT, PROJECT)).toBeUndefined();
   });
 
   it("opens with its key, asks for a name and leads to the new session's material", async () => {
@@ -355,6 +355,6 @@ describe("deleting a session", () => {
     await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
     await click(getDialogButton("Einsatz löschen"));
     expect(history.location.pathname).toBe("/session/s1/material");
-    expect(notifies("Einsatz gelöscht")).toBe(true);
+    expect(isNotifying("Einsatz gelöscht")).toBe(true);
   });
 });

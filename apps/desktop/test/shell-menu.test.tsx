@@ -6,10 +6,10 @@
 import { i18n } from "@lingui/core";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { acceleratorOf } from "../src/renderer/commands/index.ts";
+import { toAccelerator } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
-import { appMenus, menuAction } from "../src/renderer/shell/menu.ts";
+import { getAppMenus, getMenuAction } from "../src/renderer/shell/menu.ts";
 import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
@@ -41,20 +41,20 @@ describe("key notation of the menu", () => {
     ${"Alt+ArrowLeft"} | ${"Alt+Left"}
     ${"Mod+Enter"}     | ${"CmdOrCtrl+Enter"}
   `("$key is written $accelerator", ({ key, accelerator }) => {
-    expect(acceleratorOf(key)).toBe(accelerator);
+    expect(toAccelerator(key)).toBe(accelerator);
   });
 });
 
 describe("menus built from the commands", () => {
   it("has the usual menus in the UI language, on the Mac with the app's own menu in front", () => {
-    expect(appMenus(i18n, "windows", new Set()).map((menu) => menu.label)).toEqual([
+    expect(getAppMenus(i18n, "windows", new Set()).map((menu) => menu.label)).toEqual([
       "Datei",
       "Bearbeiten",
       "Ansicht",
       "Fenster",
       "Hilfe",
     ]);
-    const mac = appMenus(i18n, "mac", new Set());
+    const mac = getAppMenus(i18n, "mac", new Set());
     expect(mac.map((menu) => [menu.label, menu.role])).toEqual([
       ["Feldspur", "appMenu"],
       ["Datei", undefined],
@@ -68,19 +68,19 @@ describe("menus built from the commands", () => {
       menu?.entries.flatMap((item) => (item.kind === "role" ? [item.role] : []));
     expect(getRoles(mac[0])).toContain("about");
     expect(getRoles(mac.at(-1))).not.toContain("about");
-    expect(getRoles(appMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
+    expect(getRoles(getAppMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
     // And quitting belongs to the app's menu on the Mac, to “Datei” (file) elsewhere
     expect(getRoles(mac[1])).not.toContain("quit");
-    expect(getRoles(appMenus(i18n, "windows", new Set())[0])).toContain("quit");
+    expect(getRoles(getAppMenus(i18n, "windows", new Set())[0])).toContain("quit");
   });
 
   it("offers every registered command, each once", () => {
-    const ids = getCommands(appMenus(i18n, "linux", new Set())).map((item) => item.id);
+    const ids = getCommands(getAppMenus(i18n, "linux", new Set())).map((item) => item.id);
     expect([...ids].sort()).toEqual(ALL_COMMANDS.map((command) => command.id).sort());
   });
 
   it("names a command and its key like the window does, and greys out what does not apply", () => {
-    const menus = appMenus(i18n, "linux", new Set(["app.search"]));
+    const menus = getAppMenus(i18n, "linux", new Set(["app.search"]));
     expect(findEntry(menus, "app.search")).toEqual({
       kind: "command",
       id: "app.search",
@@ -101,7 +101,7 @@ describe("menus built from the commands", () => {
 
   it("is in English when the UI is", () => {
     setLocale("en");
-    const menus = appMenus(i18n, "linux", new Set());
+    const menus = getAppMenus(i18n, "linux", new Set());
     expect(menus.map((menu) => menu.label)).toEqual(["File", "Edit", "View", "Window", "Help"]);
     expect(findEntry(menus, "app.undo")?.label).toBe("Undo");
   });
@@ -111,12 +111,12 @@ describe("choosing an entry", () => {
   it("runs the command, and in a text field undo and redo act on the typing", () => {
     const field = document.createElement("textarea");
     document.body.append(field);
-    expect(menuAction("app.undo", document.body)).toEqual({ run: expect.objectContaining({ id: "app.undo" }) });
-    expect(menuAction("app.undo", field)).toEqual({ edit: "undo" });
-    expect(menuAction("app.redo", field)).toEqual({ edit: "redo" });
+    expect(getMenuAction("app.undo", document.body)).toEqual({ run: expect.objectContaining({ id: "app.undo" }) });
+    expect(getMenuAction("app.undo", field)).toEqual({ edit: "undo" });
+    expect(getMenuAction("app.redo", field)).toEqual({ edit: "redo" });
     // Everything else runs from a text field too: the menu was chosen on purpose
-    expect(menuAction("app.search", field)).toEqual({ run: expect.objectContaining({ id: "app.search" }) });
-    expect(menuAction("app.unknown", field)).toBeNull();
+    expect(getMenuAction("app.search", field)).toEqual({ run: expect.objectContaining({ id: "app.search" }) });
+    expect(getMenuAction("app.unknown", field)).toBeNull();
     field.remove();
   });
 

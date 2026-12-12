@@ -6,7 +6,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { highlight, indexSession, search, searchSessions, spotOf } from "../src/renderer/shell/search.ts";
+import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -86,9 +86,9 @@ describe("what a search finds", () => {
       ["line", "A-01"],
       ["diary", "T-01 · 2"],
     ]);
-    expect(spotOf(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
+    expect(toSpot(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
     // The entry itself, so typing opens on its page (also in the middle of a PDF)
-    expect(spotOf(hits[1]!)).toEqual({ entry: "e1" });
+    expect(toSpot(hits[1]!)).toEqual({ entry: "e1" });
   });
 
   it.each`
@@ -141,8 +141,8 @@ describe("what a search finds", () => {
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
     expect(note).toMatchObject({ kind: "note", plainDateTimeMs: toPlainDateTimeMs(10, 2) });
-    expect(spotOf(note!)).toEqual({ source: "a1", at: 120_000 });
-    expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
+    expect(toSpot(note!)).toEqual({ source: "a1", at: 120_000 });
+    expect(toSpot(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
   it("builds the index of a view once and again when the language changes", () => {

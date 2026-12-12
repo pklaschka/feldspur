@@ -43,12 +43,12 @@ describe("Project files on macOS", () => {
     ${512}  | ${"ic09"}
     ${1024} | ${"ic10"}
   `("the icon brings $size px ($code), also for lists and columns in Finder", ({ code }) => {
-    expect(icnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(code);
+    expect(getIcnsTypes(readFileSync(join(root, "packaging", PROJECT_ICON_FILE)))).toContain(code);
   });
 });
 
 /** Identifiers of the images in an .icns file (header “icns”, then blocks of identifier, length, content). */
-function icnsTypes(data: Buffer): string[] {
+function getIcnsTypes(data: Buffer): string[] {
   const types: string[] = [];
   for (let at = 8; at < data.length; at += data.readUInt32BE(at + 4)) types.push(data.toString("latin1", at, at + 4));
   return types;

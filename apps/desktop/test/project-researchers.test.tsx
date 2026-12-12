@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ResearcherInput } from "../src/shared/api.ts";
-import { failure } from "../src/renderer/gallery/errors.tsx";
+import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -89,7 +89,7 @@ describe("adding and changing a researcher", () => {
     const given = "0000-0002-1825-0098";
     await openPage({
       addResearcher: async () => {
-        throw failure("main/researchers.orcidInvalid", "input", { given });
+        throw createFailure("main/researchers.orcidInvalid", "input", { given });
       },
     });
     // When: a person with this iD is sent

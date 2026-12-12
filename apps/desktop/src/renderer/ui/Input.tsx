@@ -4,7 +4,7 @@
  * on their own they need an `aria-label`.
  */
 import type { ComponentProps } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import { useFieldAttributes } from "./Field.tsx";
 import styles from "./Input.module.css";
 
@@ -18,14 +18,14 @@ export const FIELD_FRAME = styles.input;
 export function TextInput(props: ComponentProps<"input">) {
   const { className, id, "aria-describedby": describedBy, "aria-invalid": invalid, ...rest } = props;
   const field = useFieldAttributes({ id, "aria-describedby": describedBy, "aria-invalid": invalid as boolean });
-  return <input type="text" {...rest} {...field} className={cx(styles.input, className)} />;
+  return <input type="text" {...rest} {...field} className={joinClassNames(styles.input, className)} />;
 }
 
 /** Several lines of text. Grows with what is typed, from two lines up to a third of the window. */
 export function TextArea(props: ComponentProps<"textarea">) {
   const { className, id, "aria-describedby": describedBy, "aria-invalid": invalid, ...rest } = props;
   const field = useFieldAttributes({ id, "aria-describedby": describedBy, "aria-invalid": invalid as boolean });
-  return <textarea rows={2} {...rest} {...field} className={cx(styles.input, className)} />;
+  return <textarea rows={2} {...rest} {...field} className={joinClassNames(styles.input, className)} />;
 }
 
 /**
@@ -36,5 +36,5 @@ export function TextArea(props: ComponentProps<"textarea">) {
 export function Select(props: ComponentProps<"select">) {
   const { className, id, "aria-describedby": describedBy, "aria-invalid": invalid, ...rest } = props;
   const field = useFieldAttributes({ id, "aria-describedby": describedBy, "aria-invalid": invalid as boolean });
-  return <select {...rest} {...field} className={cx(styles.input, className)} />;
+  return <select {...rest} {...field} className={joinClassNames(styles.input, className)} />;
 }

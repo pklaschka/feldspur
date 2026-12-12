@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
 import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
-import { buildSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 /** Image track and audio track: dimensions, length and the start of every frame in seconds. */
@@ -69,7 +69,7 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
     store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Format", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    transcript = buildSessionTranscript(store, sessionId);
+    transcript = createSessionTranscript(store, sessionId);
   });
   afterAll(() => {
     store?.close();

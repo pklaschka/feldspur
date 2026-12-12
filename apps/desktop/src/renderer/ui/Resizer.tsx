@@ -7,7 +7,7 @@
  * whoever lays out the panels: they hold it, pass it in and remember it.
  */
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Resizer.module.css";
 
 const STEP = 16;
@@ -58,7 +58,7 @@ export function Resizer(props: ResizerProps) {
   };
 
   return (
-    <div className={cx(styles.resizer, props.className)}>
+    <div className={joinClassNames(styles.resizer, props.className)}>
       <div
         role="separator"
         aria-orientation="vertical"

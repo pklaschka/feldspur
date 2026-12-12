@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 /**
  * The UI's shell (`apps/desktop/src/renderer/shell`): start, the frame with bar and header, the five rooms behind their
- * address and what happens at an unknown address. The main process is a stand-in (`fakePlatform`), the history lives in memory.
+ * address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the history lives in memory.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ProjectInfo } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
 import { closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -266,6 +266,6 @@ describe("UI shell", () => {
   });
 
   it("reports a call the stand-in does not provide, with its name", () => {
-    expect(() => fakePlatform().openProject()).toThrow(/openProject/);
+    expect(() => createFakePlatform().openProject()).toThrow(/openProject/);
   });
 });

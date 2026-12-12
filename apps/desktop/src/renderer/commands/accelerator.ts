@@ -31,7 +31,7 @@ const NAMED = {
  * @returns Such as `CmdOrCtrl+Shift+Z` or `CmdOrCtrl+1`. A position is shown with the character of the US layout;
  *   the menu cannot ask the keyboard layout.
  */
-export function acceleratorOf(key: string): string {
+export function toAccelerator(key: string): string {
   const parts = key.split("+");
   const last = parts.pop() ?? "";
   const position = /^\[(?:Key|Digit)?(.+)\]$/.exec(last)?.[1];

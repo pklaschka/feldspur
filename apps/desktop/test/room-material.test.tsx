@@ -8,8 +8,8 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { deviceClockState, deviceGroups, deviceTally } from "../src/renderer/rooms/material/devices.ts";
-import { filterCounts, offeredFilters } from "../src/renderer/rooms/material/filter.ts";
+import { getDeviceClockState, getDeviceGroups, getDeviceTally } from "../src/renderer/rooms/material/devices.ts";
+import { filterCounts, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
@@ -32,15 +32,15 @@ describe("filters of the list", () => {
     const counts = filterCounts(view.rows);
 
     // Then
-    expect(offeredFilters(counts, "all")).not.toContain("originalChanged");
-    expect(offeredFilters(counts, "originalChanged")).toContain("originalChanged");
+    expect(getOfferedFilters(counts, "all")).not.toContain("originalChanged");
+    expect(getOfferedFilters(counts, "originalChanged")).toContain("originalChanged");
   });
 });
 
 describe("devices of the list", () => {
   it("lists every device in order, with a further image directly below its page", () => {
     // When
-    const groups = deviceGroups(view, "all", []);
+    const groups = getDeviceGroups(view, "all", []);
 
     // Then
     expect(groups.map((group) => group.device?.label)).toEqual(view.allDevices.map((d) => d.label));
@@ -53,7 +53,7 @@ describe("devices of the list", () => {
 
   it("folds a long row of photos down to what needs a look", () => {
     // When
-    const groups = deviceGroups(view, "all", []);
+    const groups = getDeviceGroups(view, "all", []);
     const phone = groups.find((group) => group.device?.label === "Handy Testperson A")!;
     const camera = groups.find((group) => group.device?.label === "Fotos Gehege")!;
 
@@ -64,7 +64,7 @@ describe("devices of the list", () => {
 
   it("shows all files of a device that was unfolded, and can fold it again", () => {
     // When
-    const camera = deviceGroups(view, "all", [getDevice("Fotos Gehege").id]).find(
+    const camera = getDeviceGroups(view, "all", [getDevice("Fotos Gehege").id]).find(
       (group) => group.device?.label === "Fotos Gehege",
     )!;
 
@@ -74,7 +74,7 @@ describe("devices of the list", () => {
 
   it("shows every match of a filter unfolded and leaves out devices without a match", () => {
     // When
-    const groups = deviceGroups(view, "photo", []);
+    const groups = getDeviceGroups(view, "photo", []);
 
     // Then
     expect(groups.map((group) => [group.device?.label, group.shown.length])).toEqual([
@@ -88,7 +88,7 @@ describe("devices of the list", () => {
     const loose = { ...view, rows: view.rows.map((row) => (row.label === "A-02" ? { ...row, deviceId: null } : row)) };
 
     // When
-    const last = deviceGroups(loose, "all", []).at(-1)!;
+    const last = getDeviceGroups(loose, "all", []).at(-1)!;
 
     // Then
     expect([last.device, getLabels(last)]).toEqual([null, ["A-02"]]);
@@ -104,7 +104,7 @@ describe("a device's head", () => {
     ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}    | ${0}
     ${"Tagebuch"}           | ${"none"}      | ${null}    | ${0}
   `("says how the clock of $label stands: $kind", ({ label, kind, offsetMs, anchors }) => {
-    expect(deviceClockState(getDevice(label), view)).toEqual({ kind, offsetMs, anchors });
+    expect(getDeviceClockState(getDevice(label), view)).toEqual({ kind, offsetMs, anchors });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {
@@ -112,7 +112,7 @@ describe("a device's head", () => {
     const phone = view.rows.filter((row) => row.deviceId === getDevice("Handy Testperson A").id);
 
     // When
-    const tally = deviceTally(phone);
+    const tally = getDeviceTally(phone);
 
     // Then
     expect(tally.kinds).toEqual([

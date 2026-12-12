@@ -8,7 +8,7 @@
  */
 import type { ChangeEntry, ChangeStep, History } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import { decisionText, fieldChanges, OP_LABEL, stepLabel, TABLE_LABEL } from "../shared/changelog.ts";
+import { formatDecision, getFieldChanges, OP_LABEL, formatStepLabel, TABLE_LABEL } from "../shared/changelog.ts";
 
 /** Steps as table rows (columns as in `HEAD`); a change without a changed field gets a row without a field. */
 function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
@@ -16,11 +16,11 @@ function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
   // Oldest first: that is how one reads a log.
   for (const step of steps.toReversed()) {
     for (const rowChange of step.changes) {
-      const fields = fieldChanges(rowChange);
+      const fields = getFieldChanges(rowChange);
       const base = [
         step.at,
         step.step,
-        stepLabel(step),
+        formatStepLabel(step),
         TABLE_LABEL[rowChange.table] ?? rowChange.table,
         OP_LABEL[rowChange.op],
         rowChange.rowKey,
@@ -28,7 +28,7 @@ function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
       if (!fields.length) rows.push([...base, "", "", ""]);
       // Decisions in readable form instead of JSON (the raw value is in the project file).
       const show = (field: string, value: unknown) =>
-        field === "decision" && value !== null ? decisionText(value) : value;
+        field === "decision" && value !== null ? formatDecision(value) : value;
       for (const fieldChange of fields)
         rows.push([
           ...base,

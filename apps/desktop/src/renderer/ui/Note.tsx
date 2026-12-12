@@ -7,7 +7,7 @@
  * `role="status"` (or `alert` for an error), so a note that was there from the start is not read out of turn.
  */
 import type { ReactNode } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./Note.module.css";
 
@@ -45,7 +45,7 @@ export interface NoteProps {
 export function Note(props: NoteProps) {
   const tone = TONES[props.tone ?? "info"];
   return (
-    <div role={props.role} className={cx(styles.note, tone.look, props.className)}>
+    <div role={props.role} className={joinClassNames(styles.note, tone.look, props.className)}>
       <Icon name={tone.icon} />
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}

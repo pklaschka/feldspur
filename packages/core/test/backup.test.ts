@@ -25,7 +25,7 @@ import {
   getBackupFileName,
   checkProjectFile,
   copyProjectFile,
-  listBackups,
+  getBackups,
   getNextBackupPath,
   ProjectStore,
   rotateBackups,
@@ -65,7 +65,7 @@ describe("file names and folders", () => {
     seededStore.backupTo(b);
     seededStore.close();
     // Then: the list names the newest first, with reason and local time
-    const list = listBackups(project);
+    const list = getBackups(project);
     expect(list.map((x) => x.path)).toEqual([b, a]);
     expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
@@ -79,7 +79,7 @@ describe("file names and folders", () => {
     writeFileSync(join(getBackupDir(project), "notiz.txt"), "x");
     writeFileSync(join(getBackupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
     // Then: only the own backup counts
-    expect(listBackups(project)).toHaveLength(1);
+    expect(getBackups(project)).toHaveLength(1);
   });
 
   it("recognizes German and English names, also in an English folder", () => {
@@ -92,7 +92,7 @@ describe("file names and folders", () => {
     seededStore.backupTo(join(getBackupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
     seededStore.close();
     // Then: all four are listed with their reason, newest first
-    expect(listBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+    expect(getBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
   });
 
   it("keeps using an existing English folder", () => {
@@ -119,7 +119,7 @@ describe("file names and folders", () => {
     seededStore.close();
     writeFileSync(join(getBackupDir(project), name), "x");
     // Then: the list stays readable and counts only the real backup
-    expect(listBackups(project)).toHaveLength(1);
+    expect(getBackups(project)).toHaveLength(1);
   });
 });
 
@@ -155,7 +155,7 @@ describe("Creating a backup", () => {
     const removed = rotateBackups(project, "automatic", 2);
     // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
-    const left = listBackups(project);
+    const left = getBackups(project);
     expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
     expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
     expect(rotateBackups(project, "manual")).toEqual([]);
@@ -183,7 +183,7 @@ describe("backup before upgrading", () => {
     const seededStore = ProjectStore.open(project, { backupBeforeMigration: true });
     seededStore.close();
     // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state lies next to it
-    const list = listBackups(project);
+    const list = getBackups(project);
     expect(list).toHaveLength(1);
     expect(list[0]!.kind).toBe("before-update");
     const db = new Database(list[0]!.path, { readonly: true });
@@ -196,7 +196,7 @@ describe("backup before upgrading", () => {
     createSeededStore().close();
     ProjectStore.open(project, { backupBeforeMigration: true }).close();
     // Then: no backup is created on opening
-    expect(listBackups(project)).toEqual([]);
+    expect(getBackups(project)).toEqual([]);
   });
 
   it("does not migrate if the backup fails", () => {

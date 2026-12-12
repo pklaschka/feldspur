@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getBackupDir, listBackups, ProjectStore } from "@feldspur/core";
+import { getBackupDir, getBackups, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { AUTO_BACKUP_INTERVAL_MS, AutoBackup } from "../src/main/backup.ts";
 
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-const getAutomaticBackups = () => listBackups(store.path).filter((b) => b.kind === "automatic");
+const getAutomaticBackups = () => getBackups(store.path).filter((b) => b.kind === "automatic");
 
 describe("Automatic backup", () => {
   it("does not back up a newly created project right on opening", () => {

@@ -11,7 +11,7 @@ import { addDays, toLocalMs } from "@feldspur/core/time";
 import { applyImport, getEvidenceFromFilename, getEvidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -59,7 +59,7 @@ function seed() {
   return { session, device: device! };
 }
 
-const getStarts = (sessionId: string) => buildSessionView(store, sessionId).rows.map((row) => row.startMs!);
+const getStarts = (sessionId: string) => getSessionView(store, sessionId).rows.map((row) => row.startMs!);
 const getStamps = (sessionId: string) =>
   store.listEvidence(sessionId).filter((e) => e.raw.startsWith("creation_time="));
 
@@ -69,7 +69,7 @@ describe("setDeviceDateShift", () => {
     const before = getStarts(session.id);
     setDeviceDateShift(store, device.id, 3);
     expect(getStarts(session.id)).toEqual(before.map((ms) => addDays(ms, 3)));
-    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 3 });
+    expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 3 });
   });
 
   it("takes the correction back with 0", () => {
@@ -93,7 +93,7 @@ describe("setDeviceDateShift", () => {
       detail: "",
     });
     setDeviceDateShift(store, device.id, 5);
-    expect(buildSessionView(store, session.id).rows.find((row) => row.id === source!.id)!.startMs).toBe(at);
+    expect(getSessionView(store, session.id).rows.find((row) => row.id === source!.id)!.startMs).toBe(at);
   });
 
   it("refuses half days and more than a century", () => {
@@ -106,7 +106,7 @@ describe("setDeviceDateShift", () => {
 describe("setDeviceStampMeaning", () => {
   it("reads the creation times as the end of the recordings, from the stored metadata", () => {
     const { session, device } = seed();
-    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({
+    expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({
       stampMeaning: "auto",
       detectedStampMeaning: "start",
     });
@@ -116,7 +116,7 @@ describe("setDeviceStampMeaning", () => {
         .map((e) => e.atMediaMs)
         .toSorted((a, b) => a - b),
     ).toEqual([46_000, 177_000]);
-    expect(buildSessionView(store, session.id).allDevices[0]).toMatchObject({
+    expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({
       stampMeaning: "end",
       detectedStampMeaning: "end",
     });

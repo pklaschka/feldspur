@@ -6,7 +6,7 @@
 import type { ProjectInfo } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
-import { roomById } from "./rooms.ts";
+import { findRoom } from "./rooms.ts";
 
 /** A place inside an open project, in the shape the router's `navigate` and `Link` take. */
 export type Place =
@@ -34,7 +34,7 @@ export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   }
   const [section, sessionId, room] = segments;
   if (section !== "session" || !sessionId || !room) return null;
-  if (!project.sessions.some((s) => s.id === sessionId) || !roomById(room)) return null;
+  if (!project.sessions.some((s) => s.id === sessionId) || !findRoom(room)) return null;
   return { to: "/session/$sessionId/$room", params: { sessionId, room } };
 }
 
@@ -54,7 +54,7 @@ export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
 const RAIL_KEY = "feldspur.railWidth";
 
 /** The remembered width of the bar, kept inside its limits. */
-export function storedRailWidth(): number {
+export function getStoredRailWidth(): number {
   const stored = Number(readStored(RAIL_KEY));
   if (!Number.isFinite(stored) || stored <= 0) return RAIL_WIDTH.initial;
   return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(stored)));

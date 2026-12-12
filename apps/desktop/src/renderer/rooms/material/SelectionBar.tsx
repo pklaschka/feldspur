@@ -3,12 +3,12 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { currentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
+import { getCurrentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
-import { kindToSwitchAllTo } from "./fileTasks.ts";
+import { getKindToSwitchAllTo } from "./fileTasks.ts";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -35,10 +35,10 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
   const changeAndLetGo = (call: Parameters<typeof sessionChange.mutate>[0]) =>
     sessionChange.mutate(call, {
       onSuccess: letGoOfAll,
-      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
   const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
-  const targetKind = kindToSwitchAllTo(rows);
+  const targetKind = getKindToSwitchAllTo(rows);
   return (
     <section
       className={styles.selectionBar}
@@ -165,7 +165,7 @@ function DeviceMoveMenu(props: {
 /** How to choose more files with the pointer, below the buttons of the bar. */
 function Hint() {
   const { t } = useLingui();
-  const isMac = currentPlatform() === "mac";
+  const isMac = getCurrentPlatform() === "mac";
   const shiftKey = isMac ? "⇧" : t({ comment: "Name of the Shift key", message: "Umschalt" });
   const ctrlKey = isMac ? "⌘" : t({ comment: "Name of the Ctrl key", message: "Strg" });
   return (

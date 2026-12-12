@@ -11,10 +11,10 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { useCommandInfo, type Command } from "../commands/index.ts";
 import styles from "./Button.module.css";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
-import { Tooltip, tooltipFor } from "./Tooltip.tsx";
+import { Tooltip, getTooltipProps } from "./Tooltip.tsx";
 
 /**
  * How much a button stands out: `primary` once per view, `attention` for something that waits for a decision, `rail`
@@ -70,9 +70,9 @@ export function Button(props: ButtonProps) {
       <button
         type="button"
         aria-pressed={pressed}
-        {...(tooltip ? tooltipFor(tooltipId, true) : undefined)}
+        {...(tooltip ? getTooltipProps(tooltipId, true) : undefined)}
         {...rest}
-        className={cx(styles.button, VARIANTS[variant], SIZES[size], className)}
+        className={joinClassNames(styles.button, VARIANTS[variant], SIZES[size], className)}
       >
         {icon && <Icon name={icon} />}
         {children}
@@ -116,11 +116,11 @@ export function IconButton(props: IconButtonProps) {
         type="button"
         aria-label={label}
         aria-pressed={pressed}
-        {...tooltipFor(tooltipId)}
+        {...getTooltipProps(tooltipId)}
         // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
         {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
-        className={cx(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
+        className={joinClassNames(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
       >
         <Icon name={icon} />
       </button>
@@ -148,7 +148,7 @@ export function CommandButton(props: CommandBound<Omit<ButtonProps, "tooltip">>)
     <>
       <Button
         {...rest}
-        {...(info.keys ? tooltipFor(tooltipId) : undefined)}
+        {...(info.keys ? getTooltipProps(tooltipId) : undefined)}
         onClick={info.run}
         disabled={!info.active}
         aria-keyshortcuts={info.ariaKeys}
