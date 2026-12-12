@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { fromWire } from "@feldspur/core/errors";
+import { restoreFromWire } from "@feldspur/core/errors";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
@@ -46,7 +46,7 @@ vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
 const call = async (channel: string, ...args: unknown[]) => {
   const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<unknown>;
   if (reply.ok) return reply.value;
-  throw fromWire(reply.error);
+  throw restoreFromWire(reply.error);
 };
 
 /** Close the open dialog with this choice as soon as it has opened. */

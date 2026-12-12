@@ -4,14 +4,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  bug,
+  createBugError,
   CAUSE_DEPTH,
   describeCause,
   decodeWire,
   defineErrors,
   encodeWire,
   FeldspurError,
-  fromWire,
+  restoreFromWire,
   input,
   outside,
   toFeldspurError,
@@ -59,7 +59,7 @@ describe("registering and throwing errors", () => {
 
 describe("Unexpected errors", () => {
   it("bug() names the module and the state that should not exist", () => {
-    expect(bug("main/context", "Unknown context item: k-17")).toMatchObject({
+    expect(createBugError("main/context", "Unknown context item: k-17")).toMatchObject({
       code: UNEXPECTED,
       origin: "main/context",
       kind: "bug",
@@ -89,7 +89,7 @@ describe("Unexpected errors", () => {
 describe("transfer", () => {
   it("arrives on the other side with everything, plus the channel", () => {
     const sent = E.diskFull({}, { cause: new Error("ENOSPC") });
-    const got = fromWire(JSON.parse(JSON.stringify(toWire(sent, "export:run"))));
+    const got = restoreFromWire(JSON.parse(JSON.stringify(toWire(sent, "export:run"))));
     expect(got).toBeInstanceOf(FeldspurError);
     expect(got).toMatchObject({
       code: "main/session.diskFull",
@@ -109,7 +109,7 @@ describe("transfer", () => {
     const ffmpeg = new Error("ffmpeg exited with 1", { cause: disk });
     const cleanup = new AggregateError([new Error("EBUSY a.mp4"), "b.mp4 gesperrt"], "cleanup", { cause: ffmpeg });
     // When: the error travels over IPC
-    const got = fromWire(JSON.parse(JSON.stringify(toWire(E.diskFull({}, { cause: cleanup })))));
+    const got = restoreFromWire(JSON.parse(JSON.stringify(toWire(E.diskFull({}, { cause: cleanup })))));
     // Then: all links arrive, with the system's code and the errors in the AggregateError
     expect(got.causeChain).toMatchObject({
       name: "AggregateError",
@@ -141,7 +141,7 @@ describe("transfer", () => {
     expect(links).toBe(CAUSE_DEPTH + 1);
 
     // An already transferred chain inside an error of our own counts towards the depth too
-    const carried = fromWire(toWire(E.diskFull({}, { cause: deep })));
+    const carried = restoreFromWire(toWire(E.diskFull({}, { cause: deep })));
     let wrapped: Error = carried;
     for (let i = 0; i < 3; i++) wrapped = new Error(`outer ${i}`, { cause: wrapped });
     links = 0;
@@ -186,7 +186,7 @@ describe("Aggregate errors", () => {
       { count: 1, total: 3 },
       { errors: [S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") })] },
     );
-    const got = fromWire(JSON.parse(JSON.stringify(toWire(sent, "session:import"))));
+    const got = restoreFromWire(JSON.parse(JSON.stringify(toWire(sent, "session:import"))));
     expect(got.errors).toHaveLength(1);
     expect(got.errors[0]).toBeInstanceOf(FeldspurError);
     expect(got.errors[0]).toMatchObject({ code: "media/import.fileUnreadable", params: { fileName: "a.wav" } });

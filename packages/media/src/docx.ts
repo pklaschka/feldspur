@@ -8,7 +8,7 @@
  */
 import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import {
-  timestamp,
+  formatTimeMark,
   type ImageRef,
   type SessionTranscript,
   type SessionTranscriptContext,
@@ -41,12 +41,12 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
 };
 /** Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color. */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
-/** Colour of the time of day after the timestamp and of the heading lines. */
+/** Colour of the time of day after the formatTimeMark and of the heading lines. */
 export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
 
-/** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
-function entryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
-  const runs: TextRun[] = [new TextRun({ text: `${timestamp(entry.montageMs)} ` })];
+/** One line of the chronology: formatTimeMark, time of day, heading and text in one paragraph, its images below. */
+function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
+  const runs: TextRun[] = [new TextRun({ text: `${formatTimeMark(entry.montageMs)} ` })];
   if (entry.timeOfDay)
     runs.push(new TextRun({ text: `Uhrzeit ${entry.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
   if (entry.head) {
@@ -59,19 +59,19 @@ function entryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[]
     );
   }
   // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
-  // spaces, a paragraph of its own would get a second timestamp.
+  // spaces, a paragraph of its own would get a second formatTimeMark.
   entry.body
     .split(/\r?\n/)
     .forEach((line, i) =>
       runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: i > 0 ? 1 : undefined })),
     );
   const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
-  out.push(...imageParagraphs(entry.images, stills, width));
+  out.push(...toImageParagraphs(entry.images, stills, width));
   return out;
 }
 
 /** One paragraph per image; if the still is missing (null), a note pointing to the original file stands there. */
-function imageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
+function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
   const out: Paragraph[] = [];
   images.forEach((ref, i) => {
     const still = stills[i];
@@ -105,8 +105,8 @@ function imageParagraphs(images: ImageRef[], stills: (Still | null)[], width: nu
   return out;
 }
 
-/** A context item: heading line without timestamp, images, text with soft line breaks. */
-function contextParagraphs(context: SessionTranscriptContext, stills: (Still | null)[], width: number): Paragraph[] {
+/** A context item: heading line without formatTimeMark, images, text with soft line breaks. */
+function toContextParagraphs(context: SessionTranscriptContext, stills: (Still | null)[], width: number): Paragraph[] {
   const out = [
     new Paragraph({
       spacing: { before: 200 },
@@ -117,7 +117,7 @@ function contextParagraphs(context: SessionTranscriptContext, stills: (Still | n
           : []),
       ],
     }),
-    ...imageParagraphs(context.images, stills, width),
+    ...toImageParagraphs(context.images, stills, width),
   ];
   if (context.body)
     out.push(
@@ -130,8 +130,8 @@ function contextParagraphs(context: SessionTranscriptContext, stills: (Still | n
   return out;
 }
 
-/** Section “Kontext” before the first timestamp; nothing without context (the document stays as before). */
-function contextSection(transcript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
+/** Section “Kontext” before the first formatTimeMark; nothing without context (the document stays as before). */
+function toContextSection(transcript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
   if (!transcript.context.length) return [];
   return [
     new Paragraph({ text: "Kontext", heading: HeadingLevel.HEADING_2 }),
@@ -144,20 +144,23 @@ function contextSection(transcript: SessionTranscript, options: DocxOptions, wid
         }),
       ],
     }),
-    ...transcript.context.flatMap((c) => contextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
+    ...transcript.context.flatMap((c) => toContextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
     new Paragraph({ text: "" }),
     new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
 }
 
 /** Note line in the header if there is context. */
-export function contextHeaderLine(count: number | undefined): string {
+export function formatContextHeaderLine(count: number | undefined): string {
   if (!count) return "";
   return `Kontext: ${count} ${count === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, vor der Chronologie.`;
 }
 
 /** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
-export async function sessionTranscriptDocx(transcript: SessionTranscript, options: DocxOptions): Promise<Buffer> {
+export async function createSessionTranscriptDocx(
+  transcript: SessionTranscript,
+  options: DocxOptions,
+): Promise<Buffer> {
   const header = transcript.header;
   const [year, month, day] = header.date.split("-");
   const meta = [
@@ -170,7 +173,7 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, optio
       .filter(([, value]) => value.trim())
       .map(([key, value]) => `${key}: ${value}`),
     ...(header.dataset ?? []).map(([key, value]) => `${key}: ${value}`),
-    contextHeaderLine(header.contextCount),
+    formatContextHeaderLine(header.contextCount),
     "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
   const width = options.imageWidth ?? 420;
@@ -190,8 +193,8 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, optio
               }),
           ),
           new Paragraph({ text: "" }),
-          ...contextSection(transcript, options, width),
-          ...transcript.entries.flatMap((e) => entryParagraphs(e, options.stills.get(e) ?? [], width)),
+          ...toContextSection(transcript, options, width),
+          ...transcript.entries.flatMap((e) => toEntryParagraphs(e, options.stills.get(e) ?? [], width)),
         ],
       },
     ],

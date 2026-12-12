@@ -4,7 +4,7 @@
  */
 import type { ProjectStore, SourceNote } from "@feldspur/core";
 import type { SourceNoteInput } from "../shared/api.ts";
-import { bug, defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 
 const E = defineErrors("main/notes", {
   noteEmpty: input(),
@@ -15,7 +15,7 @@ export type NotesErrors = ErrorsOf<typeof E>;
 /** Clamp a point to the length of the recording; null stays null. */
 function clampMs(max: number | null, ms: number | null | undefined): number | null {
   if (ms === null || ms === undefined) return null;
-  if (!Number.isFinite(ms)) throw bug("main/notes", "point in the recording is not a finite number");
+  if (!Number.isFinite(ms)) throw createBugError("main/notes", "point in the recording is not a finite number");
   return Math.min(Math.max(0, Math.round(ms)), max ?? Number.MAX_SAFE_INTEGER);
 }
 

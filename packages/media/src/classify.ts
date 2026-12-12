@@ -60,14 +60,14 @@ const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic"
 
 /** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
 export function isShownInApp(fileName: string): boolean {
-  return !NOT_SHOWN_EXTENSIONS.has(extensionOf(fileName));
+  return !NOT_SHOWN_EXTENSIONS.has(getExtension(fileName));
 }
 
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */
 const DIARY_HINT = /tagebuch|diary|feldnotiz|fieldnote|notizbuch|scan|seite[\s_-]?\d|s\d{2,3}(?!\d)/i;
 
 /** Extension in lower case without dot; empty if the name has none. */
-export function extensionOf(fileName: string): string {
+export function getExtension(fileName: string): string {
   const match = /\.([^.\\/]+)$/.exec(fileName);
   return match ? match[1]!.toLowerCase() : "";
 }
@@ -85,7 +85,7 @@ export function isIgnored(fileName: string): boolean {
  * after import this can be switched in the source menu (“Als Tagebuchseite/Foto behandeln”, treat as diary page/photo).
  */
 export function classify(fileName: string, options: { hasCameraExif?: boolean } = {}): SourceKind {
-  const kind = EXT[extensionOf(fileName)] ?? "other";
+  const kind = EXT[getExtension(fileName)] ?? "other";
   if (kind === "photo" && !options.hasCameraExif && DIARY_HINT.test(fileName)) return "diary";
   return kind;
 }
@@ -94,7 +94,7 @@ export function classify(fileName: string, options: { hasCameraExif?: boolean } 
  * File name family: digit sequences become #. "C0012.MP4" → "C####.mp4".
  * Serves as a device guess when the metadata name no model.
  */
-export function filenameFamily(fileName: string): string {
+export function getFilenameFamily(fileName: string): string {
   const base = fileName.replace(/^.*[\\/]/, "");
   const dot = base.lastIndexOf(".");
   const stem = dot > 0 ? base.slice(0, dot) : base;
