@@ -1,7 +1,7 @@
 /**
  * Room “Zeitachse” (timeline): episodes and the gaps between them.
  *
- * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `clockMs`,
+ * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (`startMs`, `endMs`, `plainDateTimeMs`,
  * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *

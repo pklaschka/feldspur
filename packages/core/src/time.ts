@@ -136,7 +136,7 @@ export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
 }
 
 /** LocalMs → "10:15:00". */
-export function formatClock(t: LocalMs): string {
+export function formatTimeOfDay(t: LocalMs): string {
   if (!Number.isFinite(t)) return NO_CLOCK;
   return toPlain(t).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }

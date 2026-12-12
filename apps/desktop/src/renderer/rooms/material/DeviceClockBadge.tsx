@@ -1,14 +1,14 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
-import type { ClockState } from "./devices.ts";
+import type { DeviceClockState } from "./devices.ts";
 
 /**
  * How a device's clock stands, in the head of the device: “Referenzuhr”, the known offset with the number of anchors
  * (“geht 2:47 vor · 1 Anker”), a suggested offset, or that the clock is not synced yet. Shows nothing for a device
  * that needs no sync (a diary, notes). Syncing itself happens in the room “Zeitachse”.
  */
-export function ClockBadge(props: { state: ClockState }) {
+export function DeviceClockBadge(props: { state: DeviceClockState }) {
   const { kind, offsetMs, anchors } = props.state;
   if (kind === "none") return null;
   if (kind === "reference") {

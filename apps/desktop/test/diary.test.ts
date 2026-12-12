@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatClock, ProjectStore } from "@feldspur/core";
+import { formatTimeOfDay, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addRegion,
@@ -65,13 +65,13 @@ describe("Typing up the diary", () => {
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = view.diary;
     expect(first!.window).toEqual({ fromMs: expect.any(Number), toMs: expect.any(Number) });
-    expect(formatClock(first!.window!.fromMs)).toBe("14:00:00");
-    expect(formatClock(second!.window!.fromMs)).toBe("14:08:00"); // 15 Min. Standard
+    expect(formatTimeOfDay(first!.window!.fromMs)).toBe("14:00:00");
+    expect(formatTimeOfDay(second!.window!.fromMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
     // Then: the page stands from the first to the last noted-at time
     const page = view.rows.find((r) => r.id === p1.id)!;
-    expect(formatClock(page.startMs!)).toBe("14:05:00");
-    expect(formatClock(page.endMs!)).toBe("14:23:00");
+    expect(formatTimeOfDay(page.startMs!)).toBe("14:05:00");
+    expect(formatTimeOfDay(page.endMs!)).toBe("14:23:00");
   });
 
   it("entry runs across two pages", () => {

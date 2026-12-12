@@ -3,7 +3,7 @@
  * when it was made.
  */
 import { Trans } from "@lingui/react/macro";
-import { formatClock } from "@feldspur/core/time";
+import { formatTimeOfDay } from "@feldspur/core/time";
 import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
@@ -34,7 +34,7 @@ export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
               {deviceName} · keine lesbare Uhrzeit in der Datei
             </Trans>
           ) : (
-            <CurrentTime deviceName={deviceName} currentTime={formatClock(row.startMs)} />
+            <CurrentTime deviceName={deviceName} currentTime={formatTimeOfDay(row.startMs)} />
           )}
         </p>
         <p>
@@ -60,7 +60,7 @@ function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
   const { before, after } = timedNeighboursOf(props.row, props.view);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
   const [beforeTime, afterTime] = [before, after].map((other) =>
-    other?.startMs == null ? "" : formatClock(other.startMs),
+    other?.startMs == null ? "" : formatTimeOfDay(other.startMs),
   );
   // lingui-set comment="Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day"
   if (before && after) {

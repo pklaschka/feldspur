@@ -8,7 +8,7 @@
  * Expected values come from the package's companion log.
  */
 import { existsSync } from "node:fs";
-import { formatClock, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatTimeOfDay, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -57,7 +57,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
 
     // Then: all sources lie as in the companion log
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    const at = (n: string) => formatClock(tl.placements.get(src(n).id)!.startMs);
+    const at = (n: string) => formatTimeOfDay(tl.placements.get(src(n).id)!.startMs);
     expect({
       "T-01": at("Tagebuch_S01.jpg"),
       "F-001": at("IMG_0231.jpg"),
@@ -98,10 +98,10 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     for (const a of store.listAnchors(session.id)) store.confirmAnchor(a.id);
 
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatClock(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(tl.placements.get(src("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     const { episodes } = sessionEpisodes(store, session.id);
-    expect(episodes.map((e) => `${formatClock(e.startMs)}–${formatClock(e.endMs)}`)).toEqual([
+    expect(episodes.map((e) => `${formatTimeOfDay(e.startMs)}–${formatTimeOfDay(e.endMs)}`)).toEqual([
       "10:15:00–10:17:00",
       "10:39:50–10:41:30",
     ]);

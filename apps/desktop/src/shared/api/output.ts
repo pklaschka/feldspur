@@ -215,7 +215,7 @@ export interface SessionTranscriptPreviewEntry {
   kind: SessionTranscriptKind;
   /** Zeitmarke, „#00:12:04-0#“. */
   stamp: string;
-  clock: string;
+  timeOfDay: string;
   head: string;
   body: string;
 }

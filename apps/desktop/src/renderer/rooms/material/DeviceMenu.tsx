@@ -19,16 +19,16 @@ import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 
-/** The dialogs of the menu; at most one is open. */
-const DESK = {
+/** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
+const DEVICE_DIALOG_KEYS = {
   /** Who carried the device. */
-  person: "person",
+  devicePersonDialog: "devicePersonDialog",
   /** The time zone of its clock and how its UTC timestamps are read. */
-  clock: "clock",
+  deviceClockDialog: "deviceClockDialog",
   /** The day its clock stood on, if that was wrong. */
-  date: "date",
+  deviceDateDialog: "deviceDateDialog",
   /** Putting its files under another device. */
-  merge: "merge",
+  deviceMergeDialog: "deviceMergeDialog",
 } as const satisfies Record<string, string>;
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
@@ -80,14 +80,14 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { device, view } = props;
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
-  const [desk, setDesk] = useState<keyof typeof DESK | null>(null);
+  const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
   const change = useSessionChange(sessionId);
   const reread = useReread(device, sessionId);
   const direct = (call: Parameters<typeof change.mutate>[0]) =>
     change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
-  const hasClock = device.kind !== "diary" && device.kind !== "note";
-  const close = () => setDesk(null);
+  const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
+  const closeDialog = () => setShownDialog(null);
   return (
     <>
       <MenuButton
@@ -102,25 +102,28 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
       >
         {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
         <MenuItem icon="pen" onSelect={props.onRename}>{t`Umbenennen`}</MenuItem>
-        <MenuItem detail={device.personShort} onSelect={() => setDesk("person")}>{t`Person zuordnen…`}</MenuItem>
-        {hasClock && (
+        <MenuItem
+          detail={device.personShort}
+          onSelect={() => setShownDialog("devicePersonDialog")}
+        >{t`Person zuordnen…`}</MenuItem>
+        {hasOwnClock && (
           <MenuItem
             detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
-            onSelect={() => setDesk("clock")}
+            onSelect={() => setShownDialog("deviceClockDialog")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
-        {hasClock && (
+        {hasOwnClock && (
           <MenuItem
             disabled={findDayShownByClock(device, view) === null}
             detail={device.dateShiftDays ? t`berichtigt` : undefined}
-            onSelect={() => setDesk("date")}
+            onSelect={() => setShownDialog("deviceDateDialog")}
           >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setDesk("merge")}>
+        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
-        {hasClock && (
+        {hasOwnClock && (
           <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
         )}
         {/* lingui-reset */}
@@ -144,10 +147,20 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
           })}
         </MenuItem>
       </MenuButton>
-      <DevicePerson device={device} sessionId={sessionId} open={desk === "person"} onClose={close} />
-      <DeviceClock device={device} session={view.session} open={desk === "clock"} onClose={close} />
-      <DeviceDate device={device} view={view} open={desk === "date"} onClose={close} />
-      <DeviceMerge device={device} view={view} open={desk === "merge"} onClose={close} />
+      <DevicePerson
+        device={device}
+        sessionId={sessionId}
+        open={shownDialog === "devicePersonDialog"}
+        onClose={closeDialog}
+      />
+      <DeviceClock
+        device={device}
+        session={view.session}
+        open={shownDialog === "deviceClockDialog"}
+        onClose={closeDialog}
+      />
+      <DeviceDate device={device} view={view} open={shownDialog === "deviceDateDialog"} onClose={closeDialog} />
+      <DeviceMerge device={device} view={view} open={shownDialog === "deviceMergeDialog"} onClose={closeDialog} />
     </>
   );
 }

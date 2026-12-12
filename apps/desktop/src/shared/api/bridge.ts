@@ -320,7 +320,7 @@ export interface MaterialApi {
 /** Room “Transkription” (transcription): taking notes, diary, context, notes, import of finished transcripts. */
 export interface TranscriptionApi {
   /** Set the margin note of a diary page ("10:12"); empty = remove. Creates an entry covering the whole page. */
-  setDiaryNote(sourceId: string, clock: string): Promise<SessionView>;
+  setDiaryNote(sourceId: string, noteTimeOfDay: string): Promise<SessionView>;
   /** Set the page numbering of diary scans (several at once, e.g. when continuing the count). */
   setPageNumbering(items: PageNumberingInput[]): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */

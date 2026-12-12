@@ -96,10 +96,10 @@ export function deviceGroups(view: SessionView, filter: FilterId, unfolded: read
 }
 
 /**
- * What a device's head says about its clock. This list is the source of `ClockStateKind`; the badge and its words
- * are in `ClockBadge.tsx`.
+ * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the badge and its words
+ * are in `DeviceClockBadge.tsx`.
  */
-const CLOCK_STATES = {
+const DEVICE_CLOCK_STATES = {
   /** The session's reference clock: all others are measured against it. */
   reference: true,
   /** The offset from the reference clock is known. */
@@ -112,12 +112,12 @@ const CLOCK_STATES = {
   none: true,
 } as const satisfies Record<string, true>;
 
-/** How a device's clock stands: a key of `CLOCK_STATES`. */
-type ClockStateKind = keyof typeof CLOCK_STATES;
+/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
+type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 
 /** A device's clock as its head shows it. */
-export interface ClockState {
-  kind: ClockStateKind;
+export interface DeviceClockState {
+  kind: DeviceClockStateKind;
   /** Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). */
   offsetMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
@@ -129,7 +129,7 @@ export interface ClockState {
  *
  * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
-export function clockState(device: DeviceRow, view: SessionView): ClockState {
+export function deviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
   const none = { offsetMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...none };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...none };

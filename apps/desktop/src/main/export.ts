@@ -39,7 +39,7 @@ import {
   unpackEnvelope,
   viewerParts,
 } from "@feldspur/media";
-import { formatClock, nowIso } from "@feldspur/core/time";
+import { formatTimeOfDay, nowIso } from "@feldspur/core/time";
 import {
   EXPORT_CHECK_STEP,
   EXPORT_LEVELS_STEP,
@@ -295,7 +295,7 @@ export function previewExport(s: ProjectStore, sessionId: string, realtime?: boo
     entries: transcript.entries.map((e) => ({
       kind: e.kind,
       stamp: timestamp(e.montageMs),
-      clock: e.clock,
+      timeOfDay: e.timeOfDay,
       head: e.head,
       body: e.body,
     })),
@@ -363,7 +363,7 @@ export function exportCard(s: ProjectStore, sessionId: string, opts: Parameters<
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
   const segments = sessionSegments(transcript.plan);
-  const hm = (ms: number) => formatClock(ms).slice(0, 5);
+  const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
   return {
     title: session.title,
     date: session.date,

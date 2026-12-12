@@ -1,7 +1,7 @@
 /**
  * Field (= „Feld“): a label, the control and what belongs to it (a hint, an error). `Field` connects them, so a
  * screen reader reads label, hint and error with the control; the control inside (`TextInput`, `TextArea`, `Select`,
- * `ClockInput`, `TagInput`) picks the connection up by itself.
+ * `TimeOfDayInput`, `TagInput`) picks the connection up by itself.
  *
  * Errors are shown when the caller passes one, which is after leaving the field or on saving, not on every keystroke
  * (Modern Web Guidance, “forms”). An error is said in words and carries an icon, never only a red border. An error

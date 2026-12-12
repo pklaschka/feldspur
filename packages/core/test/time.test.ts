@@ -11,7 +11,7 @@ import {
   toMilliseconds,
   toPlainDateTime,
   dayStartMs,
-  formatClock,
+  formatTimeOfDay,
   formatDuration,
   formatLocal,
   isCalendarDate,
@@ -29,7 +29,7 @@ describe("Local time", () => {
     expect(t).toBe(localMs(2026, 9, 14, 10, 15));
     expect(formatLocal(t)).toBe("2026-09-14T10:15:00");
     expect(formatLocal(parseLocal("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
-    expect(formatClock(t)).toBe("10:15:00");
+    expect(formatTimeOfDay(t)).toBe("10:15:00");
   });
 
   it("rejects impossible dates", () => {
@@ -92,12 +92,12 @@ describe("Local time", () => {
 
   it("does not throw on nonsense but computes and writes NaN", () => {
     expect(localMs(Number.NaN, 9, 14)).toBeNaN();
-    expect(formatClock(Number.NaN)).toBe("NaN:NaN:NaN");
+    expect(formatTimeOfDay(Number.NaN)).toBe("NaN:NaN:NaN");
     expect(formatLocal(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
   });
 
   it("truncates fractions of a millisecond when displaying instead of rounding", () => {
-    expect(formatClock(999.6)).toBe("00:00:00");
+    expect(formatTimeOfDay(999.6)).toBe("00:00:00");
     expect(formatLocal(0.5)).toBe("1970-01-01T00:00:00");
   });
 

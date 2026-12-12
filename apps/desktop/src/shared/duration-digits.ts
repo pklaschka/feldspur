@@ -1,7 +1,7 @@
 /**
  * Type durations and points without a colon: “320” is 3:20, “10320” is 1:03:20. The digits fill seconds, minutes, hours
  * from the right, two digits each. One or two digits are seconds (“45” = 0:45). Applies to the point in a recording and
- * to the clock offset, not to times of day (those fill from the left, see maskClock).
+ * to the clock offset, not to times of day (those fill from the left, see maskTimeOfDay).
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
  * (`apps/desktop/src/renderer/format.ts`, `renderer/Sync.tsx`, `renderer/inspector/Evidence.tsx`), the main process

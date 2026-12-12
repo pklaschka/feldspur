@@ -33,8 +33,20 @@ const view = {
     { id: "t1", label: "T-01", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "", startMs: null },
   ],
   transcript: [
-    { sourceId: "a1", atMs: 5_000, clockMs: h(10, 0) + 5_000, speaker: "S1", text: "Wir treffen uns am Brunnen." },
-    { sourceId: "a1", atMs: 65_000, clockMs: h(10, 1) + 5_000, speaker: "S2", text: "Die Straße ist gesperrt." },
+    {
+      sourceId: "a1",
+      atMs: 5_000,
+      plainDateTimeMs: h(10, 0) + 5_000,
+      speaker: "S1",
+      text: "Wir treffen uns am Brunnen.",
+    },
+    {
+      sourceId: "a1",
+      atMs: 65_000,
+      plainDateTimeMs: h(10, 1) + 5_000,
+      speaker: "S2",
+      text: "Die Straße ist gesperrt.",
+    },
   ],
   notes: [{ id: "n1", sourceId: "a1", fromMs: 120_000, toMs: null, text: "Hier noch abtippen", done: false }],
   diary: [
@@ -114,7 +126,7 @@ describe("what a search finds", () => {
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, clockMs: h(hh, mm) + ss * 1000 }],
+        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: h(hh, mm) + ss * 1000 }],
       },
       WORDS,
     );
@@ -128,7 +140,7 @@ describe("what a search finds", () => {
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", clockMs: h(10, 2) });
+    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: h(10, 2) });
     expect(spotOf(note!)).toEqual({ source: "a1", at: 120_000 });
     expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });

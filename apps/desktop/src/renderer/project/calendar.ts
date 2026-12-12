@@ -43,7 +43,7 @@ export type Axis = ReturnType<typeof calendarAxis>;
  *
  * @param ms Clock time in ms since midnight of the session's date.
  */
-export function clockLabel(ms: number): string {
+export function timeOfDayLabel(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   return `${hourLabel(Math.floor(minutes / 60) * 3_600_000)}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
 }
@@ -59,13 +59,13 @@ export function position(axis: Axis, ms: number): number {
 }
 
 /**
- * The clock time a click into a session's track means.
+ * The point in the session's local time a click into its track means.
  *
  * @param share Where in the track the click landed, 0 (left edge) to 1; `null` for the keyboard, which has no place.
- * @returns The time as the timeline counts it (ms, local); for the keyboard the session's first mark, and
+ * @returns The point as the timeline counts it (`LocalMs`: date and time of day); for the keyboard the session's first mark, and
  *   `undefined` when there is none.
  */
-export function clockAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
+export function plainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
   if (share !== null) return dayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
   const first = Math.min(...session.marks.map((mark) => mark.fromMs));
   return Number.isFinite(first) ? first : undefined;

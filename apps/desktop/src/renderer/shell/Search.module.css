@@ -42,7 +42,7 @@
     font-size: var(--text-small);
   }
 
-  .clockHint {
+  .timeOfDayHint {
     margin-inline-start: auto;
   }
 }

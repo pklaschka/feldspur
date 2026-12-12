@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatClock } from "../src/time.ts";
+import { formatTimeOfDay } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, T, testMarket } from "./scenario.ts";
 
-const clock = (ms: number | null | undefined) => (ms == null ? ms : formatClock(ms));
+const clock = (ms: number | null | undefined) => (ms == null ? ms : formatTimeOfDay(ms));
 
 /** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
 function withMap() {

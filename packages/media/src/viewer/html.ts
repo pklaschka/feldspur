@@ -13,7 +13,7 @@
  * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
-import { formatClock, type Id, type MontagePlan } from "@feldspur/core";
+import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { deviceTracksOf, planPieces } from "../montage-video.ts";
@@ -347,8 +347,11 @@ function entryHtml(
   lastSrc: { v: string },
   lazy?: ImageRef[],
 ): string {
-  const clockMs = clockAtMontage(t.plan, e.montageMs);
-  const gutter = e.kind === "diary" ? e.clock.slice(0, 5) : (e.clock.split("–")[0] ?? "") || formatClock(clockMs);
+  const plainDateTimeMs = clockAtMontage(t.plan, e.montageMs);
+  const gutter =
+    e.kind === "diary"
+      ? e.timeOfDay.slice(0, 5)
+      : (e.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(plainDateTimeMs);
   const jump = e.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
@@ -389,11 +392,11 @@ function entryHtml(
       tx += `<span class="hd">${esc(e.head)}${e.kind === "diary" || e.kind === "card" ? "" : ": "}</span>`;
     }
     if (e.kind === "diary") {
-      const rest = e.clock.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== e.clock) tx += `<span class="ck num"> · ${esc(rest)}</span>`;
+      const rest = e.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
+      if (rest !== e.timeOfDay) tx += `<span class="ck num"> · ${esc(rest)}</span>`;
       tx += "<br>";
     }
-    if (e.kind === "card" && e.clock) tx += `<span class="ck num"> · ${esc(e.clock)} · </span>`;
+    if (e.kind === "card" && e.timeOfDay) tx += `<span class="ck num"> · ${esc(e.timeOfDay)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
     const refs = (e.contextRefs ?? []).filter((k) => ctx.keyToId.has(k));
@@ -410,7 +413,7 @@ function entryHtml(
     tx += images(
       e.images,
       stills,
-      `${e.head} · Uhrzeit ${e.kind === "diary" ? e.clock.slice(0, 5) : e.clock}`,
+      `${e.head} · Uhrzeit ${e.kind === "diary" ? e.timeOfDay.slice(0, 5) : e.timeOfDay}`,
       /: nur Scan$|^nur Scan/.test(e.body),
       lazy,
     );

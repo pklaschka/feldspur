@@ -16,7 +16,16 @@ import {
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate, formatDurationShort } from "../../i18n/index.ts";
-import { Button, ClockInput, Dialog, Field, LinkButton, normalizeClock, Note, Segmented } from "../../ui/index.ts";
+import {
+  Button,
+  TimeOfDayInput,
+  Dialog,
+  Field,
+  LinkButton,
+  normalizeTimeOfDay,
+  Note,
+  Segmented,
+} from "../../ui/index.ts";
 import { contextChoiceFor } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
@@ -104,7 +113,7 @@ function EntryForm(props: {
   const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
   const [submitTried, setSubmitTried] = useState(false);
   const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
-  const timeOfDay = typedTime ? normalizeClock(typedTime) : null;
+  const timeOfDay = typedTime ? normalizeTimeOfDay(typedTime) : null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
@@ -112,7 +121,7 @@ function EntryForm(props: {
     const manualTime = {
       sourceId: row.id,
       kind: "manual",
-      clock: timeOfDay,
+      timeOfDay,
       atMedia: "",
       precision,
       origin: timeOrigin,
@@ -150,7 +159,7 @@ function TimeOfDayField(props: { value: string; onChange: (value: string) => voi
   const date = formatDate(props.sessionDate, i18n.locale);
   return (
     <span className={styles.timeOfDayField}>
-      <ClockInput data-autofocus value={props.value} onChange={props.onChange} />
+      <TimeOfDayInput data-autofocus value={props.value} onChange={props.onChange} />
       <span className={styles.sessionDate}>
         <Trans comment="Entering a time by hand, beside the time field: the day of the session; {date}: a date">
           am {date}

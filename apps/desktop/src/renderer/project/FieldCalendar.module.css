@@ -81,7 +81,7 @@
   }
 
   /* The clock time under the pointer; its text is set by the script. */
-  .clock {
+  .timeOfDay {
     /* The label is one line this high and stands a little above the hours, over their labels. */
     --line: 20px;
     --lift: 2px;

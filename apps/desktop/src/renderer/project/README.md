@@ -4,7 +4,7 @@
 
 **Nach außen** (`index.ts`): `Start` (hinter `/`, solange kein Projekt offen ist), `Overview` (`/overview`),
 `ProjectSettings` (`/project`), `SessionSpan` (die Zeile „3 Einsätze · 14.09. bis 21.09.“ für den Kopf),
-`SessionDeskProvider`, `SessionMenu`, `SessionName`, `SESSION_COMMANDS`, `PROJECT_COMMANDS` (neues Projekt, Projekt
+`SessionActionsProvider`, `SessionMenu`, `SessionName`, `SESSION_COMMANDS`, `PROJECT_COMMANDS` (neues Projekt, Projekt
 öffnen mit Strg+O, Sicherung als Kopie öffnen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
 dem Fehler des letzten Versuchs.
 
@@ -14,8 +14,8 @@ dessen Datei fehlt, bleibt stehen und sagt das. Scheitert das Öffnen, steht der
 Ausweg „Sicherung als Kopie öffnen…“. Die Befehle hängt an, wer Ergebnis und Fehler zeigt: ohne Projekt die
 Startseite, mit Projekt das Projektmenü der Leiste (`shell/ProjectMenu.tsx`).
 
-**Einsätze** (`SessionDesk.tsx`): Anlegen, Einsatzdaten, Umbenennen und Löschen laufen über eine Stelle. Der Rahmen
-setzt `SessionDeskProvider` um das offene Projekt; Leiste, Kopf und Übersicht sagen über `useSessionDesk()` nur, was
+**Einsätze** (`SessionActions.tsx`): Anlegen, Einsatzdaten, Umbenennen und Löschen laufen über eine Stelle. Der Rahmen
+setzt `SessionActionsProvider` um das offene Projekt; Leiste, Kopf und Übersicht sagen über `useSessionActions()` nur, was
 sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION_COMMANDS`: neuer Einsatz mit
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
@@ -36,7 +36,7 @@ Projekt ohne Einsatz.
 
 - **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
-  (`?clock=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
+  (`?plainDateTimeMs=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.

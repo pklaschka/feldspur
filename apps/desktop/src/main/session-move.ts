@@ -70,8 +70,10 @@ function findOrCreateDeviceIn(s: ProjectStore, sessionId: string, device: Device
   const matching = s.listDevices(sessionId).find((d) => d.matchKey !== "" && d.matchKey === device.matchKey);
   if (matching) return matching.id;
   const { id: _id, sessionId: _from, isReference, ...rest } = device;
-  const clock = isReference ? { clockOffsetMs: 0, clockOffsetUncertaintyMs: 0, offsetBasis: "unknown" as const } : {};
-  return s.addDevice({ ...rest, ...clock, sessionId }).id;
+  const referenceClockFields = isReference
+    ? { clockOffsetMs: 0, clockOffsetUncertaintyMs: 0, offsetBasis: "unknown" as const }
+    : {};
+  return s.addDevice({ ...rest, ...referenceClockFields, sessionId }).id;
 }
 
 /** Cuts what ties moved files to files that stay: follow-up links and anchors; anchors on one side move along. */

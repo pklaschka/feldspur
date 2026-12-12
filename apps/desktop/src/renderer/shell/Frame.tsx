@@ -7,7 +7,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
-import { SessionDeskProvider } from "../project/index.ts";
+import { SessionActionsProvider } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
@@ -36,7 +36,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
     [router, props.project],
   );
   return (
-    <SessionDeskProvider project={props.project}>
+    <SessionActionsProvider project={props.project}>
       <div className={styles.frame}>
         <button type="button" className={styles.skip} onClick={() => document.getElementById(MAIN_ID)?.focus()}>
           {t({
@@ -70,7 +70,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
         <History />
         <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
       </div>
-    </SessionDeskProvider>
+    </SessionActionsProvider>
   );
 }
 

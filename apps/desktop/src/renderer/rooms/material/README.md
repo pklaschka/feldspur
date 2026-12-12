@@ -12,7 +12,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `Room.tsx`                                               | setzt zusammen: Filter, je Gerät eine Karte; folgt `?source=` aus Suche und „Zeigen“  |
 | `Filters.tsx`, `filter.ts`                               | Filter über der Liste; `FILTERS` ist die Werteliste, aus der `FilterId` entsteht      |
 | `DeviceCard.tsx`, `devices.ts`                           | ein Gerät mit Kopf und Tabelle; Gruppieren, Falten langer Fotoreihen, Stand der Uhr   |
-| `ClockBadge.tsx`                                         | was der Kopf über die Uhr eines Geräts sagt                                           |
+| `DeviceClockBadge.tsx`                                   | was der Kopf über die Uhr eines Geräts sagt                                           |
 | `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                     |
 | `DeviceDate.tsx`                                         | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |

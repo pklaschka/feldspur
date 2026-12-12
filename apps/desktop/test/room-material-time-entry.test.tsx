@@ -72,7 +72,7 @@ describe("the dialog for a time by hand", () => {
     expect(addTime).toHaveBeenCalledWith({
       sourceId: "f14",
       kind: "manual",
-      clock: "11:05",
+      timeOfDay: "11:05",
       atMedia: "",
       precision: "near",
       origin: "estimated",
@@ -97,7 +97,7 @@ describe("the dialog for a time by hand", () => {
     await type(field(), "0930");
     await submit();
     await settle();
-    expect(addTime.mock.calls[0]![0]).toMatchObject({ clock: "09:30", precision: "rough", origin: "diary" });
+    expect(addTime.mock.calls[0]![0]).toMatchObject({ timeOfDay: "09:30", precision: "rough", origin: "diary" });
   });
 
   it("asks for the time instead of sending nothing", async () => {

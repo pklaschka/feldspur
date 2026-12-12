@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatClock, ProjectStore } from "@feldspur/core";
+import { formatTimeOfDay, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
@@ -83,7 +83,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
     const episode = transcript.plan.segments.find((s) => s.kind === "episode")!;
-    expect(formatClock(episode.fromMs)).toBe("10:15:00");
+    expect(formatTimeOfDay(episode.fromMs)).toBe("10:15:00");
     const line = transcript.entries.find((e) => e.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(entryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");

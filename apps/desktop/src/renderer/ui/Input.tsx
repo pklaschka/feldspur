@@ -10,7 +10,7 @@ import styles from "./Input.module.css";
 
 /**
  * Class of the frame every field shares (border, ground, rounding, the red border of an invalid entry). For the
- * building blocks in `ui` that are a field but not one of the elements here: `ClockInput`, `TagInput`.
+ * building blocks in `ui` that are a field but not one of the elements here: `TimeOfDayInput`, `TagInput`.
  */
 export const FIELD_FRAME = styles.input;
 

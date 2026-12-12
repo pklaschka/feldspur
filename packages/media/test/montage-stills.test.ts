@@ -100,12 +100,12 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     const pieces = planPieces(transcript);
     expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
-    const second = (clockMs: number) => Math.floor(clockMs / 1000) % 60;
+    const second = (plainDateTimeMs: number) => Math.floor(plainDateTimeMs / 1000) % 60;
     const level = (sec: number) => 40 + sec * 20;
     const drawn = new Map<number, Buffer>();
     const overlay: OverlayRenderer = async (_head, shown) =>
       shown.map((f) => {
-        const sec = second(f.clockMs);
+        const sec = second(f.plainDateTimeMs);
         if (!drawn.has(sec)) drawn.set(sec, grayPng(dir, level(sec)));
         return drawn.get(sec)!;
       });

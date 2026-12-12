@@ -30,7 +30,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat              |
 | Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
-| Uhrzeitfeld             | `ClockInput`                                                 | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
+| Uhrzeitfeld             | `TimeOfDayInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
 | Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                  |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
@@ -120,8 +120,8 @@ gleiche Spalten wie `Field`, für Screenreader eine Gruppe mit Namen. Jedes Eing
 `Select` ist das Auswahlfeld des Browsers mit `appearance: base-select`: Tastatur, Suche durch Tippen und Lage der
 Liste bleiben beim Browser, nur das Aussehen kommt von hier.
 
-`ClockInput` springt nach der letzten Ziffer bewusst nicht ins nächste Feld (WCAG 3.2.2). ↑ und ↓ zählen eine
-Minute, mit Umschalt zehn. Die Maske selbst steht in `clock.ts` und ist ohne Oberfläche geprüft.
+`TimeOfDayInput` springt nach der letzten Ziffer bewusst nicht ins nächste Feld (WCAG 3.2.2). ↑ und ↓ zählen eine
+Minute, mit Umschalt zehn. Die Maske selbst steht in `timeOfDay.ts` und ist ohne Oberfläche geprüft.
 
 ## Ansagen
 

@@ -36,7 +36,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { formatClock, sessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
+import { formatTimeOfDay, sessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -82,8 +82,8 @@ export interface OverlayMedia {
 export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Time of day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
-  clockMs: number;
+  /** Point of the field day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
+  plainDateTimeMs: number;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
   title: string;
@@ -357,7 +357,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         kind: "card",
         clock0: seg.fromMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
-        body: card ? `${card.clock}\n${card.body}` : "",
+        body: card ? `${card.timeOfDay}\n${card.body}` : "",
         videos: [],
         audios: [],
       });
@@ -473,7 +473,7 @@ function frameAt(p: Piece, offsetMs: number, fps: number): OverlayFrame {
   const shown = new Set(p.videos.map((v) => v.source.id));
   return {
     montageMs: p.f0 * frameMs(fps) + offsetMs,
-    clockMs: p.kind === "card" ? p.clock0 : p.clock0 + offsetMs,
+    plainDateTimeMs: p.kind === "card" ? p.clock0 : p.clock0 + offsetMs,
     kind: p.kind,
     title: p.title,
     body: p.body,
@@ -531,8 +531,8 @@ export interface MontagePosition {
   /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
-  clockMs: number;
+  /** Point of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
+  plainDateTimeMs: number;
   endClockMs: number;
 }
 
@@ -792,8 +792,9 @@ export async function renderMontage(
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const clockAt = (p: Piece, frames: number) => (p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs);
-    const endClockMs = last ? clockAt(last, last.f1 - last.f0) : 0;
+    const plainDateTimeMsAt = (p: Piece, frames: number) =>
+      p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs;
+    const endClockMs = last ? plainDateTimeMsAt(last, last.f1 - last.f0) : 0;
     const report = () => {
       let f = 0;
       for (const v of doneFrames.values()) f += v;
@@ -805,7 +806,7 @@ export async function renderMontage(
         opts.onPosition?.({
           part: open + 1,
           parts: parts.length,
-          clockMs: clockAt(p, doneFrames.get(open) ?? 0),
+          plainDateTimeMs: plainDateTimeMsAt(p, doneFrames.get(open) ?? 0),
           endClockMs,
         });
       opts.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
@@ -1080,8 +1081,8 @@ function chapterFile(transcript: SessionTranscript): string {
   for (const s of transcript.episodes ? sessionSegments(transcript.plan) : []) {
     const title =
       s.kind === "episode"
-        ? `Episode ${s.episode.index} · ${formatClock(s.fromMs)}–${formatClock(s.toMs)}`
-        : `Zwischentafel · ${formatClock(s.fromMs)}`;
+        ? `Episode ${s.episode.index} · ${formatTimeOfDay(s.fromMs)}–${formatTimeOfDay(s.toMs)}`
+        : `Zwischentafel · ${formatTimeOfDay(s.fromMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",
