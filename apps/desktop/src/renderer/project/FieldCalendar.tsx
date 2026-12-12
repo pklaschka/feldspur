@@ -58,7 +58,7 @@ export function FieldCalendar(props: {
   sessions: readonly OverviewSession[];
   skipped: ReadonlySet<string>;
   onToggle: (sessionId: string, chosen: boolean) => void;
-  onOpenAt: (sessionId: string, timeOfDayMs: number | undefined) => void;
+  onOpenAt: (sessionId: string, plainDateTimeMs: number | undefined) => void;
 }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
