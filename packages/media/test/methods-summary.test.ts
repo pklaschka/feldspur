@@ -107,8 +107,8 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
 
   it("names the correction of the device clock where one was applied", () => {
     // The camera is aligned via an anchor to the recorder (reference clock): its clock is corrected
-    const { resolved } = buildSessionTranscript(store, sessionId);
-    const applied = new Set([...resolved.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
+    const { resolvedTimeline } = buildSessionTranscript(store, sessionId);
+    const applied = new Set([...resolvedTimeline.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
     expect(applied.size).toBeGreaterThan(0);
     expect(new Set(summary().material.flatMap((r) => r.correctionsMs))).toEqual(applied);
     expect(row("audio").flatMap((r) => r.correctionsMs)).toEqual([]);
