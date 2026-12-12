@@ -424,7 +424,7 @@ export interface ProjectOriginals {
   total: number;
   /** The folders, sorted by path. */
   folders: OriginalsFolder[];
-  /** Every source whose original is not found or changed, in the order of sessions and labels. */
+  /** Every source whose original is missing, unreadable or has changed, in the order of sessions and labels. */
   atRisk: OriginalAtRisk[];
   /** When every original was last read in full in this run of the app (ISO time); `null`: not yet. */
   checkedAt: string | null;
