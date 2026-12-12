@@ -103,25 +103,25 @@ describe("checking and searching", () => {
   });
 
   it("shows a check that already runs when the page opens, and stops it", async () => {
-    const cancelOriginalsRun = vi.fn(async () => {});
+    const cancelFileCheckRun = vi.fn(async () => {});
     await openPage({
-      getOriginalsRun: async () => ({
+      getFileCheckRun: async () => ({
         sessionId: null,
         task: "checking",
         progress: { phase: "checking", done: 3, total: 27, fileName: "C0003.MP4" },
         cancelling: false,
       }),
-      cancelOriginalsRun,
+      cancelFileCheckRun,
     });
     expect(main().textContent).toContain("Feldspur prüft die Originale: 4 von 27.");
     expect(button("Alle Prüfsummen prüfen")?.disabled).toBe(true);
     await click(button("Abbrechen"));
-    expect(cancelOriginalsRun).toHaveBeenCalledOnce();
+    expect(cancelFileCheckRun).toHaveBeenCalledOnce();
   });
 
   it("leaves a check of one session to the room", async () => {
     await openPage({
-      getOriginalsRun: async () => ({ sessionId: SESSION_ID, task: "checking", progress: null, cancelling: false }),
+      getFileCheckRun: async () => ({ sessionId: SESSION_ID, task: "checking", progress: null, cancelling: false }),
     });
     expect(main().textContent).not.toContain("Feldspur prüft");
     expect(button("Alle Prüfsummen prüfen")?.disabled).toBe(true);
