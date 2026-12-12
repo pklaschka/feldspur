@@ -441,21 +441,21 @@ export interface FolderCheckProgress {
 
 /**
  * A check or search of originals that runs. The main process holds it and says it in full whenever it changes
- * (`onOriginalsRun`, `getOriginalsRun`); at most one runs at a time.
+ * (`onFileCheckRun`, `getFileCheckRun`); at most one runs at a time.
  */
-export interface OriginalsRun {
+export interface FileCheckRun {
   /** The session whose originals are meant; `null` for the whole project (page “Originaldateien”). */
   sessionId: string | null;
   /** What runs: `check` reads every original again, `search` looks in a chosen folder for those not at their place. */
-  task: OriginalsProgress["phase"];
+  task: FileCheckProgress["phase"];
   /** The last progress; `null` until the first report. */
-  progress: OriginalsProgress | null;
+  progress: FileCheckProgress | null;
   /** “Abbrechen” was asked for; it is over once reading has stopped. */
   cancelling: boolean;
 }
 
-/** How far a check or search of the originals has come (`OriginalsRun.progress`). */
-export interface OriginalsProgress {
+/** How far a check or search of the originals has come (`FileCheckRun.progress`). */
+export interface FileCheckProgress {
   /** `checking` reads files in full; a search first looks through the folder (`searching`), then reads candidates (`checking`). */
   phase: "checking" | "searching";
   done: number;

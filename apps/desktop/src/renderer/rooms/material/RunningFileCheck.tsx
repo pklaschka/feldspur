@@ -1,20 +1,20 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OriginalsRun } from "../../../shared/api.ts";
+import type { FileCheckRun } from "../../../shared/api.ts";
 import { Progress, Sheet } from "../../ui/index.ts";
-import styles from "./OriginalsRunning.module.css";
+import styles from "./RunningFileCheck.module.css";
 
 /**
  * A check or search of the session's originals while it runs, in the room “Material” above the devices: what Feldspur
  * is doing, the file in hand, and a bar. A check counts the files it has read; a search does not know beforehand how
  * many files the folder holds, so its bar only says that it runs. Neither changes an original; a search only links what matches by checksum.
  */
-export function OriginalsRunning(props: { activeRun: OriginalsRun }) {
+export function RunningFileCheck(props: { activeRun: FileCheckRun }) {
   const { t } = useLingui();
   const { task, progress } = props.activeRun;
   const doneShare = task === "checking" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
   const fileName = progress?.fileName ?? "";
   return (
-    <Sheet className={styles.originalsRunning}>
+    <Sheet className={styles.runningFileCheck}>
       <p className={styles.state}>
         <strong>
           <Headline activeRun={props.activeRun} />
@@ -33,7 +33,7 @@ export function OriginalsRunning(props: { activeRun: OriginalsRun }) {
 }
 
 /** The sentence that says what Feldspur is doing right now. */
-function Headline(props: { activeRun: OriginalsRun }) {
+function Headline(props: { activeRun: FileCheckRun }) {
   const { task, progress } = props.activeRun;
   const doneCount = progress?.done ?? 0;
   if (task === "checking") {

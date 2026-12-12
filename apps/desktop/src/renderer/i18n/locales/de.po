@@ -213,7 +213,7 @@ msgstr "{done} von {total} Dateien"
 #. While searching a folder for originals, first step; the count of files looked at grows
 #. While searching a folder for originals, first step; the count of files looked at grows
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 msgstr "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 
@@ -1806,7 +1806,7 @@ msgstr "Feldspur darf die Datei nicht lesen."
 msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 msgstr "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."
 msgstr "Feldspur liest die Originale nur und verändert keins."
 
@@ -1815,7 +1815,7 @@ msgid "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 msgstr "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 
 #. While every original is read again; {at}, {total}: counts of files
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur prüft die Originale: {at} von {total}."
 msgstr "Feldspur prüft die Originale: {at} von {total}."
 
@@ -1827,7 +1827,7 @@ msgstr "Feldspur prüft die Originale: {currentNumber} von {total}."
 #. While every original is read again, before the first report
 #. While every original is read again, before the first report
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur prüft die Originale."
 msgstr "Feldspur prüft die Originale."
 
@@ -1855,7 +1855,7 @@ msgstr "Feldspur sucht Dateien."
 #. While searching a folder, second step: files of the right size are compared by checksum
 #. While searching a folder, second step: files of the right size are compared by checksum
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur vergleicht Prüfsummen."
 msgstr "Feldspur vergleicht Prüfsummen."
 
@@ -2868,7 +2868,7 @@ msgstr "Originaldateien"
 #. Name of the bar while the originals are checked or searched
 #. Name of the bar while the originals are checked or searched
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Originale"
 msgstr "Originale"
 
