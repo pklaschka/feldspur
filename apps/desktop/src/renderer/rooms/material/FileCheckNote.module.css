@@ -1,6 +1,6 @@
-/* What the room says about the originals (`OriginalsNote.tsx`): a note, after a search with its findings inside. */
+/* What the room says about the originals (`FileCheckNote.tsx`): a note, after a search with its findings inside. */
 @layer app {
-  .originalsNote {
+  .fileCheckNote {
     display: grid;
     gap: var(--space-2);
   }
