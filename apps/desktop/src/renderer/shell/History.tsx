@@ -20,7 +20,7 @@ import {
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
-import { isNotifying, placeOfTarget } from "./history.ts";
+import { showsUndoMessage, placeOfTarget } from "./history.ts";
 
 /**
  * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
@@ -89,7 +89,7 @@ export function History() {
     if (!history) return;
     const before = seen.current;
     seen.current = history.serial;
-    if (before !== null && history.serial > before && history.undo && isNotifying(history.undo)) {
+    if (before !== null && history.serial > before && history.undo && showsUndoMessage(history.undo)) {
       announceStep(history.undo);
     }
   }, [history]);

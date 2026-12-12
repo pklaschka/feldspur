@@ -11,7 +11,7 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { useCommandInfo, type Command } from "../commands/index.ts";
 import styles from "./Button.module.css";
-import { joinClassNames } from "./cx.ts";
+import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { Tooltip, getTooltipProps } from "./Tooltip.tsx";
@@ -72,7 +72,7 @@ export function Button(props: ButtonProps) {
         aria-pressed={pressed}
         {...(tooltip ? getTooltipProps(tooltipId, true) : undefined)}
         {...rest}
-        className={joinClassNames(styles.button, VARIANTS[variant], SIZES[size], className)}
+        className={cx(styles.button, VARIANTS[variant], SIZES[size], className)}
       >
         {icon && <Icon name={icon} />}
         {children}
@@ -120,7 +120,7 @@ export function IconButton(props: IconButtonProps) {
         // The tooltip itself stays hidden from screen readers (it repeats the name); the detail is said here.
         {...(detail ? { "aria-description": detail } : undefined)}
         {...rest}
-        className={joinClassNames(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
+        className={cx(styles.button, VARIANTS[variant], SIZES[size], styles.square, className)}
       >
         <Icon name={icon} />
       </button>
