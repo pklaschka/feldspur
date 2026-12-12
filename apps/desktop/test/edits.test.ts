@@ -521,7 +521,7 @@ describe("loudness", () => {
 });
 
 describe("Deciding a contradiction", () => {
-  const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
   function seedConflicted() {
     const seeded = seed();
@@ -542,7 +542,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "metadata",
         clock: "device",
-        plainDateTimeMs: at(10, 32, 7 + number),
+        plainDateTimeMs: getUtcMs(10, 32, 7 + number),
         uncertaintyMs: 1000,
         detail: "EXIF DateTimeOriginal",
       });
@@ -550,7 +550,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "filename",
         clock: "device",
-        plainDateTimeMs: at(10, 45, 30),
+        plainDateTimeMs: getUtcMs(10, 45, 30),
         uncertaintyMs: 30_000,
         detail: "Dateiname",
       });
@@ -620,7 +620,7 @@ describe("Deciding a contradiction", () => {
       sourceId: src.id,
       kind: "spoken",
       clock: "true",
-      plainDateTimeMs: at(10, 31, 10),
+      plainDateTimeMs: getUtcMs(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
     });

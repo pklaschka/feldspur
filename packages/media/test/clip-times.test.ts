@@ -148,15 +148,12 @@ describe("creation_time: start or end?", () => {
 describe("Camera XML", () => {
   it("reads the start of recording with the camera's time zone", () => {
     // Given: camera XML with start 10:18:27+01:00
-    const createCameraXml =
+    const xml =
       '<?xml version="1.0"?>\n<ClipMain><ClipContent><ClipMetadata><Access><CreationDate>2026-09-14T10:18:27+01:00</CreationDate></Access>' +
       "<Shoot><StartDate>2026-09-14T10:18:27+01:00</StartDate><EndDate>2026-09-14T10:19:26+01:00</EndDate></Shoot></ClipMetadata></ClipContent></ClipMain>";
     // When: the metadata is read
     const evidence = getEvidenceFromMediaTags(
-      probe(59_040, {
-        "com.panasonic.semi-pro.metadata.xml": createCameraXml,
-        creation_time: "2026-09-14T09:18:27.000000Z",
-      }),
+      probe(59_040, { "com.panasonic.semi-pro.metadata.xml": xml, creation_time: "2026-09-14T09:18:27.000000Z" }),
     );
     // Then: one piece of evidence with the camera's time of day and the correct UTC
     expect(evidence).toHaveLength(1);
@@ -293,10 +290,10 @@ describe("Camera timecode", () => {
 
 describe("Camera time zone", () => {
   it("reads the clock as written when the camera zone does not match the session", () => {
-    const xml = (zone: string) =>
+    const createCameraXml = (zone: string) =>
       `<ClipMain><Shoot><StartDate>2026-09-14T10:18:27${zone}</StartDate></Shoot></ClipMain>`;
     const createZonedCandidate = (zone: string, key: string) =>
-      createCandidate(`P012C00${key}.MOV`, probe(59_040, { "x.metadata.xml": xml(zone) }), `cam${key}`);
+      createCandidate(`P012C00${key}.MOV`, probe(59_040, { "x.metadata.xml": createCameraXml(zone) }), `cam${key}`);
     // Given: two cameras show 10:18:27, one with zone +01:00, one with +02:00 (like the session)
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
