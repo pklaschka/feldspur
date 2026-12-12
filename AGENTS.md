@@ -179,8 +179,8 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
 seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
 Daten: `handleUndoableChange` oder `handleSessionChange` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
-`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(s)` prüfen, ob noch dasselbe Projekt
-offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await whileOpen(s, …)` auf sie
+`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
+offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
 **Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
@@ -257,7 +257,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen; `to…` für Umwandlungen
   (`toValidMontageFormat()`); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
   `list…` für bloßes Liefern. Hinter dem Verb steht, WAS geliefert wird, ohne Rätselwort: nicht
-  `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`getProjectInfo()`)
+  `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`projectInfo()`)
   liest sich wie ein Wert. (#365)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
