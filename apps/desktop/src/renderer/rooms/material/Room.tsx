@@ -25,8 +25,8 @@ import { fileRowId } from "./FileRow.tsx";
 import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
-import { useFileCheck } from "./originals.ts";
-import { OriginalsNote } from "./OriginalsNote.tsx";
+import { useFileCheck } from "./file-check.ts";
+import { FileCheckNote } from "./FileCheckNote.tsx";
 import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
@@ -93,7 +93,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         )}
         {fileCheck.activeRun && <RunningFileCheck activeRun={fileCheck.activeRun} />}
         {!isEmpty && (
-          <OriginalsNote
+          <FileCheckNote
             rows={view.rows}
             outcome={fileCheck.outcome}
             onDismiss={fileCheck.dismissOutcome}
