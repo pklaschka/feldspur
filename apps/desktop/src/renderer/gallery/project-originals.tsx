@@ -118,7 +118,7 @@ export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
     title: "“Projekt und Datensatz”: every original is read again, 12 of 27",
     render: app(PART, {
       getProjectOriginals: async () => UNCHECKED,
-      getOriginalsRun: async () => ({
+      getFileCheckRun: async () => ({
         sessionId: null,
         task: "checking",
         progress: { phase: "checking", done: 11, total: 27, fileName: "C0011.MP4" },
