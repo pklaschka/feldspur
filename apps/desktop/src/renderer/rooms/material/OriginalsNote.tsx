@@ -8,7 +8,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { OriginalsSearch, SourceRow } from "../../../shared/api.ts";
 import { ErrorNote, mismatchText } from "../../errors/index.ts";
-import type { OriginalsOutcome } from "../../platform/index.ts";
+import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FILTERS } from "./filter.ts";
@@ -27,7 +27,7 @@ import styles from "./OriginalsNote.module.css";
  */
 export function OriginalsNote(props: {
   rows: readonly SourceRow[];
-  outcome: OriginalsOutcome | null;
+  outcome: FileCheckOutcome | null;
   onDismiss: () => void;
   busy: boolean;
 }) {
