@@ -12,7 +12,7 @@ import { app, ipcMain, powerSaveBlocker, type WebContents } from "electron";
 import { getSessionSegments, type ExportSettings, type ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
-  buildSessionTranscript,
+  createSessionTranscript,
   canRenderStill,
   compareExport,
   getDeviceTracks,
@@ -24,7 +24,7 @@ import {
   type ImageRef,
   toValidMontageFormat,
   type MontageFormat,
-  mixTrackTitle,
+  formatMixTrackTitle,
   getMontagePreview,
   countOriginalsBytes,
   planPieces,
@@ -228,12 +228,12 @@ function getExportMode(store: ProjectStore, sessionId: string, realtime?: boolea
  * come from the audio analysis, as far as it is available.
  */
 export function watchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
-  const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
   const devices = getDeviceTracks(transcript, planPieces(transcript, format.fps));
-  const audioTracks = [{ title: mixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
+  const audioTracks = [{ title: formatMixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
   const parts = getViewerParts(transcript, {
     app: true,
     mediaFileName: "",
@@ -294,7 +294,7 @@ function exportDir(store: ProjectStore, sessionId: string, parent: string, base:
  * episodes and the estimated size of the montage video (`montage-size.ts`). Read-only.
  */
 export function previewExport(store: ProjectStore, sessionId: string, realtime?: boolean): SessionTranscriptPreview {
-  const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   return {
     base: getBaseName(transcript),
     durationMs: transcript.plan.durationMs,
@@ -371,7 +371,7 @@ export function exportCard(
 ): ExportCard {
   const settings = exportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
-  const transcript = buildSessionTranscript(store, sessionId, {
+  const transcript = createSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
@@ -514,7 +514,7 @@ export async function runExport(
       store,
       sessionId,
       parent,
-      getBaseName(buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, options.realtime))),
+      getBaseName(createSessionTranscript(store, sessionId, getExportMode(store, sessionId, options.realtime))),
     );
     const previous = store.getExportRecord(sessionId);
     const isSamePath = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();

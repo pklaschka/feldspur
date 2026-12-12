@@ -14,7 +14,7 @@ import { exportSession } from "../src/export.ts";
 import { getMontagePreview } from "../src/montage-preview.ts";
 import { getDeviceTracks } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { buildSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
+import { createSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
@@ -73,7 +73,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
 
   it("orders card, episodes, transcription and photos by time of day", () => {
     // When: the session transcript is built by episodes
-    const transcript = buildSessionTranscript(store, sessionId, { mode: "episodes" });
+    const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: card with diary at the front, transcription and photo at their time of day in the episode
     expect(transcript.episodes).toBe(true);
     const lines = transcript.entries.map(formatEntryText);
@@ -95,7 +95,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
 
   it("runs in real time without any request and names no episodes", () => {
     // When: the session transcript is built without any request
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: real time without episodes, video time follows the time of day
     expect(transcript.plan.mode).toBe("realtime");
     expect(transcript.episodes).toBe(false);
@@ -108,7 +108,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(transcript.plan.toMontage(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
-    const named = buildSessionTranscript(store, sessionId, { episodes: true });
+    const named = createSessionTranscript(store, sessionId, { episodes: true });
     expect(named.plan.durationMs).toBe(transcript.plan.durationMs);
     expect(named.entries.some((e) => e.kind === "episode")).toBe(true);
     expect(named.header.montageId).not.toBe(transcript.header.montageId);
@@ -162,7 +162,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
         join(out, r.files[0]!),
       ]).toString(),
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
-    const devices = getDeviceTracks(buildSessionTranscript(store, sessionId));
+    const devices = getDeviceTracks(createSessionTranscript(store, sessionId));
     expect(devices.length).toBeGreaterThanOrEqual(2);
     expect(devices[0]!.title).toBe(store.listDevices(sessionId).find((d) => d.isReference)!.label);
     expect(tracks.streams.map((t) => t.tags.handler_name)).toEqual([
@@ -251,7 +251,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
 
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     const both = getMontagePreview(transcript).pieces.find((p) => p.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
     expect(both.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
@@ -262,7 +262,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
 
   it("plans the montage for viewing in the app like the video", () => {
     // When: the montage is planned for viewing in the app
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     const p = getMontagePreview(transcript);
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
     expect(p.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
@@ -335,7 +335,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   // This is how the handbook puts it (section “Montage-ID”): blocks 1 and 2 depend on the time structure, block 3 on
   // the text.
   it("montage ID: text changes only the third block, position and sources also the first two", () => {
-    const header = (mode?: "episodes") => buildSessionTranscript(store, sessionId, { mode }).header;
+    const header = (mode?: "episodes") => createSessionTranscript(store, sessionId, { mode }).header;
     // Given: the session's ID, it stays the same when computed again
     const before = header();
     expect(header().montageId).toBe(before.montageId);

@@ -11,15 +11,15 @@ import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
-import { sha256File } from "../src/hash.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { computeFileSha256 } from "../src/hash.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
 describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const transcript = () => buildSessionTranscript(store, sessionId);
+  const transcript = () => createSessionTranscript(store, sessionId);
   const html = (video = false, software?: string) =>
     exportReadmeHtml(transcript(), { files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"], video, software });
 
@@ -129,7 +129,7 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
     // And: the checksum list lists every other file in sha256sum format, not itself
     const lines = readFileSync(join(out, MANIFEST_NAME), "utf8").trimEnd().split("\n");
     expect(lines.map((l) => l.slice(66))).toEqual(r.files.slice(0, -1));
-    for (const l of lines) expect(l.slice(0, 64)).toBe(await sha256File(join(out, l.slice(66))));
+    for (const l of lines) expect(l.slice(0, 64)).toBe(await computeFileSha256(join(out, l.slice(66))));
   });
 
   it("leaves out the new files when they are not chosen", async () => {

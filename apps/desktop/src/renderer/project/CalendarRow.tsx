@@ -90,7 +90,7 @@ interface RowProps {
 /**
  * The track of a session: a button over the whole width of the axis. Behind the marks a thin line for every hour of
  * `axis.ticks`, on top the line of the pointer (placed by the variable `--at` that the list sets). A click opens the
- * timeline at the time of day under the pointer (`plainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
+ * timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
  *
  * @param props.label Date and name of the session, for the button's name.
  */

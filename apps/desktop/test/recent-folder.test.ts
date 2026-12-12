@@ -1,4 +1,4 @@
-/** Folder shown in “Zuletzt geöffnet” (recently opened) (`getDeviceFolder` in `apps/desktop/src/shared/folder.ts`). */
+/** Folder shown in “Zuletzt geöffnet” (recently opened) (`folderOf` in `apps/desktop/src/shared/folder.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { folderOf } from "../src/shared/folder.ts";
 
