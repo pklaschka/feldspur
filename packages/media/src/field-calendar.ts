@@ -7,10 +7,10 @@
  * with different dates lie on top of each other.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
- * (`calendarMarks`) in the main process. The UI draws the field calendar from them
+ * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
  * (`apps/desktop/src/renderer/overview/`) and loads axis and labels from this file, imported as
  * `@feldspur/media/field-calendar`: therefore nothing that needs Node may appear here. The same representation as an
- * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`fieldCalendarSvg`).
+ * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`createFieldCalendarSvg`).
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
@@ -59,7 +59,7 @@ const DAY = toMilliseconds({ hours: 24 });
 const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
-/** Does the time (LocalMs) lie on the session's day or in the night before or after? */
+/** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
 export const isNearDay = (date: string, plainDateTimeMs: number): boolean => {
   const fromDayStartMs = getFromDayStartMs(date, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
@@ -84,7 +84,7 @@ export function countFarFromDate(transcript: SessionTranscript): number {
 
 /**
  * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
- * the date (see `farFromDate`) stays outside; ranges reaching across the edge are clipped there.
+ * the date (see `countFarFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
 export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const { input, resolvedTimeline } = transcript;
@@ -114,14 +114,14 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
     .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
 }
 
-/** Midnight of the date as LocalMs. */
+/** Midnight of the date as `plainDateTimeMs`. */
 export const getDayStart = (date: string): number => getDayStartMs(date);
 
-/** Time of day in ms (larger than 24 h past midnight). */
+/** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
 export const getFromDayStartMs = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - getDayStart(date);
 
 /**
- * Axis for all days: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
+ * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
  * the rows do not stand empty in nowhere.
  */
 export function getCalendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
