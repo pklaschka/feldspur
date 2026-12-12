@@ -324,17 +324,17 @@ export class History {
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(step.from, step.to);
       const from = this.maxSeq() + 1;
       const touched: TouchedRow[] = [];
-      const snapshot = (table: string, rowid: number) =>
-        this.sqlite.prepare(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowid) as
+      const findRow = (table: string, rowId: number) =>
+        this.sqlite.prepare(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
           | Record<string, unknown>
           | undefined;
       for (const logged of rows) {
         const table = STMT.exec(logged.sql)?.[1]?.replace(/""/g, '"');
         const rowIdMatch = ROWID.exec(logged.sql);
-        const rowid = rowIdMatch ? Number(rowIdMatch[1] ?? rowIdMatch[2]) : NaN;
-        const before = table && Number.isFinite(rowid) ? snapshot(table, rowid) : undefined;
+        const rowId = rowIdMatch ? Number(rowIdMatch[1] ?? rowIdMatch[2]) : NaN;
+        const before = table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined;
         this.sqlite.exec(logged.sql);
-        const row = before ?? (table && Number.isFinite(rowid) ? snapshot(table, rowid) : undefined);
+        const row = before ?? (table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined);
         if (table && row) touched.push({ table, row });
       }
       // Executed backwards: reverse, so the order of the original action applies.
