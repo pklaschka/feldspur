@@ -1,7 +1,7 @@
 /**
  * Look of the viewer (issue #122), from the approved draft (feldspur-design/html-viewer/runde3).
  *
- * Belongs to the “Ausgeben” (export) step: `sessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes the CSS
+ * Belongs to the “Ausgeben” (export) step: `formatSessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes the CSS
  * unchanged into the `<style>` of the viewer file; the classes and IDs are in the HTML skeleton there. The script
  * (`packages/media/src/viewer/runtime.ts`) switches states via `data-` attributes (e.g. `data-context`, `data-sound`,
  * `data-theme`) and variables (`--fs`, `--zx`, `--zw`, `--lab`, `--tlw`); the CSS only reacts to them.

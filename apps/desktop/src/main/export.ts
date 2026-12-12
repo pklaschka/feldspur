@@ -37,7 +37,7 @@ import {
   type OverlayHeader,
   formatTimeMark,
   unpackEnvelope,
-  viewerParts,
+  getViewerParts,
 } from "@feldspur/media";
 import { formatTimeOfDay, nowIso } from "@feldspur/core/time";
 import {
@@ -234,7 +234,7 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
   // audio.
   const devices = getDeviceTracks(transcript, planShots(transcript, format.fps));
   const audioTracks = [{ title: formatMixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
-  const parts = viewerParts(transcript, {
+  const parts = getViewerParts(transcript, {
     app: true,
     mediaFileName: "",
     stills: new Map(),
