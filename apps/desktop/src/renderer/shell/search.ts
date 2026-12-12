@@ -97,7 +97,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       speaker: line.speaker || undefined,
       text: line.text,
     })),
-  note: (view, { label, start, words: uiWords }) =>
+  note: (view, { label, start, words: searchWords }) =>
     view.notes.map((note) => {
       const from = start.get(note.sourceId);
       return {
@@ -106,18 +106,18 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         atMs: note.fromMs ?? undefined,
         plainDateTimeMs: from == null ? null : from + (note.fromMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
-        text: note.done ? `${note.text} · ${uiWords.done}` : note.text,
+        text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
     }),
-  diary: (view, { label, words: uiWords }) =>
+  diary: (view, { label, words: searchWords }) =>
     view.diary.map((entry) => {
       const page = entry.regions[0];
       return {
         kind: "diary",
         entry: entry.id,
         plainDateTimeMs: entry.window?.toMs ?? null,
-        label: `${(page && label.get(page.sourceId)) ?? uiWords.diary} · ${entry.number}`,
-        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || uiWords.untyped,
+        label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
+        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
     }),
   // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per language.
@@ -129,13 +129,13 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
-  episode: (view, { words: uiWords }) =>
+  episode: (view, { words: searchWords }) =>
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
       plainDateTimeMs: episode.startMs,
       untilMs: episode.endMs,
-      label: uiWords.episode(episode.index),
+      label: searchWords.episode(episode.index),
       text: `${formatTimeOfDay(episode.startMs)}–${formatTimeOfDay(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
@@ -156,15 +156,15 @@ const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>
  * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
  * to date on write), with this module reduced to asking it.
  *
- * @param uiWords The words in the UI language; the index of a view is kept until its `language` changes.
+ * @param searchWords The words in the UI language; the index of a view is kept until its `language` changes.
  */
-export function indexSession(view: SessionView, uiWords: SearchWords): SearchIndex {
+export function indexSession(view: SessionView, searchWords: SearchWords): SearchIndex {
   const built = BUILT.get(view);
-  if (built?.language === uiWords.language) return built.index;
+  if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
     start: new Map(view.rows.map((row) => [row.id, row.startMs])),
-    words: uiWords,
+    words: searchWords,
   };
   const index = Object.values(FIND)
     .flatMap((find): Hit[] => find(view, lookup))
@@ -174,7 +174,7 @@ export function indexSession(view: SessionView, uiWords: SearchWords): SearchInd
       const to = hit.untilMs === undefined || from === null ? from : formatTimeOfDay(hit.untilMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
-  BUILT.set(view, { language: uiWords.language, index });
+  BUILT.set(view, { language: searchWords.language, index });
   return index;
 }
 
