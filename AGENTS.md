@@ -226,6 +226,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`timeOfDay` statt `clock`/`time`) und
   Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347)
+- **Ein neuer Name sagt nicht weniger als der alte.** Wer etwas verschiebt, zusammenlegt oder umbenennt, behält, was
+  der alte Name sagte: die Art (`…_KEY`, `…Query`, `is…`), die Sache und das Fachwort. Vor dem Commit
+  `git diff` nach geänderten Deklarationen durchsehen und jeden neuen Namen gegen diese Liste halten; ist der alte
+  besser, bleibt er. Schlüssel prüft `feldspur/key-names`. (#356)
+- **Ein Kommentar lässt keine zweite Lesart.** Bei „A oder B“ mit Verneinung muss klar sein, worauf sich das „nicht“
+  bezieht: „nicht gefunden oder geändert“ kann „nicht geändert“ heißen. Dann die Fälle einzeln benennen („fehlt,
+  ist unlesbar oder hat sich geändert“). (#356)
 - **Fachwort oder allgemeiner Begriff: der Name entscheidet es.** Wo ein Wort in Feldspur eine eigene Bedeutung hat,
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. „Einsatz“ (`session`)
