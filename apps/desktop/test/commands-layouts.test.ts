@@ -45,17 +45,17 @@ interface Press {
 }
 
 /** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
-function press(layout: string, platform: KeyPlatform, p: Press, fired: string[]): string[] {
-  const char = LAYOUTS[layout]![CODES.indexOf(p.code)] ?? "";
+function press(layout: string, platform: KeyPlatform, keyPress: Press, fired: string[]): string[] {
+  const char = LAYOUTS[layout]![CODES.indexOf(keyPress.code)] ?? "";
   fired.length = 0;
   document.dispatchEvent(
     new KeyboardEvent("keydown", {
-      key: p.shift ? char.toUpperCase() : char,
-      code: p.code,
-      ctrlKey: p.mod && platform !== "mac",
-      metaKey: p.mod && platform === "mac",
-      shiftKey: p.shift,
-      altKey: p.alt,
+      key: keyPress.shift ? char.toUpperCase() : char,
+      code: keyPress.code,
+      ctrlKey: keyPress.mod && platform !== "mac",
+      metaKey: keyPress.mod && platform === "mac",
+      shiftKey: keyPress.shift,
+      altKey: keyPress.alt,
       bubbles: true,
       cancelable: true,
     }),
@@ -64,7 +64,7 @@ function press(layout: string, platform: KeyPlatform, p: Press, fired: string[])
 }
 
 /** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
-function where(binding: string, layout: string): Press | null {
+function findPress(binding: string, layout: string): Press | null {
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
@@ -91,7 +91,7 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   );
 
   it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {
-    const target = where(key, layout);
+    const target = findPress(key, layout);
     if (!target) return;
     expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
     expect(press(layout, platform, target, fired)).toEqual([command.id]);

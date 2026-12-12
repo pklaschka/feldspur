@@ -22,20 +22,20 @@ const PROJECT: ProjectInfo = {
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const helpItems = () =>
+const getHelpItems = () =>
   [...document.querySelectorAll('header [role="menu"] [role^="menuitem"]')].map((item) => item.textContent);
-const helpItem = (name: string) =>
+const getHelpItem = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('header [role="menu"] [role^="menuitem"]')].find((item) =>
     item.textContent.startsWith(name),
   );
 const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
-const button = (name: string) =>
+const getButton = (name: string) =>
   [...(openDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === name);
 
 describe("help menu", () => {
   it("offers the handbook, all keys, the language and the citation, in this order", async () => {
     await openApp("/overview", PROJECT);
-    expect(helpItems()).toEqual([
+    expect(getHelpItems()).toEqual([
       "Handbuch im Browser öffnen",
       expect.stringMatching(/^Alle Tasten.*F1$/),
       "Deutsch",
@@ -63,7 +63,7 @@ describe("help menu", () => {
   it("opens the handbook at the section of the open room", async () => {
     const openCitationLink = vi.fn(async () => {});
     await openApp("/session/s1/timeline", PROJECT, { openCitationLink });
-    await click(helpItem("Handbuch"));
+    await click(getHelpItem("Handbuch"));
     expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-abgleichen");
   });
 });
@@ -91,7 +91,7 @@ describe("all keys", () => {
 
   it("shows every key of a command and names the keys in the UI language", async () => {
     await openApp("/overview", PROJECT);
-    await click(helpItem("Alle Tasten"));
+    await click(getHelpItem("Alle Tasten"));
     const redo = [...(openDialog()?.querySelectorAll("dl > div") ?? [])].find(
       (row) => row.querySelector("dd")?.textContent === "Wiederholen",
     );
@@ -122,7 +122,7 @@ describe("all keys", () => {
 });
 
 describe("cite Feldspur", () => {
-  const citation = () => openDialog()?.querySelector("[data-citation]")?.textContent ?? "";
+  const getCitation = () => openDialog()?.querySelector("[data-citation]")?.textContent ?? "";
   const FOUND: CitationLookup = {
     state: "found",
     versionDoi: {
@@ -134,9 +134,9 @@ describe("cite Feldspur", () => {
 
   it("shows the citation for the running version with the DOI for all versions", async () => {
     await openApp("/overview", PROJECT);
-    await click(helpItem("Feldspur zitieren"));
+    await click(getHelpItem("Feldspur zitieren"));
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Feldspur zitieren");
-    expect(citation()).toContain("(Version 0.6.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24289969");
+    expect(getCitation()).toContain("(Version 0.6.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24289969");
     expect(openDialog()?.textContent).toContain("Im Zitat steht die DOI für alle Versionen.");
     expect(openDialog()?.textContent).toContain("01.12.2026");
   });
@@ -144,32 +144,32 @@ describe("cite Feldspur", () => {
   it("copies the citation in the chosen format and says so", async () => {
     const copyText = vi.fn(async () => {});
     await openApp("/overview", PROJECT, { copyText });
-    await click(helpItem("Feldspur zitieren"));
+    await click(getHelpItem("Feldspur zitieren"));
     // When: BibTeX is chosen and copied
     const bibtex = [...(openDialog()?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])][1];
     await click(bibtex);
-    await click(button("Zitat kopieren"));
+    await click(getButton("Zitat kopieren"));
     // Then:
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("@software{klaschka_feldspur_2026,"));
     expect(openDialog()?.querySelector('[role="status"]')?.textContent).toBe("Kopiert");
     // And: another format takes the confirmation back, because that text has not been copied
     await click([...(openDialog()?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])][2]);
-    expect(citation()).toBe("https://doi.org/10.5281/zenodo.24289969");
+    expect(getCitation()).toBe("https://doi.org/10.5281/zenodo.24289969");
     expect(openDialog()?.querySelector('[role="status"]')?.textContent).toBe("");
   });
 
   it("puts the DOI of this version into the citation once Zenodo has answered", async () => {
     const lookupCitationDoi = vi.fn(async () => FOUND);
     await openApp("/overview", PROJECT, { lookupCitationDoi });
-    await click(helpItem("Feldspur zitieren"));
+    await click(getHelpItem("Feldspur zitieren"));
     // When:
-    await click(button("DOI dieser Version nachschlagen"));
+    await click(getButton("DOI dieser Version nachschlagen"));
     // Then: the citation carries it, the note says so, and focus is on the next step
-    expect(citation()).toContain("https://doi.org/10.5281/zenodo.99999");
+    expect(getCitation()).toContain("https://doi.org/10.5281/zenodo.99999");
     expect(openDialog()?.textContent).toContain("DOI von Version 0.6.0 eingesetzt.");
     expect(openDialog()?.textContent).toContain("Nachgeschlagen am 08.12.2026.");
-    expect(button("DOI dieser Version nachschlagen")).toBeUndefined();
-    expect(document.activeElement).toBe(button("Zitat kopieren"));
+    expect(getButton("DOI dieser Version nachschlagen")).toBeUndefined();
+    expect(document.activeElement).toBe(getButton("Zitat kopieren"));
   });
 
   it.each`
@@ -179,11 +179,11 @@ describe("cite Feldspur", () => {
   `("says “$says” when the lookup ends as $state, and offers to try again", async ({ state, says }) => {
     const lookupCitationDoi = vi.fn(async (): Promise<CitationLookup> => ({ state }));
     await openApp("/overview", PROJECT, { lookupCitationDoi });
-    await click(helpItem("Feldspur zitieren"));
-    await click(button("DOI dieser Version nachschlagen"));
+    await click(getHelpItem("Feldspur zitieren"));
+    await click(getButton("DOI dieser Version nachschlagen"));
     expect(openDialog()?.textContent).toContain(says);
     expect(openDialog()?.textContent).toContain("Das Zitat oben stimmt trotzdem");
-    await click(button("Erneut nachschlagen"));
+    await click(getButton("Erneut nachschlagen"));
     expect(lookupCitationDoi).toHaveBeenCalledTimes(2);
   });
 
@@ -192,17 +192,17 @@ describe("cite Feldspur", () => {
     const lookupCitationDoi = vi.fn(() => new Promise<CitationLookup>((resolve) => (answer = resolve)));
     const cancelCitationLookup = vi.fn(async () => answer({ state: "cancelled" }));
     await openApp("/overview", PROJECT, { lookupCitationDoi, cancelCitationLookup });
-    await click(helpItem("Feldspur zitieren"));
+    await click(getHelpItem("Feldspur zitieren"));
     // When: the lookup runs
-    await click(button("DOI dieser Version nachschlagen"));
+    await click(getButton("DOI dieser Version nachschlagen"));
     expect(openDialog()?.textContent).toContain("Feldspur schlägt bei Zenodo nach …");
     // And: is cancelled
-    await click(button("Abbrechen"));
+    await click(getButton("Abbrechen"));
     // Then:
     expect(openDialog()?.textContent).toContain("Im Zitat steht die DOI für alle Versionen.");
     // When: a second lookup runs and the dialog is left with Esc
     cancelCitationLookup.mockClear();
-    await click(button("DOI dieser Version nachschlagen"));
+    await click(getButton("DOI dieser Version nachschlagen"));
     await act(async () => {
       openDialog()?.dispatchEvent(new Event("cancel", { cancelable: true }));
       openDialog()?.close();

@@ -55,15 +55,15 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  const session = async (title: string, date = "2026-09-14") => {
+  const createSession = async (title: string, date = "2026-09-14") => {
     const id = store.addSession({ title, date, extra: {} }).id;
     applyImport(store, id, await scanPaths([raw]));
     return id;
   };
-  const exportTo = async (id: string, out: string, opts: ExportChoices) => {
-    const r = await runExport(store, wc, id, out, opts);
-    if (!("dir" in r)) throw new Error(`no export: ${JSON.stringify(r)}`);
-    return r;
+  const exportTo = async (id: string, out: string, options: ExportChoices) => {
+    const result = await runExport(store, wc, id, out, options);
+    if (!("dir" in result)) throw new Error(`no export: ${JSON.stringify(result)}`);
+    return result;
   };
 
   it.each`
@@ -74,10 +74,10 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     "cleans up files of the last export that are not produced this time: $gone (#227)",
     async ({ deselected, gone }) => {
       // Given: a session, exported with all records, and a foreign file in the same folder
-      const id = await session("Weniger");
+      const id = await createSession("Weniger");
       const out = join(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
-      for (const f of gone) expect(first.files.map((p) => basename(p))).toContain(f);
+      for (const fileName of gone) expect(first.files.map((p) => basename(p))).toContain(fileName);
       writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
       // When: exported again into the same folder without these parts
       const again = await exportTo(id, out, { ...ALL, ...deselected });
@@ -86,7 +86,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
       expect(readdirSync(again.dir).sort()).toEqual(
         [...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort(),
       );
-      for (const f of gone) expect(readdirSync(again.dir)).not.toContain(f);
+      for (const fileName of gone) expect(readdirSync(again.dir)).not.toContain(fileName);
       // And: the checksum list (where there is one) is correct for every file
       if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
         expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
@@ -95,11 +95,11 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
 
   it("also cleans up after a cancelled export (#227)", async () => {
     // Given: an export with all records; the next one into the same folder is cancelled during the video
-    const id = await session("Abbruch");
+    const id = await createSession("Abbruch");
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
-    const stop = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel === IPC.exportProgress && p.step === "Montagevideo") cancelExport(id);
+    const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
+      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(id);
     });
     expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toEqual({ cancelled: true });
     expect(store.getExportRecord(id)).toBeNull();
@@ -113,8 +113,8 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
     // Given: two sessions “Doppelt” on the same day; the second one writes “Doppelt?”, which becomes the same in the
     // file name
-    const one = await session("Doppelt", "2026-09-20");
-    const two = await session("Doppelt?", "2026-09-20");
+    const one = await createSession("Doppelt", "2026-09-20");
+    const two = await createSession("Doppelt?", "2026-09-20");
     const out = join(dir, "doppelt");
     // When: both are exported into the same folder
     const a = await exportTo(one, out, ALL);
@@ -125,13 +125,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect(Object.values(checkManifest(a.dir)).every(Boolean)).toBe(true);
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
-      const record = store.getExportRecord(id)!;
-      const status = compareExport(store, record, exportSettings(store, id, ALL));
+      const exportRecord = store.getExportRecord(id)!;
+      const status = compareExport(store, exportRecord, exportSettings(store, id, ALL));
       expect({ differences: status.differences, missing: status.missingFiles }).toEqual({
         differences: [],
         missing: [],
       });
-      expect(getMethodsSummary(store, id, record.options).exported).toBe("current");
+      expect(getMethodsSummary(store, id, exportRecord.options).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);

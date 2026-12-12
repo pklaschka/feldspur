@@ -16,7 +16,7 @@ import { MIGRATIONS } from "../src/db/migrations.ts";
 import * as schema from "../src/db/schema.ts";
 
 const db = new Database(":memory:");
-for (const m of MIGRATIONS) db.exec(m);
+for (const migrationSql of MIGRATIONS) db.exec(migrationSql);
 
 /**
  * Deliberate differences in the default value, per column with reason. Drizzle writes its default itself on inserts;
@@ -33,13 +33,14 @@ const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: s
 const tables = (Object.values(schema) as unknown[]).filter((t): t is SQLiteTable => is(t, SQLiteTable));
 
 /** Default value as SQLite names it in PRAGMA table_info. */
-function drizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
+function getDrizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
   if (!col.hasDefault || col.default === undefined) return null;
-  const d = col.default as unknown;
-  if (is(d, SQL)) return (d.queryChunks as { value?: string[] }[]).map((c) => c.value?.join("") ?? "").join("");
-  if (typeof d === "boolean") return d ? "1" : "0";
-  if (typeof d === "number") return String(d);
-  return `'${String(d)}'`;
+  const defaultValue = col.default as unknown;
+  if (is(defaultValue, SQL))
+    return (defaultValue.queryChunks as { value?: string[] }[]).map((c) => c.value?.join("") ?? "").join("");
+  if (typeof defaultValue === "boolean") return defaultValue ? "1" : "0";
+  if (typeof defaultValue === "number") return String(defaultValue);
+  return `'${String(defaultValue)}'`;
 }
 
 interface Info {
@@ -74,7 +75,7 @@ describe("schema of the project file", () => {
   });
 
   describe.each(tables.map((t) => [getTableConfig(t).name, t] as const))("%s", (name, table) => {
-    const cfg = getTableConfig(table);
+    const tableConfig = getTableConfig(table);
     const info = db.pragma(`table_info(${name})`) as Info[];
 
     it("has the same columns with type, NOT NULL, default and primary key", () => {
@@ -87,13 +88,13 @@ describe("schema of the project file", () => {
           pk: c.pk > 0,
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
-      const pkCols = new Set(cfg.primaryKeys.flatMap((p) => p.columns.map((c) => c.name)));
-      const drizzle = cfg.columns
+      const pkCols = new Set(tableConfig.primaryKeys.flatMap((p) => p.columns.map((c) => c.name)));
+      const drizzle = tableConfig.columns
         .map((c) => ({
           name: c.name,
           type: c.getSQLType().toLowerCase(),
           notNull: c.notNull || c.primary || pkCols.has(c.name),
-          dflt: DEFAULT_EXCEPTIONS[`${name}.${c.name}`]?.file ?? drizzleDefault(c),
+          dflt: DEFAULT_EXCEPTIONS[`${name}.${c.name}`]?.file ?? getDrizzleDefault(c),
           pk: c.primary || pkCols.has(c.name),
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -104,22 +105,22 @@ describe("schema of the project file", () => {
       Object.entries(DEFAULT_EXCEPTIONS)
         .filter(([key]) => key.startsWith(`${name}.`))
         .map(([key, e]) => [key.slice(name.length + 1), e] as const),
-    )("deliberately differs for %s", (column, e) => {
+    )("deliberately differs for %s", (column, exception) => {
       // The exception only holds as long as both sides look exactly like this; if one changes, it must be justified
       // again.
-      expect(drizzleDefault(cfg.columns.find((c) => c.name === column)!)).toBe(e.drizzle);
-      expect(info.find((c) => c.name === column)!.dflt_value).toBe(e.file);
-      expect(e.why).not.toBe("");
+      expect(getDrizzleDefault(tableConfig.columns.find((c) => c.name === column)!)).toBe(exception.drizzle);
+      expect(info.find((c) => c.name === column)!.dflt_value).toBe(exception.file);
+      expect(exception.why).not.toBe("");
     });
 
     it("has the same foreign keys", () => {
       const file = (db.pragma(`foreign_key_list(${name})`) as Fk[])
         .map((f) => `${f.from} → ${f.table}.${f.to} (${f.on_delete.toLowerCase()})`)
         .sort();
-      const drizzle = cfg.foreignKeys
+      const drizzle = tableConfig.foreignKeys
         .map((fk) => {
-          const r = fk.reference();
-          return `${r.columns[0]!.name} → ${getTableConfig(r.foreignTable).name}.${r.foreignColumns[0]!.name} (${fk.onDelete ?? "no action"})`;
+          const reference = fk.reference();
+          return `${reference.columns[0]!.name} → ${getTableConfig(reference.foreignTable).name}.${reference.foreignColumns[0]!.name} (${fk.onDelete ?? "no action"})`;
         })
         .sort();
       expect(drizzle).toEqual(file);
@@ -133,7 +134,7 @@ describe("schema of the project file", () => {
           return `${i.name}${i.unique ? " unique" : ""} (${cols.join(", ")})`;
         })
         .sort();
-      const drizzle = cfg.indexes
+      const drizzle = tableConfig.indexes
         .map((i) => {
           const cols = i.config.columns.map((c) => (c as { name: string }).name);
           return `${i.config.name}${i.config.unique ? " unique" : ""} (${cols.join(", ")})`;

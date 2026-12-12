@@ -9,7 +9,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { formatTimeOrDay } from "../src/renderer/project/Recent.tsx";
 import { guardStrayDrops } from "../src/renderer/shell/StrayDrop.tsx";
 import type { ProjectInfo, RecentProject } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, settle, toasts } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle, getToasts } from "./shell-app.tsx";
 
 const PROJECT = {
   path: "/tmp/zoo.feldspur",
@@ -17,30 +17,30 @@ const PROJECT = {
   sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
 } as unknown as ProjectInfo;
 
-const recent = (name: string, missing = false): RecentProject => ({
+const createRecent = (name: string, missing = false): RecentProject => ({
   path: `/Beispiel/${name}.feldspur`,
   name,
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
 });
-const RECENT = [recent("Zoo"), recent("Otter-Test"), recent("Verschwunden", true)];
+const RECENT = [createRecent("Zoo"), createRecent("Otter-Test"), createRecent("Verschwunden", true)];
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const rows = () => [...document.querySelectorAll<HTMLElement>("main [data-row]")];
-const button = (name: string) =>
+const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-row]")];
+const getButton = (name: string) =>
   [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === name);
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
     await openApp("/", null, { recentProjects: async () => RECENT });
     expect(document.querySelector("main h1")?.textContent).toBe("Feldspur");
-    expect(button("Neues Projekt…")).toBeDefined();
-    expect(button("Projekt öffnen…")).toBeDefined();
+    expect(getButton("Neues Projekt…")).toBeDefined();
+    expect(getButton("Projekt öffnen…")).toBeDefined();
     expect(document.querySelector("main h2")?.textContent).toBe("Zuletzt geöffnet");
-    expect(rows().map((row) => row.textContent)).toEqual([
+    expect(getRows().map((row) => row.textContent)).toEqual([
       "Zoo~/Forschung21.09.2026",
       "Otter-Test~/Forschung21.09.2026",
       "Verschwunden~/ForschungDatei nicht gefunden",
@@ -50,15 +50,15 @@ describe("start page", () => {
   it("says what a project is while none has been opened yet", async () => {
     await openApp("/", null);
     expect(document.querySelector("main h2")?.textContent).toBe("Noch kein Projekt geöffnet.");
-    expect(rows()).toEqual([]);
+    expect(getRows()).toEqual([]);
   });
 
   it("opens a recent project with one click, but not one whose file is gone", async () => {
     const openRecent = vi.fn(async () => PROJECT);
     const { history } = await openApp("/", null, { recentProjects: async () => RECENT, openRecent });
     // A missing project is no button
-    expect(rows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
-    await click(rows()[1]);
+    expect(getRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
+    await click(getRows()[1]);
     expect(openRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
     expect(history.location.pathname).toBe("/overview");
   });
@@ -70,7 +70,7 @@ describe("start page", () => {
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
     // Then:
     expect(forgetRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
-    expect(rows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
+    expect(getRows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
     expect(document.querySelector("[data-announcer]")?.textContent).toBe(
       "„Otter-Test“ steht nicht mehr in der Liste. Die Datei bleibt.",
     );
@@ -81,8 +81,8 @@ describe("start page", () => {
     const forgetRecent = vi.fn(() => Promise.reject(new Error("read-only")));
     await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
-    expect(rows()).toHaveLength(3);
-    expect(toasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
+    expect(getRows()).toHaveLength(3);
+    expect(getToasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
   });
 
   it("Ctrl+O opens the file dialog, and a failure is said on the page", async () => {
@@ -96,7 +96,7 @@ describe("start page", () => {
   it("offers the way out when a project cannot be opened: a backup, opened as a copy", async () => {
     const openBackupCopy = vi.fn(async () => PROJECT);
     const { history } = await openApp("/", null, { openBackupCopy });
-    await click(button("Sicherung als Kopie öffnen…"));
+    await click(getButton("Sicherung als Kopie öffnen…"));
     expect(openBackupCopy).toHaveBeenCalledWith();
     expect(history.location.pathname).toBe("/overview");
   });
@@ -104,7 +104,7 @@ describe("start page", () => {
   it("opens the handbook at the first steps", async () => {
     const openCitationLink = vi.fn(async () => {});
     await openApp("/", null, { openCitationLink });
-    await click(button("Handbuch im Browser öffnen"));
+    await click(getButton("Handbuch im Browser öffnen"));
     expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-erste-schritte");
   });
 
@@ -189,7 +189,7 @@ describe("files dropped where nothing takes them", () => {
       drag("dragenter", document.body);
       await settle();
     });
-    expect(toasts()).toEqual([expect.stringContaining(says)]);
+    expect(getToasts()).toEqual([expect.stringContaining(says)]);
     const buttons = [...document.querySelectorAll("[data-toast] button")].map((b) => b.textContent);
     expect(buttons.includes("Material öffnen")).toBe(action !== "");
     if (action) {

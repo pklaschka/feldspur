@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const sha = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
 
 function seed(store: ProjectStore) {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "Testmarkt", extra: { doi: "" } });
@@ -38,7 +38,7 @@ function seed(store: ProjectStore) {
     deviceId: zoom.id,
     kind: "audio",
     fileName: "ZOOM0004.m4a",
-    sha256: sha(1),
+    sha256: fakeSha256(1),
     durationMs: 1_590_000,
   });
   const video = store.addSource({
@@ -46,7 +46,7 @@ function seed(store: ProjectStore) {
     deviceId: cam.id,
     kind: "video",
     fileName: "C0012.MP4",
-    sha256: sha(2),
+    sha256: fakeSha256(2),
     durationMs: 60_000,
   });
   store.addEvidence({
@@ -76,7 +76,7 @@ function seed(store: ProjectStore) {
     deviceId: null,
     kind: "diary",
     fileName: "Tagebuch_S01.jpg",
-    sha256: sha(3),
+    sha256: fakeSha256(3),
     durationMs: null,
   });
   store.addDiaryEntry({
@@ -107,24 +107,24 @@ describe("Project file", () => {
     expect(input.sources.map((s) => s.label)).toEqual(["A-01", "T-01", "V-01"]);
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 });
-    const res = resolveTimeline(input);
-    expect(formatTimeOfDay(res.placements.get(video.id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(res.placements.get(audio.id)!.startMs)).toBe("10:15:00");
-    expect(formatTimeOfDay(res.placements.get(page.id)!.startMs)).toBe("10:12:00");
+    const resolved = resolveTimeline(input);
+    expect(formatTimeOfDay(resolved.placements.get(video.id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(resolved.placements.get(audio.id)!.startMs)).toBe("10:15:00");
+    expect(formatTimeOfDay(resolved.placements.get(page.id)!.startMs)).toBe("10:12:00");
     again.close();
   });
 
   it("forms episodes only on request and remembers the choice", () => {
     const file = join(dir, "episoden.feldspur");
     const store = ProjectStore.create(file, { name: "x" });
-    const s = store.addSession({ title: "Markt", date: "2026-09-14" });
+    const session = store.addSession({ title: "Markt", date: "2026-09-14" });
     // Then: a new session forms no episodes
-    expect(s.episodes).toBe(false);
+    expect(session.episodes).toBe(false);
     // When: episodes are switched on and the project is reopened, they stay on
-    store.updateSession(s.id, { episodes: true });
+    store.updateSession(session.id, { episodes: true });
     store.close();
     const again = ProjectStore.open(file);
-    expect(again.getSession(s.id).episodes).toBe(true);
+    expect(again.getSession(session.id).episodes).toBe(true);
     again.close();
   });
 
@@ -192,7 +192,7 @@ describe("Project file", () => {
         fileName: "kopie.m4a",
         originalPath: "/y",
         sizeBytes: 1,
-        sha256: sha(1),
+        sha256: fakeSha256(1),
         durationMs: 1,
       }),
     ).toThrow();

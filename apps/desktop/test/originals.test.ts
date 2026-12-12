@@ -65,8 +65,8 @@ describe("relinking originals", () => {
     expect(findUnreachableSourcesForAnalysis(store, session.id).has(audio.id)).toBe(true);
 
     // When: searching the new folder, both are relinked
-    const r = await searchOriginals(store, session.id, join(dir, "new"));
-    expect(r.relinked).toHaveLength(2);
+    const searchResult = await searchOriginals(store, session.id, join(dir, "new"));
+    expect(searchResult.relinked).toHaveLength(2);
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "new", "ZOOM0001.WAV"));
     expect(store.getSource(photo.id).originalPath).toBe(join(dir, "new", "IMG_1.jpg"));
     // Then: the search has already computed the checksums, the view shows “unverändert” (unchanged)
@@ -95,12 +95,12 @@ describe("relinking originals", () => {
       code: "main/originals.notTheOriginal",
       params: { label: audio.label, reason: "checksum", code: "" },
     });
-    const r = await searchOriginals(store, session.id, join(dir, "fremd"));
-    expect(r.relinked).toEqual([]);
-    expect(r.rejected).toEqual([
+    const searchResult = await searchOriginals(store, session.id, join(dir, "fremd"));
+    expect(searchResult.relinked).toEqual([]);
+    expect(searchResult.rejected).toEqual([
       { label: audio.label, path: join(dir, "fremd", "ZOOM0001.WAV"), reason: { kind: "checksum" } },
     ]);
-    expect(r.stillMissing).toEqual([audio.label]);
+    expect(searchResult.stillMissing).toEqual([audio.label]);
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
   });
 
@@ -122,11 +122,11 @@ describe("relinking originals", () => {
     // Given: the audio is missing, the photo is there
     rmSync(join(dir, "alt", "ZOOM0001.WAV"));
     // When: copies of both are collected, only the audio is relinked
-    const n = relinkDuplicates(store, [
+    const relinkedCount = relinkDuplicates(store, [
       { path: join(dir, "kopie", "ZOOM0001.WAV"), existing: store.getSource(audio.id) },
       { path: join(dir, "kopie", "IMG_1.jpg"), existing: store.getSource(photo.id) },
     ]);
-    expect(n).toBe(1);
+    expect(relinkedCount).toBe(1);
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "kopie", "ZOOM0001.WAV"));
     expect(store.getSource(photo.id).originalPath).toBe(join(dir, "alt", "IMG_1.jpg"));
   });
@@ -139,11 +139,11 @@ describe("check before the export", () => {
     writeFileSync(join(dir, "alt", "IMG_1.jpg"), "BILD"); // same size: only the checksum gives it away
     expect(getSessionView(store, session.id).rows.find((r) => r.id === photo.id)?.file).toBe("unchecked");
     // When: checked before the export, the photo counts as changed, but that does not block
-    const r = await checkOriginals(store, session.id, { video: true });
-    expect(r.checks.find((c) => c.sourceId === photo.id)?.state).toBe("changed");
-    expect(r.checks.find((c) => c.sourceId === audio.id)?.state).toBe("ok");
-    expect(r.blocking).toEqual([]);
-    expect(r.warnings).toEqual([photo.id]);
+    const checkResult = await checkOriginals(store, session.id, { video: true });
+    expect(checkResult.checks.find((c) => c.sourceId === photo.id)?.state).toBe("changed");
+    expect(checkResult.checks.find((c) => c.sourceId === audio.id)?.state).toBe("ok");
+    expect(checkResult.blocking).toEqual([]);
+    expect(checkResult.warnings).toEqual([photo.id]);
     expect(getSessionView(store, session.id).rows.find((x) => x.id === photo.id)?.file).toBe("changed");
   });
 });

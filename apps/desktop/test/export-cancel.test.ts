@@ -53,11 +53,11 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     expect(store.getExportRecord(sessionId)).not.toBeNull();
 
     // When: exporting with video into the same folder and cancelling during the video
-    const wc = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel === IPC.exportProgress && p.step === "Montagevideo") cancelExport(sessionId);
+    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
+      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
     });
-    const r = await runExport(store, wc, sessionId, out, { video: true });
-    expect(r).toEqual({ cancelled: true });
+    const result = await runExport(store, wc, sessionId, out, { video: true });
+    expect(result).toEqual({ cancelled: true });
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
     expect(readdirSync(join(out, readdirSync(out)[0]!)).some((f) => f.endsWith(".mp4"))).toBe(false);
@@ -72,8 +72,8 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
     // When: exporting again with video into the same folder and the app is closed during the video
     let duringVideo: unknown = "not reached";
-    const wc = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel !== IPC.exportProgress || p.step !== "Montagevideo" || duringVideo !== "not reached") return;
+    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
+      if (channel !== IPC.exportProgress || progress.step !== "Montagevideo" || duringVideo !== "not reached") return;
       duringVideo = store.getExportRecord(sessionId);
       abortExport();
     });
@@ -99,8 +99,8 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   });
 
   it("releases the computer also after a cancellation", async () => {
-    const wc = fakeWebContents((channel: string, p: ExportProgress) => {
-      if (channel === IPC.exportProgress && p.step === "Montagevideo") cancelExport(sessionId);
+    const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
+      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
     });
     // When: cancelled during the video, the computer is released afterwards
     expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
@@ -129,24 +129,24 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // Given: a finished export
     const quiet = fakeWebContents();
     await runExport(store, quiet, sessionId, out, { video: false });
-    const record = store.getExportRecord(sessionId);
-    expect(record).not.toBeNull();
+    const exportRecord = store.getExportRecord(sessionId);
+    expect(exportRecord).not.toBeNull();
 
     // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
     const docx = join(
-      record!.dir,
-      record!.files.find((f) => f.endsWith(".docx"))!,
+      exportRecord!.dir,
+      exportRecord!.files.find((f) => f.endsWith(".docx"))!,
     );
     rmSync(docx);
     mkdirSync(docx);
     await expect(runExport(store, quiet, sessionId, out, { video: false })).rejects.toThrow();
     // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
-    expect(store.getExportRecord(sessionId)).toEqual(record);
+    expect(store.getExportRecord(sessionId)).toEqual(exportRecord);
     expect(
       existsSync(
         join(
-          record!.dir,
-          record!.files.find((f) => f.endsWith(".xlsx"))!,
+          exportRecord!.dir,
+          exportRecord!.files.find((f) => f.endsWith(".xlsx"))!,
         ),
       ),
     ).toBe(true);

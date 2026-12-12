@@ -34,7 +34,7 @@ const { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExpo
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   let dir: string;
-  let n = 0;
+  let callCount = 0;
   const wc = fakeWebContents();
   const OPTS: ExportChoices = { video: false, readme: true, changeLog: true, manifest: true };
 
@@ -47,13 +47,13 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   });
 
   /** A made-up project “Marktstudie” with two sessions, each with its own short video. */
-  const project = async () => {
+  const createProject = async () => {
     const store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
     const raw: string[] = [];
     const ids: string[] = [];
     for (const [i, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
-      const folder = join(dir, `roh-${++n}`);
+      const folder = join(dir, `roh-${++callCount}`);
       mkdirSync(folder);
       raw.push(join(folder, "C0001.MP4"));
       makeSyncVideo(raw[i]!, { seconds: 2, creationTime: `2026-09-1${4 + i}T08:18:47.000000Z` });
@@ -61,23 +61,27 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       applyImport(store, id, await scanPaths([folder]));
       ids.push(id);
     }
-    return { store, ids, raw, out: join(dir, `out-${n}`, "Marktstudie") };
+    return { store, ids, raw, out: join(dir, `out-${callCount}`, "Marktstudie") };
   };
-  const outcomes = (r: { sessions: { outcome: string }[] }) => r.sessions.map((x) => x.outcome);
+  const getOutcomes = (r: { sessions: { outcome: string }[] }) => r.sessions.map((x) => x.outcome);
 
   it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
     // Given: two sessions and a title for the dataset
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     setProjectDataset(store, { title: "Marktgespräche in der Südstadt" });
     const seen: ProjectExportProgress[] = [];
     const watch = fakeWebContents((channel: string, p: ProjectExportProgress) => {
       if (channel === IPC.projectExportProgress) seen.push(p);
     });
     // When: both are exported into the project folder, with metadata
-    const r = await runProjectExport(store, watch, ids, out, { ...OPTS, roCrate: true, software: "Feldspur 0.5.0" });
+    const result = await runProjectExport(store, watch, ids, out, {
+      ...OPTS,
+      roCrate: true,
+      software: "Feldspur 0.5.0",
+    });
     // Then: the folder is complete, with one subfolder per session
-    expect(outcomes(r)).toEqual(["written", "written"]);
-    expect(r.complete).toBe(true);
+    expect(getOutcomes(result)).toEqual(["written", "written"]);
+    expect(result.complete).toBe(true);
     expect(readdirSync(out).sort()).toEqual([
       "Feldtag_2026-09-14_Wochenmarkt",
       "Feldtag_2026-09-15_Flohmarkt",
@@ -92,9 +96,9 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(html).toContain("Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)");
     expect(html).toContain("Feldspur 0.5.0");
     for (const id of ids) {
-      const record = store.getExportRecord(id)!;
-      expect(html).toContain(`${basename(record.dir)}/LIESMICH.html`);
-      expect(html).toContain(readFileSync(join(record.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
+      const exportRecord = store.getExportRecord(id)!;
+      expect(html).toContain(`${basename(exportRecord.dir)}/LIESMICH.html`);
+      expect(html).toContain(readFileSync(join(exportRecord.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
     }
     // And: the metadata list both folders as parts of the dataset
     const crate = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")) as {
@@ -113,71 +117,71 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
 
   it("puts the project file once at the top of the project folder with the originals, not in every session folder", async () => {
     // Given: two sessions
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     // When: both are exported with originals and project file
-    const r = await runProjectExport(store, wc, ids, out, { ...OPTS, originals: true, roCrate: true });
+    const result = await runProjectExport(store, wc, ids, out, { ...OPTS, originals: true, roCrate: true });
     // Then: the copy of the project file lies exactly once at the top, and the LIESMICH names it
-    expect(r.complete).toBe(true);
-    expect(r.files).toContain("Marktstudie.feldspur");
+    expect(result.complete).toBe(true);
+    expect(result.files).toContain("Marktstudie.feldspur");
     expect(readdirSync(out)).toContain("Marktstudie.feldspur");
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("<code>Marktstudie.feldspur</code>");
     // And: the session folders have their originals, but no project file of their own
     for (const id of ids) {
-      const record = store.getExportRecord(id)!;
-      expect(record.files.some((f) => f.startsWith("Originale/"))).toBe(true);
-      expect(readdirSync(record.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
+      const exportRecord = store.getExportRecord(id)!;
+      expect(exportRecord.files.some((f) => f.startsWith("Originale/"))).toBe(true);
+      expect(readdirSync(exportRecord.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
     }
     // And: the copy can be opened and contains both sessions
-    const copy = ProjectStore.open(join(out, "Marktstudie.feldspur"));
-    expect(copy.listSessions()).toHaveLength(2);
-    copy.close();
+    const exportedStore = ProjectStore.open(join(out, "Marktstudie.feldspur"));
+    expect(exportedStore.listSessions()).toHaveLength(2);
+    exportedStore.close();
     store.close();
   });
 
   it("does not export unchanged sessions again", async () => {
     // Given: a project folder with two sessions
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     await runProjectExport(store, wc, ids, out, OPTS);
-    const docx = (id: string) => {
-      const record = store.getExportRecord(id)!;
+    const getDocxSize = (id: string) => {
+      const exportRecord = store.getExportRecord(id)!;
       return statSync(
         join(
-          record.dir,
-          record.files.find((f) => f.endsWith(".docx"))!,
+          exportRecord.dir,
+          exportRecord.files.find((f) => f.endsWith(".docx"))!,
         ),
       ).mtimeMs;
     };
-    const before = ids.map(docx);
+    const before = ids.map(getDocxSize);
     // When: exported again after a change to the second session
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     await new Promise((done) => setTimeout(done, 20));
-    const r = await runProjectExport(store, wc, ids, out, OPTS);
+    const result = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: only the changed session is written again, and the LIESMICH is back
-    expect(outcomes(r)).toEqual(["unchanged", "written"]);
-    expect(docx(ids[0]!)).toBe(before[0]);
-    expect(docx(ids[1]!)).toBeGreaterThan(before[1]!);
-    expect(r.complete).toBe(true);
+    expect(getOutcomes(result)).toEqual(["unchanged", "written"]);
+    expect(getDocxSize(ids[0]!)).toBe(before[0]);
+    expect(getDocxSize(ids[1]!)).toBeGreaterThan(before[1]!);
+    expect(result.complete).toBe(true);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("Nordstadt");
     store.close();
   });
 
   it("writes the shared LIESMICH only once every selected session is in the folder", async () => {
     // Given: a complete project folder; afterwards a session and its original change
-    const { store, ids, raw, out } = await project();
+    const { store, ids, raw, out } = await createProject();
     await runProjectExport(store, wc, ids, out, OPTS);
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     appendFileSync(raw[1]!, "changed");
     // When: exported again
     const held = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: the check of the originals stops at this session, and the old LIESMICH is gone
-    expect(outcomes(held)).toEqual(["unchanged", "held"]);
+    expect(getOutcomes(held)).toEqual(["unchanged", "held"]);
     expect(held.sessions[1]).toMatchObject({ blocking: false, detail: "1 Original ist verändert oder fehlt." });
     expect(held.complete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
     // When: the finding for this session is deliberately overridden
     const done = await runProjectExport(store, wc, ids, out, { ...OPTS, accept: [ids[1]!] });
     // Then: the folder is complete
-    expect(outcomes(done)).toEqual(["unchanged", "written"]);
+    expect(getOutcomes(done)).toEqual(["unchanged", "written"]);
     expect(done.complete).toBe(true);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(true);
     store.close();
@@ -185,14 +189,14 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
 
   it("skips sessions without a source with a time of day and names folders of earlier runs", async () => {
     // Given: a project folder with two sessions, plus an empty third session
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     await runProjectExport(store, wc, ids, out, OPTS);
     const empty = store.addSession({ title: "Leer", date: "2026-09-16", extra: {} }).id;
     // When: only the first and the empty session are selected
-    const r = await runProjectExport(store, wc, [ids[0]!, empty], out, OPTS);
+    const result = await runProjectExport(store, wc, [ids[0]!, empty], out, OPTS);
     // Then: the empty one does not count, and the LIESMICH names the folder of the deselected one without describing it
-    expect(outcomes(r)).toEqual(["unchanged", "empty"]);
-    expect(r.complete).toBe(true);
+    expect(getOutcomes(result)).toEqual(["unchanged", "empty"]);
+    expect(result.complete).toBe(true);
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");
     expect(html).toContain("aus einer früheren Ausgabe");
@@ -202,7 +206,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
 
   it("finds the project folder again, even if it is chosen itself", async () => {
     // Given: a written project folder
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     const parent = join(out, "..");
     expect(resolveProjectDir(store, parent)).toBe(out);
     await runProjectExport(store, wc, ids, out, OPTS);
@@ -215,7 +219,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
 
   it("does not overwrite a foreign LIESMICH", async () => {
     // Given: the target folder already holds the LIESMICH of a single session
-    const { store, ids, out } = await project();
+    const { store, ids, out } = await createProject();
     await runProjectExport(store, wc, [ids[0]!], out, OPTS);
     const single = store.getExportRecord(ids[0]!)!.dir;
     // When: this folder is to serve as the project folder, Feldspur refuses and leaves the file as it is

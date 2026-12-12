@@ -10,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
 import { T } from "./scenario.ts";
 
-const sha = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
 
 function setup() {
   const store = ProjectStore.open(":memory:");
@@ -23,7 +23,7 @@ function setup() {
     fileName: "ZOOM0001.m4a",
     originalPath: "/x",
     sizeBytes: 1,
-    sha256: sha(1),
+    sha256: fakeSha256(1),
     durationMs: 60_000,
     metadata: {},
   });
@@ -228,7 +228,8 @@ describe("permanent change log", () => {
   it("pages to older steps with before", () => {
     // Given: three renames after creating
     const { store, device } = setup();
-    for (const l of ["B", "C", "D"]) store.history.record(`→ ${l}`, () => store.updateDevice(device.id, { label: l }));
+    for (const line of ["B", "C", "D"])
+      store.history.record(`→ ${line}`, () => store.updateDevice(device.id, { label: line }));
     // When: two entries are fetched, the newest ones
     const first = store.history.changeLog({ limit: 2 });
     expect(first.map((s) => s.label)).toEqual(["→ D", "→ C"]);
@@ -241,7 +242,7 @@ describe("permanent change log", () => {
 
 describe("deleting a session", () => {
   /** Everything that belongs to a session, as the store returns it. */
-  function snapshot(store: ProjectStore, sessionId: string) {
+  function takeSnapshot(store: ProjectStore, sessionId: string) {
     return {
       sessions: store.listSessions(),
       devices: store.listDevices(sessionId),
@@ -267,7 +268,7 @@ describe("deleting a session", () => {
       fileName: "C0001.MP4",
       originalPath: "/v",
       sizeBytes: 1,
-      sha256: sha(2),
+      sha256: fakeSha256(2),
       durationMs: 60_000,
       metadata: {},
     });
@@ -278,7 +279,7 @@ describe("deleting a session", () => {
       fileName: "Tagebuch_S01.jpg",
       originalPath: "/t",
       sizeBytes: 1,
-      sha256: sha(3),
+      sha256: fakeSha256(3),
       durationMs: null,
       metadata: {},
     });
@@ -327,7 +328,7 @@ describe("deleting a session", () => {
   it("removes sources, evidence, diary and transcript; undo brings everything back", () => {
     // Given: a session with three sources, anchor, diary, transcript and analysis, plus a second session
     const { store, session, other } = seed();
-    const before = snapshot(store, session.id);
+    const before = takeSnapshot(store, session.id);
     expect(before.sources).toHaveLength(3);
     expect(before.anchors).toHaveLength(1);
     expect(before.analyses).toHaveLength(1);
@@ -335,7 +336,7 @@ describe("deleting a session", () => {
     // When: the session is deleted, only the other one remains, without leftovers
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
-    const gone = snapshot(store, session.id);
+    const gone = takeSnapshot(store, session.id);
     expect(gone).toMatchObject({
       devices: [],
       sources: [],
@@ -351,12 +352,12 @@ describe("deleting a session", () => {
 
     // When: undone, everything is as before
     expect(store.history.undo()).toBe("Einsatz gelöscht");
-    expect(snapshot(store, session.id)).toEqual(before);
+    expect(takeSnapshot(store, session.id)).toEqual(before);
     // When: redone and undone again, the same holds
     store.history.redo();
     expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
     store.history.undo();
-    expect(snapshot(store, session.id)).toEqual(before);
+    expect(takeSnapshot(store, session.id)).toEqual(before);
   });
 
   it("appears with every row in the change log", () => {

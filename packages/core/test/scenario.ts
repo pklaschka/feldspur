@@ -16,7 +16,7 @@ export const CONTEXT_DEFAULTS = {
 
 export const T = (h: number, m: number, s = 0) => localMs(2026, 9, 14, h, m, s);
 
-export function testMarket() {
+export function createTestMarket() {
   const session: FieldSession = {
     id: "s1",
     title: "Testmarkt",
@@ -28,7 +28,7 @@ export function testMarket() {
     extra: {},
     episodes: false,
   };
-  const dev = (id: string, label: string, extra: Partial<Device> = {}): Device => ({
+  const createDevice = (id: string, label: string, extra: Partial<Device> = {}): Device => ({
     id,
     sessionId: "s1",
     label,
@@ -46,14 +46,14 @@ export function testMarket() {
     ...extra,
   });
   const devices = [
-    dev("zoom", "Diktiergerät", { isReference: true, offsetBasis: "reference" }),
-    dev("camA", "Kamera A"),
-    dev("phoneA", "Handy A", { clockOffsetMs: 4_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" }),
-    dev("phoneB", "Handy B"),
-    dev("diary", "Tagebuch"),
-    dev("leih", "Leihkamera"),
+    createDevice("zoom", "Diktiergerät", { isReference: true, offsetBasis: "reference" }),
+    createDevice("camA", "Kamera A"),
+    createDevice("phoneA", "Handy A", { clockOffsetMs: 4_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" }),
+    createDevice("phoneB", "Handy B"),
+    createDevice("diary", "Tagebuch"),
+    createDevice("leih", "Leihkamera"),
   ];
-  const src = (
+  const createSource = (
     id: string,
     label: string,
     kind: Source["kind"],
@@ -85,16 +85,16 @@ export function testMarket() {
     contextMade: "",
   });
   const sources = [
-    src("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),
-    src("C0012.MP4", "V-01", "video", "camA", 60_000),
-    src("C0013.MP4", "V-02", "video", "camA", 60_000),
-    src("IMG_0231.jpg", "F-001", "photo", "phoneA", null),
-    src("IMG_0232.jpg", "F-002", "photo", "phoneA", null),
-    src("IMG_20260914_104050.jpg", "F-003", "photo", "phoneB", null),
-    src("Tagebuch_S01.jpg", "T-01", "diary", "diary", null),
-    src("Tagebuch_S02.jpg", "T-02", "diary", "diary", null),
+    createSource("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),
+    createSource("C0012.MP4", "V-01", "video", "camA", 60_000),
+    createSource("C0013.MP4", "V-02", "video", "camA", 60_000),
+    createSource("IMG_0231.jpg", "F-001", "photo", "phoneA", null),
+    createSource("IMG_0232.jpg", "F-002", "photo", "phoneA", null),
+    createSource("IMG_20260914_104050.jpg", "F-003", "photo", "phoneB", null),
+    createSource("Tagebuch_S01.jpg", "T-01", "diary", "diary", null),
+    createSource("Tagebuch_S02.jpg", "T-02", "diary", "diary", null),
   ];
-  const ev = (
+  const createTimeEvidence = (
     sourceId: string,
     kind: TimeEvidence["kind"],
     local: number,
@@ -115,12 +115,12 @@ export function testMarket() {
     ...extra,
   });
   const evidence = [
-    ev("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
-    ev("C0012.MP4", "metadata", T(10, 18, 47), 1000),
-    ev("C0013.MP4", "metadata", T(10, 42, 57), 1000),
-    ev("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
-    ev("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
-    ev("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
+    createTimeEvidence("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
+    createTimeEvidence("C0012.MP4", "metadata", T(10, 18, 47), 1000),
+    createTimeEvidence("C0013.MP4", "metadata", T(10, 42, 57), 1000),
+    createTimeEvidence("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
+    createTimeEvidence("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
+    createTimeEvidence("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
   ];
   // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [

@@ -15,23 +15,23 @@ const resolvedTimeline = {
   diary: new Map(),
 } as unknown as ResolveResult;
 const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
-const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
+const getSpans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
-    const r = computeEpisodes([audio], resolvedTimeline, idle, { padMs: 0 });
-    expect(spans(r)).toEqual([
+    const result = computeEpisodes([audio], resolvedTimeline, idle, { padMs: 0 });
+    expect(getSpans(result)).toEqual([
       [0, 10],
       [50, 60],
     ]);
   });
 
   it("a minute included by hand becomes a mini episode in the silence", () => {
-    const r = computeEpisodes([audio], resolvedTimeline, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
     });
-    expect(spans(r)).toEqual([
+    expect(getSpans(result)).toEqual([
       [0, 10],
       [30, 31],
       [50, 60],
@@ -39,27 +39,27 @@ describe("Episodes by hand", () => {
   });
 
   it("boundaries can be moved inwards and outwards", () => {
-    const r = computeEpisodes([audio], resolvedTimeline, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 8 * MIN, toMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMs: 48 * MIN, toMs: 50 * MIN, mode: "include" },
       ],
     });
-    expect(spans(r)).toEqual([
+    expect(getSpans(result)).toEqual([
       [0, 8],
       [48, 60],
     ]);
   });
 
   it("the later adjustment applies: first out, then partly back in", () => {
-    const r = computeEpisodes([audio], resolvedTimeline, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 5 * MIN, toMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMs: 5 * MIN, toMs: 7 * MIN, mode: "include" },
       ],
     });
-    expect(spans(r)[0]).toEqual([0, 7]);
+    expect(getSpans(result)[0]).toEqual([0, 7]);
   });
 });

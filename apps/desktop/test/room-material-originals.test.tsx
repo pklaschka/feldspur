@@ -12,11 +12,11 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
+import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const withFile = (id: string, file: SessionView["rows"][number]["file"]): SessionView => ({
+const createViewWithFile = (id: string, file: SessionView["rows"][number]["file"]): SessionView => ({
   ...view,
   rows: view.rows.map((row) => (row.id === id ? { ...row, file } : row)),
 });
@@ -43,7 +43,7 @@ describe("why a file is not the original", () => {
 });
 
 /** The room with a main process that answers checks and searches when the test says so. */
-async function originalsApp(session: SessionView, calls: Partial<Platform> = {}) {
+async function openOriginalsApp(session: SessionView, calls: Partial<Platform> = {}) {
   let report: (announcedRun: FileCheckRun | null) => void = () => {};
   const getSession = vi.fn(async (_id: string) => session);
   const main = {
@@ -55,12 +55,12 @@ async function originalsApp(session: SessionView, calls: Partial<Platform> = {})
     ...calls,
   };
   const app = await openApp(ROOM, PROJECT, main);
-  const room = () => app.host.querySelector("main")!;
+  const getRoom = () => app.host.querySelector("main")!;
   return {
     ...app,
     getSession,
-    room,
-    button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
+    room: getRoom,
+    button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
     report: (announcedRun: FileCheckRun | null) =>
       act(async () => {
         report(announcedRun);
@@ -72,7 +72,7 @@ async function originalsApp(session: SessionView, calls: Partial<Platform> = {})
 describe("originals in the room", () => {
   it("says first that nothing in the project is lost, and narrows the list to the files concerned", async () => {
     // Given: V-04 and V-05 are not at their place
-    const { room, button } = await originalsApp(view);
+    const { room, button } = await openOriginalsApp(view);
 
     // Then
     expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht.");
@@ -86,7 +86,7 @@ describe("originals in the room", () => {
   });
 
   it("counts missing and changed originals in one sentence", async () => {
-    const { room } = await originalsApp(withFile("v2", "changed"));
+    const { room } = await openOriginalsApp(createViewWithFile("v2", "changed"));
     expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht, 1 ist verändert.");
   });
 
@@ -95,7 +95,7 @@ describe("originals in the room", () => {
     let answer: () => void = () => {};
     const checked = new Promise<void>((resolve) => (answer = resolve));
     const checkOriginals = vi.fn(() => checked.then(() => ({ checks: [], blocking: [], warnings: [] })));
-    const { getSession, room, button, report } = await originalsApp(view, { checkOriginals });
+    const { getSession, room, button, report } = await openOriginalsApp(view, { checkOriginals });
 
     // When
     await click(button("Originale prüfen"));
@@ -131,7 +131,7 @@ describe("originals in the room", () => {
       cancelling: false,
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
-    const { room, button } = await originalsApp(view, { getFileCheckRun: async () => activeRun, checkOriginals });
+    const { room, button } = await openOriginalsApp(view, { getFileCheckRun: async () => activeRun, checkOriginals });
 
     // Then
     expect(room().textContent).toContain("Feldspur prüft die Originale: 3 von 23.");
@@ -147,8 +147,8 @@ describe("originals in the room", () => {
       scannedCount: 40,
       truncated: false,
     };
-    const searchOriginals = vi.fn(async () => ({ view: withFile("v4", "ok"), result }));
-    const { room, button } = await originalsApp(view, { searchOriginals });
+    const searchOriginals = vi.fn(async () => ({ view: createViewWithFile("v4", "ok"), result }));
+    const { room, button } = await openOriginalsApp(view, { searchOriginals });
 
     // When
     await click(button("Originale suchen…"));
@@ -173,8 +173,8 @@ describe("originals in the room", () => {
     const relinkOriginal = vi
       .fn<Platform["relinkOriginal"]>()
       .mockRejectedValueOnce(notTheOriginal)
-      .mockResolvedValueOnce(withFile("v4", "ok"));
-    const { room } = await originalsApp(view, { relinkOriginal });
+      .mockResolvedValueOnce(createViewWithFile("v4", "ok"));
+    const { room } = await openOriginalsApp(view, { relinkOriginal });
     const choose = () =>
       room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="Originaldatei für V-04 wählen…"]');
 
@@ -183,7 +183,7 @@ describe("originals in the room", () => {
 
     // Then
     expect(relinkOriginal).toHaveBeenCalledWith("v4");
-    expect(toasts()).toContainEqual(
+    expect(getToasts()).toContainEqual(
       expect.stringContaining("V-04: Diese Datei ist nicht das Original. Die Größe passt nicht"),
     );
 
@@ -191,14 +191,14 @@ describe("originals in the room", () => {
     await click(choose());
 
     // Then
-    expect(toasts()).toContainEqual("V-04: Original wieder verknüpft.");
+    expect(getToasts()).toContainEqual("V-04: Original wieder verknüpft.");
     expect(room().querySelector("#file-v4")?.textContent).toContain("unverändert");
   });
 
   it("takes a changed file as the new version from the file's menu", async () => {
     // Given
-    const acceptOriginalVersion = vi.fn<Platform["acceptOriginalVersion"]>(async () => withFile("v2", "ok"));
-    const { room } = await originalsApp(withFile("v2", "changed"), { acceptOriginalVersion });
+    const acceptOriginalVersion = vi.fn<Platform["acceptOriginalVersion"]>(async () => createViewWithFile("v2", "ok"));
+    const { room } = await openOriginalsApp(createViewWithFile("v2", "changed"), { acceptOriginalVersion });
 
     // When
     await click(room().querySelector('#file-v2 button[aria-haspopup="menu"]'));
@@ -209,7 +209,7 @@ describe("originals in the room", () => {
 
     // Then
     expect(acceptOriginalVersion).toHaveBeenCalledWith("v2");
-    expect(toasts()).toContainEqual("V-02: Neue Fassung übernommen.");
+    expect(getToasts()).toContainEqual("V-02: Neue Fassung übernommen.");
     expect(room().querySelector("#file-v2")?.textContent).toContain("unverändert");
   });
 });

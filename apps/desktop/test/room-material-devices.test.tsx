@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, settle, toasts, type } from "./shell-app.tsx";
+import { click, closeApps, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -22,31 +22,31 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const sheet = () =>
+const getSheet = () =>
   [...document.querySelectorAll("main section")].find(
     (section) => section.querySelector("h2")?.textContent === PHONE.label,
   )!;
-const entries = () => [...sheet().querySelectorAll('header [role="menuitem"]')];
-const dialog = () => document.querySelector("dialog[open]")!;
-const submit = () => click(dialog().querySelector('button[type="submit"]'));
+const getEntries = () => [...getSheet().querySelectorAll('header [role="menuitem"]')];
+const getDialog = () => document.querySelector("dialog[open]")!;
+const submit = () => click(getDialog().querySelector('button[type="submit"]'));
 /** Opens the phone's menu and chooses the entry with this text. */
 const choose = async (text: string) => {
-  await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
-  await click(entries().find((entry) => entry.textContent.startsWith(text)));
+  await click(getSheet().querySelector('header button[aria-haspopup="menu"]'));
+  await click(getEntries().find((entry) => entry.textContent.startsWith(text)));
 };
 /** Presses a key in a field. */
-const key = async (field: Element, name: string) => {
+const pressKey = async (field: Element, name: string) => {
   field.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
   await settle();
 };
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, researchers: async () => RESEARCHERS, ...calls });
 
 describe("the menu of a device", () => {
   it("lists what can be done with the device and says what is set", async () => {
-    await open();
-    await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
-    expect(entries().map((entry) => entry.textContent)).toEqual([
+    await openRoom();
+    await click(getSheet().querySelector('header button[aria-haspopup="menu"]'));
+    expect(getEntries().map((entry) => entry.textContent)).toEqual([
       "Umbenennen",
       "Person zuordnen…TA",
       "Zeitzone der Geräteuhr…",
@@ -59,7 +59,7 @@ describe("the menu of a device", () => {
   });
 
   it("leaves out what concerns a clock for the diary, which has none", async () => {
-    await open();
+    await openRoom();
     const diary = [...document.querySelectorAll("main section")].find(
       (section) => section.querySelector("h2")?.textContent === "Tagebuch",
     )!;
@@ -74,7 +74,7 @@ describe("the menu of a device", () => {
 
   it("has no menu for the files that belong to no device", async () => {
     const loose = { ...view, rows: view.rows.map((row) => (row.id === "f12" ? { ...row, deviceId: null } : row)) };
-    await open({ getSession: async () => loose });
+    await openRoom({ getSession: async () => loose });
     const last = [...document.querySelectorAll("main section")].at(-1)!;
     expect(last.querySelector("h2")?.textContent).toBe("Ohne Gerät");
     expect(last.querySelector('header button[aria-haspopup="menu"]')).toBeNull();
@@ -85,17 +85,17 @@ describe("renaming a device", () => {
   it("turns the name into a field and saves on Enter", async () => {
     // Given
     const renameDevice = vi.fn(async (_id: string, _label: string) => view);
-    await open({ renameDevice });
+    await openRoom({ renameDevice });
     // When: “Umbenennen”, a new name, Enter
     await choose("Umbenennen");
-    const field = sheet().querySelector<HTMLInputElement>("h2 input")!;
+    const field = getSheet().querySelector<HTMLInputElement>("h2 input")!;
     expect(field.value).toBe(PHONE.label);
     await type(field, "Pixel");
-    await key(field, "Enter");
+    await pressKey(field, "Enter");
     await settle();
     // Then: the new name was sent and the field is gone
     expect(renameDevice).toHaveBeenCalledWith("phone", "Pixel");
-    expect(sheet().querySelector("h2 input")).toBeNull();
+    expect(getSheet().querySelector("h2 input")).toBeNull();
   });
 
   it("leaves the list where it is when the address points at a file", async () => {
@@ -111,8 +111,8 @@ describe("renaming a device", () => {
     expect(scrolled).toHaveBeenCalledTimes(1);
     // When: a change brings a new view of the session
     await choose("Umbenennen");
-    await type(sheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
-    await key(sheet().querySelector("h2 input")!, "Enter");
+    await type(getSheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
+    await pressKey(getSheet().querySelector("h2 input")!, "Enter");
     await settle();
     // Then: the list does not jump back to that file
     expect(scrolled).toHaveBeenCalledTimes(1);
@@ -121,12 +121,12 @@ describe("renaming a device", () => {
 
   it("keeps the name on Esc", async () => {
     const renameDevice = vi.fn(async () => view);
-    await open({ renameDevice });
+    await openRoom({ renameDevice });
     await choose("Umbenennen");
-    await type(sheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
-    await key(sheet().querySelector("h2 input")!, "Escape");
+    await type(getSheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
+    await pressKey(getSheet().querySelector("h2 input")!, "Escape");
     expect(renameDevice).not.toHaveBeenCalled();
-    expect(sheet().querySelector("h2")?.textContent).toBe(PHONE.label);
+    expect(getSheet().querySelector("h2")?.textContent).toBe(PHONE.label);
   });
 });
 
@@ -134,12 +134,12 @@ describe("the dialogs of a device", () => {
   it("names who carried the device", async () => {
     // Given: the phone is carried by Testperson A
     const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => view);
-    await open({ setDevicePerson });
+    await openRoom({ setDevicePerson });
     await choose("Person zuordnen");
-    const radios = () => [...dialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-    expect(radios().map((radio) => radio.checked)).toEqual([true, false, false, false]);
+    const getRadios = () => [...getDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(getRadios().map((radio) => radio.checked)).toEqual([true, false, false, false]);
     // When: Testperson B is chosen and sent
-    await click(radios()[1]);
+    await click(getRadios()[1]);
     await submit();
     await settle();
     // Then
@@ -149,9 +149,9 @@ describe("the dialogs of a device", () => {
 
   it("names nobody with the last choice", async () => {
     const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => view);
-    await open({ setDevicePerson });
+    await openRoom({ setDevicePerson });
     await choose("Person zuordnen");
-    await click([...dialog().querySelectorAll('input[type="radio"]')].at(-1));
+    await click([...getDialog().querySelectorAll('input[type="radio"]')].at(-1));
     await submit();
     await settle();
     expect(setDevicePerson).toHaveBeenCalledWith("phone", null);
@@ -161,11 +161,11 @@ describe("the dialogs of a device", () => {
     // Given: the phone's timestamps are read as UTC, its zone is the session's
     const setDeviceUtc = vi.fn(async (_id: string, _utc: boolean) => view);
     const setDeviceTimeZone = vi.fn(async (_id: string, _zone: string | null) => view);
-    await open({ setDeviceUtc, setDeviceTimeZone });
+    await openRoom({ setDeviceUtc, setDeviceTimeZone });
     await choose("Zeitzone der Geräteuhr");
-    expect(dialog().querySelector("select")!.value).toBe("");
+    expect(getDialog().querySelector("select")!.value).toBe("");
     // When: they are to be read as local time
-    await click(dialog().querySelectorAll('input[type="radio"]')[1]);
+    await click(getDialog().querySelectorAll('input[type="radio"]')[1]);
     await submit();
     await settle();
     // Then: only that setting was sent
@@ -178,17 +178,17 @@ describe("the dialogs of a device", () => {
       ...view,
       allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
     };
-    await open({ getSession: async () => plain });
+    await openRoom({ getSession: async () => plain });
     await choose("Zeitzone der Geräteuhr");
-    expect(dialog().querySelector('input[type="radio"]')).toBeNull();
+    expect(getDialog().querySelector('input[type="radio"]')).toBeNull();
   });
 
   it("says how the recordings' timestamps were read and settles it for good", async () => {
     // Given: collecting took the phone's creation times for the end of recording
     const setDeviceStampMeaning = vi.fn(async (_id: string, _stampMeaning: string) => view);
-    await open({ setDeviceStampMeaning });
+    await openRoom({ setDeviceStampMeaning });
     await choose("Zeitzone der Geräteuhr");
-    const group = [...dialog().querySelectorAll("fieldset")].at(-1)!;
+    const group = [...getDialog().querySelectorAll("fieldset")].at(-1)!;
     expect(group.querySelector("legend")!.textContent).toBe("Zeitstempel der Aufnahmen meinen");
     expect(group.querySelector("label")!.textContent).toContain("erkannt: das Ende");
     // When: “Immer den Anfang” is chosen and sent
@@ -202,15 +202,15 @@ describe("the dialogs of a device", () => {
   it("merges the device into the chosen one and asks for a choice first", async () => {
     // Given
     const mergeDevices = vi.fn(async (_from: string, _into: string) => view);
-    await open({ mergeDevices });
+    await openRoom({ mergeDevices });
     await choose("Mit anderem Gerät zusammenlegen");
     // When: sent without a choice
     await submit();
     // Then: nothing happens but a request
     expect(mergeDevices).not.toHaveBeenCalled();
-    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Gerät");
+    expect(getDialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Gerät");
     // When: the first other device is chosen
-    await click(dialog().querySelector('input[type="radio"]'));
+    await click(getDialog().querySelector('input[type="radio"]'));
     await submit();
     await settle();
     // Then: the phone goes into the recorder
@@ -219,22 +219,22 @@ describe("the dialogs of a device", () => {
 });
 
 describe("a clock that stood on a wrong day", () => {
-  const dateField = () => dialog().querySelector<HTMLInputElement>('input[type="date"]')!;
+  const getDateField = () => getDialog().querySelector<HTMLInputElement>('input[type="date"]')!;
 
   it("says which day the clock shows and starts on the session's day", async () => {
-    await open();
+    await openRoom();
     await choose("Datum der Geräteuhr war falsch");
-    expect(dialog().textContent).toContain("Nach der Geräteuhr beginnt die erste Datei am 14.09.2026.");
-    expect(dateField().value).toBe("2026-09-14");
-    expect(dialog().textContent).toContain("So zeigt es die Geräteuhr, nichts wird verschoben.");
+    expect(getDialog().textContent).toContain("Nach der Geräteuhr beginnt die erste Datei am 14.09.2026.");
+    expect(getDateField().value).toBe("2026-09-14");
+    expect(getDialog().textContent).toContain("So zeigt es die Geräteuhr, nichts wird verschoben.");
   });
 
   it("moves the device's files by the days between the two", async () => {
     const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => view);
-    await open({ setDeviceDateShift });
+    await openRoom({ setDeviceDateShift });
     await choose("Datum der Geräteuhr war falsch");
-    await type(dateField(), "2026-09-16");
-    expect(dialog().textContent).toContain("Alle 6 Dateien des Geräts rücken um 2 Tage nach vorn.");
+    await type(getDateField(), "2026-09-16");
+    expect(getDialog().textContent).toContain("Alle 6 Dateien des Geräts rücken um 2 Tage nach vorn.");
     await submit();
     await settle();
     expect(setDeviceDateShift).toHaveBeenCalledWith("phone", 2);
@@ -248,15 +248,15 @@ describe("a clock that stood on a wrong day", () => {
       ...view,
       allDevices: view.allDevices.map((d) => (d.id === "phone" ? { ...d, dateShiftDays: 3 } : d)),
     };
-    await open({ getSession: async () => corrected, setDeviceDateShift });
-    await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
-    expect(entries().map((entry) => entry.textContent)).toContain("Datum der Geräteuhr war falsch…berichtigt");
-    await click(entries().find((entry) => entry.textContent.startsWith("Datum der Geräteuhr")));
-    expect(dialog().textContent).toContain("am 11.09.2026.");
-    expect(dateField().value).toBe("2026-09-14");
+    await openRoom({ getSession: async () => corrected, setDeviceDateShift });
+    await click(getSheet().querySelector('header button[aria-haspopup="menu"]'));
+    expect(getEntries().map((entry) => entry.textContent)).toContain("Datum der Geräteuhr war falsch…berichtigt");
+    await click(getEntries().find((entry) => entry.textContent.startsWith("Datum der Geräteuhr")));
+    expect(getDialog().textContent).toContain("am 11.09.2026.");
+    expect(getDateField().value).toBe("2026-09-14");
     // When
     await click(
-      [...dialog().querySelectorAll("form button")].find((b) => b.textContent.startsWith("Wieder das Datum")),
+      [...getDialog().querySelectorAll("form button")].find((b) => b.textContent.startsWith("Wieder das Datum")),
     );
     await submit();
     await settle();
@@ -269,9 +269,9 @@ describe("a clock that stood on a wrong day", () => {
       ...view,
       rows: view.rows.map((row) => (row.deviceId === "phone" ? { ...row, startMs: null } : row)),
     };
-    await open({ getSession: async () => untimed });
-    await click(sheet().querySelector('header button[aria-haspopup="menu"]'));
-    const entry = entries().find((candidate) => candidate.textContent.startsWith("Datum der Geräteuhr"))!;
+    await openRoom({ getSession: async () => untimed });
+    await click(getSheet().querySelector('header button[aria-haspopup="menu"]'));
+    const entry = getEntries().find((candidate) => candidate.textContent.startsWith("Datum der Geräteuhr"))!;
     expect(entry.getAttribute("aria-disabled") ?? String((entry as HTMLButtonElement).disabled)).toBe("true");
   });
 });
@@ -283,25 +283,25 @@ describe("entries that act at once", () => {
       allDevices: view.allDevices.filter((device) => device.id !== "phone"),
       rows: view.rows.filter((row) => row.deviceId !== "phone"),
     }));
-    await open({ removeDevice });
+    await openRoom({ removeDevice });
     await choose("Gerät aus dem Einsatz nehmen");
     await settle();
     expect(removeDevice).toHaveBeenCalledWith("phone");
-    expect(sheet()).toBeUndefined();
+    expect(getSheet()).toBeUndefined();
   });
 
   it("says so when re-reading found nothing new, and names originals it could not find", async () => {
     // Given: nothing differs
     const rereadDevice = vi.fn(async (_id: string) => ({ view, changed: 0, missing: [] as string[] }));
-    await open({ rereadDevice });
+    await openRoom({ rereadDevice });
     await choose("Zeitbelege neu lesen");
     await settle();
-    expect(toasts().at(-1)).toContain("Die Zeitbelege stimmen schon mit den Dateien überein.");
+    expect(getToasts().at(-1)).toContain("Die Zeitbelege stimmen schon mit den Dateien überein.");
     // When: two originals are missing
     rereadDevice.mockResolvedValueOnce({ view, changed: 1, missing: ["V-03", "F-001"] });
     await choose("Zeitbelege neu lesen");
     await settle();
     // Then
-    expect(toasts().at(-1)).toContain("2 Originale nicht gefunden: V-03, F-001.");
+    expect(getToasts().at(-1)).toContain("2 Originale nicht gefunden: V-03, F-001.");
   });
 });

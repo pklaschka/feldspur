@@ -8,11 +8,11 @@ const ep: EpisodeResult = {
   episodes: [{ index: 1, startMs: 600 * MIN, endMs: 630 * MIN, sourceIds: ["a"] }],
   gaps: [{ startMs: 630 * MIN, endMs: 640 * MIN, sourceIds: ["foto"], diaryEntryIds: [] }],
 };
-const timeOf = () => 640 * MIN;
+const getTimeOfDayMs = () => 640 * MIN;
 
 describe("tail after the last event", () => {
   it("lets the real-time video end one minute after the last photo", () => {
-    const plan = planMontage(ep, timeOf, { lastEventMs: 640 * MIN });
+    const plan = planMontage(ep, getTimeOfDayMs, { lastEventMs: 640 * MIN });
     expect(plan.durationMs).toBe(41 * MIN);
     expect(plan.toMontage(640 * MIN)).toBe(40 * MIN);
     const tail = plan.segments.at(-1)!;
@@ -34,7 +34,7 @@ describe("tail after the last event", () => {
   });
 
   it("measures in the video for episodes: the photo's card gets a minute of tail, the clock stands still", () => {
-    const plan = planMontage(ep, timeOf, { mode: "episodes", lastEventMs: 640 * MIN });
+    const plan = planMontage(ep, getTimeOfDayMs, { mode: "episodes", lastEventMs: 640 * MIN });
     // Episode 30 min + card 3 s + tail up to one minute after the start of the card.
     expect(plan.toMontage(640 * MIN, "foto")).toBe(30 * MIN);
     expect(plan.durationMs).toBe(31 * MIN);
@@ -42,6 +42,6 @@ describe("tail after the last event", () => {
   });
 
   it("without an event everything stays as before", () => {
-    expect(planMontage(ep, timeOf).durationMs).toBe(40 * MIN);
+    expect(planMontage(ep, getTimeOfDayMs).durationMs).toBe(40 * MIN);
   });
 });

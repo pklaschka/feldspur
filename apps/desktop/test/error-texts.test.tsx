@@ -25,7 +25,7 @@ import { reviveError, addErrorRevival } from "../src/renderer/platform/bridge.ts
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 /** All codes from the `defineErrors` calls in the app's code. */
-function definedCodes(): string[] {
+function getDefinedCodes(): string[] {
   const codes: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -57,7 +57,7 @@ async function show(error: unknown, calls: Partial<Platform> = {}) {
   return host;
 }
 
-const failure = (code: string, kind: ErrorKind, params: Record<string, string | number> = {}) =>
+const createFailure = (code: string, kind: ErrorKind, params: Record<string, string | number> = {}) =>
   restoreFromWire({
     code,
     origin: code.split(".")[0]!,
@@ -72,7 +72,7 @@ beforeEach(() => setLocale("de"));
 
 describe("texts for the codes", () => {
   it("has a text for every registered error and none too many", () => {
-    const defined = definedCodes();
+    const defined = getDefinedCodes();
     expect(defined.length).toBeGreaterThan(100);
     expect([...TEXT_CODES].sort()).toEqual(defined);
   });
@@ -85,7 +85,7 @@ describe("texts for the codes", () => {
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
   `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
-    const shown = getShownError(failure(code, "state", values), i18n);
+    const shown = getShownError(createFailure(code, "state", values), i18n);
     expect(shown.title).toMatch(title);
     expect(shown.hint).toBe(note);
   });
@@ -94,7 +94,7 @@ describe("texts for the codes", () => {
     scenario                 | error
     ${"bug() from a module"} | ${createBugError("main/context", "Unknown context item")}
     ${"a foreign Error"}     | ${new TypeError("x is not a function")}
-    ${"an unknown code"}     | ${failure("main/comes-later.new", "state")}
+    ${"an unknown code"}     | ${createFailure("main/comes-later.new", "state")}
   `("$scenario gets the general text, never the text for development", ({ error }) => {
     const shown = getShownError(error, i18n);
     expect(shown.title).toBe("Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet.");
@@ -117,12 +117,12 @@ describe("details for development", () => {
     ${"outside"} | ${true}
     ${"bug"}     | ${true}
   `("kind $kind: details $details", ({ kind, details }) => {
-    expect(getShownError(failure("main/state.noProject", kind), i18n).details !== null).toBe(details);
+    expect(getShownError(createFailure("main/state.noProject", kind), i18n).details !== null).toBe(details);
   });
 
   it("name code, module, channel, values and the raw text", () => {
     const shown = getShownError(
-      failure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
+      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
       i18n,
     );
     expect(shown.details).toContain("code: main/state.cannotOpen");
@@ -151,7 +151,7 @@ describe("details for development", () => {
 });
 
 describe("Aggregate errors", () => {
-  const collected = () =>
+  const createCollectedError = () =>
     restoreFromWire({
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
@@ -178,7 +178,7 @@ describe("Aggregate errors", () => {
     });
 
   it("names how many out of how many, and each individual error with its own sentence", () => {
-    const shown = getShownError(collected(), i18n);
+    const shown = getShownError(createCollectedError(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
     expect(shown.parts.map((p) => p.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
@@ -189,14 +189,14 @@ describe("Aggregate errors", () => {
   });
 
   it("counts correctly in the singular and in English", () => {
-    const one = restoreFromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
+    const one = restoreFromWire({ ...toWire(createCollectedError()), params: { count: 1, total: 3 } });
     expect(getShownError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
     setLocale("en");
     expect(getShownError(one, i18n).title).toBe("One of 3 files could not be collected.");
   });
 
   it("shows the individual errors as a list below the sentence", async () => {
-    const host = await show(collected());
+    const host = await show(createCollectedError());
     const items = [...host.querySelectorAll("li")].map((li) => li.getAttribute("data-error-code"));
     expect(items).toEqual(["media/import.fileUnreadable", "media/import.folderUnreadable"]);
   });
@@ -204,7 +204,7 @@ describe("Aggregate errors", () => {
 
 describe("Message", () => {
   it("shows only the sentence for an input error", async () => {
-    const host = await show(failure("main/session.titleEmpty", "input"));
+    const host = await show(createFailure("main/session.titleEmpty", "input"));
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Der Titel darf nicht leer sein.");
     expect(host.querySelector("details")).toBeNull();
   });
@@ -213,8 +213,8 @@ describe("Message", () => {
     const copyText = vi.fn(async () => {});
     const host = await show(createBugError("main/context", "Unknown context item: k-17"), { copyText });
     // When: someone copies the details
-    const copy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
-    await act(async () => copy.click());
+    const copyButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
+    await act(async () => copyButton.click());
     // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("Unknown context item: k-17"));

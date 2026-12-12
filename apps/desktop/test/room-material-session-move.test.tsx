@@ -21,37 +21,37 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const line = (id: string) => document.querySelector(`main #file-${id}`)!;
-const box = (id: string) => line(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-const bar = () => document.querySelector('main section[aria-label="Auswahl"]');
-const button = (within: Element, text: string) =>
+const getLine = (id: string) => document.querySelector(`main #file-${id}`)!;
+const getCheckbox = (id: string) => getLine(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
+const getButton = (within: Element, text: string) =>
   [...within.querySelectorAll("button")].find((candidate) => candidate.textContent.startsWith(text));
-const dialog = () => document.querySelector("dialog[open]");
-const radios = () => [...dialog()!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-const choices = () => [...dialog()!.querySelectorAll("fieldset label")].map((label) => label.textContent);
-const nameField = () => dialog()!.querySelector<HTMLInputElement>('input:not([type="radio"])');
-const submit = () => click(dialog()!.querySelector('button[type="submit"]'));
-const notes = () => [...document.querySelectorAll('main [role="status"]')].map((note) => note.textContent);
-const dayNote = () =>
+const getDialog = () => document.querySelector("dialog[open]");
+const getRadios = () => [...getDialog()!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+const getChoices = () => [...getDialog()!.querySelectorAll("fieldset label")].map((label) => label.textContent);
+const getNameField = () => getDialog()!.querySelector<HTMLInputElement>('input:not([type="radio"])');
+const submit = () => click(getDialog()!.querySelector('button[type="submit"]'));
+const getNotes = () => [...document.querySelectorAll('main [role="status"]')].map((note) => note.textContent);
+const getDayNote = () =>
   [...document.querySelectorAll('main [role="status"]')].find((note) => note.textContent.includes("stamm"));
 
 /** The reply of the main process: the files are gone from this session. */
-const moved = (ids: string[]): SessionMoved => ({
+const createSessionMoved = (ids: string[]): SessionMoved => ({
   view: { ...view, rows: view.rows.filter((row) => !ids.includes(row.id)) },
   project: PROJECT,
   sessionId: "session-2",
 });
-const mover = () => vi.fn(async (ids: string[], _target: Target) => moved(ids));
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const createMover = () => vi.fn(async (ids: string[], _target: Target) => createSessionMoved(ids));
+const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 
 describe("moving chosen files into another session", () => {
   it("offers the other sessions with their day, and a new one", async () => {
-    await open();
-    await click(box("v1"));
-    await click(button(bar()!, "Anderer Einsatz"));
-    expect(dialog()!.textContent).toContain("1 Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
-    expect(choices()).toEqual([
+    await openRoom();
+    await click(getCheckbox("v1"));
+    await click(getButton(getBar()!, "Anderer Einsatz"));
+    expect(getDialog()!.textContent).toContain("1 Datei zieht mit Zeitbelegen, Mitschrift und Notizen um");
+    expect(getChoices()).toEqual([
       expect.stringMatching(/^Zoo, zweiter Tag.*15\.09\.2026/),
       expect.stringMatching(/^Nachgespräch.*21\.09\.2026/),
       expect.stringMatching(/^Neuer Einsatz/),
@@ -59,41 +59,41 @@ describe("moving chosen files into another session", () => {
   });
 
   it("moves them as one call, lets the selection go and closes", async () => {
-    const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
-    await click(box("v1"));
-    await click(box("v2"));
-    await click(button(bar()!, "Anderer Einsatz"));
-    await click(radios()[0]);
+    const moveSourcesToSession = createMover();
+    await openRoom({ moveSourcesToSession });
+    await click(getCheckbox("v1"));
+    await click(getCheckbox("v2"));
+    await click(getButton(getBar()!, "Anderer Einsatz"));
+    await click(getRadios()[0]);
     await submit();
     await settle();
     expect(moveSourcesToSession).toHaveBeenCalledWith(["v1", "v2"], "session-2");
-    expect(dialog()).toBeNull();
-    expect(bar()).toBeNull();
+    expect(getDialog()).toBeNull();
+    expect(getBar()).toBeNull();
     expect(document.querySelector("main #file-v1")).toBeNull();
   });
 
   it("asks for a choice before it sends", async () => {
-    const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
-    await click(box("v1"));
-    await click(button(bar()!, "Anderer Einsatz"));
+    const moveSourcesToSession = createMover();
+    await openRoom({ moveSourcesToSession });
+    await click(getCheckbox("v1"));
+    await click(getButton(getBar()!, "Anderer Einsatz"));
     await submit();
-    expect(dialog()!.querySelector('[role="alert"]')!.textContent).toBe("Wähl den Zieleinsatz.");
+    expect(getDialog()!.querySelector('[role="alert"]')!.textContent).toBe("Wähl den Zieleinsatz.");
     expect(moveSourcesToSession).not.toHaveBeenCalled();
   });
 });
 
 describe("moving one file from its menu", () => {
   it("creates a new session under the name given", async () => {
-    const moveSourcesToSession = mover();
-    await open({ moveSourcesToSession });
-    await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(line("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
-    await click(radios().at(-1));
+    const moveSourcesToSession = createMover();
+    await openRoom({ moveSourcesToSession });
+    await click(getLine("v2").querySelector('button[aria-haspopup="menu"]'));
+    await click(getLine("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
+    await click(getRadios().at(-1));
     await submit();
-    expect(dialog()!.textContent).toContain("Gib dem neuen Einsatz einen Namen.");
-    await type(nameField()!, "Zoo, Abendrunde");
+    expect(getDialog()!.textContent).toContain("Gib dem neuen Einsatz einen Namen.");
+    await type(getNameField()!, "Zoo, Abendrunde");
     await submit();
     await settle();
     expect(moveSourcesToSession).toHaveBeenCalledWith(["v2"], { newTitle: "Zoo, Abendrunde" });
@@ -103,20 +103,20 @@ describe("moving one file from its menu", () => {
     const moveSourcesToSession = vi.fn(async (_ids: string[], _target: Target): Promise<SessionMoved> => {
       throw new Error("kaputt");
     });
-    await open({ moveSourcesToSession });
-    await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(line("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
-    await click(radios()[0]);
+    await openRoom({ moveSourcesToSession });
+    await click(getLine("v2").querySelector('button[aria-haspopup="menu"]'));
+    await click(getLine("v2").querySelector('[role="menuitem"]:nth-last-of-type(2)'));
+    await click(getRadios()[0]);
     await submit();
     await settle();
-    expect(dialog()).not.toBeNull();
-    expect(dialog()!.querySelector('[role="alert"]')).not.toBeNull();
+    expect(getDialog()).not.toBeNull();
+    expect(getDialog()!.querySelector('[role="alert"]')).not.toBeNull();
   });
 });
 
 describe("files of another day after collecting", () => {
   const TALLY = { kinds: { photo: 3 }, devices: 1, fromMs: null, toMs: null, durationMs: 0 };
-  const taken = (sourceIds: string[]): ImportResult => ({
+  const createImportResult = (sourceIds: string[]): ImportResult => ({
     added: 3,
     duplicates: 0,
     relinked: 0,
@@ -128,42 +128,42 @@ describe("files of another day after collecting", () => {
     view,
   });
   const collect = async (result: ImportResult, calls: Parameters<typeof openApp>[2] = {}) => {
-    await open({
+    await openRoom({
       pickFiles: async () => ["/Volumes/Feld"],
       importPaths: async () => result,
       ...calls,
     });
-    await click(button(document.querySelector("main")!, "Dateien einsammeln"));
+    await click(getButton(document.querySelector("main")!, "Dateien einsammeln"));
     await settle();
   };
 
   it("asks whether they belong into a session of their own", async () => {
-    await collect(taken(["f9", "f10", "f14"]));
-    expect(dayNote()!.textContent).toContain("3 der neuen Dateien stammen vom 15.09.2026.");
-    expect(dayNote()!.textContent).toContain("Dieser Einsatz ist vom 14.09.2026.");
+    await collect(createImportResult(["f9", "f10", "f14"]));
+    expect(getDayNote()!.textContent).toContain("3 der neuen Dateien stammen vom 15.09.2026.");
+    expect(getDayNote()!.textContent).toContain("Dieser Einsatz ist vom 14.09.2026.");
   });
 
   it("forgets the question with “Hier lassen”", async () => {
-    await collect(taken(["f9", "f10"]));
-    await click(button(dayNote()!, "Hier lassen"));
-    expect(dayNote()).toBeUndefined();
-    expect(notes().join()).not.toContain("Ausblenden");
+    await collect(createImportResult(["f9", "f10"]));
+    await click(getButton(getDayNote()!, "Hier lassen"));
+    expect(getDayNote()).toBeUndefined();
+    expect(getNotes().join()).not.toContain("Ausblenden");
   });
 
   it("opens the dialog on a new session named like this one and moves exactly those files", async () => {
-    const moveSourcesToSession = mover();
-    await collect(taken(["f9", "f10"]), { moveSourcesToSession });
-    await click(button(dayNote()!, "In neuen Einsatz legen"));
-    expect(radios().at(-1)!.checked).toBe(true);
-    expect(nameField()!.value).toBe("Zoo, erster Tag");
+    const moveSourcesToSession = createMover();
+    await collect(createImportResult(["f9", "f10"]), { moveSourcesToSession });
+    await click(getButton(getDayNote()!, "In neuen Einsatz legen"));
+    expect(getRadios().at(-1)!.checked).toBe(true);
+    expect(getNameField()!.value).toBe("Zoo, erster Tag");
     await submit();
     await settle();
     expect(moveSourcesToSession).toHaveBeenCalledWith(["f9", "f10"], { newTitle: "Zoo, erster Tag" });
-    expect(dayNote()).toBeUndefined();
+    expect(getDayNote()).toBeUndefined();
   });
 
   it("does not ask about files that are no longer in the session", async () => {
-    await collect(taken(["weg-1", "weg-2"]));
-    expect(dayNote()).toBeUndefined();
+    await collect(createImportResult(["weg-1", "weg-2"]));
+    expect(getDayNote()).toBeUndefined();
   });
 });
