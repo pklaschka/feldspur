@@ -71,7 +71,7 @@ describe("Scrolling list", () => {
 });
 
 describe("Resizer", () => {
-  const resizer = (value: number, onChange: (width: number) => void, panel: "start" | "end" = "start") => (
+  const renderResizer = (value: number, onChange: (width: number) => void, panel: "start" | "end" = "start") => (
     <Resizer
       label="Breite der Einsatzliste"
       panel={panel}
@@ -88,7 +88,7 @@ describe("Resizer", () => {
     );
 
   it("is a separator with a value that the keyboard can reach", async () => {
-    const host = await show(resizer(240, () => {}));
+    const host = await show(renderResizer(240, () => {}));
     const handle = host.querySelector<HTMLElement>("[role=separator]")!;
     expect(handle.tabIndex).toBe(0);
     expect(handle.getAttribute("aria-label")).toBe("Breite der Einsatzliste");
@@ -111,7 +111,7 @@ describe("Resizer", () => {
     ${"start"} | ${"a"}          | ${false} | ${240} | ${undefined} | ${"other keys are not the handle's"}
   `("$scenario", async ({ panel, key, shift, from, width }) => {
     const onChange = vi.fn();
-    const host = await show(resizer(from, onChange, panel));
+    const host = await show(renderResizer(from, onChange, panel));
     await press(host.querySelector("[role=separator]")!, key, shift);
     if (width === undefined) expect(onChange).not.toHaveBeenCalled();
     else expect(onChange).toHaveBeenCalledWith(width);
@@ -120,25 +120,25 @@ describe("Resizer", () => {
   it("dragging follows the pointer from where it was pressed; a double click sets the width back", async () => {
     // Given: a handle at 300 px
     const onChange = vi.fn();
-    const host = await show(resizer(300, onChange));
+    const host = await show(renderResizer(300, onChange));
     const handle = host.querySelector<HTMLElement>("[role=separator]")!;
     handle.setPointerCapture = vi.fn();
-    const pointer = (type: string, clientX: number) =>
+    const movePointer = (type: string, clientX: number) =>
       interact(() =>
         handle.dispatchEvent(new MouseEvent(type, { clientX, button: 0, bubbles: true, cancelable: true })),
       );
 
     // When: pressed at 500 and moved to 540, then the panel is 40 px wider
-    await pointer("pointerdown", 500);
-    await pointer("pointermove", 540);
+    await movePointer("pointerdown", 500);
+    await movePointer("pointermove", 540);
     expect(onChange).toHaveBeenLastCalledWith(340);
     // When: released, then moving does nothing more
-    await pointer("pointerup", 540);
+    await movePointer("pointerup", 540);
     onChange.mockClear();
-    await pointer("pointermove", 600);
+    await movePointer("pointermove", 600);
     expect(onChange).not.toHaveBeenCalled();
     // When: double click, then the width a fresh start has
-    await pointer("dblclick", 540);
+    await movePointer("dblclick", 540);
     expect(onChange).toHaveBeenLastCalledWith(240);
   });
 });

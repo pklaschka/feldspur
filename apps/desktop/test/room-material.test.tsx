@@ -15,8 +15,8 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const device = (label: string) => view.allDevices.find((d) => d.label === label)!;
-const labels = (group: { shown: { row: { label: string } }[] }) => group.shown.map((file) => file.row.label);
+const getDevice = (label: string) => view.allDevices.find((d) => d.label === label)!;
+const getLabels = (group: { shown: { row: { label: string } }[] }) => group.shown.map((file) => file.row.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
@@ -58,13 +58,13 @@ describe("devices of the list", () => {
     const camera = groups.find((group) => group.device?.label === "Fotos Gehege")!;
 
     // Then: the phone keeps its video, the camera its photo without a time of day
-    expect([labels(phone), phone.folded]).toEqual([["V-03"], 5]);
-    expect([labels(camera), camera.folded, camera.unfolded]).toEqual([["F-014"], 8, false]);
+    expect([getLabels(phone), phone.folded]).toEqual([["V-03"], 5]);
+    expect([getLabels(camera), camera.folded, camera.unfolded]).toEqual([["F-014"], 8, false]);
   });
 
   it("shows all files of a device that was unfolded, and can fold it again", () => {
     // When
-    const camera = deviceGroups(view, "all", [device("Fotos Gehege").id]).find(
+    const camera = deviceGroups(view, "all", [getDevice("Fotos Gehege").id]).find(
       (group) => group.device?.label === "Fotos Gehege",
     )!;
 
@@ -91,7 +91,7 @@ describe("devices of the list", () => {
     const last = deviceGroups(loose, "all", []).at(-1)!;
 
     // Then
-    expect([last.device, labels(last)]).toEqual([null, ["A-02"]]);
+    expect([last.device, getLabels(last)]).toEqual([null, ["A-02"]]);
   });
 });
 
@@ -104,12 +104,12 @@ describe("a device's head", () => {
     ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}    | ${0}
     ${"Tagebuch"}           | ${"none"}      | ${null}    | ${0}
   `("says how the clock of $label stands: $kind", ({ label, kind, offsetMs, anchors }) => {
-    expect(deviceClockState(device(label), view)).toEqual({ kind, offsetMs, anchors });
+    expect(deviceClockState(getDevice(label), view)).toEqual({ kind, offsetMs, anchors });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {
     // Given
-    const phone = view.rows.filter((row) => row.deviceId === device("Handy Testperson A").id);
+    const phone = view.rows.filter((row) => row.deviceId === getDevice("Handy Testperson A").id);
 
     // When
     const tally = deviceTally(phone);
@@ -203,8 +203,8 @@ describe("the room in the app", () => {
   });
   const openRoom = (at = ROOM, session: SessionView = view) =>
     openApp(at, PROJECT, { getSession: async () => session });
-  const devices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
-  const files = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
+  const getDevices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
+  const getFiles = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
   const filter = (host: Element, name: string) =>
     [...host.querySelectorAll<HTMLInputElement>('main [role="radiogroup"] label')]
       .find((label) => label.textContent.startsWith(name))!
@@ -215,9 +215,9 @@ describe("the room in the app", () => {
     const { host } = await openRoom();
 
     // Then
-    expect(devices(host)).toEqual(["Rekorder", "Kamera Stativ", "Handy Testperson A", "Fotos Gehege", "Tagebuch"]);
+    expect(getDevices(host)).toEqual(["Rekorder", "Kamera Stativ", "Handy Testperson A", "Fotos Gehege", "Tagebuch"]);
     expect(host.querySelector("main table caption")?.textContent).toBe("Dateien von Rekorder");
-    expect(files(host).slice(0, 2)).toEqual(["A-01", "A-02"]);
+    expect(getFiles(host).slice(0, 2)).toEqual(["A-01", "A-02"]);
   });
 
   it("narrows the list to the chosen filter and marks the choice", async () => {
@@ -229,7 +229,7 @@ describe("the room in the app", () => {
 
     // Then
     expect(filter(host, "ohne Uhrzeit")?.checked).toBe(true);
-    expect([devices(host), files(host)]).toEqual([["Fotos Gehege"], ["F-014"]]);
+    expect([getDevices(host), getFiles(host)]).toEqual([["Fotos Gehege"], ["F-014"]]);
   });
 
   it("unfolds a device's photos on request and folds them again", async () => {

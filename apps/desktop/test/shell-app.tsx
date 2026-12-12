@@ -36,7 +36,7 @@ const REPLIES: Partial<Platform> = {
 };
 
 /** The overview's key figures for a project in which nothing has been collected yet. */
-export function emptyOverview(project: ProjectInfo | null): ProjectOverview {
+export function createEmptyOverview(project: ProjectInfo | null): ProjectOverview {
   return {
     citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
     dataset: {},
@@ -83,7 +83,7 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   const history = createMemoryHistory({ initialEntries: [at] });
   const platform = fakePlatform({
     currentProject: async () => project,
-    projectOverview: async () => emptyOverview(project),
+    projectOverview: async () => createEmptyOverview(project),
     ...REPLIES,
     ...calls,
   });
@@ -131,7 +131,7 @@ export async function click(element: Element | null | undefined): Promise<void> 
 }
 
 /** The messages showing at the lower edge, as text with the names of their buttons. */
-export const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+export const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
 
 /** Types into a field the way React sees it. */
 export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, text: string) {

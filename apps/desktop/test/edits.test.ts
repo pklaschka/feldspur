@@ -81,12 +81,12 @@ function seed() {
     sha256: fakeSha256(3),
     durationMs: null,
   });
-  const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   store.addEvidence({
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: at(10, 15),
+    localMs: getUtcMs(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -94,36 +94,36 @@ function seed() {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: at(10, 18, 47),
+    localMs: getUtcMs(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
   return { session, cam, audio, video, photo };
 }
 
-const row = (sessionId: string, id: string) => buildSessionView(store, sessionId).rows.find((r) => r.id === id)!;
+const getRow = (sessionId: string, id: string) => buildSessionView(store, sessionId).rows.find((r) => r.id === id)!;
 
 describe("checking positions", () => {
   it("remove a device's confirmations all at once", () => {
     const { session, cam, video } = seed();
     // Given: a position of the camera is confirmed
-    confirmPlacement(store, video.id, row(session.id, video.id).startMs!);
-    const device = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
-    expect(device().checkedCount).toBe(1);
+    confirmPlacement(store, video.id, getRow(session.id, video.id).startMs!);
+    const getDevice = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
+    expect(getDevice().checkedCount).toBe(1);
     // When: the camera's confirmations are removed, the position needs checking again
     expect(clearDeviceChecks(store, cam.id)).toBe(session.id);
-    expect(device().checkedCount).toBe(0);
-    expect(row(session.id, video.id).status).toBe("check");
+    expect(getDevice().checkedCount).toBe(0);
+    expect(getRow(session.id, video.id).status).toBe("check");
   });
 
   it("confirm an uncertain position, withdraw it and replace it with a manual entry", () => {
     const { session, video } = seed();
     // Given: the video's position is uncertain because the camera clock is unknown
-    const before = row(session.id, video.id);
+    const before = getRow(session.id, video.id);
     expect(before.status).toBe("check"); // camera clock unknown
     // When: it is confirmed, it counts as certain, at the same place, with its own “geprüft” (checked) evidence
     confirmPlacement(store, video.id, before.startMs!);
-    const after = row(session.id, video.id);
+    const after = getRow(session.id, video.id);
     expect(after.status).toBe("ok");
     expect(after.startMs).toBe(before.startMs);
     expect(after.notes[0]).toBe("geprüft");
@@ -132,7 +132,7 @@ describe("checking positions", () => {
 
     // When: the confirmation is removed, it needs checking again
     removeEvidence(store, checkedEvidence.id);
-    expect(row(session.id, video.id).status).toBe("check");
+    expect(getRow(session.id, video.id).status).toBe("check");
 
     // When: a time by hand comes after a renewed confirmation, it replaces the confirmation
     confirmPlacement(store, video.id, before.startMs!);
@@ -144,7 +144,7 @@ describe("checking positions", () => {
       precision: "exact",
       note: "",
     });
-    const manual = row(session.id, video.id);
+    const manual = getRow(session.id, video.id);
     expect(manual.evidence.some((e) => e.kind === "checked")).toBe(false);
     expect(formatTimeOfDay(manual.startMs!)).toBe("10:30:00");
   });
@@ -165,7 +165,7 @@ describe("checking positions", () => {
     });
 
     // Then: the evidence says so, and the photo lies there with that uncertainty
-    const placed = row(session.id, photo.id);
+    const placed = getRow(session.id, photo.id);
     const manual = placed.evidence.find((e) => e.kind === "manual")!;
     expect(manual.detail).toBe("Von Hand, geschätzt");
     expect(manual.uncertaintyMs).toBe(5 * 60_000);
@@ -174,7 +174,7 @@ describe("checking positions", () => {
 
   it("confirms nothing if the position has moved in the meantime", () => {
     const { session, video } = seed();
-    const result = row(session.id, video.id);
+    const result = getRow(session.id, video.id);
     expect(() => confirmPlacement(store, video.id, result.startMs! + 1000)).toThrow("main/edits.placementChanged");
   });
 });
@@ -183,7 +183,7 @@ describe("changing the session date", () => {
   it("a checked position from metadata stays on the file's day, a check of a manual entry moves along", () => {
     const { session, video, photo } = seed();
     // Given: the video is confirmed by metadata, the photo by a time by hand
-    const before = row(session.id, video.id);
+    const before = getRow(session.id, video.id);
     confirmPlacement(store, video.id, before.startMs!);
     addTimeEvidence(store, {
       sourceId: photo.id,
@@ -193,17 +193,17 @@ describe("changing the session date", () => {
       precision: "approx",
       note: "",
     });
-    const photoBefore = row(session.id, photo.id);
+    const photoBefore = getRow(session.id, photo.id);
     confirmPlacement(store, photo.id, photoBefore.startMs!);
 
     // When: the session date is set one day later
     updateSessionDetails(store, session.id, { date: "2026-09-15" });
 
     // Then: the video stays on its file's day, the photo moves along
-    const videoAfter = row(session.id, video.id);
+    const videoAfter = getRow(session.id, video.id);
     expect(videoAfter.startMs).toBe(before.startMs);
     expect(videoAfter.evidence.find((e) => e.chosen)?.kind).toBe("checked");
-    expect(row(session.id, photo.id).startMs).toBe(addDays(photoBefore.startMs!, 1));
+    expect(getRow(session.id, photo.id).startMs).toBe(addDays(photoBefore.startMs!, 1));
   });
 });
 
@@ -231,7 +231,7 @@ describe("Times by hand", () => {
 
   it("photo without time gets a time of day by hand", () => {
     const { session, photo } = seed();
-    expect(row(session.id, photo.id).status).toBe("unplaced");
+    expect(getRow(session.id, photo.id).status).toBe("unplaced");
     // When: the photo without time gets an approximate time of day by hand
     addTimeEvidence(store, {
       sourceId: photo.id,
@@ -242,7 +242,7 @@ describe("Times by hand", () => {
       note: "",
     });
     // Then: it lies there, exact to the minute
-    const result = row(session.id, photo.id);
+    const result = getRow(session.id, photo.id);
     expect(formatTimeOfDay(result.startMs!)).toBe("10:40:00");
     expect(result.evidence[0]).toMatchObject({ kind: "manual", own: true, chosen: true, uncertaintyMs: 60_000 });
   });
@@ -336,15 +336,15 @@ describe("Times by hand", () => {
 
   it("evidence read from files can be switched off but not deleted", () => {
     const { session, video } = seed();
-    const evidence = row(session.id, video.id).evidence[0]!;
+    const evidence = getRow(session.id, video.id).evidence[0]!;
     // When: the evidence from the metadata is to be deleted, the app rejects it
     expect(() => removeEvidence(store, evidence.id)).toThrow("main/edits.readEvidenceOnlyDisable");
     // When: it is switched off, the video no longer has a position
     toggleEvidence(store, evidence.id, false);
-    expect(row(session.id, video.id).status).toBe("unplaced");
+    expect(getRow(session.id, video.id).status).toBe("unplaced");
     // When: it is switched on again, it is placed again
     toggleEvidence(store, evidence.id, true);
-    expect(row(session.id, video.id).startMs).not.toBeNull();
+    expect(getRow(session.id, video.id).startMs).not.toBeNull();
   });
 
   it("own evidence can be deleted", () => {
@@ -358,11 +358,11 @@ describe("Times by hand", () => {
       precision: "rough",
       note: "geschätzt",
     });
-    const evidence = row(session.id, photo.id).evidence[0]!;
+    const evidence = getRow(session.id, photo.id).evidence[0]!;
     expect(evidence.detail).toBe("Von Hand: geschätzt");
     // When: it is deleted, the photo no longer has a position
     removeEvidence(store, evidence.id);
-    expect(row(session.id, photo.id).status).toBe("unplaced");
+    expect(getRow(session.id, photo.id).status).toBe("unplaced");
   });
 
   it("a manual anchor connects recorder and camera", () => {
@@ -476,11 +476,16 @@ describe("loudness", () => {
   it("stores the setting and shows the applicable gain", () => {
     const { session, audio, photo } = seed();
     // Given: the audio is set to automatic, a photo has no loudness
-    expect(row(session.id, audio.id).level).toMatchObject({ mode: "auto", gainDb: 0, measured: false, compress: true });
-    expect(row(session.id, photo.id).level).toBeNull();
+    expect(getRow(session.id, audio.id).level).toMatchObject({
+      mode: "auto",
+      gainDb: 0,
+      measured: false,
+      compress: true,
+    });
+    expect(getRow(session.id, photo.id).level).toBeNull();
     // When: 55 dB is set by hand, at most 40 apply
     setLevel(store, audio.id, { mode: "manual", manualGainDb: 55, compress: false });
-    expect(row(session.id, audio.id).level).toMatchObject({
+    expect(getRow(session.id, audio.id).level).toMatchObject({
       mode: "manual",
       manualGainDb: 40,
       gainDb: 40,
@@ -507,7 +512,7 @@ describe("loudness", () => {
       analyzedAt: new Date().toISOString(),
     });
     // Then: the level counts as measured, and the gain brings it to −20 dB
-    const level = row(session.id, audio.id).level!;
+    const level = getRow(session.id, audio.id).level!;
     expect(level.measured).toBe(true);
     expect(level.measuredDb).toBeCloseTo(-38, 0);
     expect(level.gainDb).toBeCloseTo(18, 0);
@@ -516,12 +521,12 @@ describe("loudness", () => {
 });
 
 describe("Deciding a contradiction", () => {
-  const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
-  function conflicted() {
+  function seedConflicted() {
     const seeded = seed();
     const rec = store.listDevices(seeded.session.id).find((d) => d.isReference)!;
-    const mk = (number: number) => {
+    const addPhoto = (number: number) => {
       const source = store.addSource({
         sessionId: seeded.session.id,
         deviceId: rec.id,
@@ -537,7 +542,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "metadata",
         clock: "device",
-        localMs: at(10, 32, 7 + number),
+        localMs: getUtcMs(10, 32, 7 + number),
         uncertaintyMs: 1000,
         detail: "EXIF DateTimeOriginal",
       });
@@ -545,20 +550,20 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "filename",
         clock: "device",
-        localMs: at(10, 45, 30),
+        localMs: getUtcMs(10, 45, 30),
         uncertaintyMs: 30_000,
         detail: "Dateiname",
       });
       return { src: source, exif, name };
     };
-    return { ...seeded, mk };
+    return { ...seeded, mk: addPhoto };
   }
 
   it("confirm the evidence used: certain, traceable, also after reopening", () => {
-    const { session, mk } = conflicted();
+    const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
     // Given: a photo whose EXIF time and file name strongly contradict each other
-    const before = row(session.id, src.id);
+    const before = getRow(session.id, src.id);
     expect(before.status).toBe("check");
     expect(before.conflict).toMatchObject({ state: "open", severity: "strong" });
     // When: the EXIF time is confirmed with a reason
@@ -569,7 +574,7 @@ describe("Deciding a contradiction", () => {
       reason: "umbenannt",
     });
     // Then: the position is certain and the decision including the reason can be read
-    const after = row(session.id, src.id);
+    const after = getRow(session.id, src.id);
     expect(after.status).toBe("ok");
     expect(after.conflict.state).toBe("decided");
     expect(after.decision).toMatchObject({ reason: "umbenannt", basisKind: "metadata", basisId: exif.id });
@@ -581,19 +586,19 @@ describe("Deciding a contradiction", () => {
     const path = store.path;
     store.close();
     store = ProjectStore.open(path);
-    const reopened = row(session.id, src.id);
+    const reopened = getRow(session.id, src.id);
     expect(reopened.conflict.state).toBe("decided");
     expect(reopened.decision?.reason).toBe("umbenannt");
   });
 
   it("choose other evidence: the source moves and takes over its precision", () => {
-    const { session, mk } = conflicted();
+    const { session, mk } = seedConflicted();
     const { src, name } = mk(0);
-    const before = row(session.id, src.id);
+    const before = getRow(session.id, src.id);
     // When: the file name is chosen in the conflict
     decidePlacement(store, { sourceId: src.id, evidenceId: name.id, expectedStartMs: before.startMs!, reason: "" });
     // Then: the photo moves to 10:45:30, only exact to the minute, and counts as resolved
-    const after = row(session.id, src.id);
+    const after = getRow(session.id, src.id);
     expect(formatTimeOfDay(after.startMs!)).toBe("10:45:30");
     expect(after.uncertaintyMs).toBe(30_000);
     expect(after.status).toBe("ok");
@@ -601,13 +606,13 @@ describe("Deciding a contradiction", () => {
   });
 
   it("new contradicting evidence: check the decision again", () => {
-    const { session, mk } = conflicted();
+    const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
     // Given: the conflict is resolved in favour of the EXIF time
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: exif.id,
-      expectedStartMs: row(session.id, src.id).startMs!,
+      expectedStartMs: getRow(session.id, src.id).startMs!,
       reason: "",
     });
     // When: an announced time is added that contradicts again
@@ -615,30 +620,30 @@ describe("Deciding a contradiction", () => {
       sourceId: src.id,
       kind: "spoken",
       clock: "true",
-      localMs: at(10, 31, 10),
+      localMs: getUtcMs(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
     });
     // Then: the decision needs checking again
-    const result = row(session.id, src.id);
+    const result = getRow(session.id, src.id);
     expect(result.status).toBe("check");
     expect(result.conflict.state).toBe("stale");
     expect(result.notes).toContain("Entscheidung neu prüfen");
   });
 
   it("a moved position is not resolved", () => {
-    const { session, mk } = conflicted();
+    const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
-    const start = row(session.id, src.id).startMs!;
+    const start = getRow(session.id, src.id).startMs!;
     // When: the position has moved in the meantime, the app rejects the decision
     expect(() =>
       decidePlacement(store, { sourceId: src.id, evidenceId: exif.id, expectedStartMs: start + 1, reason: "" }),
     ).toThrow("main/edits.placementChanged");
-    expect(row(session.id, src.id).decision).toBeNull();
+    expect(getRow(session.id, src.id).decision).toBeNull();
   });
 
   it("similar conflicts of one device form a group and can be resolved at once", () => {
-    const { session, mk } = conflicted();
+    const { session, mk } = seedConflicted();
     // Given: three photos from the same device with the same conflict
     const ids = [0, 1, 2].map((n) => mk(n).src.id);
     // Then: they form a group
@@ -649,7 +654,7 @@ describe("Deciding a contradiction", () => {
     decideMany(store, { sourceIds: ids, kind: "metadata", reason: "Kamera benennt beim Kopieren um" });
     const after = buildSessionView(store, session.id);
     expect(after.conflictGroups).toHaveLength(0);
-    for (const id of ids) expect(row(session.id, id).conflict.state).toBe("decided");
+    for (const id of ids) expect(getRow(session.id, id).conflict.state).toBe("decided");
   });
 });
 
@@ -706,7 +711,7 @@ describe("accept all unambiguous suggestions", () => {
       sha256: fakeSha256(4),
       durationMs: 60_000,
     });
-    const proposal = (sourceId: string, confidence: number) => ({
+    const createProposal = (sourceId: string, confidence: number) => ({
       sessionId: session.id,
       kind: "clap" as const,
       a: { sourceId: audio.id, atMediaMs: 20_000 },
@@ -714,8 +719,8 @@ describe("accept all unambiguous suggestions", () => {
       confidence,
     });
     const [weak, strong] = store.replaceProposedAnchors(session.id, [
-      proposal(video.id, 0.6),
-      proposal(video2.id, 0.9),
+      createProposal(video.id, 0.6),
+      createProposal(video2.id, 0.9),
     ]);
     const before = store.history.state().serial;
 
@@ -749,22 +754,22 @@ describe("accept all unambiguous suggestions", () => {
 });
 
 describe("session past midnight (issue #152)", () => {
-  const utcMs = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
+  const getUtcMs = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
 
   it("assigns times of day without a date to the day that fits the recordings", () => {
     // When: the recordings run past midnight, the day that fits them applies
-    const night = { fromMs: utcMs(14, 23, 55), toMs: utcMs(15, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(utcMs(15, 0, 2));
-    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(utcMs(14, 23, 58));
+    const night = { fromMs: getUtcMs(14, 23, 55), toMs: getUtcMs(15, 0, 5) };
+    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(getUtcMs(15, 0, 2));
+    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(getUtcMs(14, 23, 58));
     // When: the old day is still announced at a point shortly after midnight, the old day applies
-    const point = { fromMs: utcMs(15, 0, 0, 5), toMs: utcMs(15, 0, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(utcMs(14, 23, 59, 50));
-    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(utcMs(15, 0, 3, 10));
+    const point = { fromMs: getUtcMs(15, 0, 0, 5), toMs: getUtcMs(15, 0, 0, 5) };
+    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(getUtcMs(14, 23, 59, 50));
+    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(getUtcMs(15, 0, 3, 10));
     // When: the recordings do not run past midnight, the session day stays, even far off
-    const day = { fromMs: utcMs(14, 8, 0), toMs: utcMs(14, 9, 0) };
-    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(utcMs(14, 21, 0));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(utcMs(14, 0, 30));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(utcMs(14, 0, 30));
+    const day = { fromMs: getUtcMs(14, 8, 0), toMs: getUtcMs(14, 9, 0) };
+    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(getUtcMs(14, 21, 0));
+    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(getUtcMs(14, 0, 30));
+    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(getUtcMs(14, 0, 30));
   });
 
   it("margin note and announced time after midnight land on the next day", () => {
@@ -798,13 +803,13 @@ describe("session past midnight (issue #152)", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: utcMs(14, 23, 55) });
-    store.addEvidence({ ...evidence, sourceId: video.id, localMs: utcMs(15, 0, 3) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(14, 23, 55) });
+    store.addEvidence({ ...evidence, sourceId: video.id, localMs: getUtcMs(15, 0, 3) });
 
     // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, w: 1, h: 1 }).entry.id;
     patchEntry(store, entry, { notedAt: "00:02" });
-    expect(store.getDiaryEntry(entry).notedAtMs).toBe(utcMs(15, 0, 2));
+    expect(store.getDiaryEntry(entry).notedAtMs).toBe(getUtcMs(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {
@@ -816,9 +821,9 @@ describe("session past midnight (issue #152)", () => {
       note: "",
     });
     const spoken = store.listEvidence(session.id).find((e) => e.kind === "spoken")!;
-    expect(spoken.localMs).toBe(utcMs(15, 0, 3, 10));
+    expect(spoken.localMs).toBe(getUtcMs(15, 0, 3, 10));
     const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(video.id)!;
-    expect(placed.startMs).toBe(utcMs(15, 0, 3));
+    expect(placed.startMs).toBe(getUtcMs(15, 0, 3));
     expect(placed.conflicts).toEqual([]);
   });
 });

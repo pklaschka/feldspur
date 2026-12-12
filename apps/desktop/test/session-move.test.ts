@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 let shaCount = 0;
-const nextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
+const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 const HOUR = 3_600_000;
 
 /** Made-up session of 14.09.: a recorder (reference) with two files of that day and one of the next, a diary page. */
@@ -39,13 +39,13 @@ function seed() {
   });
   const book = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
   const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-  const audio = (fileName: string, day: string, hour: number) => {
+  const addAudio = (fileName: string, day: string, hour: number) => {
     const source = store.addSource({
       ...base,
       deviceId: rec.id,
       kind: "audio",
       fileName,
-      sha256: nextSha256(),
+      sha256: createNextSha256(),
       durationMs: HOUR,
     });
     store.addEvidence({
@@ -58,16 +58,16 @@ function seed() {
     });
     return source;
   };
-  const a1 = audio("REC001.WAV", "2026-09-14", 10);
-  const a2 = audio("REC002.WAV", "2026-09-14", 11);
-  const b1 = audio("REC003.WAV", "2026-09-15", 9);
-  const b2 = audio("REC004.WAV", "2026-09-15", 10);
+  const a1 = addAudio("REC001.WAV", "2026-09-14", 10);
+  const a2 = addAudio("REC002.WAV", "2026-09-14", 11);
+  const b1 = addAudio("REC003.WAV", "2026-09-15", 9);
+  const b2 = addAudio("REC004.WAV", "2026-09-15", 10);
   const page = store.addSource({
     ...base,
     deviceId: book.id,
     kind: "diary",
     fileName: "S1.jpg",
-    sha256: nextSha256(),
+    sha256: createNextSha256(),
     durationMs: null,
   });
   return { session, rec, book, a1, a2, b1, b2, page };
@@ -124,10 +124,10 @@ describe("moveSourcesToSession", () => {
 
   it("keeps time evidence, moves anchors between moved files and cuts those to files that stay", () => {
     const { session, a1, b1, b2 } = seed();
-    const side = (sourceId: string) => ({ sourceId, atMediaMs: 0 });
+    const createSide = (sourceId: string) => ({ sourceId, atMediaMs: 0 });
     const anchor = { sessionId: session.id, kind: "manual" as const, uncertaintyMs: 100 };
-    store.addAnchor({ ...anchor, a: side(b1.id), b: side(b2.id) });
-    store.addAnchor({ ...anchor, a: side(a1.id), b: side(b1.id) });
+    store.addAnchor({ ...anchor, a: createSide(b1.id), b: createSide(b2.id) });
+    store.addAnchor({ ...anchor, a: createSide(a1.id), b: createSide(b1.id) });
     const { toSessionId } = moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
     expect(store.listAnchors(toSessionId)).toHaveLength(1);
     expect(store.listAnchors(session.id)).toHaveLength(0);
@@ -151,7 +151,7 @@ describe("moveSourcesToSession", () => {
       deviceId: book.id,
       kind: "diary",
       fileName: "S1b.jpg",
-      sha256: nextSha256(),
+      sha256: createNextSha256(),
       durationMs: null,
     });
     store.updateSource(part.id, { partOf: page.id });

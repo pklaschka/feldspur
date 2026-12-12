@@ -48,7 +48,7 @@ const findings: string[] = [];
 let runs = 0;
 
 /** All pages of the gallery, once every window has loaded it. */
-async function galleryPages(): Promise<Page[]> {
+async function getGalleryPages(): Promise<Page[]> {
   while (app.windows().length < windows) await app.waitForEvent("window");
   const pages = app.windows();
   for (const page of pages) {
@@ -61,7 +61,7 @@ async function galleryPages(): Promise<Page[]> {
 }
 
 /** The views to check: every state (or those in `FELDSPUR_GALLERY_ONLY`), light and dark, German and English. */
-async function viewsOf(page: Page): Promise<View[]> {
+async function getViews(page: Page): Promise<View[]> {
   // The list of states comes from the overview itself, so page and check run never drift apart.
   const ids = await page
     .locator("nav button[data-state]")
@@ -107,9 +107,9 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
 }
 
 try {
-  const pages = await galleryPages();
+  const pages = await getGalleryPages();
   const base = pages[0]!.url().split("?")[0]!;
-  const queue = await viewsOf(pages[0]!);
+  const queue = await getViews(pages[0]!);
   // Every window takes the next view from the shared queue until none is left.
   await Promise.all(
     pages.map(async (page) => {

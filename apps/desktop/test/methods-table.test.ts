@@ -16,7 +16,7 @@ import {
   softwareLine,
 } from "../src/shared/methods-table.ts";
 
-const row = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
+const createRow = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
   kind: "video",
   device: "Kamera",
   files: 1,
@@ -27,17 +27,17 @@ const row = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
 });
 
 /** Made-up session; `n` distinguishes day, title and montage ID. */
-const session = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
+const createSession = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
   sessionId: `s${n}`,
   title: `Testmarkt ${n}`,
   date: `2026-09-1${3 + n}`,
   sources: 19,
   unsynced: 0,
   material: [
-    row({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
-    row({ kind: "audio", device: "Rekorder", files: 2, durationMs: 5_400_000, basis: { spoken: 1, follows: 1 } }),
-    row({ kind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
-    row({ kind: "diary", device: "", files: 2, entries: 7, basis: { diary: 2 } }),
+    createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
+    createRow({ kind: "audio", device: "Rekorder", files: 2, durationMs: 5_400_000, basis: { spoken: 1, follows: 1 } }),
+    createRow({ kind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
+    createRow({ kind: "diary", device: "", files: 2, entries: 7, basis: { diary: 2 } }),
   ],
   output: {
     base: `Feldtag_2026-09-1${3 + n}_Testmarkt_${n}`,
@@ -79,13 +79,13 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
     ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
     ${"diary with entries only"}     | ${{ kind: "diary", files: 0, entries: 3 }}                       | ${"notierte Uhrzeit"}
   `("$scenario: $text", ({ line, text }) => {
-    expect(formatBasisText(row(line))).toBe(text);
+    expect(formatBasisText(createRow(line))).toBe(text);
   });
 });
 
 describe("input across several sessions", () => {
   it("combines the same kind and the same device into one row", () => {
-    const sum = combineMaterial([session(1), session(2)]);
+    const sum = combineMaterial([createSession(1), createSession(2)]);
     expect(sum.map((r) => [r.kind, r.device, r.files])).toEqual([
       ["video", "Kamera", 20],
       ["audio", "Rekorder", 4],
@@ -97,8 +97,8 @@ describe("input across several sessions", () => {
   });
 
   it("keeps different devices of the same kind apart", () => {
-    const second = session(2, { material: [row({ device: "Handy", files: 3, basis: { filename: 3 } })] });
-    expect(combineMaterial([session(1), second]).map((r) => `${r.kind} ${r.device}`)).toEqual([
+    const second = createSession(2, { material: [createRow({ device: "Handy", files: 3, basis: { filename: 3 } })] });
+    expect(combineMaterial([createSession(1), second]).map((r) => `${r.kind} ${r.device}`)).toEqual([
       "video Handy",
       "video Kamera",
       "audio Rekorder",
@@ -108,7 +108,7 @@ describe("input across several sessions", () => {
   });
 
   it("gives one row per kind across several sessions, without a device column", () => {
-    expect(getMaterialTable([session(1), session(2)])).toEqual({
+    expect(getMaterialTable([createSession(1), createSession(2)])).toEqual({
       caption: "Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)",
       head: ["Eingang", "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
       rows: [
@@ -121,7 +121,7 @@ describe("input across several sessions", () => {
   });
 
   it("names only its day and the devices by name for a single session", () => {
-    const t = getMaterialTable([session(1)]);
+    const t = getMaterialTable([createSession(1)]);
     expect(t.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
     expect(t.head[1]).toBe("Gerät");
     expect(t.rows.map((r) => r[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
@@ -129,10 +129,12 @@ describe("input across several sessions", () => {
 
   it("combines differently named devices of the same kind across several days", () => {
     // Given: the same phone has a different name on the second day
-    const second = session(2, {
-      material: [row({ device: "Google Pixel 9A Video", files: 3, basis: { filename: 3 } })],
+    const second = createSession(2, {
+      material: [createRow({ device: "Google Pixel 9A Video", files: 3, basis: { filename: 3 } })],
     });
-    const first = session(1, { material: [row({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })] });
+    const first = createSession(1, {
+      material: [createRow({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })],
+    });
     // Then: one video row with 5 files
     expect(getMaterialTable([first, second]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
   });
@@ -140,7 +142,7 @@ describe("input across several sessions", () => {
 
 describe("output per session", () => {
   it("lists session transcript and montage video; the full montage ID is given with the session transcript", () => {
-    expect(getOutputTable([session(2), session(1)]).rows).toEqual([
+    expect(getOutputTable([createSession(2), createSession(1)]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "100 Zeilen", "FS-AAA1-BBB1-CCC1"],
       ["", "Montagevideo", ".mp4", "1:30:00, Echtzeit", ""],
       ["15.09.2026 Testmarkt 2", "Einsatztranskript", ".docx", "200 Zeilen", "FS-AAA2-BBB2-CCC2"],
@@ -154,14 +156,14 @@ describe("output per session", () => {
     ${"Episoden"} | ${"1:30:00, Episoden"}
   `("names for sources far from the date in $montage: $scope (#226)", ({ montage, scope }) => {
     // Given: two sources lie far from the session's date
-    const summary = session(1);
+    const summary = createSession(1);
     const far = { ...summary, output: { ...summary.output, farFromDate: 2, mode: montage } };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
     expect(getOutputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
   });
 
   it("omits the montage video when exporting without video, and names context items", () => {
-    const summary = session(1);
+    const summary = createSession(1);
     const without = { ...summary, output: { ...summary.output, video: false, context: 3, lines: 1 } };
     expect(getOutputTable([without]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "1 Zeile, 3 Kontextstücke", "FS-AAA1-BBB1-CCC1"],
@@ -169,7 +171,7 @@ describe("output per session", () => {
   });
 
   it("skips sessions from which nothing can be exported", () => {
-    const summary = session(1);
+    const summary = createSession(1);
     expect(getOutputTable([{ ...summary, output: { ...summary.output, durationMs: 0 } }]).rows).toEqual([]);
   });
 });

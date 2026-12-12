@@ -12,7 +12,7 @@ import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { readingFraction, fileNameOf } from "../src/renderer/rooms/material/collect.ts";
 import { collectedText } from "../src/renderer/rooms/material/collectText.ts";
-import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
+import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
@@ -29,7 +29,7 @@ const TAKEN: ImportResult = {
   otherDays: [],
   view,
 };
-const reading = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
+const createReadingProgress = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
   phase: "reading",
   done,
   total,
@@ -65,8 +65,8 @@ describe("the message after collecting", () => {
 describe("progress of collecting", () => {
   it("follows the bytes read, and is unknown while files are still searched for", () => {
     expect(readingFraction(null)).toBeUndefined();
-    expect(readingFraction({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
-    expect(readingFraction(reading(3, 12))).toBe(0.25);
+    expect(readingFraction({ ...createReadingProgress(0, 12), phase: "listing" })).toBeUndefined();
+    expect(readingFraction(createReadingProgress(3, 12))).toBe(0.25);
   });
 
   it("names a file without its folders on Windows and elsewhere", () => {
@@ -85,7 +85,7 @@ describe("collecting in the app", () => {
   });
 
   /** An app whose main process reads files until the test lets collecting end. */
-  async function collectingApp(session: SessionView = NO_FILES, calls: Partial<Platform> = {}) {
+  async function openCollectingApp(session: SessionView = NO_FILES, calls: Partial<Platform> = {}) {
     let finish: (result: ImportResult) => void = () => {};
     const ending = new Promise<ImportResult>((resolve) => (finish = resolve));
     // The main process holds the collecting run and says it in full whenever it changes.
@@ -108,13 +108,13 @@ describe("collecting in the app", () => {
       ...calls,
     };
     const app = await openApp(ROOM, PROJECT, main);
-    const room = () => app.host.querySelector("main")!;
+    const getRoom = () => app.host.querySelector("main")!;
     return {
       ...app,
       main,
-      room,
-      button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
-      progress: () => room().querySelector("progress"),
+      room: getRoom,
+      button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
+      progress: () => getRoom().querySelector("progress"),
       report: (progress: NonNullable<Collecting["progress"]>) =>
         act(async () => {
           say(running && { ...running, progress });
@@ -131,10 +131,10 @@ describe("collecting in the app", () => {
 
   it("shows collecting that already runs when the window opens, as the main process tells it", async () => {
     // Given: the main process is at file 3 of 12
-    const running: Collecting = { sessionId: SESSION_ID, progress: reading(3, 12), cancelling: false };
+    const running: Collecting = { sessionId: SESSION_ID, progress: createReadingProgress(3, 12), cancelling: false };
 
     // When
-    const { progress, main } = await collectingApp(NO_FILES, { getCollecting: vi.fn(async () => running) });
+    const { progress, main } = await openCollectingApp(NO_FILES, { getCollecting: vi.fn(async () => running) });
 
     // Then: the room shows it without having started anything
     expect(progress()?.value).toBe(0.25);
@@ -143,7 +143,7 @@ describe("collecting in the app", () => {
 
   it("invites to collect in a session without files", async () => {
     // When
-    const { room, button } = await collectingApp();
+    const { room, button } = await openCollectingApp();
 
     // Then
     expect(room().querySelector("h2")?.textContent).toBe("Zieh alles hierher, was bei diesem Einsatz entstanden ist.");
@@ -156,7 +156,7 @@ describe("collecting in the app", () => {
     ${"Ordner einsammeln…"}  | ${"folders"}
   `("reads what the dialog behind “$name” returns into the open session", async ({ name, what }) => {
     // Given
-    const { main, button } = await collectingApp();
+    const { main, button } = await openCollectingApp();
 
     // When
     await click(button(name));
@@ -168,7 +168,7 @@ describe("collecting in the app", () => {
 
   it("starts nothing when the dialog was closed without a choice", async () => {
     // Given
-    const { main, button } = await collectingApp(NO_FILES, { pickFiles: async () => [] });
+    const { main, button } = await openCollectingApp(NO_FILES, { pickFiles: async () => [] });
 
     // When
     await click(button("Dateien einsammeln…"));
@@ -180,19 +180,19 @@ describe("collecting in the app", () => {
   it("says so when the dialog itself fails, and starts nothing", async () => {
     // Given
     const pickFiles = async () => Promise.reject(new TypeError("no window"));
-    const { main, button } = await collectingApp(NO_FILES, { pickFiles });
+    const { main, button } = await openCollectingApp(NO_FILES, { pickFiles });
 
     // When
     await click(button("Dateien einsammeln…"));
 
     // Then
     expect(main.importPaths).not.toHaveBeenCalled();
-    expect(toasts()).toHaveLength(1);
+    expect(getToasts()).toHaveLength(1);
   });
 
   it("takes files dropped on the room", async () => {
     // Given
-    const { main, host } = await collectingApp(NO_FILES, { pathForFile: (file: File) => `/Feld/${file.name}` });
+    const { main, host } = await openCollectingApp(NO_FILES, { pathForFile: (file: File) => `/Feld/${file.name}` });
     const drop = new Event("drop", { bubbles: true, cancelable: true });
     Object.assign(drop, { dataTransfer: { types: ["Files"], files: [new File([], "a.wav"), new File([], "b.jpg")] } });
 
@@ -209,12 +209,12 @@ describe("collecting in the app", () => {
 
   it("shows how far reading is and lets nothing else be collected meanwhile", async () => {
     // Given
-    const { room, button, progress, report } = await collectingApp(view);
+    const { room, button, progress, report } = await openCollectingApp(view);
     await click(button("Dateien einsammeln…"));
     expect(room().textContent).toContain("Feldspur sucht Dateien.");
 
     // When
-    await report(reading(3, 12));
+    await report(createReadingProgress(3, 12));
 
     // Then
     expect(room().textContent).toContain("Feldspur sammelt 12 Dateien ein.");
@@ -225,9 +225,9 @@ describe("collecting in the app", () => {
 
   it("keeps the collecting run in view in the bar after the room was left", async () => {
     // Given
-    const { host, button, report } = await collectingApp(view);
+    const { host, button, report } = await openCollectingApp(view);
     await click(button("Dateien einsammeln…"));
-    await report(reading(3, 12));
+    await report(createReadingProgress(3, 12));
 
     // When
     await click(host.querySelector('nav[aria-label="Räume"] a[href$="/timeline"]'));
@@ -240,7 +240,7 @@ describe("collecting in the app", () => {
 
   it("lists the new files and says what came in once everything is read", async () => {
     // Given
-    const { room, host, button, progress, end } = await collectingApp();
+    const { room, host, button, progress, end } = await openCollectingApp();
     await click(button("Dateien einsammeln…"));
 
     // When
@@ -249,13 +249,13 @@ describe("collecting in the app", () => {
     // Then
     expect(progress()).toBeNull();
     expect(room().querySelectorAll("section h2")).toHaveLength(view.allDevices.length);
-    expect(toasts()).toEqual([expect.stringContaining("Eingesammelt: 1 Video und 4 Fotos")]);
+    expect(getToasts()).toEqual([expect.stringContaining("Eingesammelt: 1 Video und 4 Fotos")]);
     expect(host.querySelector('nav[aria-label="Projekt"] progress')).toBeNull();
   });
 
   it("names the files it could not read and those about which something stayed unknown", async () => {
     // Given
-    const { room, button, end } = await collectingApp(view);
+    const { room, button, end } = await openCollectingApp(view);
     await click(button("Dateien einsammeln…"));
     const skipped = {
       code: "main/ipc/sessions.filesSkipped",
@@ -292,9 +292,9 @@ describe("collecting in the app", () => {
   it("says how to convert a format it cannot show, and tries a file that could not be read again", async () => {
     // Given: a HEIC photo skipped for its format, a video that could not be read
     const openCitationLink = vi.fn(async () => {});
-    const { room, button, end, main } = await collectingApp(view, { openCitationLink });
+    const { room, button, end, main } = await openCollectingApp(view, { openCitationLink });
     await click(button("Dateien einsammeln…"));
-    const part = (code: string, params: Record<string, string>) => ({
+    const createPart = (code: string, params: Record<string, string>) => ({
       code,
       origin: "media/import",
       kind: "outside" as const,
@@ -308,8 +308,8 @@ describe("collecting in the app", () => {
       params: { count: 2, total: 7 },
       message: "",
       errors: [
-        part("media/import.formatNotShown", { fileName: "IMG_0418.HEIC", kind: "photo" }),
-        part("media/import.fileDamaged", { fileName: "DSC_0090.MOV" }),
+        createPart("media/import.formatNotShown", { fileName: "IMG_0418.HEIC", kind: "photo" }),
+        createPart("media/import.fileDamaged", { fileName: "DSC_0090.MOV" }),
       ],
     };
     await end({ ...TAKEN, skipped, skippedPaths: ["/Feld/IMG_0418.HEIC", "/Feld/DSC_0090.MOV"] });
@@ -333,7 +333,7 @@ describe("collecting in the app", () => {
 
   it("cancels on request and says that nothing was taken over", async () => {
     // Given
-    const { main, room, button, end } = await collectingApp();
+    const { main, room, button, end } = await openCollectingApp();
     await click(button("Dateien einsammeln…"));
 
     // When
@@ -350,12 +350,12 @@ describe("collecting in the app", () => {
     // Then
     expect(room().textContent).toContain("Einsammeln abgebrochen, nichts übernommen.");
     expect(room().textContent).toContain("3 von 12 Dateien waren gelesen.");
-    expect(toasts()).toEqual([]);
+    expect(getToasts()).toEqual([]);
   });
 
   it("shows why collecting failed as a whole", async () => {
     // Given
-    const { room, button } = await collectingApp(NO_FILES, {
+    const { room, button } = await openCollectingApp(NO_FILES, {
       importPaths: async () => {
         throw new Error("EIO");
       },

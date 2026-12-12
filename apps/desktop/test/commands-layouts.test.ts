@@ -64,7 +64,7 @@ function press(layout: string, platform: KeyPlatform, keyPress: Press, fired: st
 }
 
 /** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
-function where(binding: string, layout: string): Press | null {
+function findPress(binding: string, layout: string): Press | null {
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
@@ -91,7 +91,7 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   );
 
   it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {
-    const target = where(key, layout);
+    const target = findPress(key, layout);
     if (!target) return;
     expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
     expect(press(layout, platform, target, fired)).toEqual([command.id]);

@@ -13,7 +13,7 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const row = (id: string) => view.rows.find((candidate) => candidate.id === id)!;
+const getRow = (id: string) => view.rows.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -21,34 +21,34 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const line = (id: string) => document.querySelector(`main #file-${id}`)!;
-const dialog = () => document.querySelector("dialog[open]");
-const field = () => dialog()!.querySelector<HTMLInputElement>('form input[type="text"]')!;
-const chosen = () =>
-  [...dialog()!.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input:checked')].map(
+const getLine = (id: string) => document.querySelector(`main #file-${id}`)!;
+const getDialog = () => document.querySelector("dialog[open]");
+const getField = () => getDialog()!.querySelector<HTMLInputElement>('form input[type="text"]')!;
+const getChosen = () =>
+  [...getDialog()!.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input:checked')].map(
     (input) => input.closest("label")!.textContent,
   );
-const choice = (text: string) =>
-  [...dialog()!.querySelectorAll("[role=radiogroup] label")]
+const getChoice = (text: string) =>
+  [...getDialog()!.querySelectorAll("[role=radiogroup] label")]
     .find((label) => label.textContent === text)!
     .querySelector("input");
-const submit = () => click(dialog()!.querySelector('button[type="submit"]'));
+const submit = () => click(getDialog()!.querySelector('button[type="submit"]'));
 /** The links in the row of a file without a time of day, by position. */
-const rowLink = (id: string, position: number) => line(id).querySelectorAll("td > span > button")[position];
+const getRowLink = (id: string, position: number) => getLine(id).querySelectorAll("td > span > button")[position];
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 
 describe("what a time by hand can lean on", () => {
   it("frames a file by the timed files of its device before and after it by name", () => {
-    const { before, after } = timedNeighboursOf(row("f14"), view);
+    const { before, after } = timedNeighboursOf(getRow("f14"), view);
     expect(before?.label).toBe("F-013");
     expect(after?.label).toBe("F-015");
   });
 
   it("takes no time by hand for diary pages and further images of a page", () => {
-    expect(canEnterTimeByHand(row("f14"))).toBe(true);
-    expect(canEnterTimeByHand(row("v1"))).toBe(true);
-    expect(canEnterTimeByHand(row("t1"))).toBe(false);
+    expect(canEnterTimeByHand(getRow("f14"))).toBe(true);
+    expect(canEnterTimeByHand(getRow("v1"))).toBe(true);
+    expect(canEnterTimeByHand(getRow("t1"))).toBe(false);
   });
 });
 
@@ -57,14 +57,14 @@ describe("the dialog for a time by hand", () => {
     // Given: F-014 has no time of day
     const addTime = vi.fn(async (_input: TimeInput) => view);
     await openRoom({ addTime });
-    await click(rowLink("f14", 0));
-    expect(dialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
-    expect(dialog()!.textContent).toContain("Davor liegt F-013");
-    expect(chosen()).toEqual(["Geschätzt", "auf 5 Min."]);
+    await click(getRowLink("f14", 0));
+    expect(getDialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
+    expect(getDialog()!.textContent).toContain("Davor liegt F-013");
+    expect(getChosen()).toEqual(["Geschätzt", "auf 5 Min."]);
 
     // When: a time is typed as digits and sent
-    await type(field(), "1105");
-    expect(dialog()!.textContent).toContain("± 5 Min.");
+    await type(getField(), "1105");
+    expect(getDialog()!.textContent).toContain("± 5 Min.");
     await submit();
     await settle();
 
@@ -78,23 +78,23 @@ describe("the dialog for a time by hand", () => {
       origin: "estimated",
       note: "",
     });
-    expect(dialog()).toBeNull();
+    expect(getDialog()).toBeNull();
   });
 
   it("follows the origin with the usual precision until one is chosen", async () => {
     const addTime = vi.fn(async (_input: TimeInput) => view);
     await openRoom({ addTime });
-    await click(rowLink("f14", 0));
+    await click(getRowLink("f14", 0));
 
     // When: the time was read off a clock
-    await click(choice("Abgelesen"));
-    expect(chosen()).toEqual(["Abgelesen", "auf 1 Min."]);
+    await click(getChoice("Abgelesen"));
+    expect(getChosen()).toEqual(["Abgelesen", "auf 1 Min."]);
 
     // When: a precision is chosen, another origin leaves it alone
-    await click(choice("auf 15 Min."));
-    await click(choice("Aus dem Tagebuch"));
-    expect(chosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
-    await type(field(), "0930");
+    await click(getChoice("auf 15 Min."));
+    await click(getChoice("Aus dem Tagebuch"));
+    expect(getChosen()).toEqual(["Aus dem Tagebuch", "auf 15 Min."]);
+    await type(getField(), "0930");
     await submit();
     await settle();
     expect(addTime.mock.calls[0]![0]).toMatchObject({ timeOfDay: "09:30", precision: "rough", origin: "diary" });
@@ -103,32 +103,32 @@ describe("the dialog for a time by hand", () => {
   it("asks for the time instead of sending nothing", async () => {
     const addTime = vi.fn(async (_input: TimeInput) => view);
     await openRoom({ addTime });
-    await click(rowLink("f14", 0));
+    await click(getRowLink("f14", 0));
     await submit();
     expect(addTime).not.toHaveBeenCalled();
-    expect(field().getAttribute("aria-invalid")).toBe("true");
-    expect(dialog()!.textContent).toContain("Trag die Uhrzeit ein");
+    expect(getField().getAttribute("aria-invalid")).toBe("true");
+    expect(getDialog()!.textContent).toContain("Trag die Uhrzeit ein");
   });
 
   it("keeps the file as context instead, from the dialog and from the row", async () => {
     const setContext = vi.fn(async (_key: string, _on: boolean) => view);
     await openRoom({ setContext });
-    await click(rowLink("f14", 0));
-    await click([...dialog()!.querySelectorAll("button")].find((button) => button.textContent.startsWith("Lieber")));
+    await click(getRowLink("f14", 0));
+    await click([...getDialog()!.querySelectorAll("button")].find((button) => button.textContent.startsWith("Lieber")));
     await settle();
     expect(setContext).toHaveBeenCalledTimes(1);
-    expect(dialog()).toBeNull();
-    await click(rowLink("f14", 1));
+    expect(getDialog()).toBeNull();
+    await click(getRowLink("f14", 1));
     expect(setContext).toHaveBeenCalledTimes(2);
     expect(setContext).toHaveBeenLastCalledWith("source:f14", true);
   });
 
   it("opens from the menu of a recording, which cannot become context", async () => {
     await openRoom();
-    await click(line("v2").querySelector('button[aria-haspopup="menu"]'));
-    await click(line("v2").querySelector('[role="menuitem"]'));
-    expect(dialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
-    expect(dialog()!.textContent).toContain("liegt bisher bei 10:33:12");
-    expect(dialog()!.textContent).not.toContain("Lieber als Kontext führen");
+    await click(getLine("v2").querySelector('button[aria-haspopup="menu"]'));
+    await click(getLine("v2").querySelector('[role="menuitem"]'));
+    expect(getDialog()!.textContent).toContain("Uhrzeit für V-02 eintragen");
+    expect(getDialog()!.textContent).toContain("liegt bisher bei 10:33:12");
+    expect(getDialog()!.textContent).not.toContain("Lieber als Kontext führen");
   });
 });

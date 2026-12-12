@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function seeded(): ProjectStore {
+function createSeededStore(): ProjectStore {
   const seededStore = ProjectStore.create(project, { name: "Feldforschung" });
   seededStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
   return seededStore;
@@ -55,7 +55,7 @@ describe("file names and folders", () => {
   });
 
   it("assigns a free name within the same second and lists the newest first", () => {
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // When: two backups are created in the same second, the second gets a different name
     const a = getNextBackupPath(project, "manual", at);
@@ -73,7 +73,7 @@ describe("file names and folders", () => {
 
   it("skips foreign files and backups of other projects in the folder", () => {
     // Given: the backup folder holds a backup, a note and a backup of another project
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     seededStore.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
     seededStore.close();
     writeFileSync(join(getBackupDir(project), "notiz.txt"), "x");
@@ -84,7 +84,7 @@ describe("file names and folders", () => {
 
   it("recognizes German and English names, also in an English folder", () => {
     // Given: an English backup folder with English and German names, next to it the German one
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     const en = join(dir, "Feldforschung-Backups");
     seededStore.backupTo(join(en, "Feldforschung_2026-11-18_10-00-00_automatic.feldspur"));
     seededStore.backupTo(join(en, "Feldforschung_2026-11-18_10-01-00_before-update.feldspur"));
@@ -114,7 +114,7 @@ describe("file names and folders", () => {
     ${"Feldforschung_2026-11-18_10-61-00_automatisch.feldspur"} | ${"minute 61"}
   `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
     // Given: next to a real backup lies a file renamed by hand
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     seededStore.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
     seededStore.close();
     writeFileSync(join(getBackupDir(project), name), "x");
@@ -125,7 +125,7 @@ describe("file names and folders", () => {
 
 describe("Creating a backup", () => {
   it("writes a complete, self-contained copy, also with unsaved WAL content", () => {
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     // When: a backup is made and afterwards another session is created
     const dest = getNextBackupPath(project, "manual");
     seededStore.backupTo(dest);
@@ -139,14 +139,14 @@ describe("Creating a backup", () => {
   });
 
   it("never overwrites the project file itself", () => {
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     expect(() => seededStore.backupTo(project)).toThrow("core/db.backupWouldReplaceProject");
     seededStore.close();
   });
 
   it("thins out automatic backups, never manual ones", () => {
     // Given: four automatic backups and one by hand
-    const seededStore = seeded();
+    const seededStore = createSeededStore();
     for (let i = 0; i < 4; i++)
       seededStore.backupTo(getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
     seededStore.backupTo(getNextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
@@ -162,13 +162,13 @@ describe("Creating a backup", () => {
   });
 });
 
-function nextBackupPathFor(kind: "automatic") {
+function getNextAutomaticBackupPath(kind: "automatic") {
   return getNextBackupPath(project, kind);
 }
 
 describe("backup before upgrading", () => {
   /** Project file in the state of an older version: only the first migrations. */
-  function oldProject(version: number) {
+  function createOldProject(version: number) {
     const db = new Database(project);
     for (let userVersion = 0; userVersion < version; userVersion++) db.exec(MIGRATIONS[userVersion]!);
     db.pragma(`user_version = ${version}`);
@@ -178,7 +178,7 @@ describe("backup before upgrading", () => {
 
   it("backs up an older project file before it is migrated", () => {
     // Given: a project file that lacks the last migration
-    oldProject(SCHEMA_VERSION - 1);
+    createOldProject(SCHEMA_VERSION - 1);
     // When: Feldspur opens it
     const seededStore = ProjectStore.open(project, { backupBeforeMigration: true });
     seededStore.close();
@@ -193,7 +193,7 @@ describe("backup before upgrading", () => {
 
   it("does not back up if there is nothing to migrate", () => {
     // Given: an up-to-date project
-    seeded().close();
+    createSeededStore().close();
     ProjectStore.open(project, { backupBeforeMigration: true }).close();
     // Then: no backup is created on opening
     expect(listBackups(project)).toEqual([]);
@@ -201,7 +201,7 @@ describe("backup before upgrading", () => {
 
   it("does not migrate if the backup fails", () => {
     // Given: an older project file
-    oldProject(SCHEMA_VERSION - 1);
+    createOldProject(SCHEMA_VERSION - 1);
     // A file lies where the backup folder should go: creating it fails.
     writeFileSync(getBackupDir(project), "not a folder");
     // Then: the project cannot be opened, and the file stays in its old state
@@ -214,7 +214,7 @@ describe("backup before upgrading", () => {
 
 describe("checking a project file", () => {
   it("accepts a healthy project", () => {
-    seeded().close();
+    createSeededStore().close();
     expect(checkProjectFile(project)).toEqual({ ok: true, name: "Feldforschung", schemaVersion: SCHEMA_VERSION });
   });
 
@@ -240,8 +240,8 @@ describe("checking a project file", () => {
 
   it("detects a truncated file", () => {
     // Given: a backup truncated to half its length
-    const seededStore = seeded();
-    const dest = nextBackupPathFor("automatic");
+    const seededStore = createSeededStore();
+    const dest = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(dest);
     seededStore.close();
     truncateSync(dest, Math.floor(statSync(dest).size / 2));
@@ -251,8 +251,8 @@ describe("checking a project file", () => {
 
   it("detects damaged pages", () => {
     // Given: a backup
-    const seededStore = seeded();
-    const dest = nextBackupPathFor("automatic");
+    const seededStore = createSeededStore();
+    const dest = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(dest);
     seededStore.close();
     // Write nonsense into the middle of the file, header and length stay intact.
@@ -268,7 +268,7 @@ describe("checking a project file", () => {
 
   it("does not change the checked file", () => {
     // Given: a project with modification time 1.1.2026
-    seeded().close();
+    createSeededStore().close();
     const past = new Date(2026, 0, 1);
     utimesSync(project, past, past);
     // When: it is checked
@@ -281,8 +281,8 @@ describe("checking a project file", () => {
 describe("open as copy", () => {
   it("copies a backup into a new file, the original stays", () => {
     // Given: an automatic backup
-    const seededStore = seeded();
-    const backup = nextBackupPathFor("automatic");
+    const seededStore = createSeededStore();
+    const backup = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(backup);
     seededStore.close();
     // When: it is opened as a copy
@@ -300,8 +300,8 @@ describe("open as copy", () => {
 
   it("replaces a damaged file including its old journal with a healthy copy", () => {
     // Given: a backup and next to it a damaged project file with a leftover journal
-    const seededStore = seeded();
-    const backup = nextBackupPathFor("automatic");
+    const seededStore = createSeededStore();
+    const backup = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(backup);
     seededStore.close();
     const broken = join(dir, "Kaputt.feldspur");

@@ -49,12 +49,12 @@ describe("rules for keys", () => {
   });
 
   it("rejects the same key twice in the same scope, even with modifiers in a different order", () => {
-    const twice = () =>
+    const defineTwice = () =>
       defineCommands("app", {
         a: { label: msg`A`, keys: ["Mod+Shift+K"] },
         b: { label: msg`B`, keys: ["Shift+Mod+K"] },
       });
-    expect(twice).toThrow("app.a and app.b");
+    expect(defineTwice).toThrow("app.a and app.b");
   });
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {

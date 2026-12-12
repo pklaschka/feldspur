@@ -55,7 +55,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  const session = async (title: string, date = "2026-09-14") => {
+  const createSession = async (title: string, date = "2026-09-14") => {
     const id = store.addSession({ title, date, extra: {} }).id;
     applyImport(store, id, await scanPaths([raw]));
     return id;
@@ -74,7 +74,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
     "cleans up files of the last export that are not produced this time: $gone (#227)",
     async ({ deselected, gone }) => {
       // Given: a session, exported with all records, and a foreign file in the same folder
-      const id = await session("Weniger");
+      const id = await createSession("Weniger");
       const out = join(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
       for (const fileName of gone) expect(first.files.map((p) => basename(p))).toContain(fileName);
@@ -95,7 +95,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
 
   it("also cleans up after a cancelled export (#227)", async () => {
     // Given: an export with all records; the next one into the same folder is cancelled during the video
-    const id = await session("Abbruch");
+    const id = await createSession("Abbruch");
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
     const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
@@ -113,8 +113,8 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
     // Given: two sessions “Doppelt” on the same day; the second one writes “Doppelt?”, which becomes the same in the
     // file name
-    const one = await session("Doppelt", "2026-09-20");
-    const two = await session("Doppelt?", "2026-09-20");
+    const one = await createSession("Doppelt", "2026-09-20");
+    const two = await createSession("Doppelt?", "2026-09-20");
     const out = join(dir, "doppelt");
     // When: both are exported into the same folder
     const a = await exportTo(one, out, ALL);

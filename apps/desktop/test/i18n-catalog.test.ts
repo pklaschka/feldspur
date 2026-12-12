@@ -28,16 +28,16 @@ function readCatalog(path: string): CatalogMessage[] {
 const catalog = readCatalog(new URL("../src/renderer/i18n/locales/de.po", import.meta.url).pathname);
 
 /** The names of the placeholders of a message: `{name}`, and the value of `{count, plural, …}`. */
-const placeholders = (id: string) => [...id.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]!);
+const getPlaceholders = (id: string) => [...id.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]!);
 
 /** How a message is named in a failure: its id and where it is used. */
-const shown = (message: CatalogMessage) => `${message.id} (${message.places.join(", ")})`;
+const formatShown = (message: CatalogMessage) => `${message.id} (${message.places.join(", ")})`;
 
 describe("source catalog for translators", () => {
   it("names every placeholder, so no message reads “{0}”", () => {
     // A placeholder gets a number when the macro is given an expression (`value={list.length}`, `{props.name}`):
     // put the value in a variable with a speaking name first.
-    const numbered = catalog.filter((message) => placeholders(message.id).some((name) => /^\d+$/.test(name)));
-    expect(numbered.map(shown)).toEqual([]);
+    const numbered = catalog.filter((message) => getPlaceholders(message.id).some((name) => /^\d+$/.test(name)));
+    expect(numbered.map(formatShown)).toEqual([]);
   });
 });

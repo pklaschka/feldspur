@@ -23,9 +23,9 @@ beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
 type CommandEntry = Extract<MenuEntry, { kind: "command" }>;
-const commands = (menus: AppMenu[]) =>
+const getCommands = (menus: AppMenu[]) =>
   menus.flatMap((menu) => menu.entries).filter((entry): entry is CommandEntry => entry.kind === "command");
-const entry = (menus: AppMenu[], id: string) => commands(menus).find((item) => item.id === id);
+const findEntry = (menus: AppMenu[], id: string) => getCommands(menus).find((item) => item.id === id);
 
 describe("key notation of the menu", () => {
   it.each`
@@ -64,46 +64,46 @@ describe("menus built from the commands", () => {
       ["Hilfe", "help"],
     ]);
     // On the Mac “Über Feldspur” (about) belongs to the app's menu, elsewhere to the help menu
-    const roles = (menu: AppMenu | undefined) =>
+    const getRoles = (menu: AppMenu | undefined) =>
       menu?.entries.flatMap((item) => (item.kind === "role" ? [item.role] : []));
-    expect(roles(mac[0])).toContain("about");
-    expect(roles(mac.at(-1))).not.toContain("about");
-    expect(roles(appMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
+    expect(getRoles(mac[0])).toContain("about");
+    expect(getRoles(mac.at(-1))).not.toContain("about");
+    expect(getRoles(appMenus(i18n, "windows", new Set()).at(-1))).toContain("about");
     // And quitting belongs to the app's menu on the Mac, to “Datei” (file) elsewhere
-    expect(roles(mac[1])).not.toContain("quit");
-    expect(roles(appMenus(i18n, "windows", new Set())[0])).toContain("quit");
+    expect(getRoles(mac[1])).not.toContain("quit");
+    expect(getRoles(appMenus(i18n, "windows", new Set())[0])).toContain("quit");
   });
 
   it("offers every registered command, each once", () => {
-    const ids = commands(appMenus(i18n, "linux", new Set())).map((item) => item.id);
+    const ids = getCommands(appMenus(i18n, "linux", new Set())).map((item) => item.id);
     expect([...ids].sort()).toEqual(ALL_COMMANDS.map((command) => command.id).sort());
   });
 
   it("names a command and its key like the window does, and greys out what does not apply", () => {
     const menus = appMenus(i18n, "linux", new Set(["app.search"]));
-    expect(entry(menus, "app.search")).toEqual({
+    expect(findEntry(menus, "app.search")).toEqual({
       kind: "command",
       id: "app.search",
       label: "Suchen",
       accelerator: "CmdOrCtrl+K",
       enabled: true,
     });
-    expect(entry(menus, "app.room.timeline")).toMatchObject({
+    expect(findEntry(menus, "app.room.timeline")).toMatchObject({
       label: "Zeitachse",
       accelerator: "CmdOrCtrl+2",
       enabled: false,
     });
-    expect(entry(menus, "app.cite")).toMatchObject({ accelerator: undefined, enabled: false });
+    expect(findEntry(menus, "app.cite")).toMatchObject({ accelerator: undefined, enabled: false });
     // Undo and redo stay available: in a text field they act on the typing
-    expect(entry(menus, "app.undo")?.enabled).toBe(true);
-    expect(entry(menus, "app.redo")?.enabled).toBe(true);
+    expect(findEntry(menus, "app.undo")?.enabled).toBe(true);
+    expect(findEntry(menus, "app.redo")?.enabled).toBe(true);
   });
 
   it("is in English when the UI is", () => {
     setLocale("en");
     const menus = appMenus(i18n, "linux", new Set());
     expect(menus.map((menu) => menu.label)).toEqual(["File", "Edit", "View", "Window", "Help"]);
-    expect(entry(menus, "app.undo")?.label).toBe("Undo");
+    expect(findEntry(menus, "app.undo")?.label).toBe("Undo");
   });
 });
 
@@ -134,14 +134,18 @@ describe("choosing an entry", () => {
       editText,
     });
     // Then: the menu is there and knows which commands apply on this page
-    expect(entry(sent.at(-1)!, "app.keys")).toMatchObject({ label: "Alle Tasten", accelerator: "F1", enabled: true });
+    expect(findEntry(sent.at(-1)!, "app.keys")).toMatchObject({
+      label: "Alle Tasten",
+      accelerator: "F1",
+      enabled: true,
+    });
     // When: the language changes
     await act(async () => {
       setLocale("en");
       await settle();
     });
     // Then:
-    expect(entry(sent.at(-1)!, "app.keys")?.label).toBe("All shortcuts");
+    expect(findEntry(sent.at(-1)!, "app.keys")?.label).toBe("All shortcuts");
     // When: “All shortcuts” is chosen in the menu
     await act(async () => {
       choose("app.keys");
