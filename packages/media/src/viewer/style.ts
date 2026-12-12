@@ -9,8 +9,8 @@
  * The comments in the CSS are part of the string and end up in the exported file.
  */
 export const VIEWER_CSS = String.raw`
-/* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles.css (--rail*, --k-*, --st-*),
-   Ocker und Moos aus dem App-Symbol. Motiv: das App-Symbol selbst – Bahnen auf einem Blatt, die Fahne als Zeitzeiger. */
+/* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles/tokens.css (--rail*, --k-*,
+   --session-transcript-…-color), Ocker und Moos aus dem App-Symbol. Motiv: das App-Symbol selbst – Bahnen auf einem Blatt, die Fahne als Zeitzeiger. */
 :root {
   --bg: #e7ebe3; --panel: #fcfbf7; --panel-2: #f4f5ef; --sunken: #dfe4da;
   --ink: #26241f; --ink-2: #47443c; --muted: #5b5d53;
@@ -20,8 +20,8 @@ export const VIEWER_CSS = String.raw`
   --ocker: #e6ab68; --moos: #7f8f5a;
   --k-video: #3b5d85; --k-audio: #44692f; --good: #44692f;
   --warn: #8f5a07; --warn-soft: #f6e7c9; --bad: #a3302f;
-  --st-time-of-day: #5f6b73; --st-card: #5f6c71; --st-episode: #1d2b33; --st-start: #2a52be;
-  --st-photo: #8a4fbf; --st-diary: #a8571f; --st-sync: #107a5f;
+  --session-transcript-time-of-day-color: #5f6b73; --session-transcript-card-color: #5f6c71; --session-transcript-episode-color: #1d2b33; --session-transcript-start-color: #2a52be;
+  --session-transcript-photo-color: #8a4fbf; --session-transcript-diary-color: #a8571f; --session-transcript-sync-color: #107a5f;
   --mark: #f6dc8c; --mark-ink: #26241f;
   --frame: #1c130e; --frame-2: #2a1c14; --frame-ink: #f5ecdf; --frame-muted: #c9b7a2;
   --print: #ffffff; --dot: rgb(38 36 31 / 0.11);
@@ -37,8 +37,8 @@ export const VIEWER_CSS = String.raw`
   --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
   --k-video: #91b2da; --k-audio: #a0c584; --good: #a0c584;
   --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-  --st-time-of-day: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
-  --st-photo: #cfa6ee; --st-diary: #e8a672; --st-sync: #79cfb2;
+  --session-transcript-time-of-day-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
+  --session-transcript-photo-color: #cfa6ee; --session-transcript-diary-color: #e8a672; --session-transcript-sync-color: #79cfb2;
   --mark: #6b5516; --mark-ink: #fff3cf;
   --frame: #070605; --frame-2: #1a1410;
   --print: #3a342c; --dot: rgb(239 232 220 / 0.07);
@@ -54,8 +54,8 @@ export const VIEWER_CSS = String.raw`
     --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
     --k-video: #91b2da; --k-audio: #a0c584; --good: #a0c584;
     --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-    --st-time-of-day: #a9b2b7; --st-card: #a3b0b5; --st-episode: #efe8dc; --st-start: #9fb6f2;
-    --st-photo: #cfa6ee; --st-diary: #e8a672; --st-sync: #79cfb2;
+    --session-transcript-time-of-day-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
+    --session-transcript-photo-color: #cfa6ee; --session-transcript-diary-color: #e8a672; --session-transcript-sync-color: #79cfb2;
     --mark: #6b5516; --mark-ink: #fff3cf;
     --frame: #070605; --frame-2: #1a1410;
     --print: #3a342c; --dot: rgb(239 232 220 / 0.07);
@@ -176,8 +176,8 @@ svg.fl { flex: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg.ep[aria-current="true"] { background: var(--ink); color: var(--panel); } }
 .seg.gap { top: 5px; bottom: 5px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
 .tick { position: absolute; }
-.tick.photo { top: 2px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: var(--st-photo); border-radius: 1.5px; }
-.tick.diary { top: 1px; width: 4px; height: 10px; margin-left: -2px; background: var(--st-diary); border-radius: 2px; }
+.tick.photo { top: 2px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: var(--session-transcript-photo-color); border-radius: 1.5px; }
+.tick.diary { top: 1px; width: 4px; height: 10px; margin-left: -2px; background: var(--session-transcript-diary-color); border-radius: 2px; }
 .tick.hit { top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 2.5px solid var(--accent); background: var(--mark); }
 .lane .tl-track { cursor: pointer; }
 .badge-k { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--k) 16%, transparent); color: var(--k); }
@@ -215,8 +215,8 @@ svg.fl { flex: none; }
 .tl-foot { color: var(--muted); font-size: 0.8rem; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; padding-left: calc(var(--lab) + 0px); flex: none; }
 .tl-foot span { display: inline-flex; align-items: center; gap: 6px; }
 .tl-foot i { display: inline-block; flex: none; }
-.tl-foot .i-photo { width: 7px; height: 7px; transform: rotate(45deg); background: var(--st-photo); border-radius: 1px; }
-.tl-foot .i-diary { width: 4px; height: 10px; background: var(--st-diary); border-radius: 2px; }
+.tl-foot .i-photo { width: 7px; height: 7px; transform: rotate(45deg); background: var(--session-transcript-photo-color); border-radius: 1px; }
+.tl-foot .i-diary { width: 4px; height: 10px; background: var(--session-transcript-diary-color); border-radius: 2px; }
 .tl-foot .i-hit { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--mark); }
 .tl-foot .i-gap { width: 18px; height: 8px; border-radius: 4px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
 .tl-foot svg { width: 9px; height: 11px; color: var(--accent); }
@@ -263,13 +263,13 @@ svg.fl { flex: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#ctx-btn, .c-head) .kmark { background: var(--ink-2); color: var(--panel); border-color: var(--ink-2); } }
 
 .scroll { flex: 1; min-height: 0; overflow-y: auto; scroll-padding-top: 56px; font-size: calc(16px * var(--fs)); line-height: 1.5; }
-.meta { display: none; padding: 16px 22px 6px; color: var(--st-time-of-day); font-size: 0.9em; max-width: 78ch; gap: 1px; }
+.meta { display: none; padding: 16px 22px 6px; color: var(--session-transcript-time-of-day-color); font-size: 0.9em; max-width: 78ch; gap: 1px; }
 .tr { list-style: none; margin: 0; padding: 0 0 40vh; }
 /* Randspalte: Uhrzeit, dann das Zeichen der Zeilenart (Linien-Icons der Marke) */
 .ln { display: grid; grid-template-columns: var(--gut, calc(72px * var(--fs))) 20px minmax(0, 68ch); column-gap: 10px; padding: 4px 22px; cursor: pointer; overflow-wrap: anywhere; }
 .tr[data-time="mark"] { --gut: calc(108px * var(--fs)); }
 .ln:hover { background: var(--panel-2); }
-.tm { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--st-time-of-day); align-self: start; font-size: calc(14.7px * var(--fs)); line-height: calc(24px * var(--fs)); white-space: nowrap; }
+.tm { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--session-transcript-time-of-day-color); align-self: start; font-size: calc(14.7px * var(--fs)); line-height: calc(24px * var(--fs)); white-space: nowrap; }
 .ln:hover .tm { text-decoration: underline; text-underline-offset: 3px; }
 .gl { align-self: start; height: calc(24px * var(--fs)); display: grid; place-items: center; color: var(--kc, var(--line-2)); }
 .gl svg { width: 17px; height: 17px; }
@@ -277,16 +277,16 @@ svg.fl { flex: none; }
 .ln[aria-current="true"] { background: color-mix(in srgb, var(--accent-soft) 62%, var(--panel)); }
 .ln[aria-current="true"] .tm { color: var(--accent); font-weight: 600; }
 .tx { min-width: 0; }
-.tx .ck { color: var(--st-time-of-day); font-size: 0.92em; }
+.tx .ck { color: var(--session-transcript-time-of-day-color); font-size: 0.92em; }
 .tx .hd { font-weight: 600; }
-.tx .src { color: var(--st-time-of-day); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
+.tx .src { color: var(--session-transcript-time-of-day-color); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
 .tx .sp { font-weight: 600; }
 .tx .body { white-space: pre-line; }
-.k-card { --kc: var(--st-card); } .k-card .hd { color: var(--st-card); } .k-card .body { font-style: italic; }
-.k-start { --kc: var(--st-start); } .k-start .hd { color: var(--st-start); }
-.k-photo { --kc: var(--st-photo); } .k-photo .hd { color: var(--st-photo); }
-.k-diary { --kc: var(--st-diary); } .k-diary .hd { color: var(--st-diary); }
-.k-sync { --kc: var(--st-sync); } .k-sync .hd { color: var(--st-sync); }
+.k-card { --kc: var(--session-transcript-card-color); } .k-card .hd { color: var(--session-transcript-card-color); } .k-card .body { font-style: italic; }
+.k-start { --kc: var(--session-transcript-start-color); } .k-start .hd { color: var(--session-transcript-start-color); }
+.k-photo { --kc: var(--session-transcript-photo-color); } .k-photo .hd { color: var(--session-transcript-photo-color); }
+.k-diary { --kc: var(--session-transcript-diary-color); } .k-diary .hd { color: var(--session-transcript-diary-color); }
+.k-sync { --kc: var(--session-transcript-sync-color); } .k-sync .hd { color: var(--session-transcript-sync-color); }
 .k-end { --kc: var(--muted); }
 .k-start, .k-sync, .k-end { font-size: 0.92em; color: var(--ink-2); }
 .k-card { margin: 14px 0 6px; padding-top: 18px; position: relative; }
@@ -295,9 +295,9 @@ svg.fl { flex: none; }
 .k-episode { position: sticky; top: 0; z-index: 2; background: var(--panel); margin-top: 20px; padding-block: 9px 8px; align-items: baseline; box-shadow: 0 1px 0 var(--line), 0 8px 10px -10px rgb(var(--shadow) / 0.35); cursor: pointer; }
 .k-episode:hover, .k-episode[aria-current="true"] { background: var(--panel); }
 .k-episode .tx { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.k-episode h2 { font-size: 1.36em; color: var(--st-episode); white-space: nowrap; }
-.k-episode .body { color: var(--st-time-of-day); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-.k-episode .gl { color: var(--st-episode); height: calc(30px * var(--fs)); }
+.k-episode h2 { font-size: 1.36em; color: var(--session-transcript-episode-color); white-space: nowrap; }
+.k-episode .body { color: var(--session-transcript-time-of-day-color); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.k-episode .gl { color: var(--session-transcript-episode-color); height: calc(30px * var(--fs)); }
 .k-episode .tm { line-height: calc(30px * var(--fs)); }
 .where { display: flex; gap: 2px; width: 84px; height: 7px; flex: none; align-self: center; }
 .where i { border-radius: 4px; background: var(--line-2); min-width: 3px; }
@@ -305,13 +305,13 @@ svg.fl { flex: none; }
 .where i.on { background: var(--accent); }
 /* Tagebuch: ein Zettel aus dem Feldbuch, in Serifenschrift */
 .k-diary { padding-block: 8px; }
-.k-diary .tx { background: color-mix(in srgb, var(--st-diary) 7%, var(--panel)); padding: 9px 14px 11px; border-radius: 2px 9px 2px 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--st-diary) 16%, transparent), 0 2px 0 color-mix(in srgb, var(--st-diary) 14%, transparent), 0 10px 14px -12px rgb(var(--shadow) / 0.5); position: relative; }
-.k-diary .tx::after { content: ""; position: absolute; top: 0; right: 0; width: 13px; height: 13px; border-radius: 0 9px 0 4px; background: linear-gradient(225deg, var(--panel) 50%, color-mix(in srgb, var(--st-diary) 26%, var(--panel)) 50%); }
+.k-diary .tx { background: color-mix(in srgb, var(--session-transcript-diary-color) 7%, var(--panel)); padding: 9px 14px 11px; border-radius: 2px 9px 2px 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--session-transcript-diary-color) 16%, transparent), 0 2px 0 color-mix(in srgb, var(--session-transcript-diary-color) 14%, transparent), 0 10px 14px -12px rgb(var(--shadow) / 0.5); position: relative; }
+.k-diary .tx::after { content: ""; position: absolute; top: 0; right: 0; width: 13px; height: 13px; border-radius: 0 9px 0 4px; background: linear-gradient(225deg, var(--panel) 50%, color-mix(in srgb, var(--session-transcript-diary-color) 26%, var(--panel)) 50%); }
 .k-diary .body { font-family: "Source Serif 4", Charter, Georgia, serif; font-size: 0.97em; line-height: 1.55; }
 .k-diary .hd { display: inline-block; margin-bottom: 2px; }
 .imgs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 6px; }
 /* Fotos: Abzüge mit weißem Rand. Im Tagebuchzettel ohne eigenen Rahmen: der Ausschnitt gehört zum Zettel. */
-.k-diary .img, .k-diary .img:hover { padding: 0; background: none; box-shadow: none; transform: none; outline: 1px solid color-mix(in srgb, var(--st-diary) 24%, transparent); }
+.k-diary .img, .k-diary .img:hover { padding: 0; background: none; box-shadow: none; transform: none; outline: 1px solid color-mix(in srgb, var(--session-transcript-diary-color) 24%, transparent); }
 .img { border: none; border-radius: 2px; padding: 5px; background: var(--print); overflow: hidden; display: block; cursor: zoom-in; line-height: 0; max-width: min(100%, 340px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-2) 70%, transparent), 0 8px 14px -8px rgb(var(--shadow) / 0.5); transition: transform 0.15s, box-shadow 0.15s; }
 .img:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--line-2), 0 12px 18px -8px rgb(var(--shadow) / 0.55); }
 .img img { display: block; width: 100%; height: auto; }
@@ -340,8 +340,8 @@ mark.cur { outline: 2px solid var(--accent); }
 .c-list { overflow-y: auto; flex: 1; min-height: 0; padding: 0 0 60px; margin: 0; list-style: none; font-size: calc(15.5px * var(--fs)); }
 .c-item { padding: 14px 20px 16px; border-bottom: 1px dashed var(--line-2); scroll-margin-top: 8px; }
 .c-item.flash { background: var(--accent-soft); }
-.c-item h3 { font: 600 1em/1.35 "Source Sans 3", system-ui, sans-serif; letter-spacing: 0; color: var(--st-episode); }
-.c-item .det { color: var(--st-time-of-day); font-size: 0.9em; margin-top: 1px; }
+.c-item h3 { font: 600 1em/1.35 "Source Sans 3", system-ui, sans-serif; letter-spacing: 0; color: var(--session-transcript-episode-color); }
+.c-item .det { color: var(--session-transcript-time-of-day-color); font-size: 0.9em; margin-top: 1px; }
 .c-item .det button { border: none; background: none; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .c-item .det button:hover { color: var(--accent); }
 .c-item .body { white-space: pre-line; margin-top: 6px; }

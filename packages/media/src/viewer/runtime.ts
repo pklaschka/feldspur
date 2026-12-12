@@ -62,7 +62,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   const formatTimeOfDay = (ms: number, withSeconds = true) =>
     new Date(ms).toISOString().slice(11, withSeconds ? 19 : 16);
-  const timeOfDayAt = (seconds: number, withSeconds = true) => formatTimeOfDay(timeOfDayMsAt(seconds), withSeconds);
+  const plainDateTimeAt = (seconds: number, withSeconds = true) => formatTimeOfDay(timeOfDayMsAt(seconds), withSeconds);
   const formatVideoTime = (seconds: number) => {
     const wholeSeconds = Math.floor(seconds);
     return `${Math.floor(wholeSeconds / 3600)}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}`;
@@ -171,9 +171,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // Show and hide line kinds
   const GROUPS: [string, string, string][] = [
     ["line", "Mitschrift", "var(--ink-2)"],
-    ["diary", "Tagebuch", "var(--st-diary)"],
-    ["photo", "Fotos", "var(--st-photo)"],
-    ["tech", "Beginn, Sync, Leerlauf", "var(--st-start)"],
+    ["diary", "Tagebuch", "var(--session-transcript-diary-color)"],
+    ["photo", "Fotos", "var(--session-transcript-photo-color)"],
+    ["tech", "Beginn, Sync, Leerlauf", "var(--session-transcript-start-color)"],
   ];
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === group).length;
@@ -305,7 +305,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = element("i", `tick ${entry.kind}`);
     tickMark.style.left = percent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".hd")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${timeOfDayAt(entry.time, false)}`;
+    tickMark.title = `${entry.item.querySelector(".hd")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${plainDateTimeAt(entry.time, false)}`;
     byId("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
@@ -357,7 +357,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const clipElement = element("div", "clip");
       clipElement.style.left = percent(clip.m0 / 1000);
       clipElement.style.width = percent((clip.m1 - clip.m0) / 1000);
-      clipElement.title = `${clip.label} · ${clip.file} · ${timeOfDayAt(clip.m0 / 1000)}–${timeOfDayAt(clip.m1 / 1000 - 0.001)}`;
+      clipElement.title = `${clip.label} · ${clip.file} · ${plainDateTimeAt(clip.m0 / 1000)}–${plainDateTimeAt(clip.m1 / 1000 - 0.001)}`;
       if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
         const binary = atob(clip.w);
@@ -480,7 +480,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       if (x < 30 || x > state.trackWidth - 20) continue;
       const line = element("i");
       line.style.left = `${x}px`;
-      const labelText = viewerData.realtime ? timeOfDayAt(time, step < 60) : formatVideoTime(time);
+      const labelText = viewerData.realtime ? plainDateTimeAt(time, step < 60) : formatVideoTime(time);
       const labelElement = element("span", "num", labelText);
       labelElement.style.left = `${x}px`;
       grid.append(line, labelElement);
@@ -551,7 +551,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const time = timeAtPointer(event);
     tip.style.display = "block";
     tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
-    tip.textContent = `${timeOfDayAt(time)} · Video ${formatVideoTime(time)}`;
+    tip.textContent = `${plainDateTimeAt(time)} · Video ${formatVideoTime(time)}`;
   });
   const endDrag = () => {
     drag = null;
@@ -721,12 +721,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function update() {
-    byId("now-clock").textContent = timeOfDayAt(state.time);
+    byId("now-clock").textContent = plainDateTimeAt(state.time);
     byId("now-vt-t").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
       "aria-valuetext",
-      `Uhrzeit ${timeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
+      `Uhrzeit ${plainDateTimeAt(state.time)}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
     const ms = state.time * 1000;
@@ -824,7 +824,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
     button.classList.toggle("show", !state.follow && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
-    byId("back-t").textContent = `· ${timeOfDayAt(state.time)}`;
+    byId("back-t").textContent = `· ${plainDateTimeAt(state.time)}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
@@ -894,7 +894,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     toastTimer = setTimeout(() => toastElement.classList.remove("show"), 2600) as unknown as number;
   }
   byId("copy").addEventListener("click", async () => {
-    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${timeOfDayAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${plainDateTimeAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {
