@@ -169,9 +169,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // Show and hide line kinds
   const GROUPS: [string, string, string][] = [
     ["line", "Mitschrift", "var(--ink-2)"],
-    ["diary", "Tagebuch", "var(--st-diary)"],
-    ["photo", "Fotos", "var(--st-photo)"],
-    ["tech", "Beginn, Sync, Leerlauf", "var(--st-start)"],
+    ["diary", "Tagebuch", "var(--session-transcript-diary-color)"],
+    ["photo", "Fotos", "var(--session-transcript-photo-color)"],
+    ["tech", "Beginn, Sync, Leerlauf", "var(--session-transcript-start-color)"],
   ];
   for (const [k, label, col] of GROUPS) {
     const n = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === k).length;

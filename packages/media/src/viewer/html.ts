@@ -350,9 +350,11 @@ function entryHtml(
   lastSrc: { v: string },
   lazy?: ImageRef[],
 ): string {
-  const timeOfDayMs = clockAtMontage(t.plan, e.montageMs);
+  const plainDateTimeMs = clockAtMontage(t.plan, e.montageMs);
   const gutter =
-    e.kind === "diary" ? e.timeOfDay.slice(0, 5) : (e.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(timeOfDayMs);
+    e.kind === "diary"
+      ? e.timeOfDay.slice(0, 5)
+      : (e.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(plainDateTimeMs);
   const jump = e.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen

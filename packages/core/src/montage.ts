@@ -83,7 +83,7 @@ export interface MontagePlan {
    * Position in the montage video for a time of day. Exact within an episode (and everywhere in real time),
    * the start of the card within a card.
    */
-  toMontage(timeOfDayMs: LocalMs, itemId?: Id): number | null;
+  toMontage(plainDateTimeMs: LocalMs, itemId?: Id): number | null;
 }
 
 /** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
@@ -134,15 +134,15 @@ export function planMontage(
     return out;
   });
 
-  const toMontage = (timeOfDayMs: LocalMs): number | null => {
+  const toMontage = (plainDateTimeMs: LocalMs): number | null => {
     // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
     for (const s of segments) {
-      if (s.kind === "episode" && timeOfDayMs >= s.fromMs && timeOfDayMs <= s.toMs)
-        return s.montageStartMs + (timeOfDayMs - s.fromMs);
+      if (s.kind === "episode" && plainDateTimeMs >= s.fromMs && plainDateTimeMs <= s.toMs)
+        return s.montageStartMs + (plainDateTimeMs - s.fromMs);
     }
     for (const s of segments) {
-      if (s.kind === "card" && timeOfDayMs >= s.fromMs && timeOfDayMs <= s.toMs)
-        return mode === "realtime" ? s.montageStartMs + (timeOfDayMs - s.fromMs) : s.montageStartMs;
+      if (s.kind === "card" && plainDateTimeMs >= s.fromMs && plainDateTimeMs <= s.toMs)
+        return mode === "realtime" ? s.montageStartMs + (plainDateTimeMs - s.fromMs) : s.montageStartMs;
     }
     return null;
   };
