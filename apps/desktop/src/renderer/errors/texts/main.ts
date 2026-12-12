@@ -202,7 +202,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/notes.noteEmpty": { title: msg`Die Notiz ist leer.` },
 
-  "main/originals-run.originalsRunning": {
+  "main/file-check-run.fileCheckRunning": {
     title: msg`Feldspur prüft oder sucht gerade schon Originale.`,
     hint: msg`Sobald das fertig ist, geht es weiter.`,
   },

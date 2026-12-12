@@ -1,27 +1,27 @@
 /**
- * The run on originals as the main process holds it (`apps/desktop/src/main/originals-run.ts`): it says start,
+ * The run on originals as the main process holds it (`apps/desktop/src/main/file-check-run.ts`): it says start,
  * progress and end in full, also when the work fails, lets only one run at a time, and can be asked to stop.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { OriginalsRun } from "../src/shared/api.ts";
+import type { FileCheckRun } from "../src/shared/api.ts";
 
-const sent: (OriginalsRun | null)[] = [];
+const sent: (FileCheckRun | null)[] = [];
 vi.mock("../src/main/state.ts", () => ({
   mainWindow: () => ({
     webContents: {
       isDestroyed: () => false,
-      send: (_channel: string, announcedRun: OriginalsRun | null) => sent.push(announcedRun),
+      send: (_channel: string, announcedRun: FileCheckRun | null) => sent.push(announcedRun),
     },
   }),
 }));
-const { trackOriginalsRun, cancelOriginalsRun, originalsRunNow } = await import("../src/main/originals-run.ts");
+const { trackFileCheckRun, cancelFileCheckRun, fileCheckRunNow } = await import("../src/main/file-check-run.ts");
 
 describe("a run on originals", () => {
   it("says start, every progress and the end in full", async () => {
     sent.length = 0;
-    const result = await trackOriginalsRun({ sessionId: "s1", task: "checking" }, async (progress) => {
+    const result = await trackFileCheckRun({ sessionId: "s1", task: "checking" }, async (progress) => {
       progress({ phase: "checking", done: 0, total: 2, fileName: "a.mp4" });
-      expect(originalsRunNow()?.progress?.fileName).toBe("a.mp4");
+      expect(fileCheckRunNow()?.progress?.fileName).toBe("a.mp4");
       return "fertig";
     });
     expect(result).toBe("fertig");
@@ -35,13 +35,13 @@ describe("a run on originals", () => {
       },
       null,
     ]);
-    expect(originalsRunNow()).toBeNull();
+    expect(fileCheckRunNow()).toBeNull();
   });
 
   it("says that it is over when the work fails", async () => {
     sent.length = 0;
     await expect(
-      trackOriginalsRun({ sessionId: "s1", task: "searching" }, async () => {
+      trackFileCheckRun({ sessionId: "s1", task: "searching" }, async () => {
         throw new Error("kaputt");
       }),
     ).rejects.toThrow("kaputt");
@@ -50,12 +50,12 @@ describe("a run on originals", () => {
 
   it("refuses a second run while one is not over", async () => {
     let finish: () => void = () => {};
-    const first = trackOriginalsRun(
+    const first = trackFileCheckRun(
       { sessionId: "s1", task: "checking" },
       () => new Promise<void>((done) => (finish = done)),
     );
-    await expect(trackOriginalsRun({ sessionId: "s2", task: "checking" }, async () => {})).rejects.toMatchObject({
-      code: "main/originals-run.originalsRunning",
+    await expect(trackFileCheckRun({ sessionId: "s2", task: "checking" }, async () => {})).rejects.toMatchObject({
+      code: "main/file-check-run.fileCheckRunning",
     });
     finish();
     await first;
@@ -65,14 +65,14 @@ describe("a run on originals", () => {
     sent.length = 0;
     let finish: () => void = () => {};
     let signal: AbortSignal | undefined;
-    const trackedRun = trackOriginalsRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
+    const trackedRun = trackFileCheckRun({ sessionId: null, task: "checking" }, (_reportProgress, given) => {
       signal = given;
       return new Promise<void>((done) => (finish = done));
     });
-    cancelOriginalsRun();
+    cancelFileCheckRun();
     expect(signal?.aborted).toBe(true);
-    expect(originalsRunNow()?.cancelling).toBe(true);
-    cancelOriginalsRun();
+    expect(fileCheckRunNow()?.cancelling).toBe(true);
+    cancelFileCheckRun();
     expect(sent).toHaveLength(2);
     finish();
     await trackedRun;
