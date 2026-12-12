@@ -2,7 +2,7 @@
 export { bridge } from "./bridge.ts";
 export { collectedQuery, collectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
-  FILE_CHECK_MUTATION,
+  FILE_CHECK_MUTATION_KEY,
   fileCheckOutcomeQuery,
   fileCheckRunQuery,
   setFileCheckOutcome,
