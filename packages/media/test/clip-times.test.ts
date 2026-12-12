@@ -176,7 +176,7 @@ describe("Camera timecode", () => {
   it("estimates the distance to the clock from several clips more narrowly than one second", () => {
     // Real distance 0:16:12.37; the clock truncates to whole seconds.
     const true_ = -(16 * 60 + 12) * 1000 - 370;
-    const clip = (tcMs: number) => ({ timeOfDayMs: Math.floor((tcMs + true_) / 1000) * 1000, tcMs, frameMs: 20 });
+    const clip = (tcMs: number) => ({ plainDateTimeMs: Math.floor((tcMs + true_) / 1000) * 1000, tcMs, frameMs: 20 });
     // When: only one clip is there, then no estimate
     const one = timecodeOffset([clip(38_079_160)]);
     expect(one).toBeNull();
@@ -193,7 +193,7 @@ describe("Camera timecode", () => {
       const [H, M, S] = clock.split(":").map(Number) as [number, number, number];
       return {
         tcMs: ((h * 60 + m) * 60 + s) * 1000 + f * 20,
-        timeOfDayMs: ((H * 60 + M) * 60 + S) * 1000,
+        plainDateTimeMs: ((H * 60 + M) * 60 + S) * 1000,
         frameMs: 20,
       };
     };
@@ -227,8 +227,8 @@ describe("Camera timecode", () => {
     // Rec run: every clip continues the counter where the last one stopped; the distance grows with every pause.
     expect(
       timecodeOffset([
-        { timeOfDayMs: 1_000_000, tcMs: 0, frameMs: 20 },
-        { timeOfDayMs: 1_300_000, tcMs: 60_000, frameMs: 20 },
+        { plainDateTimeMs: 1_000_000, tcMs: 0, frameMs: 20 },
+        { plainDateTimeMs: 1_300_000, tcMs: 60_000, frameMs: 20 },
       ]),
     ).toBeNull();
   });
