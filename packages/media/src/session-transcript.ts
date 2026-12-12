@@ -177,7 +177,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const formatHoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function formatTimeMark(ms: number): string {
