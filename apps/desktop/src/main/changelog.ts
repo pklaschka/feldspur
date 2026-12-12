@@ -42,7 +42,7 @@ function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
 }
 
 /** All steps of the log, newest first. */
-function collectAllSteps(history: History): ChangeStep[] {
+function getAllSteps(history: History): ChangeStep[] {
   const steps: ChangeStep[] = [];
   for (let before: number | undefined; ;) {
     const page = history.changeLog({ limit: 500, before });
@@ -57,7 +57,7 @@ const HEAD = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Fel
 
 /** Change log of the whole project, oldest steps first. */
 export function formatChangeLogCsv(history: History): string {
-  return excelCsv([HEAD, ...toChangeLogRows(collectAllSteps(history))]);
+  return excelCsv([HEAD, ...toChangeLogRows(getAllSteps(history))]);
 }
 
 /**
@@ -66,16 +66,16 @@ export function formatChangeLogCsv(history: History): string {
  * session's output folder reveals nothing about other sessions.
  */
 function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const readColumn = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
+  const getColumnValue = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
   const sources = new Set(sourceIds);
   for (const step of steps)
     for (const entry of step.changes)
-      if (entry.table === "sources" && readColumn(entry, "session_id") === sessionId) sources.add(entry.rowKey);
+      if (entry.table === "sources" && getColumnValue(entry, "session_id") === sessionId) sources.add(entry.rowKey);
   const concernsSession = (change: ChangeEntry) =>
     change.table === "sessions"
       ? change.rowKey === sessionId
-      : readColumn(change, "session_id") === sessionId ||
-        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(readColumn(change, k))));
+      : getColumnValue(change, "session_id") === sessionId ||
+        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(getColumnValue(change, k))));
   return steps.map((s) => ({ ...s, changes: s.changes.filter(concernsSession) })).filter((s) => s.changes.length > 0);
 }
 
@@ -85,5 +85,5 @@ export function formatSessionChangeLogCsv(
   sessionId: string,
   sourceIds: Iterable<string> = [],
 ): string {
-  return excelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(collectAllSteps(history), sessionId, sourceIds))]);
+  return excelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(getAllSteps(history), sessionId, sourceIds))]);
 }

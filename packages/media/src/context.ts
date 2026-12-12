@@ -23,7 +23,7 @@ import { noteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
-export interface ContextPiece {
+export interface LabelledContextItem {
   /** Position and references from time resolution. */
   item: ContextItem;
   /** The diary entry; null if the item is a source. */
@@ -62,7 +62,11 @@ const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
 /** All context items of a session, prepared, in export order. */
-export function contextPieces(input: ResolveInput, resolved: ResolveResult, persons: Map<Id, string>): ContextPiece[] {
+export function getLabelledContextItems(
+  input: ResolveInput,
+  resolved: ResolveResult,
+  persons: Map<Id, string>,
+): LabelledContextItem[] {
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const entries = new Map(input.diaryEntries.map((e) => [e.id, e]));
@@ -130,7 +134,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
  * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
  * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
-export function contextHeadDetails(p: ContextPiece): string {
+export function contextHeadDetails(p: LabelledContextItem): string {
   const person = p.person ? ` (${p.person})` : "";
   const first = p.title ? ` · ${p.find}${person}` : person;
   const rest = [
@@ -142,7 +146,7 @@ export function contextHeadDetails(p: ContextPiece): string {
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
-export function contextBody(p: ContextPiece): string {
+export function contextBody(p: LabelledContextItem): string {
   if (p.source) return p.text ? `Volltext: ${p.text}` : "";
   const modeLabel = p.mode === "full" ? "Volltext" : p.mode === "short" ? "Kurzform" : "nur Scan";
   return p.text ? `${modeLabel}: ${p.text}` : modeLabel;

@@ -55,7 +55,7 @@ function getSessionOf(target: Target): Id {
 }
 
 /** Context items of a session in their current order (without time resolution of the sources). */
-function readCurrentOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
+function getCurrentOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
   return contextItems(store.loadResolveInput(sessionId), new Map());
 }
 
@@ -73,17 +73,17 @@ function writeOrder(store: ProjectStore, keys: string[]): void {
 export function getContextName(store: ProjectStore, key: string): string {
   const target = parseKey(store, key);
   if (target.kind === "source") return target.source.title.trim() || target.source.label;
-  return target.entry.title.trim() || describeEntryLocation(store, target.entry);
+  return target.entry.title.trim() || getDiaryEntryLocation(store, target.entry);
 }
 
 /** Short label or location for the label when reordering (“F-005”, “T-01 · S. 3, Eintrag 2”). */
-export function describeContextLocation(store: ProjectStore, key: string): string {
+export function getContextLocation(store: ProjectStore, key: string): string {
   const target = parseKey(store, key);
-  return target.kind === "source" ? target.source.label : describeEntryLocation(store, target.entry);
+  return target.kind === "source" ? target.source.label : getDiaryEntryLocation(store, target.entry);
 }
 
 /** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
-function describeEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
+function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
   const first = diaryEntry.regions[0];
   if (!first) return "Text ohne Scan";
   const source = store.getSource(first.sourceId);
@@ -134,7 +134,7 @@ export function setContext(store: ProjectStore, key: string, on: boolean): Id {
  * end; all others keep their order.
  */
 function placeAt(store: ProjectStore, sessionId: Id, key: string | null, old: number | null): void {
-  const keys = readCurrentOrder(store, sessionId)
+  const keys = getCurrentOrder(store, sessionId)
     .map((c) => c.key)
     .filter((k) => k !== key);
   if (key) keys.splice(old !== null ? Math.min(Math.max(old - 1, 0), keys.length) : keys.length, 0, key);
@@ -164,7 +164,7 @@ function markPageContext(store: ProjectStore, sourceId: Id): Id {
   const entries = findEntriesOnPage(store, page);
   if (entries.some((e) => e.role === "timeline" && e.notedAtMs !== null)) throw E.pageHasEntries();
   store.transaction(() => {
-    const orderedCount = readCurrentOrder(store, page.sessionId).length;
+    const orderedCount = getCurrentOrder(store, page.sessionId).length;
     if (!entries.length)
       store.addDiaryEntry({
         sessionId: page.sessionId,
@@ -197,7 +197,7 @@ export function setContextDetails(store: ProjectStore, key: string, details: Con
 export function moveContext(store: ProjectStore, key: string, position: number): Id {
   const target = parseKey(store, key);
   const sessionId = getSessionOf(target);
-  const keys = readCurrentOrder(store, sessionId).map((c) => c.key);
+  const keys = getCurrentOrder(store, sessionId).map((c) => c.key);
   const from = keys.indexOf(toCanonicalKey(target));
   if (from < 0) throw E.notContextNow();
   const to = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
@@ -209,7 +209,7 @@ export function moveContext(store: ProjectStore, key: string, position: number):
 /** Position an item currently has (1 … n); 0 = not context. */
 export function getContextPosition(store: ProjectStore, key: string): number {
   const target = parseKey(store, key);
-  return readCurrentOrder(store, getSessionOf(target)).findIndex((c) => c.key === toCanonicalKey(target)) + 1;
+  return getCurrentOrder(store, getSessionOf(target)).findIndex((c) => c.key === toCanonicalKey(target)) + 1;
 }
 
 /** Key in the notation of @feldspur/core (for further images of a page, that of the main source). */
@@ -254,7 +254,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
       fullText: input.text,
       role: "context",
       title: input.title.trim(),
-      contextOrder: readCurrentOrder(store, sessionId).length + 1,
+      contextOrder: getCurrentOrder(store, sessionId).length + 1,
     }).id;
     placeAt(store, sessionId, null, null);
   });
