@@ -345,11 +345,6 @@ msgstr "{from} – {to}"
 msgid "{label} · {count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{label} · {count, plural, one {# field session} other {# field sessions}}"
 
-#. Page “Originaldateien”, a changed file; {label}: short label, {fileName}: the file's name
-#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
-msgid "{label} · {fileName}"
-msgstr ""
-
 #. Name of the box that chooses a file for a step on several; {label}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "{label} auswählen"
@@ -543,6 +538,11 @@ msgstr "{unsynced, plural, one {# clock not synced} other {# clocks not synced}}
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "{who} entfernen"
 msgstr "Remove {who}"
+
+#. Page “Originaldateien”, a changed file, followed by sentences on it; {label}: short label, {fileName}: the file's name
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "<0>{label} · {fileName}</0>:"
+msgstr ""
 
 #. Hint in the bar of chosen files; {shiftKey}, {ctrlKey}: names of the Shift key and of Ctrl (Cmd on the Mac)
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
@@ -2636,11 +2636,6 @@ msgstr "Not found"
 msgid "nicht lesbar"
 msgstr "unreadable"
 
-#. Page “Originaldateien”: a file counts as changed, the reason is not known
-#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
-msgid "nicht mehr die Datei vom Einsammeln."
-msgstr ""
-
 #. Entry in a file's menu: the recording stops continuing another; {other}: the other recording
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Nicht mehr Fortsetzung von {other}"
@@ -3118,6 +3113,11 @@ msgstr ""
 #. Project file too new; {found}: schema number of the file, {supported}: highest number this version reads
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {found}, diese Version liest bis Schema {supported}."
+msgstr ""
+
+#. Page “Originaldateien”: a file counts as changed, the reason is not known
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "Sie ist nicht mehr die Datei vom Einsammeln."
 msgstr ""
 
 #. Timestamps marked as UTC: the device wrote local time under that mark
@@ -3846,7 +3846,7 @@ msgstr "Recently opened"
 
 #. Below the folders of originals; {checkedAtText}: date and time of the last full check
 #: apps/desktop/src/renderer/project/Originals.tsx
-msgid "Zuletzt vollständig geprüft: {checkedAtText}"
+msgid "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 msgstr ""
 
 #. First stop of the Tab key: skips the bar and the header and moves focus to the page's content
