@@ -24,7 +24,7 @@ import { useRef, useState } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
-import { Button, toCssVars, Sheet, Switch } from "../ui/index.ts";
+import { Button, toCSSVars, Sheet, Switch } from "../ui/index.ts";
 import { getCalendarDays, formatTimeOfDayLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
@@ -163,7 +163,7 @@ function AxisRow(props: { axis: Axis }) {
           // At the edges flush with the track, so the hour does not stick out of the sheet.
           const edge = at <= 0 ? "start" : at >= 100 ? "end" : undefined;
           return (
-            <span key={tick} className={styles.hour} data-edge={edge} style={toCssVars({ tick: `${at}%` })}>
+            <span key={tick} className={styles.hour} data-edge={edge} style={toCSSVars({ tick: `${at}%` })}>
               {formatHourLabel(tick)}:00
             </span>
           );

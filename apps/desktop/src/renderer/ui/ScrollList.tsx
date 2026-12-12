@@ -7,8 +7,8 @@
  * without scrolling has no fading.
  */
 import type { ReactNode } from "react";
-import { toCssVars } from "./cssVars.ts";
-import { joinClassNames } from "./cx.ts";
+import { toCSSVars } from "./cssVars.ts";
+import { cx } from "./cx.ts";
 import { useOverflows } from "./overflow.ts";
 import styles from "./ScrollList.module.css";
 
@@ -30,14 +30,14 @@ export function ScrollList(props: ScrollListProps) {
   const [list, overflows] = useOverflows<HTMLDivElement>();
   return (
     // The frame carries the focus ring (`ui.css`); the list inside is what scrolls and fades.
-    <div className={joinClassNames(styles.scrollList, props.className)}>
+    <div className={cx(styles.scrollList, props.className)}>
       <div
         ref={list}
         role="group"
         aria-label={props.label}
         tabIndex={overflows ? 0 : undefined}
         className={styles.list}
-        style={toCssVars({ "max-height": props.maxHeight })}
+        style={toCSSVars({ "max-height": props.maxHeight })}
       >
         {props.children}
       </div>

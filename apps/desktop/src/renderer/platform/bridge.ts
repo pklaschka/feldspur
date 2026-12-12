@@ -16,10 +16,10 @@ export function reviveError(error: unknown): FeldspurError {
 /** Wraps every call so that errors arrive as `FeldspurError`, whether thrown immediately or as a rejected `Promise`. */
 export function addErrorRevival(api: Platform): Platform {
   const wrap =
-    (call: (...args: unknown[]) => unknown) =>
+    (platformMethod: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
       try {
-        const result = call(...args);
+        const result = platformMethod(...args);
         return result instanceof Promise
           ? result.catch((error: unknown) => {
               throw reviveError(error);
