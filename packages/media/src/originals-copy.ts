@@ -48,8 +48,8 @@ function toSafePathPart(text: string): string {
     .replace(/\s+/g, "_")
     .replace(/^[._]+|[. ]+$/g, "");
   if (clean.length <= 120) return clean || "_";
-  const ext = extname(clean).length <= 12 ? extname(clean) : "";
-  return clean.slice(0, 120 - ext.length).replace(/[._]+$/, "") + ext;
+  const extension = extname(clean).length <= 12 ? extname(clean) : "";
+  return clean.slice(0, 120 - extension.length).replace(/[._]+$/, "") + extension;
 }
 
 /** One copy: which source goes where (path in the export folder, with “/”). */
@@ -177,14 +177,14 @@ export async function copyOriginals(
         { signal: options.signal },
       );
       const written = done;
-      const sha = await computeFileSha256(dest, {
+      const checksum = await computeFileSha256(dest, {
         signal: options.signal,
         onBytes: (bytes) => {
           done = written + bytes;
           report();
         },
       });
-      if (sha !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
+      if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
     } catch (error) {
       await rm(dest, { force: true }).catch(() => {});
       throw error;
@@ -280,12 +280,12 @@ export async function verifyFolder(
       continue;
     }
     const before = done;
-    const sha = await computeFileSha256(join(dir, ...entry.path.split("/")), {
+    const checksum = await computeFileSha256(join(dir, ...entry.path.split("/")), {
       signal: options.signal,
       onBytes: (b) => options.onProgress?.(before + b, total),
     });
     done = before + sizes.get(entry.path)!;
-    if (sha === entry.sha) result.ok++;
+    if (checksum === entry.sha) result.ok++;
     else result.changed.push(entry.path);
   }
   const listed = new Set([...entries.map((e) => e.path), MANIFEST_NAME]);

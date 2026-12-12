@@ -55,10 +55,10 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
   const { t } = useLingui();
   const formId = useId();
   const { row, view } = props;
-  const change = useSessionChange(view.session.id);
+  const sessionChange = useSessionChange(view.session.id);
   const fileLabel = row?.label ?? "";
   const close = () => {
-    change.reset();
+    sessionChange.reset();
     props.onClose();
   };
   return (
@@ -76,7 +76,9 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>
-                change.mutate((platform) => platform.setContext(contextKey.source(row.id), true), { onSuccess: close })
+                sessionChange.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+                  onSuccess: close,
+                })
               }
             >
               <Trans comment="Entering a time by hand: keeps the file without a time of day beside the chronology">
@@ -93,7 +95,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
         </>
       }
     >
-      {row && <EntryForm id={formId} row={row} view={view} change={change} onDone={close} />}
+      {row && <EntryForm id={formId} row={row} view={view} sessionChange={sessionChange} onDone={close} />}
     </Dialog>
   );
 }
@@ -103,10 +105,10 @@ function EntryForm(props: {
   id: string;
   row: SourceRow;
   view: SessionView;
-  change: ReturnType<typeof useSessionChange>;
+  sessionChange: ReturnType<typeof useSessionChange>;
   onDone: () => void;
 }) {
-  const { row, view, change } = props;
+  const { row, view, sessionChange: change } = props;
   const [typedTime, setTypedTime] = useState("");
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.

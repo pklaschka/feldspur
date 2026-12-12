@@ -85,7 +85,7 @@ function CorrectDayForm(props: {
   const { i18n, t } = useLingui();
   const { device, clockDay } = props;
   const { session } = props.view;
-  const change = useSessionChange(session.id);
+  const sessionChange = useSessionChange(session.id);
   // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
   const initialDay = device.dateShiftDays
     ? Temporal.PlainDate.from(clockDay).add({ days: device.dateShiftDays }).toString()
@@ -94,9 +94,11 @@ function CorrectDayForm(props: {
   const correctionDays = countDaysBetween(clockDay, correctDay);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (correctionDays === null || change.isPending) return;
+    if (correctionDays === null || sessionChange.isPending) return;
     if (correctionDays === device.dateShiftDays) return props.onDone();
-    change.mutate((platform) => platform.setDeviceDateShift(device.id, correctionDays), { onSuccess: props.onDone });
+    sessionChange.mutate((platform) => platform.setDeviceDateShift(device.id, correctionDays), {
+      onSuccess: props.onDone,
+    });
   };
   const clockDayText = formatDate(clockDay, i18n.locale);
   const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
@@ -128,7 +130,7 @@ function CorrectDayForm(props: {
           </LinkButton>
         </p>
       )}
-      {change.error && <ErrorNote error={change.error} />}
+      {sessionChange.error && <ErrorNote error={sessionChange.error} />}
     </form>
   );
 }

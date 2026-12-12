@@ -86,7 +86,7 @@ function DeviceChoiceForm(props: {
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const change = useSessionChange(props.view.session.id);
+  const sessionChange = useSessionChange(props.view.session.id);
   const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(props.startOnNewDevice ? NEW_DEVICE : null);
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
@@ -100,9 +100,9 @@ function DeviceChoiceForm(props: {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (isIncomplete || change.isPending) return;
+    if (isIncomplete || sessionChange.isPending) return;
     const target = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
-    change.mutate((platform) => platform.moveSources(sourceIds, target), { onSuccess: props.onDone });
+    sessionChange.mutate((platform) => platform.moveSources(sourceIds, target), { onSuccess: props.onDone });
   };
   const newDeviceOption = {
     value: NEW_DEVICE,
@@ -129,7 +129,7 @@ function DeviceChoiceForm(props: {
           <Trans>Wähl das Zielgerät.</Trans>
         </p>
       )}
-      {change.error && <ErrorNote error={change.error} />}
+      {sessionChange.error && <ErrorNote error={sessionChange.error} />}
     </form>
   );
 }

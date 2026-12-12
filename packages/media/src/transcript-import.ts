@@ -125,12 +125,12 @@ function parseTsv(text: string): ImportedLine[] {
  * UI if the format is unknown or no line has a time.
  */
 export function parseTranscript(text: string, fileName: string): ImportedLine[] {
-  const ext = fileName.toLowerCase().split(".").pop();
+  const extension = fileName.toLowerCase().split(".").pop();
   const body = text.replace(/^﻿/, "");
   let lines: ImportedLine[];
-  if (ext === "json") lines = parseJson(body);
-  else if (ext === "tsv") lines = parseTsv(body);
-  else if (ext === "srt" || ext === "vtt" || body.includes("-->")) lines = parseCues(body);
+  if (extension === "json") lines = parseJson(body);
+  else if (extension === "tsv") lines = parseTsv(body);
+  else if (extension === "srt" || extension === "vtt" || body.includes("-->")) lines = parseCues(body);
   else throw E.unknownFormat();
   if (!lines.length) throw E.noTimedLines();
   return lines.sort((a, b) => a.atMs - b.atMs);

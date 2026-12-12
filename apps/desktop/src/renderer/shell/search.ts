@@ -97,7 +97,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       speaker: line.speaker || undefined,
       text: line.text,
     })),
-  note: (view, { label, start, words: w }) =>
+  note: (view, { label, start, words: searchWords }) =>
     view.notes.map((note) => {
       const from = start.get(note.sourceId);
       return {
@@ -106,18 +106,18 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         atMs: note.fromMs ?? undefined,
         plainDateTimeMs: from == null ? null : from + (note.fromMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
-        text: note.done ? `${note.text} · ${w.done}` : note.text,
+        text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
     }),
-  diary: (view, { label, words: w }) =>
+  diary: (view, { label, words: searchWords }) =>
     view.diary.map((entry) => {
       const page = entry.regions[0];
       return {
         kind: "diary",
         entry: entry.id,
         plainDateTimeMs: entry.window?.toMs ?? null,
-        label: `${(page && label.get(page.sourceId)) ?? w.diary} · ${entry.number}`,
-        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || w.untyped,
+        label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
+        text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
     }),
   // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per language.
@@ -129,13 +129,13 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
-  episode: (view, { words: w }) =>
+  episode: (view, { words: searchWords }) =>
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
       plainDateTimeMs: episode.startMs,
       untilMs: episode.endMs,
-      label: w.episode(episode.index),
+      label: searchWords.episode(episode.index),
       text: `${formatTimeOfDay(episode.startMs)}–${formatTimeOfDay(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
@@ -156,15 +156,15 @@ const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>
  * beyond some ten thousand entries, the place for the index is the database (SQLite FTS5 in the main process, kept up
  * to date on write), with this module reduced to asking it.
  *
- * @param w The words in the UI language; the index of a view is kept until its `language` changes.
+ * @param searchWords The words in the UI language; the index of a view is kept until its `language` changes.
  */
-export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
+export function indexSession(view: SessionView, searchWords: SearchWords): SearchIndex {
   const built = BUILT.get(view);
-  if (built?.language === w.language) return built.index;
+  if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
     start: new Map(view.rows.map((row) => [row.id, row.startMs])),
-    words: w,
+    words: searchWords,
   };
   const index = Object.values(FIND)
     .flatMap((find): Hit[] => find(view, lookup))
@@ -174,7 +174,7 @@ export function indexSession(view: SessionView, w: SearchWords): SearchIndex {
       const to = hit.untilMs === undefined || from === null ? from : formatTimeOfDay(hit.untilMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
-  BUILT.set(view, { language: w.language, index });
+  BUILT.set(view, { language: searchWords.language, index });
   return index;
 }
 
@@ -205,8 +205,8 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  */
 function isMatch(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
-  const span = parseTimeOfDayRange(term);
-  return span !== null && entry.from !== null && entry.from <= span.to && entry.to! >= span.from;
+  const timeRange = parseTimeOfDayRange(term);
+  return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
 }
 
 /** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
@@ -227,15 +227,15 @@ export function highlight(text: string, query: string): { text: string; hit: boo
   const folded = fold(text);
   // Folding can change the length (ß becomes ss); then the positions no longer fit and nothing is marked.
   if (folded.length !== text.length) return [{ text, hit: false }];
-  const mark = Array.from({ length: text.length }, () => false);
+  const marked = Array.from({ length: text.length }, () => false);
   for (const term of terms) {
-    for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1)) mark.fill(true, i, i + term.length);
+    for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1)) marked.fill(true, i, i + term.length);
   }
   const parts: { text: string; hit: boolean }[] = [];
   for (let i = 0; i < text.length; i++) {
     const last = parts.at(-1);
-    if (last && last.hit === mark[i]) last.text += text[i];
-    else parts.push({ text: text[i]!, hit: mark[i]! });
+    if (last && last.hit === marked[i]) last.text += text[i];
+    else parts.push({ text: text[i]!, hit: marked[i]! });
   }
   return parts;
 }

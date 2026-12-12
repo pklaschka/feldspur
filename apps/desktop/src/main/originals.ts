@@ -135,8 +135,8 @@ export async function searchOriginalsAmong(
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
-  const open = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
-  const wanted = sources.filter((x) => open.has(x.id));
+  const needingRelink = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
+  const wanted = sources.filter((x) => needingRelink.has(x.id));
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (findOriginalsResult.found.length) {
@@ -187,7 +187,7 @@ export async function acceptNewVersion(store: ProjectStore, sourceId: Id): Promi
 }
 
 /** Every source of the project, session by session. */
-export function listAllSources(store: ProjectStore): Source[] {
+export function getAllSources(store: ProjectStore): Source[] {
   return store.listSessions().flatMap((session) => store.listSources(session.id));
 }
 

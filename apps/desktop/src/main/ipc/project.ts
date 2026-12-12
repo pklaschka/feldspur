@@ -34,7 +34,7 @@ import {
 import { formatChangeLogCsv } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
 import { exportRunning, getProjectOverview } from "../export.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
@@ -68,7 +68,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
   const alive = sessionId && store.listSessions().some((x) => x.id === sessionId);
-  const view = alive ? buildSessionView(store, sessionId) : null;
+  const view = alive ? getSessionView(store, sessionId) : null;
   return {
     label,
     project: getProjectInfo()!,
@@ -238,8 +238,8 @@ export function registerProjectIpc(): void {
       source = dialogResult.filePaths[0];
       if (dialogResult.canceled || !source) return null;
     }
-    const check = checkProjectFile(source, getBindingOptions());
-    if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
+    const projectFileCheck = checkProjectFile(source, getBindingOptions());
+    if (!projectFileCheck.ok) throw E.backupUnreadable({ problem: projectFileCheck.problem });
     // Suggestion: next to the original (if known), with the backup's timestamp in the name.
     const original = getLastFailedPath() ?? getCurrentStore()?.path;
     const listed = original ? getBackups(original).find((b) => b.path === source) : undefined;

@@ -170,13 +170,13 @@ export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   if (!exif?.dateTimeOriginal) return [];
   const stamp = parseStamp(exif.dateTimeOriginal);
   if (!stamp) return [];
-  const sub = exif.subSec ? Number(`0.${exif.subSec.replace(/\D/g, "")}`) * 1000 : 0;
+  const subSecondMs = exif.subSec ? Number(`0.${exif.subSec.replace(/\D/g, "")}`) * 1000 : 0;
   return [
     {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      localMs: stamp.local + Math.round(sub),
+      localMs: stamp.local + Math.round(subSecondMs),
       utcMs: null,
       uncertaintyMs: exif.subSec ? 50 : 1000,
       detail: "EXIF",

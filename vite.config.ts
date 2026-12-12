@@ -2,13 +2,13 @@
  * Vite+ settings for the whole monorepo: formatting (`vp fmt`), linting (`vp lint`) and tests (`vp test`).
  * How the app is built is separately in `apps/desktop/vite.config.ts`.
  */
-import { rendererPlugins } from "./scripts/renderer-plugins.ts";
+import { getRendererPlugins } from "./scripts/renderer-plugins.ts";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   // For the UI tests: resolves the Lingui macros and loads the catalogs, like the app build
   // (`apps/desktop/vite.config.ts`).
-  plugins: rendererPlugins(),
+  plugins: getRendererPlugins(),
   fmt: {
     printWidth: 120,
     ignorePatterns: ["dist/**", "out/**", ".agents/**"],

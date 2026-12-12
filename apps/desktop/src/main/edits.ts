@@ -18,8 +18,8 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import { digitsDurationMs } from "../shared/duration-digits.ts";
-import { kindHolds, kindName, kindVerb } from "../shared/conflict-text.ts";
+import { parseDigitsDurationMs } from "../shared/duration-digits.ts";
+import { formatKindHolds, getKindName, formatKindVerb } from "../shared/conflict-text.ts";
 import {
   PRECISION_MS,
   type AnchorInput,
@@ -144,7 +144,7 @@ export function getSessionTimeRange(store: ProjectStore, sessionId: Id): { fromM
 export function parseMediaPos(text: string): number {
   const normalized = text.trim().replace(",", ".");
   if (!normalized) return 0;
-  const digits = digitsDurationMs(normalized);
+  const digits = parseDigitsDurationMs(normalized);
   if (digits === null) throw E.positionSeconds({ given: text });
   if (digits !== undefined) return digits;
   const match = /^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(normalized);
@@ -259,7 +259,7 @@ export function confirmPlacement(store: ProjectStore, sourceId: Id, startMs: num
 
 // Passed on for `ipc/sync.ts` (labels in the history).
 export type { DecideInput };
-export { kindHolds, kindName };
+export { formatKindHolds, getKindName };
 
 /**
  * Deliberately decide which time applies when time evidence conflicts (or confirm an uncertain position). Creates
@@ -297,10 +297,10 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const decision: Decision = { at: nowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
-        `Entschieden: ${kindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
+        `Entschieden: ${formatKindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
         ...against.map(
           (x) =>
-            `${kindName(x.kind)} ${kindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
+            `${getKindName(x.kind)} ${formatKindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
         ),
         reason ? `Begründung: ${reason}` : "",
       ]
@@ -432,9 +432,13 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
 export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
   const wanted = new Set(anchorIds);
-  const open = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
+  const pendingProposals = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
   return pickBestPerDevice(
-    open.map((a) => ({ id: a.id, deviceId: store.getSource(a.b.sourceId).deviceId ?? null, confidence: a.confidence })),
+    pendingProposals.map((a) => ({
+      id: a.id,
+      deviceId: store.getSource(a.b.sourceId).deviceId ?? null,
+      confidence: a.confidence,
+    })),
   );
 }
 

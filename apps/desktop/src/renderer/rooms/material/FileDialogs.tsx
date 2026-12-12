@@ -27,17 +27,18 @@ export function FileDialogs(props: { view: SessionView }) {
   const { t } = useLingui();
   const { view } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
-  const change = useSessionChange(view.session.id);
+  const sessionChange = useSessionChange(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
   const rows = view.rows.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const row = rows[0];
   const dialogKind = row ? shownDialog?.kind : undefined;
   const fileLabel = row?.label ?? "";
   const closeDialog = () => {
-    change.reset();
+    sessionChange.reset();
     material.send({ type: "closeFileDialog" });
   };
-  const changeAndClose = (call: Parameters<typeof change.mutate>[0]) => change.mutate(call, { onSuccess: closeDialog });
+  const changeAndClose = (call: Parameters<typeof sessionChange.mutate>[0]) =>
+    sessionChange.mutate(call, { onSuccess: closeDialog });
   return (
     <>
       <FileMove
@@ -69,7 +70,7 @@ export function FileDialogs(props: { view: SessionView }) {
         options={row ? getPages(row, view).map(toOption) : []}
         confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
         missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
-        error={change.error}
+        error={sessionChange.error}
         onChoose={(mainId) => row && changeAndClose((platform) => platform.setPartOf(row.id, mainId))}
       />
       <ChoiceDialog
@@ -91,7 +92,7 @@ export function FileDialogs(props: { view: SessionView }) {
           <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
         }
         missing={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
-        error={change.error}
+        error={sessionChange.error}
         onChoose={(prevId) => row && changeAndClose((platform) => platform.setFollows(row.id, prevId))}
       />
     </>

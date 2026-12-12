@@ -16,7 +16,7 @@ import {
   searchOriginals,
   findUnreachableSourcesForAnalysis,
 } from "../src/main/originals.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -58,7 +58,7 @@ describe("relinking originals", () => {
     renameSync(join(dir, "alt"), join(dir, "new"));
 
     // Then: both are missing, the export is blocked and the analysis cannot get at the audio
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.rows.map((r) => r.file)).toEqual(["missing", "missing"]);
     expect(exportBlockers(store, session.id, false)).toEqual([photo.label]);
     expect(exportBlockers(store, session.id, true)).toHaveLength(2);
@@ -70,7 +70,7 @@ describe("relinking originals", () => {
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "new", "ZOOM0001.WAV"));
     expect(store.getSource(photo.id).originalPath).toBe(join(dir, "new", "IMG_1.jpg"));
     // Then: the search has already computed the checksums, the view shows “unverändert” (unchanged)
-    expect(buildSessionView(store, session.id).rows.map((r) => r.file)).toEqual(["ok", "ok"]);
+    expect(getSessionView(store, session.id).rows.map((r) => r.file)).toEqual(["ok", "ok"]);
     expect(exportBlockers(store, session.id, true)).toEqual([]);
 
     // Then: it is one step in the change log, with old and new path
@@ -137,13 +137,13 @@ describe("check before the export", () => {
     const { session, audio, photo } = seed();
     // Given: the photo has the same size but different content
     writeFileSync(join(dir, "alt", "IMG_1.jpg"), "BILD"); // same size: only the checksum gives it away
-    expect(buildSessionView(store, session.id).rows.find((r) => r.id === photo.id)?.file).toBe("unchecked");
+    expect(getSessionView(store, session.id).rows.find((r) => r.id === photo.id)?.file).toBe("unchecked");
     // When: checked before the export, the photo counts as changed, but that does not block
     const r = await checkOriginals(store, session.id, { video: true });
     expect(r.checks.find((c) => c.sourceId === photo.id)?.state).toBe("changed");
     expect(r.checks.find((c) => c.sourceId === audio.id)?.state).toBe("ok");
     expect(r.blocking).toEqual([]);
     expect(r.warnings).toEqual([photo.id]);
-    expect(buildSessionView(store, session.id).rows.find((x) => x.id === photo.id)?.file).toBe("changed");
+    expect(getSessionView(store, session.id).rows.find((x) => x.id === photo.id)?.file).toBe("changed");
   });
 });

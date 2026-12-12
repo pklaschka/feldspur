@@ -25,11 +25,11 @@ import { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExp
 import { setProjectFormat } from "../montage-format.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
 import { trackFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
 import { getCitationInfo } from "../citation.ts";
-import { softwareLine } from "../../shared/methods-table.ts";
+import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 
@@ -41,7 +41,7 @@ function getSoftwareInfo(): { software: string; softwareRef: { version: string; 
   const citation = getCitationInfo();
   const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
   return {
-    software: softwareLine({ version: citation.version, released: citation.released, doi }),
+    software: formatSoftwareLine({ version: citation.version, released: citation.released, doi }),
     softwareRef: { version: citation.version, url: `https://doi.org/${doi}` },
   };
 }
@@ -58,9 +58,9 @@ export function registerExportIpc(): void {
   handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) => exportCard(requireStore(), sessionId, opts));
   handle(IPC.openExportFile, async (_event, sessionId: string, name: string) => {
     // Only files that belong to this export: the name comes from the export record, never a free path.
-    const record = requireStore().getExportRecord(sessionId);
-    if (!record?.files.includes(String(name))) return false;
-    const path = join(record.dir, String(name));
+    const exportRecord = requireStore().getExportRecord(sessionId);
+    if (!exportRecord?.files.includes(String(name))) return false;
+    const path = join(exportRecord.dir, String(name));
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
@@ -189,7 +189,7 @@ export function registerExportIpc(): void {
         ),
       ),
     );
-    return { view: buildSessionView(store, sessionId), result };
+    return { view: getSessionView(store, sessionId), result };
   });
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();
@@ -202,7 +202,7 @@ export function registerExportIpc(): void {
     const path = dialogResult.filePaths[0];
     if (dialogResult.canceled || !path) return null;
     const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
-    return buildSessionView(store, sessionId);
+    return getSessionView(store, sessionId);
   });
   handle(IPC.showInFolder, (_e, path: string) => shell.showItemInFolder(path));
 }

@@ -81,10 +81,10 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
-  const change = useSessionChange(sessionId);
-  const reread = useReread(device, sessionId);
-  const changeDirectly = (call: Parameters<typeof change.mutate>[0]) =>
-    change.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+  const sessionChange = useSessionChange(sessionId);
+  const rereadMutation = useReread(device, sessionId);
+  const changeDirectly = (call: Parameters<typeof sessionChange.mutate>[0]) =>
+    sessionChange.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
   const closeDialog = () => setShownDialog(null);
@@ -124,7 +124,10 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
         {hasOwnClock && (
-          <MenuItem disabled={reread.isPending} onSelect={() => reread.mutate()}>{t`Zeitbelege neu lesen`}</MenuItem>
+          <MenuItem
+            disabled={rereadMutation.isPending}
+            onSelect={() => rereadMutation.mutate()}
+          >{t`Zeitbelege neu lesen`}</MenuItem>
         )}
         {/* lingui-reset */}
         {checkedCount > 0 && (

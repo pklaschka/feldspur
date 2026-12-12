@@ -46,7 +46,7 @@ export function createMontageFcpxml(
 ): string {
   const format = options.format ?? DEFAULT_FORMAT;
   const layout = getMontageLayout(format);
-  const { w: frameWidth, h: frameHeight, fps } = layout;
+  const { width: frameWidth, height: frameHeight, fps } = layout;
   /** Rational time in frames of the sequence. */
   const formatFrameTime = (frames: number) => (frames === 0 ? "0s" : `${frames}/${fps}s`);
   /** Milliseconds → frames of the sequence (rounded). */
@@ -55,10 +55,10 @@ export function createMontageFcpxml(
    * Place an image into a cell: centre in FCPXML units (frame height = 100, origin in the middle,
    * y upwards), scale relative to the whole frame.
    */
-  const transform = (box: Box, scale = Math.min(box.w / frameWidth, box.h / frameHeight)) => {
-    const x = (((box.x + box.w / 2 - frameWidth / 2) / frameHeight) * 100).toFixed(2);
-    const y = (((frameHeight / 2 - (box.y + box.h / 2)) / frameHeight) * 100).toFixed(2);
-    return `<adjust-transform position="${x} ${y}" scale="${scale.toFixed(3)} ${scale.toFixed(3)}"/>`;
+  const transform = (box: Box, scale = Math.min(box.width / frameWidth, box.height / frameHeight)) => {
+    const xPercent = (((box.x + box.width / 2 - frameWidth / 2) / frameHeight) * 100).toFixed(2);
+    const yPercent = (((frameHeight / 2 - (box.y + box.height / 2)) / frameHeight) * 100).toFixed(2);
+    return `<adjust-transform position="${xPercent} ${yPercent}" scale="${scale.toFixed(3)} ${scale.toFixed(3)}"/>`;
   };
   const assets = new Map<string, { id: string; xml: string }>();
   // Each original file once under <resources>; ones used several times get the same id (r1 is the format).

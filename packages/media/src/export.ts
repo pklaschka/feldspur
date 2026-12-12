@@ -194,7 +194,7 @@ export function toSafeName(text: string): string {
  * transcript (file name without extension); the group stays empty and can be filled in in Excel.
  */
 export function getDocumentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
-  const h = transcript.header;
+  const header = transcript.header;
   const placed = new Set(
     transcript.input.sources.filter((s) => transcript.resolvedTimeline.placements.has(s.id)).map((s) => s.deviceId),
   );
@@ -203,23 +203,23 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
   const first = getSessionSegments(transcript.plan)[0];
   const last = getSessionSegments(transcript.plan).at(-1);
   const vars: [string, Cell][] = [
-    ["Einsatz", h.title],
-    ["Datum", h.date],
-    ["Ort", h.place],
+    ["Einsatz", header.title],
+    ["Datum", header.date],
+    ["Ort", header.place],
     ["Zeitzone", transcript.input.session.timeZone],
-    ["Forschende", h.researchers.join(", ")],
+    ["Forschende", header.researchers.join(", ")],
     ["Geräte", devices.join(", ")],
-    ["Referenzuhr", h.reference ?? ""],
-    ["Quellen", h.sources.length],
+    ["Referenzuhr", header.reference ?? ""],
+    ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
-    ...(h.contextCount ? [["Kontextstücke", h.contextCount] as [string, Cell]] : []),
+    ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
     ["Beginn", first ? formatTimeOfDay(first.fromMs) : ""],
     ["Ende", last ? formatTimeOfDay(last.toMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
-    ["Montage", h.modeLabel],
-    ["Montage-ID", h.montageId],
+    ["Montage", header.modeLabel],
+    ["Montage-ID", header.montageId],
   ];
-  for (const [key, value] of Object.entries(h.extra)) {
+  for (const [key, value] of Object.entries(header.extra)) {
     // Custom fields must not overwrite built-in ones; MAXQDA allows at most 63 characters in the name.
     const name = (vars.some(([existing]) => existing === key) ? `${key} (Einsatz)` : key).slice(0, 63);
     if (key.trim()) vars.push([name, value]);

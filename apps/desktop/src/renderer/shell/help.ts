@@ -2,7 +2,7 @@
  * What the help menu needs to know without React: where the handbook (= „Handbuch“, the guide for people who use
  * Feldspur) opens for the place at hand, and how the commands are sorted on the “Alle Tasten” (all keys) sheet.
  */
-import { handbookAt } from "../../shared/handbook.ts";
+import { getHandbookSectionUrl } from "../../shared/handbook.ts";
 import type { Command } from "../commands/index.ts";
 import type { RoomId } from "./rooms.ts";
 
@@ -29,7 +29,7 @@ const SECTION = {
  */
 export function getHandbookUrl(room: string | undefined): string {
   const known = room !== undefined && Object.hasOwn(SECTION, room);
-  return handbookAt(known ? SECTION[room as RoomId] : START);
+  return getHandbookSectionUrl(known ? SECTION[room as RoomId] : START);
 }
 
 /** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */

@@ -92,8 +92,8 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       const asked: MontageFormat[] = [];
       const overlay: OverlayRenderer = async (_head, frames, f) => {
         asked.push(f);
-        const { w, h } = getMontageLayout(f);
-        return frames.map(() => transparentPng(dir, w, h));
+        const { width, height } = getMontageLayout(f);
+        return frames.map(() => transparentPng(dir, width, height));
       };
       // When: the montage video is created
       const out = join(dir, `montage-${height}p${frames}.mp4`);

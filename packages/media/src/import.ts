@@ -158,10 +158,10 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
     kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
     if (DEVICE_KINDS.has(candidate.kind)) devices.add(candidate.deviceKey);
     durationMs += candidate.durationMs ?? 0;
-    const span = getDeviceTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
-    if (span) {
-      fromMs = fromMs === null ? span.from : Math.min(fromMs, span.from);
-      toMs = toMs === null ? span.to : Math.max(toMs, span.to);
+    const timeRange = getDeviceTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
+    if (timeRange) {
+      fromMs = fromMs === null ? timeRange.from : Math.min(fromMs, timeRange.from);
+      toMs = toMs === null ? timeRange.to : Math.max(toMs, timeRange.to);
     }
   }
   return { kinds, devices: devices.size, fromMs, toMs, durationMs };
@@ -425,14 +425,14 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
   let bytesReused = 0;
   let last = 0;
   // Only rebuild the summary when a file was added (not on every byte report).
-  let found = EMPTY_TALLY;
+  let reportListingProgress = EMPTY_TALLY;
   let foundFor = 0;
   const report = (done: number, path: string, extra = 0, force = false) => {
     const now = Date.now();
     if (!force && now - last < 150) return;
     last = now;
     if (foundFor !== out.length) {
-      found = tallyCandidates(out, options.timeZone);
+      reportListingProgress = tallyCandidates(out, options.timeZone);
       foundFor = out.length;
     }
     options.onProgress?.({
@@ -444,7 +444,7 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       path,
       reused,
       bytesReused,
-      found,
+      found: reportListingProgress,
     });
   };
   for (const [i, file] of files.entries()) {

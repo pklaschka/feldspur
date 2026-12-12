@@ -115,7 +115,7 @@ export class History {
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
-      const set = columnNames
+      const setClause = columnNames
         .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
         .join(`||','||`);
       const values = columnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
@@ -127,7 +127,7 @@ export class History {
           ${log(`${toSqlStringLiteral(`DELETE FROM main.${toSqlIdentifier(table)} WHERE rowid=`)}||NEW.rowid`)}
         END;
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} BEGIN
-          ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
+          ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${setClause}||' WHERE rowid='||OLD.rowid`)}
         END;
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
           ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${columnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}

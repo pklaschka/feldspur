@@ -223,21 +223,23 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
       });
     });
   const sourceRef = new Map(
-    description.sources.map((x) => {
-      const type = findMediaType(x.fileName);
+    description.sources.map((describedSource) => {
+      const type = findMediaType(describedSource.fileName);
       return [
-        x.id,
+        describedSource.id,
         add({
           // Copied along, the source lies in the folder and is a real part of the dataset, otherwise only described.
-          "@id": x.copy ? toCrateId(x.copy) : getFreeId(`#quelle-${toSlug(x.label)}`),
+          "@id": describedSource.copy
+            ? toCrateId(describedSource.copy)
+            : getFreeId(`#quelle-${toSlug(describedSource.label)}`),
           "@type": "File",
-          name: x.fileName,
-          identifier: x.label,
-          description: `${KIND_TEXT[x.kind] ?? "Datei"} ${x.label}, ${x.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
-          ...(x.copy ? { contentSize: String(x.sizeBytes) } : {}),
+          name: describedSource.fileName,
+          identifier: describedSource.label,
+          description: `${KIND_TEXT[describedSource.kind] ?? "Datei"} ${describedSource.label}, ${describedSource.copy ? "Kopie der Originaldatei" : "Originaldatei (nicht in diesem Ordner)"}`,
+          ...(describedSource.copy ? { contentSize: String(describedSource.sizeBytes) } : {}),
           ...(type ? { encodingFormat: type } : {}),
-          sha256: x.sha256,
-          ...(x.start ? { dateCreated: x.start } : {}),
+          sha256: describedSource.sha256,
+          ...(describedSource.start ? { dateCreated: describedSource.start } : {}),
         }),
       ];
     }),

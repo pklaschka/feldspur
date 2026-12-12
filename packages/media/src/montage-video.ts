@@ -76,7 +76,7 @@ export interface OverlayMedia {
   label: string;
   fileName: string;
   /** Position in the original file. */
-  atMs: number;
+  plainDateTimeMs: number;
 }
 
 /** What can be seen in one second of montage. */
@@ -472,8 +472,8 @@ export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
 
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
 export function getOverlayHeader(transcript: SessionTranscript): OverlayHeader {
-  const h = transcript.header;
-  return { title: h.title, date: h.date, montageId: h.montageVideoId, modeLabel: h.modeLabel };
+  const header = transcript.header;
+  return { title: header.title, date: header.date, montageId: header.montageVideoId, modeLabel: header.modeLabel };
 }
 
 /** Overlay at a position in a shot (ms from the start of the shot); `fps` as when planning the shots. */
@@ -481,7 +481,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
   const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
     label: mediaRef.label,
     fileName: mediaRef.source.fileName,
-    atMs: mediaRef.fromMs + offsetMs,
+    plainDateTimeMs: mediaRef.fromMs + offsetMs,
   });
   const shown = new Set(shot.videos.map((v) => v.source.id));
   return {
@@ -560,14 +560,14 @@ function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
   return shots.flatMap((shot) => {
     const out: MontageShot[] = [];
     for (let startFrame = shot.startFrame; startFrame < shot.endFrame; startFrame += most) {
-      const shift = (startFrame - shot.startFrame) * getFrameDurationMs(fps);
+      const skippedMs = (startFrame - shot.startFrame) * getFrameDurationMs(fps);
       out.push({
         ...shot,
         startFrame,
         endFrame: Math.min(shot.endFrame, startFrame + most),
-        startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + shift,
-        videos: shot.videos.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
-        audios: shot.audios.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
+        startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + skippedMs,
+        videos: shot.videos.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
+        audios: shot.audios.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
       });
     }
     return out;
@@ -813,13 +813,13 @@ export async function renderMontage(
       for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
-      const open = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
-      const openPart = parts[open];
+      const unfinishedIndex = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
+      const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
-          part: open + 1,
+          part: unfinishedIndex + 1,
           parts: parts.length,
-          plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(open) ?? 0),
+          plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
@@ -882,7 +882,12 @@ export async function renderMontage(
         // Started seconds counted in whole frames (see `getOverlayFrames`), not from the rounded duration.
         const stills = Math.ceil(frameCount / fps);
         const srcDur = still ? ((stills + 1) / fps).toFixed(3) : (stills + 1).toString();
-        const args: string[] = ["-f", "lavfi", "-i", `color=c=0x10171b:s=${layout.w}x${layout.h}:r=${fps}:d=${srcDur}`];
+        const args: string[] = [
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=0x10171b:s=${layout.width}x${layout.height}:r=${fps}:d=${srcDur}`,
+        ];
         const filters: string[] = [];
         let last = "[0:v]";
         let input = 1;
@@ -893,8 +898,8 @@ export async function renderMontage(
           args.push("-hwaccel", "auto", "-ss", (video.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3));
           args.push("-i", video.source.originalPath);
           filters.push(
-            `[${input}:v]fps=${fps},scale=${box.w}:${box.h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
-            `${last}[v${input}]overlay=x=${box.x}+(${box.w}-overlay_w)/2:y=${box.y}+(${box.h}-overlay_h)/2:eof_action=pass[b${input}]`,
+            `[${input}:v]fps=${fps},scale=${box.width}:${box.height}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
+            `${last}[v${input}]overlay=x=${box.x}+(${box.width}-overlay_w)/2:y=${box.y}+(${box.height}-overlay_h)/2:eof_action=pass[b${input}]`,
           );
           last = `[b${input}]`;
           input++;
@@ -1086,12 +1091,12 @@ async function isFilePresent(path: string): Promise<boolean> {
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
 function formatChapterFile(transcript: SessionTranscript): string {
   const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
-  const h = transcript.header;
+  const header = transcript.header;
   const lines = [
     ";FFMETADATA1",
-    `title=${escapeChapterText(`${h.title} ${h.date}`)}`,
-    `comment=${escapeChapterText(`Feldspur-Montage. Quellen: ${h.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
-    `date=${escapeChapterText(h.date)}`,
+    `title=${escapeChapterText(`${header.title} ${header.date}`)}`,
+    `comment=${escapeChapterText(`Feldspur-Montage. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
+    `date=${escapeChapterText(header.date)}`,
   ];
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =

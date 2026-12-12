@@ -69,13 +69,13 @@ export function DeviceClock(props: {
 function Settings(props: { id: string; device: DeviceRow; session: SessionView["session"]; onDone: () => void }) {
   const { t } = useLingui();
   const { device, session } = props;
-  const change = useSessionChange(session.id);
+  const sessionChange = useSessionChange(session.id);
   const [timeZone, setTimeZone] = useState(device.timeZone ?? AS_SESSION);
   const [stampsAreUtc, setStampsAreUtc] = useState(device.timestampsAreUtc);
   const [stampMeaning, setStampMeaning] = useState(device.stampMeaning);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (change.isPending) return;
+    if (sessionChange.isPending) return;
     const calls: ((platform: Platform) => Promise<SessionView>)[] = [];
     if (timeZone !== (device.timeZone ?? AS_SESSION))
       calls.push((platform) => platform.setDeviceTimeZone(device.id, timeZone || null));
@@ -84,7 +84,7 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
     if (stampMeaning !== device.stampMeaning)
       calls.push((platform) => platform.setDeviceStampMeaning(device.id, stampMeaning));
     if (calls.length === 0) return props.onDone();
-    change.mutate(
+    sessionChange.mutate(
       async (platform) => {
         // One after the other: each reply is the whole view, and the last one has to hold every change.
         let view: SessionView | undefined;
@@ -116,7 +116,7 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
       {device.detectedStampMeaning && (
         <StampMeaningChoice chosen={stampMeaning} detected={device.detectedStampMeaning} onChange={setStampMeaning} />
       )}
-      {change.error && <ErrorNote error={change.error} />}
+      {sessionChange.error && <ErrorNote error={sessionChange.error} />}
     </form>
   );
 }

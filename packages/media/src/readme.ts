@@ -147,10 +147,10 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
 
 /** The LIESMICH as a complete HTML file. */
 export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeOptions): string {
-  const h = transcript.header;
+  const header = transcript.header;
   const numbers = getMethodsNumbers(transcript, options.video);
   const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
-  const title = `${h.title} · ${formatGermanDate(h.date)}`;
+  const title = `${header.title} · ${formatGermanDate(header.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
   const description = options.description ?? getExportDescription(transcript, { files, format: options.format });
@@ -163,14 +163,14 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="generator" content="Feldspur">
-<meta name="feldspur-montage-id" content="${esc(h.montageId)}">
+<meta name="feldspur-montage-id" content="${esc(header.montageId)}">
 <title>LIESMICH · ${esc(title)}</title>
 <style>${README_CSS}</style>
 </head>
 <body>
 <main>
 <h1>${esc(title)}</h1>
-<p class="sub">Ausgabe eines Feldeinsatzes${h.place ? ` (${esc(h.place)})` : ""}, Montage-ID <span class="id">${esc(h.montageId)}</span>, ${esc(h.modeLabel)}</p>
+<p class="sub">Ausgabe eines Feldeinsatzes${header.place ? ` (${esc(header.place)})` : ""}, Montage-ID <span class="id">${esc(header.montageId)}</span>, ${esc(header.modeLabel)}</p>
 
 ${formatDatasetHtml(description, files.includes(RO_CRATE_NAME))}
 <h2>Was in diesem Ordner liegt</h2>
@@ -187,7 +187,7 @@ ${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
 <p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${options.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
 
 <h2>Aus dieser Ausgabe zitieren</h2>
-<p>Zitiert wird die Stelle in dieser Ausgabe: Einsatz, Datum, Uhrzeit, Zeitmarke und die ganze Montage-ID <span class="id">${esc(h.montageId)}</span>. Dazu gehört der Ort, an dem genau diese Fassung aufbewahrt wird, etwa ein Archiv mit dauerhafter Adresse. Der Ordner bleibt dafür als Ganzes und unverändert zusammen.${
+<p>Zitiert wird die Stelle in dieser Ausgabe: Einsatz, Datum, Uhrzeit, Zeitmarke und die ganze Montage-ID <span class="id">${esc(header.montageId)}</span>. Dazu gehört der Ort, an dem genau diese Fassung aufbewahrt wird, etwa ein Archiv mit dauerhafter Adresse. Der Ordner bleibt dafür als Ganzes und unverändert zusammen.${
     files.includes(MANIFEST_NAME)
       ? ` Ob er noch unverändert ist, zeigt die Prüfsummenliste: <code>sha256sum -c ${MANIFEST_NAME}</code> im Ordner meldet jede geänderte Datei.`
       : ""

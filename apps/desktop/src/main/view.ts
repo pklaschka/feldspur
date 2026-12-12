@@ -98,18 +98,18 @@ function groupConflicts(
   const countFilesOf = (deviceId: Id) => sources.filter((s) => s.deviceId === deviceId && !s.partOf).length;
   return groups
     .filter((g) => g.cases.length >= Math.min(3, Math.max(2, countFilesOf(g.cases[0]!.deviceId))))
-    .map(({ cases: cs }) => {
-      const firstCase = cs[0]!;
+    .map(({ cases }) => {
+      const firstCase = cases[0]!;
       return {
         key: `${firstCase.deviceId}:${firstCase.used}:${firstCase.other.kind}:${firstCase.sourceId}`,
         deviceId: firstCase.deviceId,
         deviceLabel: devices.get(firstCase.deviceId)?.label ?? "",
         usedKind: firstCase.used,
         otherKind: firstCase.other.kind,
-        sourceIds: cs.map((c) => c.sourceId),
+        sourceIds: cases.map((c) => c.sourceId),
         differenceMs: firstCase.other.differenceMs,
-        severity: cs.some((c) => c.other.severity === "strong") ? "strong" : "clear",
-        cause: cs.every((c) => c.other.cause === firstCase.other.cause) ? (firstCase.other.cause ?? null) : null,
+        severity: cases.some((c) => c.other.severity === "strong") ? "strong" : "clear",
+        cause: cases.every((c) => c.other.cause === firstCase.other.cause) ? (firstCase.other.cause ?? null) : null,
       };
     });
 }
@@ -140,7 +140,7 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
 }
 
 /** Load a session, compute the time resolution and prepare it as table rows. */
-export function buildSessionView(store: ProjectStore, sessionId: string): SessionView {
+export function getSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   const people = store.listPersons();
@@ -166,8 +166,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const entry of input.diaryEntries)
-    for (const pid of new Set(entry.regions.map((r) => getPageOf(r.sourceId))))
-      entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), entry]);
+    for (const pageId of new Set(entry.regions.map((r) => getPageOf(r.sourceId))))
+      entriesOfPage.set(pageId, [...(entriesOfPage.get(pageId) ?? []), entry]);
   const getRoleOf = (source: Source) =>
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
@@ -338,12 +338,12 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   let gaps: GapRow[] = [];
   if (input.session.episodes && analyses.length) {
     const sessionEpisodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
-    const label = (id: Id) => sourceById.get(id)?.label ?? "?";
+    const getLabel = (id: Id) => sourceById.get(id)?.label ?? "?";
     episodes = sessionEpisodes.episodes.map((episode) => ({
       index: episode.index,
       startMs: episode.startMs,
       endMs: episode.endMs,
-      sourceLabels: episode.sourceIds.map(label).sort(),
+      sourceLabels: episode.sourceIds.map(getLabel).sort(),
     }));
     const loud = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startMs;
@@ -351,12 +351,12 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     });
     const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
-      return diaryEntry?.regions[0] ? `${label(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
+      return diaryEntry?.regions[0] ? `${getLabel(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
     };
     gaps = sessionEpisodes.gaps.map((gap) => ({
       startMs: gap.startMs,
       endMs: gap.endMs,
-      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
+      itemLabels: [...gap.sourceIds.map(getLabel), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
       loudAtMs: loud.filter((t) => t >= gap.startMs && t <= gap.endMs).sort((a, b) => a - b),
     }));
   }

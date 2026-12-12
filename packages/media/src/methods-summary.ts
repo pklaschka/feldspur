@@ -168,9 +168,9 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
-  const record = store.getExportRecord(sessionId);
+  const exportRecord = store.getExportRecord(sessionId);
   const empty = transcript.plan.durationMs <= 0;
-  const status = record && !empty ? compareExport(store, record, settings) : undefined;
+  const status = exportRecord && !empty ? compareExport(store, exportRecord, settings) : undefined;
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"
@@ -183,7 +183,7 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
     sessionId,
     ...getMethodsNumbers(transcript, settings.video),
     exported,
-    exportedAt: record && !empty ? record.exportedAt : null,
+    exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
     marks: getCalendarMarks(transcript),
   };
 }
