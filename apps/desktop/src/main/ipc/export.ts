@@ -27,7 +27,7 @@ import { undoableView } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
 import { buildSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
-import { trackOriginalsRun, originalsRunNow } from "../originals-run.ts";
+import { trackFileCheckRun, fileCheckRunNow } from "../file-check-run.ts";
 import { citationInfo } from "../citation.ts";
 import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
@@ -161,9 +161,9 @@ export function registerExportIpc(): void {
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
   // Originals: check, search in a folder, relink one by one.
-  handle(IPC.getOriginalsRun, () => originalsRunNow());
+  handle(IPC.getFileCheckRun, () => fileCheckRunNow());
   handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
-    trackOriginalsRun({ sessionId, task: "checking" }, (reportProgress) =>
+    trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
       checkOriginals(requireStore(), sessionId, {
         video,
         onProgress: (done, total, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
@@ -181,7 +181,7 @@ export function registerExportIpc(): void {
     if (dialogResult.canceled || !dir) return null;
     stillOpen(store);
     // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
-    const result = await trackOriginalsRun({ sessionId, task: "searching" }, (reportProgress) =>
+    const result = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
       whileOpen(
         store,
         searchOriginals(store, sessionId, dir, (done, phase, fileName) =>

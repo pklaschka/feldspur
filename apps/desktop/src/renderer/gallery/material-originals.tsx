@@ -2,7 +2,7 @@
  * States of the gallery for the originals in the room “Material” (stage 3, #251): missing and changed originals, a
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
-import type { OriginalsRun, OriginalsSearch } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -10,7 +10,7 @@ import type { GalleryState } from "./states.tsx";
 const ROOM = `/session/${SESSION_ID}/material`;
 
 /** A check of the session's originals at the seventh of 23 files. */
-const CHECKING: OriginalsRun = {
+const CHECKING: FileCheckRun = {
   sessionId: SESSION_ID,
   task: "checking",
   progress: { phase: "checking", done: 6, total: 23, fileName: "C0002.MP4" },
@@ -52,7 +52,7 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: every original is read again, seven of 23",
     // The main process says what runs; the room only shows it.
-    render: app(ROOM, { getOriginalsRun: async () => CHECKING }),
+    render: app(ROOM, { getFileCheckRun: async () => CHECKING }),
   },
   {
     id: "material-originals-all-there",
