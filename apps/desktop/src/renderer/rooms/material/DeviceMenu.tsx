@@ -22,13 +22,13 @@ import { useSessionChange } from "./useSessionChange.ts";
 /** The dialogs of the menu; at most one is open. */
 const DEVICE_DIALOG = {
   /** Who carried the device. */
-  devicePerson: "devicePerson",
+  devicePersonDialog: "devicePersonDialog",
   /** The time zone of its clock and how its UTC timestamps are read. */
-  deviceClock: "deviceClock",
+  deviceClockDialog: "deviceClockDialog",
   /** The day its clock stood on, if that was wrong. */
-  deviceDate: "deviceDate",
+  deviceDateDialog: "deviceDateDialog",
   /** Putting its files under another device. */
-  deviceMerge: "deviceMerge",
+  deviceMergeDialog: "deviceMergeDialog",
 } as const satisfies Record<string, string>;
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
@@ -104,23 +104,23 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
         <MenuItem icon="pen" onSelect={props.onRename}>{t`Umbenennen`}</MenuItem>
         <MenuItem
           detail={device.personShort}
-          onSelect={() => setShownDialog("devicePerson")}
+          onSelect={() => setShownDialog("devicePersonDialog")}
         >{t`Person zuordnen…`}</MenuItem>
         {hasOwnClock && (
           <MenuItem
             detail={device.timeZone ? utcOffset(device.timeZone, view.session.date) : undefined}
-            onSelect={() => setShownDialog("deviceClock")}
+            onSelect={() => setShownDialog("deviceClockDialog")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
         {hasOwnClock && (
           <MenuItem
             disabled={findDayShownByClock(device, view) === null}
             detail={device.dateShiftDays ? t`berichtigt` : undefined}
-            onSelect={() => setShownDialog("deviceDate")}
+            onSelect={() => setShownDialog("deviceDateDialog")}
           >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setShownDialog("deviceMerge")}>
+        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
         {hasOwnClock && (
@@ -147,10 +147,20 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
           })}
         </MenuItem>
       </MenuButton>
-      <DevicePerson device={device} sessionId={sessionId} open={shownDialog === "devicePerson"} onClose={closeDialog} />
-      <DeviceClock device={device} session={view.session} open={shownDialog === "deviceClock"} onClose={closeDialog} />
-      <DeviceDate device={device} view={view} open={shownDialog === "deviceDate"} onClose={closeDialog} />
-      <DeviceMerge device={device} view={view} open={shownDialog === "deviceMerge"} onClose={closeDialog} />
+      <DevicePerson
+        device={device}
+        sessionId={sessionId}
+        open={shownDialog === "devicePersonDialog"}
+        onClose={closeDialog}
+      />
+      <DeviceClock
+        device={device}
+        session={view.session}
+        open={shownDialog === "deviceClockDialog"}
+        onClose={closeDialog}
+      />
+      <DeviceDate device={device} view={view} open={shownDialog === "deviceDateDialog"} onClose={closeDialog} />
+      <DeviceMerge device={device} view={view} open={shownDialog === "deviceMergeDialog"} onClose={closeDialog} />
     </>
   );
 }
