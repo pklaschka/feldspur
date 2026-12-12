@@ -344,8 +344,8 @@ export function exportSettings(store: ProjectStore, sessionId: string, options: 
 
 /** Last export of the session compared with the current state; null if it has never been exported. */
 export function exportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
-  const exportRecord = store.getExportRecord(sessionId);
-  return exportRecord ? compareExport(store, exportRecord, exportSettings(store, sessionId, options)) : null;
+  const lastExport = store.getExportRecord(sessionId);
+  return lastExport ? compareExport(store, lastExport, exportSettings(store, sessionId, options)) : null;
 }
 
 /**
@@ -564,8 +564,8 @@ export async function runExport(
       },
       previousFiles: previous && isSamePath(previous.dir, dir) ? previous.files : [],
       onWriting: () => {
-        const exportRecord = store.getExportRecord(sessionId);
-        if (exportRecord && isSamePath(exportRecord.dir, dir)) store.deleteExportRecord(sessionId);
+        const lastExport = store.getExportRecord(sessionId);
+        if (lastExport && isSamePath(lastExport.dir, dir)) store.deleteExportRecord(sessionId);
       },
     }).catch((error: unknown) => {
       if (exportController.signal.aborted) return null;

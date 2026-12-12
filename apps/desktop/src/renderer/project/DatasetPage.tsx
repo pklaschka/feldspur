@@ -36,7 +36,7 @@ export function DatasetPart() {
 // long-function: draft, saving and what came from outside belong to one form; the sheet and the preview read all three
 function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]; projectName: string }) {
   const { t } = useLingui();
-  const { save } = useProjectDataset();
+  const { saveMutation } = useProjectDataset();
   const { saved } = props;
   const [draft, setDraft] = useState(saved);
   // What this form last sent to the project, at first what it found there: leaving a field and clicking a choice may
@@ -45,7 +45,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
   // The state of the project the form last looked at. The reply to a save reaches the cache a moment after the save
   // counts as done, so “the project differs from what was sent” alone does not mean that someone else changed it.
   const seen = useRef(saved);
-  const pending = save.isPending;
+  const pending = saveMutation.isPending;
   useEffect(() => {
     if (isSameDataset(saved, seen.current)) return;
     seen.current = saved;
@@ -57,13 +57,13 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
   const store = (next: DatasetInfo) => {
     if (isSameDataset(next, sent.current)) return;
     sent.current = next;
-    save.mutate(next, {
+    saveMutation.mutate(next, {
       onSuccess: () => announce(t(SAVED)),
       // What was typed stays in the form, next to the message; the next change tries again.
       onError: () => void (sent.current = saved),
     });
   };
-  const arrived = save.isSuccess && !save.isPending;
+  const arrived = saveMutation.isSuccess && !saveMutation.isPending;
   return (
     <WithAside
       aside={
@@ -73,7 +73,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
             <Trans comment="Heading of the preview of the dataset details">So steht es im Kopf der Ausgabe</Trans>
           }
         >
-          <DatasetPreview value={draft} settled={arrived ? save.submittedAt : 0} />
+          <DatasetPreview value={draft} settled={arrived ? saveMutation.submittedAt : 0} />
         </Sheet>
       }
       note={<Trans>Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein.</Trans>}
@@ -87,7 +87,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
             Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten.
           </Trans>
         }
-        actions={<SavedMark count={save.submittedAt} shown={arrived} />}
+        actions={<SavedMark count={saveMutation.submittedAt} shown={arrived} />}
       >
         <div onBlur={() => store(draft)}>
           <DatasetFields
@@ -100,7 +100,7 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
             titleSuggestion={props.projectName}
           />
         </div>
-        {save.error && <ErrorNote error={save.error} />}
+        {saveMutation.error && <ErrorNote error={saveMutation.error} />}
       </Sheet>
     </WithAside>
   );

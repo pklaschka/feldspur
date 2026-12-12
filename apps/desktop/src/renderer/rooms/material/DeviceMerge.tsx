@@ -13,11 +13,11 @@ import { useSessionChange } from "./useSessionChange.ts";
  */
 export function DeviceMerge(props: { device: DeviceRow; view: SessionView; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
-  const sessionChange = useSessionChange(props.view.session.id);
+  const sessionChangeMutation = useSessionChange(props.view.session.id);
   const { id: from, label } = props.device;
   // The hook outlives the dialog; an error from last time must not greet the next opening.
   const close = () => {
-    sessionChange.reset();
+    sessionChangeMutation.reset();
     props.onClose();
   };
   return (
@@ -40,8 +40,10 @@ export function DeviceMerge(props: { device: DeviceRow; view: SessionView; open:
         .map((other) => ({ value: other.id, label: other.label }))}
       confirm={<Trans comment="Button that puts the device's files under the chosen device">Zusammenlegen</Trans>}
       missing={<Trans>Wähl das Gerät, zu dem die Dateien gehören sollen.</Trans>}
-      error={sessionChange.error}
-      onChoose={(into) => sessionChange.mutate((platform) => platform.mergeDevices(from, into), { onSuccess: close })}
+      error={sessionChangeMutation.error}
+      onChoose={(into) =>
+        sessionChangeMutation.mutate((platform) => platform.mergeDevices(from, into), { onSuccess: close })
+      }
     />
   );
 }

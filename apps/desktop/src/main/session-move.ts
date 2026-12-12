@@ -26,7 +26,7 @@ export type SessionMoveErrors = ErrorsOf<typeof E>;
 export type SessionTarget = string | { newTitle: string };
 
 /** The chosen files plus what cannot stay without them: the further images of chosen pages. */
-function addPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
+function getChosenWithPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
   const chosenIds = new Set(sourceIds);
   return sessionSources.filter(
     (source) => chosenIds.has(source.id) || (source.partOf !== null && chosenIds.has(source.partOf)),
@@ -139,7 +139,7 @@ export function moveSourcesToSession(
   const fromSessionId = getSessionOfSources(store, sourceIds);
   return store.transaction(() => {
     const sessionSources = store.listSources(fromSessionId);
-    const sources = addPageImages(sessionSources, sourceIds);
+    const sources = getChosenWithPageImages(sessionSources, sourceIds);
     const movedIds = new Set(sources.map((source) => source.id));
     const toSessionId = findOrCreateTargetSession(store, fromSessionId, movedIds, target);
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
