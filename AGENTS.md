@@ -229,6 +229,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `--session-transcript-card-color` statt `--st-card`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`timeOfDay` statt `clock`/`time`) und
   Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347, #359)
+- **Klassen und IDs nennen das Ding, nicht einen Oberbegriff.** Eine Zeile des Einsatztranskripts heißt
+  `transcript-line`, nicht `entry`; ihr Zeitknopf `line-time-button`, nicht `entry-time`. „keys“ sind keine
+  Tastenkürzel (`keyboard-shortcuts`), „sound“ ist nicht die „Erweiterte Tonspurkontrolle“ (`track-control`), und zwei
+  ähnliche Namen zeigen ihren Unterschied (`current-video-position` für „Video 0:12 von 1:30“, `current-video-time` für
+  die Zahl). Ausgeschrieben heißt ganz ausgeschrieben: `-header`/`-footer`, nicht `-head`/`-foot`. (#372)
 - **Ein neuer Name sagt nicht weniger als der alte.** Wer etwas verschiebt, zusammenlegt oder umbenennt, behält, was
   der alte Name sagte: die Art (`…_KEY`, `…Query`, `is…`), die Sache und das Fachwort. Vor dem Commit
   `git diff` nach geänderten Deklarationen durchsehen und jeden neuen Namen gegen diese Liste halten; ist der alte
