@@ -279,6 +279,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   wie „exportiere den Eintrag“, darum `lastExport`; ebenso `expectedCheckDigit` statt `checkDigit`. `add…` heißt „ändert das Übergebene“; eine Funktion, die eine neue Liste liefert, heißt `get…With…`
   (`getChosenWithPageImages()`). Eine Mutation (React Query) endet immer auf `Mutation`, auch als Rückgabewert eines
   Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373)
+  Ein Partizip allein ist ein Zustand, kein Ding: `resolved` sagt nicht, was aufgelöst wurde (`timeline`),
+  `reopened` nicht, was wieder geöffnet wurde (`reopenedBackup`). In Tests sagen Hilfen, was sie genau liefern:
+  `getOpenDialog()`, `getRadioButtons()`, `getFileRow()`, `getChoiceLabels()` statt `getDialog`/`getRadios`/`getLine`/
+  `getChoices`; Testdaten heißen nach dem, was entsteht (`createRecentProject()`, nicht `createRecent()`). (#374)
 - **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
   Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
   Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)

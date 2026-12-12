@@ -125,13 +125,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect(Object.values(checkManifest(a.dir)).every(Boolean)).toBe(true);
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
-      const exportRecord = store.getExportRecord(id)!;
-      const status = compareExport(store, exportRecord, exportSettings(store, id, ALL));
+      const lastExport = store.getExportRecord(id)!;
+      const status = compareExport(store, lastExport, exportSettings(store, id, ALL));
       expect({ differences: status.differences, missing: status.missingFiles }).toEqual({
         differences: [],
         missing: [],
       });
-      expect(getMethodsSummary(store, id, exportRecord.options).exported).toBe("current");
+      expect(getMethodsSummary(store, id, lastExport.options).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);

@@ -17,9 +17,9 @@ afterEach(closeApps);
 const getMain = () => document.querySelector("main")!;
 const getRows = () => [...getMain().querySelectorAll("tbody tr")];
 const getCells = (row: Element) => [...row.querySelectorAll("th, td")].slice(0, 4).map((cell) => cell.textContent);
-const getDialog = () => document.querySelector("dialog[open]")!;
-const getFields = () => [...getDialog().querySelectorAll("input")];
-const submit = () => click(getDialog().querySelector('button[type="submit"]'));
+const getOpenDialog = () => document.querySelector("dialog[open]")!;
+const getFields = () => [...getOpenDialog().querySelectorAll("input")];
+const submit = () => click(getOpenDialog().querySelector('button[type="submit"]'));
 const chooseMenuItem = async (row: number, position: number) => {
   await click(getRows()[row]!.querySelector('button[aria-haspopup="menu"]'));
   await click(getRows()[row]!.querySelectorAll('[role="menuitem"]')[position]!);
@@ -81,7 +81,7 @@ describe("adding and changing a researcher", () => {
     await submit();
     expect(addResearcher).not.toHaveBeenCalled();
     expect(getFields()[0]!.getAttribute("aria-invalid")).toBe("true");
-    expect(getDialog().textContent).toContain("Trag ein, wie die Person heißt.");
+    expect(getOpenDialog().textContent).toContain("Trag ein, wie die Person heißt.");
   });
 
   it("stays open and says why when the main process rejects the ORCID iD", async () => {
@@ -99,7 +99,7 @@ describe("adding and changing a researcher", () => {
     await submit();
     await settle();
     // Then: the dialog is still there and names the iD
-    expect(getDialog().querySelector('[role="alert"]')?.textContent).toContain(
+    expect(getOpenDialog().querySelector('[role="alert"]')?.textContent).toContain(
       `„${given}“ ist keine gültige ORCID iD.`,
     );
   });

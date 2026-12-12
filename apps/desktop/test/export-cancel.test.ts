@@ -129,24 +129,24 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // Given: a finished export
     const quiet = fakeWebContents();
     await runExport(store, quiet, sessionId, out, { video: false });
-    const exportRecord = store.getExportRecord(sessionId);
-    expect(exportRecord).not.toBeNull();
+    const lastExport = store.getExportRecord(sessionId);
+    expect(lastExport).not.toBeNull();
 
     // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
     const docx = join(
-      exportRecord!.dir,
-      exportRecord!.files.find((f) => f.endsWith(".docx"))!,
+      lastExport!.dir,
+      lastExport!.files.find((f) => f.endsWith(".docx"))!,
     );
     rmSync(docx);
     mkdirSync(docx);
     await expect(runExport(store, quiet, sessionId, out, { video: false })).rejects.toThrow();
     // Then: nothing was written; state and “Erneut ausgeben” (export again) including the folder remain
-    expect(store.getExportRecord(sessionId)).toEqual(exportRecord);
+    expect(store.getExportRecord(sessionId)).toEqual(lastExport);
     expect(
       existsSync(
         join(
-          exportRecord!.dir,
-          exportRecord!.files.find((f) => f.endsWith(".xlsx"))!,
+          lastExport!.dir,
+          lastExport!.files.find((f) => f.endsWith(".xlsx"))!,
         ),
       ),
     ).toBe(true);
