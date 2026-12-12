@@ -79,7 +79,7 @@ export function resolveProjectDir(store: ProjectStore, chosen: string): string {
  * Default for the folder dialog: the folder containing the last project folder. Recognised by the sessions' exports:
  * their shared folder has a project folder LIESMICH.
  */
-export function findLastProjectParent(store: ProjectStore): string | undefined {
+export function findFolderContainingLastProjectFolder(store: ProjectStore): string | undefined {
   for (const session of store.listSessions()) {
     const dir = store.getExportRecord(session.id)?.dir;
     const project = dir ? dirname(dir) : undefined;
@@ -89,7 +89,7 @@ export function findLastProjectParent(store: ProjectStore): string | undefined {
 }
 
 /** What the originals check found, in one sentence for the list. */
-function describeHeldOriginals(blocking: number, warnings: number): string {
+function formatOriginalsCheckSummary(blocking: number, warnings: number): string {
   const countWithNoun = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   if (blocking)
     return `${countWithNoun(blocking, "Original fehlt", "Originale fehlen")} oder ${blocking === 1 ? "ist" : "sind"} nicht lesbar.`;
@@ -171,7 +171,10 @@ export async function runProjectExport(
         else if ("originals" in runResult) {
           row.outcome = "held";
           row.blocking = runResult.originals.blocking.length > 0;
-          row.detail = describeHeldOriginals(runResult.originals.blocking.length, runResult.originals.warnings.length);
+          row.detail = formatOriginalsCheckSummary(
+            runResult.originals.blocking.length,
+            runResult.originals.warnings.length,
+          );
         } else {
           row.outcome = "written";
           row.folder = basename(runResult.dir);

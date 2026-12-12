@@ -27,7 +27,7 @@ function readRatios(): number[] {
 }
 
 /** Mean factor actual/estimated (geometric, so 0.5 and 2 cancel out); 1 without exports. */
-export function computeSizeFactor(ratios: number[] = readRatios()): number {
+export function getSizeFactor(ratios: number[] = readRatios()): number {
   if (!ratios.length) return 1;
   return Math.exp(ratios.reduce((a, r) => a + Math.log(r), 0) / ratios.length);
 }
@@ -41,7 +41,7 @@ export function estimateMontageSize(
   deviceTracks: number;
 } {
   const raw = estimateMontageBytes(transcript, format);
-  const sizeFactorNow = computeSizeFactor();
+  const sizeFactorNow = getSizeFactor();
   return { video: Math.round(raw.video * sizeFactorNow), deviceTracks: Math.round(raw.deviceTracks * sizeFactorNow) };
 }
 
@@ -64,7 +64,7 @@ export function learnMontageSize(
     writeFileSync(getSizeEstimateFilePath(), JSON.stringify({ ratios }, null, 2));
     log(
       "export",
-      `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${computeSizeFactor(ratios).toFixed(2)}`,
+      `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${getSizeFactor(ratios).toFixed(2)}`,
     );
   } catch {
     // Only an estimate: if learning fails, the old factor stays.

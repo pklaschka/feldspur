@@ -4,29 +4,29 @@
  */
 import { IPC, type ResearcherInput } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { cleanResearcher, buildResearcherRows } from "../researchers.ts";
+import { cleanResearcher, getResearcherRows } from "../researchers.ts";
 import { requireStore } from "../state.ts";
 import { handle } from "./handle.ts";
-import { handleUndoable } from "./undoable.ts";
+import { handleUndoableChange } from "./undoable.ts";
 
 export function registerResearchersIpc(): void {
-  handle(IPC.researchers, () => buildResearcherRows(requireStore()));
+  handle(IPC.researchers, () => getResearcherRows(requireStore()));
 
-  handleUndoable(IPC.addResearcher, "Person hinzugefügt", (_event, input: ResearcherInput) => {
+  handleUndoableChange(IPC.addResearcher, "Person hinzugefügt", (_event, input: ResearcherInput) => {
     const store = requireStore();
     const { note, ...person } = cleanResearcher(input);
     store.addPerson({ ...person, role: note });
-    return buildResearcherRows(store);
+    return getResearcherRows(store);
   });
-  handleUndoable(IPC.updateResearcher, "Person geändert", (_event, id: string, input: ResearcherInput) => {
+  handleUndoableChange(IPC.updateResearcher, "Person geändert", (_event, id: string, input: ResearcherInput) => {
     const store = requireStore();
     const { note, ...person } = cleanResearcher(input);
     store.updatePerson(id, { ...person, role: note });
-    return buildResearcherRows(store);
+    return getResearcherRows(store);
   });
-  handleUndoable(IPC.removeResearcher, NOTIFYING_STEP.researcherRemoved, (_event, id: string) => {
+  handleUndoableChange(IPC.removeResearcher, NOTIFYING_STEP.researcherRemoved, (_event, id: string) => {
     const store = requireStore();
     store.deletePerson(id);
-    return buildResearcherRows(store);
+    return getResearcherRows(store);
   });
 }
