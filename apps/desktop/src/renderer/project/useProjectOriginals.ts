@@ -9,7 +9,7 @@ import type { OriginalAtRisk, SessionView } from "../../shared/api.ts";
 import { errorLine } from "../errors/index.ts";
 import {
   invalidateProjectOriginals,
-  FILE_CHECK_MUTATION,
+  FILE_CHECK_MUTATION_KEY,
   fileCheckRunQuery,
   projectOriginalsQuery,
   setProjectOriginals,
@@ -41,17 +41,17 @@ function useRuns() {
   const { data: currentRun = null } = useQuery(fileCheckRunQuery(platform));
   // On the mutations, not on the calls: they also run when the page has been left meanwhile.
   const checkMutation = useMutation({
-    mutationKey: FILE_CHECK_MUTATION,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: () => platform.checkProjectOriginals(),
     onSuccess: (checked) => setProjectOriginals(client, checked),
   });
   const searchMutation = useMutation({
-    mutationKey: FILE_CHECK_MUTATION,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: (dir?: string) => platform.searchProjectOriginals(dir),
     onSuccess: (reply) => reply && setProjectOriginals(client, reply.originals),
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION }) > 0;
+  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
   return {
     activeRun: currentRun?.sessionId === null ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
