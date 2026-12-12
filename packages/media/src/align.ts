@@ -14,7 +14,7 @@ import { readPeaks } from "./waveform.ts";
 /** Bin width for snapping. */
 export const ALIGN_FRAME_MS = 2;
 
-/** Result of `bestLag`. */
+/** Result of `findBestLag`. */
 export interface LagEstimate {
   /** Shift of B in bins: B[i + lag] matches A[i]. */
   lag: number;
@@ -36,7 +36,7 @@ function toDb(rms: Float32Array): Float32Array {
  * a small share of the level itself. Rises hardly depend on how loud a microphone
  * is set or how far away it was; that makes recordings from different devices comparable.
  */
-function feature(db: Float32Array, step = 5): Float32Array {
+function toFeature(db: Float32Array, step = 5): Float32Array {
   const out = new Float32Array(db.length);
   for (let i = 0; i < db.length; i++) {
     const rise = i >= step ? Math.max(0, db[i]! - db[i - step]!) : 0;
@@ -49,9 +49,9 @@ function feature(db: Float32Array, step = 5): Float32Array {
  * Search for the best shift of b relative to a, with normalized cross-correlation per shift.
  * b must be maxLag bins longer than a on both sides; lag = 0 means: b[i + maxLag] ≙ a[i].
  */
-export function bestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number): LagEstimate | null {
-  const featuresA = feature(dbA);
-  const featuresB = feature(dbB);
+export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number): LagEstimate | null {
+  const featuresA = toFeature(dbA);
+  const featuresB = toFeature(dbB);
   const size = featuresA.length;
   if (size < 10 || featuresB.length < size + 2 * maxLag) return null;
   let meanA = 0;
@@ -134,7 +134,7 @@ export async function refineAlignment(
     readPeaks(input.aPath, aFrom, aTo, aBuckets),
     readPeaks(input.bPath, bFrom, bFrom + bSpan, Math.round(bSpan / ALIGN_FRAME_MS)),
   ]);
-  const lagEstimate = bestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
+  const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
   if (!lagEstimate) return null;
   return {
     bAtMs: Math.round(input.bAtMs + lagEstimate.lag * ALIGN_FRAME_MS),

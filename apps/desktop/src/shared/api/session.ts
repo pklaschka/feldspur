@@ -88,7 +88,7 @@ interface ImportOutcome {
   /**
    * Unreadable files and folders, skipped: an aggregate error (`main/ipc/sessions.filesSkipped`) with one individual
    * error per entry; null if everything was readable. Travels as part of the reply, not as a thrown error: the UI turns
-   * it into a `FeldspurError` with `fromWire` before showing it.
+   * it into a `FeldspurError` with `restoreFromWire` before showing it.
    */
   skipped: WireError | null;
   /** Paths of the skipped files and folders, for “Erneut versuchen” (try again); empty if nothing was skipped. */

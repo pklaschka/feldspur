@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { encodeAacParts, limiter } from "../src/aac-parts.ts";
+import { encodeAacParts, createLimiter } from "../src/aac-parts.ts";
 import { ff, hasFfmpeg } from "./fixtures.ts";
 
 const RATE = 48_000;
@@ -97,7 +97,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
       out,
       dir,
       tag: "spur",
-      slot: limiter(3),
+      slot: createLimiter(3),
       ...(partBlocks ? { partBlocks } : {}),
     });
 

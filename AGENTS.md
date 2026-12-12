@@ -37,7 +37,7 @@ release. Add a tool name to select part of the graph. For example, run
   Entwickler*innendoku (`AGENTS.md`, `README.md` der Module). **Der Code ist auf Englisch**, wie es Industriestandard ist:
   alle Bezeichner (Variablen, Funktionen, Typen, Dateien, Spalten in `it.each`, Kennungen in der Galerie, Routen),
   Kommentare und Doku-Kommentare, Testnamen und die Gliederung im Test (`// Given:`, `// When:`, `// Then:`,
-  `// And:`), Texte für Entwickler*innen (Log, `bug(…)`, Meldungen von Skripten und Lint-Regeln) und Kommentare für
+  `// And:`), Texte für Entwickler*innen (Log, `createBugError(…)`, Meldungen von Skripten und Lint-Regeln) und Kommentare für
   die Übersetzung. Wo ein Fachbegriff der Oberfläche gemeint ist, darf er zur Klarstellung in Klammern auf Deutsch
   stehen: „session transcript (= „Einsatztranskript“)“. Was in Projektdateien oder bei den
   Forschenden auf der Platte liegt, bleibt, wie es ist, auch wenn es deutsch ist (Spalten und Werte der Datenbank,
@@ -106,7 +106,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
 - Nie `throw new Error("Satz")` (Lint-Regel `feldspur/no-plain-error`). Jedes Modul meldet seine Fehler oben an:
   `const E = defineErrors("main/session", { titleEmpty: input(), dateFormat: input<{ given: string }>() })`, geworfen
   wird `E.dateFormat({ given })`. Arten: `input` (Eingabe), `state` (passt nicht zum Stand), `busy` (gerade belegt),
-  `missing` (nicht mehr da), `outside` (Datei, Platte, Netz, Werkzeug). Was es nicht geben dürfte: `bug(modul, text)`.
+  `missing` (nicht mehr da), `outside` (Datei, Platte, Netz, Werkzeug). Was es nicht geben dürfte: `createBugError(modul, text)`.
 - Zu jeder Kennung gehört ein Text in `renderer/errors/texts/{core,media,main}.ts`; der Typ erzwingt das, und
   `apps/desktop/test/error-texts.test.tsx` vergleicht beide Listen. Den Typ `…Errors` des Moduls in die Liste seines
   Pakets eintragen (`packages/core/src/error-codes.ts`, `packages/media/src/error-codes.ts`,
@@ -171,7 +171,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
    prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen Einsatz zuordnet
    (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
-5. Bestimmt sie, was ausgegeben wird: in `contentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
+5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
    veraltete Ausgabe „aktuell“.
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.

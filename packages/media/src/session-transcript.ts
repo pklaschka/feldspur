@@ -11,7 +11,7 @@
  * `montage-video.ts` and `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts`
  * (overview) and `export-state.ts` (is the last export still current?), all in `packages/media/src/`.
  *
- * The montage ID is also created here (below: `montageId`, `textBlock`).
+ * The montage ID is also created here (below: `getMontageId`, `getTextBlock`).
  */
 import { createHash } from "node:crypto";
 import {
@@ -26,11 +26,11 @@ import {
   type ResolveInput,
   type ResolveResult,
   type Source,
-  diaryPageLabel,
+  getDiaryPageLabel,
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
-import { contextBody, contextHeadDetails, getLabelledContextItems } from "./context.ts";
-import { datasetLines, sessionDataset } from "./dataset.ts";
+import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
+import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
 /**
  * Kind of a line of the chronology:
@@ -112,7 +112,7 @@ export interface SessionTranscriptHeader {
    */
   montageId: string;
   /**
-   * The first two blocks of `montageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
+   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
    * the video contains no text and need not be rendered again if only the text changes.
    */
   montageVideoId: string;
@@ -180,7 +180,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
 const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
-export function timestamp(ms: number): string {
+export function formatTimeMark(ms: number): string {
   const tenthsTotal = Math.max(0, Math.round(ms / 100));
   const tenths = tenthsTotal % 10;
   const seconds = Math.floor(tenthsTotal / 10);
@@ -237,13 +237,13 @@ export function buildSessionTranscript(
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
-  const who = (source: Source) => {
+  const getPersonName = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const person = device?.personId ? persons.get(device.personId) : undefined;
     return [device?.label, person].filter(Boolean).join(", ");
   };
-  const basis = (source: Source) => resolvedTimeline.placements.get(source.id)?.basis.detail ?? "";
-  const label = (id: Id) => sourceById.get(id)?.label ?? "?";
+  const getBasisText = (source: Source) => resolvedTimeline.placements.get(source.id)?.basis.detail ?? "";
+  const getSourceLabel = (id: Id) => sourceById.get(id)?.label ?? "?";
 
   const entries: SessionTranscriptEntry[] = [];
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
@@ -259,7 +259,7 @@ export function buildSessionTranscript(
   for (const seg of plan.segments) {
     if (seg.kind === "episode") {
       if (!named) continue;
-      const names = seg.episode.sourceIds.map(label).sort();
+      const names = seg.episode.sourceIds.map(getSourceLabel).sort();
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
@@ -314,14 +314,14 @@ export function buildSessionTranscript(
       const at = plan.toMontage(filePlacement.startMs);
       if (at === null) continue;
       const what = file.kind === "video" ? "Video" : "Audio";
-      const follows = file.follows ? `, setzt ${label(file.follows)} fort` : "";
+      const follows = file.follows ? `, setzt ${getSourceLabel(file.follows)} fort` : "";
       push(
         {
           montageMs: at,
           kind: "start",
           timeOfDay: formatTimeOfDay(filePlacement.startMs),
           head: `${what} ${file.label} beginnt`,
-          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}${follows}. Zeit: ${basis(file)}`,
+          body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}${follows}. Zeit: ${getBasisText(file)}`,
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
         },
         filePlacement.startMs,
@@ -336,7 +336,7 @@ export function buildSessionTranscript(
           timeOfDay: formatTimeOfDay(filePlacement.startMs),
           plainDateTimeMs: filePlacement.startMs,
           head: `Foto ${file.label}`,
-          body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}. Zeit: ${basis(file)}`,
+          body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
           images: [{ sourceId: file.id }],
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
         },
@@ -352,8 +352,8 @@ export function buildSessionTranscript(
     key: piece.item.key,
     position: piece.item.position,
     head: `Kontext · ${piece.name}`,
-    details: contextHeadDetails(piece),
-    body: contextBody(piece),
+    details: formatContextHeadDetails(piece),
+    body: formatContextBody(piece),
     images: piece.images,
   }));
 
@@ -383,7 +383,7 @@ export function buildSessionTranscript(
         kind: "diary",
         timeOfDay: `${formatHoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromMs)}–${formatHoursAndMinutes(diaryPlacement.toMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtMs,
-        head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
+        head: `Tagebuch ${first && e.regions[0] ? getDiaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
@@ -407,7 +407,7 @@ export function buildSessionTranscript(
         kind: "sync",
         timeOfDay: formatTimeOfDay(clapPlainDateTimeMs),
         head: "Sync-Signal",
-        body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
+        body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
         origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: clapPlainDateTimeMs },
       },
       clapPlainDateTimeMs,
@@ -429,7 +429,7 @@ export function buildSessionTranscript(
         montageMs: at,
         kind: "line",
         timeOfDay: formatTimeOfDay(linePlainDateTimeMs),
-        head: transcribed.size > 1 ? label(line.sourceId) : "",
+        head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
         origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: linePlainDateTimeMs },
@@ -440,12 +440,12 @@ export function buildSessionTranscript(
 
   push({ montageMs: plan.durationMs, kind: "end", timeOfDay: "", head: "Ende", body: "Ende der Montage" });
   // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
-  const lead = (entry: SessionTranscriptEntry) =>
+  const getSortRank = (entry: SessionTranscriptEntry) =>
     entry.kind === "card" || entry.kind === "episode" ? 0 : entry.kind === "end" ? 2 : 1;
   entries.sort(
     (entryA, entryB) =>
       entryA.montageMs - entryB.montageMs ||
-      lead(entryA) - lead(entryB) ||
+      getSortRank(entryA) - getSortRank(entryB) ||
       (realMs.get(entryA) ?? 0) - (realMs.get(entryB) ?? 0) ||
       ORDER[entryA.kind] - ORDER[entryB.kind],
   );
@@ -463,7 +463,7 @@ export function buildSessionTranscript(
     ...new Set(input.devices.flatMap((d) => (d.personId && persons.get(d.personId) ? [persons.get(d.personId)!] : []))),
   ];
   const ref = input.devices.find((d) => d.isReference);
-  const dataset = datasetLines(sessionDataset(store, sessionId));
+  const dataset = getDatasetLines(getSessionDataset(store, sessionId));
   const stated = {
     title: input.session.title,
     date: input.session.date,
@@ -477,13 +477,13 @@ export function buildSessionTranscript(
     ...(dataset.length ? { dataset } : {}),
   };
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
-  const montageVideoId = montageId(sessionId, plan, named, input.sources, resolvedTimeline);
+  const montageVideoId = getMontageId(sessionId, plan, named, input.sources, resolvedTimeline);
   // Images via the file's checksum, not via the source's internal identifier.
-  const image = (i: ImageRef) => [sourceById.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
-  const text = textBlock({
+  const toImageKey = (i: ImageRef) => [sourceById.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
+  const text = getTextBlock({
     ...stated,
-    entries: entries.map((e) => [e.montageMs, e.kind, entryText(e), e.images.map(image)]),
-    context: context.map((c) => [c.head, c.details, c.body, c.images.map(image)]),
+    entries: entries.map((e) => [e.montageMs, e.kind, formatEntryText(e), e.images.map(toImageKey)]),
+    context: context.map((c) => [c.head, c.details, c.body, c.images.map(toImageKey)]),
   });
   return {
     header: {
@@ -503,17 +503,17 @@ export function buildSessionTranscript(
 }
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
-export function entryText(entry: SessionTranscriptEntry): string {
+export function formatEntryText(entry: SessionTranscriptEntry): string {
   const timeOfDayText = entry.timeOfDay ? `Uhrzeit ${entry.timeOfDay} · ` : "";
   const head = entry.head ? `${entry.head}: ` : "";
-  return `${timestamp(entry.montageMs)} ${timeOfDayText}${head}${entry.body}`;
+  return `${formatTimeMark(entry.montageMs)} ${timeOfDayText}${head}${entry.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).
 const ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /** The first `length` bytes of a SHA-1 as characters from `ID_ALPHABET`. */
-function idChars(json: unknown, length: number): string {
+function toIdChars(json: unknown, length: number): string {
   const bytes = createHash("sha1").update(JSON.stringify(json)).digest();
   let id = "";
   for (let i = 0; i < length; i++) id += ID_ALPHABET[bytes[i]! % ID_ALPHABET.length];
@@ -525,8 +525,8 @@ function idChars(json: unknown, length: number): string {
  * context).
  * Changes with every word, but also when lines stand at a different position in the video.
  */
-function textBlock(content: unknown): string {
-  return idChars(content, 4);
+function getTextBlock(content: unknown): string {
+  return toIdChars(content, 4);
 }
 
 /**
@@ -535,14 +535,14 @@ function textBlock(content: unknown): string {
  * checksum, not with their internal identifier: the same files at the same position yield the same
  * identifier in the same session.
  */
-function montageId(
+function getMontageId(
   sessionId: Id,
   plan: MontagePlan,
   named: boolean,
   sources: Source[],
   resolvedTimeline: ResolveResult,
 ): string {
-  const id = idChars(
+  const id = toIdChars(
     {
       sessionId,
       mode: plan.mode,

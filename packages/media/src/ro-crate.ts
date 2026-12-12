@@ -17,9 +17,9 @@
  */
 import {
   cleanDataset,
-  fileRole,
-  keywordList,
-  licenseUrl,
+  getFileRole,
+  toKeywordList,
+  findLicenseUrl,
   parsePeople,
   README_NAME,
   RO_CRATE_NAME,
@@ -49,7 +49,7 @@ export interface RoCrateOptions {
 }
 
 type Node = Record<string, unknown> & { "@id": string };
-const ref = (id: string) => ({ "@id": id });
+const toRef = (id: string) => ({ "@id": id });
 
 /** File format by extension (IANA media type). */
 const MEDIA_TYPE: [RegExp, string][] = [
@@ -72,7 +72,7 @@ const MEDIA_TYPE: [RegExp, string][] = [
   [/\.gpx$/i, "application/gpx+xml"],
   [/\.md$/i, "text/markdown"],
 ];
-const mediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
+const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
 
 /** Kind of source in words, as in the handbook. */
 const KIND_TEXT: Record<string, string> = {
@@ -90,15 +90,15 @@ const KIND_TEXT: Record<string, string> = {
  * “?”,
  * and everything after them would no longer count as part of the name (“Markt_#2.docx”).
  */
-export function crateId(path: string): string {
+export function toCrateId(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");
 }
 
 /** Date as in the head of the LIESMICH (“14.09.2026”). */
-const germanDate = (iso: string) => iso.split("-").reverse().join(".");
+const formatGermanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** Identifier in the graph from a text: lower-case letters, digits and hyphens. */
-function slug(text: string): string {
+function toSlug(text: string): string {
   return (
     text
       .normalize("NFKD")
@@ -116,10 +116,10 @@ function createGraph() {
   const ids = new Set<string>();
   /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
   const add = (node: Node) => {
-    if (ids.has(node["@id"])) return ref(node["@id"]);
+    if (ids.has(node["@id"])) return toRef(node["@id"]);
     ids.add(node["@id"]);
     graph.push(node);
-    return ref(node["@id"]);
+    return toRef(node["@id"]);
   };
   /**
    * A still free identifier: if two names yield the same one (“Kamera 1” and “Kamera-1”), the second gets a number.
@@ -136,7 +136,7 @@ function createGraph() {
     const known = people.get(person.name);
     if (known && !person.orcid) return known;
     const made = add({
-      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${slug(person.name)}`),
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
       "@type": "Person",
       name: person.name,
     });
@@ -147,7 +147,7 @@ function createGraph() {
 }
 
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
-function crateText(graph: Node[]): string {
+function formatCrateJson(graph: Node[]): string {
   const crate = {
     "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
     "@graph": graph,
@@ -156,7 +156,7 @@ function crateText(graph: Node[]): string {
 }
 
 /** The metadata of an export as JSON text. */
-export function roCrateJson(description: ExportDescription, options: RoCrateOptions): string {
+export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
   const { graph, add, getFreeId, getPersonNode } = createGraph();
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
@@ -164,8 +164,8 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
   add({
     "@id": "ro-crate-metadata.json",
     "@type": "CreativeWork",
-    conformsTo: ref("https://w3id.org/ro/crate/1.2"),
-    about: ref("./"),
+    conformsTo: toRef("https://w3id.org/ro/crate/1.2"),
+    about: toRef("./"),
   });
   add(root);
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
@@ -177,11 +177,11 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
   // what the export was made from, and that no license is entered.
   root.description =
     description.description ??
-    `Ausgabe des Feldeinsatzes „${session.title}“ vom ${germanDate(session.date)}${session.place ? ` (${session.place})` : ""}, mit Feldspur aus ${
+    `Ausgabe des Feldeinsatzes „${session.title}“ vom ${formatGermanDate(session.date)}${session.place ? ` (${session.place})` : ""}, mit Feldspur aus ${
       description.sources.length === 1 ? "einer Quelle" : `${description.sources.length} Quellen`
     } zusammengeführt.`;
   root.datePublished = options.exportedAt;
-  root.conformsTo = ref(PROFILE_URL);
+  root.conformsTo = toRef(PROFILE_URL);
   root.identifier = session.montageId;
   root.author = description.creators.map(getPersonNode);
   if (description.contributors.length) root.contributor = description.contributors.map(getPersonNode);
@@ -193,7 +193,7 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
   if (description.access) root.conditionsOfAccess = description.access;
   if (description.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(description.partOf)
-      ? ref(description.partOf)
+      ? toRef(description.partOf)
       : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: description.partOf });
   if (description.start && description.end) root.temporalCoverage = `${description.start}/${description.end}`;
   if (session.place) root.contentLocation = add({ "@id": "#ort", "@type": "Place", name: session.place });
@@ -203,7 +203,7 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     name: session.title,
     startDate: description.start ?? session.date,
     ...(description.end ? { endDate: description.end } : {}),
-    ...(session.place ? { location: ref("#ort") } : {}),
+    ...(session.place ? { location: toRef("#ort") } : {}),
   });
 
   // Files of the export (in the folder) and sources (not in the folder, with their own identifier).
@@ -212,9 +212,9 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     .filter((f) => !f.name.startsWith("Originale/"))
     .map((file) => {
       const size = options.sizes.get(file.name);
-      const type = mediaType(file.name);
+      const type = findMediaType(file.name);
       return add({
-        "@id": crateId(file.name),
+        "@id": toCrateId(file.name),
         "@type": "File",
         name: file.name,
         ...(file.role ? { description: file.role } : {}),
@@ -224,12 +224,12 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     });
   const sourceRef = new Map(
     description.sources.map((x) => {
-      const type = mediaType(x.fileName);
+      const type = findMediaType(x.fileName);
       return [
         x.id,
         add({
           // Copied along, the source lies in the folder and is a real part of the dataset, otherwise only described.
-          "@id": x.copy ? crateId(x.copy) : getFreeId(`#quelle-${slug(x.label)}`),
+          "@id": x.copy ? toCrateId(x.copy) : getFreeId(`#quelle-${toSlug(x.label)}`),
           "@type": "File",
           name: x.fileName,
           identifier: x.label,
@@ -262,12 +262,12 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
     const deviceNode = add({
-      "@id": getFreeId(`#geraet-${slug(device.label)}`),
+      "@id": getFreeId(`#geraet-${toSlug(device.label)}`),
       "@type": "IndividualProduct",
       name: device.label,
     });
     add({
-      "@id": getFreeId(`#aufnahme-${slug(device.label)}`),
+      "@id": getFreeId(`#aufnahme-${toSlug(device.label)}`),
       "@type": "CreateAction",
       name: `Aufnahme mit ${device.label}`,
       instrument: deviceNode,
@@ -295,7 +295,7 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     result: outputs,
   });
 
-  return crateText(graph);
+  return formatCrateJson(graph);
 }
 
 /**
@@ -304,7 +304,7 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
  * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
-export function projectRoCrateJson(
+export function createProjectRoCrateJson(
   folder: ProjectFolder,
   options: Pick<RoCrateOptions, "exportedAt" | "software">,
 ): string {
@@ -313,8 +313,8 @@ export function projectRoCrateJson(
   add({
     "@id": RO_CRATE_NAME,
     "@type": "CreativeWork",
-    conformsTo: ref("https://w3id.org/ro/crate/1.2"),
-    about: ref("./"),
+    conformsTo: toRef("https://w3id.org/ro/crate/1.2"),
+    about: toRef("./"),
   });
   add(root);
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
@@ -322,7 +322,7 @@ export function projectRoCrateJson(
   const dataset = cleanDataset(folder.dataset);
   const creators = parsePeople(dataset.creators);
   const contributors = parsePeople(dataset.contributors);
-  const keywords = keywordList(dataset.keywords);
+  const keywords = toKeywordList(dataset.keywords);
   root.name = dataset.title ?? folder.name;
   // RO-Crate requires description and license here too; without an entry it holds what Feldspur knows (as per session).
   root.description =
@@ -331,24 +331,24 @@ export function projectRoCrateJson(
       folder.sessions.length === 1 ? "ein Feldeinsatz" : `${folder.sessions.length} Feldeinsätze`
     }, je Einsatz ein Ordner.`;
   root.datePublished = options.exportedAt;
-  root.conformsTo = ref(PROFILE_URL);
+  root.conformsTo = toRef(PROFILE_URL);
   root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(getPersonNode);
   if (contributors.length) root.contributor = contributors.map(getPersonNode);
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = dataset.license
-    ? add({ "@id": licenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })
+    ? add({ "@id": findLicenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })
     : NO_LICENSE;
   if (dataset.access) root.conditionsOfAccess = dataset.access;
   if (dataset.partOf)
     root.isPartOf = /^https?:\/\/\S+$/.test(dataset.partOf)
-      ? ref(dataset.partOf)
+      ? toRef(dataset.partOf)
       : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: dataset.partOf });
   const dates = folder.sessions.map((s) => s.numbers.date).sort();
   if (dates.length) root.temporalCoverage = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]}/${dates.at(-1)}`;
   const places = [...new Set(folder.sessions.map((s) => s.place).filter(Boolean))];
   // One node per place; similarly written places (“Markt Platz”, “Markt-Platz”) get their own identifiers.
   const placeRef = new Map(
-    places.map((name) => [name, add({ "@id": getFreeId(`#ort-${slug(name)}`), "@type": "Place", name })]),
+    places.map((name) => [name, add({ "@id": getFreeId(`#ort-${toSlug(name)}`), "@type": "Place", name })]),
   );
   if (places.length) root.contentLocation = [...placeRef.values()];
 
@@ -361,15 +361,15 @@ export function projectRoCrateJson(
   });
   const folders = folder.sessions.map((session) => {
     const numbers = session.numbers;
-    const dir = `${crateId(session.folder)}/`;
+    const dir = `${toCrateId(session.folder)}/`;
     const files = session.files
       .filter((f) => !f.startsWith("Originale/"))
       .map((file) => {
         // The session folder's metadata is JSON-LD: that way a program recognizes where its description is.
-        const type = file === RO_CRATE_NAME ? "application/ld+json" : mediaType(file);
-        const role = fileRole(file);
+        const type = file === RO_CRATE_NAME ? "application/ld+json" : findMediaType(file);
+        const role = getFileRole(file);
         return add({
-          "@id": dir + crateId(file),
+          "@id": dir + toCrateId(file),
           "@type": "File",
           name: file,
           ...(role ? { description: role } : {}),
@@ -388,7 +388,7 @@ export function projectRoCrateJson(
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
       ...(session.files.includes(RO_CRATE_NAME)
-        ? { conformsTo: ref("https://w3id.org/ro/crate"), subjectOf: ref(dir + RO_CRATE_NAME) }
+        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(dir + RO_CRATE_NAME) }
         : {}),
       hasPart: files,
     });
@@ -396,10 +396,10 @@ export function projectRoCrateJson(
   const project = folder.projectFile
     ? [
         add({
-          "@id": crateId(folder.projectFile),
+          "@id": toCrateId(folder.projectFile),
           "@type": "File",
           name: folder.projectFile,
-          description: `${fileRole(folder.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+          description: `${getFileRole(folder.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
         }),
       ]
     : [];
@@ -419,5 +419,5 @@ export function projectRoCrateJson(
     endTime: options.exportedAt,
     result: [readme, ...project, ...folders],
   });
-  return crateText(graph);
+  return formatCrateJson(graph);
 }

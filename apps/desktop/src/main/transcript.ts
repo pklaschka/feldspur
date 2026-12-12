@@ -7,7 +7,7 @@
  */
 import type { ProjectStore, TranscriptLine } from "@feldspur/core";
 import type { TranscriptPatch } from "../shared/api.ts";
-import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/transcript", {
   notAv: state<{ label: string }>(),
@@ -19,7 +19,7 @@ const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** Clamp a point to the length of the recording. */
 function clampAt(store: ProjectStore, sourceId: string, atMs: number): number {
-  if (!Number.isFinite(atMs)) throw bug("main/transcript", "point in the recording is not a finite number");
+  if (!Number.isFinite(atMs)) throw createBugError("main/transcript", "point in the recording is not a finite number");
   const source = store.getSource(sourceId);
   const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMs)), max);

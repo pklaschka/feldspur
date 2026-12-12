@@ -11,8 +11,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { deviceTracksOf } from "../src/montage-video.ts";
-import { buildSessionTranscript, timestamp } from "../src/session-transcript.ts";
+import { getDeviceTracks } from "../src/montage-video.ts";
+import { buildSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import {
   clockAtMontage,
   sessionTranscriptHtml,
@@ -95,7 +95,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     const transcript = buildSessionTranscript(store, sessionId);
     expect(html.match(/<li class="ln k-/g)?.length).toBe(transcript.entries.length);
     // Time marks as in the .docx.
-    for (const e of transcript.entries) expect(html).toContain(timestamp(e.montageMs));
+    for (const e of transcript.entries) expect(html).toContain(formatTimeMark(e.montageMs));
     // Images embedded (photo and diary section).
     expect(html.match(/<img src="data:image\/jpeg;base64,/g)?.length).toBe(2);
     expect(html).toContain('<span class="sp">B1: </span>');
@@ -103,7 +103,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     const json = /<script type="application\/json" id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!;
     expect(json).not.toContain("<");
     const data = JSON.parse(json) as ReturnType<typeof viewerData>;
-    const devices = deviceTracksOf(transcript);
+    const devices = getDeviceTracks(transcript);
     expect(data.audio).toEqual(["Mischung aller Geräte", ...devices.map((d) => d.title)]);
     expect(data.lanes.map((l) => [l.title, l.audio])).toEqual(devices.map((d, k) => [d.title, k + 1]));
     expect(data.lanes[0]!.ref).toBe(true);
@@ -124,7 +124,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // Then: mix and one track per device, AAC at 48 kHz, packets up to the end
     expect(info.audio.map((a) => a.title)).toEqual([
       "Mischung aller Geräte",
-      ...deviceTracksOf(titles).map((d) => d.title),
+      ...getDeviceTracks(titles).map((d) => d.title),
     ]);
     expect(info.trackCount).toBe(info.audio.length + 1);
     for (const a of info.audio) {
@@ -178,7 +178,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   describe("Version for the app (“Vorschau” (preview) step)", () => {
     const app = () => {
       const t = buildSessionTranscript(store, sessionId);
-      const tracks = [{ title: "Mischung" }, ...deviceTracksOf(t)];
+      const tracks = [{ title: "Mischung" }, ...getDeviceTracks(t)];
       return { t, parts: viewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
     };
 

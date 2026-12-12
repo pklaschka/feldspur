@@ -16,9 +16,9 @@
 import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
-import { deviceTracksOf, planPieces } from "../montage-video.ts";
+import { getDeviceTracks, planPieces } from "../montage-video.ts";
 import {
-  timestamp,
+  formatTimeMark,
   type EntryOrigin,
   type ImageRef,
   type SessionTranscript,
@@ -249,7 +249,7 @@ function lanesOf(
         });
     }
   const ref = transcript.input.devices.find((d) => d.isReference)?.id;
-  return deviceTracksOf(transcript, pieces).map((d) => ({
+  return getDeviceTracks(transcript, pieces).map((d) => ({
     title: d.title,
     kind: kinds.get(d.deviceId)?.has("video") ? "video" : "audio",
     ref: d.deviceId === ref,
@@ -362,7 +362,7 @@ function entryHtml(
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${timestamp(entry.montageMs)}</span></button>`;
+  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${formatTimeMark(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? icon(entry.head.startsWith("Video") ? "video" : "audio")

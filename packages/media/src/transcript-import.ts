@@ -29,7 +29,7 @@ export interface ImportedLine {
 // Hours at most three digits: bounded repetitions, so long digit sequences are not checked quadratically.
 const TIME = /(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
 
-function stamp(text: string): number | null {
+function parseTimestamp(text: string): number | null {
   const match = TIME.exec(text);
   if (!match) return null;
   const [hours, minutes, seconds, fraction] = [
@@ -42,7 +42,7 @@ function stamp(text: string): number | null {
 }
 
 /** “SPEAKER_00” (diarization) → “S1”; “[Interviewer]:”, “<v Anna>” and “Anna:” stay as names. */
-function speakerName(raw: string): string {
+function toSpeakerName(raw: string): string {
   const trimmed = raw.trim();
   const match = /^SPEAKER[_ ]?(\d+)$/i.exec(trimmed);
   return match ? `S${Number(match[1]) + 1}` : trimmed;
@@ -52,11 +52,11 @@ function speakerName(raw: string): string {
 function splitSpeaker(text: string): { speaker: string; text: string } {
   const trimmed = text.trim();
   let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(trimmed);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
   match = /^\[([^\]]{1,40})\]:?\s*([\s\S]*)$/.exec(trimmed);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
   match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(trimmed);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
   return { speaker: "", text: trimmed };
 }
 
@@ -74,7 +74,7 @@ function parseCues(text: string): ImportedLine[] {
     const lines = block.split("\n");
     const i = lines.findIndex((l) => l.includes("-->"));
     if (i < 0) continue;
-    const at = stamp(lines[i]!.split("-->")[0]!);
+    const at = parseTimestamp(lines[i]!.split("-->")[0]!);
     if (at === null) continue;
     const body = lines.slice(i + 1).join("\n");
     const speakerAndText = splitSpeaker(body);
@@ -98,7 +98,7 @@ function parseJson(text: string): ImportedLine[] {
   return segs.flatMap((segment) => {
     if (typeof segment.start !== "number" || typeof segment.text !== "string") return [];
     const speakerAndText = segment.speaker
-      ? { speaker: speakerName(segment.speaker), text: segment.text }
+      ? { speaker: toSpeakerName(segment.speaker), text: segment.text }
       : splitSpeaker(segment.text);
     const cleaned = clean(speakerAndText.text);
     return cleaned ? [{ atMs: Math.round(segment.start * 1000), speaker: speakerAndText.speaker, text: cleaned }] : [];

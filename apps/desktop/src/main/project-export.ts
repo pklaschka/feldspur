@@ -21,15 +21,15 @@ import type { WebContents } from "electron";
 import type { ProjectStore } from "@feldspur/core";
 import {
   log,
-  methodsSummary,
+  getMethodsSummary,
   PROJECT_README_MARK,
-  projectDataset,
-  projectFileName,
-  projectReadmeHtml,
-  projectRoCrateJson,
+  getProjectDataset,
+  getProjectFileName,
+  formatProjectReadmeHtml,
+  createProjectRoCrateJson,
   README_NAME,
   RO_CRATE_NAME,
-  safeName,
+  toSafeName,
   type ProjectFolder,
 } from "@feldspur/media";
 import {
@@ -63,7 +63,7 @@ function hasProjectReadme(dir: string): boolean {
 
 /** Name of the project folder: the project's name without characters that cause trouble in file names. */
 function getProjectFolderName(store: ProjectStore): string {
-  return safeName(store.getMeta("name") || "") || "Projekt";
+  return toSafeName(store.getMeta("name") || "") || "Projekt";
 }
 
 /**
@@ -122,7 +122,7 @@ export async function runProjectExport(
     if (existsSync(readmePath) && !hasProjectReadme(dir)) throw E.foreignReadme({ dir, name: README_NAME });
     // With the originals, the project file goes once for all sessions into the top of the project folder, not into
     // every session folder: it is the same for all and would otherwise be there ten times for ten sessions.
-    const projectFile = projectFileName(store);
+    const projectFile = getProjectFileName(store);
     const projectPath = join(dir, projectFile);
     const projectIsOpen = isSamePath(projectPath, store.path);
     if (options.originals === true && projectIsOpen) throw E.projectFileInFolder();
@@ -140,7 +140,7 @@ export async function runProjectExport(
     /** Does the session's export lie in the project folder, and does it match the current state? */
     const isInFolder = (id: string) => {
       const record = store.getExportRecord(id);
-      const summary = methodsSummary(store, id, exportSettings(store, id, options));
+      const summary = getMethodsSummary(store, id, exportSettings(store, id, options));
       const here = !!record && isSamePath(dirname(record.dir), dir);
       return { record, summary, current: here && summary.exported === "current" };
     };
@@ -235,7 +235,7 @@ export async function runProjectExport(
       const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
       const folder: ProjectFolder = {
         name: store.getMeta("name") || "Projekt",
-        dataset: projectDataset(store),
+        dataset: getProjectDataset(store),
         researchers: store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : [])),
         sessions: inside,
         roCrate: options.roCrate === true,
@@ -243,12 +243,12 @@ export async function runProjectExport(
         others,
         ...(options.originals === true ? { projectFile } : {}),
       };
-      await writeFile(readmePath, projectReadmeHtml(folder), "utf8");
+      await writeFile(readmePath, formatProjectReadmeHtml(folder), "utf8");
       files.push(README_NAME);
       if (folder.roCrate) {
         await writeFile(
           join(dir, RO_CRATE_NAME),
-          projectRoCrateJson(folder, { exportedAt: nowIso(), software: options.softwareRef }),
+          createProjectRoCrateJson(folder, { exportedAt: nowIso(), software: options.softwareRef }),
           "utf8",
         );
         files.push(RO_CRATE_NAME);

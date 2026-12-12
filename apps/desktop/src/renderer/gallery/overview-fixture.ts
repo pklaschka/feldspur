@@ -2,7 +2,7 @@
  * Sample key figures for the project overview in the gallery: the three sessions of `PROJECT`, one with a current
  * output, one that still needs something, one without material.
  */
-import { dayStart, type CalendarKind, type CalendarMark } from "@feldspur/media/field-calendar";
+import { getDayStart, type CalendarKind, type CalendarMark } from "@feldspur/media/field-calendar";
 import type { DatasetInfo } from "@feldspur/core/model";
 import type { OverviewSession, ProjectOverview } from "../../shared/api.ts";
 import { CITATION, PROJECT } from "./fixtures.ts";
@@ -13,7 +13,7 @@ const HOUR = 3_600_000;
 
 /** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
 function marks(date: string, spans: readonly Span[]): CalendarMark[] {
-  const at = ([hours, minutes]: [number, number]) => dayStart(date) + hours * HOUR + minutes * 60_000;
+  const at = ([hours, minutes]: [number, number]) => getDayStart(date) + hours * HOUR + minutes * 60_000;
   return spans.map(([kind, from, to]) => ({ kind, fromMs: at(from), toMs: at(to ?? from) }));
 }
 

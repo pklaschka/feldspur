@@ -50,7 +50,7 @@ const isCreationTime = (evidence: EvidenceDraft) =>
   evidence.kind === "metadata" && evidence.raw.startsWith("creation_time=") && evidence.atMediaMs === 0;
 
 /** Distance to the nearest multiple of a quarter hour (time zones), at most 14 hours; otherwise Infinity. */
-function gridResidual(x: number, grid: boolean): number {
+function getGridResidual(x: number, grid: boolean): number {
   if (!grid) return Math.abs(x);
   if (Math.abs(x) > MAX_ZONE_OFFSET_MS + END_TOLERANCE_MS) return Infinity;
   const remainder = ((x % QUARTER_HOUR) + QUARTER_HOUR) % QUARTER_HOUR;
@@ -82,8 +82,8 @@ export function detectCreationTimeMeaning(
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = gridResidual(creationAfterNameMs, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = gridResidual(creationAfterNameMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
+  const startFit = getGridResidual(creationAfterNameMs, !bothUtc) <= END_TOLERANCE_MS;
+  const endFit = getGridResidual(creationAfterNameMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
@@ -104,7 +104,7 @@ function countOverlaps(clips: { stampPlainDateTimeMs: number; durationMs: number
 }
 
 /** Does a device write creation_time as the end? File names decide by majority, otherwise the overlap test. */
-export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
+export function isStampAtEndForDevice(candidates: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
   let endCount = 0;
   let startCount = 0;
   for (const candidate of candidates) {
@@ -126,7 +126,7 @@ export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "
  * Attach the same stamp to the end of recording: the time of day stays, it now applies to the last position of the
  * file.
  */
-function asEnd(evidence: EvidenceDraft, durationMs: number): EvidenceDraft {
+function toEndEvidence(evidence: EvidenceDraft, durationMs: number): EvidenceDraft {
   return {
     ...evidence,
     atMediaMs: durationMs,
@@ -139,7 +139,7 @@ function asEnd(evidence: EvidenceDraft, durationMs: number): EvidenceDraft {
  * "10:34:39:08" (also "." before the frames) → frames since midnight. Drop-frame timecode (written with ";") is not
  * supported and yields null.
  */
-export function timecodeFrames(timecode: string, nominalFps: number): number | null {
+export function parseTimecodeFrames(timecode: string, nominalFps: number): number | null {
   const match = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(timecode.trim());
   if (!match) return null;
   const [hours, minutes, seconds, frames] = match.slice(1).map(Number) as [number, number, number, number];
@@ -163,7 +163,7 @@ interface TimedClip {
   fps: string;
 }
 
-function timedClip(candidate: ImportCandidate, index: number): TimedClip | null {
+function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | null {
   const probe = candidate.metadata.media as MediaProbe | undefined;
   const timecode = probe?.tags["timecode"];
   const rate = probe?.frameRate;
@@ -171,7 +171,7 @@ function timedClip(candidate: ImportCandidate, index: number): TimedClip | null 
   const base = candidate.evidence.find((e) => e.kind === "metadata" && e.atMediaMs === 0);
   if (!timecode || !rate || !base) return null;
   const nominal = Math.round(rate.num / rate.den);
-  const frames = timecodeFrames(timecode, nominal);
+  const frames = parseTimecodeFrames(timecode, nominal);
   if (frames === null) return null;
   // At 29.97 and 23.976 the timecode counts frames, not seconds: true time = frames / true frame rate.
   const timecodeFromMidnightMs = (frames * rate.den * 1000) / rate.num;
@@ -193,7 +193,7 @@ function timedClip(candidate: ImportCandidate, index: number): TimedClip | null 
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function residuals(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[] {
+function getResiduals(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[] {
   if (!clips.length) return [];
   const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeFromMidnightMs;
   return clips.map((clip) => {
@@ -210,11 +210,11 @@ function residuals(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: num
  * scatter a bit more, the middle applies, with the excess as uncertainty. If they do not fit together at all (timecode
  * runs only during recording or was reset), there is no result.
  */
-export function timecodeOffset(
+export function findTimecodeOffset(
   clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
-  const residualList = residuals(clips);
+  const residualList = getResiduals(clips);
   const frameMs = Math.max(...clips.map((c) => c.frameMs));
   const latestStart = Math.max(...residualList);
   const earliestEnd = Math.min(...residualList) + 1000;
@@ -231,8 +231,8 @@ export function timecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function timecodeGroups(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[][] {
-  const residualList = residuals(clips);
+export function groupByTimecode(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[][] {
+  const residualList = getResiduals(clips);
   let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];
   for (;;) {
@@ -263,23 +263,24 @@ export const formatOffset = (offsetMs: number) => {
 };
 
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
-function timecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
-  const all = candidates.flatMap((c, i) => timedClip(c, i) ?? []);
+function getTimecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
+  const all = candidates.flatMap((c, i) => toTimedClip(c, i) ?? []);
   const timed = all.map((c) => ({
     plainDateTimeMs: c.base.localMs,
     timecodeFromMidnightMs: c.timecodeFromMidnightMs,
     frameMs: c.frameMs,
   }));
   const out = new Map<number, EvidenceDraft>();
-  for (const group of timecodeGroups(timed)) {
-    const offset = timecodeOffset(group.map((g) => timed[g]!));
+  for (const group of groupByTimecode(timed)) {
+    const offset = findTimecodeOffset(group.map((g) => timed[g]!));
     if (offset)
-      for (const position of group) out.set(all[position]!.index, timecodeDraft(all[position]!, offset, group.length));
+      for (const position of group)
+        out.set(all[position]!.index, createTimecodeDraft(all[position]!, offset, group.length));
   }
   return out;
 }
 
-function timecodeDraft(
+function createTimecodeDraft(
   clip: TimedClip,
   offset: { offsetMs: number; uncertaintyMs: number },
   clipCount: number,
@@ -302,7 +303,7 @@ function timecodeDraft(
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  *
  * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled it
- *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
+ *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`isStampAtEndForDevice`).
  */
 export function refineClipTimes(
   candidates: ImportCandidate[],
@@ -317,20 +318,20 @@ export function refineClipTimes(
   for (const [deviceKey, candidateIndices] of byDevice) {
     const group = candidateIndices.map((i) => candidates[i]!);
     const settled = stampMeaningOf(deviceKey);
-    if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
+    if (settled === "end" || (settled === "auto" && isStampAtEndForDevice(group))) {
       for (const i of candidateIndices) {
         const candidate = out[i]!;
         const durationMs = candidate.durationMs;
         if (!durationMs) continue;
         out[i] = {
           ...candidate,
-          evidence: candidate.evidence.map((e) => (isCreationTime(e) ? asEnd(e, durationMs) : e)),
+          evidence: candidate.evidence.map((e) => (isCreationTime(e) ? toEndEvidence(e, durationMs) : e)),
         };
       }
     }
     // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
     // The keys of `timecodeEvidenceByPosition` are positions in `candidateIndices`. The timecode evidence goes first in the list.
-    const timecodeEvidenceByPosition = timecodeEvidence(candidateIndices.map((i) => out[i]!));
+    const timecodeEvidenceByPosition = getTimecodeEvidence(candidateIndices.map((i) => out[i]!));
     timecodeEvidenceByPosition.forEach((timecode, j) => {
       const i = candidateIndices[j]!;
       out[i] = { ...out[i]!, evidence: [timecode, ...out[i]!.evidence] };

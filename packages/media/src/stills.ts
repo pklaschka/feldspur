@@ -2,8 +2,8 @@
  * Stills for session transcript and montage: photos scaled down, diary frames cut out.
  * Runs via ffmpeg, the originals stay untouched.
  *
- * Context: “Ausgeben” (export) step. Called by `stillOf` in `packages/media/src/export.ts` for the images in the
- * session transcript. For formats ffmpeg cannot handle (PDF), `stillOf` asks the UI for an
+ * Context: “Ausgeben” (export) step. Called by `getStill` in `packages/media/src/export.ts` for the images in the
+ * session transcript. For formats ffmpeg cannot handle (PDF), `getStill` asks the UI for an
  * image instead.
  */
 import { readFile } from "node:fs/promises";
@@ -34,7 +34,7 @@ export function canRenderStill(source: Source): boolean {
 }
 
 /** Size from the JPEG header (SOF marker). */
-export function jpegSize(buffer: Buffer): { width: number; height: number } | null {
+export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
   let i = 2;
   while (i + 9 < buffer.length) {
     if (buffer[i] !== 0xff) return null;
@@ -93,7 +93,7 @@ export async function renderStill(
     { signal: options.signal, timeoutMs: STILL_TIMEOUT_MS },
   );
   const data = await readFile(out);
-  const size = jpegSize(data);
+  const size = getJpegSize(data);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
   return { data, ...size };
 }

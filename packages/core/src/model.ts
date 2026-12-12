@@ -162,7 +162,7 @@ export const Device = z.object({
   dateShiftDays: z.number().int().default(0),
   /**
    * What the creation time in the device's recordings means: the start, the end, or (“auto”) whatever file names
-   * and overlaps suggest when collecting (`deviceWritesEnd` in @feldspur/media).
+   * and overlaps suggest when collecting (`isStampAtEndForDevice` in @feldspur/media).
    */
   stampMeaning: StampMeaning.default("auto"),
 });
