@@ -40,9 +40,9 @@ function createSpeech(path: string, options: { delayMs?: number; volumeDb?: numb
   );
 }
 
-const describeWithFfmpeg = hasFFmpeg() ? describe : describe.skip;
+const describeWithFFmpeg = hasFFmpeg() ? describe : describe.skip;
 
-describeWithFfmpeg("Loudness matching with FFmpeg", () => {
+describeWithFFmpeg("Loudness matching with FFmpeg", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-level-"));
   });
@@ -79,7 +79,7 @@ describeWithFfmpeg("Loudness matching with FFmpeg", () => {
   });
 });
 
-describeWithFfmpeg("Einrasten", () => {
+describeWithFFmpeg("Einrasten", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-align-"));
   });
