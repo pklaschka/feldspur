@@ -18,7 +18,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 type LocalMs = number;
 import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartPlainDateTimeMs } from "@feldspur/core/time";
+import { getDayStartPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
@@ -48,16 +48,16 @@ export const CALENDAR_LABEL: Record<CalendarKind, string> = {
   diary: "Tagebuch",
 };
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+const HOUR = toMilliseconds({ hours: 1 });
+const DAY = toMilliseconds({ hours: 24 });
 
 /**
  * What belongs to a session's day: from 12:00 on the previous day to 12:00 on the next day (night shifts across
  * midnight included). A position far outside (camera clock reset to 2019, session date mistyped) is almost always an
  * error; otherwise it would stay on an axis spanning years and make all days unreadable (#226).
  */
-const NEAR_FROM = -12 * HOUR;
-const NEAR_TO = 36 * HOUR;
+const NEAR_FROM = toMilliseconds({ hours: -12 });
+const NEAR_TO = toMilliseconds({ hours: 36 });
 
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
 export const isNearDay = (date: string, plainDateTimeMs: number): boolean => {

@@ -24,6 +24,7 @@ import {
   type TimeEvidence,
 } from "@feldspur/core";
 import { detectTransients, estimateOffset, type Envelope, type Transient } from "./audio.ts";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Proposal for an anchor: position `refAtMs` in one recording is the same moment as `atMs` in the other. */
 export interface AnchorProposal {
@@ -75,8 +76,8 @@ const isAv = (source: Source) => source.kind === "audio" || source.kind === "vid
 export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}): AnchorProposal[] {
   const tol = options.toleranceMs ?? 150;
   // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
-  const maxOffset = options.maxOffsetMs ?? 400 * 86_400_000;
-  const searchMs = options.searchMs ?? 10 * 60_000;
+  const maxOffset = options.maxOffsetMs ?? toMilliseconds({ days: 400 });
+  const searchMs = options.searchMs ?? toMilliseconds({ minutes: 10 });
   const { resolvedTimeline } = input;
 
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
