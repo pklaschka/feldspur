@@ -16,7 +16,7 @@ import {
   type ExportProgress,
   type FeldspurApi,
   type Collecting,
-  type OriginalsRun,
+  type FileCheckRun,
   type ProjectExportProgress,
   type FolderCheckProgress,
 } from "../shared/api.ts";
@@ -208,12 +208,12 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.folderCheckProgress, listener);
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
-  getOriginalsRun: () => call(IPC.getOriginalsRun),
-  cancelOriginalsRun: () => call(IPC.cancelOriginalsRun),
-  onOriginalsRun: (callback) => {
-    const listener = (_e: unknown, run: OriginalsRun | null) => callback(run);
-    ipcRenderer.on(IPC.originalsRun, listener);
-    return () => ipcRenderer.removeListener(IPC.originalsRun, listener);
+  getFileCheckRun: () => call(IPC.getFileCheckRun),
+  cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
+  onFileCheckRun: (callback) => {
+    const listener = (_e: unknown, run: FileCheckRun | null) => callback(run);
+    ipcRenderer.on(IPC.fileCheckRun, listener);
+    return () => ipcRenderer.removeListener(IPC.fileCheckRun, listener);
   },
 };
 
