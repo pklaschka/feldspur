@@ -2,8 +2,8 @@
  * Stills for session transcript and montage: photos scaled down, diary frames cut out.
  * Runs via ffmpeg, the originals stay untouched.
  *
- * Context: “Ausgeben” (export) step. Called by `stillOf` in `packages/media/src/export.ts` for the images in the
- * session transcript. For formats ffmpeg cannot handle (PDF), `stillOf` asks the UI for an
+ * Context: “Ausgeben” (export) step. Called by `getStill` in `packages/media/src/export.ts` for the images in the
+ * session transcript. For formats ffmpeg cannot handle (PDF), `getStill` asks the UI for an
  * image instead.
  */
 import { readFile } from "node:fs/promises";
@@ -34,7 +34,7 @@ export function canRenderStill(source: Source): boolean {
 }
 
 /** Size from the JPEG header (SOF marker). */
-export function jpegSize(buffer: Buffer): { width: number; height: number } | null {
+export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
   let i = 2;
   while (i + 9 < buffer.length) {
     if (buffer[i] !== 0xff) return null;
@@ -61,12 +61,14 @@ export async function renderStill(
 ): Promise<Still | null> {
   if (!canRenderStill(source)) return null;
   const maxW = options.maxWidth ?? 1000;
-  const r = ref.region;
+  const region = ref.region;
   const filters: string[] = [];
   // A frame over (almost) the whole image needs no cropping.
-  if (r && (r.w < 0.999 || r.h < 0.999)) {
-    const f = (v: number) => v.toFixed(5);
-    filters.push(`crop=iw*${f(r.w)}:ih*${f(r.h)}:iw*${f(r.x)}:ih*${f(r.y)}`);
+  if (region && (region.w < 0.999 || region.h < 0.999)) {
+    const formatFraction = (value: number) => value.toFixed(5);
+    filters.push(
+      `crop=iw*${formatFraction(region.w)}:ih*${formatFraction(region.h)}:iw*${formatFraction(region.x)}:ih*${formatFraction(region.y)}`,
+    );
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
@@ -91,7 +93,7 @@ export async function renderStill(
     { signal: options.signal, timeoutMs: STILL_TIMEOUT_MS },
   );
   const data = await readFile(out);
-  const size = jpegSize(data);
+  const size = getJpegSize(data);
   if (!size) throw E.stillUnreadable({ fileName: source.fileName });
   return { data, ...size };
 }

@@ -19,10 +19,10 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
-  speechLevelDb,
+  getSpeechLevelDb,
 } from "@feldspur/core";
 import {
-  audioLevelOf,
+  getAudioLevel,
   computeEnvelope,
   detectIdle,
   packEnvelope,
@@ -61,7 +61,7 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idl
     noiseFloorDb: idle.noiseFloorDb,
     idle: idle.idle,
     loudInIdle: idle.loudInIdle,
-    speechLevelDb: speechLevelDb(envelope.db),
+    speechLevelDb: getSpeechLevelDb(envelope.db),
     version: ANALYSIS_VERSION,
     analyzedAt: nowIso(),
   };
@@ -104,9 +104,9 @@ export async function analyzeSession(
     if (cached && cached.version === ANALYSIS_VERSION) {
       const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
       envelopes.set(source.id, envelope);
-      // Older analyses without speech level: fill in from the stored envelope (as in `speechLevels`).
+      // Older analyses without speech level: fill in from the stored envelope (as in `getSpeechLevels`).
       if (cached.speechLevelDb === null)
-        store.saveAudioAnalysis({ ...cached, speechLevelDb: speechLevelDb(envelope.db) });
+        store.saveAudioAnalysis({ ...cached, speechLevelDb: getSpeechLevelDb(envelope.db) });
       continue;
     }
     const skipped = options.skip?.get(source.id);
@@ -132,18 +132,20 @@ export async function analyzeSession(
   const proposals = proposeAnchors({ ...input, resolvedTimeline, envelopes });
   store.replaceProposedAnchors(
     sessionId,
-    proposals.map((p) => ({
+    proposals.map((proposal) => ({
       sessionId,
-      kind: p.method,
-      a: { sourceId: p.refSourceId, atMediaMs: p.refAtMs },
-      b: { sourceId: p.sourceId, atMediaMs: p.atMs },
+      kind: proposal.method,
+      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMs },
+      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMs },
       // Claps are sharper than comparing whole audio tracks.
       // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
-      uncertaintyMs: p.method === "clap" ? 20 : 50,
-      confidence: Math.round(Math.min(1, p.confidence === "high" ? 0.5 + p.score / 2 : p.score / 2) * 100) / 100,
+      uncertaintyMs: proposal.method === "clap" ? 20 : 50,
+      confidence:
+        Math.round(Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2) * 100) /
+        100,
       note:
-        p.method === "clap"
-          ? `${p.votes} ${p.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
+        proposal.method === "clap"
+          ? `${proposal.votes} ${proposal.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
           : "Tonspuren stimmen überein",
     })),
   );
@@ -170,7 +172,7 @@ export function getSessionEpisodes(
  * Speech level per source (for loudness matching). Older analyses without level are recomputed from
  * the stored envelope and stored. Sources that were not analysed are missing.
  */
-export function speechLevels(
+export function getSpeechLevels(
   store: ProjectStore,
   sessionId: Id,
   analyses: AudioAnalysis[] = store.listAudioAnalyses(sessionId),
@@ -179,7 +181,7 @@ export function speechLevels(
   for (const analysis of analyses) {
     let level = analysis.speechLevelDb;
     if (level === null) {
-      level = speechLevelDb(unpackEnvelope(analysis.envelope, analysis.envelopeRate).db);
+      level = getSpeechLevelDb(unpackEnvelope(analysis.envelope, analysis.envelopeRate).db);
       if (level !== null) store.saveAudioAnalysis({ ...analysis, speechLevelDb: level });
     }
     out.set(analysis.sourceId, level);
@@ -203,13 +205,13 @@ export async function measureSource(
  * video. With measureMissing, sources on “automatic” that have no level yet are
  * measured first (decodes the whole file).
  */
-export async function sessionLevels(
+export async function measureSessionLevels(
   store: ProjectStore,
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<Map<Id, AudioLevel | null>> {
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
-  const measured = speechLevels(store, sessionId);
+  const measured = getSpeechLevels(store, sessionId);
   if (options.measureMissing) {
     const missing = sources.filter((s) => s.levelMode === "auto" && !measured.has(s.id));
     for (const [i, source] of missing.entries()) {
@@ -224,11 +226,11 @@ export async function sessionLevels(
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
-  return new Map(sources.map((s) => [s.id, audioLevelOf(s, measured.get(s.id) ?? null)]));
+  return new Map(sources.map((s) => [s.id, getAudioLevel(s, measured.get(s.id) ?? null)]));
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */
-export function levelText(level: AudioLevel | null | undefined): string {
+export function formatLevelText(level: AudioLevel | null | undefined): string {
   if (!level) return "unverändert";
   const db = `${level.gainDb >= 0 ? "+" : "−"}${Math.abs(level.gainDb).toFixed(1).replace(".", ",")} dB`;
   return level.compress ? `${db}, Kompressor` : db;

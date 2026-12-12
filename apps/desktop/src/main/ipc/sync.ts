@@ -16,7 +16,7 @@ import {
   refineAlignment,
   rereadChanges,
   rereadSource,
-  type RereadSource,
+  type SourceFileMetadata,
 } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { setDeviceDateShift, setDeviceStampMeaning } from "../device-clock.ts";
@@ -161,7 +161,7 @@ export function registerSyncIpc(): void {
     const store = requireStore();
     const device = store.getDevice(deviceId);
     const sources = store.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
-    const read: RereadSource[] = [];
+    const fileMetadataList: SourceFileMetadata[] = [];
     const missing: string[] = [];
     // First read everything (takes time), then take over in one step: that step can be undone.
     for (const source of sources) {
@@ -170,16 +170,16 @@ export function registerSyncIpc(): void {
         continue;
       }
       try {
-        read.push(await rereadSource(source));
+        fileMetadataList.push(await rereadSource(source));
       } catch {
         missing.push(source.label);
       }
     }
     requireStillOpen(store);
     // First check whether anything changes: an empty step in the history helps nobody.
-    const changed = rereadChanges(store, device.sessionId, read)
+    const changed = rereadChanges(store, device.sessionId, fileMetadataList)
       ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-          applyReread(store, device.sessionId, read),
+          applyReread(store, device.sessionId, fileMetadataList),
         )
       : 0;
     return { view: buildSessionView(store, device.sessionId), changed, missing };

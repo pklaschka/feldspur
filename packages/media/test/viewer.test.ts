@@ -11,8 +11,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { deviceTracksOf } from "../src/montage-video.ts";
-import { buildSessionTranscript, timestamp } from "../src/session-transcript.ts";
+import { getDeviceTracks } from "../src/montage-video.ts";
+import { createSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import {
   clockAtMontage,
   sessionTranscriptHtml,
@@ -22,7 +22,7 @@ import {
   viewerScript,
 } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
@@ -34,7 +34,7 @@ describe("Viewer: script", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
+describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   let dir: string;
   let out: string;
   let store: ProjectStore;
@@ -92,10 +92,10 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // Transcription and title are escaped; a “</script>” in the text ends nothing.
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     expect(html.match(/<li class="ln k-/g)?.length).toBe(transcript.entries.length);
     // Time marks as in the .docx.
-    for (const e of transcript.entries) expect(html).toContain(timestamp(e.montageMs));
+    for (const e of transcript.entries) expect(html).toContain(formatTimeMark(e.montageMs));
     // Images embedded (photo and diary section).
     expect(html.match(/<img src="data:image\/jpeg;base64,/g)?.length).toBe(2);
     expect(html).toContain('<span class="sp">B1: </span>');
@@ -103,7 +103,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     const json = /<script type="application\/json" id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!;
     expect(json).not.toContain("<");
     const data = JSON.parse(json) as ReturnType<typeof viewerData>;
-    const devices = deviceTracksOf(transcript);
+    const devices = getDeviceTracks(transcript);
     expect(data.audio).toEqual(["Mischung aller Geräte", ...devices.map((d) => d.title)]);
     expect(data.lanes.map((l) => [l.title, l.audio])).toEqual(devices.map((d, k) => [d.title, k + 1]));
     expect(data.lanes[0]!.ref).toBe(true);
@@ -120,11 +120,11 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // When: the script reads the audio tracks in the montage video
     const mp4 = readFileSync(join(out, files[0]!));
     const info = await readMp4Audio(async (o, l) => mp4.subarray(o, o + l), mp4.length);
-    const titles = buildSessionTranscript(store, sessionId);
+    const titles = createSessionTranscript(store, sessionId);
     // Then: mix and one track per device, AAC at 48 kHz, packets up to the end
     expect(info.audio.map((a) => a.title)).toEqual([
       "Mischung aller Geräte",
-      ...deviceTracksOf(titles).map((d) => d.title),
+      ...getDeviceTracks(titles).map((d) => d.title),
     ]);
     expect(info.trackCount).toBe(info.audio.length + 1);
     for (const a of info.audio) {
@@ -158,7 +158,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   });
 
   it("computes time of day from video time like the script", () => {
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     const first = t.plan.segments[0]!;
     expect(clockAtMontage(t.plan, 0)).toBe(first.fromMs);
     expect(clockAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
@@ -166,7 +166,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
 
   it("writes no track data without device tracks", () => {
     // When: the viewer is written without device tracks and without images
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     const html = sessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
     const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof viewerData>;
     // Then: only the mix, no track refers to audio, placeholder instead of image
@@ -177,8 +177,8 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
 
   describe("Version for the app (“Vorschau” (preview) step)", () => {
     const app = () => {
-      const t = buildSessionTranscript(store, sessionId);
-      const tracks = [{ title: "Mischung" }, ...deviceTracksOf(t)];
+      const t = createSessionTranscript(store, sessionId);
+      const tracks = [{ title: "Mischung" }, ...getDeviceTracks(t)];
       return { t, parts: viewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
     };
 
@@ -238,7 +238,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     });
 
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
-      const t = buildSessionTranscript(store, sessionId);
+      const t = createSessionTranscript(store, sessionId);
       const file = viewerParts(t, { mediaFileName: "x.mp4", stills: new Map() });
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");

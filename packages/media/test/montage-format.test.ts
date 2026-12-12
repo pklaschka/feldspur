@@ -10,10 +10,10 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { montageLayout, type MontageFormat } from "../src/layout.ts";
-import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
-import { buildSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
-import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
+import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
+import { estimateMontageBytes, planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
+import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
+import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 /** Image track and audio track: dimensions, length and the start of every frame in seconds. */
 function probe(file: string) {
@@ -54,7 +54,7 @@ function transparentPng(dir: string, w: number, h: number): Buffer {
   return readFileSync(file);
 }
 
-describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rate", () => {
+describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
   let dir: string;
   let store: ProjectStore;
   let transcript: SessionTranscript;
@@ -69,7 +69,7 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
     store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Format", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    transcript = buildSessionTranscript(store, sessionId);
+    transcript = createSessionTranscript(store, sessionId);
   });
   afterAll(() => {
     store?.close();
@@ -87,12 +87,12 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
       const format: MontageFormat = { height: height, fps: frames };
-      const pieces = planPieces(transcript, frames);
-      expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
+      const shots = planShots(transcript, frames);
+      expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const overlay: OverlayRenderer = async (_head, frames, f) => {
         asked.push(f);
-        const { w, h } = montageLayout(f);
+        const { w, h } = getMontageLayout(f);
         return frames.map(() => transparentPng(dir, w, h));
       };
       // When: the montage video is created
@@ -109,19 +109,21 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
-      const expected = pieces.map((p) => (p.videos.length ? p.f1 - p.f0 : Math.ceil((p.f1 - p.f0) / frames)));
+      const expected = shots.map((p) =>
+        p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
+      );
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let n = 0;
-      for (const [i, p] of pieces.entries()) {
+      for (const [i, p] of shots.entries()) {
         for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[n + k]!).toBeCloseTo(p.f0 / frames + k * (p.videos.length ? 1 / frames : 1), 2);
+          expect(got.frames[n + k]!).toBeCloseTo(p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1), 2);
         n += expected[i]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
       // before the PTS and the first segment has only one still)
       expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(pieces.at(-1)!.f1 / frames, 2);
+      expect(got.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
     },
   );
 

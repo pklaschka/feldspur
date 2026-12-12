@@ -17,7 +17,7 @@
  */
 import { spawn } from "node:child_process";
 import { log, logCommand, logSince } from "./log.ts";
-import { toolPaths } from "./tools.ts";
+import { getToolPaths } from "./tools.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
 
 export type Tool = "ffmpeg" | "ffprobe";
@@ -87,13 +87,13 @@ const PIPE_GRACE_MS = 1000;
 /** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
 export function runTool(tool: Tool, args: readonly string[], options: RunToolOptions = {}): Promise<string> {
   const { signal } = options;
-  if (signal?.aborted) return Promise.reject(abortReason(signal));
+  if (signal?.aborted) return Promise.reject(getAbortReason(signal));
   const maxStdout = options.maxStdoutBytes ?? 16 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
     // stdin as a pipe like with execFile, closed right away: ffmpeg reads key commands there and so sees the end
     // immediately.
-    const child = spawn(toolPaths()[tool], args, { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(getToolPaths()[tool], args, { stdio: ["pipe", "pipe", "pipe"] });
     const run = ++runCount;
     const started = performance.now();
     log("ffmpeg", `#${run} starts ${logCommand(tool, args)}`);
@@ -126,14 +126,16 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       }
       hardKill = setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS);
     };
-    const onAbort = () => stop(abortReason(signal!));
+    const onAbort = () => stop(getAbortReason(signal!));
     signal?.addEventListener("abort", onAbort, { once: true });
 
     const totalTimer =
       options.timeoutMs !== undefined
         ? setTimeout(
             () =>
-              stop(new ToolError(`${tool} did not respond after ${seconds(options.timeoutMs!)}`, tool, null, error)),
+              stop(
+                new ToolError(`${tool} did not respond after ${formatSeconds(options.timeoutMs!)}`, tool, null, error),
+              ),
             options.timeoutMs,
           )
         : undefined;
@@ -142,7 +144,14 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       clearTimeout(idleTimer);
       idleTimer = setTimeout(
         () =>
-          stop(new ToolError(`${tool} has made no progress for ${seconds(options.idleTimeoutMs!)}`, tool, null, error)),
+          stop(
+            new ToolError(
+              `${tool} has made no progress for ${formatSeconds(options.idleTimeoutMs!)}`,
+              tool,
+              null,
+              error,
+            ),
+          ),
         options.idleTimeoutMs,
       );
     };
@@ -163,8 +172,8 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       if (options.onStdout) {
         try {
           options.onStdout(chunk);
-        } catch (e) {
-          stop(e);
+        } catch (spawnError) {
+          stop(spawnError);
         }
         return;
       }
@@ -175,18 +184,18 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       }
       out.push(chunk);
     });
-    child.stderr.on("data", (d: Buffer) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       touch();
-      error = (error + d.toString()).slice(-STDERR_KEEP);
+      error = (error + chunk.toString()).slice(-STDERR_KEEP);
     });
-    child.on("error", (e) => {
+    child.on("error", (childError) => {
       // Start error (program missing) or error while terminating; without a process no close comes.
       if (child.pid === undefined) {
-        log("ffmpeg", `#${run} cannot be started: ${e.message}`);
+        log("ffmpeg", `#${run} cannot be started: ${childError.message}`);
         finish(() =>
           reject(
-            new ToolError(`${tool} cannot be started: ${e.message}`, tool, null, error, {
-              cause: e,
+            new ToolError(`${tool} cannot be started: ${childError.message}`, tool, null, error, {
+              cause: childError,
               notStarted: true,
             }),
           ),
@@ -235,10 +244,10 @@ function failMessage(tool: Tool, code: number | null, stderr: string): string {
   return `${tool} (${code ?? "beendet"}): ${text ? (text.length > 400 ? `${text.slice(0, 399)}…` : text) : "without error message"}`;
 }
 
-function abortReason(signal: AbortSignal): unknown {
+function getAbortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException("Abgebrochen", "AbortError");
 }
 
-function seconds(ms: number): string {
+function formatSeconds(ms: number): string {
   return ms % 1000 === 0 ? `${ms / 1000} s` : `${(ms / 1000).toFixed(1)} s`;
 }

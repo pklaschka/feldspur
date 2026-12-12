@@ -14,7 +14,7 @@ import { readPeaks } from "./waveform.ts";
 /** Bin width for snapping. */
 export const ALIGN_FRAME_MS = 2;
 
-/** Result of `bestLag`. */
+/** Result of `findBestLag`. */
 export interface LagEstimate {
   /** Shift of B in bins: B[i + lag] matches A[i]. */
   lag: number;
@@ -36,7 +36,7 @@ function toDb(rms: Float32Array): Float32Array {
  * a small share of the level itself. Rises hardly depend on how loud a microphone
  * is set or how far away it was; that makes recordings from different devices comparable.
  */
-function feature(db: Float32Array, step = 5): Float32Array {
+function toFeature(db: Float32Array, step = 5): Float32Array {
   const out = new Float32Array(db.length);
   for (let i = 0; i < db.length; i++) {
     const rise = i >= step ? Math.max(0, db[i]! - db[i - step]!) : 0;
@@ -49,53 +49,54 @@ function feature(db: Float32Array, step = 5): Float32Array {
  * Search for the best shift of b relative to a, with normalized cross-correlation per shift.
  * b must be maxLag bins longer than a on both sides; lag = 0 means: b[i + maxLag] ≙ a[i].
  */
-export function bestLag(aDb: Float32Array, bDb: Float32Array, maxLag: number): LagEstimate | null {
-  const fa = feature(aDb);
-  const fb = feature(bDb);
-  const n = fa.length;
-  if (n < 10 || fb.length < n + 2 * maxLag) return null;
+export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number): LagEstimate | null {
+  const featuresA = toFeature(dbA);
+  const featuresB = toFeature(dbB);
+  const size = featuresA.length;
+  if (size < 10 || featuresB.length < size + 2 * maxLag) return null;
   let meanA = 0;
-  for (const v of fa) meanA += v;
-  meanA /= n;
+  for (const value of featuresA) meanA += value;
+  meanA /= size;
   let normA = 0;
-  const za = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    za[i] = fa[i]! - meanA;
-    normA += za[i]! * za[i]!;
+  const centeredA = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    centeredA[i] = featuresA[i]! - meanA;
+    normA += centeredA[i]! * centeredA[i]!;
   }
   normA = Math.sqrt(normA);
   if (normA === 0) return null;
 
   // Running sums for mean and length of each b section.
-  const pre = new Float64Array(fb.length + 1);
-  const pre2 = new Float64Array(fb.length + 1);
-  for (let i = 0; i < fb.length; i++) {
-    pre[i + 1] = pre[i]! + fb[i]!;
-    pre2[i + 1] = pre2[i]! + fb[i]! * fb[i]!;
+  const prefixSum = new Float64Array(featuresB.length + 1);
+  const prefixSumOfSquares = new Float64Array(featuresB.length + 1);
+  for (let i = 0; i < featuresB.length; i++) {
+    prefixSum[i + 1] = prefixSum[i]! + featuresB[i]!;
+    prefixSumOfSquares[i + 1] = prefixSumOfSquares[i]! + featuresB[i]! * featuresB[i]!;
   }
   const scores = new Float64Array(2 * maxLag + 1);
-  for (let l = -maxLag; l <= maxLag; l++) {
-    const off = l + maxLag;
-    const sum = pre[off + n]! - pre[off]!;
-    const sum2 = pre2[off + n]! - pre2[off]!;
-    const varB = sum2 - (sum * sum) / n;
+  for (let lag = -maxLag; lag <= maxLag; lag++) {
+    const scoreIndex = lag + maxLag;
+    const sum = prefixSum[scoreIndex + size]! - prefixSum[scoreIndex]!;
+    const sumOfSquares = prefixSumOfSquares[scoreIndex + size]! - prefixSumOfSquares[scoreIndex]!;
+    const varB = sumOfSquares - (sum * sum) / size;
     if (varB <= 0) continue;
     let dot = 0;
-    for (let i = 0; i < n; i++) dot += za[i]! * fb[off + i]!;
+    for (let i = 0; i < size; i++) dot += centeredA[i]! * featuresB[scoreIndex + i]!;
     // za has zero mean, so the mean of b drops out of the dot product.
-    scores[off] = dot / (normA * Math.sqrt(varB));
+    scores[scoreIndex] = dot / (normA * Math.sqrt(varB));
   }
-  let best = 0;
-  for (let k = 1; k < scores.length; k++) if (scores[k]! > scores[best]!) best = k;
+  let bestIndex = 0;
+  for (let index = 1; index < scores.length; index++) if (scores[index]! > scores[bestIndex]!) bestIndex = index;
   // Second-best lag at least 50 ms away.
   const guard = Math.round(50 / ALIGN_FRAME_MS);
-  let second = 0;
-  for (let k = 0; k < scores.length; k++) if (Math.abs(k - best) > guard && scores[k]! > second) second = scores[k]!;
-  const score = Math.max(0, scores[best]!);
+  let secondScore = 0;
+  for (let index = 0; index < scores.length; index++)
+    if (Math.abs(index - bestIndex) > guard && scores[index]! > secondScore) secondScore = scores[index]!;
+  const score = Math.max(0, scores[bestIndex]!);
   return {
-    lag: best - maxLag,
+    lag: bestIndex - maxLag,
     score: Math.round(score * 1000) / 1000,
-    distinctness: second > 0 ? Math.round((score / second) * 100) / 100 : 99,
+    distinctness: secondScore > 0 ? Math.round((score / secondScore) * 100) / 100 : 99,
   };
 }
 
@@ -119,25 +120,25 @@ export interface RefineInput {
 export async function refineAlignment(
   input: RefineInput,
 ): Promise<{ bAtMs: number; score: number; distinctness: number } | null> {
-  const f = (ms: number) => Math.floor(ms / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
+  const toFrameGrid = (ms: number) => Math.floor(ms / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
   // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
-  const search = f(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMs)));
+  const search = toFrameGrid(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMs)));
   const window = input.windowMs ?? 4000;
-  const lead = f(Math.max(0, Math.min(window, input.aAtMs, input.bAtMs - search)));
+  const lead = toFrameGrid(Math.max(0, Math.min(window, input.aAtMs, input.bAtMs - search)));
   const aFrom = input.aAtMs - lead;
   const aTo = input.aAtMs + window;
   const bFrom = input.bAtMs - lead - search;
   const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
   const bSpan = aTo - aFrom + 2 * search;
-  const [a, b] = await Promise.all([
+  const [peaksA, peaksB] = await Promise.all([
     readPeaks(input.aPath, aFrom, aTo, aBuckets),
     readPeaks(input.bPath, bFrom, bFrom + bSpan, Math.round(bSpan / ALIGN_FRAME_MS)),
   ]);
-  const est = bestLag(toDb(a.rms), toDb(b.rms), Math.round(search / ALIGN_FRAME_MS));
-  if (!est) return null;
+  const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
+  if (!lagEstimate) return null;
   return {
-    bAtMs: Math.round(input.bAtMs + est.lag * ALIGN_FRAME_MS),
-    score: est.score,
-    distinctness: est.distinctness,
+    bAtMs: Math.round(input.bAtMs + lagEstimate.lag * ALIGN_FRAME_MS),
+    score: lagEstimate.score,
+    distinctness: lagEstimate.distinctness,
   };
 }

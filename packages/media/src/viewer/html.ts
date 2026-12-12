@@ -16,9 +16,9 @@
 import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
-import { deviceTracksOf, planPieces } from "../montage-video.ts";
+import { getDeviceTracks, planShots } from "../montage-video.ts";
 import {
-  timestamp,
+  formatTimeMark,
   type EntryOrigin,
   type ImageRef,
   type SessionTranscript,
@@ -211,20 +211,23 @@ function lanesOf(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same pieces and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
+  // The same shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
   // the bars lie exactly where the recording can be heard in the video.
-  const pieces = planPieces(transcript, fps);
+  const shots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
-  const clips = new Map<Id, { label: string; file: string; f0: number; f1: number; source: Id; fromMs: number }[]>();
+  const clips = new Map<
+    Id,
+    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMs: number }[]
+  >();
   const boosts = new Map<Id, number>();
-  const wave = (c: { source: Id; fromMs: number; f0: number; f1: number }) => {
+  const wave = (c: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
     const envelope = envelopes?.get(c.source);
     if (!envelope) return {};
     if (!boosts.has(c.source)) boosts.set(c.source, waveBoost(envelope));
-    return waveOf(envelope, c.fromMs, (c.f1 - c.f0) * frameMs, boosts.get(c.source));
+    return waveOf(envelope, c.fromMs, (c.endFrame - c.startFrame) * frameMs, boosts.get(c.source));
   };
   const kinds = new Map<Id, Set<string>>();
-  for (const p of pieces)
+  for (const p of shots)
     for (const a of p.audios) {
       const device = a.source.deviceId;
       if (!device) continue;
@@ -232,33 +235,33 @@ function lanesOf(
       kinds.get(device)!.add(a.source.kind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
-      // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
+      // If the shot follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === a.source.label);
-      if (last && last.f1 === p.f0) last.f1 = p.f1;
+      if (last && last.endFrame === p.startFrame) last.endFrame = p.endFrame;
       else
         list.push({
           label: a.source.label,
           file: a.source.fileName,
-          f0: p.f0,
-          f1: p.f1,
+          startFrame: p.startFrame,
+          endFrame: p.endFrame,
           source: a.source.id,
           fromMs: a.fromMs,
         });
     }
   const ref = transcript.input.devices.find((d) => d.isReference)?.id;
-  return deviceTracksOf(transcript, pieces).map((d) => ({
+  return getDeviceTracks(transcript, shots).map((d) => ({
     title: d.title,
     kind: kinds.get(d.deviceId)?.has("video") ? "video" : "audio",
     ref: d.deviceId === ref,
     // Track 0 is the mix and belongs to no device, so search from 1.
     audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === d.deviceId),
     clips: (clips.get(d.deviceId) ?? [])
-      .toSorted((a, b) => a.f0 - b.f0)
+      .toSorted((a, b) => a.startFrame - b.startFrame)
       .map((c) => ({
         label: c.label,
         file: c.file,
-        m0: Math.round(c.f0 * frameMs),
-        m1: Math.round(c.f1 * frameMs),
+        m0: Math.round(c.startFrame * frameMs),
+        m1: Math.round(c.endFrame * frameMs),
         ...wave(c),
       })),
   }));
@@ -359,7 +362,7 @@ function entryHtml(
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${timestamp(entry.montageMs)}</span></button>`;
+  const tm = `<button class="tm num" type="button" aria-label="${esc(jump)}"><span class="c">${esc(gutter)}</span><span class="v">${videoTime(entry.montageMs)}</span><span class="m">${formatTimeMark(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? icon(entry.head.startsWith("Video") ? "video" : "audio")

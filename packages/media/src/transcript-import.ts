@@ -29,35 +29,40 @@ export interface ImportedLine {
 // Hours at most three digits: bounded repetitions, so long digit sequences are not checked quadratically.
 const TIME = /(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
 
-function stamp(s: string): number | null {
-  const match = TIME.exec(s);
+function parseTimestamp(text: string): number | null {
+  const match = TIME.exec(text);
   if (!match) return null;
-  const [h, mi, se, frac] = [Number(match[1] ?? 0), Number(match[2]), Number(match[3]), match[4]!.padEnd(3, "0")];
-  return ((h * 60 + mi) * 60 + se) * 1000 + Number(frac);
+  const [hours, minutes, seconds, fraction] = [
+    Number(match[1] ?? 0),
+    Number(match[2]),
+    Number(match[3]),
+    match[4]!.padEnd(3, "0"),
+  ];
+  return ((hours * 60 + minutes) * 60 + seconds) * 1000 + Number(fraction);
 }
 
 /** “SPEAKER_00” (diarization) → “S1”; “[Interviewer]:”, “<v Anna>” and “Anna:” stay as names. */
-function speakerName(raw: string): string {
-  const t = raw.trim();
-  const match = /^SPEAKER[_ ]?(\d+)$/i.exec(t);
-  return match ? `S${Number(match[1]) + 1}` : t;
+function toSpeakerName(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^SPEAKER[_ ]?(\d+)$/i.exec(trimmed);
+  return match ? `S${Number(match[1]) + 1}` : trimmed;
 }
 
 /** Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “SPEAKER_01: …”, “<v Anna>…”, “(B1) …”. */
 function splitSpeaker(text: string): { speaker: string; text: string } {
-  const t = text.trim();
-  let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(t);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
-  match = /^\[([^\]]{1,40})\]:?\s*([\s\S]*)$/.exec(t);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
-  match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(t);
-  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
-  return { speaker: "", text: t };
+  const trimmed = text.trim();
+  let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(trimmed);
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
+  match = /^\[([^\]]{1,40})\]:?\s*([\s\S]*)$/.exec(trimmed);
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
+  match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(trimmed);
+  if (match) return { speaker: toSpeakerName(match[1]!), text: match[2]!.trim() };
+  return { speaker: "", text: trimmed };
 }
 
 /** Remove markup from subtitles (`<i>`, `<b>`, `<c.colour>` …), whitespace to a single space. */
-const clean = (s: string) =>
-  s
+const clean = (text: string) =>
+  text
     .replace(/<\/?(?:i|b|u|c|v)[^<>]*>/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -69,12 +74,12 @@ function parseCues(text: string): ImportedLine[] {
     const lines = block.split("\n");
     const i = lines.findIndex((l) => l.includes("-->"));
     if (i < 0) continue;
-    const at = stamp(lines[i]!.split("-->")[0]!);
+    const at = parseTimestamp(lines[i]!.split("-->")[0]!);
     if (at === null) continue;
     const body = lines.slice(i + 1).join("\n");
-    const sp = splitSpeaker(body);
-    const t = clean(sp.text);
-    if (t) out.push({ atMs: at, speaker: sp.speaker, text: t });
+    const speakerAndText = splitSpeaker(body);
+    const cleaned = clean(speakerAndText.text);
+    if (cleaned) out.push({ atMs: at, speaker: speakerAndText.speaker, text: cleaned });
   }
   return out;
 }
@@ -90,11 +95,13 @@ function parseJson(text: string): ImportedLine[] {
   const data = JSON.parse(text) as { segments?: WhisperSegment[] } | WhisperSegment[];
   const segs = Array.isArray(data) ? data : (data.segments ?? []);
   if (!Array.isArray(segs) || !segs.length) throw E.noSegments();
-  return segs.flatMap((s) => {
-    if (typeof s.start !== "number" || typeof s.text !== "string") return [];
-    const sp = s.speaker ? { speaker: speakerName(s.speaker), text: s.text } : splitSpeaker(s.text);
-    const t = clean(sp.text);
-    return t ? [{ atMs: Math.round(s.start * 1000), speaker: sp.speaker, text: t }] : [];
+  return segs.flatMap((segment) => {
+    if (typeof segment.start !== "number" || typeof segment.text !== "string") return [];
+    const speakerAndText = segment.speaker
+      ? { speaker: toSpeakerName(segment.speaker), text: segment.text }
+      : splitSpeaker(segment.text);
+    const cleaned = clean(speakerAndText.text);
+    return cleaned ? [{ atMs: Math.round(segment.start * 1000), speaker: speakerAndText.speaker, text: cleaned }] : [];
   });
 }
 
@@ -106,9 +113,9 @@ function parseTsv(text: string): ImportedLine[] {
     .flatMap((line) => {
       const [start, , ...rest] = line.split("\t");
       if (!start || !/^\d+$/.test(start)) return [];
-      const sp = splitSpeaker(rest.join("\t"));
-      const t = clean(sp.text);
-      return t ? [{ atMs: Number(start), speaker: sp.speaker, text: t }] : [];
+      const speakerAndText = splitSpeaker(rest.join("\t"));
+      const cleaned = clean(speakerAndText.text);
+      return cleaned ? [{ atMs: Number(start), speaker: speakerAndText.speaker, text: cleaned }] : [];
     });
 }
 

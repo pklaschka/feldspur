@@ -21,12 +21,12 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
-  backupDir,
-  backupFileName,
+  getBackupDir,
+  getBackupFileName,
   checkProjectFile,
   copyProjectFile,
-  listBackups,
-  nextBackupPath,
+  getBackups,
+  getNextBackupPath,
   ProjectStore,
   rotateBackups,
   SCHEMA_VERSION,
@@ -49,23 +49,23 @@ function seeded(): ProjectStore {
 
 describe("file names and folders", () => {
   it("puts backups next to the project, with local time and reason in the name", () => {
-    expect(backupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
+    expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Sicherungen"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
-    expect(backupFileName(project, "automatic", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
+    expect(getBackupFileName(project, "automatic", at)).toBe("Feldforschung_2026-11-18_16-47-05_automatisch.feldspur");
   });
 
   it("assigns a free name within the same second and lists the newest first", () => {
     const s = seeded();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // When: two backups are created in the same second, the second gets a different name
-    const a = nextBackupPath(project, "manual", at);
+    const a = getNextBackupPath(project, "manual", at);
     s.backupTo(a);
-    const b = nextBackupPath(project, "manual", at);
+    const b = getNextBackupPath(project, "manual", at);
     expect(b).not.toBe(a);
     s.backupTo(b);
     s.close();
     // Then: the list names the newest first, with reason and local time
-    const list = listBackups(project);
+    const list = getBackups(project);
     expect(list.map((x) => x.path)).toEqual([b, a]);
     expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
@@ -74,12 +74,12 @@ describe("file names and folders", () => {
   it("skips foreign files and backups of other projects in the folder", () => {
     // Given: the backup folder holds a backup, a note and a backup of another project
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
+    s.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
     s.close();
-    writeFileSync(join(backupDir(project), "notiz.txt"), "x");
-    writeFileSync(join(backupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
+    writeFileSync(join(getBackupDir(project), "notiz.txt"), "x");
+    writeFileSync(join(getBackupDir(project), "Feldforschung_alt_2026-01-01_10-00-00_automatisch.feldspur"), "x");
     // Then: only the own backup counts
-    expect(listBackups(project)).toHaveLength(1);
+    expect(getBackups(project)).toHaveLength(1);
   });
 
   it("recognizes German and English names, also in an English folder", () => {
@@ -89,19 +89,19 @@ describe("file names and folders", () => {
     s.backupTo(join(en, "Feldforschung_2026-11-18_10-00-00_automatic.feldspur"));
     s.backupTo(join(en, "Feldforschung_2026-11-18_10-01-00_before-update.feldspur"));
     s.backupTo(join(en, "Feldforschung_2026-11-18_10-02-00_manuell.feldspur"));
-    s.backupTo(join(backupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
+    s.backupTo(join(getBackupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
     s.close();
     // Then: all four are listed with their reason, newest first
-    expect(listBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+    expect(getBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
   });
 
   it("keeps using an existing English folder", () => {
     // Given: only the English folder exists
     mkdirSync(join(dir, "Feldforschung-Backups"));
     // Then: new backups go there, still with German names for now (#301)
-    expect(backupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
+    expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
-    expect(nextBackupPath(project, "manual", at)).toBe(
+    expect(getNextBackupPath(project, "manual", at)).toBe(
       join(dir, "Feldforschung-Backups", "Feldforschung_2026-11-18_16-47-05_manuell.feldspur"),
     );
   });
@@ -115,11 +115,11 @@ describe("file names and folders", () => {
   `("skips a file with an impossible point in time in its name ($reason) instead of failing", ({ name }) => {
     // Given: next to a real backup lies a file renamed by hand
     const s = seeded();
-    s.backupTo(join(backupDir(project), backupFileName(project, "automatic")));
+    s.backupTo(join(getBackupDir(project), getBackupFileName(project, "automatic")));
     s.close();
-    writeFileSync(join(backupDir(project), name), "x");
+    writeFileSync(join(getBackupDir(project), name), "x");
     // Then: the list stays readable and counts only the real backup
-    expect(listBackups(project)).toHaveLength(1);
+    expect(getBackups(project)).toHaveLength(1);
   });
 });
 
@@ -127,7 +127,7 @@ describe("Creating a backup", () => {
   it("writes a complete, self-contained copy, also with unsaved WAL content", () => {
     const s = seeded();
     // When: a backup is made and afterwards another session is created
-    const dest = nextBackupPath(project, "manual");
+    const dest = getNextBackupPath(project, "manual");
     s.backupTo(dest);
     s.addSession({ title: "Nach der Sicherung", date: "2026-09-15", place: "", extra: {} });
     s.close();
@@ -148,14 +148,14 @@ describe("Creating a backup", () => {
     // Given: four automatic backups and one by hand
     const s = seeded();
     for (let i = 0; i < 4; i++)
-      s.backupTo(nextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
-    s.backupTo(nextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
+      s.backupTo(getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    s.backupTo(getNextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
     s.close();
     // When: thinned out to two automatic ones
     const removed = rotateBackups(project, "automatic", 2);
     // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
-    const left = listBackups(project);
+    const left = getBackups(project);
     expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
     expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
     expect(rotateBackups(project, "manual")).toEqual([]);
@@ -163,7 +163,7 @@ describe("Creating a backup", () => {
 });
 
 function nextBackupPathFor(kind: "automatic") {
-  return nextBackupPath(project, kind);
+  return getNextBackupPath(project, kind);
 }
 
 describe("backup before upgrading", () => {
@@ -183,7 +183,7 @@ describe("backup before upgrading", () => {
     const s = ProjectStore.open(project, { backupBeforeMigration: true });
     s.close();
     // Then: a backup “vor-Aktualisierung” (before upgrade) in the old state lies next to it
-    const list = listBackups(project);
+    const list = getBackups(project);
     expect(list).toHaveLength(1);
     expect(list[0]!.kind).toBe("before-update");
     const db = new Database(list[0]!.path, { readonly: true });
@@ -196,14 +196,14 @@ describe("backup before upgrading", () => {
     seeded().close();
     ProjectStore.open(project, { backupBeforeMigration: true }).close();
     // Then: no backup is created on opening
-    expect(listBackups(project)).toEqual([]);
+    expect(getBackups(project)).toEqual([]);
   });
 
   it("does not migrate if the backup fails", () => {
     // Given: an older project file
     oldProject(SCHEMA_VERSION - 1);
     // A file lies where the backup folder should go: creating it fails.
-    writeFileSync(backupDir(project), "not a folder");
+    writeFileSync(getBackupDir(project), "not a folder");
     // Then: the project cannot be opened, and the file stays in its old state
     expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");
     const db = new Database(project, { readonly: true });

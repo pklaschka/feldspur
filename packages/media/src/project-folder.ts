@@ -7,7 +7,7 @@
  * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
  *
  * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
- * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by `projectRoCrateJson`
+ * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by `createProjectRoCrateJson`
  * (`ro-crate.ts`) from the same data object (`ProjectFolder`).
  *
  * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
@@ -15,10 +15,16 @@
  */
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset, DATASET_FIELDS, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
-import { fieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
-import { germanDate, materialTable, METHODS_HANDBOOK_URL, outputTable, type MethodsNumbers } from "./methods-table.ts";
-import { README_CSS, tableHtml } from "./readme.ts";
-import { htmlEscape } from "./xml.ts";
+import { createFieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
+import {
+  formatGermanDate,
+  getMaterialTable,
+  METHODS_HANDBOOK_URL,
+  getOutputTable,
+  type MethodsNumbers,
+} from "./methods-table.ts";
+import { README_CSS, formatTableHtml } from "./readme.ts";
+import { escapeHtml } from "./xml.ts";
 
 /** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
 export const PROJECT_README_MARK = '<meta name="feldspur-projektordner"';
@@ -61,44 +67,44 @@ export interface ProjectFolder {
   projectFile?: string;
 }
 
-const esc = htmlEscape;
+const esc = escapeHtml;
 
 /** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
-export function projectSpan(sessions: readonly ProjectFolderSession[]): string {
+export function formatProjectDates(sessions: readonly ProjectFolderSession[]): string {
   const dates = sessions.map((s) => s.numbers.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "";
-  return first === last ? germanDate(first) : `${germanDate(first)} bis ${germanDate(last)}`;
+  return first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
 }
 
 /** Day and time of an export for the list, in the computer's time zone: “20.09.2026, 10:15”. */
-function exportedText(iso: string): string {
-  let d: Temporal.ZonedDateTime;
+function formatExportTime(iso: string): string {
+  let dateTime: Temporal.ZonedDateTime;
   try {
-    d = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+    dateTime = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
   } catch {
     return "";
   }
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.day)}.${pad(d.month)}.${d.year}, ${pad(d.hour)}:${pad(d.minute)}`;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(dateTime.day)}.${pad(dateTime.month)}.${dateTime.year}, ${pad(dateTime.hour)}:${pad(dateTime.minute)}`;
 }
 
 /** Address of a file in the subfolder, for a link within the project folder. */
-const href = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
+const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
 
 /** The list of session folders as a table: session, folder, montage ID, time of export. */
-function folderTable(sessions: readonly ProjectFolderSession[]): string {
-  const rows = sessions.map((s) => {
-    const n = s.numbers;
-    const name = s.files.includes(README_NAME)
-      ? `<a href="${esc(href(s.folder, README_NAME))}">${esc(s.folder)}/</a>`
-      : `${esc(s.folder)}/`;
+function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
+  const rows = sessions.map((session) => {
+    const numbers = session.numbers;
+    const name = session.files.includes(README_NAME)
+      ? `<a href="${esc(toFolderFileHref(session.folder, README_NAME))}">${esc(session.folder)}/</a>`
+      : `${esc(session.folder)}/`;
     return (
-      `<tr><td>${esc(germanDate(n.date))} ${esc(n.title)}${s.place ? `<br><span class="sub">${esc(s.place)}</span>` : ""}</td>` +
+      `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
-      `<td class="nw"><span class="id">${esc(n.output.montageId)}</span></td>` +
-      `<td class="nw">${esc(exportedText(s.exportedAt))}</td></tr>`
+      `<td class="nw"><span class="id">${esc(numbers.output.montageId)}</span></td>` +
+      `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
   });
   return (
@@ -110,43 +116,43 @@ function folderTable(sessions: readonly ProjectFolderSession[]): string {
 }
 
 /** Note on the one copy of the project file next to the session folders; empty without a copy. */
-function projectFileHtml(p: ProjectFolder): string {
-  if (!p.projectFile) return "";
-  return `<p>Neben den Ordnern liegt <code>${esc(p.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
+function formatProjectFileHtml(folder: ProjectFolder): string {
+  if (!folder.projectFile) return "";
+  return `<p>Neben den Ordnern liegt <code>${esc(folder.projectFile)}</code>, eine Kopie der Projektdatei mit dem Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe, für alle Einsätze zusammen. Die Originale liegen im Ordner des jeweiligen Einsatzes unter <code>Originale/</code>. Die Projektdatei enthält Pfade des Rechners, auf dem sie entstand.</p>\n`;
 }
 
 /**
  * Section “Angaben zum Datensatz” (dataset details) for the project: only what is entered; without details and without
  * metadata it is left out.
  */
-function datasetHtml(p: ProjectFolder): string {
-  const d = cleanDataset(p.dataset);
-  const entered = DATASET_FIELDS.flatMap(({ key, label }) => (d[key] ? [[label, d[key]] as const] : []));
-  if (!entered.length && !p.roCrate) return "";
-  const value = (v: string) => esc(v).replace(/\r?\n/g, "<br>");
+function formatDatasetHtml(folder: ProjectFolder): string {
+  const dataset = cleanDataset(folder.dataset);
+  const entered = DATASET_FIELDS.flatMap(({ key, label }) => (dataset[key] ? [[label, dataset[key]] as const] : []));
+  if (!entered.length && !folder.roCrate) return "";
+  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
   const list = entered.length
-    ? `<dl>\n${entered.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${value(v)}</dd>`).join("\n")}\n</dl>`
+    ? `<dl>\n${entered.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
-  const json = p.roCrate
+  const json = folder.roCrate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu die Ordner der Einsätze mit ihren Dateien.</p>`
     : "";
   return `<h2>Angaben zum Datensatz</h2>\n${list}${json}\n`;
 }
 
 /** The project folder's LIESMICH as a complete HTML file, without script and without links to the outside. */
-export function projectReadmeHtml(p: ProjectFolder): string {
-  const sessions = [...p.sessions].sort(
+export function formatProjectReadmeHtml(folder: ProjectFolder): string {
+  const sessions = [...folder.sessions].sort(
     (a, b) => a.numbers.date.localeCompare(b.numbers.date) || a.numbers.title.localeCompare(b.numbers.title),
   );
   const numbers = sessions.map((s) => s.numbers);
-  const tables = [materialTable(numbers), outputTable(numbers)];
-  const title = cleanDataset(p.dataset).title ?? p.name;
+  const tables = [getMaterialTable(numbers), getOutputTable(numbers)];
+  const title = cleanDataset(folder.dataset).title ?? folder.name;
   const count = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
-  const calendar = fieldCalendarSvg(
+  const calendar = createFieldCalendarSvg(
     sessions.map((s) => ({ date: s.numbers.date, title: s.numbers.title, place: s.place, marks: s.marks })),
   );
-  const others = p.others.length
-    ? `<p class="note">Außerdem ${p.others.length === 1 ? "liegt hier ein Ordner" : "liegen hier Ordner"} aus einer früheren Ausgabe, ${p.others.length === 1 ? "den" : "die"} diese Beschreibung nicht umfasst: ${p.others.map((o) => `<code>${esc(o)}/</code>`).join(", ")}.</p>`
+  const others = folder.others.length
+    ? `<p class="note">Außerdem ${folder.others.length === 1 ? "liegt hier ein Ordner" : "liegen hier Ordner"} aus einer früheren Ausgabe, ${folder.others.length === 1 ? "den" : "die"} diese Beschreibung nicht umfasst: ${folder.others.map((o) => `<code>${esc(o)}/</code>`).join(", ")}.</p>`
     : "";
   return `<!doctype html>
 <html lang="de">
@@ -166,13 +172,13 @@ ${PROJECT_README_MARK} content="${sessions.length}">
 <body>
 <main>
 <h1>${esc(title)}</h1>
-<p class="sub">Ausgabe eines Projekts mit ${count}${sessions.length ? `, ${esc(projectSpan(sessions))}` : ""}</p>
+<p class="sub">Ausgabe eines Projekts mit ${count}${sessions.length ? `, ${esc(formatProjectDates(sessions))}` : ""}</p>
 
-${datasetHtml(p)}
+${formatDatasetHtml(folder)}
 <h2>Was in diesem Ordner liegt</h2>
 <p>Je Einsatz ein Ordner. Jeder ist für sich vollständig: Er enthält das Einsatztranskript, das Begleitprotokoll und, je nach Auswahl, Montagevideo, Viewer und eine eigene LIESMICH.</p>
-${folderTable(sessions)}
-${projectFileHtml(p)}${others}
+${formatFolderTableHtml(sessions)}
+${formatProjectFileHtml(folder)}${others}
 <h2>Feldkalender</h2>
 <p>Alle Einsätze untereinander auf einer gemeinsamen Uhrzeit-Achse. Die Marken zeigen, wann Ton, Video, Fotos und Tagebuch entstanden sind.</p>
 <div class="scroll calendar">
@@ -184,9 +190,9 @@ ${calendar}</div>
 
 <h2>Für den Methodenteil</h2>
 <p>Was in die Einsätze dieses Ordners hineingeflossen ist und was daraus ausgegeben wurde. Die Angaben sind gezählt und gemessen; den Nachweis je Datei führt das Begleitprotokoll im Ordner des Einsatzes.</p>
-${tableHtml(tables[0]!, "eingang")}
-${tableHtml(tables[1]!, "ausgabe")}
-${p.software ? `<p>${esc(p.software)}</p>` : ""}
+${formatTableHtml(tables[0]!, "eingang")}
+${formatTableHtml(tables[1]!, "ausgabe")}
+${folder.software ? `<p>${esc(folder.software)}</p>` : ""}
 <p class="note">Einen Mustertext, der Montagevideo und Einsatztranskript in Worten erklärt, enthält das Handbuch im Abschnitt „Im Methodenteil beschreiben“: <a href="${METHODS_HANDBOOK_URL}">${METHODS_HANDBOOK_URL}</a></p>
 </main>
 </body>

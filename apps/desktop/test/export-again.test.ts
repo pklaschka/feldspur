@@ -7,9 +7,9 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { applyImport, compareExport, methodsSummary, scanPaths } from "@feldspur/media";
+import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 import { IPC, type ExportChoices, type ExportProgress } from "../src/shared/api.ts";
@@ -35,7 +35,7 @@ function checkManifest(dir: string): Record<string, boolean> {
   return out;
 }
 
-describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
+describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   let dir: string;
   let raw: string;
   let store: ProjectStore;
@@ -131,7 +131,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
         differences: [],
         missing: [],
       });
-      expect(methodsSummary(store, id, record.options).exported).toBe("current");
+      expect(getMethodsSummary(store, id, record.options).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);

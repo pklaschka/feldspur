@@ -4,16 +4,16 @@
  * complete evidence per file; here the same appears condensed, per kind and device.
  *
  * Context: counting happens here, the texts are built by `packages/media/src/methods-table.ts`. The main process calls
- * `methodsSummary` for the project overview (`getProjectOverview` in `apps/desktop/src/main/export.ts`, shown in
- * `apps/desktop/src/renderer/overview/Metrics.tsx`); `methodsNumbers` is also needed by the export's LIESMICH
+ * `getMethodsSummary` for the project overview (`getProjectOverview` in `apps/desktop/src/main/export.ts`, shown in
+ * `apps/desktop/src/renderer/overview/Metrics.tsx`); `getMethodsNumbers` is also needed by the export's LIESMICH
  * (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript (`SessionTranscript`);
  * nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { baseName } from "./export.ts";
+import { getBaseName } from "./export.ts";
 import { compareExport } from "./export-state.ts";
-import { buildSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
-import { calendarMarks, farFromDate, type CalendarMark } from "./field-calendar.ts";
+import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
+import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
  * What a file's position is based on; “context” = deliberately without time of day, “none” = (not yet) with a time of
@@ -85,7 +85,7 @@ export interface MethodsSessionSummary {
 const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
-export function methodsNumbers(
+export function getMethodsNumbers(
   transcript: SessionTranscript,
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
@@ -127,7 +127,7 @@ export function methodsNumbers(
   const material = [...rows.values()].sort(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.device.localeCompare(b.device, "de"),
   );
-  for (const r of material) r.correctionsMs.sort((a, b) => a - b);
+  for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {
     title: transcript.input.session.title,
     date: transcript.input.session.date,
@@ -135,13 +135,17 @@ export function methodsNumbers(
     sources: input.sources.filter((s) => !s.partOf).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
     // do not count.
-    unsynced: input.devices.filter((d) => {
-      const own = input.sources.filter((x) => x.deviceId === d.id && !x.partOf);
+    unsynced: input.devices.filter((listedDevice) => {
+      const own = input.sources.filter((x) => x.deviceId === listedDevice.id && !x.partOf);
       const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
-      return hasClock && !d.isReference && (resolvedTimeline.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
+      return (
+        hasClock &&
+        !listedDevice.isReference &&
+        (resolvedTimeline.deviceClocks.get(listedDevice.id)?.offsetMs ?? null) === null
+      );
     }).length,
     output: {
-      base: baseName(transcript),
+      base: getBaseName(transcript),
       lines: transcript.entries.length,
       context: transcript.context.length,
       durationMs: transcript.plan.durationMs,
@@ -149,7 +153,7 @@ export function methodsNumbers(
       montageId: transcript.header.montageId,
       montageVideoId: transcript.header.montageVideoId,
       video,
-      farFromDate: farFromDate(transcript),
+      farFromDate: countFarFromDate(transcript),
     },
   };
 }
@@ -158,9 +162,9 @@ export function methodsNumbers(
  * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
  * export (`compareExport` in `packages/media/src/export-state.ts`).
  */
-export function methodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
+export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
-  const transcript = buildSessionTranscript(store, sessionId, {
+  const transcript = createSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
@@ -177,9 +181,9 @@ export function methodsSummary(store: ProjectStore, sessionId: Id, settings: Exp
         : "current";
   return {
     sessionId,
-    ...methodsNumbers(transcript, settings.video),
+    ...getMethodsNumbers(transcript, settings.video),
     exported,
     exportedAt: record && !empty ? record.exportedAt : null,
-    marks: calendarMarks(transcript),
+    marks: getCalendarMarks(transcript),
   };
 }

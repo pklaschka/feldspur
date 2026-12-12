@@ -11,19 +11,19 @@ import { join } from "node:path";
 import { formatLocal, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import {
-  creationTimeMeans,
-  deviceWritesEnd,
+  detectCreationTimeMeaning,
+  isStampAtEndForDevice,
   END_STAMP_UNCERTAINTY_MS,
   refineClipTimes,
   formatOffset,
-  timecodeFrames,
-  timecodeGroups,
-  timecodeOffset,
+  parseTimecodeFrames,
+  groupByTimecode,
+  findTimecodeOffset,
 } from "../src/clip-times.ts";
-import { evidenceFromFilename, evidenceFromMediaTags } from "../src/evidence.ts";
-import { applyImport, applyReread, scanPaths, stampsLookLocal, type ImportCandidate } from "../src/import.ts";
+import { getEvidenceFromFilename, getEvidenceFromMediaTags } from "../src/evidence.ts";
+import { applyImport, applyReread, scanPaths, isLocalStampLikely, type ImportCandidate } from "../src/import.ts";
 import type { MediaProbe } from "../src/probe.ts";
-import { ff, h264, hasFfmpeg } from "./fixtures.ts";
+import { ff, h264, hasFFmpeg } from "./fixtures.ts";
 
 // Invented recordings following the pattern of a Pixel phone: name = start in UTC, creation_time = end (+ ~2 s).
 const probe = (durationMs: number, tags: Record<string, string>, extra: Partial<MediaProbe> = {}): MediaProbe => ({
@@ -46,7 +46,7 @@ function cand(fileName: string, p: MediaProbe, deviceKey = "model:pixel"): Impor
     metadata: { media: p },
     deviceKey,
     deviceLabel: "Testhandy",
-    evidence: [...evidenceFromMediaTags(p), ...evidenceFromFilename(fileName)],
+    evidence: [...getEvidenceFromMediaTags(p), ...getEvidenceFromFilename(fileName)],
     warnings: [],
   };
 }
@@ -63,10 +63,10 @@ describe("creation_time: start or end?", () => {
   it("recognizes the end when file name + length match the stamp", () => {
     // Given: three Pixel clips whose name carries the start and whose stamp carries the end
     const [a, b, short] = pixel();
-    expect(creationTimeMeans(a!)).toBe("end");
-    expect(creationTimeMeans(b!)).toBe("end");
+    expect(detectCreationTimeMeaning(a!)).toBe("end");
+    expect(detectCreationTimeMeaning(b!)).toBe("end");
     // Short, but name and stamp carry UTC: the narrow probe decides (issue #151).
-    expect(creationTimeMeans(short!)).toBe("end");
+    expect(detectCreationTimeMeaning(short!)).toBe("end");
   });
 
   it("reads all clips of the device as end, including the short ones", () => {
@@ -87,7 +87,7 @@ describe("creation_time: start or end?", () => {
       cand("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
     ];
     // Name in local time, stamp in UTC: two hours apart, still recognized as start.
-    expect(creationTimeMeans(cs[0]!)).toBe("start");
+    expect(detectCreationTimeMeaning(cs[0]!)).toBe("start");
     expect(refineClipTimes(cs).map((c) => ct(c).atMediaMs)).toEqual([0, 0]);
   });
 
@@ -112,13 +112,13 @@ describe("creation_time: start or end?", () => {
       cand("CLIP0002.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:55.000000Z" }), "y"),
     ];
     // Then: the device writes the end
-    expect(deviceWritesEnd(cs)).toBe(true);
+    expect(isStampAtEndForDevice(cs)).toBe(true);
     // When: the clips do not overlap, then it stays at the start: no reason to assume anything else
     const apart = [
       cand("CLIP0003.mp4", probe(60_000, { creation_time: "2026-09-14T08:00:00.000000Z" }), "z"),
       cand("CLIP0004.mp4", probe(60_000, { creation_time: "2026-09-14T08:05:00.000000Z" }), "z"),
     ];
-    expect(deviceWritesEnd(apart)).toBe(false);
+    expect(isStampAtEndForDevice(apart)).toBe(false);
   });
 
   it("Pixel: name in UTC, no local-time device, no overlap, no contradiction", () => {
@@ -126,7 +126,7 @@ describe("creation_time: start or end?", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
     const plan = pixel();
-    expect(stampsLookLocal(refineClipTimes(plan), "Europe/Berlin")).toBe(false);
+    expect(isLocalStampLikely(refineClipTimes(plan), "Europe/Berlin")).toBe(false);
     // When: they are collected
     const res = applyImport(store, session.id, plan);
     // Then: the device counts as UTC, the clips lie one after another by file name, without contradiction
@@ -152,7 +152,7 @@ describe("Camera XML", () => {
       '<?xml version="1.0"?>\n<ClipMain><ClipContent><ClipMetadata><Access><CreationDate>2026-09-14T10:18:27+01:00</CreationDate></Access>' +
       "<Shoot><StartDate>2026-09-14T10:18:27+01:00</StartDate><EndDate>2026-09-14T10:19:26+01:00</EndDate></Shoot></ClipMetadata></ClipContent></ClipMain>";
     // When: the metadata is read
-    const ev = evidenceFromMediaTags(
+    const ev = getEvidenceFromMediaTags(
       probe(59_040, { "com.panasonic.semi-pro.metadata.xml": xml, creation_time: "2026-09-14T09:18:27.000000Z" }),
     );
     // Then: one piece of evidence with the camera's time of day and the correct UTC
@@ -170,18 +170,22 @@ describe("Camera timecode", () => {
     ${"10:34:39:50"} | ${50}           | ${null}                                | ${"frame number too large"}
     ${"10:34:39;08"} | ${30}           | ${null}                                | ${"drop frame, not supported"}
   `("timecode $timecode at $framesPerSecond frames/s: $scenario", ({ timecode, framesPerSecond, frames }) => {
-    expect(timecodeFrames(timecode, framesPerSecond)).toBe(frames);
+    expect(parseTimecodeFrames(timecode, framesPerSecond)).toBe(frames);
   });
 
   it("estimates the distance to the clock from several clips more narrowly than one second", () => {
     // Real distance 0:16:12.37; the clock truncates to whole seconds.
     const true_ = -(16 * 60 + 12) * 1000 - 370;
-    const clip = (tcMs: number) => ({ plainDateTimeMs: Math.floor((tcMs + true_) / 1000) * 1000, tcMs, frameMs: 20 });
+    const clip = (timecodeFromDayStartMs: number) => ({
+      plainDateTimeMs: Math.floor((timecodeFromDayStartMs + true_) / 1000) * 1000,
+      timecodeFromDayStartMs,
+      frameMs: 20,
+    });
     // When: only one clip is there, then no estimate
-    const one = timecodeOffset([clip(38_079_160)]);
+    const one = findTimecodeOffset([clip(38_079_160)]);
     expect(one).toBeNull();
     // When: four clips are there, then the estimate is accurate to under 250 ms
-    const off = timecodeOffset([clip(38_079_160), clip(38_200_540), clip(38_350_900), clip(39_000_020)])!;
+    const off = findTimecodeOffset([clip(38_079_160), clip(38_200_540), clip(38_350_900), clip(39_000_020)])!;
     expect(Math.abs(off.offsetMs - true_)).toBeLessThanOrEqual(off.uncertaintyMs);
     expect(off.uncertaintyMs).toBeLessThan(250);
   });
@@ -192,7 +196,7 @@ describe("Camera timecode", () => {
       const [h, m, s, f] = tc.split(":").map(Number) as [number, number, number, number];
       const [H, M, S] = clock.split(":").map(Number) as [number, number, number];
       return {
-        tcMs: ((h * 60 + m) * 60 + s) * 1000 + f * 20,
+        timecodeFromDayStartMs: ((h * 60 + m) * 60 + s) * 1000 + f * 20,
         plainDateTimeMs: ((H * 60 + M) * 60 + S) * 1000,
         frameMs: 20,
       };
@@ -212,13 +216,13 @@ describe("Camera timecode", () => {
       at("05:00:00:00", "14:00:00"),
     ];
     // When: sections are formed and the distance is estimated
-    const groups = timecodeGroups(day);
+    const groups = groupByTimecode(day);
     // Then: two sections without the outlier, distance −1:16:12 to within 150 ms
     expect(groups).toEqual([
       [0, 1, 2, 3, 4, 5, 6],
       [7, 8],
     ]);
-    const off = timecodeOffset(groups[0]!.map((i) => day[i]!))!;
+    const off = findTimecodeOffset(groups[0]!.map((i) => day[i]!))!;
     expect(off.uncertaintyMs).toBeLessThanOrEqual(150);
     expect(Math.abs(off.offsetMs - -4_572_000)).toBeLessThan(200);
   });
@@ -226,9 +230,9 @@ describe("Camera timecode", () => {
   it("discards timecode that only runs during recording", () => {
     // Rec run: every clip continues the counter where the last one stopped; the distance grows with every pause.
     expect(
-      timecodeOffset([
-        { plainDateTimeMs: 1_000_000, tcMs: 0, frameMs: 20 },
-        { plainDateTimeMs: 1_300_000, tcMs: 60_000, frameMs: 20 },
+      findTimecodeOffset([
+        { plainDateTimeMs: 1_000_000, timecodeFromDayStartMs: 0, frameMs: 20 },
+        { plainDateTimeMs: 1_300_000, timecodeFromDayStartMs: 60_000, frameMs: 20 },
       ]),
     ).toBeNull();
   });
@@ -236,7 +240,7 @@ describe("Camera timecode", () => {
   const dir = mkdtempSync(join(tmpdir(), "feldspur-timecode-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it.skipIf(!hasFfmpeg())("places clips of a camera with free-running timecode frame-accurately", async () => {
+  it.skipIf(!hasFFmpeg())("places clips of a camera with free-running timecode frame-accurately", async () => {
     // Clock 10:18:27.4 / 10:25:03.9 / 10:40:12.62; timecode runs 0:16:12.16 ahead.
     const clips = [
       ["P001C001.MOV", "2026-09-14T09:18:27Z", "10:34:39:28"],
@@ -372,10 +376,10 @@ describe("RC findings v0.3.0", () => {
   it("short Pixel clip alone: stamp as end, no contradiction (issue #151)", () => {
     // Given: a single short Pixel clip, stamp 15 s after the name
     const c = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:16.000000Z" }));
-    expect(creationTimeMeans(c)).toBe("end");
+    expect(detectCreationTimeMeaning(c)).toBe("end");
     // When: the stamp matches the start, then even a short clip stays at the start
     const start = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:01.000000Z" }));
-    expect(creationTimeMeans(start)).toBe("start");
+    expect(detectCreationTimeMeaning(start)).toBe("start");
     // When: it is collected, then it lies at the name, without contradiction
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });

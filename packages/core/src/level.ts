@@ -59,7 +59,7 @@ export interface LevelSetting {
  * rest. The mean power that remains is the level at which people spoke. Long
  * pauses therefore barely change it. null if nothing is audible.
  */
-export function speechLevelDb(db: ArrayLike<number>): number | null {
+export function getSpeechLevelDb(db: ArrayLike<number>): number | null {
   const absGate = -60;
   // The power (10^(dB/10)) is averaged, not the dB value.
   let sum = 0;
@@ -86,7 +86,7 @@ export function speechLevelDb(db: ArrayLike<number>): number | null {
 }
 
 /** Gain in dB that applies to a source. measuredDb = speech level, null = not measured yet. */
-export function effectiveGainDb(level: LevelSetting, measuredDb: number | null): number {
+export function getEffectiveGainDb(level: LevelSetting, measuredDb: number | null): number {
   if (level.levelMode === "off") return 0;
   if (level.levelMode === "manual") {
     const [minDb, maxDb] = LEVEL_MANUAL_RANGE_DB;
@@ -99,9 +99,9 @@ export function effectiveGainDb(level: LevelSetting, measuredDb: number | null):
 }
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
-export function levelActive(level: LevelSetting, gainDb: number): boolean {
+export function isLevelActive(level: LevelSetting, gainDb: number): boolean {
   return level.levelMode !== "off" && (gainDb !== 0 || level.levelCompress);
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */
-export const dbToGain = (db: number) => 10 ** (db / 20);
+export const toGain = (db: number) => 10 ** (db / 20);

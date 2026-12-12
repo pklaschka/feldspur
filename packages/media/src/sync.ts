@@ -81,27 +81,27 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
 
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
   const trustedIds = new Set<Id>();
-  for (const s of input.sources) {
-    const placement = resolvedTimeline.placements.get(s.id);
-    if (!placement || !isAv(s) || !input.envelopes.has(s.id)) continue;
-    const clock = s.deviceId ? resolvedTimeline.deviceClocks.get(s.deviceId) : undefined;
+  for (const listedSource of input.sources) {
+    const placement = resolvedTimeline.placements.get(listedSource.id);
+    if (!placement || !isAv(listedSource) || !input.envelopes.has(listedSource.id)) continue;
+    const clock = listedSource.deviceId ? resolvedTimeline.deviceClocks.get(listedSource.deviceId) : undefined;
     if (placement.basis.kind === "manual" || placement.basis.kind === "anchor" || clock?.offsetMs != null)
-      trustedIds.add(s.id);
+      trustedIds.add(listedSource.id);
   }
   const trusted = input.sources.filter((s) => trustedIds.has(s.id));
   const pending = input.sources.filter((s) => isAv(s) && !trustedIds.has(s.id) && input.envelopes.has(s.id));
   if (!trusted.length || !pending.length) return [];
 
   // Sync signals of the reference side in real time.
-  const refEvents: { sourceId: Id; t: Transient; trueMs: number }[] = [];
-  for (const s of trusted) {
-    const start = resolvedTimeline.placements.get(s.id)!.startMs;
-    for (const t of detectTransients(input.envelopes.get(s.id)!))
-      refEvents.push({ sourceId: s.id, t, trueMs: start + t.atMs });
+  const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: number }[] = [];
+  for (const trustedSource of trusted) {
+    const start = resolvedTimeline.placements.get(trustedSource.id)!.startMs;
+    for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))
+      refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMs });
   }
 
-  // Device time the clip start had according to its own clock.
-  const deviceStart = (source: Source): number | null => {
+  // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
+  const getDeviceClockStartPlainDateTimeMs = (source: Source): number | null => {
     const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === source.deviceId);
     return evidence ? effectiveLocal(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
@@ -111,58 +111,66 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   const done = new Set<Id>();
 
   // 1. Audio comparison per clip against every overlapping reference recording.
-  for (const s of pending) {
-    const envelope = input.envelopes.get(s.id)!;
-    const guess = resolvedTimeline.placements.get(s.id)?.startMs;
+  for (const clip of pending) {
+    const envelope = input.envelopes.get(clip.id)!;
+    const guess = resolvedTimeline.placements.get(clip.id)?.startMs;
     let best: AnchorProposal | null = null;
-    for (const r of trusted) {
-      const rp = resolvedTimeline.placements.get(r.id)!;
-      const good = (e: ReturnType<typeof estimateOffset>) => !!e && e.score >= 0.25 && e.distinctness >= 1.5;
-      let est = estimateOffset(
-        input.envelopes.get(r.id)!,
+    for (const reference of trusted) {
+      const referencePlacement = resolvedTimeline.placements.get(reference.id)!;
+      const isGood = (estimate: ReturnType<typeof estimateOffset>) =>
+        !!estimate && estimate.score >= 0.25 && estimate.distinctness >= 1.5;
+      let offsetEstimate = estimateOffset(
+        input.envelopes.get(reference.id)!,
         envelope,
-        guess !== undefined ? { expectedLagMs: guess - rp.startMs, searchMs } : {},
+        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startMs, searchMs } : {},
       );
       // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
-      if (!good(est) && guess !== undefined) est = estimateOffset(input.envelopes.get(r.id)!, envelope);
-      if (!est || !good(est)) continue;
-      const clipStartTrue = rp.startMs + est.lagMs;
-      const devStart = deviceStart(s);
+      if (!isGood(offsetEstimate) && guess !== undefined)
+        offsetEstimate = estimateOffset(input.envelopes.get(reference.id)!, envelope);
+      if (!offsetEstimate || !isGood(offsetEstimate)) continue;
+      const referenceStartPlainDateTimeMs = referencePlacement.startMs + offsetEstimate.lagMs;
+      const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
       // The anchor's position is the start of the recording that begins later: both surely run there.
       const candidate: AnchorProposal = {
-        refSourceId: r.id,
-        refAtMs: Math.max(0, est.lagMs),
-        sourceId: s.id,
-        atMs: Math.max(0, -est.lagMs),
+        refSourceId: reference.id,
+        refAtMs: Math.max(0, offsetEstimate.lagMs),
+        sourceId: clip.id,
+        atMs: Math.max(0, -offsetEstimate.lagMs),
         method: "audio-correlation",
         votes: 1,
-        score: est.score,
-        confidence: est.distinctness >= 2 ? "high" : "low",
-        impliedDeviceOffsetMs: devStart === null ? null : devStart - clipStartTrue,
+        score: offsetEstimate.score,
+        confidence: offsetEstimate.distinctness >= 2 ? "high" : "low",
+        impliedDeviceOffsetMs:
+          deviceClockStartPlainDateTimeMs === null
+            ? null
+            : deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs,
       };
       if (!best || candidate.score > best.score) best = candidate;
     }
     if (best) {
       out.push(best);
-      done.add(s.id);
+      done.add(clip.id);
     }
   }
 
   // 2. Claps: vote per device (or per clip without device clock) over all pairs.
-  type Pair = { s: Source; t: Transient; ref: (typeof refEvents)[number]; value: number };
+  type Pair = { clip: Source; clap: Transient; ref: (typeof refEvents)[number]; value: number };
   const groups = new Map<string, Pair[]>();
-  for (const s of pending) {
-    if (done.has(s.id)) continue;
-    const devStart = deviceStart(s);
-    const key = devStart !== null && s.deviceId ? `dev:${s.deviceId}` : `src:${s.id}`;
+  for (const clip of pending) {
+    if (done.has(clip.id)) continue;
+    const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
+    const key = deviceClockStartPlainDateTimeMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
     const list = groups.get(key) ?? [];
-    for (const t of detectTransients(input.envelopes.get(s.id)!)) {
+    for (const clap of detectTransients(input.envelopes.get(clip.id)!)) {
       for (const ref of refEvents) {
-        const clipStartTrue = ref.trueMs - t.atMs;
+        const referenceStartPlainDateTimeMs = ref.referencePlainDateTimeMs - clap.atMs;
         // With a device clock the vote is over the offset, otherwise over the clip's position.
-        const value = devStart !== null ? devStart - clipStartTrue : clipStartTrue;
-        if (devStart !== null && Math.abs(value) > maxOffset) continue;
-        list.push({ s, t, ref, value });
+        const value =
+          deviceClockStartPlainDateTimeMs !== null
+            ? deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs
+            : referenceStartPlainDateTimeMs;
+        if (deviceClockStartPlainDateTimeMs !== null && Math.abs(value) > maxOffset) continue;
+        list.push({ clip, clap, ref, value });
       }
     }
     groups.set(key, list);
@@ -174,36 +182,37 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     // Find clusters: for each pair count how many different clip claps fit it.
     let bestCluster: Pair[] = [];
     let bestPrior = Infinity;
-    for (const p of pairs) {
-      const cluster = pairs.filter((q) => Math.abs(q.value - p.value) <= tol);
-      const distinct = new Set(cluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
-      const bestDistinct = new Set(bestCluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
+    for (const pair of pairs) {
+      const cluster = pairs.filter((other) => Math.abs(other.value - pair.value) <= tol);
+      const distinct = new Set(cluster.map((other) => `${other.clip.id}@${other.clap.atMs}`)).size;
+      const bestDistinct = new Set(bestCluster.map((other) => `${other.clip.id}@${other.clap.atMs}`)).size;
       // Precedence: more votes, then smaller deviation (clocks are rarely far off).
       const prior = byDevice
-        ? Math.abs(p.value)
-        : Math.abs(p.value - (resolvedTimeline.placements.get(p.s.id)?.startMs ?? p.value));
+        ? Math.abs(pair.value)
+        : Math.abs(pair.value - (resolvedTimeline.placements.get(pair.clip.id)?.startMs ?? pair.value));
       if (distinct > bestDistinct || (distinct === bestDistinct && prior < bestPrior)) {
         bestCluster = cluster;
         bestPrior = prior;
       }
     }
-    const votes = new Set(bestCluster.map((q) => `${q.s.id}@${q.t.atMs}`)).size;
-    const median = bestCluster.map((q) => q.value).sort((a, b) => a - b)[Math.floor(bestCluster.length / 2)]!;
+    const votes = new Set(bestCluster.map((pair) => `${pair.clip.id}@${pair.clap.atMs}`)).size;
+    const median = bestCluster.map((pair) => pair.value).sort((a, b) => a - b)[Math.floor(bestCluster.length / 2)]!;
     // Per clip propose the strongest fitting clap as anchor.
     const perClip = new Map<Id, Pair>();
-    for (const q of bestCluster) {
-      const previous = perClip.get(q.s.id);
-      if (!previous || q.t.riseDb + q.ref.t.riseDb > previous.t.riseDb + previous.ref.t.riseDb) perClip.set(q.s.id, q);
+    for (const pair of bestCluster) {
+      const previous = perClip.get(pair.clip.id);
+      if (!previous || pair.clap.riseDb + pair.ref.clap.riseDb > previous.clap.riseDb + previous.ref.clap.riseDb)
+        perClip.set(pair.clip.id, pair);
     }
-    for (const q of perClip.values()) {
+    for (const pair of perClip.values()) {
       out.push({
-        refSourceId: q.ref.sourceId,
-        refAtMs: q.ref.t.atMs,
-        sourceId: q.s.id,
-        atMs: q.t.atMs,
+        refSourceId: pair.ref.sourceId,
+        refAtMs: pair.ref.clap.atMs,
+        sourceId: pair.clip.id,
+        atMs: pair.clap.atMs,
         method: "clap",
         votes,
-        score: Math.min(1, (q.t.riseDb + q.ref.t.riseDb) / 80),
+        score: Math.min(1, (pair.clap.riseDb + pair.ref.clap.riseDb) / 80),
         confidence: votes >= 2 ? "high" : "low",
         impliedDeviceOffsetMs: byDevice ? Math.round(median) : null,
       });

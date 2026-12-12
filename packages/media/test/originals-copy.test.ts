@@ -19,9 +19,9 @@ import { ProjectStore, type Device, type Source } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { copyOriginals, ensureSpace, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
-import { exportSession, projectFileName } from "../src/export.ts";
+import { exportSession, getProjectFileName } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
 const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
 
@@ -194,7 +194,7 @@ describe("Checking a folder", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Export with originals", () => {
+describe.skipIf(!hasFFmpeg())("Export with originals", () => {
   let store: ProjectStore;
   let sessionId: string;
 
@@ -236,7 +236,7 @@ describe.skipIf(!hasFfmpeg())("Export with originals", () => {
     expect(ids).toContain("Originale/");
     for (const c of copies) expect(ids).toContain(c);
     // And: the project file lies next to them as a copy, can be opened and names the LIESMICH
-    const project = projectFileName(store);
+    const project = getProjectFileName(store);
     expect(project).toBe("Projekt.feldspur");
     expect(r.files).toContain(project);
     // A copy of it is opened: opening writes into the file, the check below should see it unchanged.
@@ -267,7 +267,7 @@ describe.skipIf(!hasFfmpeg())("Export with originals", () => {
       f.name === "Originale/" ? r.files.filter((x) => x.startsWith("Originale/")) : [f.name],
     );
     expect(expanded).toEqual(r.files);
-    expect(last.map((f) => f.name)).toEqual(expect.arrayContaining(["Originale/", projectFileName(store)]));
+    expect(last.map((f) => f.name)).toEqual(expect.arrayContaining(["Originale/", getProjectFileName(store)]));
     expect(last.some((f) => f.name.endsWith(".fcpxml"))).toBe(true);
     // And: everything is done (freshly copied, not taken over)
     expect(last.every((f) => f.state === "done")).toBe(true);
@@ -279,14 +279,14 @@ describe.skipIf(!hasFfmpeg())("Export with originals", () => {
     const second = await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
     expect(second.files.some((f) => f.startsWith("Originale/"))).toBe(false);
     expect(existsSync(join(out, "Originale"))).toBe(false);
-    expect(existsSync(join(out, projectFileName(store)))).toBe(false);
+    expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
   });
 
   it("leaves out the project file when the project folder stores it once for all", async () => {
     // Given: the session was already exported once into this folder with originals and project file
     const out = join(dir, "in-project-folder");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
-    expect(first.files).toContain(projectFileName(store));
+    expect(first.files).toContain(getProjectFileName(store));
     // When: it is exported as part of a project folder (with originals, without its own project file)
     const second = await exportSession(store, sessionId, out, {
       video: false,
@@ -296,8 +296,8 @@ describe.skipIf(!hasFfmpeg())("Export with originals", () => {
     });
     // Then: the originals lie in the folder, the project file no longer does
     expect(second.files.filter((f) => f.startsWith("Originale/"))).toHaveLength(2);
-    expect(second.files).not.toContain(projectFileName(store));
-    expect(existsSync(join(out, projectFileName(store)))).toBe(false);
+    expect(second.files).not.toContain(getProjectFileName(store));
+    expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
   });
 
   it("does not clear away copies that are meanwhile linked as originals", async () => {

@@ -15,9 +15,9 @@
  */
 import {
   BACKUP_KEEP,
-  backupDir,
-  listBackups,
-  nextBackupPath,
+  getBackupDir,
+  getBackups,
+  getNextBackupPath,
   rotateBackups,
   systemLocal,
   type ProjectStore,
@@ -54,7 +54,7 @@ export class AutoBackup {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
-    const newest = listBackups(store.path).find((b) => b.kind === "automatic");
+    const newest = getBackups(store.path).find((b) => b.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
     if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
@@ -75,8 +75,8 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return null;
     return {
-      dir: backupDir(store.path),
-      backups: listBackups(store.path),
+      dir: getBackupDir(store.path),
+      backups: getBackups(store.path),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
@@ -93,7 +93,7 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return;
     try {
-      const target = nextBackupPath(store.path, "automatic", systemLocal(this.now()));
+      const target = getNextBackupPath(store.path, "automatic", systemLocal(this.now()));
       store.backupTo(target);
       log("backup", `automatic backup ${target}`);
       rotateBackups(store.path, "automatic");
