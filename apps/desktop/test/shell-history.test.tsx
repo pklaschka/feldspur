@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { notifies, placeOfTarget } from "../src/renderer/shell/history.ts";
+import { isNotifying, placeOfTarget } from "../src/renderer/shell/history.ts";
 import type { HistoryResult, ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, toasts } from "./shell-app.tsx";
 
@@ -162,7 +162,7 @@ describe("history without React", () => {
     ${"Lage bestätigt: F-003"} | ${true}  | ${"with an addition after the colon"}
     ${"Einsatzdaten geändert"} | ${false} | ${"an ordinary step"}
   `("“$label” announces itself: $expected ($scenario)", ({ label, expected }) => {
-    expect(notifies(label)).toBe(expected);
+    expect(isNotifying(label)).toBe(expected);
   });
 
   it.each`

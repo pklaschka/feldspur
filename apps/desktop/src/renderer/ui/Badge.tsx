@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import styles from "./Badge.module.css";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 /** The tones a badge can have, each with its class in `Badge.module.css`, set beside `.badge`. */
@@ -29,7 +29,7 @@ export type BadgeTone = keyof typeof TONES;
 /** A small round label with a word or a count, optionally with an icon in front. */
 export function Badge(props: { tone?: BadgeTone; icon?: IconName; className?: string; children: ReactNode }) {
   return (
-    <span className={cx(styles.badge, TONES[props.tone ?? "plain"], props.className)}>
+    <span className={joinClassNames(styles.badge, TONES[props.tone ?? "plain"], props.className)}>
       {props.icon && <Icon name={props.icon} />}
       {props.children}
     </span>

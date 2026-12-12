@@ -2,7 +2,7 @@
  * Dataset details and the shared description of an export (issue #206, overall concept #202).
  *
  * Researchers enter the details once for the project, a session can override individual fields (`DatasetInfo` in
- * `packages/core/src/model.ts`). `mergeDataset` merges both. `describeExport` turns that, together with the session's
+ * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the session's
  * key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the metadata
  * (`ro-crate.ts`) are made. What one names, the other names the same way.
  *
@@ -293,7 +293,7 @@ export interface ExportDescription {
   entered: [label: string, value: string][];
 }
 
-/** What `describeExport` needs besides the session transcript. */
+/** What `getExportDescription` needs besides the session transcript. */
 export interface DescribeOptions {
   /** Dataset details, already merged (`mergeDataset`). */
   dataset?: DatasetInfo;
@@ -309,7 +309,7 @@ export interface DescribeOptions {
 const formatGermanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
-export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
+export function getExportDescription(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
   const h = transcript.header;
   const { input, resolvedTimeline } = transcript;
   const dataset = cleanDataset(options.dataset);

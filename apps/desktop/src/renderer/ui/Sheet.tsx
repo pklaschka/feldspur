@@ -3,7 +3,7 @@
  * reads. No sheet inside a sheet; what needs structure inside gets a heading or a line.
  */
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Sheet.module.css";
 
 /** Properties of `Sheet`. */
@@ -39,7 +39,7 @@ export function Sheet(props: SheetProps) {
       aria-labelledby={props.heading ? headingId : undefined}
       data-quiet={props.quiet || undefined}
       data-flush={props.flush || undefined}
-      className={cx(styles.sheet, props.className)}
+      className={joinClassNames(styles.sheet, props.className)}
     >
       {(props.heading || props.actions) && (
         <header className={styles.head}>

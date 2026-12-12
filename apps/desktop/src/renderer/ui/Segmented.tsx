@@ -4,7 +4,7 @@
  * radio buttons: one tab stop, arrow keys change the choice.
  */
 import { useId } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Segmented.module.css";
 
 /** The heights of a segmented row, each with its class in `Segmented.module.css`; the usual one needs none. */
@@ -45,7 +45,7 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
       role="radiogroup"
       aria-label={props.label}
       data-fill={props.fill || undefined}
-      className={cx(styles.segmented, SIZES[props.size ?? "md"], props.className)}
+      className={joinClassNames(styles.segmented, SIZES[props.size ?? "md"], props.className)}
     >
       {props.options.map((option) => (
         <label key={option.value} className={styles.segment}>

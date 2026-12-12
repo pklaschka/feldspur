@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./Checkbox.module.css";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 
 /** Properties of `Checkbox`. */
 export interface CheckboxProps {
@@ -34,7 +34,7 @@ export function Checkbox(props: CheckboxProps) {
     if (inputRef.current) inputRef.current.indeterminate = Boolean(props.indeterminate);
   }, [props.indeterminate]);
   return (
-    <label className={cx(styles.checkbox, props.className)}>
+    <label className={joinClassNames(styles.checkbox, props.className)}>
       <input
         ref={inputRef}
         type="checkbox"
@@ -75,7 +75,7 @@ export interface RadioGroupProps<T extends string> {
 export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
   const name = useId();
   return (
-    <fieldset className={cx(styles.radioGroup, props.className)}>
+    <fieldset className={joinClassNames(styles.radioGroup, props.className)}>
       <legend>{props.legend}</legend>
       {props.options.map((option) => (
         <label key={option.value} className={styles.option}>

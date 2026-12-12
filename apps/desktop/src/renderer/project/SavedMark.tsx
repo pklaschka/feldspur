@@ -4,7 +4,7 @@
  */
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { cx, Icon, useSettle } from "../ui/index.ts";
+import { joinClassNames, Icon, useSettle } from "../ui/index.ts";
 import styles from "./SavedMark.module.css";
 
 /** “Gespeichert”, after a form saved by itself; shown by `SavedMark` and announced. */
@@ -24,7 +24,7 @@ export function SavedMark(props: { count: number; shown: boolean; className?: st
   const { t } = useLingui();
   const element = useSettle<HTMLSpanElement>(props.shown ? props.count : 0);
   return (
-    <span ref={element} className={cx(styles.savedMark, props.className)}>
+    <span ref={element} className={joinClassNames(styles.savedMark, props.className)}>
       {props.shown && (
         <>
           <Icon name="check" />

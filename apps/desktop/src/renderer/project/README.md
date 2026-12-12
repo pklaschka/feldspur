@@ -32,7 +32,7 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 **Zustände:** kein Projekt offen (mit Liste, zum ersten Mal, Öffnen gescheitert), Projekt offen mit seinen Einsätzen,
 Projekt ohne Einsatz.
 
-**Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`projectOverviewQuery`).
+**Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`getProjectOverviewQuery`).
 
 - **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit

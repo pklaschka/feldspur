@@ -11,7 +11,7 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
 
 - `ErrorNote`: die Meldung an der Stelle, an der der Fehler auftrat. Nimmt, was ein `catch`, eine Abfrage
   (`mutation.error`) oder der Router liefert.
-- `describeError(error, i18n)`: Titel und Hinweis als Text, für eine eigene Stelle (am Feld, in einer Zeile).
+- `getShownError(error, i18n)`: Titel und Hinweis als Text, für eine eigene Stelle (am Feld, in einer Zeile).
 
 ## Der Weg eines Fehlers
 
@@ -67,7 +67,7 @@ Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
 - Nichts versprechen, was die App nicht weiß: keine vermutete Ursache, kein „deine Daten sind sicher“.
 - Ganze Sätze mit benannten Werten (`${given}`), nichts aus Stücken zusammensetzen; Mehrzahl mit `plural`.
 - Dieselben Wörter wie überall (`i18n/GLOSSAR.md`).
-- Die Einzelheiten (`detailsOf`) sind für die Entwicklung und werden nicht übersetzt.
+- Die Einzelheiten (`formatDetails`) sind für die Entwicklung und werden nicht übersetzt.
 
 ## Noch offen
 

@@ -13,7 +13,7 @@
  * - One export (`CreateAction`) with Feldspur (`SoftwareApplication`): which files came from which sources.
  *
  * Context: `exportSession` (`export.ts`) writes the file after the LIESMICH and before the checksum list; the
- * description comes from `describeExport` (`dataset.ts`).
+ * description comes from `getExportDescription` (`dataset.ts`).
  */
 import {
   cleanDataset,
