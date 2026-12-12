@@ -1,6 +1,6 @@
 /**
- * Room “Material”: what the session holds, device by device. Collecting, the menus on devices and files and the
- * originals follow in the next steps of stage 3 (#251). What the old UI did well here in the small is listed in
+ * Room “Material”: what the session holds, device by device, with collecting, the menus on devices and files and the
+ * originals (check, search, choose a file). What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -25,6 +25,9 @@ import { fileRowId } from "./FileRow.tsx";
 import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
+import { useFileCheck } from "./file-check.ts";
+import { FileCheckNote } from "./FileCheckNote.tsx";
+import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
@@ -35,7 +38,8 @@ import styles from "./Room.module.css";
  * The room “Material” of a session: every device with its files in a table (length, position on the timeline, time
  * evidence, state of the original), with filters above. Files and folders are collected by dropping them anywhere in
  * the room or through the buttons “Dateien einsammeln…” and “Ordner einsammeln…”; while Feldspur reads them, the room shows
- * the progress, and afterwards what still needs a look. When the address names a file (`?source=`, from the search
+ * the progress, and afterwards what still needs a look. “Originale prüfen” reads every original again; while some are
+ * not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file (`?source=`, from the search
  * or “Zeigen”), its row is marked and scrolled into view, and its device shows all its files. A session without
  * files invites to collect. While files are chosen (the boxes in the rows), a bar with what can be done to all of
  * them takes the place of the filters (`SelectionBar`). Reads the session's view itself; the route has loaded it.
@@ -49,6 +53,9 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => pick(sessionId, "folders"), !running);
+  const fileCheck = useFileCheck(sessionId);
+  useCommand(MATERIAL_COMMANDS.checkOriginals, fileCheck.startCheck, !fileCheck.isBusy);
+  useCommand(MATERIAL_COMMANDS.searchOriginals, fileCheck.startSearch, !fileCheck.isBusy);
   const runningHere = running?.sessionId === sessionId ? running : null;
   const isEmpty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
@@ -62,6 +69,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
           <div className={styles.tools}>
             <Filters counts={filterCounts(view.rows)} />
             <span className={styles.collect}>
+              <CommandButton command={MATERIAL_COMMANDS.checkOriginals} icon="shield" />
               <CommandButton command={MATERIAL_COMMANDS.collectFolders} icon="folder" />
               <CommandButton command={MATERIAL_COMMANDS.collectFiles} icon="plus" />
             </span>
@@ -81,6 +89,15 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
                 dialog: { kind: "sessionMove", sourceIds: day.sourceIds, startOnNew: true },
               })
             }
+          />
+        )}
+        {fileCheck.activeRun && <RunningFileCheck activeRun={fileCheck.activeRun} />}
+        {!isEmpty && (
+          <FileCheckNote
+            rows={view.rows}
+            outcome={fileCheck.outcome}
+            onDismiss={fileCheck.dismissOutcome}
+            busy={fileCheck.isBusy}
           />
         )}
         {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}

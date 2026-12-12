@@ -9,9 +9,10 @@ import { formatClock } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon } from "../../ui/index.ts";
+import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
 import { startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
+import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
@@ -136,7 +137,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         <Basis row={row} other={props.other} view={props.view} />
       </td>
       <td>
-        <OriginalState file={row.file} />
+        <OriginalState row={row} sessionId={props.view.session.id} />
       </td>
       <td data-align="end" className={styles.more}>
         <FileMenu row={row} view={props.view} other={props.other} />
@@ -175,14 +176,25 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
 }
 
 /** The column “Original”: how the original file stands, as a badge when that needs a look. */
-function OriginalState(props: { file: SourceRow["file"] }) {
+function OriginalState(props: { row: SourceRow; sessionId: string }) {
   const { i18n } = useLingui();
-  const original = FILE_STATE[props.file];
-  if (original.tone) return <Badge tone={original.tone}>{i18n._(original.text)}</Badge>;
+  const { file } = props.row;
+  const originalState = FILE_STATE[file];
+  if (needsRelink(props.row)) {
+    return (
+      <RelinkableState
+        row={props.row}
+        sessionId={props.sessionId}
+        text={i18n._(originalState.text)}
+        tone={originalState.tone}
+      />
+    );
+  }
+  if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
   return (
     <span className={styles.original}>
-      {props.file === "ok" && <Icon name="check" />}
-      {i18n._(original.text)}
+      {file === "ok" && <Icon name="check" />}
+      {i18n._(originalState.text)}
     </span>
   );
 }
@@ -210,6 +222,33 @@ function Placement(props: { row: SourceRow }) {
     <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
       {from} – {to}
     </Trans>
+  );
+}
+
+/**
+ * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
+ * so only they carry the call.
+ */
+function RelinkableState(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
+  const { t } = useLingui();
+  const { relink, isPending } = useRelink(props.sessionId);
+  const fileLabel = props.row.label;
+  return (
+    <span className={styles.relink}>
+      <Badge tone={props.tone}>{props.text}</Badge>
+      <LinkButton
+        disabled={isPending}
+        onClick={() => relink(props.row)}
+        aria-label={t({
+          comment: "Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label",
+          message: `Originaldatei für ${fileLabel} wählen…`,
+        })}
+      >
+        <Trans comment="Link beside the state of an original that is missing or changed: choose the file in the system's dialog">
+          Datei wählen…
+        </Trans>
+      </LinkButton>
+    </span>
   );
 }
 

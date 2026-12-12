@@ -6,6 +6,7 @@ import { bug } from "@feldspur/core/errors";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, type ReactNode } from "react";
 import { followCollecting } from "./collecting.ts";
+import { followFileCheckRun } from "./file-check.ts";
 import type { Platform } from "./platform.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
@@ -18,6 +19,7 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   const { platform, queryClient } = props;
   // What the main process says without being asked goes into the cache here, for as long as the app is open.
   useEffect(() => followCollecting(platform, queryClient), [platform, queryClient]);
+  useEffect(() => followFileCheckRun(platform, queryClient), [platform, queryClient]);
   return (
     <PlatformContext value={props.platform}>
       <QueryClientProvider client={props.queryClient}>{props.children}</QueryClientProvider>

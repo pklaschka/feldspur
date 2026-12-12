@@ -27,6 +27,7 @@ import { undoableView } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
 import { buildSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
+import { trackFileCheckRun, fileCheckRunNow } from "../file-check-run.ts";
 import { citationInfo } from "../citation.ts";
 import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
@@ -153,16 +154,16 @@ export function registerExportIpc(): void {
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
   // Originals: check, search in a folder, relink one by one.
-  handle(IPC.checkOriginals, (e, sessionId: string, video: boolean) =>
-    checkOriginals(requireStore(), sessionId, {
-      video,
-      onProgress: (done, total, fileName) => {
-        if (!e.sender.isDestroyed())
-          e.sender.send(IPC.originalsProgress, { sessionId, phase: "check", done, total, fileName });
-      },
-    }),
+  handle(IPC.getFileCheckRun, () => fileCheckRunNow());
+  handle(IPC.checkOriginals, (_e, sessionId: string, video: boolean) =>
+    trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
+      checkOriginals(requireStore(), sessionId, {
+        video,
+        onProgress: (done, total, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
+      }),
+    ),
   );
-  handle(IPC.searchOriginals, async (e, sessionId: string) => {
+  handle(IPC.searchOriginals, async (_e, sessionId: string) => {
     const s = requireStore();
     const r = await dialog.showOpenDialog(parentWindow(), {
       title: "Ordner mit den Originalen wählen",
@@ -172,10 +173,15 @@ export function registerExportIpc(): void {
     const dir = r.filePaths[0];
     if (r.canceled || !dir) return null;
     stillOpen(s);
-    const search = searchOriginals(s, sessionId, dir, (done, phase, fileName) => {
-      if (!e.sender.isDestroyed()) e.sender.send(IPC.originalsProgress, { sessionId, phase, done, total: 0, fileName });
-    });
-    const result = await whileOpen(s, search);
+    // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
+    const result = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
+      whileOpen(
+        s,
+        searchOriginals(s, sessionId, dir, (done, phase, fileName) =>
+          reportProgress({ phase, done, total: 0, fileName }),
+        ),
+      ),
+    );
     return { view: buildSessionView(s, sessionId), result };
   });
   handle(IPC.relinkOriginal, async (_e, sourceId: string) => {

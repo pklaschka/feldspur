@@ -1,0 +1,90 @@
+/**
+ * The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”: per folder how the
+ * files stand, which originals are missing, unreadable or have changed, and a full check of all of them. Without
+ * Electron, so it can be tested directly; checking a single session and relinking live in `originals.ts`.
+ *
+ * When the last full check ran is kept in memory per open project, like the checksums themselves: it is not research
+ * data and is not written into the project file.
+ */
+import { dirname } from "node:path";
+import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
+import { nowIso } from "@feldspur/core/time";
+import { checkSources, type FileCheck } from "@feldspur/media";
+import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
+import { listAllSources, hashCache, readQuickStates } from "./originals.ts";
+
+/** When every original of a project was last read in full, as an ISO time. */
+const lastCheckedAt = new WeakMap<ProjectStore, string>();
+
+/** The folders of the sources, each with its counts; sessions in their order, folders by path. */
+function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
+  const order = new Map(sessions.map((session, index) => [session.id, index]));
+  const byDir = new Map<string, OriginalsFolder>();
+  for (const src of sources) {
+    const dir = dirname(src.originalPath);
+    const folder = byDir.get(dir) ?? {
+      dir,
+      sessionIds: [],
+      fileCount: 0,
+      missingCount: 0,
+      changedCount: 0,
+      uncheckedCount: 0,
+    };
+    byDir.set(dir, folder);
+    if (!folder.sessionIds.includes(src.sessionId)) folder.sessionIds.push(src.sessionId);
+    folder.fileCount++;
+    const state = checks.get(src.id)?.state;
+    if (state === "missing" || state === "unreadable") folder.missingCount++;
+    if (state === "changed") folder.changedCount++;
+    if (state === "unchecked") folder.uncheckedCount++;
+  }
+  const folders = [...byDir.values()];
+  for (const folder of folders) folder.sessionIds.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  return folders.toSorted((a, b) => a.dir.localeCompare(b.dir));
+}
+
+/** The sources whose original is missing, unreadable or has changed, each with the reason. */
+function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
+  return sources.flatMap((src): OriginalAtRisk[] => {
+    const fileCheck = checks.get(src.id);
+    if (!fileCheck || fileCheck.state === "ok" || fileCheck.state === "unchecked") return [];
+    const state = fileCheck.state === "changed" ? "changed" : "missing";
+    const { id: sourceId, sessionId, label, fileName } = src;
+    return [{ sourceId, sessionId, label, fileName, state, mismatch: fileCheck.mismatch }];
+  });
+}
+
+/** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
+export function buildProjectOriginals(s: ProjectStore): ProjectOriginals {
+  const sources = listAllSources(s);
+  const checks = readQuickStates(sources);
+  return {
+    total: sources.length,
+    folders: groupByFolder(sources, checks, s.listSessions()),
+    atRisk: findAtRisk(sources, checks),
+    checkedAt: lastCheckedAt.get(s) ?? null,
+  };
+}
+
+/**
+ * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
+ *
+ * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
+ * @returns The new state, as `buildProjectOriginals` gives it.
+ */
+export async function checkProjectOriginals(
+  s: ProjectStore,
+  opts: {
+    onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ProjectOriginals> {
+  const sources = listAllSources(s);
+  await checkSources(sources, {
+    cache: hashCache,
+    signal: opts.signal,
+    onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
+  });
+  lastCheckedAt.set(s, nowIso());
+  return buildProjectOriginals(s);
+}

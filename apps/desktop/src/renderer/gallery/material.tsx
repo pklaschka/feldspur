@@ -8,6 +8,7 @@ import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
@@ -16,8 +17,10 @@ const ROOM = `/session/${SESSION_ID}/material`;
 const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type(${position}) input`;
 const UNFOLD_SELECTOR = 'main section p button[aria-expanded="false"]';
 
-/** The first button of the room: “Ordner einsammeln…” above the list, “Dateien einsammeln…” in the empty room. */
+/** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
+/** “Ordner einsammeln…” above the list, after “Originale prüfen”. */
+const COLLECT_MORE_SELECTOR = "[data-dropzone] span > button:nth-of-type(2)";
 const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
 
 /** How far the main process has come while it reads the files. */
@@ -280,6 +283,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   ...DEVICE_STATES,
   ...FILE_STATES,
+  ...ORIGINALS_STATES,
   ...CHOSEN_STATES,
   {
     id: "material-empty",
@@ -303,7 +307,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-collected",
     group: "rooms/material",
     title: "Material: collected, two files unreadable and one without a time of day",
-    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected(WITH_REMARKS))),
+    render: after([{ click: COLLECT_MORE_SELECTOR }], app(ROOM, collected(WITH_REMARKS))),
   },
   {
     id: "material-collected-days",
@@ -315,6 +319,6 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     id: "material-cancelled",
     group: "rooms/material",
     title: "Material: collecting cancelled",
-    render: after([{ click: COLLECT_SELECTOR }], app(ROOM, collected({ cancelled: { read: 3, total: 5 } }))),
+    render: after([{ click: COLLECT_MORE_SELECTOR }], app(ROOM, collected({ cancelled: { read: 3, total: 5 } }))),
   },
 ];

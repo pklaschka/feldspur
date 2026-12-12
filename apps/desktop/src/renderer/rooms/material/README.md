@@ -25,6 +25,9 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `OtherDays.tsx`                                          | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz? |
 | `SessionMove.tsx`, `useSessionMove.ts`                   | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                |
 | `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar               |
+| `file-check.ts`                                          | Originale prüfen und suchen (`useFileCheck`)                                          |
+| `relink.ts`                                              | eine Datei für ein Original wählen (`useRelink`)                                      |
+| `RunningFileCheck.tsx`, `FileCheckNote.tsx`              | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis      |
 | `commands.ts`                                            | Befehle des Raums                                                                     |
 | `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                   |
 
@@ -32,7 +35,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 leer, Einsammeln (sucht, liest), eingesammelt mit Hinweisen, eingesammelt mit Dateien eines anderen Tages,
 abgebrochen; Menü eines Geräts, Umbenennen, Person
 zuordnen (mit und ohne Forschende), Zeitzone und Lesart der Zeitstempel, falsches Datum, Zusammenlegen; Menü einer Datei (Foto, Aufnahme), anderes Gerät, Seite
-wählen, Fortsetzung wählen, in anderen Einsatz legen.
+wählen, Fortsetzung wählen, in anderen Einsatz legen; Originale fehlen und verändert, Prüfen läuft, alle da,
+Ergebnis einer Suche.
 
 **Regeln im Raum:**
 
@@ -63,5 +67,8 @@ wählen, Fortsetzung wählen, in anderen Einsatz legen.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
 
-**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Originale suchen und neu zuordnen, Mehrfachauswahl, „Datum der
-Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.
+- Prüfen und Suchen der Originale liegen wie das Einsammeln im Zwischenspeicher von Query (`platform/file-check.ts`)
+  und überstehen den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
+  (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
+
+**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Mehrfachauswahl, „Datum der Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

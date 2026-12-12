@@ -9,34 +9,39 @@
  * by the view (`view.ts`, state per source), collecting (`ipc/sessions.ts`), the audio analysis (`ipc/sync.ts`) and
  * above all the export (`export.ts`, `ipc/export.ts`; in the UI `Originals.tsx`).
  */
+import { stat } from "node:fs/promises";
 import type { Id, ProjectStore, Source } from "@feldspur/core";
 import {
   checkSources,
   exportVerdict,
   findOriginals,
   HashCache,
+  log,
   NEEDS_RELINK,
   quickCheck,
   verifyOriginal,
   type FileCheck,
+  type Mismatch,
 } from "@feldspur/media";
 import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
-  notTheOriginal: state<{ label: string; reason: string }>(),
+  /** `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty. */
+  notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
   originalUnreachable: missing<{ fileName: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsErrors = ErrorsOf<typeof E>;
 
 /** One cache for the whole app session: it depends on path, size and modification time, not on the project. */
-const hashCache = new HashCache();
+export const hashCache = new HashCache();
 
 const RELINK_LABEL = "Originaldatei neu verknüpft";
+const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
-export function quickStates(sources: Source[]): Map<Id, FileCheck> {
+export function readQuickStates(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((s) => [s.id, quickCheck(s, hashCache)]));
 }
 
@@ -65,15 +70,15 @@ export async function checkOriginals(
 
 /**
  * Without reading the files: is anything missing that the export needs? Safeguard in the main process in case the UI
- * skipped the check. Returns an understandable message or null.
+ * skipped the check.
+ *
+ * @returns Short labels of the sources the export cannot do without; empty when nothing blocks it.
  */
-export function exportBlocker(s: ProjectStore, sessionId: Id, video: boolean): string | null {
+export function exportBlockers(s: ProjectStore, sessionId: Id, video: boolean): string[] {
   const sources = s.listSources(sessionId);
-  const states = quickStates(sources);
+  const states = readQuickStates(sources);
   const { blocking } = exportVerdict(sources, [...states.values()], { video });
-  if (!blocking.length) return null;
-  const labels = blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
-  return `Feldspur findet ${blocking.length === 1 ? "eine Originaldatei" : `${blocking.length} Originaldateien`} nicht (${labels.join(", ")}). Bitte zuerst neu verknüpfen.`;
+  return blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
@@ -83,7 +88,7 @@ export function unreachableForAnalysis(s: ProjectStore, sessionId: Id): Map<Id, 
     if (src.kind !== "audio" && src.kind !== "video") continue;
     const c = quickCheck(src, hashCache);
     if (c.state === "missing" || c.state === "unreadable") {
-      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: c.detail }));
+      out.set(src.id, E.originalUnreachable({ fileName: src.fileName }, { detail: c.mismatch?.kind }));
     }
   }
   return out;
@@ -97,7 +102,10 @@ export async function relinkFile(s: ProjectStore, sourceId: Id, path: string): P
   const src = s.getSource(sourceId);
   if (path === src.originalPath && quickCheck(src, hashCache).state === "ok") return src.sessionId;
   const v = await verifyOriginal(src, path, hashCache);
-  if (!v.ok) throw E.notTheOriginal({ label: src.label, reason: v.reason });
+  if (!v.ok) {
+    const code = v.reason.kind === "noAccess" ? v.reason.code : "";
+    throw E.notTheOriginal({ label: src.label, reason: v.reason.kind, code });
+  }
   s.history.record(RELINK_LABEL, () => s.updateSource(sourceId, { originalPath: path }));
   return src.sessionId;
 }
@@ -109,15 +117,27 @@ export async function searchOriginals(
   s: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scanned: number, phase: "search" | "check", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
 ): Promise<OriginalsSearch> {
-  const sources = s.listSources(sessionId);
+  return searchOriginalsAmong(s, s.listSources(sessionId), dir, onProgress);
+}
+
+/**
+ * Search a folder for those of `sources` whose original is missing or changed, and relink all with a matching checksum
+ * as one step of the history.
+ */
+export async function searchOriginalsAmong(
+  s: ProjectStore,
+  sources: Source[],
+  dir: string,
+  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
+): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
   const open = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
   const wanted = sources.filter((x) => open.has(x.id));
-  if (!wanted.length) return { relinked: [], rejected: [], stillOpen: [], scanned: 0, truncated: false };
+  if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const r = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (r.found.length) {
     s.history.record(r.found.length === 1 ? RELINK_LABEL : `${r.found.length} Originaldateien neu verknüpft`, () => {
@@ -129,10 +149,37 @@ export async function searchOriginals(
   return {
     relinked: r.found.map((f) => ({ label: label(f.sourceId), path: f.path })),
     rejected: r.rejected.map((x) => ({ label: label(x.sourceId), path: x.path, reason: x.reason })),
-    stillOpen: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
-    scanned: r.scanned,
+    stillMissing: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
+    scannedCount: r.scanned,
     truncated: r.truncated,
   };
+}
+
+/**
+ * Take the file now at a source's path as its original (“Neue Fassung übernehmen”): its size and checksum replace the
+ * ones from collecting. Times, transcript and notes stay as they are. One step of the history.
+ *
+ * @returns The id of the source's session.
+ */
+export async function acceptNewVersion(s: ProjectStore, sourceId: Id): Promise<Id> {
+  const src = s.getSource(sourceId);
+  let size: number;
+  let sha256: string;
+  try {
+    const st = await stat(src.originalPath);
+    size = st.size;
+    sha256 = await hashCache.hash({ path: src.originalPath, size: st.size, mtimeMs: st.mtimeMs });
+  } catch (cause) {
+    throw E.originalUnreachable({ fileName: src.fileName }, { cause });
+  }
+  log("originals", `${src.label} new version taken over: ${src.originalPath} (${size} bytes)`);
+  s.history.record(NEW_VERSION_LABEL, () => s.updateSource(sourceId, { sizeBytes: size, sha256 }));
+  return src.sessionId;
+}
+
+/** Every source of the project, session by session. */
+export function listAllSources(s: ProjectStore): Source[] {
+  return s.listSessions().flatMap((session) => s.listSources(session.id));
 }
 
 /**

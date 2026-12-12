@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   checkOriginals,
-  exportBlocker,
+  exportBlockers,
   relinkDuplicates,
   relinkFile,
   searchOriginals,
@@ -60,8 +60,8 @@ describe("relinking originals", () => {
     // Then: both are missing, the export is blocked and the analysis cannot get at the audio
     const view = buildSessionView(store, session.id);
     expect(view.rows.map((r) => r.file)).toEqual(["missing", "missing"]);
-    expect(exportBlocker(store, session.id, false)).toMatch(/Feldspur findet eine Originaldatei nicht \(F-/);
-    expect(exportBlocker(store, session.id, true)).toMatch(/Feldspur findet 2 Originaldateien nicht/);
+    expect(exportBlockers(store, session.id, false)).toEqual([photo.label]);
+    expect(exportBlockers(store, session.id, true)).toHaveLength(2);
     expect(unreachableForAnalysis(store, session.id).has(audio.id)).toBe(true);
 
     // When: searching the new folder, both are relinked
@@ -71,7 +71,7 @@ describe("relinking originals", () => {
     expect(store.getSource(photo.id).originalPath).toBe(join(dir, "new", "IMG_1.jpg"));
     // Then: the search has already computed the checksums, the view shows “unverändert” (unchanged)
     expect(buildSessionView(store, session.id).rows.map((r) => r.file)).toEqual(["ok", "ok"]);
-    expect(exportBlocker(store, session.id, true)).toBeNull();
+    expect(exportBlockers(store, session.id, true)).toEqual([]);
 
     // Then: it is one step in the change log, with old and new path
     const step = store.history.changeLog({ limit: 1 })[0]!;
@@ -91,15 +91,16 @@ describe("relinking originals", () => {
     writeFileSync(join(dir, "fremd", "ZOOM0001.WAV"), "TON"); // same size, different content
 
     // When: it is chosen individually or via search, the app rejects it and the audio stays open
-    await expect(relinkFile(store, audio.id, join(dir, "fremd", "ZOOM0001.WAV"))).rejects.toThrow(
-      "main/originals.notTheOriginal",
-    );
+    await expect(relinkFile(store, audio.id, join(dir, "fremd", "ZOOM0001.WAV"))).rejects.toMatchObject({
+      code: "main/originals.notTheOriginal",
+      params: { label: audio.label, reason: "checksum", code: "" },
+    });
     const r = await searchOriginals(store, session.id, join(dir, "fremd"));
     expect(r.relinked).toEqual([]);
     expect(r.rejected).toEqual([
-      { label: audio.label, path: join(dir, "fremd", "ZOOM0001.WAV"), reason: "Prüfsumme passt nicht" },
+      { label: audio.label, path: join(dir, "fremd", "ZOOM0001.WAV"), reason: { kind: "checksum" } },
     ]);
-    expect(r.stillOpen).toEqual([audio.label]);
+    expect(r.stillMissing).toEqual([audio.label]);
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "alt", "ZOOM0001.WAV"));
   });
 
