@@ -16,7 +16,7 @@ import type {
   Collecting,
   LevelInput,
   OriginalsCheck,
-  OriginalsRun,
+  FileCheckRun,
   OriginalsSearch,
   PickKind,
   ProjectOriginals,
@@ -293,7 +293,7 @@ export interface MaterialApi {
   acceptOriginalVersion(sourceId: string): Promise<SessionView>;
   /** How the originals of the whole project stand (quick check), for the page “Originaldateien”. */
   getProjectOriginals(): Promise<ProjectOriginals>;
-  /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onOriginalsRun`. */
+  /** Read every original of the project again (“Alle Prüfsummen prüfen”); progress via `onFileCheckRun`. */
   checkProjectOriginals(): Promise<ProjectOriginals>;
   /**
    * Choose a folder and search it for the project's missing or changed originals; linked only with a matching
@@ -302,11 +302,11 @@ export interface MaterialApi {
    */
   searchProjectOriginals(dir?: string): Promise<{ originals: ProjectOriginals; result: OriginalsSearch } | null>;
   /** The check or search of originals that runs right now; `null` while none runs. */
-  getOriginalsRun(): Promise<OriginalsRun | null>;
+  getFileCheckRun(): Promise<FileCheckRun | null>;
   /** The check or search of originals in full, whenever it changes; `null` once it is over. */
-  onOriginalsRun(cb: (run: OriginalsRun | null) => void): () => void;
+  onFileCheckRun(cb: (run: FileCheckRun | null) => void): () => void;
   /** Asks the running check over the whole project to stop; what was read so far counts. */
-  cancelOriginalsRun(): Promise<void>;
+  cancelFileCheckRun(): Promise<void>;
   /**
    * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
    * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable
