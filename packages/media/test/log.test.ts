@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { log, logCommand, logSize, setLogEnabled, setLogSink } from "../src/log.ts";
-import { hasFfmpeg, makeFieldDay } from "./fixtures.ts";
+import { hasFFmpeg, makeFieldDay } from "./fixtures.ts";
 
 /** Captures the log while `fn` runs. */
 async function recordLog(action: () => Promise<unknown>): Promise<string[]> {
@@ -60,7 +60,7 @@ describe("Work log", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Work log when collecting and exporting", () => {
+describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

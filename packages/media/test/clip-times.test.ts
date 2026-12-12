@@ -23,7 +23,7 @@ import {
 import { getEvidenceFromFilename, getEvidenceFromMediaTags } from "../src/evidence.ts";
 import { applyImport, applyReread, scanPaths, isLocalStampLikely, type ImportCandidate } from "../src/import.ts";
 import type { MediaProbe } from "../src/probe.ts";
-import { runFfmpeg, getH264Args, hasFfmpeg } from "./fixtures.ts";
+import { runFFmpeg, getH264Args, hasFFmpeg } from "./fixtures.ts";
 
 // Invented recordings following the pattern of a Pixel phone: name = start in UTC, creation_time = end (+ ~2 s).
 const probe = (durationMs: number, tags: Record<string, string>, extra: Partial<MediaProbe> = {}): MediaProbe => ({
@@ -176,9 +176,9 @@ describe("Camera timecode", () => {
   it("estimates the distance to the clock from several clips more narrowly than one second", () => {
     // Real distance 0:16:12.37; the clock truncates to whole seconds.
     const true_ = -(16 * 60 + 12) * 1000 - 370;
-    const clip = (timecodeFromMidnightMs: number) => ({
-      plainDateTimeMs: Math.floor((timecodeFromMidnightMs + true_) / 1000) * 1000,
-      timecodeFromMidnightMs,
+    const clip = (timecodeFromDayStartMs: number) => ({
+      plainDateTimeMs: Math.floor((timecodeFromDayStartMs + true_) / 1000) * 1000,
+      timecodeFromDayStartMs,
       frameMs: 20,
     });
     // When: only one clip is there, then no estimate
@@ -196,7 +196,7 @@ describe("Camera timecode", () => {
       const [h, m, s, f] = tc.split(":").map(Number) as [number, number, number, number];
       const [H, M, S] = clock.split(":").map(Number) as [number, number, number];
       return {
-        timecodeFromMidnightMs: ((h * 60 + m) * 60 + s) * 1000 + f * 20,
+        timecodeFromDayStartMs: ((h * 60 + m) * 60 + s) * 1000 + f * 20,
         plainDateTimeMs: ((H * 60 + M) * 60 + S) * 1000,
         frameMs: 20,
       };
@@ -231,8 +231,8 @@ describe("Camera timecode", () => {
     // Rec run: every clip continues the counter where the last one stopped; the distance grows with every pause.
     expect(
       findTimecodeOffset([
-        { plainDateTimeMs: 1_000_000, timecodeFromMidnightMs: 0, frameMs: 20 },
-        { plainDateTimeMs: 1_300_000, timecodeFromMidnightMs: 60_000, frameMs: 20 },
+        { plainDateTimeMs: 1_000_000, timecodeFromDayStartMs: 0, frameMs: 20 },
+        { plainDateTimeMs: 1_300_000, timecodeFromDayStartMs: 60_000, frameMs: 20 },
       ]),
     ).toBeNull();
   });
@@ -240,7 +240,7 @@ describe("Camera timecode", () => {
   const dir = mkdtempSync(join(tmpdir(), "feldspur-timecode-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it.skipIf(!hasFfmpeg())("places clips of a camera with free-running timecode frame-accurately", async () => {
+  it.skipIf(!hasFFmpeg())("places clips of a camera with free-running timecode frame-accurately", async () => {
     // Clock 10:18:27.4 / 10:25:03.9 / 10:40:12.62; timecode runs 0:16:12.16 ahead.
     const clips = [
       ["P001C001.MOV", "2026-09-14T09:18:27Z", "10:34:39:28"],
@@ -249,7 +249,7 @@ describe("Camera timecode", () => {
     ] as const;
     for (const [name, created, tc] of clips) {
       const xml = `<ClipMain><Device><Manufacturer>Test</Manufacturer><ModelName>X-1</ModelName></Device><Shoot><StartDate>${created.replace("Z", "+00:00")}</StartDate></Shoot></ClipMain>`;
-      runFfmpeg(
+      runFFmpeg(
         "-f",
         "lavfi",
         "-i",

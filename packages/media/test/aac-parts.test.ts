@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { encodeAacParts, createLimiter } from "../src/aac-parts.ts";
-import { runFfmpeg, hasFfmpeg } from "./fixtures.ts";
+import { runFFmpeg, hasFFmpeg } from "./fixtures.ts";
 
 const RATE = 48_000;
 /** Parts of 300 blocks (6.4 s) instead of two minutes, so the test has several seams with little audio. */
@@ -59,7 +59,7 @@ function getDeviation(a: Int16Array, b: Int16Array, block: number): number {
   return Math.sqrt(sum / 2048);
 }
 
-describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
+describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
   let dir: string;
   /** Raw audio of the whole track and the same audio in two pieces of unequal length, as the montage delivers them. */
   let all: string;
@@ -70,7 +70,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-aac-"));
     all = join(dir, "alles.pcm");
     // Given: 20.3 s of audio from noise with varying loudness and a steady tone, encoded in one piece for comparison.
-    runFfmpeg(
+    runFFmpeg(
       "-f",
       "lavfi",
       "-i",
@@ -85,7 +85,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
     writeFileSync(pieces[0]!, raw.subarray(0, cut));
     writeFileSync(pieces[1]!, raw.subarray(cut));
     direct = join(dir, "direkt.m4a");
-    runFfmpeg("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
+    runFFmpeg("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
