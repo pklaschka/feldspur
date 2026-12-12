@@ -322,7 +322,7 @@ export function restoreFromWire(wireError: WireError): FeldspurError {
     errors: wireError.errors?.map(restoreFromWire),
   });
   error.message = wireError.message;
-  // No stack without a transferred stack: the one created here only points to `fromWire`.
+  // No stack without a transferred stack: the one created here only points to `restoreFromWire`.
   if (wireError.stack) error.stack = wireError.stack;
   else delete (error as { stack?: string }).stack;
   Object.defineProperty(error, "causeChain", { value: wireError.cause });
