@@ -232,7 +232,7 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
 
 /**
  * Common name prefix of all files of an export: “Feldtag_{date}_{title}”, with “_Episoden” when cut by episodes. Is
- * also the document name in MAXQDA (see `documentVariables`).
+ * also the document name in MAXQDA (see `getDocumentVariables`).
  */
 export function getBaseName(transcript: SessionTranscript): string {
   const base = `Feldtag_${transcript.header.date}_${toSafeName(transcript.header.title)}`;
