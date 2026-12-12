@@ -13,7 +13,7 @@ import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
-import { Caption, toCssVars, Icon } from "../ui/index.ts";
+import { Caption, toCSSVars, Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
@@ -38,7 +38,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
       aria-label={t({ comment: "Name of the bar on the left: project, overview, sessions", message: "Projekt" })}
       className={styles.rail}
     >
-      <div style={toCssVars({ width: props.width })} className={styles.bar}>
+      <div style={toCSSVars({ width: props.width })} className={styles.bar}>
         <div className={styles.brand}>
           <img src={iconUrl} alt="" />
           {APP_NAME}

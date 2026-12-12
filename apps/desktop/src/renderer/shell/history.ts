@@ -19,7 +19,7 @@ const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
  *
  * @param label Label of the step; often with an addition after a colon (“Lage bestätigt: F-003”), which does not count.
  */
-export function isNotifying(label: string): boolean {
+export function showsUndoMessage(label: string): boolean {
   return NOTIFY.has(label.split(":")[0]!);
 }
 
