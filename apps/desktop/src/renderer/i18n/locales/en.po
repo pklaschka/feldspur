@@ -182,7 +182,7 @@ msgid "{deviceName} · liegt bisher bei {currentTime}"
 msgstr "{deviceName} · at {currentTime} so far"
 
 #. While searching a folder for originals, first step; the count of files looked at grows
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "{done, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 msgstr ""
 
@@ -1695,17 +1695,17 @@ msgstr ""
 msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 msgstr ""
 
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."
 msgstr ""
 
 #. While every original is read again; {at}, {total}: counts of files
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur prüft die Originale: {at} von {total}."
 msgstr ""
 
 #. While every original is read again, before the first report
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur prüft die Originale."
 msgstr ""
 
@@ -1731,7 +1731,7 @@ msgid "Feldspur sucht Dateien."
 msgstr "Feldspur is looking for files."
 
 #. While searching a folder, second step: files of the right size are compared by checksum
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur vergleicht Prüfsummen."
 msgstr ""
 
@@ -2674,7 +2674,7 @@ msgid "Originaldatei wählen…"
 msgstr ""
 
 #. Name of the bar while the originals are checked or searched
-#: apps/desktop/src/renderer/rooms/material/OriginalsRunning.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Originale"
 msgstr ""
 

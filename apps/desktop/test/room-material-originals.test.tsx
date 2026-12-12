@@ -6,7 +6,7 @@
 import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Mismatch, OriginalsRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
+import type { Mismatch, FileCheckRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
 import { mismatchText } from "../src/renderer/errors/index.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -44,11 +44,11 @@ describe("why a file is not the original", () => {
 
 /** The room with a main process that answers checks and searches when the test says so. */
 async function originalsApp(session: SessionView, calls: Partial<Platform> = {}) {
-  let report: (announcedRun: OriginalsRun | null) => void = () => {};
+  let report: (announcedRun: FileCheckRun | null) => void = () => {};
   const getSession = vi.fn(async (_id: string) => session);
   const main = {
     getSession,
-    onOriginalsRun: vi.fn((heard: (announcedRun: OriginalsRun | null) => void) => {
+    onFileCheckRun: vi.fn((heard: (announcedRun: FileCheckRun | null) => void) => {
       report = heard;
       return () => {};
     }),
@@ -61,7 +61,7 @@ async function originalsApp(session: SessionView, calls: Partial<Platform> = {})
     getSession,
     room,
     button: (name: string) => [...room().querySelectorAll("button")].find((b) => b.textContent === name),
-    report: (announcedRun: OriginalsRun | null) =>
+    report: (announcedRun: FileCheckRun | null) =>
       act(async () => {
         report(announcedRun);
         await settle();
@@ -124,13 +124,13 @@ describe("originals in the room", () => {
 
   it("shows a check that already runs when the room opens, and starts no second one", async () => {
     // Given: the main process says a check of this session runs (after a reload, for example)
-    const activeRun: OriginalsRun = {
+    const activeRun: FileCheckRun = {
       sessionId: SESSION_ID,
       task: "checking",
       progress: { phase: "checking", done: 2, total: 23, fileName: "C0001.MP4" },
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
-    const { room, button } = await originalsApp(view, { getOriginalsRun: async () => activeRun, checkOriginals });
+    const { room, button } = await originalsApp(view, { getFileCheckRun: async () => activeRun, checkOriginals });
 
     // Then
     expect(room().textContent).toContain("Feldspur prüft die Originale: 3 von 23.");

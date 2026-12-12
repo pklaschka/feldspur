@@ -1,31 +1,31 @@
 /**
  * The check or search of originals that runs, as the UI gets to know it: the main process holds the state and says it
  * in full whenever it changes, like the collecting run (`collecting.ts`). `ipc/export.ts` (a session's originals)
- * and `ipc/originals.ts` (the whole project) run their work through `trackOriginalsRun`; the UI listens
- * (`onOriginalsRun`) and can ask (`getOriginalsRun`), for example after it was reloaded.
+ * and `ipc/originals.ts` (the whole project) run their work through `trackFileCheckRun`; the UI listens
+ * (`onFileCheckRun`) and can ask (`getFileCheckRun`), for example after it was reloaded.
  */
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
-import { IPC, type OriginalsProgress, type OriginalsRun } from "../shared/api.ts";
+import { IPC, type FileCheckProgress, type FileCheckRun } from "../shared/api.ts";
 import { mainWindow } from "./state.ts";
 
-const E = defineErrors("main/originals-run", {
+const E = defineErrors("main/file-check-run", {
   /** A second check or search was asked for while one runs; they read the same files. */
-  originalsRunning: busy(),
+  fileCheckRunning: busy(),
 });
 
 /** Errors of the runs on originals. */
-export type OriginalsRunErrors = ErrorsOf<typeof E>;
+export type FileCheckRunErrors = ErrorsOf<typeof E>;
 
-let currentRun: OriginalsRun | null = null;
+let currentRun: FileCheckRun | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
-export const originalsRunNow = (): OriginalsRun | null => currentRun;
+export const fileCheckRunNow = (): FileCheckRun | null => currentRun;
 
 /** Remembers the running check or search and tells the window. */
-function announceRun(next: OriginalsRun | null): void {
+function announceRun(next: FileCheckRun | null): void {
   currentRun = next;
   const contents = mainWindow()?.webContents;
-  if (contents && !contents.isDestroyed()) contents.send(IPC.originalsRun, currentRun);
+  if (contents && !contents.isDestroyed()) contents.send(IPC.fileCheckRun, currentRun);
 }
 
 /**
@@ -34,13 +34,13 @@ function announceRun(next: OriginalsRun | null): void {
  *
  * @param newRun Whose originals and what kind of run.
  * @param work The work; it reports its progress through the function it is given.
- * @throws `originalsRunning` while another run is not over yet.
+ * @throws `fileCheckRunning` while another run is not over yet.
  */
-export async function trackOriginalsRun<T>(
-  newRun: Omit<OriginalsRun, "progress">,
-  work: (reportProgress: (progress: OriginalsProgress) => void) => Promise<T>,
+export async function trackFileCheckRun<T>(
+  newRun: Omit<FileCheckRun, "progress">,
+  work: (reportProgress: (progress: FileCheckProgress) => void) => Promise<T>,
 ): Promise<T> {
-  if (currentRun) throw E.originalsRunning();
+  if (currentRun) throw E.fileCheckRunning();
   announceRun({ ...newRun, progress: null });
   try {
     return await work((progress) => currentRun && announceRun({ ...currentRun, progress }));

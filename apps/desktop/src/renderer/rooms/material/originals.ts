@@ -2,16 +2,16 @@
  * The originals from the room's side: checking all of them again, searching a folder for those that are not at their
  * place, choosing the file for one. Each is an ordinary mutation that asks the main process and puts its answer into
  * the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it arrives in the cache
- * through `platform` (`originalsRunQuery`).
+ * through `platform` (`fileCheckRunQuery`).
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
 import {
-  originalsOutcomeQuery,
-  originalsRunQuery,
-  setOriginalsOutcome,
+  fileCheckOutcomeQuery,
+  fileCheckRunQuery,
+  setFileCheckOutcome,
   setSessionView,
   usePlatform,
 } from "../../platform/index.ts";
@@ -19,7 +19,7 @@ import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 
 /** Key of the mutations that start a run on originals, to tell whether one was just asked for. */
-const ORIGINALS_RUN_MUTATION_KEY = ["originals", "run"];
+const FILE_CHECK_MUTATION_KEY = ["file-check", "run"];
 
 /** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
 export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
@@ -28,20 +28,20 @@ export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || F
  * Checking and searching the originals of a session.
  *
  * @param sessionId The session whose originals are meant.
- * @returns `run`: what runs on this session's originals right now (`null`: nothing); `isBusy`: some run on originals is
- *   going on or was just asked for, here or elsewhere; `outcome`: how the last run here ended, until `dismiss`;
- *   `check` and `search` start a run (a call while one runs does nothing).
+ * @returns `activeRun`: what runs on this session's originals right now (`null`: nothing); `isBusy`: some check or search
+ *   is going on or was just asked for, here or elsewhere; `outcome`: how the last one here ended, until
+ *   `dismissOutcome`; `startCheck` and `startSearch` start one (a call while one runs does nothing).
  */
-export function useOriginals(sessionId: string) {
+export function useFileCheck(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: currentRun = null } = useQuery(originalsRunQuery(platform));
-  const { data: outcome } = useQuery(originalsOutcomeQuery(sessionId));
+  const { data: currentRun = null } = useQuery(fileCheckRunQuery(platform));
+  const { data: outcome } = useQuery(fileCheckOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
-  const rememberFailure = (error: unknown, id: string) => setOriginalsOutcome(client, id, { kind: "failed", error });
-  const forgetOutcome = (id: string) => setOriginalsOutcome(client, id, null);
+  const rememberFailure = (error: unknown, id: string) => setFileCheckOutcome(client, id, { kind: "failed", error });
+  const forgetOutcome = (id: string) => setFileCheckOutcome(client, id, null);
   const checkMutation = useMutation({
-    mutationKey: ORIGINALS_RUN_MUTATION_KEY,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
     mutationFn: async (id: string) => {
       await platform.checkOriginals(id, false);
@@ -50,30 +50,30 @@ export function useOriginals(sessionId: string) {
     onMutate: forgetOutcome,
     onSuccess: (view, id) => {
       setSessionView(client, id, view);
-      setOriginalsOutcome(client, id, { kind: "checked" });
+      setFileCheckOutcome(client, id, { kind: "checked" });
     },
     onError: rememberFailure,
   });
   const searchMutation = useMutation({
-    mutationKey: ORIGINALS_RUN_MUTATION_KEY,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: (id: string) => platform.searchOriginals(id),
     onMutate: forgetOutcome,
     onSuccess: (reply, id) => {
       if (!reply) return; // the folder dialog was cancelled
       setSessionView(client, id, reply.view);
-      setOriginalsOutcome(client, id, { kind: "searched", result: reply.result });
+      setFileCheckOutcome(client, id, { kind: "searched", result: reply.result });
     },
     onError: rememberFailure,
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: ORIGINALS_RUN_MUTATION_KEY }) > 0;
+  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
   return {
     activeRun: currentRun?.sessionId === sessionId ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
     outcome,
-    check: () => !isBusyNow() && checkMutation.mutate(sessionId),
-    search: () => !isBusyNow() && searchMutation.mutate(sessionId),
-    dismiss: () => setOriginalsOutcome(client, sessionId, null),
+    startCheck: () => !isBusyNow() && checkMutation.mutate(sessionId),
+    startSearch: () => !isBusyNow() && searchMutation.mutate(sessionId),
+    dismissOutcome: () => setFileCheckOutcome(client, sessionId, null),
   };
 }
 
