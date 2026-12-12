@@ -155,7 +155,8 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
   Grund. Eine neue Regel bekommt dort auch einen Test (`scripts/lint/feldspur.test.ts`).
 - Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Wer einen Raum baut,
-  prüft seinen Abschnitt an der laufenden v0.5.0 und hakt ab, was eingelöst ist. Alter Code zum Nachschlagen:
+  prüft seinen Abschnitt an der laufenden v0.5.0 und hakt ab, was eingelöst ist, und zwar im PR, der es einlöst
+  (nicht gesammelt in einem späteren; Zuri fragte in #360). Alter Code zum Nachschlagen:
   `git show v0.5.0:apps/desktop/src/renderer/<Datei>`.
 
 ## Checklisten
