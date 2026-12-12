@@ -80,13 +80,13 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
      test). */
-  --st-time-of-day: #5f6b73;
-  --st-card: #6b7a80;
-  --st-episode: #1d2b33;
-  --st-start: #2a52be;
-  --st-photo: #8a4fbf;
-  --st-diary: #a8571f;
-  --st-sync: #107a5f;
+  --session-transcript-time-of-day-color: #5f6b73;
+  --session-transcript-card-color: #6b7a80;
+  --session-transcript-episode-color: #1d2b33;
+  --session-transcript-start-color: #2a52be;
+  --session-transcript-photo-color: #8a4fbf;
+  --session-transcript-diary-color: #a8571f;
+  --session-transcript-sync-color: #107a5f;
   /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
      size, small steps for running text and labels, large steps for headings, each rounded to half a pixel: 12, 13,
      14.5, 16, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
@@ -187,13 +187,13 @@
     --rail-tint: 0.03;
     --shadow: 0 0 0;
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
-    --st-time-of-day: #a9b2b7;
-    --st-card: #a3b0b5;
-    --st-episode: #efe8dc;
-    --st-start: #9fb6f2;
-    --st-photo: #cfa6ee;
-    --st-diary: #e8a672;
-    --st-sync: #79cfb2;
+    --session-transcript-time-of-day-color: #a9b2b7;
+    --session-transcript-card-color: #a3b0b5;
+    --session-transcript-episode-color: #efe8dc;
+    --session-transcript-start-color: #9fb6f2;
+    --session-transcript-photo-color: #cfa6ee;
+    --session-transcript-diary-color: #e8a672;
+    --session-transcript-sync-color: #79cfb2;
     color-scheme: dark;
   }
 }
