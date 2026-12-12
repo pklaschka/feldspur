@@ -20,7 +20,7 @@ import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Device, Source } from "@feldspur/core";
 import { MANIFEST_NAME } from "./dataset.ts";
-import { sha256File } from "./hash.ts";
+import { computeFileSha256 } from "./hash.ts";
 import { log, logSize } from "./log.ts";
 import { defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
 
@@ -177,7 +177,7 @@ export async function copyOriginals(
         { signal: options.signal },
       );
       const written = done;
-      const sha = await sha256File(dest, {
+      const sha = await computeFileSha256(dest, {
         signal: options.signal,
         onBytes: (bytes) => {
           done = written + bytes;
@@ -239,7 +239,7 @@ export function parseManifest(text: string): { sha: string; path: string }[] {
 }
 
 /** All files under `dir` as paths with “/”, relative to `dir`. */
-async function listFiles(dir: string): Promise<string[]> {
+async function findFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;
@@ -280,7 +280,7 @@ export async function verifyFolder(
       continue;
     }
     const before = done;
-    const sha = await sha256File(join(dir, ...entry.path.split("/")), {
+    const sha = await computeFileSha256(join(dir, ...entry.path.split("/")), {
       signal: options.signal,
       onBytes: (b) => options.onProgress?.(before + b, total),
     });
@@ -289,7 +289,7 @@ export async function verifyFolder(
     else result.changed.push(entry.path);
   }
   const listed = new Set([...entries.map((e) => e.path), MANIFEST_NAME]);
-  result.extra = (await listFiles(dir)).filter(
+  result.extra = (await findFiles(dir)).filter(
     (f) => !listed.has(f) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f),
   );
   log(

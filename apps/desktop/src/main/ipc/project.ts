@@ -13,7 +13,7 @@ import {
   getBackupDir,
   checkProjectFile,
   copyProjectFile,
-  listBackups,
+  getBackups,
   getNextBackupPath,
   formatFileStamp,
   systemLocal,
@@ -242,7 +242,7 @@ export function registerProjectIpc(): void {
     if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
     // Suggestion: next to the original (if known), with the backup's timestamp in the name.
     const original = getLastFailedPath() ?? getCurrentStore()?.path;
-    const listed = original ? listBackups(original).find((b) => b.path === source) : undefined;
+    const listed = original ? getBackups(original).find((b) => b.path === source) : undefined;
     const stamp = formatFileStamp(
       systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs),
     );

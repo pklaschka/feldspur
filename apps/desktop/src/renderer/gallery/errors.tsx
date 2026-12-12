@@ -14,7 +14,7 @@ import type { GalleryState } from "./states.tsx";
  * (`restoreFromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
  *
  * @param code The error's code, such as `main/state.cannotOpen`; it picks the text.
- * @param kind What kind of error it is; `outside` and `createBugError` get a cause chain for the details.
+ * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */
 export function createFailure(code: string, kind: ErrorKind, params: WireError["params"] = getExampleParams(code)) {
