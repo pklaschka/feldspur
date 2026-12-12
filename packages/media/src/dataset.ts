@@ -154,8 +154,8 @@ export function isOrcidChecksumValid(orcid: string): boolean {
   if (!/^\d{15}[\dX]$/.test(digits)) return false;
   let total = 0;
   for (const digit of digits.slice(0, 15)) total = (total + Number(digit)) * 2;
-  const checkDigit = (12 - (total % 11)) % 11;
-  return digits[15] === (checkDigit === 10 ? "X" : String(checkDigit));
+  const expectedCheckDigit = (12 - (total % 11)) % 11;
+  return digits[15] === (expectedCheckDigit === 10 ? "X" : String(expectedCheckDigit));
 }
 
 /** Keywords, separated by comma or semicolon, without duplicates. */

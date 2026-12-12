@@ -34,9 +34,9 @@ import styles from "./ChangeLog.module.css";
 export function ChangeLog() {
   const platform = usePlatform();
   const log = useInfiniteQuery(getChangeLogQuery(platform));
-  const save = useMutation({ mutationFn: () => platform.exportChangeLog() });
+  const saveMutation = useMutation({ mutationFn: () => platform.exportChangeLog() });
   const steps = log.data?.pages.flat();
-  const failed = log.error ?? save.error;
+  const failed = log.error ?? saveMutation.error;
   return (
     <WithAside
       aside={<WhatFor />}
@@ -51,7 +51,7 @@ export function ChangeLog() {
           </Trans>
         }
         actions={
-          <Button disabled={save.isPending} onClick={() => save.mutate()}>
+          <Button disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
             <Trans comment="Button that saves the whole change log as a CSV file; a file dialog asks where">
               Als CSV speichern…
             </Trans>
@@ -60,7 +60,7 @@ export function ChangeLog() {
       >
         <div className={styles.changeLog}>
           {failed && <ErrorNote error={failed} />}
-          <SavedStatus path={save.data} />
+          <SavedStatus path={saveMutation.data} />
           {steps?.length === 0 && (
             <p className={styles.none}>
               <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>

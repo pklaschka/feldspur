@@ -55,10 +55,10 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
   const { t } = useLingui();
   const formId = useId();
   const { row, view } = props;
-  const sessionChange = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChange(view.session.id);
   const fileLabel = row?.label ?? "";
   const close = () => {
-    sessionChange.reset();
+    sessionChangeMutation.reset();
     props.onClose();
   };
   return (
@@ -76,7 +76,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>
-                sessionChange.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+                sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
                   onSuccess: close,
                 })
               }
@@ -95,7 +95,9 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
         </>
       }
     >
-      {row && <EntryForm id={formId} row={row} view={view} sessionChange={sessionChange} onDone={close} />}
+      {row && (
+        <EntryForm id={formId} row={row} view={view} sessionChangeMutation={sessionChangeMutation} onDone={close} />
+      )}
     </Dialog>
   );
 }
@@ -105,10 +107,10 @@ function EntryForm(props: {
   id: string;
   row: SourceRow;
   view: SessionView;
-  sessionChange: ReturnType<typeof useSessionChange>;
+  sessionChangeMutation: ReturnType<typeof useSessionChange>;
   onDone: () => void;
 }) {
-  const { row, view, sessionChange: change } = props;
+  const { row, view, sessionChangeMutation } = props;
   const [typedTime, setTypedTime] = useState("");
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
@@ -119,7 +121,7 @@ function EntryForm(props: {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (timeOfDay === null || change.isPending) return;
+    if (timeOfDay === null || sessionChangeMutation.isPending) return;
     const manualTime = {
       sourceId: row.id,
       kind: "manual",
@@ -129,7 +131,7 @@ function EntryForm(props: {
       origin: timeOrigin,
       note: "",
     } as const;
-    change.mutate((platform) => platform.addTime(manualTime), { onSuccess: props.onDone });
+    sessionChangeMutation.mutate((platform) => platform.addTime(manualTime), { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
@@ -150,7 +152,7 @@ function EntryForm(props: {
         />
       </div>
       {timeOfDay !== null && <EntryOutcome row={row} timeOfDay={timeOfDay} precision={precision} />}
-      {change.error && <ErrorNote error={change.error} />}
+      {sessionChangeMutation.error && <ErrorNote error={sessionChangeMutation.error} />}
     </form>
   );
 }

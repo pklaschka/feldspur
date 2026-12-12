@@ -81,10 +81,10 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
-  const sessionChange = useSessionChange(sessionId);
+  const sessionChangeMutation = useSessionChange(sessionId);
   const rereadMutation = useReread(device, sessionId);
-  const changeDirectly = (call: Parameters<typeof sessionChange.mutate>[0]) =>
-    sessionChange.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+  const changeDirectly = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
+    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
   const closeDialog = () => setShownDialog(null);

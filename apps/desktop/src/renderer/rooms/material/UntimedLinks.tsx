@@ -18,7 +18,7 @@ import { useSessionChange } from "./useSessionChange.ts";
 export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   const { i18n } = useLingui();
   const { row, view } = props;
-  const sessionChange = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChange(view.session.id);
   const offerTimeEntry = canEnterTimeByHand(row);
   const offerContext = getContextChoice(row, view) === "offer";
   return (
@@ -37,7 +37,7 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
       {offerContext && (
         <LinkButton
           onClick={() =>
-            sessionChange.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+            sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
               onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
             })
           }

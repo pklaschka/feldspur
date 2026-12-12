@@ -58,9 +58,9 @@ export function registerExportIpc(): void {
   handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) => exportCard(requireStore(), sessionId, opts));
   handle(IPC.openExportFile, async (_event, sessionId: string, name: string) => {
     // Only files that belong to this export: the name comes from the export record, never a free path.
-    const exportRecord = requireStore().getExportRecord(sessionId);
-    if (!exportRecord?.files.includes(String(name))) return false;
-    const path = join(exportRecord.dir, String(name));
+    const lastExport = requireStore().getExportRecord(sessionId);
+    if (!lastExport?.files.includes(String(name))) return false;
+    const path = join(lastExport.dir, String(name));
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });

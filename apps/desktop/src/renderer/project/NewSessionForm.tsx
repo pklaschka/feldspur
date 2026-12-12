@@ -24,15 +24,15 @@ import styles from "./NewSessionForm.module.css";
 export function useNewSession(onDone?: () => void) {
   const navigate = useNavigate();
   const { project } = useProject();
-  const { create } = useSessions();
+  const { createMutation } = useSessions();
   const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", date: getToday(), place: "" }));
   const [submitTried, setSubmitTried] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
     // A second press while the first is on its way would create the session twice.
-    if (!draft.title.trim() || !draft.date || create.isPending) return;
-    create.mutate(
+    if (!draft.title.trim() || !draft.date || createMutation.isPending) return;
+    createMutation.mutate(
       { title: draft.title.trim(), date: draft.date, place: draft.place.trim() },
       {
         onSuccess: (after) => {
@@ -49,8 +49,8 @@ export function useNewSession(onDone?: () => void) {
     change: (part: Partial<NewSessionInput>) => setDraft({ ...draft, ...part }),
     submit,
     submitTried,
-    error: create.error,
-    pending: create.isPending,
+    error: createMutation.error,
+    pending: createMutation.isPending,
   };
 }
 

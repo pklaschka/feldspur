@@ -41,7 +41,7 @@ export function useCollect() {
   const client = useQueryClient();
   const { i18n } = useLingui();
   const { data: running = null } = useQuery(getCollectingQuery(platform));
-  const collect = useMutation({
+  const collectMutation = useMutation({
     mutationKey: COLLECT_KEY,
     mutationFn: (job: { sessionId: string; paths: string[] }) => platform.importPaths(job.sessionId, job.paths),
     // On the mutation, not on the call: they also run when the room that started it has been left meanwhile.
@@ -58,7 +58,7 @@ export function useCollect() {
   const start = (sessionId: string, paths: string[]) => {
     // Asked from the mutation cache too: two drops in a row come before the main process has said that one runs.
     const busy = running !== null || client.isMutating({ mutationKey: COLLECT_KEY }) > 0;
-    if (paths.length > 0 && !busy) collect.mutate({ sessionId, paths });
+    if (paths.length > 0 && !busy) collectMutation.mutate({ sessionId, paths });
   };
   return {
     running,
