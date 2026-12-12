@@ -282,7 +282,7 @@ async function main() {
   applyImport(store, sessionId, await scanPaths([raw]));
   const plan = buildSessionTranscript(store, sessionId);
   console.error(
-    `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolved.placements.size}`,
+    `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolvedTimeline.placements.size}`,
   );
   const cacheDir = join(root, "zwischenspeicher");
   rmSync(cacheDir, { recursive: true, force: true });
@@ -292,7 +292,7 @@ async function main() {
   runs.push(await run("unchanged", store, sessionId, cacheDir));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
-  const what = buildSessionTranscript(store, sessionId).resolved.placements.get(b.id)!;
+  const what = buildSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
   store.addEvidence({
     sourceId: b.id,
     kind: "manual",
