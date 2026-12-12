@@ -4,7 +4,7 @@
  * and measures here; colour marks states (output stale, clock not synced), never amounts.
  *
  * A project without sessions shows the form for the first one instead (`FirstSession`). The numbers are counted by
- * the main process every time the overview opens (`projectOverview`).
+ * the main process every time the overview opens (`buildProjectOverview`).
  */
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";

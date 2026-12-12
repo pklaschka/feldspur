@@ -3,7 +3,7 @@
  * (VideoToolbox, Media Foundation, libx264 …) and on the picture. After each export the app remembers, in the user data
  * folder (not in the project file), by which factor the estimate was off, and applies it in future.
  *
- * Belongs to the “Ausgeben” (export) step: `export.ts` shows the estimate in the preview (`montageSize`) and learns
+ * Belongs to the “Ausgeben” (export) step: `export.ts` shows the estimate in the preview (`estimateMontageSize`) and learns
  * after each export with video (`learnMontageSize`). The base estimate comes from `packages/media`.
  */
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -15,11 +15,11 @@ import type { ProjectStore } from "@feldspur/core";
 /** This many exports feed into the factor (the most recent). */
 const KEEP = 5;
 
-const file = () => join(app.getPath("userData"), "groessenschaetzung.json");
+const getSizeEstimateFilePath = () => join(app.getPath("userData"), "groessenschaetzung.json");
 
 function readRatios(): number[] {
   try {
-    const data = JSON.parse(readFileSync(file(), "utf8")) as { ratios?: unknown };
+    const data = JSON.parse(readFileSync(getSizeEstimateFilePath(), "utf8")) as { ratios?: unknown };
     return Array.isArray(data.ratios) ? data.ratios.filter((r): r is number => typeof r === "number" && r > 0) : [];
   } catch {
     return [];
@@ -27,13 +27,13 @@ function readRatios(): number[] {
 }
 
 /** Mean factor actual/estimated (geometric, so 0.5 and 2 cancel out); 1 without exports. */
-export function sizeFactor(ratios: number[] = readRatios()): number {
+export function computeSizeFactor(ratios: number[] = readRatios()): number {
   if (!ratios.length) return 1;
   return Math.exp(ratios.reduce((a, r) => a + Math.log(r), 0) / ratios.length);
 }
 
 /** Estimate for the preview in format `format` (resolution, frame rate), with the learned factor. */
-export function montageSize(
+export function estimateMontageSize(
   transcript: Parameters<typeof estimateMontageBytes>[0],
   format: MontageFormat,
 ): {
@@ -41,7 +41,7 @@ export function montageSize(
   deviceTracks: number;
 } {
   const raw = estimateMontageBytes(transcript, format);
-  const sizeFactorNow = sizeFactor();
+  const sizeFactorNow = computeSizeFactor();
   return { video: Math.round(raw.video * sizeFactorNow), deviceTracks: Math.round(raw.deviceTracks * sizeFactorNow) };
 }
 
@@ -60,11 +60,11 @@ export function learnMontageSize(
     const actual = statSync(videoPath).size;
     if (estimated <= 0 || actual <= 0) return;
     const ratios = [...readRatios(), actual / estimated].slice(-KEEP);
-    mkdirSync(dirname(file()), { recursive: true });
-    writeFileSync(file(), JSON.stringify({ ratios }, null, 2));
+    mkdirSync(dirname(getSizeEstimateFilePath()), { recursive: true });
+    writeFileSync(getSizeEstimateFilePath(), JSON.stringify({ ratios }, null, 2));
     log(
       "export",
-      `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${sizeFactor(ratios).toFixed(2)}`,
+      `montage video size: estimated ${estimated} B, actual ${actual} B, factor now ${computeSizeFactor(ratios).toFixed(2)}`,
     );
   } catch {
     // Only an estimate: if learning fails, the old factor stays.

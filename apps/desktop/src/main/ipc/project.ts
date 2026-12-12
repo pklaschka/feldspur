@@ -31,24 +31,24 @@ import {
   type TextEdit,
   TEXT_EDITS,
 } from "../../shared/api.ts";
-import { changeLogCsv } from "../changelog.ts";
+import { formatChangeLogCsv } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { exportRunning, projectOverview } from "../export.ts";
+import { exportRunning, buildProjectOverview } from "../export.ts";
 import { buildSessionView } from "../view.ts";
-import { undoable } from "./undoable.ts";
-import { forgetProject, recentProjects } from "../recent.ts";
-import { cancelCitationLookup, citationInfo, lookupCitationDoi } from "../citation.ts";
+import { handleUndoable } from "./undoable.ts";
+import { forgetProject, readRecentProjects } from "../recent.ts";
+import { cancelCitationLookup, readCitationInfo, lookupCitationDoi } from "../citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import {
   autoBackup,
-  bindingOpts,
-  currentStore,
-  lastFailedPath,
+  getBindingOptions,
+  getCurrentStore,
+  getLastFailedPath,
   openStore,
-  parentWindow,
-  projectInfo,
+  getParentWindow,
+  getProjectInfo,
   requireStore,
-  stillOpen,
+  requireStillOpen,
 } from "../state.ts";
 import { nowIso } from "@feldspur/core/time";
 import { busy, defineErrors, type ErrorsOf, input, missing, outside } from "@feldspur/core/errors";
@@ -64,25 +64,25 @@ const E = defineErrors("main/ipc/project", {
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
 
 /** Run undo/redo and assemble the result for the UI. */
-function historyStep(redo: boolean, sessionId: string | null): HistoryResult {
+function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryResult {
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
   const alive = sessionId && store.listSessions().some((x) => x.id === sessionId);
   const view = alive ? buildSessionView(store, sessionId) : null;
   return {
     label,
-    project: projectInfo()!,
+    project: getProjectInfo()!,
     view,
-    target: label && view ? historyTarget(store.history.lastTouched(), view) : null,
+    target: label && view ? findHistoryTarget(store.history.lastTouched(), view) : null,
   };
 }
 
 /** The first changed row that can be shown in the UI (transcript, note, diary, source). */
-function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | null {
+function findHistoryTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | null {
   const known = new Set(view.rows.map((r) => r.id));
-  const stringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
+  const toStringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
   for (const { table, row } of rows) {
-    const sourceId = stringOrNull(row.source_id);
+    const sourceId = toStringOrNull(row.source_id);
     if (table === "transcript_lines" && sourceId && known.has(sourceId))
       return { kind: "line", sourceId, atMs: Number(row.at_ms) };
     if (table === "source_notes" && sourceId && known.has(sourceId))
@@ -95,14 +95,14 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
         // Without readable areas there is nothing to show.
       }
       const sid = regions[0]?.sourceId;
-      const entryId = stringOrNull(row.id);
+      const entryId = toStringOrNull(row.id);
       if (sid && entryId && known.has(sid)) return { kind: "diary", entryId, sourceId: sid };
     }
   }
   // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).
   for (const { table, row } of rows) {
     const sid =
-      table === "sources" ? stringOrNull(row.id) : (stringOrNull(row.source_id) ?? stringOrNull(row.a_source_id));
+      table === "sources" ? toStringOrNull(row.id) : (toStringOrNull(row.source_id) ?? toStringOrNull(row.a_source_id));
     if (sid && known.has(sid)) return { kind: "source", sourceId: sid };
   }
   return null;
@@ -110,30 +110,30 @@ function historyTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | n
 
 export function registerProjectIpc(): void {
   // Undo, redo and the permanent change log.
-  handle(IPC.undo, (_e, sessionId: string | null) => historyStep(false, sessionId));
-  handle(IPC.redo, (_e, sessionId: string | null) => historyStep(true, sessionId));
+  handle(IPC.undo, (_e, sessionId: string | null) => stepThroughHistory(false, sessionId));
+  handle(IPC.redo, (_e, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
-  handle(IPC.historyState, () => currentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
+  handle(IPC.historyState, () => getCurrentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
   handle(
     IPC.changeLog,
-    (_e, opts: { limit?: number; before?: number }) => currentStore()?.history.changeLog(opts) ?? [],
+    (_e, opts: { limit?: number; before?: number }) => getCurrentStore()?.history.changeLog(opts) ?? [],
   );
   handle(IPC.exportChangeLog, async () => {
     const store = requireStore();
-    const info = projectInfo()!;
-    const dialogResult = await dialog.showSaveDialog(parentWindow(), {
+    const info = getProjectInfo()!;
+    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Änderungsprotokoll speichern",
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Aenderungsprotokoll.csv`),
       filters: [{ name: "CSV", extensions: ["csv"] }],
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
-    await writeFile(dialogResult.filePath, changeLogCsv(stillOpen(store).history), "utf8");
+    await writeFile(dialogResult.filePath, formatChangeLogCsv(requireStillOpen(store).history), "utf8");
     return dialogResult.filePath;
   });
-  handle(IPC.currentProject, () => projectInfo());
+  handle(IPC.currentProject, () => getProjectInfo());
 
   handle(IPC.newProject, async () => {
-    const dialogResult = await dialog.showSaveDialog(parentWindow(), {
+    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Neues Feldspur-Projekt",
       defaultPath: "Feldforschung.feldspur",
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
@@ -146,7 +146,7 @@ export function registerProjectIpc(): void {
   });
 
   handle(IPC.openProject, async () => {
-    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: "Feldspur-Projekt öffnen",
       properties: ["openFile"],
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
@@ -155,7 +155,7 @@ export function registerProjectIpc(): void {
     return dialogResult.canceled || !path ? null : openStore(path, false);
   });
 
-  handle(IPC.recentProjects, () => recentProjects());
+  handle(IPC.recentProjects, () => readRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return openStore(path, false);
@@ -165,20 +165,20 @@ export function registerProjectIpc(): void {
   handle(IPC.projectOverview, () => {
     const store = requireStore();
     return {
-      sessions: projectOverview(store),
-      citation: citationInfo(),
+      sessions: buildProjectOverview(store),
+      citation: readCitationInfo(),
       dataset: projectDataset(store),
-      researchers: projectResearchers(store),
+      researchers: listProjectResearchers(store),
     };
   });
   // Apply to the whole project and are stored in the project file: an undo step (issue #206).
-  undoable(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
+  handleUndoable(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
     setProjectDataset(requireStore(), dataset),
   );
   handle(IPC.saveFieldCalendar, async (_event, days: CalendarDay[]) => {
     if (!Array.isArray(days) || !days.length) return null;
-    const info = projectInfo()!;
-    const dialogResult = await dialog.showSaveDialog(parentWindow(), {
+    const info = getProjectInfo()!;
+    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Feldkalender speichern",
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Feldkalender.svg`),
       filters: [{ name: "SVG-Grafik", extensions: ["svg"] }],
@@ -190,7 +190,7 @@ export function registerProjectIpc(): void {
 
   // Sicherungen, „Feldspur zitieren“, Zwischenablage.
   handle(IPC.backups, () => autoBackup.overview());
-  handle(IPC.citationInfo, () => citationInfo());
+  handle(IPC.citationInfo, () => readCitationInfo());
   handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
   handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
   handle(IPC.copyText, (_e, text: string) => clipboard.writeText(String(text)));
@@ -212,7 +212,7 @@ export function registerProjectIpc(): void {
     const store = requireStore();
     const dir = backupDir(store.path);
     mkdirSync(dir, { recursive: true });
-    const dialogResult = await dialog.showSaveDialog(parentWindow(), {
+    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Sicherung erstellen",
       defaultPath: nextBackupPath(store.path, "manual"),
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
@@ -221,15 +221,15 @@ export function registerProjectIpc(): void {
     const dest = dialogResult.filePath.endsWith(".feldspur")
       ? dialogResult.filePath
       : `${dialogResult.filePath}.feldspur`;
-    stillOpen(store).backupTo(dest);
+    requireStillOpen(store).backupTo(dest);
     return dest;
   });
   handle(IPC.openBackupCopy, async (_event, given?: string) => {
     let source = given;
     if (!source) {
-      const near = lastFailedPath() ?? currentStore()?.path;
+      const near = getLastFailedPath() ?? getCurrentStore()?.path;
       const dir = near ? backupDir(near) : undefined;
-      const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+      const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
         title: "Sicherung als Kopie öffnen",
         defaultPath: dir && existsSync(dir) ? dir : near ? dirname(near) : undefined,
         properties: ["openFile"],
@@ -238,10 +238,10 @@ export function registerProjectIpc(): void {
       source = dialogResult.filePaths[0];
       if (dialogResult.canceled || !source) return null;
     }
-    const check = checkProjectFile(source, bindingOpts());
+    const check = checkProjectFile(source, getBindingOptions());
     if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
     // Suggestion: next to the original (if known), with the backup's timestamp in the name.
-    const original = lastFailedPath() ?? currentStore()?.path;
+    const original = getLastFailedPath() ?? getCurrentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === source) : undefined;
     const stamp = fileStamp(
       systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs),
@@ -249,7 +249,7 @@ export function registerProjectIpc(): void {
     const base = (original ? basename(original) : basename(source))
       .replace(/\.feldspur$/i, "")
       .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
-    const dialogResult = await dialog.showSaveDialog(parentWindow(), {
+    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Wiederhergestellte Kopie speichern unter",
       defaultPath: join(original ? dirname(original) : dirname(dirname(source)), `${base} (Stand ${stamp}).feldspur`),
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
@@ -258,11 +258,11 @@ export function registerProjectIpc(): void {
     const dest = dialogResult.filePath.endsWith(".feldspur")
       ? dialogResult.filePath
       : `${dialogResult.filePath}.feldspur`;
-    const openPath = currentStore()?.path;
+    const openPath = getCurrentStore()?.path;
     if (openPath && resolve(dest) === resolve(openPath)) throw E.copyWouldReplaceProject();
     if (resolve(dest) === resolve(source)) throw E.copyNeedsOtherName();
     if (exportRunning()) throw E.openDuringExport();
-    copyProjectFile(source, dest, bindingOpts());
+    copyProjectFile(source, dest, getBindingOptions());
     // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
     const info = openStore(dest, false, true);
     // Where the copy came from is stored in the project file and as a step in the change log.
@@ -282,7 +282,7 @@ export function registerProjectIpc(): void {
 }
 
 /** Researchers at the devices of all sessions, in the order of the persons: default for “Urheber*innen” (creators). */
-function projectResearchers(store: ProjectStore): string[] {
+function listProjectResearchers(store: ProjectStore): string[] {
   const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
   return store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : []));
 }
