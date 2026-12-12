@@ -6,10 +6,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { speechLevelDb } from "@feldspur/core";
+import { getSpeechLevelDb } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { bestLag, refineAlignment } from "../src/align.ts";
-import { computeEnvelope, levelFilter } from "../src/audio.ts";
+import { findBestLag, refineAlignment } from "../src/align.ts";
+import { computeEnvelope, getLevelFilter } from "../src/audio.ts";
 import { hasFfmpeg } from "./fixtures.ts";
 
 const ff = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
@@ -52,17 +52,17 @@ describeWithFfmpeg("Loudness matching with FFmpeg", () => {
     // Given: a recording 24 dB quieter than normal
     const quiet = join(dir, "leise.wav");
     speech(quiet, { volumeDb: -24 });
-    const before = speechLevelDb((await computeEnvelope(quiet)).db)!;
+    const before = getSpeechLevelDb((await computeEnvelope(quiet)).db)!;
     expect(before).toBeLessThan(-30);
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(dir, "angeglichen.wav");
     const gainDb = -20 - before;
-    ff("-i", quiet, "-af", levelFilter({ gainDb, compress: false }), out);
-    expect(speechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
+    ff("-i", quiet, "-af", getLevelFilter({ gainDb, compress: false }), out);
+    expect(getSpeechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const comp = join(dir, "kompressor.wav");
-    ff("-i", quiet, "-af", levelFilter({ gainDb, compress: true }), comp);
-    const after = speechLevelDb((await computeEnvelope(comp)).db)!;
+    ff("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), comp);
+    const after = getSpeechLevelDb((await computeEnvelope(comp)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
 
@@ -72,7 +72,7 @@ describeWithFfmpeg("Loudness matching with FFmpeg", () => {
     speech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
     const out = join(dir, "begrenzt.wav");
-    ff("-i", loud, "-af", levelFilter({ gainDb: 20, compress: false }), out);
+    ff("-i", loud, "-af", getLevelFilter({ gainDb: 20, compress: false }), out);
     const env = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
     expect(Math.max(...env.db)).toBeLessThanOrEqual(-0.5);
@@ -117,6 +117,6 @@ describeWithFfmpeg("Einrasten", () => {
     const a = Float32Array.from({ length: 400 }, (_, i) => (Math.sin(i * 0.37) + Math.sin(i * 0.11) > 0.8 ? -20 : -60));
     const b = new Float32Array(600).fill(-60);
     b.set(a, 100 + 37);
-    expect(bestLag(a, b, 100)!.lag).toBe(37);
+    expect(findBestLag(a, b, 100)!.lag).toBe(37);
   });
 });

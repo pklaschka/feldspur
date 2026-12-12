@@ -4,10 +4,10 @@
  *
  * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (local ms since
  * 1970). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
- * may be negative (the evening before) or above 24 h (the night after). `dayStart(date)` converts between the two.
+ * may be negative (the evening before) or above 24 h (the night after). `getDayStart(date)` converts between the two.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import { calendarAxis, dayStart, hourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
+import { getCalendarAxis, getDayStart, formatHourLabel, type CalendarDay } from "@feldspur/media/field-calendar";
 import type { OverviewSession } from "../../shared/api.ts";
 
 /** What the field calendar needs of each session, also for the graphic. */
@@ -37,7 +37,7 @@ export function placeGroups(sessions: readonly OverviewSession[]): { place: stri
  * hours) and the clock times that get a line and a label (`ticks`: every hour, or every second or third on a wide
  * axis).
  */
-export type Axis = ReturnType<typeof calendarAxis>;
+export type Axis = ReturnType<typeof getCalendarAxis>;
 
 /**
  * “10:42” for a clock time; past midnight “+1 02:15”, before it “-1 23:30”, as on the axis. Shown above the pointer.
@@ -49,7 +49,7 @@ export function timeOfDayLabel(ms: number): string {
   const wholeHours = Math.floor(sinceMidnight.total("hours"));
   // `PlainTime` wraps around midnight, so the evening before (negative) also gets its minute of the hour.
   const minuteOfHour = Temporal.PlainTime.from("00:00").add(sinceMidnight).minute;
-  return `${hourLabel(toMilliseconds({ hours: wholeHours }))}:${String(minuteOfHour).padStart(2, "0")}`;
+  return `${formatHourLabel(toMilliseconds({ hours: wholeHours }))}:${String(minuteOfHour).padStart(2, "0")}`;
 }
 
 /**
@@ -70,7 +70,7 @@ export function position(axis: Axis, ms: number): number {
  *   `undefined` when there is none.
  */
 export function plainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
-  if (share !== null) return dayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
+  if (share !== null) return getDayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
   const first = Math.min(...session.marks.map((mark) => mark.fromMs));
   return Number.isFinite(first) ? first : undefined;
 }

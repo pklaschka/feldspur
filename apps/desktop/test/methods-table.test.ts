@@ -5,14 +5,14 @@
 import type { MethodsMaterialRow, MethodsSessionSummary } from "@feldspur/media";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  basisText,
+  formatBasisText,
   combineMaterial,
-  hms,
-  materialTable,
-  methodsHtml,
-  methodsMarkdown,
-  methodsPlain,
-  outputTable,
+  formatHms,
+  getMaterialTable,
+  formatMethodsHtml,
+  formatMethodsMarkdown,
+  formatMethodsPlainText,
+  getOutputTable,
   softwareLine,
 } from "../src/shared/methods-table.ts";
 
@@ -64,7 +64,7 @@ describe("Duration", () => {
     ${6_480_000}  | ${"1:48:00"}
     ${90_061_000} | ${"25:01:01"}
   `("$ms ms reads as $text (always h:mm:ss)", ({ ms, text }) => {
-    expect(hms(ms)).toBe(text);
+    expect(formatHms(ms)).toBe(text);
   });
 });
 
@@ -79,7 +79,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
     ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
     ${"diary with entries only"}     | ${{ kind: "diary", files: 0, entries: 3 }}                       | ${"notierte Uhrzeit"}
   `("$scenario: $text", ({ line, text }) => {
-    expect(basisText(row(line))).toBe(text);
+    expect(formatBasisText(row(line))).toBe(text);
   });
 });
 
@@ -108,7 +108,7 @@ describe("input across several sessions", () => {
   });
 
   it("gives one row per kind across several sessions, without a device column", () => {
-    expect(materialTable([session(1), session(2)])).toEqual({
+    expect(getMaterialTable([session(1), session(2)])).toEqual({
       caption: "Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)",
       head: ["Eingang", "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
       rows: [
@@ -121,7 +121,7 @@ describe("input across several sessions", () => {
   });
 
   it("names only its day and the devices by name for a single session", () => {
-    const t = materialTable([session(1)]);
+    const t = getMaterialTable([session(1)]);
     expect(t.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
     expect(t.head[1]).toBe("Gerät");
     expect(t.rows.map((r) => r[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
@@ -134,13 +134,13 @@ describe("input across several sessions", () => {
     });
     const first = session(1, { material: [row({ device: "Google Pixel 9a", files: 2, basis: { filename: 2 } })] });
     // Then: one video row with 5 files
-    expect(materialTable([first, second]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
+    expect(getMaterialTable([first, second]).rows).toEqual([["Video", "5", expect.any(String), "Dateiname"]]);
   });
 });
 
 describe("output per session", () => {
   it("lists session transcript and montage video; the full montage ID is given with the session transcript", () => {
-    expect(outputTable([session(2), session(1)]).rows).toEqual([
+    expect(getOutputTable([session(2), session(1)]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "100 Zeilen", "FS-AAA1-BBB1-CCC1"],
       ["", "Montagevideo", ".mp4", "1:30:00, Echtzeit", ""],
       ["15.09.2026 Testmarkt 2", "Einsatztranskript", ".docx", "200 Zeilen", "FS-AAA2-BBB2-CCC2"],
@@ -157,20 +157,20 @@ describe("output per session", () => {
     const summary = session(1);
     const far = { ...summary, output: { ...summary.output, farFromDate: 2, mode: montage } };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
-    expect(outputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
+    expect(getOutputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
   });
 
   it("omits the montage video when exporting without video, and names context items", () => {
     const summary = session(1);
     const without = { ...summary, output: { ...summary.output, video: false, context: 3, lines: 1 } };
-    expect(outputTable([without]).rows).toEqual([
+    expect(getOutputTable([without]).rows).toEqual([
       ["14.09.2026 Testmarkt 1", "Einsatztranskript", ".docx", "1 Zeile, 3 Kontextstücke", "FS-AAA1-BBB1-CCC1"],
     ]);
   });
 
   it("skips sessions from which nothing can be exported", () => {
     const summary = session(1);
-    expect(outputTable([{ ...summary, output: { ...summary.output, durationMs: 0 } }]).rows).toEqual([]);
+    expect(getOutputTable([{ ...summary, output: { ...summary.output, durationMs: 0 } }]).rows).toEqual([]);
   });
 });
 
@@ -187,7 +187,7 @@ describe("For copying", () => {
   });
 
   it("Markdown: heading, table with header row, vertical bars escaped", () => {
-    expect(methodsMarkdown(tables, software)).toBe(
+    expect(formatMethodsMarkdown(tables, software)).toBe(
       [
         "**Eingang**",
         "",
@@ -208,7 +208,7 @@ describe("For copying", () => {
   });
 
   it("HTML for Word: real tables, special characters escaped", () => {
-    const html = methodsHtml(tables, software);
+    const html = formatMethodsHtml(tables, software);
     expect(html.match(/<table/g)).toHaveLength(2);
     expect(html).toContain("<p><b>Eingang</b></p>");
     expect(html).toContain(">Markt &lt;Ost&gt; &amp; West</td>");
@@ -216,7 +216,7 @@ describe("For copying", () => {
   });
 
   it("Text: columns separated by tabs", () => {
-    expect(methodsPlain(tables, software)).toBe(
+    expect(formatMethodsPlainText(tables, software)).toBe(
       `Eingang\nEingang\tGerät\nVideo\tKamera A|B\n\nAusgabe\nEinsatz\nMarkt <Ost> & West\n\n${software}\n`,
     );
   });

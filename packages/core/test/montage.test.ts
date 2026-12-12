@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { EpisodeResult } from "../src/episodes.ts";
-import { planMontage, sessionSegments } from "../src/montage.ts";
+import { planMontage, getSessionSegments } from "../src/montage.ts";
 
 const MIN = 60_000;
 // One episode 10:00–10:30, then a photo at 10:40 (interval up to the photo).
@@ -18,7 +18,7 @@ describe("tail after the last event", () => {
     const tail = plan.segments.at(-1)!;
     expect(tail).toMatchObject({ kind: "card", tail: true, fromMs: 640 * MIN, toMs: 641 * MIN, montageMs: MIN });
     // The tail does not belong to the session.
-    expect(sessionSegments(plan).at(-1)!.toMs).toBe(640 * MIN);
+    expect(getSessionSegments(plan).at(-1)!.toMs).toBe(640 * MIN);
   });
 
   it("also extends if the last event lies shortly before the end of an episode", () => {

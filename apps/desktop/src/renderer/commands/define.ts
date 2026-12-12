@@ -7,7 +7,7 @@
  * Every key says how it is meant: as a character (`Mod+Z`, the letter wherever it is) or as a position (`Mod+[Digit1]`,
  * the key at this place on the keyboard, named after `KeyboardEvent.code`). `Mod` is Ctrl, on the Mac the Command key.
  */
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
@@ -90,12 +90,13 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
     const id = `${scope}.${name}`;
     for (const key of allKeys(input)) {
       const problem = keyProblem(key);
-      if (problem) throw bug("renderer/commands", `Befehl ${id}, Taste ${key}: ${problem}`);
+      if (problem) throw createBugError("renderer/commands", `Befehl ${id}, Taste ${key}: ${problem}`);
     }
     out[name] = { ...input, id, scope };
   }
   const clash = findConflicts(Object.values(out))[0];
-  if (clash) throw bug("renderer/commands", `key ${clash.key} is assigned twice: ${clash.ids.join(" and ")}`);
+  if (clash)
+    throw createBugError("renderer/commands", `key ${clash.key} is assigned twice: ${clash.ids.join(" and ")}`);
   return out as { readonly [K in keyof T & string]: Command };
 }
 

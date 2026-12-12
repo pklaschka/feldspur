@@ -10,10 +10,10 @@
  * nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { baseName } from "./export.ts";
+import { getBaseName } from "./export.ts";
 import { compareExport } from "./export-state.ts";
 import { buildSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
-import { calendarMarks, farFromDate, type CalendarMark } from "./field-calendar.ts";
+import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
  * What a file's position is based on; “context” = deliberately without time of day, “none” = (not yet) with a time of
@@ -85,7 +85,7 @@ export interface MethodsSessionSummary {
 const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
 
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
-export function methodsNumbers(
+export function getMethodsNumbers(
   transcript: SessionTranscript,
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
@@ -145,7 +145,7 @@ export function methodsNumbers(
       );
     }).length,
     output: {
-      base: baseName(transcript),
+      base: getBaseName(transcript),
       lines: transcript.entries.length,
       context: transcript.context.length,
       durationMs: transcript.plan.durationMs,
@@ -153,7 +153,7 @@ export function methodsNumbers(
       montageId: transcript.header.montageId,
       montageVideoId: transcript.header.montageVideoId,
       video,
-      farFromDate: farFromDate(transcript),
+      farFromDate: countFarFromDate(transcript),
     },
   };
 }
@@ -162,7 +162,7 @@ export function methodsNumbers(
  * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
  * export (`compareExport` in `packages/media/src/export-state.ts`).
  */
-export function methodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
+export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
   const transcript = buildSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
@@ -181,9 +181,9 @@ export function methodsSummary(store: ProjectStore, sessionId: Id, settings: Exp
         : "current";
   return {
     sessionId,
-    ...methodsNumbers(transcript, settings.video),
+    ...getMethodsNumbers(transcript, settings.video),
     exported,
     exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
-    marks: calendarMarks(transcript),
+    marks: getCalendarMarks(transcript),
   };
 }

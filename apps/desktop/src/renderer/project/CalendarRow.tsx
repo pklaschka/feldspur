@@ -8,8 +8,8 @@
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
  * in the track is a percentage of the axis's width (`position`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
  *
- * **The marks** come from the main process (`calendarMarks` in `packages/media/src/field-calendar.ts`), with their
- * times as the timeline counts them (local ms since 1970). `ofDay` turns such a time into ms since midnight of the
+ * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
+ * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the
  * session's date, `position` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
  * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
  * same marks with the same arithmetic.
@@ -20,7 +20,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { ofDay } from "@feldspur/media/field-calendar";
+import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
@@ -72,7 +72,7 @@ export function CalendarRow(props: RowProps) {
 interface RowProps {
   /** The session with its marks and counted facts, as the main process counted them for the overview. */
   session: OverviewSession;
-  /** The axis all rows share (`calendarAxis`). */
+  /** The axis all rows share (`getCalendarAxis`). */
   axis: Axis;
   /** Whether the session counts in the key figures and the graphic. */
   chosen: boolean;
@@ -153,9 +153,9 @@ function Track(props: RowProps & { label: string }) {
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((calendarMark, index) => {
-    const from = position(axis, ofDay(session.date, calendarMark.fromMs));
+    const from = position(axis, getFromDayStartMs(session.date, calendarMark.fromMs));
     const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
-    const to = lasts ? position(axis, ofDay(session.date, calendarMark.toMs)) : undefined;
+    const to = lasts ? position(axis, getFromDayStartMs(session.date, calendarMark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
     return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
   });

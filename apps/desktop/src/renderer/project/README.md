@@ -71,7 +71,7 @@ allein führt zu den Angaben zum Datensatz.
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
 - `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD. Gespeichert wird ein Text mit einer Person je Zeile.
-- `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`datasetLines`), im Wortlaut der Ausgabe.
+- `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`getDatasetLines`), im Wortlaut der Ausgabe.
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
   kursiv, was aus dem Projekt gilt.
 

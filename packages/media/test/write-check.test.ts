@@ -6,7 +6,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { ensureWritable, friendlyWriteError, friendlyWriteErrorIn } from "../src/write-check.ts";
+import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../src/write-check.ts";
 
 const errno = (code: string, path?: string) =>
   Object.assign(new Error(`${code}: irgendwas, open '${path}'`), { code, path });
@@ -25,7 +25,7 @@ describe("friendlyWriteError", () => {
   `("$code at $path becomes $expected", ({ code, path, folder, expected, values }) => {
     const error = errno(code, path);
     // Then: the error carries the code, the values for the text and the cause
-    expect(friendlyWriteError(error, folder)).toMatchObject({
+    expect(toFriendlyWriteError(error, folder)).toMatchObject({
       code: expected,
       kind: "outside",
       params: values,
@@ -35,9 +35,9 @@ describe("friendlyWriteError", () => {
 
   it("leaves other errors unchanged", () => {
     const io = errno("EIO", "/x");
-    expect(friendlyWriteError(io)).toBe(io);
+    expect(toFriendlyWriteError(io)).toBe(io);
     const other = new Error("ffmpeg kaputt");
-    expect(friendlyWriteError(other)).toBe(other);
+    expect(toFriendlyWriteError(other)).toBe(other);
   });
 });
 
@@ -51,7 +51,7 @@ describe("friendlyWriteErrorIn", () => {
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
   `("$code at $path, export folder /ziel/Tag: $expected", ({ code, path, expected }) => {
     const error = errno(code, path);
-    const friendly = friendlyWriteErrorIn(error, "/ziel/Tag");
+    const friendly = toFriendlyWriteErrorIn(error, "/ziel/Tag");
     // Errors outside the export folder (expected null) stay unchanged; a full disk applies everywhere.
     if (expected === null) expect(friendly).toBe(error);
     else expect(friendly).toMatchObject({ code: expected });

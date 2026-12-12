@@ -6,10 +6,10 @@ import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { runTool, setToolPaths, toolPaths, ToolError } from "../src/index.ts";
+import { runTool, setToolPaths, getToolPaths, ToolError } from "../src/index.ts";
 import { hasFfmpeg } from "./fixtures.ts";
 
-const original = { ...toolPaths() };
+const original = { ...getToolPaths() };
 afterEach(() => setToolPaths(original));
 
 describe.skipIf(!hasFfmpeg())("runTool", () => {

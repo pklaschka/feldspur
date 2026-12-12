@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { applyImport, compareExport, methodsSummary, scanPaths } from "@feldspur/media";
+import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
@@ -131,7 +131,7 @@ describe.skipIf(!hasFfmpeg())("Erneut ausgeben", () => {
         differences: [],
         missing: [],
       });
-      expect(methodsSummary(store, id, exportRecord.options).exported).toBe("current");
+      expect(getMethodsSummary(store, id, exportRecord.options).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);

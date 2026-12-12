@@ -33,7 +33,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
-import { bug } from "../errors.ts";
+import { createBugError } from "../errors.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -83,31 +83,31 @@ export interface BackupInfo {
   size: number;
 }
 
-const projectBase = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
+const getProjectBaseName = (projectPath: string) => basename(projectPath).replace(/\.feldspur$/i, "");
 
 /** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
-function backupDirs(projectPath: string): string[] {
+function getBackupDirs(projectPath: string): string[] {
   const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
-  return order.map((l) => join(dirname(projectPath), `${projectBase(projectPath)}-${FOLDER_NAMES[l]}`));
+  return order.map((l) => join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[l]}`));
 }
 
 /**
  * Folder for a project's backups: next to the project file. An existing folder is kept in its language; otherwise it
  * is named in `NAME_LANGUAGE`.
  */
-export function backupDir(projectPath: string): string {
-  const dirs = backupDirs(projectPath);
+export function getBackupDir(projectPath: string): string {
+  const dirs = getBackupDirs(projectPath);
   return dirs.find((d) => existsSync(d)) ?? dirs[0]!;
 }
 
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 /** Timestamp for file names, local time: 2026-11-18_16-47-05. */
-export function fileStamp(dateTime: Temporal.PlainDateTime): string {
+export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
   return `${dateTime.toPlainDate().toString()}_${pad(dateTime.hour)}-${pad(dateTime.minute)}-${pad(dateTime.second)}`;
 }
 
-/** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `fileStamp`. */
+/** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `formatFileStamp`. */
 export function systemLocal(epochMs: number): Temporal.PlainDateTime {
   return Temporal.Instant.fromEpochMilliseconds(Math.round(epochMs))
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
@@ -115,12 +115,12 @@ export function systemLocal(epochMs: number): Temporal.PlainDateTime {
 }
 
 /** File name of a backup: `<project>_<time>_<reason>.feldspur`. */
-export function backupFileName(
+export function getBackupFileName(
   projectPath: string,
   kind: BackupKind,
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
-  return `${projectBase(projectPath)}_${fileStamp(at)}_${KIND_NAMES[NAME_LANGUAGE][kind]}.feldspur`;
+  return `${getProjectBaseName(projectPath)}_${formatFileStamp(at)}_${KIND_NAMES[NAME_LANGUAGE][kind]}.feldspur`;
 }
 
 // Part of the name after the project name; the optional number after the time distinguishes backups from the same
@@ -128,7 +128,7 @@ export function backupFileName(
 const NAME = /^_(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:-(\d+))?_([A-Za-z-]+)\.feldspur$/;
 
 /** Files in a folder as `[folder, name]`; none if it does not exist. */
-function filesIn(dir: string): [string, string][] {
+function getFilesIn(dir: string): [string, string][] {
   try {
     return readdirSync(dir).map((name) => [dir, name]);
   } catch {
@@ -138,9 +138,9 @@ function filesIn(dir: string): [string, string][] {
 
 /** Backups in the project's folders (both languages), newest first. Foreign files in the folders are skipped. */
 export function listBackups(projectPath: string): BackupInfo[] {
-  const prefix = `${projectBase(projectPath)}_`;
+  const prefix = `${getProjectBaseName(projectPath)}_`;
   const out: (BackupInfo & { seq: number })[] = [];
-  for (const [dir, fileName] of backupDirs(projectPath).flatMap(filesIn)) {
+  for (const [dir, fileName] of getBackupDirs(projectPath).flatMap(getFilesIn)) {
     if (!fileName.startsWith(prefix)) continue;
     const match = NAME.exec(fileName.slice(prefix.length - 1));
     const kind = match && KIND_OF_NAME.get(match[8]!);
@@ -197,13 +197,13 @@ export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACK
 }
 
 /** Free file name in the backup folder (two backups in the same second get -2, -3 …). */
-export function nextBackupPath(
+export function getNextBackupPath(
   projectPath: string,
   kind: BackupKind,
   at: Temporal.PlainDateTime = Temporal.Now.plainDateTimeISO(),
 ): string {
-  const dir = backupDir(projectPath);
-  const name = backupFileName(projectPath, kind, at);
+  const dir = getBackupDir(projectPath);
+  const name = getBackupFileName(projectPath, kind, at);
   let path = join(dir, name);
   const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
   for (let i = 2; existsSync(path); i++) path = join(dir, name.replace(`_${suffix}.`, `-${i}_${suffix}.`));
@@ -332,7 +332,8 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
  * is replaced (the save dialog asked before).
  */
 export function copyProjectFile(source: string, dest: string, options: { nativeBinding?: string } = {}): void {
-  if (resolve(source) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
+  if (resolve(source) === resolve(dest))
+    throw createBugError("core/db", "Source and target of the copy are the same file");
   const db = new Database(source, {
     fileMustExist: true,
     ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),

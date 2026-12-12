@@ -11,7 +11,7 @@
  * only when reading UTC timestamps and for devices with their own time zone (`utcToLocal`, `localToUtc`). Without Node;
  * the UI uses the file too (`@feldspur/core/time`).
  */
-import { bug } from "./errors.ts";
+import { createBugError } from "./errors.ts";
 
 /** Wall-clock time at the session's place in ms, read as UTC. */
 export type LocalMs = number;
@@ -122,7 +122,7 @@ export function isCalendarDate(text: string): boolean {
  * overflows as in `localMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project files can contain
  * such dates.
  */
-export function dayStartMs(date: string): LocalMs {
+export function getDayStartMs(date: string): LocalMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -132,7 +132,7 @@ export function dayStartMs(date: string): LocalMs {
 /** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → LocalMs. */
 export function parseLocal(text: string): LocalMs {
   const match = LOCAL_RE.exec(text.trim());
-  if (!match) throw bug("core/time", `Keine Ortszeit: "${text}"`);
+  if (!match) throw createBugError("core/time", `Keine Ortszeit: "${text}"`);
   const [year, month, day, hour, minute, second = "0", fraction = "0"] = match.slice(1) as string[];
   const parts = [year, month, day, hour, minute, second].map(Number) as [
     number,
@@ -142,7 +142,7 @@ export function parseLocal(text: string): LocalMs {
     number,
     number,
   ];
-  if (!isValidLocal(...parts)) throw bug("core/time", `Invalid local time: "${text}"`);
+  if (!isValidLocal(...parts)) throw createBugError("core/time", `Invalid local time: "${text}"`);
   return localMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
