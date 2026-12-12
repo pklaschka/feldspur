@@ -128,8 +128,8 @@ export async function analyzeSession(
   options.onProgress?.(sources.length, sources.length, "");
 
   const input = store.loadResolveInput(sessionId);
-  const resolved = resolveTimeline(input);
-  const proposals = proposeAnchors({ ...input, resolved, envelopes });
+  const resolvedTimeline = resolveTimeline(input);
+  const proposals = proposeAnchors({ ...input, resolvedTimeline, envelopes });
   store.replaceProposedAnchors(
     sessionId,
     proposals.map((proposal) => ({
@@ -159,13 +159,13 @@ export async function analyzeSession(
 export function getSessionEpisodes(
   store: ProjectStore,
   sessionId: Id,
-  known: { input?: ResolveInput; resolved?: ResolveResult; analyses?: AudioAnalysis[] } = {},
+  known: { input?: ResolveInput; resolvedTimeline?: ResolveResult; analyses?: AudioAnalysis[] } = {},
 ): EpisodeResult {
   const input = known.input ?? store.loadResolveInput(sessionId);
-  const resolved = known.resolved ?? resolveTimeline(input);
+  const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
   const idle = new Map<Id, Interval[]>(analyses.map((a) => [a.sourceId, a.idle]));
-  return computeEpisodes(input.sources, resolved, idle, { edits: store.listEpisodeEdits(sessionId) });
+  return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
 /**

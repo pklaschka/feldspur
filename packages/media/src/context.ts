@@ -64,7 +64,7 @@ const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "N
 /** All context items of a session, prepared, in export order. */
 export function getLabelledContextItems(
   input: ResolveInput,
-  resolved: ResolveResult,
+  resolvedTimeline: ResolveResult,
   persons: Map<Id, string>,
 ): LabelledContextItem[] {
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
@@ -78,7 +78,7 @@ export function getLabelledContextItems(
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return [device?.label, personOf(source)].filter(Boolean).join(", ");
   };
-  return resolved.context.map((item) => {
+  return resolvedTimeline.context.map((item) => {
     const mentionedAt = item.mentionedBy.map((m) => hoursAndMinutes(m.notedAtMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
