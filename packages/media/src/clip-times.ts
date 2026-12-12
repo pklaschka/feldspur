@@ -176,11 +176,11 @@ function timedClip(c: ImportCandidate, index: number): TimedClip | null {
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function residuals(clips: { timeOfDayMs: number; tcMs: number }[]): number[] {
+function residuals(clips: { plainDateTimeMs: number; tcMs: number }[]): number[] {
   if (!clips.length) return [];
-  const first = clips[0]!.timeOfDayMs - clips[0]!.tcMs;
+  const first = clips[0]!.plainDateTimeMs - clips[0]!.tcMs;
   return clips.map((c) => {
-    let r = c.timeOfDayMs - c.tcMs;
+    let r = c.plainDateTimeMs - c.tcMs;
     while (r - first > DAY / 2) r -= DAY;
     while (first - r > DAY / 2) r += DAY;
     return r;
@@ -194,7 +194,7 @@ function residuals(clips: { timeOfDayMs: number; tcMs: number }[]): number[] {
  * runs only during recording or was reset), there is no result.
  */
 export function timecodeOffset(
-  clips: { timeOfDayMs: number; tcMs: number; frameMs: number }[],
+  clips: { plainDateTimeMs: number; tcMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
   const rs = residuals(clips);
@@ -214,7 +214,7 @@ export function timecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function timecodeGroups(clips: { timeOfDayMs: number; tcMs: number }[]): number[][] {
+export function timecodeGroups(clips: { plainDateTimeMs: number; tcMs: number }[]): number[][] {
   const rs = residuals(clips);
   let left = rs.map((r, i) => ({ r, i })).toSorted((a, b) => a.r - b.r);
   const groups: number[][] = [];
@@ -248,7 +248,7 @@ export const formatOffset = (offsetMs: number) => {
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function timecodeEvidence(cands: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = cands.flatMap((c, i) => timedClip(c, i) ?? []);
-  const timed = all.map((c) => ({ timeOfDayMs: c.base.localMs, tcMs: c.tcMs, frameMs: c.frameMs }));
+  const timed = all.map((c) => ({ plainDateTimeMs: c.base.localMs, tcMs: c.tcMs, frameMs: c.frameMs }));
   const out = new Map<number, EvidenceDraft>();
   for (const group of timecodeGroups(timed)) {
     const off = timecodeOffset(group.map((g) => timed[g]!));

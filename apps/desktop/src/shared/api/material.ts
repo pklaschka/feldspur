@@ -2,7 +2,7 @@
  * Room “Material”: sources and devices, time evidence, anchors and sync, levels, collecting and checking the originals.
  * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
  *
- * Times: fields ending in `…Ms` are milliseconds. Times of day on the timeline (`startMs`, `endMs`, `timeOfDayMs`,
+ * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (`startMs`, `endMs`, `plainDateTimeMs`,
  * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
