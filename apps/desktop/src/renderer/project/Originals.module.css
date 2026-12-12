@@ -19,6 +19,11 @@
     color: var(--muted);
   }
 
+  /* The live region for a running check or search: no box of its own, so while empty it takes no gap. */
+  .runStatus {
+    display: contents;
+  }
+
   /* A running check or search, above the notes: one line and the bar. */
   .running {
     display: grid;
