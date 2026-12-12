@@ -187,7 +187,7 @@ export async function acceptNewVersion(store: ProjectStore, sourceId: Id): Promi
 }
 
 /** Every source of the project, session by session. */
-export function listAllSources(store: ProjectStore): Source[] {
+export function getAllSources(store: ProjectStore): Source[] {
   return store.listSessions().flatMap((session) => store.listSources(session.id));
 }
 

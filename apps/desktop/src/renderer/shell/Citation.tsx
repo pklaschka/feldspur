@@ -10,8 +10,8 @@ import { useRef, useState } from "react";
 import type { CitationInfo, CitationLookup } from "../../shared/api.ts";
 import {
   ALL_VERSIONS_DOI,
-  citationParts,
-  citationText,
+  getCitationParts,
+  formatCitation,
   SOFTWARE_LICENSE,
   type CitationFormat,
   type CitationInput,
@@ -61,7 +61,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   };
   const copy = () => {
     if (!input) return;
-    platform.copyText(citationText(format, input)).then(
+    platform.copyText(formatCitation(format, input)).then(
       () => setCopied("ok"),
       () => setCopied("failed"),
     );
@@ -146,7 +146,7 @@ function Facts(props: { info: CitationInfo }) {
 function CitationText(props: { format: CitationFormat; input: CitationInput; exact: boolean }) {
   return (
     <p data-citation data-format={props.format} data-exact={props.exact || undefined} className={styles.text}>
-      {citationParts(props.format, props.input).map((part) =>
+      {getCitationParts(props.format, props.input).map((part) =>
         part.doi ? (
           <mark key={part.text}>{part.text}</mark>
         ) : part.italic ? (

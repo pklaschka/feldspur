@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import iconUrl from "../../../../../packaging/icon.svg?url";
-import { handbookAt } from "../../shared/handbook.ts";
+import { getHandbookUrl } from "../../shared/handbook.ts";
 import { useCommand } from "../commands/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { APP_NAME } from "../i18n/index.ts";
@@ -16,7 +16,7 @@ import { useProject } from "./useProject.ts";
 import styles from "./Start.module.css";
 
 /** Where the handbook begins for someone who has no project yet. */
-const HANDBOOK_FIRST_STEPS = handbookAt("sec-erste-schritte");
+const HANDBOOK_FIRST_STEPS = getHandbookUrl("sec-erste-schritte");
 
 /**
  * The start page, shown while no project is open: what Feldspur is for in one sentence, the two ways in (“Neues

@@ -12,7 +12,7 @@ import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors
 import { isCalendarDate, toCalendarDay } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
 import { getSessionOfSources } from "./sources.ts";
-import { buildSessionView } from "./view.ts";
+import { getSessionView } from "./view.ts";
 
 const E = defineErrors("main/session-move", {
   sameSession: state(),
@@ -26,7 +26,7 @@ export type SessionMoveErrors = ErrorsOf<typeof E>;
 export type SessionTarget = string | { newTitle: string };
 
 /** The chosen files plus what cannot stay without them: the further images of chosen pages. */
-function withPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
+function addPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
   const chosenIds = new Set(sourceIds);
   return sessionSources.filter(
     (source) => chosenIds.has(source.id) || (source.partOf !== null && chosenIds.has(source.partOf)),
@@ -40,7 +40,7 @@ function findEarliestDay(
   movedIds: ReadonlySet<string>,
   fallback: string,
 ): string {
-  const starts = buildSessionView(store, sessionId).rows.flatMap((row) =>
+  const starts = getSessionView(store, sessionId).rows.flatMap((row) =>
     movedIds.has(row.id) && row.startMs !== null ? [row.startMs] : [],
   );
   return starts.length > 0 ? toCalendarDay(Math.min(...starts)) : fallback;
@@ -139,7 +139,7 @@ export function moveSourcesToSession(
   const fromSessionId = getSessionOfSources(store, sourceIds);
   return store.transaction(() => {
     const sessionSources = store.listSources(fromSessionId);
-    const sources = withPageImages(sessionSources, sourceIds);
+    const sources = addPageImages(sessionSources, sourceIds);
     const movedIds = new Set(sources.map((source) => source.id));
     const toSessionId = findOrCreateTargetSession(store, fromSessionId, movedIds, target);
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));

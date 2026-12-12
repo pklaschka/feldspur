@@ -4,7 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
-import { handbookAt } from "../../../shared/handbook.ts";
+import { getHandbookUrl } from "../../../shared/handbook.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { WARNING_TEXT } from "./collectText.ts";
@@ -147,7 +147,7 @@ function SkippedFiles(props: {
 }) {
   const platform = usePlatform();
   const error = restoreFromWire(props.error);
-  const openFormatsSection = () => void platform.openCitationLink(handbookAt(FORMATS_SECTION));
+  const openFormatsSection = () => void platform.openCitationLink(getHandbookUrl(FORMATS_SECTION));
   const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
   return (
     <ErrorNote

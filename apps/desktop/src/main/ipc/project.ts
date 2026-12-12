@@ -34,7 +34,7 @@ import {
 import { formatChangeLogCsv } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
 import { exportRunning, getProjectOverview } from "../export.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
@@ -68,7 +68,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
   const alive = sessionId && store.listSessions().some((x) => x.id === sessionId);
-  const view = alive ? buildSessionView(store, sessionId) : null;
+  const view = alive ? getSessionView(store, sessionId) : null;
   return {
     label,
     project: getProjectInfo()!,

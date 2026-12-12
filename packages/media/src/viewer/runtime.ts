@@ -1063,7 +1063,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       timer: 0,
     };
   }
-  const lowerBound = (values: Float64Array, target: number) => {
+  const findLowerBound = (values: Float64Array, target: number) => {
     let low = 0;
     let high = values.length;
     while (low < high) {
@@ -1075,8 +1075,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number) {
     const startSeconds = blockIndex * BLOCK;
-    const fromIndex = lowerBound(track.times, startSeconds);
-    const toIndex = lowerBound(track.times, startSeconds + BLOCK);
+    const fromIndex = findLowerBound(track.times, startSeconds);
+    const toIndex = findLowerBound(track.times, startSeconds + BLOCK);
     if (toIndex <= fromIndex) return null;
     // Two packets before it to let the decoder settle; their output is discarded.
     const decodeFrom = Math.max(0, fromIndex - 2);

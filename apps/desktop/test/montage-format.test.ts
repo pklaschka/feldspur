@@ -19,7 +19,7 @@ vi.mock("electron", () => ({
 }));
 const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
 const { exportSettings, previewExport } = await import("../src/main/export.ts");
-const { buildSessionView } = await import("../src/main/view.ts");
+const { getSessionView: buildSessionView } = await import("../src/main/view.ts");
 
 describe("montage video format per project", () => {
   it("without a choice 1280 × 720 at 25 frames/s, as before", () => {

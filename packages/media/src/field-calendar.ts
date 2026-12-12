@@ -186,7 +186,8 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   const ROW = CALENDAR_KINDS.length * LANE + 18;
   const LEGEND = 30;
   const HEIGHT = TOP + days.length * ROW + LEGEND;
-  const xOf = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
+  const toX = (fromDayStartMs: number) =>
+    LEFT + ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
   const formatDiamondSvg = (centerX: number, centerY: number) =>
     `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
@@ -198,8 +199,8 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   ];
   for (const tickFromDayStartMs of axis.ticks) {
     out.push(
-      `<line x1="${xOf(tickFromDayStartMs).toFixed(1)}" y1="${TOP - 8}" x2="${xOf(tickFromDayStartMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
-      `<text x="${xOf(tickFromDayStartMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${formatHourLabel(tickFromDayStartMs)}:00</text>`,
+      `<line x1="${toX(tickFromDayStartMs).toFixed(1)}" y1="${TOP - 8}" x2="${toX(tickFromDayStartMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
+      `<text x="${toX(tickFromDayStartMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${formatHourLabel(tickFromDayStartMs)}:00</text>`,
     );
   }
   days.forEach((day, i) => {
@@ -214,8 +215,8 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
     for (const calendarMark of day.marks) {
       const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
       const laneY = rowTop + 9 + lane * LANE;
-      const startX = xOf(getFromDayStartMs(day.date, calendarMark.fromMs));
-      const endX = xOf(getFromDayStartMs(day.date, calendarMark.toMs));
+      const startX = toX(getFromDayStartMs(day.date, calendarMark.fromMs));
+      const endX = toX(getFromDayStartMs(day.date, calendarMark.toMs));
       out.push(
         calendarMark.kind === "photo"
           ? formatDiamondSvg(startX, laneY + (LANE - 1) / 2)

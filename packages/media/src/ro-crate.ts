@@ -132,17 +132,15 @@ function createGraph() {
   };
   /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
   const people = new Map<string, { "@id": string }>();
-  const getPersonNode = (getPersonNode: { name: string; orcid?: string }) => {
-    const known = people.get(getPersonNode.name);
-    if (known && !getPersonNode.orcid) return known;
+  const getPersonNode = (person: { name: string; orcid?: string }) => {
+    const known = people.get(person.name);
+    if (known && !person.orcid) return known;
     const made = add({
-      "@id": getPersonNode.orcid
-        ? `https://orcid.org/${getPersonNode.orcid}`
-        : getFreeId(`#getPersonNode-${toSlug(getPersonNode.name)}`),
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
       "@type": "Person",
-      name: getPersonNode.name,
+      name: person.name,
     });
-    if (!known) people.set(getPersonNode.name, made);
+    if (!known) people.set(person.name, made);
     return made;
   };
   return { graph, add, getFreeId, getPersonNode };

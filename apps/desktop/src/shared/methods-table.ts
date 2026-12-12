@@ -5,11 +5,11 @@
  * Used by the overview (`apps/desktop/src/renderer/overview/`) and, when exporting, by the main process
  * (`apps/desktop/src/main/ipc/export.ts`), which passes the line on to the LIESMICH.
  */
-import { citationText, type CitationInput } from "./citation.ts";
+import { formatCitation, type CitationInput } from "./citation.ts";
 
 export * from "@feldspur/media/methods-table";
 
 /** Line below the tables: what they were made with. */
-export function softwareLine(citation: CitationInput): string {
-  return `Zusammengeführt und ausgegeben mit Feldspur, Version ${citation.version}: ${citationText("apa", citation)}`;
+export function formatSoftwareLine(citation: CitationInput): string {
+  return `Zusammengeführt und ausgegeben mit Feldspur, Version ${citation.version}: ${formatCitation("apa", citation)}`;
 }
