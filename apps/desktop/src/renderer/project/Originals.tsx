@@ -51,7 +51,11 @@ export function Originals() {
         }
       >
         <div className={styles.content}>
-          {activeRun && <RunProgress activeRun={activeRun} onCancel={project.cancelRun} />}
+          {/* The live region stays put and only its content changes, so screen readers announce it (AGENTS.md).
+              No element fits: `<output>` would take the role, but holds phrasing content only. */}
+          <div className={styles.runStatus} role="status">
+            {activeRun && <RunProgress activeRun={activeRun} onCancel={project.cancelRun} />}
+          </div>
           {project.searchResult && (
             <SearchResult result={project.searchResult} onDismiss={project.dismissSearchResult} />
           )}
@@ -63,11 +67,11 @@ export function Originals() {
   );
 }
 
-/** The two boxes below the sheet: moving to another disk, handing the originals over. */
+/** The two boxes below the sheet: moving to another disk, handing the originals over. Beside the page's matter. */
 function Hints(props: { hasNoOriginals: boolean }) {
   const { hasNoOriginals } = props;
   return (
-    <div className={styles.cards}>
+    <aside className={styles.cards}>
       {/* Without originals there is nothing to search for yet. */}
       {!hasNoOriginals && (
         <Sheet
@@ -90,7 +94,7 @@ function Hints(props: { hasNoOriginals: boolean }) {
           </Trans>
         </p>
       </Sheet>
-    </div>
+    </aside>
   );
 }
 
@@ -107,7 +111,8 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
       </p>
     );
   }
-  const checkedAtText = originals.checkedAt && formatDateTime(originals.checkedAt, i18n.locale);
+  const { checkedAt } = originals;
+  const checkedAtText = checkedAt && formatDateTime(checkedAt, i18n.locale);
   return (
     <>
       <OriginalsAtRisk
@@ -118,9 +123,9 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
       />
       <OriginalFolders folders={originals.folders} onSearch={actions.startSearch} busy={props.busy} />
       <p className={styles.checked}>
-        {checkedAtText ? (
+        {checkedAt && checkedAtText ? (
           <Trans comment="Below the folders of originals; {checkedAtText}: date and time of the last full check">
-            Zuletzt vollständig geprüft: {checkedAtText}
+            Zuletzt vollständig geprüft: <time dateTime={checkedAt}>{checkedAtText}</time>
           </Trans>
         ) : (
           <Trans comment="Below the folders of originals, before the first full check since Feldspur started">
@@ -148,7 +153,7 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
   const total = progress?.total ?? 0;
   const doneShare = task === "checking" && total > 0 ? done / total : undefined;
   return (
-    <div className={styles.running} role="status">
+    <div className={styles.running}>
       <div className={styles.runningLine}>
         <p>
           <strong>
@@ -158,9 +163,9 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
         </p>
         {task === "checking" &&
           (cancelling ? (
-            <span className={styles.muted}>
+            <p className={styles.muted}>
               <Trans comment="While a check of the originals is being stopped">Bricht ab…</Trans>
-            </span>
+            </p>
           ) : (
             <Button size="sm" onClick={props.onCancel}>
               <Trans comment="Button: stops the check of all originals; what was read so far counts">Abbrechen</Trans>
