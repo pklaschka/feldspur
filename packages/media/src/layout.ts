@@ -31,7 +31,7 @@ export interface MontageFormat {
 export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
 
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
-export function montageFormat(value: unknown): MontageFormat {
+export function toValidMontageFormat(value: unknown): MontageFormat {
   const v = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
   const pick = (list: readonly number[], x: unknown, fallback: number) =>
     typeof x === "number" && list.includes(x) ? x : fallback;

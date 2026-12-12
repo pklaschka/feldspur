@@ -50,12 +50,12 @@ function parseKey(store: ProjectStore, key: string): Target {
 }
 
 /** Session id the item belongs to. */
-function sessionOf(target: Target): Id {
+function getSessionOf(target: Target): Id {
   return target.kind === "source" ? target.source.sessionId : target.entry.sessionId;
 }
 
 /** Context items of a session in their current order (without time resolution of the sources). */
-function currentOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
+function readCurrentOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
   return contextItems(store.loadResolveInput(sessionId), new Map());
 }
 
@@ -70,20 +70,20 @@ function writeOrder(store: ProjectStore, keys: string[]): void {
 }
 
 /** Name of a context item for labels in the history and in messages: title, otherwise location. */
-export function contextName(store: ProjectStore, key: string): string {
+export function getContextName(store: ProjectStore, key: string): string {
   const target = parseKey(store, key);
   if (target.kind === "source") return target.source.title.trim() || target.source.label;
-  return target.entry.title.trim() || entryFind(store, target.entry);
+  return target.entry.title.trim() || describeEntryLocation(store, target.entry);
 }
 
 /** Short label or location for the label when reordering (“F-005”, “T-01 · S. 3, Eintrag 2”). */
-export function contextFind(store: ProjectStore, key: string): string {
+export function describeContextLocation(store: ProjectStore, key: string): string {
   const target = parseKey(store, key);
-  return target.kind === "source" ? target.source.label : entryFind(store, target.entry);
+  return target.kind === "source" ? target.source.label : describeEntryLocation(store, target.entry);
 }
 
 /** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
-function entryFind(store: ProjectStore, diaryEntry: DiaryEntry): string {
+function describeEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
   const first = diaryEntry.regions[0];
   if (!first) return "Text ohne Scan";
   const source = store.getSource(first.sourceId);
@@ -103,11 +103,11 @@ function entryFind(store: ProjectStore, diaryEntry: DiaryEntry): string {
  */
 export function setContext(store: ProjectStore, key: string, on: boolean): Id {
   const target = parseKey(store, key);
-  const sessionId = sessionOf(target);
+  const sessionId = getSessionOf(target);
   if (target.kind === "source" && target.source.kind === "diary") {
     if (on) return markPageContext(store, target.source.id);
     store.transaction(() => {
-      for (const diaryEntry of entriesOnPage(store, target.source))
+      for (const diaryEntry of findEntriesOnPage(store, target.source))
         if (diaryEntry.role === "context") store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
       placeAt(store, sessionId, null, null);
     });
@@ -124,7 +124,7 @@ export function setContext(store: ProjectStore, key: string, on: boolean): Id {
       store.updateDiaryEntry(target.entry.id, { role: on ? "context" : "timeline" });
     }
     const old = target.kind === "source" ? target.source.contextOrder : target.entry.contextOrder;
-    placeAt(store, sessionId, on ? canonical(target) : null, old);
+    placeAt(store, sessionId, on ? toCanonicalKey(target) : null, old);
   });
   return sessionId;
 }
@@ -134,7 +134,7 @@ export function setContext(store: ProjectStore, key: string, on: boolean): Id {
  * end; all others keep their order.
  */
 function placeAt(store: ProjectStore, sessionId: Id, key: string | null, old: number | null): void {
-  const keys = currentOrder(store, sessionId)
+  const keys = readCurrentOrder(store, sessionId)
     .map((c) => c.key)
     .filter((k) => k !== key);
   if (key) keys.splice(old !== null ? Math.min(Math.max(old - 1, 0), keys.length) : keys.length, 0, key);
@@ -142,7 +142,7 @@ function placeAt(store: ProjectStore, sessionId: Id, key: string | null, old: nu
 }
 
 /** All entries with a frame on this diary page or one of its further images. */
-function entriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
+function findEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
   const parts = new Set([
     page.id,
     ...store
@@ -161,10 +161,10 @@ function markPageContext(store: ProjectStore, sourceId: Id): Id {
   let page = store.getSource(sourceId);
   if (page.partOf) page = store.getSource(page.partOf);
   if (page.kind !== "diary") throw E.notDiaryPage();
-  const entries = entriesOnPage(store, page);
+  const entries = findEntriesOnPage(store, page);
   if (entries.some((e) => e.role === "timeline" && e.notedAtMs !== null)) throw E.pageHasEntries();
   store.transaction(() => {
-    const orderedCount = currentOrder(store, page.sessionId).length;
+    const orderedCount = readCurrentOrder(store, page.sessionId).length;
     if (!entries.length)
       store.addDiaryEntry({
         sessionId: page.sessionId,
@@ -190,15 +190,15 @@ export function setContextDetails(store: ProjectStore, key: string, details: Con
   if (details.made !== undefined) patch.contextMade = details.made.trim();
   if (target.kind === "source") store.updateSource(target.source.id, patch);
   else store.updateDiaryEntry(target.entry.id, patch);
-  return sessionOf(target);
+  return getSessionOf(target);
 }
 
 /** Move a context item to position `position` (1 … n); the others move along. */
 export function moveContext(store: ProjectStore, key: string, position: number): Id {
   const target = parseKey(store, key);
-  const sessionId = sessionOf(target);
-  const keys = currentOrder(store, sessionId).map((c) => c.key);
-  const from = keys.indexOf(canonical(target));
+  const sessionId = getSessionOf(target);
+  const keys = readCurrentOrder(store, sessionId).map((c) => c.key);
+  const from = keys.indexOf(toCanonicalKey(target));
   if (from < 0) throw E.notContextNow();
   const to = Math.min(keys.length - 1, Math.max(0, Math.round(position) - 1));
   keys.splice(to, 0, ...keys.splice(from, 1));
@@ -207,13 +207,13 @@ export function moveContext(store: ProjectStore, key: string, position: number):
 }
 
 /** Position an item currently has (1 … n); 0 = not context. */
-export function contextPosition(store: ProjectStore, key: string): number {
+export function getContextPosition(store: ProjectStore, key: string): number {
   const target = parseKey(store, key);
-  return currentOrder(store, sessionOf(target)).findIndex((c) => c.key === canonical(target)) + 1;
+  return readCurrentOrder(store, getSessionOf(target)).findIndex((c) => c.key === toCanonicalKey(target)) + 1;
 }
 
 /** Key in the notation of @feldspur/core (for further images of a page, that of the main source). */
-function canonical(target: Target): string {
+function toCanonicalKey(target: Target): string {
   return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.entry(target.entry.id);
 }
 
@@ -235,7 +235,7 @@ export function setEntryRefs(store: ProjectStore, entryId: Id, refs: string[]): 
   const clean = [...new Set(refs)].filter((k) => k !== contextKey.entry(entryId));
   for (const k of clean) {
     const target = parseKey(store, k);
-    if (sessionOf(target) !== diaryEntry.sessionId) throw E.otherSession();
+    if (getSessionOf(target) !== diaryEntry.sessionId) throw E.otherSession();
   }
   store.updateDiaryEntry(entryId, { contextRefs: clean });
   return diaryEntry.sessionId;
@@ -254,7 +254,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
       fullText: input.text,
       role: "context",
       title: input.title.trim(),
-      contextOrder: currentOrder(store, sessionId).length + 1,
+      contextOrder: readCurrentOrder(store, sessionId).length + 1,
     }).id;
     placeAt(store, sessionId, null, null);
   });
