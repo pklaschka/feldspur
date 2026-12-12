@@ -565,7 +565,7 @@ export function applyImport(
     const refreshPlan = replacementPlan(
       store,
       sessionId,
-      earlier.map((clip) => clip.reading),
+      earlier.map((clip) => clip.fileMetadata),
       refinedAll.slice(candidates.length).map((c) => c.evidence),
     );
     for (const replacement of refreshPlan) {
@@ -638,8 +638,8 @@ export function applyImport(
   });
 }
 
-/** Freshly read metadata of an already collected source. */
-export interface RereadSource {
+/** What a source's original file says: its metadata and the time evidence read from it. */
+export interface SourceFileMetadata {
   source: Source;
   metadata: Record<string, unknown>;
   evidence: EvidenceDraft[];
@@ -649,7 +649,10 @@ export interface RereadSource {
  * Read a source's metadata and time evidence again from the original file, without checksum. For projects that were
  * collected with an older version (new time sources like camera timecode).
  */
-export async function rereadSource(source: Source, options: { signal?: AbortSignal } = {}): Promise<RereadSource> {
+export async function rereadSource(
+  source: Source,
+  options: { signal?: AbortSignal } = {},
+): Promise<SourceFileMetadata> {
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
   if (source.kind === "video" || source.kind === "audio") probe = await probeMedia(source.originalPath, options);
@@ -682,8 +685,8 @@ const evidenceKey = (evidence: EvidenceDraft) =>
  * entries and decisions stay untouched. So do the device settings (UTC, time zone). Returns for how many sources
  * something changed.
  */
-export function applyReread(store: ProjectStore, sessionId: Id, readings: RereadSource[]): number {
-  const plan = rereadPlan(store, sessionId, readings);
+export function applyReread(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]): number {
+  const plan = rereadPlan(store, sessionId, fileMetadataList);
   return store.transaction(() => {
     for (const replacement of plan) {
       for (const evidence of replacement.gone) store.deleteEvidence(evidence.id);
@@ -707,13 +710,15 @@ export function reapplyStored(store: ProjectStore, deviceId: Id): number {
   return applyReread(
     store,
     device.sessionId,
-    own.flatMap((source) => storedRead(source) ?? []),
+    own.flatMap((source) => getStoredFileMetadata(source) ?? []),
   );
 }
 
 /** Does reading again change anything (in evidence or metadata)? */
-export function rereadChanges(store: ProjectStore, sessionId: Id, readings: RereadSource[]): boolean {
-  return rereadPlan(store, sessionId, readings).some((p) => p.gone.length || p.added.length || p.metadataChanged);
+export function rereadChanges(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]): boolean {
+  return rereadPlan(store, sessionId, fileMetadataList).some(
+    (p) => p.gone.length || p.added.length || p.metadataChanged,
+  );
 }
 
 /**
@@ -721,34 +726,34 @@ export function rereadChanges(store: ProjectStore, sessionId: Id, readings: Rere
  * the device key (without device, the source's).
  */
 const asCandidate = (
-  reading: RereadSource,
-  deviceKey = reading.source.deviceId ?? reading.source.id,
+  fileMetadata: SourceFileMetadata,
+  deviceKey = fileMetadata.source.deviceId ?? fileMetadata.source.id,
 ): ImportCandidate => ({
-  path: reading.source.originalPath,
-  fileName: reading.source.fileName,
-  sizeBytes: reading.source.sizeBytes,
-  sha256: reading.source.sha256,
-  kind: reading.source.kind,
-  durationMs: reading.source.durationMs,
-  metadata: reading.metadata,
+  path: fileMetadata.source.originalPath,
+  fileName: fileMetadata.source.fileName,
+  sizeBytes: fileMetadata.source.sizeBytes,
+  sha256: fileMetadata.source.sha256,
+  kind: fileMetadata.source.kind,
+  durationMs: fileMetadata.source.durationMs,
+  metadata: fileMetadata.metadata,
   deviceKey,
   deviceLabel: "",
-  evidence: reading.evidence,
+  evidence: fileMetadata.evidence,
   warnings: [],
 });
 
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
-function rereadPlan(store: ProjectStore, sessionId: Id, readings: RereadSource[]) {
+function rereadPlan(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]) {
   // Here the device's id is the device key (`asCandidate`).
   const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
   const refined = refineClipTimes(
-    readings.map((reading) => asCandidate(reading)),
+    fileMetadataList.map((fileMetadata) => asCandidate(fileMetadata)),
     (id) => settled.get(id) ?? "auto",
   );
   return replacementPlan(
     store,
     sessionId,
-    readings,
+    fileMetadataList,
     refined.map((c) => c.evidence),
   );
 }
@@ -757,7 +762,7 @@ function rereadPlan(store: ProjectStore, sessionId: Id, readings: RereadSource[]
  * Rebuild the time evidence of an already collected source from the stored metadata, without opening the file.
  * Only for audio and video with a stored media probe; otherwise `null`.
  */
-function storedRead(source: Source): RereadSource | null {
+function getStoredFileMetadata(source: Source): SourceFileMetadata | null {
   if (source.kind !== "audio" && source.kind !== "video") return null;
   const probe = source.metadata.media as MediaProbe | undefined;
   if (!probe) return null;
@@ -774,39 +779,44 @@ function earlierClips(
   sessionId: Id,
   candidates: ImportCandidate[],
   devices: Map<string, Device>,
-): { reading: RereadSource; candidate: ImportCandidate }[] {
+): { fileMetadata: SourceFileMetadata; candidate: ImportCandidate }[] {
   const keys = new Set(candidates.filter((c) => c.kind === "audio" || c.kind === "video").map((c) => c.deviceKey));
   const shas = new Set(candidates.map((c) => c.sha256));
   const sources = store.listSources(sessionId);
-  const out: { reading: RereadSource; candidate: ImportCandidate }[] = [];
+  const out: { fileMetadata: SourceFileMetadata; candidate: ImportCandidate }[] = [];
   for (const key of keys) {
     const device = devices.get(key);
     if (!device) continue;
     const own = sources.filter((x) => x.deviceId === device.id && (x.kind === "audio" || x.kind === "video"));
-    const readings = own.flatMap((x) => storedRead(x) ?? []);
-    if (!readings.length || readings.length !== own.length) continue;
-    if (rereadPlan(store, sessionId, readings).some((p) => p.gone.length || p.added.length)) continue;
+    const fileMetadataList = own.flatMap((x) => getStoredFileMetadata(x) ?? []);
+    if (!fileMetadataList.length || fileMetadataList.length !== own.length) continue;
+    if (rereadPlan(store, sessionId, fileMetadataList).some((p) => p.gone.length || p.added.length)) continue;
     // Do not count files collected twice twice (they would overlap themselves).
-    for (const reading of readings)
-      if (!shas.has(reading.source.sha256)) out.push({ reading, candidate: asCandidate(reading, key) });
+    for (const fileMetadata of fileMetadataList)
+      if (!shas.has(fileMetadata.source.sha256)) out.push({ fileMetadata, candidate: asCandidate(fileMetadata, key) });
   }
   return out;
 }
 
-/** What changes in read evidence (metadata, file name) if `freshAll[i]` applies for `readings[i]`. */
-function replacementPlan(store: ProjectStore, sessionId: Id, readings: RereadSource[], freshAll: EvidenceDraft[][]) {
+/** What changes in read evidence (metadata, file name) if `freshAll[i]` applies for `fileMetadataList[i]`. */
+function replacementPlan(
+  store: ProjectStore,
+  sessionId: Id,
+  fileMetadataList: SourceFileMetadata[],
+  freshAll: EvidenceDraft[][],
+) {
   const all = store.listEvidence(sessionId);
-  return readings.map((reading, i) => {
+  return fileMetadataList.map((fileMetadata, i) => {
     const fresh = freshAll[i]!;
-    const old = all.filter((e) => e.sourceId === reading.source.id && READ_KINDS.has(e.kind));
+    const old = all.filter((e) => e.sourceId === fileMetadata.source.id && READ_KINDS.has(e.kind));
     const freshKeys = new Set(fresh.map(evidenceKey));
     const oldKeys = new Set(old.map(evidenceKey));
     return {
-      source: reading.source,
-      metadata: reading.metadata,
+      source: fileMetadata.source,
+      metadata: fileMetadata.metadata,
       gone: old.filter((e) => !freshKeys.has(evidenceKey(e))),
       added: fresh.filter((e) => !oldKeys.has(evidenceKey(e))),
-      metadataChanged: JSON.stringify(reading.metadata) !== JSON.stringify(reading.source.metadata),
+      metadataChanged: JSON.stringify(fileMetadata.metadata) !== JSON.stringify(fileMetadata.source.metadata),
     };
   });
 }

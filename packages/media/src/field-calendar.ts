@@ -59,10 +59,10 @@ const DAY = 24 * HOUR;
 const NEAR_FROM = -12 * HOUR;
 const NEAR_TO = 36 * HOUR;
 
-/** Does the time (LocalMs) lie on the session's day or in the night before or after? */
-export const nearDay = (date: string, localMs: number): boolean => {
-  const sinceMidnightMs = ofDay(date, localMs);
-  return sinceMidnightMs >= NEAR_FROM && sinceMidnightMs <= NEAR_TO;
+/** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
+export const nearDay = (date: string, plainDateTimeMs: number): boolean => {
+  const fromDayStartMs = ofDay(date, plainDateTimeMs);
+  return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 };
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
@@ -110,27 +110,27 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
     .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
 }
 
-/** Midnight of the date as LocalMs. */
+/** Midnight of the date as `plainDateTimeMs`. */
 export const dayStart = (date: string): number => dayStartMs(date);
 
-/** Time of day in ms (larger than 24 h past midnight). */
-export const ofDay = (date: string, localMs: number): number => localMs - dayStart(date);
+/** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
+export const ofDay = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - dayStart(date);
 
 /**
- * Axis for all days: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
+ * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
  * the rows do not stand empty in nowhere.
  */
 export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
-  let earliestMs = Infinity;
-  let latestMs = -Infinity;
+  let earliestFromDayStartMs = Infinity;
+  let latestFromDayStartMs = -Infinity;
   for (const day of days)
     for (const calendarMark of day.marks) {
-      earliestMs = Math.min(earliestMs, ofDay(day.date, calendarMark.fromMs));
-      latestMs = Math.max(latestMs, ofDay(day.date, calendarMark.toMs));
+      earliestFromDayStartMs = Math.min(earliestFromDayStartMs, ofDay(day.date, calendarMark.fromMs));
+      latestFromDayStartMs = Math.max(latestFromDayStartMs, ofDay(day.date, calendarMark.toMs));
     }
-  if (!Number.isFinite(earliestMs)) [earliestMs, latestMs] = [8 * HOUR, 18 * HOUR];
-  let fromMs = Math.floor(earliestMs / HOUR) * HOUR;
-  let toMs = Math.ceil(latestMs / HOUR) * HOUR;
+  if (!Number.isFinite(earliestFromDayStartMs)) [earliestFromDayStartMs, latestFromDayStartMs] = [8 * HOUR, 18 * HOUR];
+  let fromMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
+  let toMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
   if (toMs - fromMs < 2 * HOUR) {
     fromMs = Math.max(fromMs - HOUR, Math.min(0, fromMs));
     toMs = fromMs + 2 * HOUR;
@@ -138,7 +138,8 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
   const span = toMs - fromMs;
   const step = span > 12 * HOUR ? 3 * HOUR : span > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
-  for (let tickMs = Math.ceil(fromMs / step) * step; tickMs <= toMs; tickMs += step) ticks.push(tickMs);
+  for (let tickFromDayStartMs = Math.ceil(fromMs / step) * step; tickFromDayStartMs <= toMs; tickFromDayStartMs += step)
+    ticks.push(tickFromDayStartMs);
   return { fromMs, toMs, ticks };
 }
 
@@ -191,10 +192,10 @@ export function fieldCalendarSvg(days: CalendarDay[]): string {
     `<title>Feldkalender: ${days.length} ${days.length === 1 ? "Einsatz" : "Einsätze"} auf einer Uhrzeit-Achse</title>`,
     `<rect width="${WIDTH}" height="${HEIGHT}" fill="#ffffff"/>`,
   ];
-  for (const tickMs of axis.ticks) {
+  for (const tickFromDayStartMs of axis.ticks) {
     out.push(
-      `<line x1="${x(tickMs).toFixed(1)}" y1="${TOP - 8}" x2="${x(tickMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
-      `<text x="${x(tickMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${hourLabel(tickMs)}:00</text>`,
+      `<line x1="${x(tickFromDayStartMs).toFixed(1)}" y1="${TOP - 8}" x2="${x(tickFromDayStartMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
+      `<text x="${x(tickFromDayStartMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${hourLabel(tickFromDayStartMs)}:00</text>`,
     );
   }
   days.forEach((day, i) => {

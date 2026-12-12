@@ -134,11 +134,11 @@ export async function refineAlignment(
     readPeaks(input.aPath, aFrom, aTo, aBuckets),
     readPeaks(input.bPath, bFrom, bFrom + bSpan, Math.round(bSpan / ALIGN_FRAME_MS)),
   ]);
-  const estimate = bestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
-  if (!estimate) return null;
+  const lagEstimate = bestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
+  if (!lagEstimate) return null;
   return {
-    bAtMs: Math.round(input.bAtMs + estimate.lag * ALIGN_FRAME_MS),
-    score: estimate.score,
-    distinctness: estimate.distinctness,
+    bAtMs: Math.round(input.bAtMs + lagEstimate.lag * ALIGN_FRAME_MS),
+    score: lagEstimate.score,
+    distinctness: lagEstimate.distinctness,
   };
 }

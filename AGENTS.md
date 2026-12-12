@@ -245,6 +245,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`canEnterTimeByHand` statt `takesClock`). (#347)
+- **Millisekunden sagen, worauf sie sich beziehen.** `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
+  Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
+  `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `atMediaMs`;
+  in der Montage: `montageMs`; Dauer: `durationMs` oder ein Wort, das die Strecke nennt (`creationAfterNameMs`). Was
+  eine Geräteuhr anzeigt, heißt so (`startByDeviceClockMs`), im Unterschied zum Abgleich (`startByReferenceMs`).
+  Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
+  `lagEstimate`, `errorWhileRendering`. (#368)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
   und Schlüssel sind Nomen oder Partizipien (`enteredTime`, Dialog `timeEntry`, `chosenPrecision`). Ein Wort, das
   Verb oder Nomen/Adjektiv sein kann (`move`, `close`, `open`, `set`, `follows`, `check`), steht nicht allein als

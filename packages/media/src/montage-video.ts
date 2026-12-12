@@ -124,8 +124,8 @@ export interface Piece {
   startFrame: number;
   endFrame: number;
   kind: OverlayFrame["kind"];
-  /** Time of day at the start of the piece, session local time in ms (it runs along except in cards). */
-  startTimeOfDayMs: number;
+  /** Time point at the start of the piece in session time (`plainDateTimeMs`); it runs along except in cards. */
+  startPlainDateTimeMs: number;
   title: string;
   body: string;
   /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
@@ -337,9 +337,9 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
   const frame = (ms: number) => Math.round(ms / frameMs(fps));
-  const covering = (source: Source, atMs: number) => {
+  const covering = (source: Source, plainDateTimeMs: number) => {
     const placement = place(source.id)!;
-    return atMs >= placement.startMs && atMs < placement.endMs;
+    return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
   };
   const describe = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -355,7 +355,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
         startFrame: frame(seg.montageStartMs),
         endFrame: frame(seg.montageStartMs + seg.montageMs),
         kind: "card",
-        startTimeOfDayMs: seg.fromMs,
+        startPlainDateTimeMs: seg.fromMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.timeOfDay}\n${card.body}` : "",
         videos: [],
@@ -367,7 +367,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     // Episode (or interval in real time): cut points at the start and end of every recording.
     const from = seg.fromMs;
     const to = seg.toMs;
-    const toMontageMs = (atMs: number) => seg.montageStartMs + (atMs - from);
+    const toMontageMs = (plainDateTimeMs: number) => seg.montageStartMs + (plainDateTimeMs - from);
     const cuts = new Set<number>([from, to]);
     for (const recording of recordings) {
       const recordingPlacement = place(recording.id)!;
@@ -376,13 +376,13 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     }
     const sorted = [...cuts].sort((a, b) => a - b);
     for (let i = 0; i + 1 < sorted.length; i++) {
-      const cutMs = sorted[i]!;
-      const nextCutMs = sorted[i + 1]!;
-      const startFrame = frame(toMontageMs(cutMs));
-      const endFrame = frame(toMontageMs(nextCutMs));
+      const cutPlainDateTimeMs = sorted[i]!;
+      const nextCutPlainDateTimeMs = sorted[i + 1]!;
+      const startFrame = frame(toMontageMs(cutPlainDateTimeMs));
+      const endFrame = frame(toMontageMs(nextCutPlainDateTimeMs));
       if (endFrame <= startFrame) continue;
       // Between two cut points the same runs everywhere; the middle avoids edge cases exactly on the boundary.
-      const mid = (cutMs + nextCutMs) / 2;
+      const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
       const running = recordings.filter((s) => covering(s, mid));
       const videos = running
         .filter((s) => s.kind === "video")
@@ -399,14 +399,14 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
       const ref = (source: Source): MediaRef => ({
         source,
-        fromMs: cutMs - place(source.id)!.startMs,
+        fromMs: cutPlainDateTimeMs - place(source.id)!.startMs,
         label: describe(source),
       });
       pieces.push({
         startFrame,
         endFrame,
         kind: seg.kind === "episode" ? "episode" : "gap",
-        startTimeOfDayMs: cutMs,
+        startPlainDateTimeMs: cutPlainDateTimeMs,
         title: !transcript.episodes
           ? ""
           : seg.kind === "episode"
@@ -477,7 +477,7 @@ function frameAt(piece: Piece, offsetMs: number, fps: number): OverlayFrame {
   const shown = new Set(piece.videos.map((v) => v.source.id));
   return {
     montageMs: piece.startFrame * frameMs(fps) + offsetMs,
-    plainDateTimeMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + offsetMs,
+    plainDateTimeMs: piece.kind === "card" ? piece.startPlainDateTimeMs : piece.startPlainDateTimeMs + offsetMs,
     kind: piece.kind,
     title: piece.title,
     body: piece.body,
@@ -556,7 +556,7 @@ function chunks(pieces: Piece[], fps: number): Piece[] {
         ...piece,
         startFrame,
         endFrame: Math.min(piece.endFrame, startFrame + most),
-        startTimeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + shift,
+        startPlainDateTimeMs: piece.kind === "card" ? piece.startPlainDateTimeMs : piece.startPlainDateTimeMs + shift,
         videos: piece.videos.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
         audios: piece.audios.map((v) => ({ ...v, fromMs: v.fromMs + shift })),
       });
@@ -797,7 +797,7 @@ export async function renderMontage(
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
     const plainDateTimeMsAt = (piece: Piece, frames: number) =>
-      piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + frames * oneFrameMs;
+      piece.kind === "card" ? piece.startPlainDateTimeMs : piece.startPlainDateTimeMs + frames * oneFrameMs;
     const endClockMs = last ? plainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
       let doneCount = 0;
@@ -841,8 +841,7 @@ export async function renderMontage(
               frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
               header: frames ? header : null,
               // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
-              // format the
-              // format is missing from the key, so segments from before issue #250 stay valid.
+              // format the format is left out of the key, so segments from before issue #250 stay valid.
               ...(isDefaultFormat(format) ? {} : { format }),
             }),
           )
@@ -1058,11 +1057,11 @@ export async function renderMontage(
         ...audio.perDevice.map((d) => ({ title: d.track.title, deviceId: d.track.deviceId })),
       ],
     };
-  } catch (renderError) {
+  } catch (errorWhileRendering) {
     // Only return once the audio is done too: afterwards exportSession deletes the working folder.
     inner.abort();
     await audioDone.catch(() => {});
-    throw outer?.aborted ? renderError : (firstError ?? renderError);
+    throw outer?.aborted ? errorWhileRendering : (firstError ?? errorWhileRendering);
   }
 }
 

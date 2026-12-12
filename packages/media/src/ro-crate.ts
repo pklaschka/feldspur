@@ -111,7 +111,7 @@ function slug(text: string): string {
 }
 
 /** A graph under construction: append nodes, each identifier only once. */
-function newGraph() {
+function createGraph() {
   const graph: Node[] = [];
   const ids = new Set<string>();
   /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
@@ -125,25 +125,25 @@ function newGraph() {
    * A still free identifier: if two names yield the same one (“Kamera 1” and “Kamera-1”), the second gets a number.
    * Otherwise the second node would be dropped, and whatever points to it would mean the first.
    */
-  const fresh = (id: string) => {
+  const getFreeId = (id: string) => {
     let free = id;
     for (let suffix = 2; ids.has(free); suffix++) free = `${id}-${suffix}`;
     return free;
   };
   /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
   const people = new Map<string, { "@id": string }>();
-  const person = (person: { name: string; orcid?: string }) => {
+  const getPersonNode = (person: { name: string; orcid?: string }) => {
     const known = people.get(person.name);
     if (known && !person.orcid) return known;
     const made = add({
-      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : fresh(`#person-${slug(person.name)}`),
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${slug(person.name)}`),
       "@type": "Person",
       name: person.name,
     });
     if (!known) people.set(person.name, made);
     return made;
   };
-  return { graph, add, fresh, person };
+  return { graph, add, getFreeId, getPersonNode };
 }
 
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
@@ -157,7 +157,7 @@ function crateText(graph: Node[]): string {
 
 /** The metadata of an export as JSON text. */
 export function roCrateJson(description: ExportDescription, options: RoCrateOptions): string {
-  const { graph, add, fresh, person } = newGraph();
+  const { graph, add, getFreeId, getPersonNode } = createGraph();
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
   // Both first and assign their identifiers: no file and no other node can carry them a second time.
@@ -183,8 +183,8 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
   root.datePublished = options.exportedAt;
   root.conformsTo = ref(PROFILE_URL);
   root.identifier = session.montageId;
-  root.author = description.creators.map(person);
-  if (description.contributors.length) root.contributor = description.contributors.map(person);
+  root.author = description.creators.map(getPersonNode);
+  if (description.contributors.length) root.contributor = description.contributors.map(getPersonNode);
   // Keywords according to Schema.org custom as one text, separated by commas.
   if (description.keywords.length) root.keywords = description.keywords.join(", ");
   root.license = description.license
@@ -229,7 +229,7 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
         x.id,
         add({
           // Copied along, the source lies in the folder and is a real part of the dataset, otherwise only described.
-          "@id": x.copy ? crateId(x.copy) : fresh(`#quelle-${slug(x.label)}`),
+          "@id": x.copy ? crateId(x.copy) : getFreeId(`#quelle-${slug(x.label)}`),
           "@type": "File",
           name: x.fileName,
           identifier: x.label,
@@ -262,16 +262,16 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
     const deviceNode = add({
-      "@id": fresh(`#geraet-${slug(device.label)}`),
+      "@id": getFreeId(`#geraet-${slug(device.label)}`),
       "@type": "IndividualProduct",
       name: device.label,
     });
     add({
-      "@id": fresh(`#aufnahme-${slug(device.label)}`),
+      "@id": getFreeId(`#aufnahme-${slug(device.label)}`),
       "@type": "CreateAction",
       name: `Aufnahme mit ${device.label}`,
       instrument: deviceNode,
-      ...(device.person ? { agent: person({ name: device.person }) } : {}),
+      ...(device.person ? { agent: getPersonNode({ name: device.person }) } : {}),
       ...(starts.length ? { startTime: starts[0] } : {}),
       ...(ends.length ? { endTime: ends.at(-1) } : {}),
       result: device.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
@@ -308,7 +308,7 @@ export function projectRoCrateJson(
   folder: ProjectFolder,
   options: Pick<RoCrateOptions, "exportedAt" | "software">,
 ): string {
-  const { graph, add, fresh, person } = newGraph();
+  const { graph, add, getFreeId, getPersonNode } = createGraph();
   const root: Node = { "@id": "./", "@type": "Dataset" };
   add({
     "@id": RO_CRATE_NAME,
@@ -332,8 +332,8 @@ export function projectRoCrateJson(
     }, je Einsatz ein Ordner.`;
   root.datePublished = options.exportedAt;
   root.conformsTo = ref(PROFILE_URL);
-  root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(person);
-  if (contributors.length) root.contributor = contributors.map(person);
+  root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(getPersonNode);
+  if (contributors.length) root.contributor = contributors.map(getPersonNode);
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = dataset.license
     ? add({ "@id": licenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })
@@ -348,7 +348,7 @@ export function projectRoCrateJson(
   const places = [...new Set(folder.sessions.map((s) => s.place).filter(Boolean))];
   // One node per place; similarly written places (“Markt Platz”, “Markt-Platz”) get their own identifiers.
   const placeRef = new Map(
-    places.map((name) => [name, add({ "@id": fresh(`#ort-${slug(name)}`), "@type": "Place", name })]),
+    places.map((name) => [name, add({ "@id": getFreeId(`#ort-${slug(name)}`), "@type": "Place", name })]),
   );
   if (places.length) root.contentLocation = [...placeRef.values()];
 

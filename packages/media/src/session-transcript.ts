@@ -177,7 +177,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const hoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function timestamp(ms: number): string {
@@ -381,7 +381,7 @@ export function buildSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${hoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hoursAndMinutes(diaryPlacement.fromMs)}–${hoursAndMinutes(diaryPlacement.toMs)})`,
+        timeOfDay: `${formatHoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromMs)}–${formatHoursAndMinutes(diaryPlacement.toMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtMs,
         head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
@@ -398,19 +398,19 @@ export function buildSessionTranscript(
     if (anchor.proposed || anchor.kind !== "clap") continue;
     const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!clapPlacement) continue;
-    const clapMs = clapPlacement.startMs + anchor.a.atMediaMs;
-    const at = plan.toMontage(clapMs);
+    const clapPlainDateTimeMs = clapPlacement.startMs + anchor.a.atMediaMs;
+    const at = plan.toMontage(clapPlainDateTimeMs);
     if (at === null) continue;
     push(
       {
         montageMs: at,
         kind: "sync",
-        timeOfDay: formatTimeOfDay(clapMs),
+        timeOfDay: formatTimeOfDay(clapPlainDateTimeMs),
         head: "Sync-Signal",
         body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: clapMs },
+        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: clapPlainDateTimeMs },
       },
-      clapMs,
+      clapPlainDateTimeMs,
     );
   }
 
@@ -420,21 +420,21 @@ export function buildSessionTranscript(
   for (const line of transcript) {
     const linePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!linePlacement) continue;
-    const lineMs = linePlacement.startMs + line.atMs;
-    const at = plan.toMontage(lineMs);
+    const linePlainDateTimeMs = linePlacement.startMs + line.atMs;
+    const at = plan.toMontage(linePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
-        timeOfDay: formatTimeOfDay(lineMs),
+        timeOfDay: formatTimeOfDay(linePlainDateTimeMs),
         head: transcribed.size > 1 ? label(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: lineMs },
+        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: linePlainDateTimeMs },
       },
-      lineMs,
+      linePlainDateTimeMs,
     );
   }
 

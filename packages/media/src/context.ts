@@ -57,7 +57,7 @@ export interface LabelledContextItem {
 }
 
 /** Time of day without seconds (“13:05”). */
-const hoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
@@ -79,7 +79,7 @@ export function getLabelledContextItems(
     return [device?.label, personOf(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => hoursAndMinutes(m.notedAtMs));
+    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (noteText(source) ?? "") : "";
@@ -125,7 +125,7 @@ export function getLabelledContextItems(
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt: diaryEntry.notedAtMs === null ? null : hoursAndMinutes(diaryEntry.notedAtMs),
+      notedAt: diaryEntry.notedAtMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtMs),
       mentionedAt,
       images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };

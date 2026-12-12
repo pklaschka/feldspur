@@ -35,8 +35,8 @@ export interface PreviewPiece {
   fromMs: number;
   toMs: number;
   kind: OverlayFrame["kind"];
-  /** Time of day at the start of the piece (session local time in ms, `LocalMs`). */
-  startTimeOfDayMs: number;
+  /** Time point at the start of the piece in session time (`plainDateTimeMs`). */
+  startPlainDateTimeMs: number;
   title: string;
   body: string;
   videos: PreviewMedia[];
@@ -65,7 +65,7 @@ const toPreview = (piece: Piece, fps: number): PreviewPiece => ({
   fromMs: (piece.startFrame * 1000) / fps,
   toMs: (piece.endFrame * 1000) / fps,
   kind: piece.kind,
-  startTimeOfDayMs: piece.startTimeOfDayMs,
+  startPlainDateTimeMs: piece.startPlainDateTimeMs,
   title: piece.title,
   body: piece.body,
   videos: piece.videos.map(media),

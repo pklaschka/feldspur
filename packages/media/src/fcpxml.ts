@@ -44,9 +44,9 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
   const layout = montageLayout(format);
   const { w: frameWidth, h: frameHeight, fps } = layout;
   /** Rational time in frames of the sequence. */
-  const frameTime = (frames: number) => (frames === 0 ? "0s" : `${frames}/${fps}s`);
+  const formatFrameTime = (frames: number) => (frames === 0 ? "0s" : `${frames}/${fps}s`);
   /** Milliseconds → frames of the sequence (rounded). */
-  const msFrames = (ms: number) => Math.round((ms * fps) / 1000);
+  const toFrames = (ms: number) => Math.round((ms * fps) / 1000);
   /**
    * Place an image into a cell: centre in FCPXML units (frame height = 100, origin in the middle,
    * y upwards), scale relative to the whole frame.
@@ -62,7 +62,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     const got = assets.get(path);
     if (got) return got.id;
     const id = `a${assets.size + 2}`;
-    const durationText = frameTime(msFrames(durationMs ?? 0));
+    const durationText = formatFrameTime(toFrames(durationMs ?? 0));
     const flags =
       kind === "audio"
         ? `hasAudio="1" audioSources="1" audioChannels="2"`
@@ -78,12 +78,12 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
   const markersIn = (piece: Piece, localStart: number) =>
     transcript.entries
       .filter(
-        (e) => e.kind !== "end" && msFrames(e.montageMs) >= piece.startFrame && msFrames(e.montageMs) < piece.endFrame,
+        (e) => e.kind !== "end" && toFrames(e.montageMs) >= piece.startFrame && toFrames(e.montageMs) < piece.endFrame,
       )
       .map((entry) => {
-        const at = localStart + msFrames(entry.montageMs) - piece.startFrame;
+        const at = localStart + toFrames(entry.montageMs) - piece.startFrame;
         const kind = entry.kind === "episode" || entry.kind === "card" ? "chapter-marker" : "marker";
-        return `          <${kind} start="${frameTime(at)}" duration="${frameTime(1)}" value="${xmlEscape(entryText(entry).slice(0, 250))}"/>`;
+        return `          <${kind} start="${formatFrameTime(at)}" duration="${formatFrameTime(1)}" value="${xmlEscape(entryText(entry).slice(0, 250))}"/>`;
       });
 
   const spine: string[] = [];
@@ -92,12 +92,12 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
     const children: string[] = [];
     const [main, ...more] = piece.videos;
     // Connected clips live in the time of the main track clips: for the video from its start position.
-    const base = main ? msFrames(main.fromMs) : 0;
+    const base = main ? toFrames(main.fromMs) : 0;
     const tiles = videoTiles(piece.videos.length, layout);
     more.forEach((video, k) => {
       const id = asset(video.source.originalPath, video.source.fileName, "av", video.source.durationMs);
       children.push(
-        `          <asset-clip ref="${id}" lane="${k + 1}" offset="${frameTime(base)}" start="${frameTime(msFrames(video.fromMs))}" duration="${frameTime(length)}" srcEnable="video" name="${xmlEscape(video.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
+        `          <asset-clip ref="${id}" lane="${k + 1}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(video.fromMs))}" duration="${formatFrameTime(length)}" srcEnable="video" name="${xmlEscape(video.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
       );
     });
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
@@ -111,7 +111,7 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
         source.durationMs,
       );
       children.push(
-        `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${frameTime(base)}" start="${frameTime(msFrames(audio.fromMs))}" duration="${frameTime(length)}" srcEnable="audio" name="${xmlEscape(audio.label)}"/>`,
+        `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${xmlEscape(audio.label)}"/>`,
       );
     });
     children.push(...markersIn(piece, base));
@@ -119,11 +119,11 @@ export function montageFcpxml(transcript: SessionTranscript, pieces: Piece[], op
       const id = asset(main.source.originalPath, main.source.fileName, "av", main.source.durationMs);
       const own = more.length ? [`          ${transform(tiles[0]!)}`] : [];
       spine.push(
-        `        <asset-clip ref="${id}" offset="${frameTime(piece.startFrame)}" start="${frameTime(base)}" duration="${frameTime(length)}" name="${xmlEscape(piece.title ? `${piece.title} · ${main.label}` : main.label)}" srcEnable="video">\n${[...own, ...children].join("\n")}\n        </asset-clip>`,
+        `        <asset-clip ref="${id}" offset="${formatFrameTime(piece.startFrame)}" start="${formatFrameTime(base)}" duration="${formatFrameTime(length)}" name="${xmlEscape(piece.title ? `${piece.title} · ${main.label}` : main.label)}" srcEnable="video">\n${[...own, ...children].join("\n")}\n        </asset-clip>`,
       );
     } else {
       spine.push(
-        `        <gap name="${xmlEscape(piece.title)}" offset="${frameTime(piece.startFrame)}" start="0s" duration="${frameTime(length)}">\n${children.join("\n")}\n        </gap>`,
+        `        <gap name="${xmlEscape(piece.title)}" offset="${formatFrameTime(piece.startFrame)}" start="0s" duration="${formatFrameTime(length)}">\n${children.join("\n")}\n        </gap>`,
       );
     }
   }
@@ -139,7 +139,7 @@ ${[...assets.values()].map((a) => a.xml).join("\n")}
   <library>
     <event name="Feldspur">
       <project name="${xmlEscape(options.projectName)}">
-        <sequence format="r1" duration="${frameTime(total)}" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+        <sequence format="r1" duration="${formatFrameTime(total)}" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
           <spine>
 ${spine.join("\n")}
           </spine>
