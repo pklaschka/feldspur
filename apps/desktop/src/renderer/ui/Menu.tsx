@@ -16,7 +16,7 @@ import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
-import { joinClassNames } from "./cx.ts";
+import { cx } from "./cx.ts";
 import styles from "./Menu.module.css";
 
 /** Closes the menu an entry sits in. */
@@ -115,7 +115,7 @@ export function MenuButton(props: MenuButtonProps) {
       id={menuId}
       ref={menu}
       popover="auto"
-      className={joinClassNames(styles.menu, ALIGNS[props.align ?? "start"])}
+      className={cx(styles.menu, ALIGNS[props.align ?? "start"])}
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
       onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}

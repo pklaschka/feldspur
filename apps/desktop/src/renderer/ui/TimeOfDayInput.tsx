@@ -10,7 +10,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef } from "react";
 import { getTimeOfDayLength, maskTimeOfDay, normalizeTimeOfDay, stepTimeOfDay } from "./timeOfDay.ts";
 import styles from "./TimeOfDayInput.module.css";
-import { joinClassNames } from "./cx.ts";
+import { cx } from "./cx.ts";
 import { useFieldAttributes } from "./Field.tsx";
 import { FIELD_FRAME } from "./Input.tsx";
 
@@ -69,7 +69,7 @@ export function TimeOfDayInput(props: TimeOfDayInputProps) {
       inputMode="numeric"
       autoComplete="off"
       data-seconds={seconds || undefined}
-      className={joinClassNames(FIELD_FRAME, styles.timeOfDayInput, className)}
+      className={cx(FIELD_FRAME, styles.timeOfDayInput, className)}
       placeholder={
         seconds
           ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })

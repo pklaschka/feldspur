@@ -9,7 +9,7 @@ import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
 import { findAddedSession } from "../src/renderer/project/useSessions.ts";
-import { isNotifying } from "../src/renderer/shell/history.ts";
+import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, leave, openApp, press, settle, toasts, type } from "./shell-app.tsx";
 
@@ -347,6 +347,6 @@ describe("deleting a session", () => {
     await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
     await click(dialogButton("Einsatz löschen"));
     expect(history.location.pathname).toBe("/session/s1/material");
-    expect(isNotifying("Einsatz gelöscht")).toBe(true);
+    expect(showsUndoMessage("Einsatz gelöscht")).toBe(true);
   });
 });
