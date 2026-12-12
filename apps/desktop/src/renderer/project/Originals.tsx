@@ -6,7 +6,7 @@
  * The values come from the main process (`apps/desktop/src/main/project-originals.ts`).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { OriginalsRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
+import type { FileCheckRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
 import { ErrorNote, mismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
 import { Button, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
@@ -141,7 +141,7 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
  * A check or search while it runs: what Feldspur does, the file in hand, a bar; a check can be stopped (what was read
  * so far counts).
  */
-function RunProgress(props: { activeRun: OriginalsRun; onCancel: () => void }) {
+function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
   const { t } = useLingui();
   const { task, progress, cancelling } = props.activeRun;
   const doneCount = progress?.done ?? 0;
@@ -176,7 +176,7 @@ function RunProgress(props: { activeRun: OriginalsRun; onCancel: () => void }) {
 }
 
 /** The sentence that says what Feldspur is doing right now. */
-function Headline(props: { activeRun: OriginalsRun }) {
+function Headline(props: { activeRun: FileCheckRun }) {
   const { task, progress } = props.activeRun;
   const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;

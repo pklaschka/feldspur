@@ -2,12 +2,12 @@
 export { bridge } from "./bridge.ts";
 export { collectedQuery, collectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
-  ORIGINALS_RUN_MUTATION,
-  originalsOutcomeQuery,
-  originalsRunQuery,
-  setOriginalsOutcome,
-  type OriginalsOutcome,
-} from "./originals.ts";
+  FILE_CHECK_MUTATION,
+  fileCheckOutcomeQuery,
+  fileCheckRunQuery,
+  setFileCheckOutcome,
+  type FileCheckOutcome,
+} from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { fakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
