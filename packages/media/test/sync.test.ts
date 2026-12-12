@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
+import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFfmpeg, makeSyncDay } from "./fixtures.ts";
 
@@ -71,7 +71,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
 
   it("splits the day into two episodes, the silence in between is an idle gap", () => {
     // When: episodes are formed
-    const { episodes, gaps } = sessionEpisodes(store, sessionId);
+    const { episodes, gaps } = getSessionEpisodes(store, sessionId);
     // Then: two episodes, idle gap in between
     expect(episodes.map((e) => [formatTimeOfDay(e.startMs), formatTimeOfDay(e.endMs)])).toEqual([
       ["10:15:00", "10:16:30"],

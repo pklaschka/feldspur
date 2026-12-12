@@ -9,10 +9,10 @@ import { requireStore } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 
 /**
- * IPC call that changes data, as one undo step. The view is built in the same step; that does no harm because it writes
- * nothing.
+ * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
+ * to the UI; if it builds a view as well, that happens in the same step, which does no harm because it writes nothing.
  */
-export function handleUndoable<A extends unknown[], R>(
+export function handleUndoableChange<A extends unknown[], R>(
   channel: string,
   /** Label in the history; a function if it should name the affected source (read before the change). */
   label: string | ((store: ProjectStore, ...args: A) => string),
@@ -25,13 +25,17 @@ export function handleUndoable<A extends unknown[], R>(
   });
 }
 
-/** Like `handleUndoable`, for the most common form: the change names its session, the reply is its new view. */
-export function handleUndoableView<A extends unknown[]>(
+/**
+ * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and
+ * the UI gets that session's new view as the reply (what `useSessionChange` in the renderer expects). The most common
+ * form of `handleUndoableChange`.
+ */
+export function handleSessionChange<A extends unknown[]>(
   channel: string,
   label: string | ((store: ProjectStore, ...args: A) => string),
   change: (store: ProjectStore, ...args: A) => string,
 ): void {
-  handleUndoable(channel, label, (_event, ...args: A) => {
+  handleUndoableChange(channel, label, (_event, ...args: A) => {
     const store = requireStore();
     return buildSessionView(store, change(store, ...args));
   });
