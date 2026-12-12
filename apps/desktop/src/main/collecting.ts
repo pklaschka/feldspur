@@ -9,7 +9,7 @@ import { getMainWindow } from "./state.ts";
 let running: Collecting | null = null;
 
 /** The collecting run right now; `null` while none runs. */
-export const getCollectingNow = (): Collecting | null => running;
+export const getCurrentCollecting = (): Collecting | null => running;
 
 /**
  * Remembers the collecting run and tells the window.

@@ -154,7 +154,7 @@ export async function analyzeSession(
  * A session's episodes from stored analysis, manual adjustments and current time resolution.
  * Whoever has already loaded time resolution or analyses passes them along, so nothing is computed twice.
  */
-export function sessionEpisodes(
+export function getSessionEpisodes(
   store: ProjectStore,
   sessionId: Id,
   known: { input?: ResolveInput; resolved?: ResolveResult; analyses?: AudioAnalysis[] } = {},
