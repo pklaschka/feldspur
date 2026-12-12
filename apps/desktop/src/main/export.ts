@@ -54,7 +54,7 @@ import {
 import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize, estimateMontageSize } from "./montage-size.ts";
-import { readProjectFormat } from "./montage-format.ts";
+import { getProjectFormat } from "./montage-format.ts";
 import { bug, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
 
 const E = defineErrors("main/export", {
@@ -226,7 +226,7 @@ function getExportMode(store: ProjectStore, sessionId: string, realtime?: boolea
  */
 export function watchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
   const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
-  const format = readProjectFormat(store);
+  const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
   const devices = deviceTracksOf(transcript, planPieces(transcript, format.fps));
@@ -297,7 +297,7 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
     durationMs: transcript.plan.durationMs,
     episodes: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "episode").length : 0,
     cards: transcript.episodes ? sessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
-    videoBytes: estimateMontageSize(transcript, readProjectFormat(store)),
+    videoBytes: estimateMontageSize(transcript, getProjectFormat(store)),
     originalsBytes: originalsBytes(transcript.input.sources),
     lines: transcript.entries.map(entryText),
     entries: transcript.entries.map((entry) => ({
@@ -315,8 +315,8 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
 export function exportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
   // Without a value, the format chosen for the project applies.
   const format = toValidMontageFormat({
-    height: options.videoHeight ?? readProjectFormat(store).height,
-    fps: options.videoFps ?? readProjectFormat(store).fps,
+    height: options.videoHeight ?? getProjectFormat(store).height,
+    fps: options.videoFps ?? getProjectFormat(store).fps,
   });
   return {
     video: options.video,
@@ -350,7 +350,7 @@ export function exportStatus(store: ProjectStore, sessionId: string, options: Ex
  * project. The comparison is with the last export in its own settings: “stale” means something in the session has
  * changed since. A session without an export is described as it would be exported with a montage video.
  */
-export function buildProjectOverview(store: ProjectStore): OverviewSession[] {
+export function getProjectOverview(store: ProjectStore): OverviewSession[] {
   return store.listSessions().map((x) => {
     const settings = store.getExportRecord(x.id)?.options ?? exportSettings(store, x.id, { video: true });
     return { ...methodsSummary(store, x.id, settings), place: x.place ?? "" };
@@ -397,11 +397,11 @@ export function exportCard(
  */
 function keepAwake(webContents: WebContents): () => void {
   const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const throttle = webContents.isDestroyed() ? null : webContents.getBackgroundThrottling();
-  if (throttle) webContents.setBackgroundThrottling(false);
+  const wasThrottled = webContents.isDestroyed() ? null : webContents.getBackgroundThrottling();
+  if (wasThrottled) webContents.setBackgroundThrottling(false);
   return () => {
     if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    if (throttle && !webContents.isDestroyed()) webContents.setBackgroundThrottling(true);
+    if (wasThrottled && !webContents.isDestroyed()) webContents.setBackgroundThrottling(true);
   };
 }
 

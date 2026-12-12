@@ -12,7 +12,7 @@ import { toValidMontageFormat, type MontageFormat } from "@feldspur/media";
 const FORMAT_KEY = "montage_format";
 
 /** Montage video format for this project; without a (valid) entry the default, 1280 × 720 at 25 frames/s. */
-export function readProjectFormat(store: ProjectStore): MontageFormat {
+export function getProjectFormat(store: ProjectStore): MontageFormat {
   const storedJson = store.getMeta(FORMAT_KEY);
   try {
     return toValidMontageFormat(storedJson ? JSON.parse(storedJson) : null);
