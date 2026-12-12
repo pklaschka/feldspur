@@ -25,6 +25,7 @@ import {
 import type { BackupOverview } from "../shared/api.ts";
 import { log } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
+import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("main/backup", {
   autoBackupFailed: outside(),
@@ -33,9 +34,9 @@ const E = defineErrors("main/backup", {
 export type BackupErrors = ErrorsOf<typeof E>;
 
 /** Minimum interval between two automatic backups. */
-export const AUTO_BACKUP_INTERVAL_MS = 30 * 60_000;
+export const AUTO_BACKUP_INTERVAL_MS = toMilliseconds({ minutes: 30 });
 /** How often the app checks whether a backup is due. */
-export const AUTO_BACKUP_CHECK_MS = 5 * 60_000;
+export const AUTO_BACKUP_CHECK_MS = toMilliseconds({ minutes: 5 });
 
 /**
  * Decides when to back up. “Changed” means: the project's change counter (`changeCount`) differs from the last backup.

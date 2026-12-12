@@ -30,6 +30,7 @@ import {
 import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { buildSessionView } from "../src/main/view.ts";
+import { addDays } from "@feldspur/core/time";
 
 let dir: string;
 let store: ProjectStore;
@@ -202,7 +203,7 @@ describe("changing the session date", () => {
     const videoAfter = row(session.id, video.id);
     expect(videoAfter.startMs).toBe(before.startMs);
     expect(videoAfter.evidence.find((e) => e.chosen)?.kind).toBe("checked");
-    expect(row(session.id, photo.id).startMs).toBe(photoBefore.startMs! + 86_400_000);
+    expect(row(session.id, photo.id).startMs).toBe(addDays(photoBefore.startMs!, 1));
   });
 });
 

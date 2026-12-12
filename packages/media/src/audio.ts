@@ -16,6 +16,7 @@
 import { COMPRESSOR, toGain, getEffectiveGainDb, isLevelActive, LIMIT_DB, type Source } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Values per second in the envelope. */
 export const ENVELOPE_RATE = 100;
@@ -151,7 +152,7 @@ export interface IdleOptions {
  * loud passages, so nothing is cut out unnoticed.
  */
 export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleAnalysis {
-  const minIdle = options.minIdleMs ?? 5 * 60_000;
+  const minIdle = options.minIdleMs ?? toMilliseconds({ minutes: 5 });
   const silenceMargin = options.silenceMarginDb ?? 10;
   const loudMargin = options.loudMarginDb ?? 20;
   const frameMs = 1000 / envelope.rate;

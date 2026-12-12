@@ -26,6 +26,7 @@ import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, input, outside } from "@feldspur/core/errors";
+import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("media/import", {
   fileUnreadable: outside<{ fileName: string }>(),
@@ -510,7 +511,7 @@ export interface ApplyImportResult {
  * it is local time. The majority of a device's files decides; without a hint UTC applies.
  */
 export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: string): boolean {
-  const NEAR = 5 * 60_000;
+  const NEAR = toMilliseconds({ minutes: 5 });
   let local = 0;
   let utc = 0;
   for (const candidate of candidates) {

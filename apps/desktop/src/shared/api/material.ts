@@ -22,6 +22,7 @@ import type {
 } from "@feldspur/core";
 import type { StampMeaning } from "@feldspur/core/model";
 import type { FileCheck, FileState, Mismatch, ScanProgress } from "@feldspur/media";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /**
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
@@ -223,13 +224,13 @@ export interface AlignResult {
 /** How precise a time of day entered by hand is: ± in ms per level. */
 export const PRECISION_MS = {
   /** To the second: read off a clock that shows seconds, or a mark set while listening. */
-  exact: 1_000,
+  exact: toMilliseconds({ seconds: 1 }),
   /** To the minute. */
-  approx: 60_000,
+  approx: toMilliseconds({ minutes: 1 }),
   /** Within five minutes. */
-  near: 5 * 60_000,
+  near: toMilliseconds({ minutes: 5 }),
   /** Within a quarter of an hour. */
-  rough: 15 * 60_000,
+  rough: toMilliseconds({ minutes: 15 }),
 } as const satisfies Record<string, number>;
 
 /** Precision of a manual entry: the keys of `PRECISION_MS`. */
