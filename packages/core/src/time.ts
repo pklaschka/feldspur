@@ -44,8 +44,8 @@ export function toPlainDateTime(t: PlainDateTimeMs): Temporal.PlainDateTime {
   return toPlain(t);
 }
 
-/** The calendar day of a PlainDateTimeMs: "2026-09-14". */
-export function toCalendarDay(t: PlainDateTimeMs): string {
+/** The calendar day of a PlainDateTimeMs as `Temporal.PlainDate` text: "2026-09-14". */
+export function toPlainDateString(t: PlainDateTimeMs): string {
   return toPlain(t).toPlainDate().toString();
 }
 

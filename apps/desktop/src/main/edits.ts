@@ -29,7 +29,7 @@ import {
   type TimeInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { addDays, getNowIso, toCalendarDay, toMilliseconds } from "@feldspur/core/time";
+import { addDays, getNowIso, toPlainDateString, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -109,13 +109,13 @@ export function parseTimeOfDayNear(
   const base = parseTimeOfDayOnDate(date, text, options);
   if (!near) return base;
   // Calendar days as "2026-09-14" compare in order as text.
-  const firstDay = toCalendarDay(near.fromMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = toCalendarDay(near.toMs + NEAR_DAY_MARGIN_MS);
+  const firstDay = toPlainDateString(near.fromMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toPlainDateString(near.toMs + NEAR_DAY_MARGIN_MS);
   const measureDistance = (candidateMs: number) =>
     candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
   let best = base;
   for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
-    const candidateDay = toCalendarDay(candidateMs);
+    const candidateDay = toPlainDateString(candidateMs);
     if (candidateDay < firstDay || candidateDay > lastDay) continue;
     if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
   }

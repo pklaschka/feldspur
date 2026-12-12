@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 /**
  * Hands values that only the script knows to the stylesheet, as CSS variables on one element:
- * `style={cssVars({ from: "12%" })}` sets `--from`. The script says *what* (a share of the axis, a width the person
+ * `style={toCSSVars({ from: "12%" })}` sets `--from`. The script says *what* (a share of the axis, a width the person
  * dragged), the CSS Module says what that means for the layout and what holds without it (`var(--from, 0%)`). An
  * inline style therefore never names a CSS property itself.
  *

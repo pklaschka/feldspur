@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   addDays,
   countDaysBetween,
-  toCalendarDay,
+  toPlainDateString,
   toPlainDateTimeMs,
   toMilliseconds,
   toPlainDateTime,
@@ -124,7 +124,7 @@ describe("Plain date and time", () => {
     const at = parsePlainDateTimeMs("2026-03-28T10:15:00.250");
     expect(formatPlainDateTimeMs(addDays(at, 3))).toBe("2026-03-31T10:15:00.250");
     expect(formatPlainDateTimeMs(addDays(at, -28))).toBe("2026-02-28T10:15:00.250");
-    expect(toCalendarDay(addDays(at, 400))).toBe("2027-05-02");
+    expect(toPlainDateString(addDays(at, 400))).toBe("2027-05-02");
   });
 
   it.each`
