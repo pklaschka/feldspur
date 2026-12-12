@@ -36,9 +36,9 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const source = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
-  const summary = (settings = SETTINGS) => getMethodsSummary(store, sessionId, settings);
-  const row = (kind: string) => summary().material.filter((r) => r.kind === kind);
+  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const getSummary = (settings = SETTINGS) => getMethodsSummary(store, sessionId, settings);
+  const getRows = (kind: string) => getSummary().material.filter((r) => r.kind === kind);
 
   // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
   // and a typed entry without scan
@@ -52,12 +52,12 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    store.setReferenceDevice(source("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: source("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
       notedAtMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
@@ -80,29 +80,31 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
     const withoutClock = store.listSources(sessionId).filter((s) => s.kind === "diary");
     expect(withoutClock.length).toBeGreaterThan(0);
     // Then: only the photo device counts, as on the “Abgleichen” (align) tab
-    expect(summary().unsynced).toBe(1);
+    expect(getSummary().unsynced).toBe(1);
   });
 
   it("counts every file exactly once, per kind and device", () => {
-    const files = summary().material.reduce((n, r) => n + r.files, 0);
+    const files = getSummary().material.reduce((n, r) => n + r.files, 0);
     expect(files).toBe(store.listSources(sessionId).length);
-    expect(row("photo").reduce((n, r) => n + r.files, 0)).toBe(2);
+    expect(getRows("photo").reduce((n, r) => n + r.files, 0)).toBe(2);
   });
 
   it("sums up the duration only for audio and video", () => {
     const audio = store.listSources(sessionId).filter((s) => s.kind === "audio");
-    expect(row("audio").reduce((n, r) => n + r.durationMs, 0)).toBe(audio.reduce((n, s) => n + (s.durationMs ?? 0), 0));
-    expect(row("photo").every((r) => r.durationMs === 0)).toBe(true);
+    expect(getRows("audio").reduce((n, r) => n + r.durationMs, 0)).toBe(
+      audio.reduce((n, s) => n + (s.durationMs ?? 0), 0),
+    );
+    expect(getRows("photo").every((r) => r.durationMs === 0)).toBe(true);
   });
 
   it("lists the diary in one row without device and also counts entries without scan", () => {
-    expect(row("diary")).toEqual([expect.objectContaining({ device: "", files: 1, entries: 2 })]);
+    expect(getRows("diary")).toEqual([expect.objectContaining({ device: "", files: 1, entries: 2 })]);
   });
 
   it("names per row what the positions are based on", () => {
     // Photos with time of day in the file name; the diary page lies at the noted time
-    expect(row("photo").map((r) => r.basis)).toEqual([{ filename: 2 }]);
-    expect(row("diary")[0]!.basis).toEqual({ diary: 1 });
+    expect(getRows("photo").map((r) => r.basis)).toEqual([{ filename: 2 }]);
+    expect(getRows("diary")[0]!.basis).toEqual({ diary: 1 });
   });
 
   it("names the correction of the device clock where one was applied", () => {
@@ -110,13 +112,13 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
     const { resolvedTimeline } = buildSessionTranscript(store, sessionId);
     const applied = new Set([...resolvedTimeline.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
     expect(applied.size).toBeGreaterThan(0);
-    expect(new Set(summary().material.flatMap((r) => r.correctionsMs))).toEqual(applied);
-    expect(row("audio").flatMap((r) => r.correctionsMs)).toEqual([]);
+    expect(new Set(getSummary().material.flatMap((r) => r.correctionsMs))).toEqual(applied);
+    expect(getRows("audio").flatMap((r) => r.correctionsMs)).toEqual([]);
   });
 
   it("describes the export like the session transcript: lines, length and montage ID", () => {
     const transcript = buildSessionTranscript(store, sessionId, { mode: "realtime" });
-    expect(summary().output).toMatchObject({
+    expect(getSummary().output).toMatchObject({
       lines: transcript.entries.length,
       durationMs: transcript.plan.durationMs,
       mode: "Echtzeit",
@@ -129,15 +131,15 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
     const entry = store.listDiaryEntries(sessionId).find((e) => e.regions.length)!;
     store.history.record("Kontext", () => store.updateDiaryEntry(entry.id, { role: "context" }));
-    expect(row("diary")[0]!.basis).toEqual({ context: 1 });
+    expect(getRows("diary")[0]!.basis).toEqual({ context: 1 });
     // When: undone, then everything is as before
     store.history.undo();
-    expect(row("diary")[0]!.basis).toEqual({ diary: 1 });
+    expect(getRows("diary")[0]!.basis).toEqual({ diary: 1 });
   });
 
   it("knows whether the export already exists like this", () => {
     // Given: never exported yet
-    expect(summary()).toMatchObject({ exported: "none", exportedAt: null });
+    expect(getSummary()).toMatchObject({ exported: "none", exportedAt: null });
     // When: an export is stored, then it exists like this
     store.saveExportRecord({
       sessionId,
@@ -148,11 +150,11 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
       options: SETTINGS,
       fingerprint: exportFingerprint(store, sessionId, SETTINGS),
     });
-    expect(summary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
+    expect(getSummary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
     // When: asked with different settings or the session changes, then no longer
-    expect(summary({ ...SETTINGS, video: false }).exported).toBe("stale");
+    expect(getSummary({ ...SETTINGS, video: false }).exported).toBe("stale");
     store.updateSession(sessionId, { place: "Marktplatz" });
-    expect(summary().exported).toBe("stale");
+    expect(getSummary().exported).toBe("stale");
   });
 
   it("promises no current export if its files are missing in the folder (#229)", () => {
@@ -167,7 +169,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
       fingerprint: exportFingerprint(store, sessionId, SETTINGS),
     });
     // Then: it counts as missing, not as current
-    expect(summary().exported).toBe("missing");
+    expect(getSummary().exported).toBe("missing");
   });
 });
 

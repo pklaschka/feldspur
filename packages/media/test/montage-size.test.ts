@@ -8,8 +8,8 @@ import { estimateMontageBytes, type Piece } from "../src/montage-video.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 
 /** Piece of `min` minutes with running videos and audio sources (device IDs). */
-function piece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece {
-  const ref = (deviceId?: string) => ({ source: { deviceId } }) as unknown as Piece["videos"][number];
+function createPiece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece {
+  const createRef = (deviceId?: string) => ({ source: { deviceId } }) as unknown as Piece["videos"][number];
   return {
     startFrame: 0,
     endFrame: min * 60 * 25,
@@ -17,30 +17,30 @@ function piece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece
     startPlainDateTimeMs: 0,
     title: "",
     body: "",
-    videos: Array.from({ length: videos }, () => ref()),
-    audios: audios.map((d) => ref(d)),
+    videos: Array.from({ length: videos }, () => createRef()),
+    audios: audios.map((d) => createRef(d)),
   } as Piece;
 }
-const estimate = (pieces: Piece[], format = DEFAULT_FORMAT) =>
+const estimateBytes = (pieces: Piece[], format = DEFAULT_FORMAT) =>
   estimateMontageBytes({} as SessionTranscript, format, pieces);
 
 describe("Estimating the size of the montage video", () => {
   it("computes one hour of running video with audio as a good 1.4 GB", () => {
     // 3000 kbit/s Bild + 160 kbit/s Ton, 3600 s
-    expect(estimate([piece(60, { videos: 1, audios: ["rec"] })]).video).toBe(1_422_000_000);
+    expect(estimateBytes([createPiece(60, { videos: 1, audios: ["rec"] })]).video).toBe(1_422_000_000);
   });
 
   it("hardly counts stretches without video and without audio", () => {
     // Given: one hour of only card and time of day (real-time gap)
     // Then: 600 kbit/s, 270 MB instead of 1.4 GB
-    expect(estimate([piece(60)]).video).toBe(270_000_000);
+    expect(estimateBytes([createPiece(60)]).video).toBe(270_000_000);
   });
 
   it("adds per device only the time in which it has audio, and only from two devices", () => {
-    expect(estimate([piece(60, { audios: ["rec"] })]).deviceTracks).toBe(0);
+    expect(estimateBytes([createPiece(60, { audios: ["rec"] })]).deviceTracks).toBe(0);
     // Given: recorder one hour, phone half an hour
-    const parts = [piece(30, { audios: ["rec", "handy"] }), piece(30, { audios: ["rec"] })];
+    const parts = [createPiece(30, { audios: ["rec", "handy"] }), createPiece(30, { audios: ["rec"] })];
     // Then: 1.5 hours at 128 kbit/s
-    expect(estimate(parts).deviceTracks).toBe(86_400_000);
+    expect(estimateBytes(parts).deviceTracks).toBe(86_400_000);
   });
 });

@@ -29,7 +29,7 @@ function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptConte
 }
 
 /** Read word/document.xml from the ZIP (sizes may only be in the data descriptor, hence the central directory). */
-function documentXml(buffer: Buffer): string {
+function getDocumentXml(buffer: Buffer): string {
   const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   let at = buffer.readUInt32LE(end + 16);
   while (buffer.readUInt32LE(at) === 0x02014b50) {
@@ -60,7 +60,7 @@ describe("Session transcript .docx: line breaks", () => {
       images: [],
     };
     // When: the session transcript is written as .docx
-    const xml = documentXml(
+    const xml = getDocumentXml(
       await createSessionTranscriptDocx(fake([entry]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
     // Then: two breaks in the same paragraph, no raw line endings, one time mark
@@ -90,15 +90,15 @@ describe("Session transcript .docx: context (issue #108)", () => {
     body: "Kurzform: Standplan\nBrunnen",
     images: [],
   };
-  const text = (xml: string) => xml.replace(/<[^>]+>/g, "");
+  const getText = (xml: string) => xml.replace(/<[^>]+>/g, "");
 
   it("is before the first time mark, without time mark, with headings", async () => {
     // When: a transcript with a map as context is written
-    const xml = documentXml(
+    const xml = getDocumentXml(
       await createSessionTranscriptDocx(fake([line], [map]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
     // Then: context and headings are before the first time mark, themselves without time mark
-    const t = text(xml);
+    const t = getText(xml);
     const firstStamp = t.indexOf("#00:");
     expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeGreaterThan(-1);
     expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeLessThan(firstStamp);
@@ -115,8 +115,8 @@ describe("Session transcript .docx: context (issue #108)", () => {
   });
 
   it("without context: no heading “Kontext” or “Chronologie”", async () => {
-    const t = text(
-      documentXml(await createSessionTranscriptDocx(fake([line]), { mediaFileName: "m.mp4", stills: new Map() })),
+    const t = getText(
+      getDocumentXml(await createSessionTranscriptDocx(fake([line]), { mediaFileName: "m.mp4", stills: new Map() })),
     );
     expect(t).not.toContain("Chronologie");
     expect(t).not.toContain("Diese Stücke");

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildSessionTranscript } from "../src/session-transcript.ts";
 
 const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
-const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
 
 describe("Session transcript by episodes", () => {
   it("orders lines at the same position (interval card) by time of day, not by kind (issue #153)", () => {
@@ -38,13 +38,13 @@ describe("Session transcript by episodes", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: at(10, 10) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: getUtcMs(10, 10) });
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: at(10, 5),
+      notedAtMs: getUtcMs(10, 5),
       mode: "short",
       shortText: "Ankunft",
     });
@@ -80,8 +80,8 @@ describe("Tail after the last event", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: at(10, 24, 50) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: getUtcMs(10, 24, 50) });
     // When: the session transcript is built in real time
     const t = buildSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00

@@ -85,7 +85,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
       options: settings,
       fingerprint: exportFingerprint(store, sessionId, settings),
     });
-  const status = (settings = SETTINGS) => compareExport(store, store.getExportRecord(sessionId)!, settings);
+  const getStatus = (settings = SETTINGS) => compareExport(store, store.getExportRecord(sessionId)!, settings);
   /** Close and reopen the project, as on a restart of the app. */
   const restart = () => {
     store.close();
@@ -117,7 +117,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     // When: the app restarts
     restart();
     // Then: the export is current, no file is missing
-    expect(status()).toMatchObject({ differences: [], missingFiles: [] });
+    expect(getStatus()).toMatchObject({ differences: [], missingFiles: [] });
   });
 
   it("a change to the session makes the export outdated even after the restart", () => {
@@ -128,7 +128,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     store.updateSession(sessionId, { place: "Marktplatz" });
     restart();
     // Then: the export is outdated (content)
-    expect(status().differences.map((d) => d.kind)).toEqual(["content"]);
+    expect(getStatus().differences.map((d) => d.kind)).toEqual(["content"]);
   });
 
   it("once undone it is current again", () => {
@@ -136,17 +136,17 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     record();
     // When: the place is changed, then it is outdated
     store.history.record("Ort", () => store.updateSession(sessionId, { place: "Marktplatz" }));
-    expect(status().differences).toHaveLength(1);
+    expect(getStatus().differences).toHaveLength(1);
     // When: that is undone, then it is current again
     store.history.undo();
-    expect(status().differences).toEqual([]);
+    expect(getStatus().differences).toEqual([]);
   });
 
   it("different settings count as outdated", () => {
     // Given: an export with montage video
     record();
     // When: it is now to be exported without montage video
-    const exportStatus = status({ ...SETTINGS, video: false });
+    const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
     expect(exportStatus.differences.map((d) => d.kind)).toEqual(["settings"]);
     expect(exportStatus.differences[0]!.text).toBe(
@@ -161,7 +161,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     const [a, b] = store.listSources(sessionId);
     appendFileSync(a!.originalPath, "changed");
     unlinkSync(b!.originalPath);
-    const exportStatus = status();
+    const exportStatus = getStatus();
     // Then: both are named with short labels
     expect(exportStatus.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([a!.label]);
     expect(exportStatus.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([b!.label]);
@@ -173,7 +173,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
-    const kinds = status().differences.map((d) => d.kind);
+    const kinds = getStatus().differences.map((d) => d.kind);
     // Then: it is outdated (content and sources)
     expect(kinds).toContain("content");
     expect(kinds).toContain("sources");
@@ -187,7 +187,7 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
       fingerprint: { ...exportRecord.fingerprint, version: FINGERPRINT_VERSION - 1 },
     });
     // Then: it counts as outdated (version)
-    expect(status().differences.map((d) => d.kind)).toEqual(["version"]);
+    expect(getStatus().differences.map((d) => d.kind)).toEqual(["version"]);
   });
 
   it("reports files missing in the export folder", () => {
@@ -196,6 +196,6 @@ describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
     // When: the .docx in the export folder is deleted
     unlinkSync(join(out, "Feldtag.docx"));
     // Then: it is reported as missing, the content stays current
-    expect(status()).toMatchObject({ differences: [], missingFiles: ["Feldtag.docx"] });
+    expect(getStatus()).toMatchObject({ differences: [], missingFiles: ["Feldtag.docx"] });
   });
 });

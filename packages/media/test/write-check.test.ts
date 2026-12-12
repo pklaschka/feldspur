@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "../src/write-check.ts";
 
-const errno = (code: string, path?: string) =>
+const createErrnoError = (code: string, path?: string) =>
   Object.assign(new Error(`${code}: irgendwas, open '${path}'`), { code, path });
 
 const W = "media/write-check";
@@ -23,7 +23,7 @@ describe("friendlyWriteError", () => {
     ${"EACCES"} | ${"/x/a.mp4"}      | ${undefined} | ${`${W}.noWriteAccess`}         | ${{ dir: "/x" }}
     ${"EACCES"} | ${undefined}       | ${"/ziel"}   | ${`${W}.noWriteAccess`}         | ${{ dir: "/ziel" }}
   `("$code at $path becomes $expected", ({ code, path, folder, expected, values }) => {
-    const error = errno(code, path);
+    const error = createErrnoError(code, path);
     // Then: the error carries the code, the values for the text and the cause
     expect(toFriendlyWriteError(error, folder)).toMatchObject({
       code: expected,
@@ -34,7 +34,7 @@ describe("friendlyWriteError", () => {
   });
 
   it("leaves other errors unchanged", () => {
-    const io = errno("EIO", "/x");
+    const io = createErrnoError("EIO", "/x");
     expect(toFriendlyWriteError(io)).toBe(io);
     const other = new Error("ffmpeg kaputt");
     expect(toFriendlyWriteError(other)).toBe(other);
@@ -50,7 +50,7 @@ describe("friendlyWriteErrorIn", () => {
     ${"EBUSY"}  | ${"/tmp/feldspur-export-1/still-1.jpg"} | ${null}
     ${"EACCES"} | ${"/ziel/Tag2/a.docx"}                  | ${null}
   `("$code at $path, export folder /ziel/Tag: $expected", ({ code, path, expected }) => {
-    const error = errno(code, path);
+    const error = createErrnoError(code, path);
     const friendly = toFriendlyWriteErrorIn(error, "/ziel/Tag");
     // Errors outside the export folder (expected null) stay unchanged; a full disk applies everywhere.
     if (expected === null) expect(friendly).toBe(error);

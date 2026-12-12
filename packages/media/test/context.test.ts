@@ -156,14 +156,14 @@ describe("Context in the session transcript (issue #108)", () => {
       .map((r) => r.split(";"));
     // Then: companion log and variables show role, context and origin
     const head = rows[0]!;
-    const col = (row: string[], name: string) => row[head.indexOf(name)]?.replace(/^"|"$/g, "");
+    const getColumn = (row: string[], name: string) => row[head.indexOf(name)]?.replace(/^"|"$/g, "");
     const photo = rows.find((r) => r[0] === "F-001")!;
     const page = rows.find((r) => r[0] === "T-01")!;
-    expect(col(photo, "Rolle")).toBe("Kontext");
-    expect(col(photo, "Zeit stammt aus")).toBe("Kontext, bewusst ohne Uhrzeit (Lage 09:41:12 ruht)");
-    expect(col(page, "Rolle")).toBe("Chronologie und Kontext");
-    expect(col(page, "Kontext")).toBe("1: Karte 2: Standplan");
-    expect(col(page, "Kontext entstanden")).toBe("am Vorabend");
+    expect(getColumn(photo, "Rolle")).toBe("Kontext");
+    expect(getColumn(photo, "Zeit stammt aus")).toBe("Kontext, bewusst ohne Uhrzeit (Lage 09:41:12 ruht)");
+    expect(getColumn(page, "Rolle")).toBe("Chronologie und Kontext");
+    expect(getColumn(page, "Kontext")).toBe("1: Karte 2: Standplan");
+    expect(getColumn(page, "Kontext entstanden")).toBe("am Vorabend");
     const vars = getDocumentVariables(t, "x");
     expect(vars[1]![vars[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
