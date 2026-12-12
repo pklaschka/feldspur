@@ -29,7 +29,7 @@ export interface DocxOptions {
 
 /**
  * Heading colours per kind of entry (hex without #). The preview in the app uses the same values for the light theme
- * (styles/tokens.css, --transcript-*); a test checks that both stay the same.
+ * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes into both by hand.
  */
 export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntry["kind"], string>> = {
   card: "6B7A80",
