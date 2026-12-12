@@ -129,17 +129,26 @@ const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
 
 /** The settings that differ, as “damals …, jetzt …” (then …, now …). */
 export function settingsDifference(then: ExportSettings, now: ExportSettings): string[] {
-  const out = (Object.keys(SETTING_TEXT) as Switch[])
+  const differences = (Object.keys(SETTING_TEXT) as Switch[])
     // If a setting is missing in an older export, it counted as off.
-    .filter((k) => !!then[k] !== !!now[k])
-    .map((k) => `damals ${SETTING_TEXT[k][then[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
+    .filter((setting) => !!then[setting] !== !!now[setting])
+    .map(
+      (setting) =>
+        `damals ${SETTING_TEXT[setting][then[setting] ? 0 : 1]}, jetzt ${SETTING_TEXT[setting][now[setting] ? 0 : 1]}`,
+    );
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
-  const formatOf = (x: ExportSettings) => toValidMontageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
-  const [thenFormat, nowFormat] = [formatOf(then), formatOf(now)];
-  if (then.video && now.video && (thenFormat.height !== nowFormat.height || thenFormat.fps !== nowFormat.fps))
-    out.push(`damals ${formatText(thenFormat)}, jetzt ${formatText(nowFormat)}`);
-  return out;
+  const getVideoFormat = (settings: ExportSettings) =>
+    toValidMontageFormat({ height: settings.videoHeight ?? 720, fps: settings.videoFps ?? 25 });
+  const videoFormatThen = getVideoFormat(then);
+  const videoFormatNow = getVideoFormat(now);
+  if (
+    then.video &&
+    now.video &&
+    (videoFormatThen.height !== videoFormatNow.height || videoFormatThen.fps !== videoFormatNow.fps)
+  )
+    differences.push(`damals ${formatText(videoFormatThen)}, jetzt ${formatText(videoFormatNow)}`);
+  return differences;
 }
 
 /**
