@@ -40,7 +40,7 @@ function write(list: Omit<RecentProject, "missing" | "folder">[]): void {
 const getHomeDir = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
-export function readRecentProjects(): RecentProject[] {
+export function getRecentProjects(): RecentProject[] {
   return read().map((r) => ({ ...r, folder: folderOf(r.path, getHomeDir()), missing: !existsSync(r.path) }));
 }
 
@@ -53,5 +53,5 @@ export function rememberProject(path: string, name: string): void {
 /** Remove an entry from the list; the project file stays untouched. Returns the new list. */
 export function forgetProject(path: string): RecentProject[] {
   write(read().filter((r) => r.path !== path));
-  return readRecentProjects();
+  return getRecentProjects();
 }

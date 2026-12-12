@@ -49,8 +49,8 @@ release. Add a tool name to select part of the graph. For example, run
   alles Weitere sieht das Review.
 - Lage auf der Zeitachse nie speichern, immer aus Belegen berechnen (`packages/core/src/resolve.ts`).
 - Migrationen in `packages/core/src/db/migrations.ts` nur anhängen, nie ändern.
-- IPC-Aufrufe, die Daten ändern, mit `handleUndoable(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
-  liefert die Änderung nur den Einsatz für die neue Ansicht, mit `handleUndoableView`.
+- IPC-Aufrufe, die Daten ändern, mit `handleUndoableChange(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
+  liefert die Änderung nur den Einsatz für die neue Ansicht, mit `handleSessionChange`.
   Schreibt etwas außerhalb davon in die Projektdatei, leert das den Verlauf.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
@@ -178,7 +178,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
 seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
-Daten: `handleUndoable` oder `handleUndoableView` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
+Daten: `handleUndoableChange` oder `handleSessionChange` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
 `apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(s)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await whileOpen(s, …)` auf sie
 warten.
@@ -251,10 +251,14 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult` Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
-  Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb, das sagt, was sie tun
-  (`getProjectInfo()`, `readProjectFormat()`, `buildProjectOverview()`, `findLastProjectParent()`,
-  `toValidMontageFormat()`), Prüfungen mit `is…`/`has…` (`isSamePath()`). Ein Nomen allein (`getProjectInfo()`,
-  `describeHeldOriginals()`) liest sich wie ein Wert und sagt nicht, ob gelesen, gesucht oder gebaut wird. (#365)
+  Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
+  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearcherRows()`), auch
+  wenn es dafür liest, rechnet oder zusammensetzt; `find…` für eine Suche, die leer ausgehen kann
+  (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen; `to…` für Umwandlungen
+  (`toValidMontageFormat()`); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
+  `list…` für bloßes Liefern. Hinter dem Verb steht, WAS geliefert wird, ohne Rätselwort: nicht
+  `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`getProjectInfo()`)
+  liest sich wie ein Wert. (#365)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
