@@ -9,7 +9,7 @@ import { errorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
-import { needsRelink, useRelink } from "./originals.ts";
+import { needsRelink, useRelink } from "./relink.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /**
