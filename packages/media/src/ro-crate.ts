@@ -257,24 +257,24 @@ export function roCrateJson(description: ExportDescription, options: RoCrateOpti
   root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
 
   // Recording per device: device, person, period and the sources it delivered.
-  for (const deviceEntry of description.devices) {
-    const own = description.sources.filter((x) => deviceEntry.sources.includes(x.id));
+  for (const device of description.devices) {
+    const own = description.sources.filter((x) => device.sources.includes(x.id));
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
-    const device = add({
-      "@id": fresh(`#geraet-${slug(deviceEntry.label)}`),
+    const deviceNode = add({
+      "@id": fresh(`#geraet-${slug(device.label)}`),
       "@type": "IndividualProduct",
-      name: deviceEntry.label,
+      name: device.label,
     });
     add({
-      "@id": fresh(`#aufnahme-${slug(deviceEntry.label)}`),
+      "@id": fresh(`#aufnahme-${slug(device.label)}`),
       "@type": "CreateAction",
-      name: `Aufnahme mit ${deviceEntry.label}`,
-      instrument: device,
-      ...(deviceEntry.person ? { agent: person({ name: deviceEntry.person }) } : {}),
+      name: `Aufnahme mit ${device.label}`,
+      instrument: deviceNode,
+      ...(device.person ? { agent: person({ name: device.person }) } : {}),
       ...(starts.length ? { startTime: starts[0] } : {}),
       ...(ends.length ? { endTime: ends.at(-1) } : {}),
-      result: deviceEntry.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
+      result: device.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
     });
   }
 
