@@ -78,7 +78,7 @@ export interface TouchedRow {
 const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
 const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
-// Safely quote an SQL identifier or SQL string.
+// Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
 const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
 

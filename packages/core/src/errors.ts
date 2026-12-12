@@ -48,7 +48,7 @@ export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bu
 /** Values an error brings along. Only what can be transferred over IPC and inserted into a sentence. */
 export type ErrorParams = Record<string, string | number>;
 
-/** Code for everything nobody expected (`bug`, `toFeldspurError`). */
+/** Code for everything nobody expected (`createBugError`, `toFeldspurError`). */
 export const UNEXPECTED = "unexpected";
 
 /** One link of the cause chain, in a form that can be transferred over IPC. For development, not translated. */
