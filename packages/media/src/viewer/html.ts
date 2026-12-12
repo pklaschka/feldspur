@@ -370,8 +370,8 @@ function formatEntryHtml(
   const jump = entry.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
-  // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const timeButton = `<button class="entry-time tabular" type="button" aria-label="${escapeHtml(jump)}"><span class="margin-time-of-day">${escapeHtml(gutter)}</span><span class="margin-video-time">${formatVideoTime(entry.montageMs)}</span><span class="margin-timestamp">${formatTimeMark(entry.montageMs)}</span></button>`;
+  // in the viewer under “Ansicht” (view) (CSS via `data-line-time`).
+  const timeButton = `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(jump)}"><span class="line-time-of-day">${escapeHtml(gutter)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? formatIconSvg(entry.head.startsWith("Video") ? "video" : "audio")
@@ -380,7 +380,7 @@ function formatEntryHtml(
         : ICON[entry.kind]
           ? formatIconSvg(entry.kind)
           : "";
-  const glyphSpan = `<span class="entry-glyph" aria-hidden="true">${glyph}</span>`;
+  const glyphSpan = `<span class="line-kind-icon" aria-hidden="true">${glyph}</span>`;
   let textHtml = "";
   if (entry.kind === "episode") {
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
@@ -392,7 +392,7 @@ function formatEntryHtml(
         return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toMs - segment.fromMs) / 1000))} 1 0"></i>`;
       })
       .join("");
-    textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
+    textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
   } else {
     let body = entry.body;
     if (entry.kind === "line") {
@@ -404,16 +404,16 @@ function formatEntryHtml(
         body = body.slice(entry.speaker.length + 2);
       }
     } else {
-      textHtml += `<span class="entry-head">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
+      textHtml += `<span class="line-title">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
     }
     if (entry.kind === "diary") {
       const rest = entry.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
       if (rest !== entry.timeOfDay)
-        textHtml += `<span class="inline-time-of-day tabular"> · ${escapeHtml(rest)}</span>`;
+        textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(rest)}</span>`;
       textHtml += "<br>";
     }
     if (entry.kind === "card" && entry.timeOfDay)
-      textHtml += `<span class="inline-time-of-day tabular"> · ${escapeHtml(entry.timeOfDay)} · </span>`;
+      textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(entry.timeOfDay)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
     const refs = (entry.contextRefs ?? []).filter((k) => contextLookup.keyToId.has(k));
@@ -440,7 +440,7 @@ function formatEntryHtml(
     lazy && entry.origin
       ? `<button class="edit" type="button" title="${escapeHtml(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${escapeHtml(EDIT_HINT[entry.origin.kind])}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="label">${EDIT_LABEL[entry.origin.kind]}</span></button>`
       : "";
-  return `<li class="entry kind-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="entry-text">${textHtml}</div>${edit}</li>`;
+  return `<li class="transcript-line kind-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="line-content">${textHtml}</div>${edit}</li>`;
 }
 
 /** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
@@ -468,7 +468,7 @@ function formatContextDetailsHtml(details: string, mentions: number[]): string {
   return `${escapeHtml(match[1]!)}${times
     .map(
       (t, i) =>
-        `<button class="tabular" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(t)}</button>`,
+        `<button class="tabular-digits" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(t)}</button>`,
     )
     .join(", ")}`;
 }
@@ -588,7 +588,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
   const title = `${header.title} · ${date} – Einsatztranskript mit Video`;
   const contextCount = transcript.context.length;
 
-  const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-sound="${options.app ? "free" : "mix"}">
+  const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${options.app ? "free" : "mix"}">
 
   <section class="stage" id="stage" data-tracks="closed" aria-label="Montagevideo">
     <div class="video-stage" id="video-stage">
@@ -614,10 +614,10 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
       <button class="play" id="play" type="button" aria-label="Abspielen" title="Abspielen (Leertaste)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
       <button class="button icon" id="back-5s" type="button" aria-label="5 Sekunden zurück" title="5 Sekunden zurück (←)">${formatSvg("M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4")}</button>
       <button class="button icon" id="forward-5s" type="button" aria-label="5 Sekunden vor" title="5 Sekunden vor (→)">${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
-      <div class="now"><span class="time-of-day tabular" id="now-time-of-day"></span><small>Uhrzeit</small><span class="video-time tabular" id="now-video-time"><span class="wide-only">Video </span><span id="now-video-time-text"></span><span class="wide-only" id="now-duration"></span></span></div>
+      <div class="current-position"><span class="tabular-digits" id="current-time-of-day"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
       <button class="button icon" id="copy" type="button"${options.app ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${formatSvg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
       <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}Tonspuren</button>
-      <button class="button tabular" id="rate" type="button" aria-label="Tempo" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">1×</button>
+      <button class="button tabular-digits" id="rate" type="button" aria-label="Tempo" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">1×</button>
       <span class="volume">
         <button class="button icon" id="mute" type="button" aria-label="Ton aus" aria-pressed="false" title="Ton aus (M)">${formatSvg("M2.5 6.2h2.3L8.2 3.5v9L4.8 9.8H2.5ZM10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8")}</button>
         <input type="range" id="volume" min="0" max="100" value="100" aria-label="Lautstärke">
@@ -630,17 +630,17 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
     <p class="warn-bar" id="warn" role="status" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span id="warn-text"></span></p>
     <div class="timeline" id="timeline" data-zoom="1">
       <div class="grid" id="grid" aria-hidden="true"></div>
-      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular" id="zoom-level"></span></button></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
+      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
       <div class="timeline-row marks"><div class="timeline-label"></div><div class="timeline-track"><div class="zoom-inner" id="marks"></div></div></div>
       <div class="timeline-row episodes"><div class="timeline-label"><span class="caption">${transcript.episodes ? "Episoden" : "Montage"}</span></div><div class="timeline-track"><div class="zoom-clip"><div class="zoom-inner" id="episodes"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
-      <div class="timeline-row timeline-head" id="timeline-head"><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label"><span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button><button class="button small line sound-button" id="sound-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="sound-label">Erweiterte Tonspurkontrolle</span></button></div></div>
+      <div class="timeline-row lanes-header" id="lanes-header"><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label"><span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button><button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>
       <div id="lanes" style="display:contents"></div>
-      <div class="sound-known" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="button small line" id="sound-again" type="button">Erneut freigeben</button></div>
+      <div class="track-control-remembered" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="button small line" id="track-control-allow-again" type="button">Erneut freigeben</button></div>
       <div class="playhead" id="playhead"><i></i><svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1 0.6 13 4.4 1 8.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
-      <div class="tooltip tabular" id="tooltip"></div>
+      <div class="tooltip tabular-digits" id="tooltip"></div>
     </div>
-    <div class="timeline-foot"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span><span>${FLAG}Referenzuhr</span></div>
-    <dl class="facts" id="facts">${facts.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd${k === "Montage" ? ' class="tabular"' : ""}>${escapeHtml(v)}</dd>`).join("")}</dl>
+    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span><span>${FLAG}Referenzuhr</span></div>
+    <dl class="facts" id="facts">${facts.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd${k === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(v)}</dd>`).join("")}</dl>
     </div>
   </section>
 
@@ -648,38 +648,38 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
     <div class="bar">
       <label class="search">${formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z")}
         <input type="search" id="search-query" placeholder="Im Text suchen" aria-label="Im Einsatztranskript suchen" autocomplete="off" spellcheck="false">
-        <span class="count tabular" id="search-count" aria-live="polite"></span>
+        <span class="count tabular-digits" id="search-count" aria-live="polite"></span>
       </label>
       <button class="button icon" id="search-previous" type="button" aria-label="Voriger Treffer" hidden>${formatSvg("m4 10 4-4 4 4")}</button>
       <button class="button icon" id="search-next" type="button" aria-label="Nächster Treffer" hidden>${formatSvg("m4 6 4 4 4-4")}</button>
       <span class="grow"></span>
       <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" title="Text läuft mit (T)"><span class="knob" aria-hidden="true"></span><span><span class="wide-only">Text </span>läuft mit</span></button>
       <details class="menu" id="view-menu">
-        <summary class="button" aria-label="Ansicht">${formatSvg("M2.5 13 6 3.5 9.5 13M3.8 9.8h4.4M11 13l1.8-5 1.7 5M11.6 11.4h2.3")}<span class="label">Ansicht</span><span class="badge tabular" id="hidden-count" hidden></span></summary>
+        <summary class="button" aria-label="Ansicht">${formatSvg("M2.5 13 6 3.5 9.5 13M3.8 9.8h4.4M11 13l1.8-5 1.7 5M11.6 11.4h2.3")}<span class="label">Ansicht</span><span class="badge tabular-digits" id="hidden-count" hidden></span></summary>
         <div class="popover">
           <fieldset><legend>Zeilen zeigen</legend><div class="kinds" id="chips"></div></fieldset>
           <fieldset><legend>Schriftgröße</legend><div class="segmented" id="font-size"><button type="button" data-value="0.9">klein</button><button type="button" data-value="1" aria-pressed="true">normal</button><button type="button" data-value="1.15">groß</button></div></fieldset>
-          <fieldset><legend>Zeit am Rand</legend><div class="segmented" id="margin-time"><button type="button" data-value="time-of-day" aria-pressed="true">Uhrzeit</button><button type="button" data-value="video">Videozeit</button><button type="button" data-value="mark">#Marke#</button></div></fieldset>
+          <fieldset><legend>Zeit am Rand</legend><div class="segmented" id="line-time-format"><button type="button" data-value="time-of-day" aria-pressed="true">Uhrzeit</button><button type="button" data-value="video">Videozeit</button><button type="button" data-value="mark">#Marke#</button></div></fieldset>
           <fieldset><legend>Hell oder dunkel</legend><div class="segmented" id="theme"><button type="button" data-value="" aria-pressed="true">System</button><button type="button" data-value="light">hell</button><button type="button" data-value="dark">dunkel</button></div></fieldset>
         </div>
       </details>
-      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" title="Kontext (C)"><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular">${contextCount}</span></button>` : ""}
-      <button class="button icon" id="keys-button" type="button" aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
+      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" title="Kontext (C)"><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
+      <button class="button icon" id="keyboard-shortcuts-button" type="button" aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
     </div>
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
       <div class="meta" id="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
-      <ol class="transcript" id="transcript" data-time="time-of-day">
+      <ol class="transcript" id="transcript" data-line-time="time-of-day">
 ${lines}
       </ol>
       <p class="empty" id="empty">Keine Zeile passt zu dieser Auswahl.</p>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <button class="back" id="back" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>Zur aktuellen Stelle <span class="tabular" id="back-text"></span></button>
+    <button class="back" id="back" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>Zur aktuellen Stelle <span class="tabular-digits" id="back-text"></span></button>
   </main>
 
   <aside class="context" id="context" aria-label="Kontext">
-    <div class="context-head"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2><span class="grow"></span><button class="button icon" id="context-close" type="button" aria-label="Kontext schließen">${CLOSE}</button></div>
+    <div class="context-header"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2><span class="grow"></span><button class="button icon" id="context-close" type="button" aria-label="Kontext schließen">${CLOSE}</button></div>
     <p class="context-subtitle">Diese Stücke gehören nicht in die Chronologie und haben keine Stelle im Video.</p>
     <ol class="context-list" id="context-list">
 ${contextItems}
@@ -688,53 +688,53 @@ ${contextItems}
 </div>
 
 <dialog id="lightbox" aria-labelledby="lightbox-heading">
-  <div class="dialog-head"><h2 id="lightbox-heading"></h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
+  <div class="dialog-header"><h2 id="lightbox-heading"></h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
   <figure class="dialog-body" style="margin:0"><div class="big" id="lightbox-image"></div><figcaption id="lightbox-caption"></figcaption></figure>
 </dialog>
 
-<dialog id="sound" class="wizard" data-at="1" aria-labelledby="sound-heading">
-  <div class="wizard-head">
-    <div class="row"><h2 id="sound-heading">Erweiterte Tonspurkontrolle</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
-    <ol class="steps" id="sound-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
+<dialog id="track-control" class="wizard" data-at="1" aria-labelledby="track-control-heading">
+  <div class="wizard-header">
+    <div class="row"><h2 id="track-control-heading">Erweiterte Tonspurkontrolle</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
+    <ol class="steps" id="track-control-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
   </div>
 
   <div class="wizard-body" data-step="1">
     <p class="lead">Zu hören ist die Mischung aller Geräte. Im Montagevideo liegt dahinter für jedes Gerät eine eigene Tonspur.</p>
     <ul class="gains">
       <li style="--kind-color:var(--kind-audio)"><span class="gain-icon">${formatSvg(ICON.audio!)}</span><p><b>Jedes Gerät einzeln hören</b><span>Etwa das Handy, wenn eine Stelle im Rekorder untergeht.</span></p></li>
-      <li><span class="gain-icon tabular">S·M</span><p><b>Stumm und solo schalten</b><span>An jeder Gerätespur der Zeitleiste: S nur diese Spur, M stumm.</span></p></li>
+      <li><span class="gain-icon tabular-digits">S·M</span><p><b>Stumm und solo schalten</b><span>An jeder Gerätespur der Zeitleiste: S nur diese Spur, M stumm.</span></p></li>
       <li style="--kind-color:var(--kind-video)"><span class="gain-icon">${formatSvg("M2 12.5h12M3.5 10V6.5M6.5 10V4M9.5 10V7.5M12.5 10V5")}</span><p><b>Sehen, welches Gerät gerade zu hören ist</b><span>Stumme Spuren sind in der Zeitleiste grau und durchgestrichen.</span></p></li>
     </ul>
     <div class="why">
       <p><b>Warum ein Extra-Schritt?</b> Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</p>
       <p class="privacy"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"/></svg><span><b>Nichts verlässt diesen Rechner.</b> Diese Seite hat keinen Netzzugang. Das Video wird nur hier im Browser gelesen, nicht kopiert und nicht hochgeladen.</span></p>
     </div>
-    <p class="wizard-error" id="sound-unsupported" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
+    <p class="wizard-error" id="track-control-unsupported" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
   </div>
-  <div class="wizard-foot" data-step="1"><button class="button" type="button" data-close>Nicht jetzt</button><span class="grow"></span><button class="button fill" type="button" id="sound-next">Weiter</button></div>
+  <div class="wizard-footer" data-step="1"><button class="button" type="button" data-close>Nicht jetzt</button><span class="grow"></span><button class="button fill" type="button" id="track-control-next">Weiter</button></div>
 
   <div class="wizard-body" data-step="2">
     <p class="lead">Das Montagevideo liegt im selben Ordner wie diese Datei.</p>
-    <div class="drop" id="sound-drop">
+    <div class="drop" id="track-control-drop-zone">
       <svg class="file" viewBox="150 50 710 930" aria-hidden="true"><path d="M232 64H640L840 264V900a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60V124a60 60 0 0 1 60-60Z" fill="#fdf6e9" stroke="#c9a77d" stroke-width="14"/><path d="M172 808h668v92a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60Z" fill="#3a281d"/><path d="M172 808h200v152H232a60 60 0 0 1-60-60Z" fill="#a4441f"/><path d="M640 64V214a50 50 0 0 0 50 50H840Z" fill="#e3c9a8" stroke="#c9a77d" stroke-width="14" stroke-linejoin="round"/><path d="M420 400v250l210-125Z" fill="#3a281d" stroke="#3a281d" stroke-width="30" stroke-linejoin="round"/></svg>
       <code>${escapeHtml(options.mediaFileName)}</code>
       <span>hierher ziehen</span>
       <span class="or-divider">oder</span>
-      <button class="button fill" type="button" id="sound-pick">Video freigeben…</button>
+      <button class="button fill" type="button" id="track-control-pick-file">Video freigeben…</button>
     </div>
-    <div class="wizard-error" id="sound-error" role="alert" hidden>
+    <div class="wizard-error" id="track-control-error" role="alert" hidden>
       ${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}
-      <div><b id="sound-error-heading">Das ist ein anderes Video.</b> Es bleibt bei der Mischung.
-        <dl><dt>Gewählt</dt><dd class="tabular" id="sound-chosen"></dd><dt>Erwartet</dt><dd class="tabular" id="sound-expected"></dd></dl>
+      <div><b id="track-control-error-heading">Das ist ein anderes Video.</b> Es bleibt bei der Mischung.
+        <dl><dt>Gewählt</dt><dd class="tabular-digits" id="track-control-chosen-file"></dd><dt>Erwartet</dt><dd class="tabular-digits" id="track-control-expected-file"></dd></dl>
       </div>
     </div>
-    <p class="hint" id="sound-wait" hidden>Das Video wird gelesen…</p>
+    <p class="hint" id="track-control-wait" hidden>Das Video wird gelesen…</p>
     <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. In Safari ist dieser Schritt nicht nötig.</p>
   </div>
-  <div class="wizard-foot" data-step="2"><button class="button" type="button" id="sound-previous">Zurück</button><span class="grow"></span></div>
+  <div class="wizard-footer" data-step="2"><button class="button" type="button" id="track-control-previous">Zurück</button><span class="grow"></span></div>
 
   <div class="wizard-body" data-step="3">
-    <div class="done-top"><span class="ok"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="sound-found"></p></div></div>
+    <div class="done-top"><span class="ok"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="track-control-found"></p></div></div>
     <dl class="howto">
       <dt><span class="track-button solo" aria-hidden="true">S</span></dt><dd>Nur diese Spur hören. Mehrere S ergeben eine eigene Auswahl.</dd>
       <dt><span class="track-button mute" aria-hidden="true">M</span></dt><dd>Diese Spur stumm schalten.</dd>
@@ -742,12 +742,12 @@ ${contextItems}
     </dl>
     <p class="hint">S und M stehen jetzt an den Gerätespuren unter dem Video. Bei anderem Tempo als 1× ist wieder die Mischung zu hören.</p>
   </div>
-  <div class="wizard-foot" data-step="3"><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>
+  <div class="wizard-footer" data-step="3"><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>
 </dialog>
 
-<dialog id="keys" aria-labelledby="keys-heading">
-  <div class="dialog-head"><h2 id="keys-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
-  <div class="dialog-body"><dl class="keys">
+<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
+  <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
+  <div class="dialog-body"><dl class="keyboard-shortcut-list">
     <dt><kbd>Leertaste</kbd> <kbd>K</kbd></dt><dd>Abspielen / anhalten</dd>
     <dt><kbd>←</kbd> <kbd>→</kbd> · <kbd>F8</kbd> <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor (wie in Feldspur)</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>30 Sekunden zurück / vor</dd>
