@@ -9,8 +9,8 @@
  * The comments in the CSS are part of the string and end up in the exported file.
  */
 export const VIEWER_CSS = String.raw`
-/* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles.css (--rail*, --kind-*, --transcript-*),
-   Ocker und Moos aus dem App-Symbol. Motiv: das App-Symbol selbst – Bahnen auf einem Blatt, die Fahne als Zeitzeiger. */
+/* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles/tokens.css (--rail*, --kind-*,
+   --session-transcript-…-color), Ocker und Moos aus dem App-Symbol. Motiv: das App-Symbol selbst – Bahnen auf einem Blatt, die Fahne als Zeitzeiger. */
 :root {
   --background: #e7ebe3; --panel: #fcfbf7; --panel-2: #f4f5ef; --sunken: #dfe4da;
   --ink: #26241f; --ink-2: #47443c; --muted: #5b5d53;
