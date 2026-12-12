@@ -19,22 +19,22 @@ export interface ListedHit {
 }
 
 /** Numbers the hits through all groups, in the order they are shown. */
-export function listHits(groups: readonly HitGroup[]): ListedHit[] {
+export function getListedHits(groups: readonly HitGroup[]): ListedHit[] {
   return groups
     .flatMap((group) => group.hits.map((hit) => ({ hit, sessionId: group.sessionId })))
     .map((entry, index) => ({ ...entry, index }));
 }
 
 /** Id of the option at this place; the field names it as the active one. */
-export const optionId = (listId: string, index: number) => `${listId}-${index}`;
+export const getOptionId = (listId: string, index: number) => `${listId}-${index}`;
 
 /**
  * The list of hits below the search field, grouped by session with the open session first, or the line that says that
  * nothing was found. Focus never moves into the list: it stays in the field, and the active hit is only marked and
  * scrolled into view.
  *
- * @param props.listed The hits of `groups`, numbered by `listHits`.
- * @param props.active Place of the active hit, as counted by `listHits`.
+ * @param props.listed The hits of `groups`, numbered by `getListedHits`.
+ * @param props.active Place of the active hit, as counted by `getListedHits`.
  * @param props.onPick Called with the hit that was clicked.
  */
 export function HitList(props: {
@@ -51,7 +51,7 @@ export function HitList(props: {
   const { i18n } = useLingui();
   const [list, overflows] = useOverflows<HTMLDivElement>();
   useEffect(() => {
-    document.getElementById(optionId(props.id, props.active))?.scrollIntoView?.({ block: "nearest" });
+    document.getElementById(getOptionId(props.id, props.active))?.scrollIntoView?.({ block: "nearest" });
   }, [props.id, props.active]);
   return (
     <div
@@ -81,7 +81,7 @@ export function HitList(props: {
               .map((entry) => (
                 <HitRow
                   key={entry.index}
-                  id={optionId(props.id, entry.index)}
+                  id={getOptionId(props.id, entry.index)}
                   hit={entry.hit}
                   query={props.query}
                   active={entry.index === props.active}
@@ -142,14 +142,14 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
   const query = props.query.trim();
   const { total, shown, sessionCount } = props;
   const nothing = query !== "" && total === 0;
-  const cut = total > shown;
+  const isCut = total > shown;
   return (
-    <div data-state={nothing ? "nothing" : cut ? "cut" : "counted"} className={styles.status}>
+    <div data-state={nothing ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
-      <p role="status" data-visually-hidden={!(nothing || cut) || undefined}>
+      <p role="status" data-visually-hidden={!(nothing || isCut) || undefined}>
         {!query ? null : nothing ? (
           <NothingFound query={query} sessionCount={sessionCount} />
-        ) : cut ? (
+        ) : isCut ? (
           <Trans comment="Search: below a list that was cut off; {shown} hits are listed, {total} were found">
             Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
           </Trans>

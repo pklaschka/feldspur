@@ -6,10 +6,10 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { Checkbox, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
 import { DeviceClockBadge } from "./DeviceClockBadge.tsx";
-import { deviceClockState, deviceTally, type DeviceGroup } from "./devices.ts";
+import { getDeviceClockState, getDeviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { FileRow } from "./FileRow.tsx";
@@ -58,7 +58,7 @@ export function DeviceCard(props: DeviceCardProps) {
   const { i18n, t } = useLingui();
   const { group, view } = props;
   const { device } = group;
-  const own = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+  const ownRows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
@@ -68,7 +68,7 @@ export function DeviceCard(props: DeviceCardProps) {
     if (!device || !next) return;
     // The field is gone and the old name is back; without a message the new one would seem lost.
     change.mutate((platform) => platform.renameDevice(device.id, next), {
-      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
   };
   const dropTarget = useDropTarget({
@@ -88,7 +88,7 @@ export function DeviceCard(props: DeviceCardProps) {
       }
       actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
       description={
-        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={own} view={view} />
+        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={ownRows} view={view} />
       }
     >
       {group.shown.length > 0 && (
@@ -126,7 +126,7 @@ function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]
   const person = device?.personShort || device?.personName;
   return (
     <span className={styles.facts}>
-      {device && <DeviceClockBadge state={deviceClockState(device, props.view)} />}
+      {device && <DeviceClockBadge state={getDeviceClockState(device, props.view)} />}
       <Tally rows={props.own} />
       {person && (
         <span>
@@ -212,7 +212,7 @@ interface FilesProps extends ChoiceProps {
 function Files(props: FilesProps) {
   const { t } = useLingui();
   const { name } = props;
-  const labelOf = (id: string | null) => props.view.rows.find((row) => row.id === id)?.label ?? "";
+  const getLabel = (id: string | null) => props.view.rows.find((row) => row.id === id)?.label ?? "";
   const ids = props.group.shown.map(({ row }) => row.id);
   const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
   return (
@@ -243,7 +243,7 @@ function Files(props: FilesProps) {
             row={row}
             nested={nested}
             current={row.id === props.currentId}
-            other={labelOf(row.follows ?? row.partOf)}
+            other={getLabel(row.follows ?? row.partOf)}
             view={props.view}
             isChosen={props.chosenIds.has(row.id)}
             onToggleChosen={props.onToggleChosen}
@@ -257,7 +257,7 @@ function Files(props: FilesProps) {
 /** What a device holds: its files per kind and the summed length of its recordings. */
 function Tally(props: { rows: readonly SourceRow[] }) {
   const { i18n } = useLingui();
-  const { kinds, durationMs } = deviceTally(props.rows);
+  const { kinds, durationMs } = getDeviceTally(props.rows);
   return (
     <>
       {kinds.map(({ kind, count }) => (

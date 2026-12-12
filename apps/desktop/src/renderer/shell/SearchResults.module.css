@@ -8,7 +8,7 @@
     --kind-width: 4.5rem;
     --time-of-day-width: 4.25rem;
     /* Room above and below a hit and the line below the list: less than a step of the grid, so more hits fit. */
-    --row-pad: 6px;
+    --row-padding: 6px;
 
     min-block-size: 0;
     overflow-y: auto;
@@ -47,7 +47,7 @@
     grid-template-columns: var(--kind-width) var(--time-of-day-width) 1fr;
     align-items: baseline;
     column-gap: var(--space-3);
-    padding: var(--row-pad) var(--space-4);
+    padding: var(--row-padding) var(--space-4);
     cursor: pointer;
 
     &[aria-selected="true"] {
@@ -90,7 +90,7 @@
   }
 
   .status {
-    --row-pad: 6px; /* the same as a hit's, see `.searchResults` */
+    --row-padding: 6px; /* the same as a hit's, see `.searchResults` */
 
     /* Nothing found: the sentence stands in the place of the list. */
     &[data-state="nothing"] {
@@ -106,7 +106,7 @@
     /* More hits than are listed: a quiet line below the list. */
     &[data-state="cut"] > [role="status"] {
       border-block-start: var(--hairline) solid var(--line);
-      padding: var(--row-pad) var(--space-4);
+      padding: var(--row-padding) var(--space-4);
       color: var(--muted);
       font-size: var(--text-small);
     }

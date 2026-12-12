@@ -5,9 +5,9 @@
 import { useLingui } from "@lingui/react";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { attachHandler, isActive, runCommand, subscribeActive } from "./active.ts";
-import { ariaKeys, currentLayout, currentPlatform, subscribeLayout } from "./binding.ts";
-import { keysOn, type Command } from "./define.ts";
-import { keyLabel } from "./label.ts";
+import { getAriaKeys, getCurrentLayout, getCurrentPlatform, subscribeLayout } from "./binding.ts";
+import { getKeysOn, type Command } from "./define.ts";
+import { formatKeyLabel } from "./label.ts";
 
 /**
  * Defines what a command does while this component is open.
@@ -82,13 +82,13 @@ export interface CommandInfo {
 export function useCommandInfo(command: Command): CommandInfo {
   const { i18n } = useLingui();
   const active = useSyncExternalStore(subscribeActive, () => isActive(command));
-  const layout = useSyncExternalStore(subscribeLayout, currentLayout);
-  const platform = currentPlatform();
-  const key = keysOn(command, platform)[0];
+  const layout = useSyncExternalStore(subscribeLayout, getCurrentLayout);
+  const platform = getCurrentPlatform();
+  const key = getKeysOn(command, platform)[0];
   return {
     label: i18n._(command.label),
-    keys: key ? keyLabel(key, platform, layout, i18n) : undefined,
-    ariaKeys: key ? ariaKeys(key, platform, layout) : undefined,
+    keys: key ? formatKeyLabel(key, platform, layout, i18n) : undefined,
+    ariaKeys: key ? getAriaKeys(key, platform, layout) : undefined,
     active,
     run: () => void runCommand(command),
   };
@@ -102,9 +102,9 @@ export function useCommandInfo(command: Command): CommandInfo {
  */
 export function useKeyLabels(command: Command): string[] {
   const { i18n } = useLingui();
-  const layout = useSyncExternalStore(subscribeLayout, currentLayout);
-  const platform = currentPlatform();
-  return keysOn(command, platform).map((key) => keyLabel(key, platform, layout, i18n));
+  const layout = useSyncExternalStore(subscribeLayout, getCurrentLayout);
+  const platform = getCurrentPlatform();
+  return getKeysOn(command, platform).map((key) => formatKeyLabel(key, platform, layout, i18n));
 }
 
 /**

@@ -200,13 +200,6 @@ msgstr "{deviceName} · liegt bisher bei {currentTime}"
 msgid "{dir}: Ordner suchen…"
 msgstr "{dir}: Ordner suchen…"
 
-#. While searching a folder for originals, first step; the count of files looked at grows
-#. While searching a folder for originals, first step; the count of files looked at grows
-#: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
-msgid "{done, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
-msgstr "{done, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
-
 #. While collecting; {done}, {total}: counts of files; {read}, {all}: sizes such as “1,2 GB”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "{done} von {total} · {read} von {all}"
@@ -216,6 +209,13 @@ msgstr "{done} von {total} · {read} von {all}"
 #: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
 msgid "{done} von {total} Dateien"
 msgstr "{done} von {total} Dateien"
+
+#. While searching a folder for originals, first step; the count of files looked at grows
+#. While searching a folder for originals, first step; the count of files looked at grows
+#: apps/desktop/src/renderer/project/Originals.tsx
+#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
+msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
+msgstr "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 
 #. Message after collecting: files that are in the session already and were not added again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts

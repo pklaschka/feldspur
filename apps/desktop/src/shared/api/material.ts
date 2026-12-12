@@ -455,7 +455,7 @@ export interface FileCheckRun {
 
 /** How far a check or search of the originals has come (`FileCheckRun.progress`). */
 export interface FileCheckProgress {
-  /** `checking` reads files in full; a search first looks through the folder (`searching`), then reads candidates (`checking`). */
+  /** `checking` reads files in full; a search first looks through the folder (`showSearch`), then reads candidates (`checking`). */
   phase: "checking" | "searching";
   done: number;
   /** 0 = unknown (when searching a folder). */

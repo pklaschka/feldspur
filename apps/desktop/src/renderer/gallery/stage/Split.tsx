@@ -3,7 +3,7 @@
  * and the two share one stylesheet.
  */
 import type { ReactNode } from "react";
-import { cssVars } from "../../ui/index.ts";
+import { toCSSVars } from "../../ui/index.ts";
 import styles from "./Split.module.css";
 
 /**
@@ -24,7 +24,7 @@ export function Pane(props: { width?: number; children: ReactNode }) {
     <div
       className={styles.pane}
       data-rest={props.width === undefined || undefined}
-      style={cssVars({ width: props.width })}
+      style={toCSSVars({ width: props.width })}
     >
       {props.children}
     </div>

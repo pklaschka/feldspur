@@ -71,6 +71,6 @@ Ergebnis einer Suche.
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
 - Den Lauf beim Prüfen und Suchen der Originale führt wie beim Einsammeln der Hauptprozess (Form D;
   `platform/file-check.ts` spiegelt ihn), er übersteht also den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
-  (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
+  (`Mismatch`); den Satz schreibt `getMismatchText` aus `errors`.
 
 Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

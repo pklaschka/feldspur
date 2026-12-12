@@ -4,7 +4,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { keyParts, type LayoutMap } from "./binding.ts";
+import { getKeyParts, type LayoutMap } from "./binding.ts";
 import { KEY_JOINER, type KeyPlatform } from "./define.ts";
 
 /** Key names that differ per language; everything else (letters, symbols, F keys) stays as it is. */
@@ -24,8 +24,8 @@ const NAMES: Record<string, MessageDescriptor> = {
 };
 
 /** `Strg+Umschalt+Z`, on the Mac `⇧⌘Z`. */
-export function keyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
-  const parts = keyParts(key, platform, layout).map((part) => {
+export function formatKeyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
+  const parts = getKeyParts(key, platform, layout).map((part) => {
     const name = NAMES[part];
     return name ? i18n._(name) : part.length === 1 ? part.toUpperCase() : part;
   });

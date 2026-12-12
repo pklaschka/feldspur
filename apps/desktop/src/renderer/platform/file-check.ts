@@ -29,10 +29,10 @@ const RUN_KEY = ["file-check", "run"] as const;
  * running before the main process has said so (`useMutationState`, `isMutating`).
  */
 export const FILE_CHECK_MUTATION_KEY = ["file-check", "start"] as const;
-const outcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "file-check", "outcome"] as const;
+const getOutcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "file-check", "outcome"] as const;
 
 /** The check or search of originals that runs; `null` while none runs. Asked once, then kept in step. */
-export function fileCheckRunQuery(platform: Platform) {
+export function getFileCheckRunQuery(platform: Platform) {
   return queryOptions({
     queryKey: RUN_KEY,
     queryFn: (): Promise<FileCheckRun | null> => platform.getFileCheckRun(),
@@ -51,9 +51,9 @@ export function followFileCheckRun(platform: Platform, client: QueryClient): () 
 }
 
 /** How the last run on the session's originals ended; `null` when there is nothing left to say. */
-export function fileCheckOutcomeQuery(sessionId: string) {
+export function getFileCheckOutcomeQuery(sessionId: string) {
   return queryOptions({
-    queryKey: outcomeKey(sessionId),
+    queryKey: getOutcomeKey(sessionId),
     queryFn: (): FileCheckOutcome | null => null,
     initialData: null,
   });
@@ -64,5 +64,5 @@ export function fileCheckOutcomeQuery(sessionId: string) {
  * the note about the last one was read.
  */
 export function setFileCheckOutcome(client: QueryClient, sessionId: string, outcome: FileCheckOutcome | null): void {
-  client.setQueryData(outcomeKey(sessionId), outcome);
+  client.setQueryData(getOutcomeKey(sessionId), outcome);
 }

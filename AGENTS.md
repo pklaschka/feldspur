@@ -118,7 +118,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
   sammeln.
 - IPC nur über `handle` (`apps/desktop/src/main/ipc/handle.ts`, Regel `feldspur/ipc-through-handle`), nie
   `ipcMain.handle` direkt: so kommt der Fehler mit allem in der Oberfläche an.
-- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `describeError`, nie `error.message`.
+- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `getShownError`, nie `error.message`.
 - Tests prüfen die Kennung (`toThrow("main/session.dateFormat")` oder `expect.objectContaining({ code, params })`),
   nicht den Satz.
 
@@ -129,7 +129,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 - Module `shell`, `project`, `rooms/*`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
-- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `fakePlatform()`.
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
@@ -222,7 +222,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
-  neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
+  neben seiner Erklärung: `getContextChoice(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
@@ -267,7 +267,12 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`toValidMontageFormat()`); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
   `list…` für bloßes Liefern. Hinter dem Verb steht, WAS geliefert wird, ohne Rätselwort: nicht
   `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`projectInfo()`)
-  liest sich wie ein Wert. (#365)
+  liest sich wie ein Wert. (#365) Eine Prüfung darf auch ein Verb in der dritten Person sein, das schon wie eine
+  Ja/Nein-Frage liest (`acceptsDrag()`, `matches()`, `showsUndoMessage()`); ein `is…` davor macht es schlechter
+  (`isAcceptedDrag`). `isNotifying` hieße „meldet gerade“, nicht „meldet sich überhaupt“. (#370)
+- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
+  Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
+  Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
@@ -300,7 +305,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
   `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
   `apps/desktop/src/renderer/styles/README.md`. (#324)
-- **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+- **Inline-Stile setzen nur CSS-Variablen** (`toCSSVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer

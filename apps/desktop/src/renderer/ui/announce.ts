@@ -23,7 +23,7 @@ type Notifying = Document & { ariaNotify?: (text: string, options?: { priority: 
 let region: HTMLElement | undefined;
 
 /** The stand-in live region, created on first use. */
-function fallbackRegion(): HTMLElement {
+function getFallbackRegion(): HTMLElement {
   if (region?.isConnected) return region;
   region = document.createElement("div");
   region.toggleAttribute("data-visually-hidden", true);
@@ -41,7 +41,7 @@ export function announce(text: string, priority: AnnouncePriority = "normal"): v
     page.ariaNotify(text, { priority });
     return;
   }
-  const target = fallbackRegion();
+  const target = getFallbackRegion();
   target.setAttribute("aria-live", ARIA_LIVE[priority]);
   // Cleared first so the same sentence twice in a row is read twice.
   target.textContent = "";

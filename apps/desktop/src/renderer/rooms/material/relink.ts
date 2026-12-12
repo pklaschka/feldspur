@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { invalidateProjectOriginals, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
@@ -34,7 +34,7 @@ export function useRelink(sessionId: string) {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ text: errorLine(error, i18n) });
+  const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (row: SourceRow) => platform.relinkOriginal(row.id),
     onSuccess: (view, { label: fileLabel }) =>

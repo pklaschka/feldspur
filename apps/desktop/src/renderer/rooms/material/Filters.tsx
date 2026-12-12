@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Segmented } from "../../ui/index.ts";
-import { offeredFilters, type FilterId } from "./filter.ts";
+import { getOfferedFilters, type FilterId } from "./filter.ts";
 import { material } from "./store.ts";
 
 const FILTER_LABEL = {
@@ -35,7 +35,7 @@ export function Filters(props: { counts: Record<FilterId, number> }) {
       label={t({ comment: "Name of the group of filters above the list of files", message: "Dateien filtern" })}
       value={chosen}
       onChange={(filter) => material.send({ type: "setFilter", filter })}
-      options={offeredFilters(props.counts, chosen).map((id) => ({
+      options={getOfferedFilters(props.counts, chosen).map((id) => ({
         value: id,
         label: i18n._(FILTER_LABEL[id]),
         count: props.counts[id],

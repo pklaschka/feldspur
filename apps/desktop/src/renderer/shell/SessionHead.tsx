@@ -10,10 +10,10 @@ import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { SESSION_COMMANDS, SessionName } from "../project/index.ts";
-import { Button, CommandButton, Kbd, Tooltip, tooltipFor } from "../ui/index.ts";
+import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeadTools } from "./PageHead.tsx";
-import { roomAfter, ROOMS } from "./rooms.ts";
+import { findRoomAfter, ROOMS } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
 
 /**
@@ -27,7 +27,7 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const { session } = props;
-  const next = roomAfter(props.room);
+  const next = findRoomAfter(props.room);
   return (
     <header className={styles.sessionHead}>
       <div className={styles.line}>
@@ -73,7 +73,7 @@ function RoomTab(props: { sessionId: string; room: string; command: Command }) {
     <>
       <Link
         {...target}
-        {...(info.keys ? tooltipFor(tooltipId) : undefined)}
+        {...(info.keys ? getTooltipProps(tooltipId) : undefined)}
         aria-keyshortcuts={info.ariaKeys}
         data-label={info.label}
         className={styles.tab}

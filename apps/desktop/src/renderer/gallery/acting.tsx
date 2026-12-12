@@ -4,7 +4,7 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { fakePlatform, type Platform } from "../platform/index.ts";
+import { createFakePlatform, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { CITATION, PROJECT, RECENT, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
@@ -25,9 +25,12 @@ const REPLIES: Partial<Platform> = {
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */
-export function app(at: string, calls: Partial<Platform> = {}): () => ReactNode {
+export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactNode {
   return () => (
-    <App platform={fakePlatform({ ...REPLIES, ...calls })} history={createMemoryHistory({ initialEntries: [at] })} />
+    <App
+      platform={createFakePlatform({ ...REPLIES, ...calls })}
+      history={createMemoryHistory({ initialEntries: [at] })}
+    />
   );
 }
 
@@ -38,7 +41,7 @@ export type Step = { click: string } | { type: string; into: string } | { leave:
  * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
  * as its element (a CSS selector) is there.
  */
-export function after(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
+export function showAfterSteps(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
   function Acted() {
     useEffect(() => {
       let next = 0;

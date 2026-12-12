@@ -16,7 +16,7 @@ html {
 }
 
 body {
-  background-color: var(--bg);
+  background-color: var(--background);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--text-body);

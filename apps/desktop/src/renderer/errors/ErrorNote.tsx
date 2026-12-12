@@ -11,7 +11,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { usePlatform } from "../platform/index.ts";
 import { announce, Button, Note } from "../ui/index.ts";
-import { describeError } from "./describe.ts";
+import { getShownError } from "./describe.ts";
 import styles from "./ErrorNote.module.css";
 
 const TONE: Record<ErrorKind, "warn" | "bad"> = {
@@ -36,7 +36,7 @@ export function ErrorNote(props: {
   actions?: ReactNode;
 }) {
   const { i18n } = useLingui();
-  const shown = describeError(props.error, i18n);
+  const shown = getShownError(props.error, i18n);
   return (
     <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
       <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
@@ -51,7 +51,7 @@ export function ErrorNote(props: {
 
 /** The individual errors of an aggregate error, each with its hint and the way on the caller offers. */
 function Parts(props: {
-  parts: ReturnType<typeof describeError>["parts"];
+  parts: ReturnType<typeof getShownError>["parts"];
   renderAction: ((code: string, index: number) => ReactNode) | undefined;
 }) {
   const { t } = useLingui();

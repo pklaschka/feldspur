@@ -9,7 +9,7 @@
  * the measurements from stage 0 (project files, `feldspur-design/redesign/stufe-0-proben/tasten`).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { attachHandler, bindKeys, keysOn, type Command, type KeyPlatform } from "../src/renderer/commands/index.ts";
+import { attachHandler, bindKeys, getKeysOn, type Command, type KeyPlatform } from "../src/renderer/commands/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, ROOM_COMMANDS } from "../src/renderer/shell/commands.ts";
 
 /** Physical keys of the four rows, in the order of the characters in `LAYOUTS`. */
@@ -87,7 +87,7 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   afterAll(() => undo.forEach((stop) => stop()));
 
   const cases = Object.keys(LAYOUTS).flatMap((layout) =>
-    ALL_COMMANDS.flatMap((command: Command) => keysOn(command, platform).map((key) => ({ layout, command, key }))),
+    ALL_COMMANDS.flatMap((command: Command) => getKeysOn(command, platform).map((key) => ({ layout, command, key }))),
   );
 
   it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {

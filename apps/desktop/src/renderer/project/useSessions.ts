@@ -4,14 +4,14 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { NewSessionInput, ProjectInfo, SessionPatch } from "../../shared/api.ts";
-import { sessionViewQuery, setProject, setSessionView, usePlatform } from "../platform/index.ts";
+import { getSessionViewQuery, setProject, setSessionView, usePlatform } from "../platform/index.ts";
 
 /**
  * The session that `after` has and `before` lacks: the one a call just created.
  *
  * @returns Its id, or `undefined` if there is none.
  */
-export function addedSession(before: ProjectInfo | null, after: ProjectInfo): string | undefined {
+export function findAddedSession(before: ProjectInfo | null, after: ProjectInfo): string | undefined {
   const known = new Set(before?.sessions.map((session) => session.id));
   return after.sessions.find((session) => !known.has(session.id))?.id;
 }
@@ -42,7 +42,7 @@ export function useSessions() {
     onSuccess: (project, sessionId) => {
       setProject(client, project);
       // Undo brings the session back with a fresh view; the old one must not flash up before it.
-      client.removeQueries({ queryKey: sessionViewQuery(platform, sessionId).queryKey });
+      client.removeQueries({ queryKey: getSessionViewQuery(platform, sessionId).queryKey });
     },
   });
   return { create, update, remove };

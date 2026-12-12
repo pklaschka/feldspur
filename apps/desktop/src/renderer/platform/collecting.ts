@@ -35,10 +35,10 @@ export type Collected =
   | { kind: "failed"; error: unknown };
 
 const COLLECTING_KEY = ["collecting"] as const;
-const collectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
+const getCollectedKey = (sessionId: string) => [SESSION_KEY, sessionId, "collected"] as const;
 
 /** The collecting run; `null` while none runs. Asked once, then kept in step by `followCollecting`. */
-export function collectingQuery(platform: Platform) {
+export function getCollectingQuery(platform: Platform) {
   return queryOptions({
     queryKey: COLLECTING_KEY,
     queryFn: (): Promise<Collecting | null> => platform.getCollecting(),
@@ -57,9 +57,9 @@ export function followCollecting(platform: Platform, client: QueryClient): () =>
 }
 
 /** How the session's last collecting run ended; `null` when there is nothing left to say. */
-export function collectedQuery(sessionId: string) {
+export function getCollectedQuery(sessionId: string) {
   return queryOptions({
-    queryKey: collectedKey(sessionId),
+    queryKey: getCollectedKey(sessionId),
     queryFn: (): Collected | null => null,
     initialData: null,
   });
@@ -70,7 +70,7 @@ export function collectedQuery(sessionId: string) {
  * about the last one was read.
  */
 export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
-  client.setQueryData(collectedKey(sessionId), collected);
+  client.setQueryData(getCollectedKey(sessionId), collected);
 }
 
 /**
@@ -80,7 +80,7 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
  * @param date The calendar day, “2026-09-15”.
  */
 export function keepOtherDay(client: QueryClient, sessionId: string, date: string): void {
-  const collected = client.getQueryData(collectedQuery(sessionId).queryKey);
+  const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
   const otherDays = collected.otherDays.filter((day) => day.date !== date);
   setCollected(client, sessionId, { ...collected, otherDays });

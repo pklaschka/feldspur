@@ -20,7 +20,7 @@ Sie dient dreimal:
 Ein Zustand ist ein Eintrag in `states.tsx`: Kennung, Gruppe, Titel und eine Funktion, die ihn zeichnet. Die
 Zustände der Bausteine aus `ui` stehen in eigenen Dateien (`ui-*.tsx`, Rahmen dafür in `stage/`). Wer einen
 Baustein oder einen Zustand eines Raums baut, trägt ihn dort im selben PR ein. Was vom Hauptprozess käme, liefert
-`fakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
+`createFakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
 Bilder vergleichbar bleiben.
 
 Einzeln aufrufen: `gallery.html?state=<Kennung>`, dazu `&lang=en` für Englisch. Hell oder dunkel folgt dem System.

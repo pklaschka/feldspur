@@ -72,10 +72,10 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const closeDialog = () => setShownDialog(null);
   // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
-  const sessionById = (id: string | undefined) => props.project.sessions.find((session) => session.id === id);
-  const dialogSession = sessionById(shownDialog && "sessionId" in shownDialog ? shownDialog.sessionId : undefined);
+  const findSession = (id: string | undefined) => props.project.sessions.find((session) => session.id === id);
+  const dialogSession = findSession(shownDialog && "sessionId" in shownDialog ? shownDialog.sessionId : undefined);
   // Only a session that exists: the address may name one that was deleted.
-  const currentSessionId = sessionById(addressedSessionId)?.id;
+  const currentSessionId = findSession(addressedSessionId)?.id;
 
   const sessionActions: SessionActions = {
     openDetails: (sessionId) => setShownDialog({ kind: "sessionDetailsDialog", sessionId }),

@@ -5,10 +5,10 @@
  */
 import { useLingui } from "@lingui/react";
 import { useEffect } from "react";
-import { currentPlatform, runCommand, useActiveIds } from "../commands/index.ts";
+import { getCurrentPlatform, runCommand, useActiveIds } from "../commands/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
-import { appMenus, menuAction } from "./menu.ts";
+import { getAppMenus, getMenuAction } from "./menu.ts";
 
 /**
  * Keeps the application menu of the operating system (the menu bar) in step with the UI. It sends the menu to the
@@ -23,12 +23,12 @@ export function NativeMenu() {
   const { locale } = i18n;
   // `locale` is named so the menu is sent again when the language changes; `i18n` itself stays the same object.
   useEffect(() => {
-    void platform.setMenu(appMenus(i18n, currentPlatform(), new Set(active.split("|"))));
+    void platform.setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(active.split("|"))));
   }, [platform, i18n, locale, active]);
   useEffect(
     () =>
       platform.onMenuCommand((id) => {
-        const action = menuAction(id, document.activeElement);
+        const action = getMenuAction(id, document.activeElement);
         if (!action) return;
         if ("edit" in action) void platform.editText(action.edit);
         else runCommand(action.run);

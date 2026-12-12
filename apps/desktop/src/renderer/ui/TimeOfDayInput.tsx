@@ -8,7 +8,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef } from "react";
-import { timeOfDayLength, maskTimeOfDay, normalizeTimeOfDay, stepTimeOfDay } from "./timeOfDay.ts";
+import { getTimeOfDayLength, maskTimeOfDay, normalizeTimeOfDay, stepTimeOfDay } from "./timeOfDay.ts";
 import styles from "./TimeOfDayInput.module.css";
 import { cx } from "./cx.ts";
 import { useFieldAttributes } from "./Field.tsx";
@@ -75,7 +75,7 @@ export function TimeOfDayInput(props: TimeOfDayInputProps) {
           ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })
           : t({ comment: "Placeholder of a time field: hours, minutes", message: "hh:mm" })
       }
-      maxLength={timeOfDayLength(options) + 1}
+      maxLength={getTimeOfDayLength(options) + 1}
       value={value}
       onChange={(event) => {
         const element = event.target;

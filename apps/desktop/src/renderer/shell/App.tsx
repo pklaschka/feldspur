@@ -1,6 +1,6 @@
 /**
  * Root of the UI: provides the outward interface and the cache and hands over to the router. Mounted by
- * `apps/desktop/src/renderer/main.tsx`; tests pass in a stand-in (`fakePlatform`) and an in-memory history.
+ * `apps/desktop/src/renderer/main.tsx`; tests pass in a stand-in (`createFakePlatform`) and an in-memory history.
  */
 import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
 import { useEffect, useState } from "react";

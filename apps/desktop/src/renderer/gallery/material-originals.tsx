@@ -3,7 +3,7 @@
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
 import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";
-import { after, app } from "./acting.tsx";
+import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -45,22 +45,22 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     id: "material-originals-changed",
     group: "rooms/material",
     title: "Material: two originals missing and one changed",
-    render: app(ROOM, { getSession: async () => ONE_CHANGED }),
+    render: showApp(ROOM, { getSession: async () => ONE_CHANGED }),
   },
   {
     id: "material-originals-checking",
     group: "rooms/material",
     title: "Material: every original is read again, seven of 23",
     // The main process says what runs; the room only shows it.
-    render: app(ROOM, { getFileCheckRun: async () => CHECKING }),
+    render: showApp(ROOM, { getFileCheckRun: async () => CHECKING }),
   },
   {
     id: "material-originals-all-there",
     group: "rooms/material",
     title: "Material: after the check, every original is there and unchanged",
-    render: after(
+    render: showAfterSteps(
       [{ click: CHECK_SELECTOR }],
-      app(ROOM, {
+      showApp(ROOM, {
         getSession: async () => ALL_THERE,
         checkOriginals: async () => ({ checks: [], blocking: [], warnings: [] }),
       }),
@@ -70,9 +70,9 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     id: "material-originals-searched",
     group: "rooms/material",
     title: "Material: a search found one original and passed over a file of the same name",
-    render: after(
+    render: showAfterSteps(
       [{ click: SEARCH_SELECTOR }],
-      app(ROOM, {
+      showApp(ROOM, {
         searchOriginals: async () => ({ view: AFTER_SEARCH, result: SEARCHED }),
       }),
     ),

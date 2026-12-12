@@ -8,9 +8,9 @@
 
   .caption {
     /* In line with the button's text below it, which stands in by its border. */
-    --pad: 2px;
+    --padding: 2px;
 
-    padding-inline: var(--pad);
+    padding-inline: var(--padding);
     color: var(--rail-muted);
   }
 

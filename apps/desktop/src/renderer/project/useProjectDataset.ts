@@ -5,7 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DatasetInfo } from "@feldspur/core/model";
 import type { ProjectOverview } from "../../shared/api.ts";
-import { projectOverviewQuery, usePlatform } from "../platform/index.ts";
+import { getProjectOverviewQuery, usePlatform } from "../platform/index.ts";
 
 /**
  * The project's details and the call that saves them.
@@ -16,7 +16,7 @@ import { projectOverviewQuery, usePlatform } from "../platform/index.ts";
 export function useProjectDataset() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const query = projectOverviewQuery(platform);
+  const query = getProjectOverviewQuery(platform);
   const { data, error } = useQuery(query);
   const save = useMutation({
     mutationFn: (dataset: DatasetInfo) => platform.setProjectDataset(dataset),

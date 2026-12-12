@@ -14,7 +14,7 @@ const CHANNEL = /^on[A-Z]/;
  * Builds a stand-in for `Platform` from the given calls; every other call throws with its name, and every other
  * channel (`on…`) stays silent.
  */
-export function fakePlatform(calls: Partial<Platform> = {}): Platform {
+export function createFakePlatform(calls: Partial<Platform> = {}): Platform {
   return new Proxy(calls as Platform, {
     get(target, name) {
       if (name in target) return target[name as keyof Platform];

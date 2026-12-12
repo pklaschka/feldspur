@@ -7,7 +7,7 @@ import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mismatch, FileCheckRun, OriginalsSearch, SessionView } from "../src/shared/api.ts";
-import { mismatchText } from "../src/renderer/errors/index.ts";
+import { getMismatchText } from "../src/renderer/errors/index.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
@@ -38,7 +38,7 @@ describe("why a file is not the original", () => {
     ${{ kind: "size", found: 12, expected: 14 }} | ${"Die Größe passt nicht zur Datei vom Einsammeln."}
     ${{ kind: "checksum" }}                      | ${"Die Größe stimmt, aber die Prüfsumme passt nicht: Es ist eine andere Datei."}
   `("$mismatch.kind reads “$text”", ({ mismatch, text }: { mismatch: Mismatch; text: string }) => {
-    expect(i18n._(mismatchText(mismatch))).toBe(text);
+    expect(i18n._(getMismatchText(mismatch))).toBe(text);
   });
 });
 

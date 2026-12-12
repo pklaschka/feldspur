@@ -3,7 +3,7 @@
  * one, its details, renaming in the header, the session's menu in the bar and the question before deleting.
  */
 import type { Platform } from "../platform/index.ts";
-import { after, app } from "./acting.tsx";
+import { showAfterSteps, showApp } from "./acting.tsx";
 import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
@@ -12,7 +12,7 @@ import type { GalleryState } from "./states.tsx";
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The menu of the first session in the bar, and one of its entries by position. */
 const SESSION_MENU = 'nav li button[aria-haspopup="menu"]';
-const menuEntry = (position: number) => `nav li [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
+const getMenuEntrySelector = (position: number) => `nav li [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 
 /** The session with a licence and keywords of its own. */
 const OWN_DATASET = {
@@ -21,7 +21,7 @@ const OWN_DATASET = {
 };
 
 /** A stand-in that keeps the dataset details it is given, as the project does. */
-function keepingDataset(): Partial<Platform> {
+function getKeepingDatasetCalls(): Partial<Platform> {
   let stored = OVERVIEW.dataset;
   return {
     projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
@@ -35,25 +35,25 @@ const DATASET_STATES: readonly GalleryState[] = [
     id: "project-settings",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: app("/project/dataset"),
+    render: showApp("/project/dataset"),
   },
   {
     id: "project-settings-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
-    render: app("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+    render: showApp("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
   },
   {
     id: "project-settings-saved",
     group: "project",
     title: "“Projekt und Datensatz”: a choice just saved, an ORCID iD that does not fit",
-    render: after(
+    render: showAfterSteps(
       [
         { type: "0000-0002-1825-009", into: 'main input[placeholder^="0000"]' },
         { leave: 'main input[placeholder^="0000"]' },
         { click: 'main [role="group"] button[aria-pressed="false"]' },
       ],
-      () => app("/project/dataset", keepingDataset())(),
+      () => showApp("/project/dataset", getKeepingDatasetCalls())(),
     ),
   },
 ];
@@ -64,13 +64,13 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     id: "project-backups",
     group: "project",
     title: "“Projekt und Datensatz”: backups",
-    render: app("/project/backups", { backups: async () => BACKUPS }),
+    render: showApp("/project/backups", { backups: async () => BACKUPS }),
   },
   {
     id: "project-backups-failed",
     group: "project",
     title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",
-    render: app("/project/backups", {
+    render: showApp("/project/backups", {
       backups: async () => ({
         ...BACKUPS,
         backups: [],
@@ -90,16 +90,16 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     id: "project-log",
     group: "project",
     title: "“Projekt und Datensatz”: change log, one step opened",
-    render: after(
+    render: showAfterSteps(
       [{ click: "main ol li:nth-of-type(2) summary" }],
-      app("/project/log", { changeLog: async () => CHANGE_LOG }),
+      showApp("/project/log", { changeLog: async () => CHANGE_LOG }),
     ),
   },
   {
     id: "project-log-empty",
     group: "project",
     title: "“Projekt und Datensatz”: change log of a new project",
-    render: app("/project/log", { changeLog: async () => [] }),
+    render: showApp("/project/log", { changeLog: async () => [] }),
   },
 ];
 
@@ -111,83 +111,86 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "overview-first-session",
     group: "project",
     title: "Overview of a project without sessions: the first one, with a preview of the header",
-    render: after(
+    render: showAfterSteps(
       [{ type: "Wochenmarkt Südstadt", into: "main form input" }],
-      app("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+      showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
     ),
   },
   {
     id: "overview-by-place",
     group: "project",
     title: "Overview: grouped by place, one session without a tick, tables copied",
-    render: after(
+    render: showAfterSteps(
       [
         { click: 'main [role="switch"]' },
         { click: "main li:nth-of-type(3) input" },
         { click: "main section:last-of-type header button:last-of-type" },
       ],
-      app("/overview", { copyTable: async () => {} }),
+      showApp("/overview", { copyTable: async () => {} }),
     ),
   },
   {
     id: "overview-counting",
     group: "project",
     title: "Overview while the sessions are counted",
-    render: app("/overview", { projectOverview: () => new Promise(() => {}) }),
+    render: showApp("/overview", { projectOverview: () => new Promise(() => {}) }),
   },
   {
     id: "session-new",
     group: "project",
     title: "New session: a name is missing",
-    render: after([{ click: "nav > div > button" }, { click: 'dialog[open] button[type="submit"]' }], app("/overview")),
+    render: showAfterSteps(
+      [{ click: "nav > div > button" }, { click: 'dialog[open] button[type="submit"]' }],
+      showApp("/overview"),
+    ),
   },
   {
     id: "session-menu",
     group: "project",
     title: "Menu of a session in the bar",
-    render: after([{ click: SESSION_MENU }], app(ROOM)),
+    render: showAfterSteps([{ click: SESSION_MENU }], showApp(ROOM)),
   },
   {
     id: "session-details",
     group: "project",
     title: "Session details (“Einsatzdaten”)",
-    render: after([{ click: SESSION_MENU }, { click: menuEntry(1) }], app(ROOM)),
+    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }], showApp(ROOM)),
   },
   {
     id: "session-details-invalid",
     group: "project",
     title: "Session details: fields that cannot be saved say why",
-    render: after(
+    render: showAfterSteps(
       [
         { click: SESSION_MENU },
-        { click: menuEntry(1) },
+        { click: getMenuEntrySelector(1) },
         { type: "", into: "dialog[open] input" },
         { type: "lange", into: 'dialog[open] input[inputmode="decimal"]' },
         { click: 'dialog[open] :is(fieldset, [role="group"]) button:not([aria-label])' },
         { leave: "dialog[open] input" },
       ],
-      app(ROOM),
+      showApp(ROOM),
     ),
   },
   {
     id: "session-details-dataset",
     group: "project",
     title: "Session details: dataset details that hold for this session only",
-    render: after(
-      [{ click: SESSION_MENU }, { click: menuEntry(1) }],
-      app(ROOM, { getSession: async () => OWN_DATASET }),
+    render: showAfterSteps(
+      [{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }],
+      showApp(ROOM, { getSession: async () => OWN_DATASET }),
     ),
   },
   {
     id: "session-rename",
     group: "project",
     title: "Renaming a session in the header (F2)",
-    render: after([{ click: SESSION_MENU }, { click: menuEntry(2) }], app(ROOM)),
+    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(2) }], showApp(ROOM)),
   },
   {
     id: "session-delete",
     group: "project",
     title: "Question before a session is deleted",
-    render: after([{ click: SESSION_MENU }, { click: menuEntry(3) }], app(ROOM)),
+    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(3) }], showApp(ROOM)),
   },
 ];

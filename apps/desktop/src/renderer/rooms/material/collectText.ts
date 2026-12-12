@@ -10,7 +10,7 @@ import type { ImportResult } from "../../../shared/api.ts";
 import { KIND_COUNT, KINDS } from "./kinds.ts";
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
-export function tallyList(found: ScanTally, i18n: I18n): string {
+export function formatTallyList(found: ScanTally, i18n: I18n): string {
   const parts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
     i18n._(KIND_COUNT[kind](found.kinds[kind] ?? 0)),
   );
@@ -24,13 +24,13 @@ type Taken = Exclude<ImportResult, { cancelled: unknown }>;
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
  * clocks, and what was already there. It states and does not praise.
  */
-export function collectedText(result: Taken, i18n: I18n): string {
+export function formatCollectedText(result: Taken, i18n: I18n): string {
   const { added, duplicates, relinked, found } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
   } else {
-    const list = tallyList(found, i18n);
+    const list = formatTallyList(found, i18n);
     const [from, to] = [found.fromMs, found.toMs].map((ms) => (ms === null ? "" : formatTimeOfDay(ms).slice(0, 5)));
     sentences.push(
       found.fromMs === null || found.toMs === null

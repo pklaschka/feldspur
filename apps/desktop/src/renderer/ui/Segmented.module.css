@@ -14,7 +14,7 @@
     flex: none;
     block-size: var(--control-height);
     /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
-    border: var(--hairline) solid light-dark(var(--line-2), var(--ctl));
+    border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));
     border-radius: var(--radius-control);
     background-color: var(--panel);
     font-size: var(--text-small);

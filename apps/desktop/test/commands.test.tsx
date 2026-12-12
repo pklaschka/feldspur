@@ -12,8 +12,8 @@ import {
   bindKeys,
   defineCommands,
   findConflicts,
-  keyLabel,
-  keyProblem,
+  formatKeyLabel,
+  findKeyProblem,
   runCommand,
 } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -41,7 +41,7 @@ describe("rules for keys", () => {
     ${"Mod+z"}         | ${false}
     ${"Mod+Bogus"}     | ${false}
   `("$key: allowed $works", ({ key, works }) => {
-    expect(keyProblem(key) === null, keyProblem(key) ?? "").toBe(works);
+    expect(findKeyProblem(key) === null, findKeyProblem(key) ?? "").toBe(works);
   });
 
   it("rejects a digit as a character at registration and names the position as the way out", () => {
@@ -131,6 +131,6 @@ describe("Labels", () => {
     ${"Mod+Enter"}    | ${"linux"}   | ${"de"}  | ${null}   | ${"Strg+↵"}
   `("$key on $system in $language: $text", ({ key, system, language, layout, text }) => {
     setLocale(language);
-    expect(keyLabel(key, system, layout, i18n)).toBe(text);
+    expect(formatKeyLabel(key, system, layout, i18n)).toBe(text);
   });
 });

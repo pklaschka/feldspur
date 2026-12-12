@@ -6,7 +6,7 @@
   .index {
     display: flex;
     block-size: 100vb;
-    background-color: var(--bg);
+    background-color: var(--background);
     color: var(--ink);
   }
 

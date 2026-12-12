@@ -25,7 +25,7 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { Backups, ChangeLog, DatasetPart, Originals, Researchers } from "../project/index.ts";
-import { projectQuery, recentProjectsQuery, sessionViewQuery, type Platform } from "../platform/index.ts";
+import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
 import { ProjectPage, ProjectPartNotFound } from "./pages/ProjectPage.tsx";
@@ -34,7 +34,7 @@ import { RoomFailed, RoomPage } from "./pages/RoomPage.tsx";
 import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
-import { FIRST_ROOM, roomById } from "./rooms.ts";
+import { FIRST_ROOM, findRoom } from "./rooms.ts";
 import { readSpot } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
@@ -53,7 +53,7 @@ const PENDING_AFTER_MS = 200;
  */
 const WITH_PROJECT = {
   loader: ({ context }: { context: RouterContext }) =>
-    context.queryClient.ensureQueryData(projectQuery(context.platform)),
+    context.queryClient.ensureQueryData(getProjectQuery(context.platform)),
   pendingMs: PENDING_AFTER_MS,
   pendingComponent: PendingPage,
 };
@@ -71,8 +71,8 @@ const startRoute = createRoute({
   // The start page lists the recent projects; fetched here for the same reason as the project.
   loader: async ({ context }) => {
     const [project] = await Promise.all([
-      context.queryClient.ensureQueryData(projectQuery(context.platform)),
-      context.queryClient.ensureQueryData(recentProjectsQuery(context.platform)),
+      context.queryClient.ensureQueryData(getProjectQuery(context.platform)),
+      context.queryClient.ensureQueryData(getRecentProjectsQuery(context.platform)),
     ]);
     return project;
   },
@@ -133,7 +133,8 @@ const roomRoute = createRoute({
   // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
   // without a room behind it asks for nothing: it only says that the place does not exist.
   loader: ({ context, params }) =>
-    roomById(params.room) && context.queryClient.ensureQueryData(sessionViewQuery(context.platform, params.sessionId)),
+    findRoom(params.room) &&
+    context.queryClient.ensureQueryData(getSessionViewQuery(context.platform, params.sessionId)),
   component: RoomPage,
   errorComponent: RoomFailed,
 });

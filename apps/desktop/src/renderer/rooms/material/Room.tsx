@@ -9,8 +9,14 @@ import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
-import { errorLine } from "../../errors/index.ts";
-import { collectedQuery, keepOtherDay, sessionViewQuery, setCollected, usePlatform } from "../../platform/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import {
+  getCollectedQuery,
+  keepOtherDay,
+  getSessionViewQuery,
+  setCollected,
+  usePlatform,
+} from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
@@ -18,12 +24,12 @@ import { Collecting } from "./Collecting.tsx";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FileDialogs } from "./FileDialogs.tsx";
 import { DeviceCard } from "./DeviceCard.tsx";
-import { deviceGroups } from "./devices.ts";
+import { getDeviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
-import { fileRowId } from "./FileRow.tsx";
+import { getFileRowId } from "./FileRow.tsx";
 import { useScrollToNewFile } from "./useScrollToNewFile.ts";
-import { chosenRows } from "./fileTasks.ts";
+import { getChosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
@@ -48,8 +54,8 @@ import styles from "./Room.module.css";
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: view } = useSuspenseQuery(sessionViewQuery(platform, sessionId));
-  const { data: collected } = useQuery(collectedQuery(sessionId));
+  const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
+  const { data: collected } = useQuery(getCollectedQuery(sessionId));
   const { running, start, pick, cancel } = useCollect();
   // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
@@ -61,7 +67,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const isEmpty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
   const chosenIds = material.useValue((state) => state.chosenIds);
-  const chosenFiles = chosenRows(view, chosenIds);
+  const chosenFiles = getChosenRows(view, chosenIds);
   return (
     <DropZone busy={running !== null} onDrop={(paths) => start(sessionId, paths)}>
       <div className={styles.room} data-empty={(isEmpty && !runningHere) || undefined}>
@@ -117,19 +123,19 @@ function Devices({ view }: { view: SessionView }) {
   const pointedAt = view.rows.find((row) => row.id === source);
   // The file the address points at must not be folded away.
   const shownDeviceIds = pointedAt?.deviceId ? [...unfoldedDeviceIds, pointedAt.deviceId] : unfoldedDeviceIds;
-  const groups = deviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
+  const groups = getDeviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
   const chosenIds = new Set(material.useValue((state) => state.chosenIds));
   // A range reaches over the files as they are shown, across devices.
   const shownOrder = groups.flatMap((group) => group.shown.map(({ row }) => row.id));
   const toggleChosen = (id: string, extendRange: boolean) =>
     material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
-  const chosenFiles = chosenRows(view, [...chosenIds]);
+  const chosenFiles = getChosenRows(view, [...chosenIds]);
   const chosenFileIds = chosenFiles.map((row) => row.id);
   const change = useSessionChange(view.session.id);
   const moveChosenTo = (deviceId: string) =>
     change.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
-      onError: (error) => showToast({ text: errorLine(error, i18n) }),
+      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
   useScrollToNewFile(view.session.id, shownOrder, view.rows);
   useScrollToPointedFile(pointedAt?.id);
@@ -173,7 +179,7 @@ function Devices({ view }: { view: SessionView }) {
 /** Rolls the file the address points at into the middle of the list. */
 function useScrollToPointedFile(pointedId: string | undefined) {
   useEffect(() => {
-    if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
+    if (pointedId) document.getElementById(getFileRowId(pointedId))?.scrollIntoView({ block: "center" });
     // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.
   }, [pointedId]);
 }

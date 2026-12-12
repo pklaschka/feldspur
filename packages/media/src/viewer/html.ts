@@ -485,7 +485,7 @@ function formatContextHtml(
 }
 
 /** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
-function formatFontCss(): string {
+function formatFontCSS(): string {
   return VIEWER_FONTS.map(
     (f) =>
       `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-style:${f.style};font-display:swap;src:url(data:font/woff2;base64,${f.woff2}) format("woff2")}`,
@@ -768,7 +768,7 @@ ${contextItems}
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {
     title,
-    css: `${formatFontCss()}\n${VIEWER_CSS}${options.app ? `\n${VIEWER_APP_CSS}` : ""}`,
+    css: `${formatFontCSS()}\n${VIEWER_CSS}${options.app ? `\n${VIEWER_APP_CSS}` : ""}`,
     body,
     images: lazy ?? [],
     origins: options.app ? transcript.entries.map((e) => e.origin ?? null) : [],

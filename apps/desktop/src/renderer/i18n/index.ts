@@ -7,8 +7,8 @@ export {
   formatDay,
   formatDurationDigits,
   formatDurationShort,
-  intlLocale,
+  toIntlLocale,
 } from "./format.ts";
 export { APP_NAME } from "./names.ts";
 export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";
-export { timeZones, utcOffset, zoneName } from "./timeZones.ts";
+export { getTimeZones, formatUtcOffset, formatZoneName } from "./timeZones.ts";

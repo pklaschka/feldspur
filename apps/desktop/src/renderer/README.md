@@ -22,7 +22,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Modulgrenzen** (`feldspur/module-boundaries`): Räume kennen einander nicht. Ein fremdes Modul wird nur über
   seine `index.ts` eingebunden und nur in der Richtung der Tabelle oben.
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
-  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `fakePlatform()` ein.
+  Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createFakePlatform()` ein.
 - **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
 - **Länge** (`feldspur/max-lines`, `feldspur/max-function-lines`): Richtwerte von 300 Zeilen je Datei und 60 je
   Funktion, gezählt ohne Leerzeilen und Kommentare. Maßstab ist die Lesbarkeit, nicht die Zahl. Ist etwas am Stück

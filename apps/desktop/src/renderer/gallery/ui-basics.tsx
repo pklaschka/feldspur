@@ -20,7 +20,7 @@ import {
   Sheet,
   Switch,
   Tooltip,
-  tooltipFor,
+  getTooltipProps,
 } from "../ui/index.ts";
 import { Column, Row, Stage, Tile, Tiles } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
@@ -109,7 +109,7 @@ function OpenTooltip() {
     <Stage title="Tooltip">
       <Row label="Open, below its control">
         <span ref={tooltip}>
-          <Button ref={button} {...tooltipFor("gallery-tooltip", true)}>
+          <Button ref={button} {...getTooltipProps("gallery-tooltip", true)}>
             Abweichung
           </Button>
           <Tooltip id="gallery-tooltip" describes>

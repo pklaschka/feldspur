@@ -47,12 +47,12 @@ export function createRoomStore<State extends object, Event extends { type: stri
   const store = createStore<State>()(devtools(() => start, { name: `feldspur/${name}`, enabled: import.meta.env.DEV }));
   resets.push(() => store.setState(start, true, { type: "reset" }));
   // The transition either changes the draft or returns an entirely new state; then the new one counts.
-  const next = (state: State, event: Event): State => {
+  const getNextState = (state: State, event: Event): State => {
     const draft = createDraft(state);
     return step(draft, event) ?? (finishDraft(draft) as State);
   };
   return {
-    send: (event) => store.setState((state) => next(state, event), true, event),
+    send: (event) => store.setState((state) => getNextState(state, event), true, event),
     useValue: (select) => useStore(store, select),
     get: () => store.getState(),
   };

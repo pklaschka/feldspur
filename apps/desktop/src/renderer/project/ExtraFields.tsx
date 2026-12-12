@@ -14,7 +14,7 @@ export type ExtraPair = [name: string, value: string];
  *
  * @returns Names and values without surrounding blanks; pairs without a name are dropped.
  */
-export function extraRecord(pairs: readonly ExtraPair[]): Record<string, string> {
+export function toExtraRecord(pairs: readonly ExtraPair[]): Record<string, string> {
   return Object.fromEntries(pairs.filter(([name]) => name.trim()).map(([name, value]) => [name.trim(), value.trim()]));
 }
 

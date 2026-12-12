@@ -7,7 +7,7 @@ import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { OriginalAtRisk, ProjectOriginals } from "../../shared/api.ts";
-import { intlLocale } from "../i18n/index.ts";
+import { toIntlLocale } from "../i18n/index.ts";
 import { Button, Note } from "../ui/index.ts";
 import { useProject } from "./useProject.ts";
 import styles from "./OriginalsAtRisk.module.css";
@@ -138,7 +138,7 @@ function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
   const sessionTitles = (project?.sessions ?? [])
     .filter((session) => sessionIds.has(session.id))
     .map((session) => `„${session.title}“`);
-  const sessionsText = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
+  const sessionsText = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
   return (
     <Note
       tone="bad"

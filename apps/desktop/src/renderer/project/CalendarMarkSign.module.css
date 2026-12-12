@@ -29,12 +29,12 @@
     inline-size: max(var(--bar-min), var(--to) - var(--from));
     block-size: var(--bar);
     border-radius: var(--radius-round);
-    background-color: var(--k-audio);
+    background-color: var(--kind-audio);
 
     &[data-kind="video"] {
       --lane: 1;
 
-      background-color: var(--k-video);
+      background-color: var(--kind-video);
     }
 
     /* A point in time is centred on its place: it starts half its own width earlier. */
@@ -45,7 +45,7 @@
       inline-size: var(--diamond);
       block-size: var(--diamond);
       border-radius: 0;
-      background-color: var(--k-photo);
+      background-color: var(--kind-photo);
       rotate: 45deg;
     }
 
@@ -59,7 +59,7 @@
       inline-size: var(--stroke-width);
       block-size: var(--stroke-height);
       border-radius: 0;
-      background-color: var(--k-diary);
+      background-color: var(--kind-diary);
     }
 
     &[data-legend] {

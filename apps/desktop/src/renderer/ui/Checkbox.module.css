@@ -38,7 +38,7 @@
     inline-size: var(--box);
     block-size: var(--box);
     margin: 0;
-    border: var(--stroke) solid var(--ctl);
+    border: var(--stroke) solid var(--control-border);
     background-color: var(--panel);
     transition-property: background-color, border-color;
     transition-duration: var(--motion-fast);

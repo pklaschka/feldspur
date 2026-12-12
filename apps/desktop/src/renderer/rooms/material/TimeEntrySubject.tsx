@@ -7,7 +7,7 @@ import { formatTimeOfDay } from "@feldspur/core/time";
 import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { timedNeighboursOf } from "./fileTasks.ts";
+import { getTimedNeighbours } from "./fileTasks.ts";
 import styles from "./TimeEntrySubject.module.css";
 
 /**
@@ -57,7 +57,7 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
 function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
-  const { before, after } = timedNeighboursOf(props.row, props.view);
+  const { before, after } = getTimedNeighbours(props.row, props.view);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
   const [beforeTime, afterTime] = [before, after].map((other) =>
     other?.startMs == null ? "" : formatTimeOfDay(other.startMs),

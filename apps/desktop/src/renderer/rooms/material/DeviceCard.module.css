@@ -25,7 +25,7 @@
 
   /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
   .name {
-    --kind: var(--k-other);
+    --kind: var(--kind-other);
     --kind-soft: var(--sunken);
 
     display: inline-flex;
@@ -41,23 +41,23 @@
     }
 
     &[data-kind="video"] {
-      --kind: var(--k-video);
-      --kind-soft: var(--k-video-soft);
+      --kind: var(--kind-video);
+      --kind-soft: var(--kind-video-soft);
     }
 
     &[data-kind="audio"] {
-      --kind: var(--k-audio);
-      --kind-soft: var(--k-audio-soft);
+      --kind: var(--kind-audio);
+      --kind-soft: var(--kind-audio-soft);
     }
 
     &[data-kind="photo"] {
-      --kind: var(--k-photo);
-      --kind-soft: var(--k-photo-soft);
+      --kind: var(--kind-photo);
+      --kind-soft: var(--kind-photo-soft);
     }
 
     &[data-kind="diary"] {
-      --kind: var(--k-diary);
-      --kind-soft: var(--k-diary-soft);
+      --kind: var(--kind-diary);
+      --kind-soft: var(--kind-diary-soft);
     }
   }
 

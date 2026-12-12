@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { defineCommands } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
-import { keySections, handbookUrl } from "../src/renderer/shell/help.ts";
+import { getKeySections, getHandbookUrl } from "../src/renderer/shell/help.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -57,7 +57,7 @@ describe("help menu", () => {
     ${"output"}        | ${"https://purl.archive.org/feldspur#sec-ausgeben"}
     ${"unknown"}       | ${"https://purl.archive.org/feldspur#sec-handbuch"}
   `("the handbook opens at $address in room $room", ({ room, address }) => {
-    expect(handbookUrl(room)).toBe(address);
+    expect(getHandbookUrl(room)).toBe(address);
   });
 
   it("opens the handbook at the section of the open room", async () => {
@@ -111,13 +111,13 @@ describe("all keys", () => {
     const app = ALL_COMMANDS.filter((command) => command.id === "app.search" || command.id === "app.cite");
     const all = [...app, ...Object.values(timeline), ...Object.values(material)];
 
-    expect(keySections(all, "timeline").map((s) => [s.id, s.commands.map((c) => c.id)])).toEqual([
+    expect(getKeySections(all, "timeline").map((s) => [s.id, s.commands.map((c) => c.id)])).toEqual([
       ["room", ["rooms/timeline.zoomIn"]],
       ["app", ["app.search"]],
     ]);
     // Outside a session, and in a room without keys of its own, only what applies everywhere
-    expect(keySections(all, undefined).map((s) => s.id)).toEqual(["app"]);
-    expect(keySections(all, "preview").map((s) => s.id)).toEqual(["app"]);
+    expect(getKeySections(all, undefined).map((s) => s.id)).toEqual(["app"]);
+    expect(getKeySections(all, "preview").map((s) => s.id)).toEqual(["app"]);
   });
 });
 

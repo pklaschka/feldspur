@@ -3,8 +3,8 @@
  * researchers, the row's menu, and the dialog while adding and after the main process rejected an ORCID iD.
  */
 import type { ResearcherRow } from "../../shared/api.ts";
-import { after, app } from "./acting.tsx";
-import { failure } from "./errors.tsx";
+import { showAfterSteps, showApp } from "./acting.tsx";
+import { createFailure } from "./errors.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const PART = "/project/researchers";
@@ -47,7 +47,7 @@ const ROW_MENU = 'main tbody tr:nth-of-type(2) button[aria-haspopup="menu"]';
 const rejecting = {
   ...listed,
   addResearcher: async () => {
-    throw failure("main/researchers.orcidInvalid", "input", { given: "0000-0002-1825-0098" });
+    throw createFailure("main/researchers.orcidInvalid", "input", { given: "0000-0002-1825-0098" });
   },
 };
 
@@ -57,37 +57,37 @@ export const RESEARCHER_STATES: readonly GalleryState[] = [
     id: "project-researchers",
     group: "project",
     title: "“Projekt und Datensatz”: researchers with their devices",
-    render: app(PART, listed),
+    render: showApp(PART, listed),
   },
   {
     id: "project-researchers-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nobody entered yet",
-    render: app(PART, { researchers: async () => [] }),
+    render: showApp(PART, { researchers: async () => [] }),
   },
   {
     id: "project-researchers-menu",
     group: "project",
     title: "“Projekt und Datensatz”: the menu of a researcher",
-    render: after([{ click: ROW_MENU }], app(PART, listed)),
+    render: showAfterSteps([{ click: ROW_MENU }], showApp(PART, listed)),
   },
   {
     id: "project-researcher-new",
     group: "project",
     title: "“Projekt und Datensatz”: adding a researcher, sent without a name",
-    render: after([{ click: ADD }, { click: 'dialog[open] button[type="submit"]' }], app(PART, listed)),
+    render: showAfterSteps([{ click: ADD }, { click: 'dialog[open] button[type="submit"]' }], showApp(PART, listed)),
   },
   {
     id: "project-researcher-rejected",
     group: "project",
     title: "“Projekt und Datensatz”: the ORCID iD of a new researcher was rejected",
-    render: after(
+    render: showAfterSteps(
       [
         { click: ADD },
         { type: "Testperson D", into: "dialog[open] form input" },
         { click: 'dialog[open] button[type="submit"]' },
       ],
-      app(PART, rejecting),
+      showApp(PART, rejecting),
     ),
   },
 ];

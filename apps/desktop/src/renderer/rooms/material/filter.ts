@@ -52,6 +52,6 @@ export function filterCounts(rows: readonly SourceRow[]): Record<FilterId, numbe
  * @param counts Files per filter (`filterCounts`).
  * @param chosen The filter in use.
  */
-export function offeredFilters(counts: Record<FilterId, number>, chosen: FilterId): FilterId[] {
+export function getOfferedFilters(counts: Record<FilterId, number>, chosen: FilterId): FilterId[] {
   return FILTER_IDS.filter((id) => id === "all" || id === chosen || counts[id] > 0);
 }

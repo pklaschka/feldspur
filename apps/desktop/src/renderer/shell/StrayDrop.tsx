@@ -10,14 +10,14 @@ import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
-import { projectQuery, usePlatform } from "../platform/index.ts";
+import { getProjectQuery, usePlatform } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 
 /** An element that takes dropped files itself. */
 const DROPZONE_SELECTOR = "[data-dropzone]";
 
 const isFileDrag = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
-const inDropZone = (target: EventTarget | null) =>
+const isInDropZone = (target: EventTarget | null) =>
   target instanceof Element && target.closest(DROPZONE_SELECTOR) !== null;
 
 /**
@@ -28,19 +28,19 @@ const inDropZone = (target: EventTarget | null) =>
  * @returns The function that removes the guard.
  */
 export function guardStrayDrops(target: EventTarget, onStray: () => void): () => void {
-  let told = false;
+  let hasTold = false;
   const handle = (event: Event) => {
     const drag = event as DragEvent;
     if (!isFileDrag(drag)) return;
     // The drag ends with a drop or by leaving the window (then nothing is entered next).
-    const over = drag.type === "drop" || (drag.type === "dragleave" && drag.relatedTarget === null);
-    if (drag.type !== "dragleave" && !inDropZone(drag.target)) {
+    const isOver = drag.type === "drop" || (drag.type === "dragleave" && drag.relatedTarget === null);
+    if (drag.type !== "dragleave" && !isInDropZone(drag.target)) {
       drag.preventDefault();
       if (drag.dataTransfer && drag.type !== "drop") drag.dataTransfer.dropEffect = "none";
-      if (!told) onStray();
-      told = true;
+      if (!hasTold) onStray();
+      hasTold = true;
     }
-    if (over) told = false;
+    if (isOver) hasTold = false;
   };
   const types = ["dragenter", "dragover", "dragleave", "drop"] as const;
   for (const type of types) target.addEventListener(type, handle);
@@ -60,7 +60,7 @@ export function StrayDrop() {
   const platform = usePlatform();
   const navigate = useNavigate();
   const { sessionId, room } = useParams({ strict: false });
-  const { data: project } = useQuery(projectQuery(platform));
+  const { data: project } = useQuery(getProjectQuery(platform));
   const tell = useEffectEvent(() => {
     if (!project)
       return showToast({ text: t`Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein.` });

@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatDate } from "../src/renderer/i18n/index.ts";
-import { placeOf, rememberPlace, startPlace, storedRailWidth } from "../src/renderer/shell/place.ts";
+import { placeOf, rememberPlace, startPlace, getStoredRailWidth } from "../src/renderer/shell/place.ts";
 import type { ProjectInfo } from "../src/shared/api.ts";
 
 const project = {
@@ -72,7 +72,7 @@ describe("width of the bar", () => {
     ${"garbage"} | ${216} | ${"not a number"}
   `("is $width for “$stored”: $scenario", ({ stored, width }) => {
     if (stored !== null) localStorage.setItem("feldspur.railWidth", stored);
-    expect(storedRailWidth()).toBe(width);
+    expect(getStoredRailWidth()).toBe(width);
   });
 });
 

@@ -2,14 +2,14 @@
  * The file check from the room's side: checking all originals again, searching a folder for those that are not at
  * their place. Each is an ordinary mutation that asks the main process and puts its answer into
  * the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it arrives in the cache
- * through `platform` (`fileCheckRunQuery`).
+ * through `platform` (`getFileCheckRunQuery`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   invalidateProjectOriginals,
   FILE_CHECK_MUTATION_KEY,
-  fileCheckOutcomeQuery,
-  fileCheckRunQuery,
+  getFileCheckOutcomeQuery,
+  getFileCheckRunQuery,
   setFileCheckOutcome,
   setSessionView,
   usePlatform,
@@ -26,8 +26,8 @@ import {
 export function useFileCheck(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: currentRun = null } = useQuery(fileCheckRunQuery(platform));
-  const { data: outcome } = useQuery(fileCheckOutcomeQuery(sessionId));
+  const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
+  const { data: outcome } = useQuery(getFileCheckOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
   const rememberFailure = (error: unknown, id: string) => setFileCheckOutcome(client, id, { kind: "failed", error });
   const forgetOutcome = (id: string) => setFileCheckOutcome(client, id, null);

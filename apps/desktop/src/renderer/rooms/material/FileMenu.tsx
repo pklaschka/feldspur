@@ -5,10 +5,10 @@
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
+import { getContextChoice, isImage, isRecording, getPages, getPredecessors, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -29,11 +29,11 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { id, label } = row;
   const change = useSessionChange(view.session.id);
   const { relink, acceptNewVersion } = useRelink(view.session.id);
-  const act = (call: Parameters<typeof change.mutate>[0]) =>
-    change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+  const runChange = (call: Parameters<typeof change.mutate>[0]) =>
+    change.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
-  const context = contextChoiceFor(row, view);
+  const context = getContextChoice(row, view);
   const key = contextKey.source(id);
   return (
     <MenuButton
@@ -52,7 +52,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       )}
       {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
-        <MenuItem onSelect={() => act((platform) => platform.setPartOf(id, null))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setPartOf(id, null))}>
           {t({
             comment: "Entry in a file's menu: the image stops being a further image of a page; {other}: the page",
             message: `Von Seite ${other} lösen`,
@@ -60,19 +60,19 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isImage(row) && !row.partOf && (
-        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
+        <MenuItem disabled={getPages(row, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
           {t`Als weiteres Bild zu einer Seite…`}
         </MenuItem>
       )}
       {isImage(row) && !row.partOf && (
         <MenuItem
-          onSelect={() => act((platform) => platform.setSourceKind(id, row.kind === "photo" ? "diary" : "photo"))}
+          onSelect={() => runChange((platform) => platform.setSourceKind(id, row.kind === "photo" ? "diary" : "photo"))}
         >
           {row.kind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
         </MenuItem>
       )}
       {isRecording(row) && row.follows && (
-        <MenuItem onSelect={() => act((platform) => platform.setFollows(id, null))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setFollows(id, null))}>
           {t({
             comment: "Entry in a file's menu: the recording stops continuing another; {other}: the other recording",
             message: `Nicht mehr Fortsetzung von ${other}`,
@@ -80,17 +80,17 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isRecording(row) && !row.follows && (
-        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
+        <MenuItem disabled={getPredecessors(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
           {t`Setzt eine Aufnahme fort…`}
         </MenuItem>
       )}
       {context === "back" && (
-        <MenuItem onSelect={() => act((platform) => platform.setContext(key, false))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setContext(key, false))}>
           {t`Zurück in die Chronologie`}
         </MenuItem>
       )}
       {context === "offer" && (
-        <MenuItem onSelect={() => act((platform) => platform.setContext(key, true))}>
+        <MenuItem onSelect={() => runChange((platform) => platform.setContext(key, true))}>
           {row.kind === "diary" ? t`Seite als Kontext führen` : t`Als Kontext führen`}
         </MenuItem>
       )}
@@ -107,7 +107,9 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       {!row.partOf && (
         <MenuItem onSelect={() => openDialog("sessionMoveDialog")}>{t`In anderen Einsatz legen…`}</MenuItem>
       )}
-      <MenuItem onSelect={() => act((platform) => platform.removeSource(id))}>{t`Aus dem Einsatz nehmen`}</MenuItem>
+      <MenuItem
+        onSelect={() => runChange((platform) => platform.removeSource(id))}
+      >{t`Aus dem Einsatz nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>
   );

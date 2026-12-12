@@ -8,24 +8,24 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 - `bridge()`: die echte Schnittstelle, für `main.tsx`.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
-- `fakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
-- `createQueryClient()`, `projectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
+- `createFakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
+- `createQueryClient()`, `getProjectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
-- `historyQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
-  Mutation neu gefragt, weil keine Antwort es mitbringt. `sessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
+- `getHistoryQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
+  Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
 - `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
-- `collectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
-  gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `collectedQuery()`,
+- `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
+  gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `getCollectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem
   anderen Tag weg.
-- `fileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
-  einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `fileCheckOutcomeQuery()`,
+- `getFileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
+  einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
-- `projectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
+- `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
-- `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
-- `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
+- `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
+- `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
@@ -50,7 +50,7 @@ dieselben drei Teile:
 1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
    für welchen Einsatz, Fortschritt, „bricht ab“, am Ende `null`. Auf Nachfrage nennt er ihn (`getCollecting`), damit
    auch ein neu geladenes Fenster ihn kennt.
-2. **`platform` spiegelt ihn**: eine Abfrage (`collectingQuery`) und ein Hörer für die ganze App (`followCollecting`
+2. **`platform` spiegelt ihn**: eine Abfrage (`getCollectingQuery`) und ein Hörer für die ganze App (`followCollecting`
    im `PlatformProvider`). Keine Komponente und kein Hook hört selbst auf einen Kanal des Hauptprozesses.
 3. **Anfragen ist eine gewöhnliche Mutation** im Hook des Moduls, dem der Vorgang gehört
    (`rooms/material/collect.ts`): Hauptprozess rufen, Antwort einsetzen. Die Callbacks stehen an der Mutation, nicht

@@ -9,7 +9,7 @@ import { useCommand } from "../commands/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Citation } from "./Citation.tsx";
 import { HELP_COMMANDS } from "./commands.ts";
-import { handbookUrl } from "./help.ts";
+import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 
 /**
@@ -25,7 +25,7 @@ export function Help() {
   useCommand(HELP_COMMANDS.keys, () => setOpen("keys"));
   useCommand(HELP_COMMANDS.cite, () => setOpen("cite"));
   // The main process only opens addresses of the handbook, of doi.org and of Zenodo.
-  useCommand(HELP_COMMANDS.handbook, () => void platform.openCitationLink(handbookUrl(room)));
+  useCommand(HELP_COMMANDS.handbook, () => void platform.openCitationLink(getHandbookUrl(room)));
   return (
     <>
       <KeySheet open={open === "keys"} onClose={() => setOpen(null)} />

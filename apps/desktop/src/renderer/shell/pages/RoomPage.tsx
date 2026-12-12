@@ -5,13 +5,13 @@
 import { useParams } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
 import { MessagePage } from "../../ui/index.ts";
-import { roomById } from "../rooms.ts";
+import { findRoom } from "../rooms.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /** The room the address names, or the message that there is no such room. */
 export function RoomPage() {
   const { sessionId = "", room = "" } = useParams({ strict: false });
-  const Component = roomById(room)?.Component;
+  const Component = findRoom(room)?.Component;
   return Component ? <Component sessionId={sessionId} /> : <NotFound inFrame />;
 }
 

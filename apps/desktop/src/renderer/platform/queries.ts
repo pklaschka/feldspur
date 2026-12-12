@@ -32,7 +32,7 @@ const PROJECT_KEY = ["project"] as const;
 export const SESSION_KEY = "session";
 
 /** The open project with the list of its sessions; `null` while none is open. */
-export function projectQuery(platform: Platform) {
+export function getProjectQuery(platform: Platform) {
   return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.currentProject() });
 }
 
@@ -56,7 +56,7 @@ const OVERVIEW_KEY = ["overview"] as const;
  * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
  * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
  */
-export function projectOverviewQuery(platform: Platform) {
+export function getProjectOverviewQuery(platform: Platform) {
   return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
 }
 
@@ -66,7 +66,7 @@ const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
  * The researchers of the project with the devices they carried. Its key lies below that of the overview, so undo and
  * redo, which count the project anew, also ask for them again.
  */
-export function researchersQuery(platform: Platform) {
+export function getResearchersQuery(platform: Platform) {
   return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.researchers(), staleTime: 0 });
 }
 
@@ -102,7 +102,7 @@ const ORIGINALS_KEY = [...OVERVIEW_KEY, "originals"] as const;
  * undo and redo, which count the project anew, also ask for it again; nothing else invalidates it except a change to
  * the originals.
  */
-export function projectOriginalsQuery(platform: Platform) {
+export function getProjectOriginalsQuery(platform: Platform) {
   return queryOptions({ queryKey: ORIGINALS_KEY, queryFn: () => platform.getProjectOriginals(), staleTime: 0 });
 }
 
@@ -121,7 +121,7 @@ export function invalidateProjectOriginals(client: QueryClient): void {
 }
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
-export function backupsQuery(platform: Platform) {
+export function getBackupsQuery(platform: Platform) {
   return queryOptions({ queryKey: ["backups"], queryFn: () => platform.backups(), staleTime: 0 });
 }
 
@@ -132,7 +132,7 @@ const LOG_PAGE = 50;
  * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
  * anew after every change, like the history.
  */
-export function changeLogQuery(platform: Platform) {
+export function getChangeLogQuery(platform: Platform) {
   return infiniteQueryOptions({
     queryKey: [...HISTORY_KEY, "log"],
     queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam }),
@@ -143,12 +143,12 @@ export function changeLogQuery(platform: Platform) {
 }
 
 /** Recently opened projects, newest first; for the start page and the project menu in the bar. */
-export function recentProjectsQuery(platform: Platform) {
+export function getRecentProjectsQuery(platform: Platform) {
   return queryOptions({ queryKey: ["recent"], queryFn: () => platform.recentProjects() });
 }
 
 /** Version and release date of the running app (and the DOI of this version once looked up). */
-export function citationQuery(platform: Platform) {
+export function getCitationQuery(platform: Platform) {
   return queryOptions({ queryKey: ["citation"], queryFn: () => platform.citationInfo() });
 }
 
@@ -156,7 +156,7 @@ export function citationQuery(platform: Platform) {
  * The steps undo and redo would hit next, as the main process labels them (`null`: none), and a counter that rises
  * with every new step. The history belongs to the project, not to a session.
  */
-export function historyQuery(platform: Platform) {
+export function getHistoryQuery(platform: Platform) {
   return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.historyState() });
 }
 
@@ -166,12 +166,12 @@ export function historyQuery(platform: Platform) {
  * @param sessionId The session the view belongs to.
  */
 export function setSessionView(client: QueryClient, sessionId: string, view: SessionView): void {
-  client.setQueryData(sessionViewKey(sessionId), view);
+  client.setQueryData(getSessionViewKey(sessionId), view);
 }
 
-const sessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
+const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
-export function sessionViewQuery(platform: Platform, sessionId: string) {
-  return queryOptions({ queryKey: sessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
+export function getSessionViewQuery(platform: Platform, sessionId: string) {
+  return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
 }

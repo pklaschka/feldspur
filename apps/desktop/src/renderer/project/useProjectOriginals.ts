@@ -6,12 +6,12 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OriginalAtRisk, SessionView } from "../../shared/api.ts";
-import { errorLine } from "../errors/index.ts";
+import { formatErrorLine } from "../errors/index.ts";
 import {
   invalidateProjectOriginals,
   FILE_CHECK_MUTATION_KEY,
-  fileCheckRunQuery,
-  projectOriginalsQuery,
+  getFileCheckRunQuery,
+  getProjectOriginalsQuery,
   setProjectOriginals,
   setSessionView,
   usePlatform,
@@ -30,7 +30,7 @@ import { showToast } from "../ui/index.ts";
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
-  const { data: originals, error } = useQuery(projectOriginalsQuery(platform));
+  const { data: originals, error } = useQuery(getProjectOriginalsQuery(platform));
   return { originals, error, ...useRuns(), ...useFileChanges() };
 }
 
@@ -38,7 +38,7 @@ export function useProjectOriginals() {
 function useRuns() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: currentRun = null } = useQuery(fileCheckRunQuery(platform));
+  const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
   // On the mutations, not on the calls: they also run when the page has been left meanwhile.
   const checkMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
@@ -77,7 +77,7 @@ function useFileChanges() {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ text: errorLine(error, i18n) });
+  const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.relinkOriginal(file.sourceId),
     onSuccess: (view, { label: fileLabel }) =>

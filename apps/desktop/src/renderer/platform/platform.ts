@@ -1,6 +1,6 @@
 /**
  * What the UI needs from outside, as an interface. Today that is exactly the bridge to the main process (`FeldspurApi`,
- * `apps/desktop/src/shared/api.ts`); tests and the state gallery plug in a stand-in (`fakePlatform` in `fake.ts`).
+ * `apps/desktop/src/shared/api.ts`); tests and the state gallery plug in a stand-in (`createFakePlatform` in `fake.ts`).
  */
 import type { FeldspurApi } from "../../shared/api.ts";
 

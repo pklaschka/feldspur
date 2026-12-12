@@ -40,7 +40,7 @@ function needsLook(row: SourceRow): boolean {
 }
 
 /** The files in their order, each further image of a page directly below its page. */
-function withParts(rows: readonly SourceRow[]): ListedFile[] {
+function addParts(rows: readonly SourceRow[]): ListedFile[] {
   const ids = new Set(rows.map((row) => row.id));
   // Parts by their page, gathered once: a camera with hundreds of images would otherwise be searched per page.
   const partsOf = new Map<string, SourceRow[]>();
@@ -76,18 +76,18 @@ function fold(files: readonly ListedFile[]): ListedFile[] {
  *   to see what matches.
  * @param unfolded Ids of the devices whose folded files are shown.
  */
-export function deviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
+export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
   const matching = view.rows.filter(FILTERS[filter]);
   const group = (device: DeviceRow | null): DeviceGroup => {
-    const files = withParts(matching.filter((row) => row.deviceId === (device?.id ?? null)));
+    const files = addParts(matching.filter((row) => row.deviceId === (device?.id ?? null)));
     const folded = filter === "all" ? fold(files) : files;
-    const open = device !== null && unfolded.includes(device.id);
+    const isOpen = device !== null && unfolded.includes(device.id);
     return {
       device,
       files,
-      shown: open ? files : folded,
-      folded: open ? 0 : files.length - folded.length,
-      unfolded: open && folded.length < files.length,
+      shown: isOpen ? files : folded,
+      folded: isOpen ? 0 : files.length - folded.length,
+      unfolded: isOpen && folded.length < files.length,
     };
   };
   const groups = view.allDevices.map(group).filter((g) => filter === "all" || g.files.length > 0);
@@ -129,18 +129,18 @@ export interface DeviceClockState {
  *
  * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
-export function deviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
-  const none = { offsetMs: null, anchors: 0 };
-  if (device.isReference) return { kind: "reference", ...none };
-  if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...none };
+export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
+  const noOffset = { offsetMs: null, anchors: 0 };
+  if (device.isReference) return { kind: "reference", ...noOffset };
+  if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
   if (device.offsetMs !== null) {
-    const own = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
-    const anchors = view.anchors.filter((a) => own.has(a.a.sourceId) || own.has(a.b.sourceId)).length;
+    const ownIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
+    const anchors = view.anchors.filter((a) => ownIds.has(a.a.sourceId) || ownIds.has(a.b.sourceId)).length;
     return { kind: "synced", offsetMs: device.offsetMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
   if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };
-  return { kind: "unsynced", ...none };
+  return { kind: "unsynced", ...noOffset };
 }
 
 /** What a device holds, for the line in its head. */
@@ -156,7 +156,7 @@ export interface DeviceTally {
  *
  * @param rows All files of the device, unfiltered: the head describes the device, not the filter.
  */
-export function deviceTally(rows: readonly SourceRow[]): DeviceTally {
+export function getDeviceTally(rows: readonly SourceRow[]): DeviceTally {
   const kinds = KINDS.map((kind) => ({ kind, count: rows.filter((row) => row.kind === kind).length }));
   return {
     kinds: kinds.filter((entry) => entry.count > 0),

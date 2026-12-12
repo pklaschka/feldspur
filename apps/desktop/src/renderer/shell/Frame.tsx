@@ -11,7 +11,7 @@ import { SessionActionsProvider } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
-import { RAIL_WIDTH, rememberPlace, storedRailWidth, storeRailWidth } from "./place.ts";
+import { RAIL_WIDTH, rememberPlace, getStoredRailWidth, storeRailWidth } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
 import styles from "./Frame.module.css";
@@ -26,7 +26,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const router = useRouter();
-  const [railWidth, setRailWidth] = useState(storedRailWidth);
+  const [railWidth, setRailWidth] = useState(getStoredRailWidth);
   const [searching, setSearching] = useState(false);
   useCommand(NAV_COMMANDS.search, () => setSearching(true));
   // Reopening the project leads back to where work stopped. Remembered when a navigation has arrived, not on every
