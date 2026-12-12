@@ -248,7 +248,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   und Schlüssel sind Nomen oder Partizipien (`enteredTime`, Dialog `timeEntry`, `chosenPrecision`). Ein Wort, das
   Verb oder Nomen/Adjektiv sein kann (`move`, `close`, `open`, `set`, `follows`, `check`), steht nicht allein als
   Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult` Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
-  `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist. (#347, #364)
+  `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
+  `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)

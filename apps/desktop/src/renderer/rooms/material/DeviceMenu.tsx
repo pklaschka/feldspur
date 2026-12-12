@@ -19,8 +19,8 @@ import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 
-/** The dialogs of the menu; at most one is open. */
-const DEVICE_DIALOG = {
+/** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
+const DEVICE_DIALOG_KEYS = {
   /** Who carried the device. */
   devicePersonDialog: "devicePersonDialog",
   /** The time zone of its clock and how its UTC timestamps are read. */
@@ -80,7 +80,7 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { device, view } = props;
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
-  const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG | null>(null);
+  const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
   const change = useSessionChange(sessionId);
   const reread = useReread(device, sessionId);
   const direct = (call: Parameters<typeof change.mutate>[0]) =>
