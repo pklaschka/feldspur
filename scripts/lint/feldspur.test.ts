@@ -104,6 +104,7 @@ describe("Run in Oxlint", () => {
       "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/Fine.module.css": `.fine {\n  margin: 0;\n}\n`,
       "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
+      "ui/keys-named.ts": `declare const RUN: string[];\ndeclare const RUN_KEY: string[];\ndeclare const runKey: () => string[];\ndeclare const query: { queryKey: string[] };\nexport const a = { mutationKey: RUN };\nexport const b = { mutationKey: RUN_KEY, queryKey: runKey() };\nexport const c = { queryKey: query.queryKey };\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
@@ -131,6 +132,7 @@ ${big}`,
       "ipc-through-handle",
       "export-docs",
       "english-code",
+      "key-names",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -180,6 +182,7 @@ ${big}`,
     ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}
     ${"export.ts"}         | ${"export-docs"}        | ${2}
     ${"german.ts"}         | ${"english-code"}       | ${2}
+    ${"keys-named.ts"}     | ${"key-names"}          | ${1}
     ${"long.ts"}           | ${"max-function-lines"} | ${1}
     ${"long-justified.ts"} | ${"max-function-lines"} | ${0}
     ${"file.ts"}           | ${"max-lines"}          | ${1}
