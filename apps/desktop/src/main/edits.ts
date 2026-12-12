@@ -3,8 +3,8 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `getSessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
- * Almost all functions return the session id so the caller can build the new view (`handleUndoableView`).
+ * steps. The time helpers (`parseTimeOfDayNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import {
   combineUncertainty,
