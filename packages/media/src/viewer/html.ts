@@ -214,9 +214,9 @@ function getLanes(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
+  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
   // the bars lie exactly where the recording can be heard in the video.
-  const shots = planShots(transcript, fps);
+  const montageShots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
@@ -235,29 +235,29 @@ function getLanes(
     );
   };
   const kinds = new Map<Id, Set<string>>();
-  for (const shot of shots)
-    for (const audio of shot.audios) {
+  for (const montageShot of montageShots)
+    for (const audio of montageShot.audios) {
       const device = audio.source.deviceId;
       if (!device) continue;
       if (!kinds.has(device)) kinds.set(device, new Set());
       kinds.get(device)!.add(audio.source.kind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
-      // If the shot follows the previous one of the same source without a gap, they become one continuous bar.
+      // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === audio.source.label);
-      if (last && last.endFrame === shot.startFrame) last.endFrame = shot.endFrame;
+      if (last && last.endFrame === montageShot.startFrame) last.endFrame = montageShot.endFrame;
       else
         list.push({
           label: audio.source.label,
           file: audio.source.fileName,
-          startFrame: shot.startFrame,
-          endFrame: shot.endFrame,
+          startFrame: montageShot.startFrame,
+          endFrame: montageShot.endFrame,
           source: audio.source.id,
           fromMs: audio.fromMs,
         });
     }
   const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;
-  return getDeviceTracks(transcript, shots).map((track) => ({
+  return getDeviceTracks(transcript, montageShots).map((track) => ({
     title: track.title,
     kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
