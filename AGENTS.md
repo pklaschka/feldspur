@@ -240,8 +240,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
   eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTime=`. „local“ sagt das nicht,
-  es klingt nach der Zeitzone des Rechners. (#363) „Einsatz“ (`session`)
+  Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`plainDateTimeMsAt()`, nicht
+  `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`canEnterTimeByHand` statt `takesClock`). (#347)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände

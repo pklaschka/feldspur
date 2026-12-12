@@ -11,7 +11,7 @@ import { OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
   calendarDays,
-  plainDateTimeAt,
+  plainDateTimeMsAt,
   timeOfDayLabel,
   placeGroups,
   position,
@@ -69,9 +69,9 @@ describe("arithmetic of the field calendar", () => {
 
   it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(plainDateTimeAt(FIRST, axis, 0.5)).toBe(dayStart(FIRST.date) + 11 * HOUR);
-    expect(plainDateTimeAt(FIRST, axis, null)).toBe(dayStart(FIRST.date) + 10 * HOUR);
-    expect(plainDateTimeAt(THIRD, axis, null)).toBeUndefined();
+    expect(plainDateTimeMsAt(FIRST, axis, 0.5)).toBe(dayStart(FIRST.date) + 11 * HOUR);
+    expect(plainDateTimeMsAt(FIRST, axis, null)).toBe(dayStart(FIRST.date) + 10 * HOUR);
+    expect(plainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
   });
 });
 
@@ -108,7 +108,7 @@ describe("field calendar", () => {
     const { history } = await open({ getSession: async () => ({ rows: [] }) as never });
     await click(rows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
-    expect(history.location.search).toBe(`?plainDateTime=${dayStart("2026-09-14") + 10 * HOUR}`);
+    expect(history.location.search).toBe(`?plainDateTimeMs=${dayStart("2026-09-14") + 10 * HOUR}`);
   });
 
   it("groups by place on request and remembers the choice", async () => {
