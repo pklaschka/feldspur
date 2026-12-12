@@ -10,7 +10,7 @@
 import { existsSync } from "node:fs";
 import { formatTimeOfDay, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
-import { analyzeSession, sessionEpisodes } from "../src/analyze.ts";
+import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 
 const dir = process.env.FELDSPUR_TEST_PACKAGE;
@@ -100,7 +100,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     const tl = resolveTimeline(store.loadResolveInput(session.id));
     expect(formatTimeOfDay(tl.placements.get(source("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
-    const { episodes } = sessionEpisodes(store, session.id);
+    const { episodes } = getSessionEpisodes(store, session.id);
     expect(episodes.map((e) => `${formatTimeOfDay(e.startMs)}–${formatTimeOfDay(e.endMs)}`)).toEqual([
       "10:15:00–10:17:00",
       "10:39:50–10:41:30",

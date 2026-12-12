@@ -104,7 +104,7 @@ export interface SourceRow {
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
   decision: DecisionRow | null;
   /** Loudness normalisation (audio/video only). */
-  level: LevelRow | null;
+  level: LoudnessRow | null;
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */
@@ -136,7 +136,7 @@ export interface ConflictGroupRow {
 }
 
 /** Loudness normalisation of an audio or video source: setting and measurement. */
-export interface LevelRow {
+export interface LoudnessRow {
   mode: LevelMode;
   /** Einstellung „von Hand“. */
   manualGainDb: number;
