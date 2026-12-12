@@ -180,11 +180,11 @@ function timedClip(candidate: ImportCandidate, index: number): TimedClip | null 
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function residuals(clips: { timeOfDayMs: number; timecodeMs: number }[]): number[] {
+function residuals(clips: { plainDateTimeMs: number; timecodeMs: number }[]): number[] {
   if (!clips.length) return [];
-  const first = clips[0]!.timeOfDayMs - clips[0]!.timecodeMs;
+  const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeMs;
   return clips.map((clip) => {
-    let residual = clip.timeOfDayMs - clip.timecodeMs;
+    let residual = clip.plainDateTimeMs - clip.timecodeMs;
     while (residual - first > DAY / 2) residual -= DAY;
     while (first - residual > DAY / 2) residual += DAY;
     return residual;
@@ -198,7 +198,7 @@ function residuals(clips: { timeOfDayMs: number; timecodeMs: number }[]): number
  * runs only during recording or was reset), there is no result.
  */
 export function timecodeOffset(
-  clips: { timeOfDayMs: number; timecodeMs: number; frameMs: number }[],
+  clips: { plainDateTimeMs: number; timecodeMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
   const residualList = residuals(clips);
@@ -218,7 +218,7 @@ export function timecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function timecodeGroups(clips: { timeOfDayMs: number; timecodeMs: number }[]): number[][] {
+export function timecodeGroups(clips: { plainDateTimeMs: number; timecodeMs: number }[]): number[][] {
   const residualList = residuals(clips);
   let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];
@@ -252,7 +252,7 @@ export const formatOffset = (offsetMs: number) => {
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function timecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = candidates.flatMap((c, i) => timedClip(c, i) ?? []);
-  const timed = all.map((c) => ({ timeOfDayMs: c.base.localMs, timecodeMs: c.timecodeMs, frameMs: c.frameMs }));
+  const timed = all.map((c) => ({ plainDateTimeMs: c.base.localMs, timecodeMs: c.timecodeMs, frameMs: c.frameMs }));
   const out = new Map<number, EvidenceDraft>();
   for (const group of timecodeGroups(timed)) {
     const offset = timecodeOffset(group.map((g) => timed[g]!));
