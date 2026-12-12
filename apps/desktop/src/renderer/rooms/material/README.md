@@ -25,8 +25,8 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `OtherDays.tsx`                                          | Frage nach dem Einsammeln: neue Dateien eines anderen Tages in einen eigenen Einsatz? |
 | `SessionMove.tsx`, `useSessionMove.ts`                   | Dialog „In anderen Einsatz legen“ (auch neuer Einsatz) und sein Aufruf                |
 | `CollectingCard.tsx`                                     | das laufende Einsammeln als Karte in der Leiste, in jedem Raum sichtbar               |
-| `originals.ts`                                           | Originale prüfen und suchen (`useOriginals`), eine Datei wählen (`useRelink`)         |
-| `OriginalsRunning.tsx`, `OriginalsNote.tsx`              | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis      |
+| `originals.ts`                                           | Originale prüfen und suchen (`useFileCheck`), eine Datei wählen (`useRelink`)         |
+| `RunningFileCheck.tsx`, `OriginalsNote.tsx`              | Fortschritt beim Prüfen und Suchen; Hinweis zu fehlenden Originalen und Ergebnis      |
 | `commands.ts`                                            | Befehle des Raums                                                                     |
 | `store.ts`                                               | was nicht zum Projekt gehört: gewählter Filter, aufgeklappte Geräte                   |
 
@@ -69,7 +69,7 @@ Ergebnis einer Suche.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
 - Den Lauf beim Prüfen und Suchen der Originale führt wie beim Einsammeln der Hauptprozess (Form D;
-  `platform/originals.ts` spiegelt ihn), er übersteht also den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
+  `platform/file-check.ts` spiegelt ihn), er übersteht also den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
   (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
 
 Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.
