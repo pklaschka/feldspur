@@ -68,7 +68,7 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
           void navigate({
             to: "/session/$sessionId/$room",
             params: { sessionId, room: "timeline" },
-            search: plainDateTimeMs === undefined ? {} : { plainDateTime: Math.round(plainDateTimeMs) },
+            search: plainDateTimeMs === undefined ? {} : { plainDateTimeMs: Math.round(plainDateTimeMs) },
           })
         }
       />

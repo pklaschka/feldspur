@@ -65,7 +65,7 @@ export function position(axis: Axis, ms: number): number {
  * @returns The point as the timeline counts it (`LocalMs`: date and time of day); for the keyboard the session's first mark, and
  *   `undefined` when there is none.
  */
-export function plainDateTimeAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
+export function plainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
   if (share !== null) return dayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
   const first = Math.min(...session.marks.map((mark) => mark.fromMs));
   return Number.isFinite(first) ? first : undefined;
