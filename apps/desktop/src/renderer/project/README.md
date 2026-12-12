@@ -36,7 +36,7 @@ Projekt ohne Einsatz.
 
 - **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
-  (`?timeOfDay=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
+  (`?plainDateTimeMs=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.

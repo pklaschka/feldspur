@@ -88,7 +88,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             onMoveDay={(day) =>
               material.send({
                 type: "openFileDialog",
-                dialog: { kind: "sessionMove", sourceIds: day.sourceIds, startOnNew: true },
+                dialog: { kind: "sessionMoveDialog", sourceIds: day.sourceIds, startOnNew: true },
               })
             }
           />
@@ -147,7 +147,7 @@ function Devices({ view }: { view: SessionView }) {
           onOpenDialog={() =>
             material.send({
               type: "openFileDialog",
-              dialog: { kind: "deviceMove", sourceIds: chosenFileIds, startOnNew: true },
+              dialog: { kind: "deviceMoveDialog", sourceIds: chosenFileIds, startOnNew: true },
             })
           }
         />

@@ -5,23 +5,23 @@
 import { createRoomStore } from "../../platform/index.ts";
 import type { FilterId } from "./filter.ts";
 
-/** What a dialog of the room can be open for; each is about one file. */
-const FILE_DIALOG_KIND = {
+/** The keys of the room's file dialogs, one per dialog; each dialog is about one file. */
+const FILE_DIALOG_KEYS = {
   /** Putting the file under another device, or a new one. */
-  deviceMove: "deviceMove",
+  deviceMoveDialog: "deviceMoveDialog",
   /** Making an image a further image of a diary page or photo. */
-  pageImage: "pageImage",
+  pageImageDialog: "pageImageDialog",
   /** Marking a recording as the continuation of another. */
-  continuation: "continuation",
+  continuationDialog: "continuationDialog",
   /** Entering a time of day by hand. */
-  timeEntry: "timeEntry",
+  timeEntryDialog: "timeEntryDialog",
   /** Moving the file into another session, or a new one. */
-  sessionMove: "sessionMove",
+  sessionMoveDialog: "sessionMoveDialog",
 } as const satisfies Record<string, string>;
 
 /** A dialog that is open: what it is for and which file it is about. */
 export interface FileDialogRequest {
-  kind: keyof typeof FILE_DIALOG_KIND;
+  kind: keyof typeof FILE_DIALOG_KEYS;
   /** The file it is about; “another device” and “another session” take several, every other dialog the first. */
   sourceIds: readonly string[];
   /** For “another device” and “another session”: the dialog starts on the new one, with the field for its name. */
