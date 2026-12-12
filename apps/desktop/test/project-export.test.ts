@@ -29,7 +29,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { exportRunning } = await import("../src/main/export.ts");
-const { lastProjectParent, projectDirIn, runProjectExport } = await import("../src/main/project-export.ts");
+const { findLastProjectParent, resolveProjectDir, runProjectExport } = await import("../src/main/project-export.ts");
 
 describe.skipIf(!hasFfmpeg())("export all sessions", () => {
   let dir: string;
@@ -203,12 +203,12 @@ describe.skipIf(!hasFfmpeg())("export all sessions", () => {
     // Given: a written project folder
     const { store, ids, out } = await project();
     const parent = join(out, "..");
-    expect(projectDirIn(store, parent)).toBe(out);
+    expect(resolveProjectDir(store, parent)).toBe(out);
     await runProjectExport(store, wc, ids, out, OPTS);
     // Then: choosing the project folder itself does not create a second one inside it, and the dialog starts one level
     // up
-    expect(projectDirIn(store, out)).toBe(out);
-    expect(lastProjectParent(store)).toBe(join(parent));
+    expect(resolveProjectDir(store, out)).toBe(out);
+    expect(findLastProjectParent(store)).toBe(join(parent));
     store.close();
   });
 

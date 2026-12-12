@@ -20,13 +20,13 @@ export function resolveToolPaths(
   exe: string,
   exists: (path: string) => boolean,
 ): ToolPaths {
-  const bundled = (name: string) => {
+  const findBundledTool = (name: string) => {
     if (!resourcesPath) return null;
     const toolPath = join(resourcesPath, "bin", `${name}${exe}`);
     return exists(toolPath) ? toolPath : null;
   };
   return {
-    ffmpeg: environment.FELDSPUR_FFMPEG || bundled("ffmpeg") || "ffmpeg",
-    ffprobe: environment.FELDSPUR_FFPROBE || bundled("ffprobe") || "ffprobe",
+    ffmpeg: environment.FELDSPUR_FFMPEG || findBundledTool("ffmpeg") || "ffmpeg",
+    ffprobe: environment.FELDSPUR_FFPROBE || findBundledTool("ffprobe") || "ffprobe",
   };
 }
