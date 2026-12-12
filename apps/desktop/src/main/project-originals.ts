@@ -1,7 +1,7 @@
 /**
  * The originals of the whole project, for the page “Originaldateien” in “Projekt und Datensatz”: per folder how the
- * files stand, which originals are not found or changed, and a full check of all of them. Without Electron, so it can
- * be tested directly; checking a single session and relinking live in `originals.ts`.
+ * files stand, which originals are missing, unreadable or have changed, and a full check of all of them. Without
+ * Electron, so it can be tested directly; checking a single session and relinking live in `originals.ts`.
  *
  * When the last full check ran is kept in memory per open project, like the checksums themselves: it is not research
  * data and is not written into the project file.
@@ -43,7 +43,7 @@ function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: 
   return folders.toSorted((a, b) => a.dir.localeCompare(b.dir));
 }
 
-/** The sources whose original is not found or changed, with why. */
+/** The sources whose original is missing, unreadable or has changed, each with the reason. */
 function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
   return sources.flatMap((source): OriginalAtRisk[] => {
     const fileCheck = checks.get(source.id);
