@@ -14,7 +14,7 @@ export interface SpotSearch {
    * Point meant, as date and time of day at the session's place without a time zone (`LocalMs`), as the timeline
    * counts it; the field calendar leads to one.
    */
-  plainDateTime?: number;
+  plainDateTimeMs?: number;
   /** Id of the diary entry meant. */
   entry?: string;
   /** Number of the episode meant. */
@@ -51,7 +51,7 @@ export function readSpot(search: Record<string, unknown>): SpotSearch {
   return {
     ...(typeof search.source === "string" ? { source: search.source } : undefined),
     ...(typeof search.at === "number" ? { at: search.at } : undefined),
-    ...(typeof search.plainDateTime === "number" ? { plainDateTime: search.plainDateTime } : undefined),
+    ...(typeof search.plainDateTimeMs === "number" ? { plainDateTimeMs: search.plainDateTimeMs } : undefined),
     ...(typeof search.entry === "string" ? { entry: search.entry } : undefined),
     ...(typeof search.episode === "number" ? { episode: search.episode } : undefined),
   };
