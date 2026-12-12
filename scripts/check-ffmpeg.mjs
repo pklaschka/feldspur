@@ -71,7 +71,7 @@ const PNG_BASE64 =
  * Checks ffmpeg in two stages: first the lists, then a real run as in the export
  * (PNG sequence as overlay over a colour fill, PNG as JPEG still).
  */
-export function checkFfmpeg(ffmpeg) {
+export function checkFFmpeg(ffmpeg) {
   const list = (flag) => parseList(execFileSync(ffmpeg, ["-hide_banner", flag], { encoding: "utf8" }));
   const lists = {
     decoders: list("-decoders"),
@@ -122,7 +122,7 @@ export function checkFfmpeg(ffmpeg) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ffmpeg = process.argv[2] ?? "ffmpeg";
-  const problems = checkFfmpeg(ffmpeg);
+  const problems = checkFFmpeg(ffmpeg);
   if (problems.length) {
     console.error(`${ffmpeg} cannot do everything Feldspur needs:\n- ${problems.join("\n- ")}`);
     process.exit(1);
