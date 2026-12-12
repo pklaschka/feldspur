@@ -77,7 +77,7 @@ export function moveSource(store: ProjectStore, sourceId: string, target: string
  * The session several chosen files belong to. One step acts on one session: files of several, or none at all, are
  * refused.
  */
-export function sessionOfSources(store: ProjectStore, sourceIds: readonly string[]): string {
+export function getSessionOfSources(store: ProjectStore, sourceIds: readonly string[]): string {
   const sessions = new Set(sourceIds.map((id) => store.getSource(id).sessionId));
   if (sessions.size === 0) throw E.nothingChosen();
   if (sessions.size > 1) throw E.filesOtherSessions();
@@ -91,7 +91,7 @@ export function sessionOfSources(store: ProjectStore, sourceIds: readonly string
  * @returns The session id.
  */
 export function removeSources(store: ProjectStore, sourceIds: readonly string[]): string {
-  const sessionId = sessionOfSources(store, sourceIds);
+  const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     // Parts first: removing their page before them would leave them without one for a moment.
     const sources = sourceIds.map((id) => store.getSource(id));
@@ -113,7 +113,7 @@ export function moveSources(
   sourceIds: readonly string[],
   target: string | { newLabel: string },
 ): string {
-  const sessionId = sessionOfSources(store, sourceIds);
+  const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     let to = target;
     for (const id of sourceIds) {
@@ -132,7 +132,7 @@ export function moveSources(
  * @returns The session id.
  */
 export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: "diary" | "photo"): string {
-  const sessionId = sessionOfSources(store, sourceIds);
+  const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     for (const id of sourceIds) {
       if (!store.getSource(id).partOf) setSourceKind(store, id, kind);
@@ -247,7 +247,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
   }
   store.transaction(() => {
     const from = src.deviceId ? store.getDevice(src.deviceId) : null;
-    const to = targetDevice(store, src, kind, from);
+    const to = chooseTargetDevice(store, src, kind, from);
     for (const x of [src, ...parts]) {
       store.updateSource(x.id, { kind, label: store.nextLabel(src.sessionId, kind), deviceId: to.id });
       if (kind === "photo" && !store.listEvidence(src.sessionId).some((e) => e.sourceId === x.id)) {
@@ -267,17 +267,17 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
 }
 
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
-function targetDevice(store: ProjectStore, src: Source, kind: "diary" | "photo", from: Device | null): Device {
+function chooseTargetDevice(store: ProjectStore, src: Source, kind: "diary" | "photo", from: Device | null): Device {
   const exif = (src.metadata.exif ?? null) as ImageExif | null;
   const guess = deviceGuess(src.fileName, kind, exif, null);
   const devices = store.listDevices(src.sessionId);
   const sources = store.listSources(src.sessionId);
-  const onlyDiary = (device: Device) => {
+  const holdsOnlyDiary = (device: Device) => {
     const own = sources.filter((x) => x.deviceId === device.id && x.id !== src.id && x.partOf !== src.id);
     return own.length > 0 && own.every((x) => x.kind === "diary");
   };
   const found =
-    devices.find((d) => d.matchKey === guess.key) ?? (kind === "diary" ? devices.find(onlyDiary) : undefined);
+    devices.find((d) => d.matchKey === guess.key) ?? (kind === "diary" ? devices.find(holdsOnlyDiary) : undefined);
   if (found) return found;
   return store.addDevice({
     sessionId: src.sessionId,
@@ -330,7 +330,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
   const devices = new Map(store.listDevices(sessionId).map((d) => [d.id, d]));
   const timeZone = store.getSession(sessionId).timeZone;
   const deviceOf = new Map(sources.map((x) => [x.id, x.deviceId ? devices.get(x.deviceId) : undefined]));
-  const metaStart = (id: string) =>
+  const findMetadataStart = (id: string) =>
     evidence
       .filter((e) => e.sourceId === id && e.enabled && (e.kind === "metadata" || e.kind === "filename"))
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
@@ -343,10 +343,10 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
       (a) => a.id !== candidate.id && a.deviceId === candidate.deviceId && a.kind === candidate.kind,
     );
     const prev =
-      peers.find((a) => goproNext(a.fileName) === candidate.fileName.toUpperCase()) ??
+      peers.find((a) => guessNextGoproChapter(a.fileName) === candidate.fileName.toUpperCase()) ??
       peers.find((peer) => {
-        const peerStartMs = metaStart(peer.id);
-        const candidateStartMs = metaStart(candidate.id);
+        const peerStartMs = findMetadataStart(peer.id);
+        const candidateStartMs = findMetadataStart(candidate.id);
         if (peerStartMs === undefined || candidateStartMs === undefined || peer.durationMs === null) return false;
         return Math.abs(peerStartMs + peer.durationMs - candidateStartMs) <= FOLLOW_GAP_MS;
       });
@@ -359,7 +359,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
 }
 
 /** GoPro chapters: GX010123.MP4 → GX020123.MP4 (also GH/GL). */
-function goproNext(fileName: string): string | null {
+function guessNextGoproChapter(fileName: string): string | null {
   const match = /^(G[HXL])(\d{2})(\d{4})(\.\w+)$/i.exec(fileName);
   if (!match) return null;
   const next = Number(match[2]) + 1;

@@ -25,11 +25,11 @@ declare const __FELDSPUR_RELEASED__: string;
 const LOOKUP_TIMEOUT_MS = 20_000;
 
 type Stored = Record<string, VersionDoi & { checkedAt: string }>;
-const file = () => join(app.getPath("userData"), "zitieren.json");
+const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
 
 function readStored(): Stored {
   try {
-    const data = JSON.parse(readFileSync(file(), "utf8")) as unknown;
+    const data = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
     return data && typeof data === "object" ? (data as Stored) : {};
   } catch {
     return {};
@@ -37,7 +37,7 @@ function readStored(): Stored {
 }
 
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
-export function citationInfo(): CitationInfo {
+export function readCitationInfo(): CitationInfo {
   const version = app.getVersion();
   const known = readStored()[version];
   return {
@@ -69,8 +69,8 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     }
     const entry = { ...found, checkedAt: nowIso() };
     try {
-      mkdirSync(dirname(file()), { recursive: true });
-      writeFileSync(file(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
+      mkdirSync(dirname(getCitationFilePath()), { recursive: true });
+      writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
     } catch {
       // Remembering is a convenience; without the file the app simply asks again next time.
     }

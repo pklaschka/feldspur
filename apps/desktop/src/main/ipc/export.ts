@@ -21,24 +21,24 @@ import {
   registerOverlayBridge,
   runExport,
 } from "../export.ts";
-import { lastProjectParent, projectDirIn, runProjectExport } from "../project-export.ts";
+import { findLastProjectParent, resolveProjectDir, runProjectExport } from "../project-export.ts";
 import { setProjectFormat } from "../montage-format.ts";
-import { undoableView } from "./undoable.ts";
+import { handleUndoableView } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
 import { buildSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
-import { trackFileCheckRun, fileCheckRunNow } from "../file-check-run.ts";
-import { citationInfo } from "../citation.ts";
+import { trackFileCheckRun, getFileCheckRunNow } from "../file-check-run.ts";
+import { readCitationInfo } from "../citation.ts";
 import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
-import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
+import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 
 /**
  * Software line for the LIESMICH (readme) and its reference for the metadata: as in “Feldspur zitieren” (cite
  * Feldspur), without network.
  */
-function softwareInfo(): { software: string; softwareRef: { version: string; url: string } } {
-  const citation = citationInfo();
+function getSoftwareInfo(): { software: string; softwareRef: { version: string; url: string } } {
+  const citation = readCitationInfo();
   const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
   return {
     software: softwareLine({ version: citation.version, released: citation.released, doi }),
@@ -68,7 +68,7 @@ export function registerExportIpc(): void {
     watchPreview(requireStore(), sessionId, realtime),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
-  undoableView(
+  handleUndoableView(
     IPC.setMontageFormat,
     "Videoeinstellungen geändert",
     (store, sessionId: string, format: MontageFormat) => {
@@ -84,7 +84,7 @@ export function registerExportIpc(): void {
     const lastParent = lastDir && existsSync(dirname(lastDir)) ? dirname(lastDir) : undefined;
     if (!parent && opts.reuseDir) parent = lastParent;
     if (!parent) {
-      const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+      const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
         title: "Wohin ausgeben?",
         buttonLabel: "Hier ausgeben",
         defaultPath: lastParent,
@@ -92,9 +92,9 @@ export function registerExportIpc(): void {
       });
       if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
       parent = dialogResult.filePaths[0];
-      stillOpen(store);
+      requireStillOpen(store);
     }
-    return runExport(store, event.sender, sessionId, parent, { ...opts, ...softwareInfo() });
+    return runExport(store, event.sender, sessionId, parent, { ...opts, ...getSoftwareInfo() });
   });
   handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
   // “Alle Einsätze ausgeben…” (export all sessions) in the overview (issue #209).
@@ -103,19 +103,19 @@ export function registerExportIpc(): void {
     const store = requireStore();
     let dir = typeof opts.dir === "string" && opts.dir ? opts.dir : undefined;
     if (!dir) {
-      const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+      const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
         title: "Wohin soll der Projektordner?",
         buttonLabel: "Hier ausgeben",
-        defaultPath: lastProjectParent(store),
+        defaultPath: findLastProjectParent(store),
         properties: ["openDirectory", "createDirectory"],
       });
       if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
-      dir = projectDirIn(stillOpen(store), dialogResult.filePaths[0]);
+      dir = resolveProjectDir(requireStillOpen(store), dialogResult.filePaths[0]);
     }
     const ids = Array.isArray(sessionIds) ? sessionIds.map(String) : [];
-    const result = await whileOpen(
+    const result = await runWhileOpen(
       store,
-      runProjectExport(store, event.sender, ids, dir, { ...opts, ...softwareInfo() }),
+      runProjectExport(store, event.sender, ids, dir, { ...opts, ...getSoftwareInfo() }),
     );
     projectDir = result.dir;
     return result;
@@ -130,7 +130,7 @@ export function registerExportIpc(): void {
   // “Ordner prüfen…” (check folder, issue #208): needs no open project, read-only.
   let folderCheck: AbortController | null = null;
   handle(IPC.checkFolder, async (event, dir?: string) => {
-    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: "Ausgabeordner prüfen",
       buttonLabel: "Diesen Ordner prüfen",
       defaultPath: typeof dir === "string" && existsSync(dir) ? dir : undefined,
@@ -161,7 +161,7 @@ export function registerExportIpc(): void {
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
   // Originals: check, search in a folder, relink one by one.
-  handle(IPC.getFileCheckRun, () => fileCheckRunNow());
+  handle(IPC.getFileCheckRun, () => getFileCheckRunNow());
   handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
     trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
       checkOriginals(requireStore(), sessionId, {
@@ -172,17 +172,17 @@ export function registerExportIpc(): void {
   );
   handle(IPC.searchOriginals, async (_event, sessionId: string) => {
     const store = requireStore();
-    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: "Ordner mit den Originalen wählen",
       buttonLabel: "Hier suchen",
       properties: ["openDirectory"],
     });
     const dir = dialogResult.filePaths[0];
     if (dialogResult.canceled || !dir) return null;
-    stillOpen(store);
+    requireStillOpen(store);
     // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
     const result = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
-      whileOpen(
+      runWhileOpen(
         store,
         searchOriginals(store, sessionId, dir, (done, phase, fileName) =>
           reportProgress({ phase, done, total: 0, fileName }),
@@ -194,14 +194,14 @@ export function registerExportIpc(): void {
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();
     const src = store.getSource(sourceId);
-    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: `Originaldatei für ${src.label} (${src.fileName}) wählen`,
       defaultPath: existsSync(dirname(src.originalPath)) ? dirname(src.originalPath) : undefined,
       properties: ["openFile"],
     });
     const path = dialogResult.filePaths[0];
     if (dialogResult.canceled || !path) return null;
-    const sessionId = await whileOpen(store, relinkFile(stillOpen(store), sourceId, path));
+    const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
     return buildSessionView(store, sessionId);
   });
   handle(IPC.showInFolder, (_e, path: string) => shell.showItemInFolder(path));

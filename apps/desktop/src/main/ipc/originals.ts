@@ -10,7 +10,7 @@ import { IPC } from "../../shared/api.ts";
 import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../originals.ts";
 import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
 import { buildProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
-import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
+import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 
@@ -25,10 +25,10 @@ export function registerOriginalsIpc(): void {
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
-        return await whileOpen(store, checkRun);
+        return await runWhileOpen(store, checkRun);
       } catch (err) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return buildProjectOriginals(stillOpen(store));
+        if (signal.aborted) return buildProjectOriginals(requireStillOpen(store));
         throw err;
       }
     });
@@ -37,7 +37,7 @@ export function registerOriginalsIpc(): void {
 
   handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
     const store = requireStore();
-    const dialogResult = await dialog.showOpenDialog(parentWindow(), {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: "Ordner mit den Originalen wählen",
       buttonLabel: "Hier suchen",
       defaultPath: dir,
@@ -45,11 +45,11 @@ export function registerOriginalsIpc(): void {
     });
     const chosenDir = dialogResult.filePaths[0];
     if (dialogResult.canceled || !chosenDir) return null;
-    stillOpen(store);
+    requireStillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
     const sources = listAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
     const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
-      whileOpen(
+      runWhileOpen(
         store,
         searchOriginalsAmong(store, sources, chosenDir, (done, phase, fileName) =>
           reportProgress({ phase, done, total: 0, fileName }),
@@ -61,7 +61,7 @@ export function registerOriginalsIpc(): void {
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
     const store = requireStore();
-    const sessionId = await whileOpen(store, acceptNewVersion(store, sourceId));
-    return buildSessionView(stillOpen(store), sessionId);
+    const sessionId = await runWhileOpen(store, acceptNewVersion(store, sourceId));
+    return buildSessionView(requireStillOpen(store), sessionId);
   });
 }

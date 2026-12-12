@@ -25,8 +25,8 @@ import {
 } from "@feldspur/core";
 import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
 import { readQuickStates } from "./originals.ts";
-import { shortOf } from "./short.ts";
-import { projectFormat } from "./montage-format.ts";
+import { getPersonShort } from "./short.ts";
+import { readProjectFormat } from "./montage-format.ts";
 import type {
   AnchorRow,
   ConflictGroupRow,
@@ -43,10 +43,8 @@ import type {
   TranscriptRow,
 } from "../shared/api.ts";
 
-const mmss = (ms: number) => formatDuration(ms);
-
 /** Loudness normalisation of an audio or video source: setting, measured level and the resulting gain. */
-function levelRow(source: Source, levels: Map<Id, number | null>): LevelRow {
+function buildLevelRow(source: Source, levels: Map<Id, number | null>): LevelRow {
   const measured = levels.has(source.id);
   const measuredDb = levels.get(source.id) ?? null;
   return {
@@ -97,9 +95,9 @@ function groupConflicts(
     if (group) group.cases.push(conflictCase);
     else groups.push({ cases: [conflictCase] });
   }
-  const filesOf = (deviceId: Id) => sources.filter((s) => s.deviceId === deviceId && !s.partOf).length;
+  const countFilesOf = (deviceId: Id) => sources.filter((s) => s.deviceId === deviceId && !s.partOf).length;
   return groups
-    .filter((g) => g.cases.length >= Math.min(3, Math.max(2, filesOf(g.cases[0]!.deviceId))))
+    .filter((g) => g.cases.length >= Math.min(3, Math.max(2, countFilesOf(g.cases[0]!.deviceId))))
     .map(({ cases: cs }) => {
       const firstCase = cs[0]!;
       return {
@@ -137,7 +135,7 @@ function detectStampMeaning(evidence: readonly TimeEvidence[]): "start" | "end" 
   return stamps.some((e) => e.atMediaMs > 0) ? "end" : "start";
 }
 
-export function dominantKind(kinds: readonly SourceKind[]): SourceKind {
+export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
   return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
 }
 
@@ -147,7 +145,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const res = resolveTimeline(input);
   const people = store.listPersons();
   const persons = new Map(people.map((p) => [p.id, p.name]));
-  const shorts = new Map(people.map((p) => [p.id, shortOf(p)]));
+  const shorts = new Map(people.map((p) => [p.id, getPersonShort(p)]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
 
@@ -159,8 +157,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     evidenceBySource.set(evidenceItem.sourceId, [...(evidenceBySource.get(evidenceItem.sourceId) ?? []), evidenceItem]);
   }
 
-  const pageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
-  const pageLabel = (id: string, region: { page: number; x: number; w: number }) => {
+  const getPageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
+  const describePageRegion = (id: string, region: { page: number; x: number; w: number }) => {
     const source = sourceById.get(id);
     return source ? diaryPageLabel(source, region) : "?";
   };
@@ -168,21 +166,23 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const entry of input.diaryEntries)
-    for (const pid of new Set(entry.regions.map((r) => pageOf(r.sourceId))))
+    for (const pid of new Set(entry.regions.map((r) => getPageOf(r.sourceId))))
       entriesOfPage.set(pid, [...(entriesOfPage.get(pid) ?? []), entry]);
-  const roleOf = (source: Source) =>
+  const getRoleOf = (source: Source) =>
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
   // null.
   const rows: SourceRow[] = input.sources.map((source) => {
     const placement = res.placements.get(source.id);
     const file = files.get(source.id)!;
-    const page = pageOf(source.id);
+    const page = getPageOf(source.id);
     const onPage = entriesOfPage.get(page) ?? [];
     const entry = onPage.find((e) => e.notedAtMs !== null && e.role !== "context");
     const contextEntries = onPage.filter((e) => e.role === "context").length;
     const isContext =
-      source.kind === "diary" ? contextEntries > 0 && contextEntries === onPage.length : roleOf(source) === "context";
+      source.kind === "diary"
+        ? contextEntries > 0 && contextEntries === onPage.length
+        : getRoleOf(source) === "context";
     const diaryPlacement = entry ? res.diary.get(entry.id) : undefined;
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const analysis = analysisBySource.get(source.id);
@@ -240,7 +240,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       diaryNote:
         source.kind === "diary" && entry?.notedAtMs != null ? formatTimeOfDay(entry.notedAtMs).slice(0, 5) : null,
       status: isContext ? "context" : (placement?.status ?? "unplaced"),
-      role: source.kind === "diary" ? "timeline" : roleOf(source),
+      role: source.kind === "diary" ? "timeline" : getRoleOf(source),
       contextEntries,
       entryCount: onPage.length,
       notes: placement?.notes ?? [],
@@ -256,7 +256,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
             detail: checkedEv.detail,
           }
         : null,
-      level: source.kind === "audio" || source.kind === "video" ? levelRow(source, levels) : null,
+      level: source.kind === "audio" || source.kind === "video" ? buildLevelRow(source, levels) : null,
     };
   });
   rows.sort((a, b) => (a.startMs ?? Infinity) - (b.startMs ?? Infinity) || a.label.localeCompare(b.label));
@@ -269,7 +269,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     return {
       id: device.id,
       label: device.label,
-      kind: dominantKind(kinds),
+      kind: findDominantKind(kinds),
       personId: device.personId,
       personName: device.personId ? (persons.get(device.personId) ?? "") : "",
       personShort: device.personId ? (shorts.get(device.personId) ?? "") : "",
@@ -291,11 +291,11 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const allDevices = input.devices.map(toRow);
   // Devices without a clock of their own (only diary scans, notes) need no sync. Likewise devices whose files are all
   // context: context has no time of day, so there is nothing to sync.
-  const onlyContext = (id: Id) => {
+  const holdsOnlyContext = (id: Id) => {
     const own = input.sources.filter((x) => x.deviceId === id && !x.partOf);
     return own.length > 0 && own.every((x) => x.role === "context");
   };
-  const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !onlyContext(d.id));
+  const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
 
   // Suggestions from the audio analysis.
   const proposals: ProposalRow[] = input.anchors
@@ -322,7 +322,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
         sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
-        description: `${what} bei ${mmss(anchor.b.atMediaMs)} ↔ ${ref?.label ?? "?"} bei ${mmss(anchor.a.atMediaMs)}`,
+        description: `${what} bei ${formatDuration(anchor.b.atMediaMs)} ↔ ${ref?.label ?? "?"} bei ${formatDuration(anchor.a.atMediaMs)}`,
         note: anchor.note,
         confidence: anchor.confidence,
         impliedOffset: implied === null ? null : formatDuration(implied, { sign: true }),
@@ -349,14 +349,14 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       const start = res.placements.get(analysis.sourceId)?.startMs;
       return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
     });
-    const diaryLabel = (entryId: Id) => {
+    const describeDiaryEntry = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
       return diaryEntry?.regions[0] ? `${label(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
     };
     gaps = episodeResult.gaps.map((gap) => ({
       startMs: gap.startMs,
       endMs: gap.endMs,
-      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(diaryLabel)],
+      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(describeDiaryEntry)],
       loudAtMs: loud.filter((t) => t >= gap.startMs && t <= gap.endMs).sort((a, b) => a - b),
     }));
   }
@@ -373,7 +373,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       return {
         id: anchor.id,
         kind: anchor.kind,
-        description: `${labelA} bei ${mmss(anchor.a.atMediaMs)} = ${labelB} bei ${mmss(anchor.b.atMediaMs)}`,
+        description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
         conflictMs: conflictBy.get(anchor.id) ?? null,
         a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
@@ -416,7 +416,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
           const source = sourceById.get(region.sourceId);
           return {
             ...region,
-            pageLabel: pageLabel(region.sourceId, region),
+            pageLabel: describePageRegion(region.sourceId, region),
             pageNo: source ? regionPageNo(source, region) : (region.pageNo ?? null),
             pageNoOwn: region.pageNo != null,
           };
@@ -458,7 +458,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
           entryId: mention.entryId,
           number: numberOf.get(mention.entryId) ?? 0,
           notedAt: formatTimeOfDay(mention.notedAtMs).slice(0, 5),
-          pageId: firstRegion ? pageOf(firstRegion.sourceId) : null,
+          pageId: firstRegion ? getPageOf(firstRegion.sourceId) : null,
         };
       }),
       thumb:
@@ -512,7 +512,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     episodeEdits: input.session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: analyses.length,
     avCount,
-    montageFormat: projectFormat(store),
+    montageFormat: readProjectFormat(store),
     projectDataset: projectDataset(store),
   };
 }

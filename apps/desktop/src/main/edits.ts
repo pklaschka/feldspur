@@ -3,8 +3,8 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `sessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
- * Almost all functions return the session id so the caller can build the new view (`undoableView`).
+ * steps. The time helpers (`parseTimeOfDayNear`, `getSessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * Almost all functions return the session id so the caller can build the new view (`handleUndoableView`).
  */
 import {
   combineUncertainty,
@@ -91,7 +91,7 @@ export function parseTimeOfDayOnDate(date: string, text: string, opts: { seconds
 const DAY_MS = 86_400_000;
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
 const NEAR_DAY_MARGIN_MS = 3 * 3_600_000;
-const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
+const toDayNumber = (ms: number) => Math.floor(ms / DAY_MS);
 
 /**
  * Assign a time of day without a date to the matching day: if a session runs past midnight, “00:02” usually means the
@@ -107,14 +107,14 @@ export function parseTimeOfDayNear(
 ): number {
   const base = parseTimeOfDayOnDate(date, text, opts);
   if (!near) return base;
-  const firstDay = dayOf(near.fromMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = dayOf(near.toMs + NEAR_DAY_MARGIN_MS);
-  const dist = (candidateMs: number) =>
+  const firstDay = toDayNumber(near.fromMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toDayNumber(near.toMs + NEAR_DAY_MARGIN_MS);
+  const measureDistance = (candidateMs: number) =>
     candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
   let best = base;
   for (const candidateMs of [base - DAY_MS, base + DAY_MS]) {
-    if (dayOf(candidateMs) < firstDay || dayOf(candidateMs) > lastDay) continue;
-    if (dist(candidateMs) < dist(best)) best = candidateMs;
+    if (toDayNumber(candidateMs) < firstDay || toDayNumber(candidateMs) > lastDay) continue;
+    if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
   }
   return best;
 }
@@ -123,7 +123,7 @@ export function parseTimeOfDayNear(
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function sessionSpan(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
+export function getSessionSpan(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
   let fromMs = Infinity;
@@ -199,7 +199,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(src.id);
-  const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : sessionSpan(store, session.id);
+  const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : getSessionSpan(store, session.id);
   const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
@@ -425,7 +425,7 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
 }
 
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
-export function proposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
+export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
   const wanted = new Set(anchorIds);
   const open = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
   return pickBestPerDevice(
@@ -438,7 +438,7 @@ export function proposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds
  * devices are settled. Returns the number of accepted suggestions.
  */
 export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id[]): number {
-  const picked = proposalsToConfirm(store, sessionId, anchorIds);
+  const picked = findProposalsToConfirm(store, sessionId, anchorIds);
   store.transaction(() => {
     const devices = new Set<Id>();
     for (const id of picked) {

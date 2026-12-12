@@ -49,8 +49,8 @@ release. Add a tool name to select part of the graph. For example, run
   alles Weitere sieht das Review.
 - Lage auf der Zeitachse nie speichern, immer aus Belegen berechnen (`packages/core/src/resolve.ts`).
 - Migrationen in `packages/core/src/db/migrations.ts` nur anhängen, nie ändern.
-- IPC-Aufrufe, die Daten ändern, mit `undoable(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
-  liefert die Änderung nur den Einsatz für die neue Ansicht, mit `undoableView`.
+- IPC-Aufrufe, die Daten ändern, mit `handleUndoable(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
+  liefert die Änderung nur den Einsatz für die neue Ansicht, mit `handleUndoableView`.
   Schreibt etwas außerhalb davon in die Projektdatei, leert das den Verlauf.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
@@ -168,7 +168,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 2. Nur Zwischenergebnis oder Ausgabestand? Dann in `CACHE_TABLES` (`packages/core/src/db/history.ts`): leert den
    Verlauf nicht und fehlt im Änderungsprotokoll.
 3. Sonst einen deutschen Namen in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft das) und
-   prüfen, ob `sessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen Einsatz zuordnet
+   prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen Einsatz zuordnet
    (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
 5. Bestimmt sie, was ausgegeben wird: in `contentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
@@ -178,8 +178,8 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
 seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
-Daten: `undoable` oder `undoableView` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
-`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `stillOpen(s)` prüfen, ob noch dasselbe Projekt
+Daten: `handleUndoable` oder `handleUndoableView` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
+`apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(s)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await whileOpen(s, …)` auf sie
 warten.
 
@@ -251,6 +251,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult` Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
+  Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb, das sagt, was sie tun
+  (`getProjectInfo()`, `readProjectFormat()`, `buildProjectOverview()`, `findLastProjectParent()`,
+  `toValidMontageFormat()`), Prüfungen mit `is…`/`has…` (`isSamePath()`). Ein Nomen allein (`projectInfo()`,
+  `heldText()`) liest sich wie ein Wert und sagt nicht, ob gelesen, gesucht oder gebaut wird. (#365)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)

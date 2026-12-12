@@ -22,7 +22,7 @@ import {
   exportSession,
   methodsSummary,
   type ImageRef,
-  montageFormat,
+  toValidMontageFormat,
   type MontageFormat,
   mixTrackTitle,
   montagePreview,
@@ -52,9 +52,9 @@ import {
   type WatchPreview,
 } from "../shared/api.ts";
 import { checkOriginals } from "./originals.ts";
-import { sessionChangeLogCsv } from "./changelog.ts";
-import { learnMontageSize, montageSize } from "./montage-size.ts";
-import { projectFormat } from "./montage-format.ts";
+import { formatSessionChangeLogCsv } from "./changelog.ts";
+import { learnMontageSize, estimateMontageSize } from "./montage-size.ts";
+import { readProjectFormat } from "./montage-format.ts";
 import { bug, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
 
 const E = defineErrors("main/export", {
@@ -98,14 +98,14 @@ export function beginBatch(): { aborted: () => boolean; end: () => void } {
 }
 
 /** Session currently being exported (null = no export). */
-export function exportingSession(): string | null {
+export function getExportingSession(): string | null {
   return running;
 }
 /** Sequence number by which a reply from the UI finds its request. */
 let nextId = 1;
 
 /** Send progress at most every 100 ms (the checksum reports every MB read), start and end always. */
-function throttled(send: (done: number, total: number) => void): (done: number, total: number) => void {
+function throttle(send: (done: number, total: number) => void): (done: number, total: number) => void {
   let last = 0;
   return (done, total) => {
     const now = Date.now();
@@ -136,27 +136,27 @@ function askRenderer<T>(
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
-    if (webContents.isDestroyed()) return reject(rendererGone());
+    if (webContents.isDestroyed()) return reject(createRendererGoneError());
     const id = nextId++;
-    const cleanup = () => {
+    const cleanUp = () => {
       pending.delete(id);
       clearTimeout(timer);
       signal.removeEventListener("abort", onAbort);
       for (const eventName of RENDERER_EVENTS) webContents.off(eventName as "destroyed", onGone);
     };
     const fail = (error: unknown) => {
-      cleanup();
+      cleanUp();
       reject(error);
     };
     const onAbort = () => fail(signal.reason);
-    const onGone = () => fail(rendererGone());
+    const onGone = () => fail(createRendererGoneError());
     const timer = setTimeout(
       () => fail(bug("main/export", `The UI did not deliver ${what} within ${BRIDGE_TIMEOUT_MS / 60_000} minutes`)),
       BRIDGE_TIMEOUT_MS,
     );
     pending.set(id, {
       resolve: (value) => {
-        cleanup();
+        cleanUp();
         resolve(value as T);
       },
       reject: fail,
@@ -167,12 +167,12 @@ function askRenderer<T>(
   });
 }
 
-function rendererGone(): Error {
+function createRendererGoneError(): Error {
   return E.surfaceGone();
 }
 
 /** Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). */
-function stillVia(webContents: WebContents, signal: AbortSignal) {
+function askRendererForStills(webContents: WebContents, signal: AbortSignal) {
   return (src: { id: string; fileName: string }, ref: ImageRef) =>
     askRenderer<Buffer | null>(webContents, signal, "a still", (id) =>
       webContents.send(IPC.stillRequest, id, ref, /\.pdf$/i.test(src.fileName)),
@@ -193,7 +193,7 @@ export function registerOverlayBridge(): void {
 }
 
 /** Has the UI draw the overlays, in chunks so the IPC messages stay small. */
-function overlayVia(webContents: WebContents, signal: AbortSignal): OverlayRenderer {
+function askRendererForOverlays(webContents: WebContents, signal: AbortSignal): OverlayRenderer {
   const ask = (overlayHeader: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>
     askRenderer<Buffer[]>(webContents, signal, "the overlays", (id) =>
       webContents.send(IPC.overlayRequest, id, overlayHeader, frames, format),
@@ -208,13 +208,13 @@ function overlayVia(webContents: WebContents, signal: AbortSignal): OverlayRende
 
 /** The format that an export with these settings renders. */
 const formatOf = (settings: ExportSettings): MontageFormat =>
-  montageFormat({ height: settings.videoHeight, fps: settings.videoFps });
+  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
 
 /**
  * Real time is the default. Cutting by episodes only happens if the session forms episodes and realtime === false is
  * explicitly requested.
  */
-function modeOf(store: ProjectStore, sessionId: string, realtime?: boolean) {
+function getExportMode(store: ProjectStore, sessionId: string, realtime?: boolean) {
   const episodes = store.getSession(sessionId).episodes;
   return { mode: episodes && realtime === false ? ("episodes" as const) : ("realtime" as const), episodes };
 }
@@ -225,8 +225,8 @@ function modeOf(store: ProjectStore, sessionId: string, realtime?: boolean) {
  * come from the audio analysis, as far as it is available.
  */
 export function watchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
-  const transcript = buildSessionTranscript(store, sessionId, modeOf(store, sessionId, realtime));
-  const format = projectFormat(store);
+  const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const format = readProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
   const devices = deviceTracksOf(transcript, planPieces(transcript, format.fps));
@@ -265,24 +265,24 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
  * folders, it stays there even if a lower one has become free.
  */
 function exportDir(store: ProjectStore, sessionId: string, parent: string, base: string): string {
-  const key = (dir: string) => resolve(dir).toLowerCase();
+  const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
   const taken = new Set<string>();
   for (const other of store.listSessions()) {
     const dir = other.id === sessionId ? undefined : store.getExportRecord(other.id)?.dir;
-    if (dir) taken.add(key(dir));
+    if (dir) taken.add(toFolderKey(dir));
   }
   const own = store.getExportRecord(sessionId)?.dir;
-  const prefix = key(join(parent, base));
+  const prefix = toFolderKey(join(parent, base));
   if (
     own &&
-    !taken.has(key(own)) &&
-    key(own).startsWith(prefix) &&
-    /^(?: \(\d+\))?$/.test(key(own).slice(prefix.length))
+    !taken.has(toFolderKey(own)) &&
+    toFolderKey(own).startsWith(prefix) &&
+    /^(?: \(\d+\))?$/.test(toFolderKey(own).slice(prefix.length))
   )
     return own;
   for (let attempt = 1; ; attempt++) {
     const dir = join(parent, attempt === 1 ? base : `${base} (${attempt})`);
-    if (!taken.has(key(dir))) return dir;
+    if (!taken.has(toFolderKey(dir))) return dir;
   }
 }
 
@@ -291,13 +291,13 @@ function exportDir(store: ProjectStore, sessionId: string, parent: string, base:
  * episodes and the estimated size of the montage video (`montage-size.ts`). Read-only.
  */
 export function previewExport(store: ProjectStore, sessionId: string, realtime?: boolean): SessionTranscriptPreview {
-  const transcript = buildSessionTranscript(store, sessionId, modeOf(store, sessionId, realtime));
+  const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   return {
     base: baseName(transcript),
     durationMs: transcript.plan.durationMs,
     episodes: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "episode").length : 0,
     cards: transcript.episodes ? sessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
-    videoBytes: montageSize(transcript, projectFormat(store)),
+    videoBytes: estimateMontageSize(transcript, readProjectFormat(store)),
     originalsBytes: originalsBytes(transcript.input.sources),
     lines: transcript.entries.map(entryText),
     entries: transcript.entries.map((entry) => ({
@@ -314,15 +314,15 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
 /** Settings as they determine the result (episode cut only if the session forms episodes). */
 export function exportSettings(store: ProjectStore, sessionId: string, opts: ExportChoices): ExportSettings {
   // Without a value, the format chosen for the project applies.
-  const format = montageFormat({
-    height: opts.videoHeight ?? projectFormat(store).height,
-    fps: opts.videoFps ?? projectFormat(store).fps,
+  const format = toValidMontageFormat({
+    height: opts.videoHeight ?? readProjectFormat(store).height,
+    fps: opts.videoFps ?? readProjectFormat(store).fps,
   });
   return {
     video: opts.video,
     resolve: opts.resolve === true,
     mixAudio: opts.mixAudio !== false,
-    realtime: modeOf(store, sessionId, opts.realtime).mode === "realtime",
+    realtime: getExportMode(store, sessionId, opts.realtime).mode === "realtime",
     // Without video there are no audio tracks: then the setting does not matter.
     deviceTracks: opts.video && opts.deviceTracks !== false,
     // The viewer belongs to the video.
@@ -350,7 +350,7 @@ export function exportStatus(store: ProjectStore, sessionId: string, opts: Expor
  * project. The comparison is with the last export in its own settings: “stale” means something in the session has
  * changed since. A session without an export is described as it would be exported with a montage video.
  */
-export function projectOverview(store: ProjectStore): OverviewSession[] {
+export function buildProjectOverview(store: ProjectStore): OverviewSession[] {
   return store.listSessions().map((x) => {
     const settings = store.getExportRecord(x.id)?.options ?? exportSettings(store, x.id, { video: true });
     return { ...methodsSummary(store, x.id, settings), place: x.place ?? "" };
@@ -375,13 +375,13 @@ export function exportCard(
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
   const segments = sessionSegments(transcript.plan);
-  const hoursMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+  const formatHoursMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
   return {
     title: session.title,
     date: session.date,
     place: session.place,
-    from: segments.length ? hoursMinutes(segments[0]!.fromMs) : null,
-    to: segments.length ? hoursMinutes(segments.at(-1)!.toMs) : null,
+    from: segments.length ? formatHoursMinutes(segments[0]!.fromMs) : null,
+    to: segments.length ? formatHoursMinutes(segments.at(-1)!.toMs) : null,
     sources: input.sources.length,
     // Diary pages do not belong to a device, even if a scanner is entered.
     devices: new Set(input.sources.filter((x) => x.kind !== "diary" && x.deviceId).map((x) => x.deviceId)).size,
@@ -406,7 +406,7 @@ function keepAwake(webContents: WebContents): () => void {
 }
 
 /** Folder of the montage caches, one subfolder per session. */
-export function montageCacheRoot(): string {
+export function getMontageCacheRoot(): string {
   return join(app.getPath("userData"), "Montage-Zwischenspeicher");
 }
 
@@ -417,7 +417,7 @@ export function abortExport(): void {
 }
 
 /** Report progress as long as the window is still there (on closing, the export keeps running briefly). */
-function safeSend(webContents: WebContents, channel: string, ...args: unknown[]): void {
+function sendSafely(webContents: WebContents, channel: string, ...args: unknown[]): void {
   if (!webContents.isDestroyed()) webContents.send(channel, ...args);
 }
 
@@ -465,13 +465,13 @@ export async function runExport(
     let fileList: ExportFileProgress[] | undefined;
     let montageAt: MontagePosition | undefined;
     const sendState = () =>
-      safeSend(webContents, IPC.exportProgress, {
+      sendSafely(webContents, IPC.exportProgress, {
         sessionId,
         ...last,
         files: fileList,
         montage: last.step === "Montagevideo" ? montageAt : undefined,
       });
-    const send = throttled((done: number, total: number) => {
+    const send = throttle((done: number, total: number) => {
       last = { step: EXPORT_CHECK_STEP, done, total };
       sendState();
     });
@@ -507,10 +507,10 @@ export async function runExport(
       store,
       sessionId,
       parent,
-      baseName(buildSessionTranscript(store, sessionId, modeOf(store, sessionId, opts.realtime))),
+      baseName(buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, opts.realtime))),
     );
     const previous = store.getExportRecord(sessionId);
-    const same = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
+    const isSamePath = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
     // As soon as files are written into the same folder, the old state no longer holds: if the export fails, is
     // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current). If
     // the pre-check already fails, nothing has been written yet: keep the state.
@@ -518,8 +518,8 @@ export async function runExport(
       signal: ctrl.signal,
       video: opts.video,
       resolve: opts.resolve,
-      overlay: overlayVia(webContents, ctrl.signal),
-      renderImage: stillVia(webContents, ctrl.signal),
+      overlay: askRendererForOverlays(webContents, ctrl.signal),
+      renderImage: askRendererForStills(webContents, ctrl.signal),
       audioMix: opts.mixAudio === false ? "main" : "all",
       deviceTracks: opts.deviceTracks !== false,
       viewer: opts.viewer !== false,
@@ -528,7 +528,7 @@ export async function runExport(
       software: opts.software,
       // State at the start, like the fingerprint.
       changeLog: settings.changeLog
-        ? sessionChangeLogCsv(
+        ? formatSessionChangeLogCsv(
             store.history,
             sessionId,
             store.listSources(sessionId).map((x) => x.id),
@@ -540,8 +540,8 @@ export async function runExport(
       projectFile: opts.projectFile,
       dataset: sessionDataset(store, sessionId),
       softwareRef: opts.softwareRef,
-      ...modeOf(store, sessionId, opts.realtime),
-      cacheDir: join(montageCacheRoot(), sessionId),
+      ...getExportMode(store, sessionId, opts.realtime),
+      cacheDir: join(getMontageCacheRoot(), sessionId),
       // Every message carries the file list and the position in the montage (issue #199), so the UI can read the whole
       // state from the last message.
       onProgress: (step, done, total) => {
@@ -555,10 +555,10 @@ export async function runExport(
       onMontagePosition: (at) => {
         montageAt = at;
       },
-      previousFiles: previous && same(previous.dir, dir) ? previous.files : [],
+      previousFiles: previous && isSamePath(previous.dir, dir) ? previous.files : [],
       onWriting: () => {
         const record = store.getExportRecord(sessionId);
-        if (record && same(record.dir, dir)) store.deleteExportRecord(sessionId);
+        if (record && isSamePath(record.dir, dir)) store.deleteExportRecord(sessionId);
       },
     }).catch((error: unknown) => {
       if (ctrl.signal.aborted) return null;
@@ -580,7 +580,7 @@ export async function runExport(
       learnMontageSize(
         store,
         sessionId,
-        modeOf(store, sessionId, opts.realtime),
+        getExportMode(store, sessionId, opts.realtime),
         join(result.dir, mp4),
         opts.deviceTracks !== false,
         formatOf(settings),
