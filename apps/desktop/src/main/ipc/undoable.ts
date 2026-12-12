@@ -12,7 +12,7 @@ import { buildSessionView } from "../view.ts";
  * IPC call that changes data, as one undo step. The view is built in the same step; that does no harm because it writes
  * nothing.
  */
-export function undoable<A extends unknown[], R>(
+export function handleUndoable<A extends unknown[], R>(
   channel: string,
   /** Label in the history; a function if it should name the affected source (read before the change). */
   label: string | ((store: ProjectStore, ...args: A) => string),
@@ -25,13 +25,13 @@ export function undoable<A extends unknown[], R>(
   });
 }
 
-/** Like `undoable`, for the most common form: the change names its session, the reply is its new view. */
-export function undoableView<A extends unknown[]>(
+/** Like `handleUndoable`, for the most common form: the change names its session, the reply is its new view. */
+export function handleUndoableView<A extends unknown[]>(
   channel: string,
   label: string | ((store: ProjectStore, ...args: A) => string),
   change: (store: ProjectStore, ...args: A) => string,
 ): void {
-  undoable(channel, label, (_event, ...args: A) => {
+  handleUndoable(channel, label, (_event, ...args: A) => {
     const store = requireStore();
     return buildSessionView(store, change(store, ...args));
   });
