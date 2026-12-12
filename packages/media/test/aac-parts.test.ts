@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { encodeAacParts, createLimiter } from "../src/aac-parts.ts";
-import { ff, hasFfmpeg } from "./fixtures.ts";
+import { ff, hasFFmpeg } from "./fixtures.ts";
 
 const RATE = 48_000;
 /** Parts of 300 blocks (6.4 s) instead of two minutes, so the test has several seams with little audio. */
@@ -59,7 +59,7 @@ function deviation(a: Int16Array, b: Int16Array, block: number): number {
   return Math.sqrt(sum / 2048);
 }
 
-describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
+describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
   let dir: string;
   /** Raw audio of the whole track and the same audio in two pieces of unequal length, as the montage delivers them. */
   let all: string;

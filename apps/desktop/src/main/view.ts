@@ -10,7 +10,7 @@ import {
   getDiaryPageLabel,
   getRegionPageNo,
   effectiveLocal,
-  getSideOrder,
+  getPageSideSortKey,
   formatDuration,
   formatTimeOfDay,
   resolveTimeline,
@@ -389,7 +389,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       const source = sourceById.get(first?.sourceId ?? "");
       const main = source?.partOf ? sourceById.get(source.partOf) : source;
       const page = String(first?.page ?? 0).padStart(4, "0");
-      const side = source && first ? getSideOrder(source, first) : 0;
+      const side = source && first ? getPageSideSortKey(source, first) : 0;
       return {
         e: diaryEntry,
         key: `${main?.label ?? "~"}:${source?.partOf ? source.label : ""}:${page}:${side}:${(first?.y ?? 0).toFixed(4)}:${(first?.x ?? 0).toFixed(4)}`,
