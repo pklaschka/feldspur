@@ -48,7 +48,7 @@ function toMenuItemOptions(entry: MenuEntry, actions: MenuActions): MenuItemCons
  * @param actions What choosing an entry does.
  * @param development Adds a menu with the developer tools and reload; not in the packaged app.
  */
-export function buildMenuTemplate(
+export function getMenuTemplate(
   menus: AppMenu[],
   actions: MenuActions,
   development: boolean,
@@ -68,5 +68,5 @@ export function setAppMenu(menus: AppMenu[]): void {
     runCommand: (id) => getMainWindow()?.webContents.send(IPC.menuCommand, id),
     resetZoom: () => getMainWindow()?.webContents.setZoomLevel(0),
   };
-  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate(menus, actions, !app.isPackaged)));
+  Menu.setApplicationMenu(Menu.buildFromTemplate(getMenuTemplate(menus, actions, !app.isPackaged)));
 }
