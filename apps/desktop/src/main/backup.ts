@@ -15,9 +15,9 @@
  */
 import {
   BACKUP_KEEP,
-  backupDir,
+  getBackupDir,
   listBackups,
-  nextBackupPath,
+  getNextBackupPath,
   rotateBackups,
   systemLocal,
   type ProjectStore,
@@ -75,7 +75,7 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return null;
     return {
-      dir: backupDir(store.path),
+      dir: getBackupDir(store.path),
       backups: listBackups(store.path),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
@@ -93,7 +93,7 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return;
     try {
-      const target = nextBackupPath(store.path, "automatic", systemLocal(this.now()));
+      const target = getNextBackupPath(store.path, "automatic", systemLocal(this.now()));
       store.backupTo(target);
       log("backup", `automatic backup ${target}`);
       rotateBackups(store.path, "automatic");

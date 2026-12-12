@@ -9,33 +9,33 @@
  */
 import { join, resolve } from "node:path";
 import { app, ipcMain, powerSaveBlocker, type WebContents } from "electron";
-import { sessionSegments, type ExportSettings, type ProjectStore } from "@feldspur/core";
+import { getSessionSegments, type ExportSettings, type ProjectStore } from "@feldspur/core";
 import {
-  baseName,
+  getBaseName,
   buildSessionTranscript,
   canRenderStill,
   compareExport,
-  deviceTracksOf,
+  getDeviceTracks,
   exportFingerprint,
   type ExportStatus,
-  entryText,
+  formatEntryText,
   exportSession,
-  methodsSummary,
+  getMethodsSummary,
   type ImageRef,
   toValidMontageFormat,
   type MontageFormat,
   mixTrackTitle,
-  montagePreview,
-  originalsBytes,
+  getMontagePreview,
+  countOriginalsBytes,
   planPieces,
-  sessionDataset,
-  sessionLevels,
+  getSessionDataset,
+  measureSessionLevels,
   type ExportFileProgress,
   type MontagePosition,
   type OverlayFrame,
   type OverlayRenderer,
   type OverlayHeader,
-  timestamp,
+  formatTimeMark,
   unpackEnvelope,
   viewerParts,
 } from "@feldspur/media";
@@ -55,7 +55,7 @@ import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize, estimateMontageSize } from "./montage-size.ts";
 import { getProjectFormat } from "./montage-format.ts";
-import { bug, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
+import { createBugError, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
 
 const E = defineErrors("main/export", {
   exportRunning: busy(),
@@ -151,7 +151,10 @@ function askRenderer<T>(
     const onAbort = () => fail(signal.reason);
     const onGone = () => fail(createRendererGoneError());
     const timer = setTimeout(
-      () => fail(bug("main/export", `The UI did not deliver ${what} within ${BRIDGE_TIMEOUT_MS / 60_000} minutes`)),
+      () =>
+        fail(
+          createBugError("main/export", `The UI did not deliver ${what} within ${BRIDGE_TIMEOUT_MS / 60_000} minutes`),
+        ),
       BRIDGE_TIMEOUT_MS,
     );
     pending.set(id, {
@@ -187,7 +190,7 @@ export function registerOverlayBridge(): void {
   ipcMain.on(IPC.overlayReply, (_event, id: number, pngs: Uint8Array[], error: string | null) => {
     const waiting = pending.get(id);
     if (!waiting) return;
-    if (error) waiting.reject(bug("main/export", `Einblendungen: ${error}`));
+    if (error) waiting.reject(createBugError("main/export", `Einblendungen: ${error}`));
     else waiting.resolve(pngs.map((b) => Buffer.from(b)));
   });
 }
@@ -229,7 +232,7 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
-  const devices = deviceTracksOf(transcript, planPieces(transcript, format.fps));
+  const devices = getDeviceTracks(transcript, planPieces(transcript, format.fps));
   const audioTracks = [{ title: mixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
   const parts = viewerParts(transcript, {
     app: true,
@@ -246,7 +249,7 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
   return {
     css: parts.css,
     body: parts.body,
-    plan: montagePreview(transcript, format),
+    plan: getMontagePreview(transcript, format),
     images: parts.images.map((r) => ({ ...r, pdf: !canRenderStill(sources.get(r.sourceId)!) })),
     origins: parts.origins,
     tracks: Object.fromEntries(
@@ -293,16 +296,16 @@ function exportDir(store: ProjectStore, sessionId: string, parent: string, base:
 export function previewExport(store: ProjectStore, sessionId: string, realtime?: boolean): SessionTranscriptPreview {
   const transcript = buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   return {
-    base: baseName(transcript),
+    base: getBaseName(transcript),
     durationMs: transcript.plan.durationMs,
     episodes: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "episode").length : 0,
-    cards: transcript.episodes ? sessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
+    cards: transcript.episodes ? getSessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
     videoBytes: estimateMontageSize(transcript, getProjectFormat(store)),
-    originalsBytes: originalsBytes(transcript.input.sources),
-    lines: transcript.entries.map(entryText),
+    originalsBytes: countOriginalsBytes(transcript.input.sources),
+    lines: transcript.entries.map(formatEntryText),
     entries: transcript.entries.map((entry) => ({
       kind: entry.kind,
-      stamp: timestamp(entry.montageMs),
+      stamp: formatTimeMark(entry.montageMs),
       timeOfDay: entry.timeOfDay,
       head: entry.head,
       body: entry.body,
@@ -353,7 +356,7 @@ export function exportStatus(store: ProjectStore, sessionId: string, options: Ex
 export function getProjectOverview(store: ProjectStore): OverviewSession[] {
   return store.listSessions().map((x) => {
     const settings = store.getExportRecord(x.id)?.options ?? exportSettings(store, x.id, { video: true });
-    return { ...methodsSummary(store, x.id, settings), place: x.place ?? "" };
+    return { ...getMethodsSummary(store, x.id, settings), place: x.place ?? "" };
   });
 }
 
@@ -374,7 +377,7 @@ export function exportCard(
   });
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
-  const segments = sessionSegments(transcript.plan);
+  const segments = getSessionSegments(transcript.plan);
   const formatHoursMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
   return {
     title: session.title,
@@ -492,7 +495,7 @@ export async function runExport(
     // Measure missing speech levels first: they are part of the export's state (loudness in the video, companion log).
     // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
     try {
-      await sessionLevels(store, sessionId, {
+      await measureSessionLevels(store, sessionId, {
         measureMissing: options.video,
         signal: exportController.signal,
         onProgress: (done, total) => {
@@ -511,7 +514,7 @@ export async function runExport(
       store,
       sessionId,
       parent,
-      baseName(buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, options.realtime))),
+      getBaseName(buildSessionTranscript(store, sessionId, getExportMode(store, sessionId, options.realtime))),
     );
     const previous = store.getExportRecord(sessionId);
     const isSamePath = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
@@ -542,7 +545,7 @@ export async function runExport(
       roCrate: settings.roCrate,
       originals: settings.originals,
       projectFile: options.projectFile,
-      dataset: sessionDataset(store, sessionId),
+      dataset: getSessionDataset(store, sessionId),
       softwareRef: options.softwareRef,
       ...getExportMode(store, sessionId, options.realtime),
       cacheDir: join(getMontageCacheRoot(), sessionId),

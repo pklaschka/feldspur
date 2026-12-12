@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { documentVariables, protocolCsv } from "../src/export.ts";
+import { getDocumentVariables, formatProtocolCsv } from "../src/export.ts";
 import { exportFingerprint } from "../src/export-state.ts";
-import { buildSessionTranscript, entryText } from "../src/session-transcript.ts";
+import { buildSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
   video: false,
@@ -121,7 +121,7 @@ describe("Context in the session transcript (issue #108)", () => {
       details: " · Tagebuch T-01 (Testperson A) · entstanden: am Vorabend · erwähnt um 10:24",
       body: "Kurzform: Standplan",
     });
-    expect(t.entries.some((e) => entryText(e).includes("Karte 2"))).toBe(true);
+    expect(t.entries.some((e) => formatEntryText(e).includes("Karte 2"))).toBe(true);
     const diary = t.entries.find((e) => e.kind === "diary")!;
     expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(t.header.contextCount).toBe(1);
@@ -149,7 +149,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
     const t = buildSessionTranscript(store, sessionId);
-    const rows = protocolCsv(store, t)
+    const rows = formatProtocolCsv(store, t)
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
@@ -164,7 +164,7 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(col(page, "Rolle")).toBe("Chronologie und Kontext");
     expect(col(page, "Kontext")).toBe("1: Karte 2: Standplan");
     expect(col(page, "Kontext entstanden")).toBe("am Vorabend");
-    const vars = documentVariables(t, "x");
+    const vars = getDocumentVariables(t, "x");
     expect(vars[1]![vars[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
 
@@ -175,8 +175,8 @@ describe("Context in the session transcript (issue #108)", () => {
     // Then: no new columns or variables
     expect(t.context).toEqual([]);
     expect(t.header).not.toHaveProperty("contextCount");
-    expect(protocolCsv(store, t)).not.toContain("Rolle");
-    expect(documentVariables(t, "x")[0]).not.toContain("Kontextstücke");
+    expect(formatProtocolCsv(store, t)).not.toContain("Rolle");
+    expect(getDocumentVariables(t, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });
