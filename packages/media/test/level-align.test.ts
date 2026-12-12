@@ -10,7 +10,7 @@ import { getSpeechLevelDb } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findBestLag, refineAlignment } from "../src/align.ts";
 import { computeEnvelope, getLevelFilter } from "../src/audio.ts";
-import { hasFfmpeg } from "./fixtures.ts";
+import { hasFFmpeg } from "./fixtures.ts";
 
 const ff = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
 let dir: string;
@@ -40,7 +40,7 @@ function speech(path: string, opts: { delayMs?: number; volumeDb?: number; secon
   );
 }
 
-const run = hasFfmpeg() ? describe : describe.skip;
+const run = hasFFmpeg() ? describe : describe.skip;
 
 run("Loudness matching with FFmpeg", () => {
   beforeAll(() => {

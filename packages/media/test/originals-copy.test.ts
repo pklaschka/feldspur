@@ -21,7 +21,7 @@ import { copyOriginals, ensureSpace, parseManifest, planOriginals, verifyFolder 
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
 import { exportSession, getProjectFileName } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
 const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
 
@@ -194,7 +194,7 @@ describe("Checking a folder", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Export with originals", () => {
+describe.skipIf(!hasFFmpeg())("Export with originals", () => {
   let store: ProjectStore;
   let sessionId: string;
 

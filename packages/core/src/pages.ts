@@ -84,7 +84,7 @@ export function getDiaryPageLabel(source: PagedSource, region?: PageRegion): str
 }
 
 /** Order on one image: on double pages first the left page, then the right. */
-export function getSideOrder(source: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
+export function getPageSideSortKey(source: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
   return source.pageSpread && getPageSide(region) === "right" ? 1 : 0;
 }
 
