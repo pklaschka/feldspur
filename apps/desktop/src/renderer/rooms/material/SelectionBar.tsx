@@ -87,7 +87,7 @@ function SessionMoveButton(props: { chosenIds: readonly string[] }) {
     <Button
       size="sm"
       onClick={() =>
-        material.send({ type: "openFileDialog", dialog: { kind: "sessionMove", sourceIds: props.chosenIds } })
+        material.send({ type: "openFileDialog", dialog: { kind: "sessionMoveDialog", sourceIds: props.chosenIds } })
       }
     >
       <Trans comment="Button in the bar of chosen files: opens the dialog that moves them into another session">
@@ -147,7 +147,7 @@ function DeviceMoveMenu(props: {
         onSelect={() =>
           material.send({
             type: "openFileDialog",
-            dialog: { kind: "deviceMove", sourceIds: props.chosenIds, startOnNew: true },
+            dialog: { kind: "deviceMoveDialog", sourceIds: props.chosenIds, startOnNew: true },
           })
         }
       >

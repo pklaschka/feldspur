@@ -40,7 +40,10 @@ export function useSessionActions(): SessionActions {
   return sessionActions;
 }
 
-type ShownSessionDialog = { kind: "new" } | { kind: "details" | "delete"; sessionId: string } | null;
+type ShownSessionDialog =
+  | { kind: "newSessionDialog" }
+  | { kind: "sessionDetailsDialog" | "deleteSessionDialog"; sessionId: string }
+  | null;
 
 /** Opens another session in the room that is open; from outside a session, the router opens the first room. */
 function useOpenSessionInSameRoom(): (sessionId: string) => void {
@@ -74,8 +77,8 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   const currentSessionId = sessionById(addressedSessionId)?.id;
 
   const sessionActions: SessionActions = {
-    openDetails: (sessionId) => setShownDialog({ kind: "details", sessionId }),
-    askToDelete: (sessionId) => setShownDialog({ kind: "delete", sessionId }),
+    openDetails: (sessionId) => setShownDialog({ kind: "sessionDetailsDialog", sessionId }),
+    askToDelete: (sessionId) => setShownDialog({ kind: "deleteSessionDialog", sessionId }),
     startRenaming: (sessionId) => {
       setRenamingSessionId(sessionId);
       if (sessionId !== addressedSessionId) openSessionInSameRoom(sessionId);
@@ -83,7 +86,7 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
     renamingSessionId,
     stopRenaming: () => setRenamingSessionId(null),
   };
-  useCommand(SESSION_COMMANDS.newSession, () => setShownDialog({ kind: "new" }));
+  useCommand(SESSION_COMMANDS.newSession, () => setShownDialog({ kind: "newSessionDialog" }));
   useCommand(
     SESSION_COMMANDS.sessionDetails,
     () => currentSessionId && sessionActions.openDetails(currentSessionId),
@@ -103,14 +106,14 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   return (
     <SessionActionsContext value={sessionActions}>
       {props.children}
-      <NewSession open={shownDialog?.kind === "new"} onClose={closeDialog} />
+      <NewSession open={shownDialog?.kind === "newSessionDialog"} onClose={closeDialog} />
       <SessionDetails
-        session={shownDialog?.kind === "details" ? dialogSession : undefined}
+        session={shownDialog?.kind === "sessionDetailsDialog" ? dialogSession : undefined}
         onClose={closeDialog}
-        onDelete={(sessionId) => setShownDialog({ kind: "delete", sessionId })}
+        onDelete={(sessionId) => setShownDialog({ kind: "deleteSessionDialog", sessionId })}
       />
       <DeleteSession
-        session={shownDialog?.kind === "delete" ? dialogSession : undefined}
+        session={shownDialog?.kind === "deleteSessionDialog" ? dialogSession : undefined}
         onClose={closeDialog}
         onDeleted={(sessionId) => {
           closeDialog();

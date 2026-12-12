@@ -41,20 +41,20 @@ export function FileDialogs(props: { view: SessionView }) {
   return (
     <>
       <FileMove
-        rows={dialogKind === "deviceMove" ? rows : []}
+        rows={dialogKind === "deviceMoveDialog" ? rows : []}
         startOnNewDevice={shownDialog?.startOnNew}
         view={view}
         onClose={closeDialog}
       />
       <SessionMove
-        rows={dialogKind === "sessionMove" ? rows : []}
+        rows={dialogKind === "sessionMoveDialog" ? rows : []}
         startOnNewSession={shownDialog?.startOnNew}
         view={view}
         onClose={closeDialog}
       />
-      <TimeEntry row={dialogKind === "timeEntry" ? row : undefined} view={view} onClose={closeDialog} />
+      <TimeEntry row={dialogKind === "timeEntryDialog" ? row : undefined} view={view} onClose={closeDialog} />
       <ChoiceDialog
-        open={dialogKind === "pageImage"}
+        open={dialogKind === "pageImageDialog"}
         onClose={closeDialog}
         title={t({
           comment: "Heading of the dialog that makes an image a further image of a page",
@@ -73,7 +73,7 @@ export function FileDialogs(props: { view: SessionView }) {
         onChoose={(mainId) => row && changeAndClose((platform) => platform.setPartOf(row.id, mainId))}
       />
       <ChoiceDialog
-        open={dialogKind === "continuation"}
+        open={dialogKind === "continuationDialog"}
         onClose={closeDialog}
         title={t({
           comment: "Heading of the dialog that marks a recording as the continuation of another",

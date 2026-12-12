@@ -82,8 +82,8 @@ export interface OverlayMedia {
 export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Time of day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
-  timeOfDayMs: number;
+  /** Point of the field day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
+  plainDateTimeMs: number;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
   title: string;
@@ -477,7 +477,7 @@ function frameAt(p: Piece, offsetMs: number, fps: number): OverlayFrame {
   const shown = new Set(p.videos.map((v) => v.source.id));
   return {
     montageMs: p.f0 * frameMs(fps) + offsetMs,
-    timeOfDayMs: p.kind === "card" ? p.clock0 : p.clock0 + offsetMs,
+    plainDateTimeMs: p.kind === "card" ? p.clock0 : p.clock0 + offsetMs,
     kind: p.kind,
     title: p.title,
     body: p.body,
@@ -535,8 +535,8 @@ export interface MontagePosition {
   /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
-  timeOfDayMs: number;
+  /** Point of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
+  plainDateTimeMs: number;
   endClockMs: number;
 }
 
@@ -796,8 +796,9 @@ export async function renderMontage(
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const timeOfDayAt = (p: Piece, frames: number) => (p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs);
-    const endClockMs = last ? timeOfDayAt(last, last.f1 - last.f0) : 0;
+    const plainDateTimeAt = (p: Piece, frames: number) =>
+      p.kind === "card" ? p.clock0 : p.clock0 + frames * oneFrameMs;
+    const endClockMs = last ? plainDateTimeAt(last, last.f1 - last.f0) : 0;
     const report = () => {
       let f = 0;
       for (const v of doneFrames.values()) f += v;
@@ -809,7 +810,7 @@ export async function renderMontage(
         options.onPosition?.({
           part: open + 1,
           parts: parts.length,
-          timeOfDayMs: timeOfDayAt(p, doneFrames.get(open) ?? 0),
+          plainDateTimeMs: plainDateTimeAt(p, doneFrames.get(open) ?? 0),
           endClockMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(f / fps)), totalS);
