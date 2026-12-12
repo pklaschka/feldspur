@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { mergePeaks, getPeakLevel } from "@feldspur/core";
 import { getPeakSampleRate, readPeaks } from "../src/waveform.ts";
-import { hasFfmpeg } from "./fixtures.ts";
+import { hasFFmpeg } from "./fixtures.ts";
 
 describe("Waveform scale", () => {
   it.each`
@@ -51,7 +51,7 @@ describe("Waveform scale", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Waveform peaks from a file", () => {
+describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
   let dir = "";
   let wav = "";
   beforeAll(() => {

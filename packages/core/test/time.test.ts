@@ -10,7 +10,7 @@ import {
   toLocalMs,
   toMilliseconds,
   toPlainDateTime,
-  getDayStartMs,
+  getDayStartPlainDateTimeMs,
   formatTimeOfDay,
   formatDuration,
   formatLocal,
@@ -112,12 +112,12 @@ describe("Local time", () => {
   });
 
   it("computes midnight of a calendar date, also for a date that does not exist", () => {
-    expect(formatLocal(getDayStartMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
-    expect(formatLocal(getDayStartMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
-    expect(getDayStartMs("gestern")).toBeNaN();
-    expect(getDayStartMs("2026-00-10")).toBeNaN();
-    expect(getDayStartMs("2026-13-01")).toBeNaN();
-    expect(getDayStartMs("2026-02-00")).toBeNaN();
+    expect(formatLocal(getDayStartPlainDateTimeMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
+    expect(formatLocal(getDayStartPlainDateTimeMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
+    expect(getDayStartPlainDateTimeMs("gestern")).toBeNaN();
+    expect(getDayStartPlainDateTimeMs("2026-00-10")).toBeNaN();
+    expect(getDayStartPlainDateTimeMs("2026-13-01")).toBeNaN();
+    expect(getDayStartPlainDateTimeMs("2026-02-00")).toBeNaN();
   });
 
   it("moves a time by whole calendar days and keeps the time of day", () => {

@@ -42,7 +42,7 @@ const root = keep ?? mkdtempSync(join(tmpdir(), "feldspur-measurement-"));
 mkdirSync(root, { recursive: true });
 const raw = join(root, "roh");
 
-const runFfmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
+const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
 
 /** H.264 encoder for the invented material: like a phone, about 12 Mbit/s. */
 function getSourceEncoder(): string[] {
@@ -71,7 +71,7 @@ function makeMaterial() {
   const toIsoTime = (s: number) => new Date(t0 + s * 1000).toISOString().replace("Z", "000Z");
   const started = performance.now();
   // Audio: room noise and a tone every few seconds, stereo 48 kHz like a field recorder.
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -88,7 +88,7 @@ function makeMaterial() {
     join(raw, "Zoom", "ZOOM0001.WAV"),
   );
   const createTestVideo = (file: string, from: number, to: number, hue: number) =>
-    runFfmpeg(
+    runFFmpeg(
       "-f",
       "lavfi",
       "-i",

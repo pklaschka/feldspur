@@ -69,21 +69,21 @@ export function detectCreationTimeMeaning(
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothUtc = creationTime.utcMs != null && name.utcMs != null;
-  const creationAfterNameMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
+  const creationTimeMinusNameTimeMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
     if (!bothUtc) return null;
-    const startFit = Math.abs(creationAfterNameMs) <= SHORT_START_TOLERANCE_MS;
+    const startFit = Math.abs(creationTimeMinusNameTimeMs) <= SHORT_START_TOLERANCE_MS;
     const endFit =
-      creationAfterNameMs - durationMs >= -SHORT_START_TOLERANCE_MS &&
-      creationAfterNameMs - durationMs <= END_TOLERANCE_MS;
+      creationTimeMinusNameTimeMs - durationMs >= -SHORT_START_TOLERANCE_MS &&
+      creationTimeMinusNameTimeMs - durationMs <= END_TOLERANCE_MS;
     if (endFit && !startFit) return "end";
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = getGridResidual(creationAfterNameMs, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = getGridResidual(creationAfterNameMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
+  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothUtc) <= END_TOLERANCE_MS;
+  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
@@ -156,7 +156,7 @@ interface TimedClip {
   /** Timecode as written in the file. */
   timecode: string;
   /** Timecode of the first frame as true time since the timecode's midnight, in ms. */
-  timecodeFromMidnightMs: number;
+  timecodeFromDayStartMs: number;
   /** Duration of one frame in ms. */
   frameMs: number;
   /** Frame rate as a fraction (“30000/1001”), only for the evidence's raw text. */
@@ -174,12 +174,12 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
   const frames = parseTimecodeFrames(timecode, nominal);
   if (frames === null) return null;
   // At 29.97 and 23.976 the timecode counts frames, not seconds: true time = frames / true frame rate.
-  const timecodeFromMidnightMs = (frames * rate.den * 1000) / rate.num;
+  const timecodeFromDayStartMs = (frames * rate.den * 1000) / rate.num;
   return {
     index,
     base,
     timecode,
-    timecodeFromMidnightMs,
+    timecodeFromDayStartMs,
     frameMs: (rate.den * 1000) / rate.num,
     fps: `${rate.num}/${rate.den}`,
   };
@@ -193,11 +193,11 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function getResiduals(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[] {
+function getResiduals(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[] {
   if (!clips.length) return [];
-  const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeFromMidnightMs;
+  const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeFromDayStartMs;
   return clips.map((clip) => {
-    let residual = clip.plainDateTimeMs - clip.timecodeFromMidnightMs;
+    let residual = clip.plainDateTimeMs - clip.timecodeFromDayStartMs;
     while (residual - first > DAY / 2) residual -= DAY;
     while (first - residual > DAY / 2) residual += DAY;
     return residual;
@@ -211,7 +211,7 @@ function getResiduals(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: 
  * runs only during recording or was reset), there is no result.
  */
 export function findTimecodeOffset(
-  clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number; frameMs: number }[],
+  clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
   const residualList = getResiduals(clips);
@@ -231,7 +231,7 @@ export function findTimecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function groupByTimecode(clips: { plainDateTimeMs: number; timecodeFromMidnightMs: number }[]): number[][] {
+export function groupByTimecode(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[][] {
   const residualList = getResiduals(clips);
   let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];
@@ -267,7 +267,7 @@ function getTimecodeEvidence(candidates: ImportCandidate[]): Map<number, Evidenc
   const all = candidates.flatMap((c, i) => toTimedClip(c, i) ?? []);
   const timed = all.map((c) => ({
     plainDateTimeMs: c.base.localMs,
-    timecodeFromMidnightMs: c.timecodeFromMidnightMs,
+    timecodeFromDayStartMs: c.timecodeFromDayStartMs,
     frameMs: c.frameMs,
   }));
   const out = new Map<number, EvidenceDraft>();
@@ -285,7 +285,7 @@ function createTimecodeDraft(
   offset: { offsetMs: number; uncertaintyMs: number },
   clipCount: number,
 ): EvidenceDraft {
-  const localMs = Math.round(clip.timecodeFromMidnightMs + offset.offsetMs);
+  const localMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
   return {
     kind: "metadata",
     clock: "device",
