@@ -8,7 +8,7 @@ import { dirname } from "node:path";
 import { dialog } from "electron";
 import { IPC } from "../../shared/api.ts";
 import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../originals.ts";
-import { trackOriginalsRun, cancelOriginalsRun } from "../originals-run.ts";
+import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
 import { buildProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
 import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
 import { buildSessionView } from "../view.ts";
@@ -19,7 +19,7 @@ export function registerOriginalsIpc(): void {
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
-    return trackOriginalsRun({ sessionId: null, task: "checking" }, async (reportProgress, signal) => {
+    return trackFileCheckRun({ sessionId: null, task: "checking" }, async (reportProgress, signal) => {
       const checkRun = checkProjectOriginals(store, {
         signal,
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
@@ -33,7 +33,7 @@ export function registerOriginalsIpc(): void {
       }
     });
   });
-  handle(IPC.cancelOriginalsRun, () => cancelOriginalsRun());
+  handle(IPC.cancelFileCheckRun, () => cancelFileCheckRun());
 
   handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
     const store = requireStore();
@@ -48,7 +48,7 @@ export function registerOriginalsIpc(): void {
     stillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
     const sources = listAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
-    const result = await trackOriginalsRun({ sessionId: null, task: "searching" }, (reportProgress) =>
+    const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
       whileOpen(
         store,
         searchOriginalsAmong(store, sources, chosenDir, (done, phase, fileName) =>
