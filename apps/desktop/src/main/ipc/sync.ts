@@ -39,10 +39,10 @@ import {
   toggleEvidence,
 } from "../edits.ts";
 import { buildSessionView } from "../view.ts";
-import { findUnreachableForAnalysis } from "../originals.ts";
+import { findUnreachableSourcesForAnalysis } from "../originals.ts";
 import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { handleUndoableView } from "./undoable.ts";
+import { handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
@@ -55,7 +55,7 @@ const E = defineErrors("main/ipc/sync", {
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
 /** “F-003, file name” for labels in the history. */
-function describeEvidence(store: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
+function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
@@ -78,7 +78,7 @@ export function registerSyncIpc(): void {
     try {
       analysis = await analyzeSession(store, sessionId, {
         signal: ctrl.signal,
-        skip: findUnreachableForAnalysis(store, sessionId),
+        skip: findUnreachableSourcesForAnalysis(store, sessionId),
         onProgress: (done, total, fileName) => {
           if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, { done, total, fileName });
         },
@@ -107,12 +107,12 @@ export function registerSyncIpc(): void {
   });
 
   // Device clocks: reference clock, offset, time zone, time evidence from the files.
-  handleUndoableView(
+  handleSessionChange(
     IPC.setReference,
     "Referenzuhr gewählt",
     (s, deviceId: string) => s.setReferenceDevice(deviceId).sessionId,
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.setDeviceOffset,
     "Uhrabweichung geändert",
     (store, deviceId: string, offsetMs: number | null) =>
@@ -128,26 +128,30 @@ export function registerSyncIpc(): void {
             },
       ).sessionId,
   );
-  handleUndoableView(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
+  handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
     setDeviceDateShift(s, deviceId, days),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.setDeviceStampMeaning,
     "Lesart der Zeitstempel geändert",
     (s, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(s, deviceId, stampMeaning),
   );
-  handleUndoableView(IPC.setDeviceTimeZone, "Zeitzone geändert", (store, deviceId: string, timeZone: string | null) => {
-    const zone = timeZone?.trim() || null;
-    if (zone) {
-      try {
-        new Intl.DateTimeFormat("de", { timeZone: zone });
-      } catch {
-        throw E.timeZoneUnknown({ given: zone });
+  handleSessionChange(
+    IPC.setDeviceTimeZone,
+    "Zeitzone geändert",
+    (store, deviceId: string, timeZone: string | null) => {
+      const zone = timeZone?.trim() || null;
+      if (zone) {
+        try {
+          new Intl.DateTimeFormat("de", { timeZone: zone });
+        } catch {
+          throw E.timeZoneUnknown({ given: zone });
+        }
       }
-    }
-    return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
-  });
-  handleUndoableView(
+      return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
+    },
+  );
+  handleSessionChange(
     IPC.setDeviceUtc,
     (s, deviceId: string, utc: boolean) =>
       `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
@@ -180,14 +184,14 @@ export function registerSyncIpc(): void {
       : 0;
     return { view: buildSessionView(store, device.sessionId), changed, missing };
   });
-  handleUndoableView(
+  handleSessionChange(
     IPC.clearDeviceChecks,
     (s, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${s.getDevice(deviceId).label}`,
     (s, deviceId: string) => clearDeviceChecks(s, deviceId),
   );
 
   // Anchors: accept or discard suggestions from the analysis.
-  handleUndoableView(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (store, anchorId: string) => {
+  handleSessionChange(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
@@ -198,7 +202,7 @@ export function registerSyncIpc(): void {
     }
     return anchor.sessionId;
   });
-  handleUndoableView(
+  handleSessionChange(
     IPC.confirmAnchors,
     (store, sessionId: string, anchorIds: string[]) => {
       const confirmedCount = findProposalsToConfirm(store, sessionId, anchorIds).length;
@@ -210,19 +214,19 @@ export function registerSyncIpc(): void {
     },
   );
 
-  handleUndoableView(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
+  handleSessionChange(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.deleteAnchor(anchorId);
     return anchor.sessionId;
   });
 
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
-  handleUndoableView(
+  handleSessionChange(
     IPC.confirmPlacement,
     (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
     (s, sourceId: string, startMs: number) => confirmPlacement(s, sourceId, startMs),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.decidePlacement,
     (store, input: DecideInput) => {
       const src = store.getSource(input.sourceId).label;
@@ -237,7 +241,7 @@ export function registerSyncIpc(): void {
     },
     (s, input: DecideInput) => decidePlacement(s, input),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.decideMany,
     (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
       const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
@@ -246,21 +250,21 @@ export function registerSyncIpc(): void {
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
-  handleUndoableView(IPC.addTime, "Uhrzeit eingetragen", (s, input: TimeInput) => addTimeEvidence(s, input));
+  handleSessionChange(IPC.addTime, "Uhrzeit eingetragen", (s, input: TimeInput) => addTimeEvidence(s, input));
 
-  handleUndoableView(
+  handleSessionChange(
     IPC.setEvidenceEnabled,
     (store, evidenceId: string, enabled: boolean) => {
-      const evidenceLabels = describeEvidence(store, evidenceId);
+      const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
     (s, evidenceId: string, enabled: boolean) => toggleEvidence(s, evidenceId, enabled),
   );
 
-  handleUndoableView(
+  handleSessionChange(
     IPC.removeEvidence,
     (store, evidenceId: string) => {
-      const evidenceLabels = describeEvidence(store, evidenceId);
+      const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return evidenceLabels.checked
         ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
         : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
@@ -269,8 +273,8 @@ export function registerSyncIpc(): void {
   );
 
   // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  handleUndoableView(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
-  handleUndoableView(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
+  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
+  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
     replaceAnchor(s, anchorId, input),
   );
   handle(
@@ -287,7 +291,7 @@ export function registerSyncIpc(): void {
     },
   );
   // Loudness normalisation. The measured level is an intermediate result and not an undo step.
-  handleUndoableView(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
+  handleSessionChange(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
     setLevel(s, sourceId, input),
   );
   handle(IPC.measureLevel, async (_event, sourceId: string) => {

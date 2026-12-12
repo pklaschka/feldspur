@@ -21,7 +21,7 @@ import {
   type SourceNoteInput,
 } from "../../shared/api.ts";
 import {
-  describeContextLocation,
+  getContextLocation,
   getContextName,
   getContextPosition,
   createContextText,
@@ -33,14 +33,14 @@ import {
 } from "../context.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { parseTimeOfDayNear, getSessionSpan, setPageNumbering } from "../edits.ts";
+import { parseTimeOfDayNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
-import { addEpisodeAround, moveEpisodeEdge, computeTimelineEnvelopes } from "../episodes.ts";
+import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
 import { buildSessionView } from "../view.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { handleUndoable, handleUndoableView } from "./undoable.ts";
+import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/review", {
@@ -60,7 +60,7 @@ function setDiaryNote(store: ProjectStore, sourceId: string, noteTimeOfDay: stri
   const session = store.getSession(src.sessionId);
   const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
   const notedAtMs = noteTimeOfDay.trim()
-    ? parseTimeOfDayNear(session.date, noteTimeOfDay, getSessionSpan(store, session.id), { seconds: false })
+    ? parseTimeOfDayNear(session.date, noteTimeOfDay, getSessionTimeRange(store, session.id), { seconds: false })
     : null;
   const first = entries[0];
   if (first) store.updateDiaryEntry(first.id, { notedAtMs });
@@ -70,7 +70,7 @@ function setDiaryNote(store: ProjectStore, sourceId: string, noteTimeOfDay: stri
 
 export function registerReviewIpc(): void {
   // Adjust episodes by hand and envelopes for the timeline.
-  handleUndoableView(
+  handleSessionChange(
     IPC.moveEpisodeEdge,
     "Episodengrenze verschoben",
     (store, id: string, edge: "start" | "end", from: number, to: number) => {
@@ -78,18 +78,18 @@ export function registerReviewIpc(): void {
       return id;
     },
   );
-  handleUndoableView(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, atMs: number) => {
+  handleSessionChange(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, atMs: number) => {
     addEpisodeAround(store, id, atMs);
     return id;
   });
-  handleUndoableView(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, id: string) => {
+  handleSessionChange(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, id: string) => {
     store.clearEpisodeEdits(id);
     return id;
   });
-  handle(IPC.envelopes, (_e, id: string) => computeTimelineEnvelopes(requireStore(), id));
+  handle(IPC.envelopes, (_e, id: string) => getTimelineEnvelopes(requireStore(), id));
 
   // Transcript and work notes.
-  handleUndoable(
+  handleUndoableChange(
     IPC.addTranscriptLine,
     "Zeile angelegt",
     (_event, sourceId: string, line: { atMs: number; speaker: string; text: string }) => {
@@ -98,18 +98,18 @@ export function registerReviewIpc(): void {
       return { view: buildSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
     },
   );
-  handleUndoableView(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
+  handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
     updateLine(s, lineId, patch),
   );
-  handleUndoableView(IPC.deleteTranscriptLine, "Zeile gelöscht", (s, lineId: string) => deleteLine(s, lineId));
+  handleSessionChange(IPC.deleteTranscriptLine, "Zeile gelöscht", (s, lineId: string) => deleteLine(s, lineId));
 
-  handleUndoableView(IPC.addSourceNote, "Notiz angelegt", (s, sourceId: string, note: SourceNoteInput) =>
+  handleSessionChange(IPC.addSourceNote, "Notiz angelegt", (s, sourceId: string, note: SourceNoteInput) =>
     addNote(s, sourceId, note),
   );
-  handleUndoableView(IPC.updateSourceNote, "Notiz geändert", (s, noteId: string, patch: SourceNoteInput) =>
+  handleSessionChange(IPC.updateSourceNote, "Notiz geändert", (s, noteId: string, patch: SourceNoteInput) =>
     updateNote(s, noteId, patch),
   );
-  handleUndoableView(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
+  handleSessionChange(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
   handle(IPC.waveformPeaks, (_event, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
     const src = requireStore().getSource(sourceId);
     if (src.kind !== "audio" && src.kind !== "video") throw E.noSoundTrack({ label: src.label });
@@ -140,62 +140,62 @@ export function registerReviewIpc(): void {
   );
 
   // Diary: margin note, entries with frames, page numbering.
-  handleUndoableView(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, noteTimeOfDay: string) =>
+  handleSessionChange(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, noteTimeOfDay: string) =>
     setDiaryNote(s, sourceId, noteTimeOfDay),
   );
 
-  handleUndoable(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
+  handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
     const store = requireStore();
-    const created = createEntry(store, sourceId, region);
-    return { view: buildSessionView(store, created.sessionId), entryId: created.entry.id };
+    const createdEntry = createEntry(store, sourceId, region);
+    return { view: buildSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
   });
-  handleUndoableView(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
+  handleSessionChange(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
     addRegion(s, entryId, sourceId, region),
   );
-  handleUndoableView(IPC.removeDiaryRegion, "Rahmen entfernt", (s, entryId: string, index: number) =>
+  handleSessionChange(IPC.removeDiaryRegion, "Rahmen entfernt", (s, entryId: string, index: number) =>
     removeRegion(s, entryId, index),
   );
-  handleUndoableView(IPC.moveDiaryRegion, "Rahmen verschoben", (s, entryId: string, index: number, region: Region) =>
+  handleSessionChange(IPC.moveDiaryRegion, "Rahmen verschoben", (s, entryId: string, index: number, region: Region) =>
     moveRegion(s, entryId, index, region),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.setDiaryRegionPage,
     "Seitenzahl geändert",
     (s, entryId: string, index: number, pageNo: number | null) => setRegionPage(s, entryId, index, pageNo),
   );
-  handleUndoableView(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (s, entryId: string) =>
+  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (s, entryId: string) =>
     deleteEntry(s, entryId),
   );
-  handleUndoableView(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (s, entryId: string, patch: DiaryPatch) =>
+  handleSessionChange(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (s, entryId: string, patch: DiaryPatch) =>
     patchEntry(s, entryId, patch),
   );
 
-  handleUndoableView(IPC.setPageNumbering, "Seitenzählung geändert", (s, items: PageNumberingInput[]) =>
+  handleSessionChange(IPC.setPageNumbering, "Seitenzählung geändert", (s, items: PageNumberingInput[]) =>
     setPageNumbering(s, items),
   );
 
   // Context (issue #108): labels name the item so the change log documents the decision.
-  handleUndoableView(
+  handleSessionChange(
     IPC.setContext,
     (s, key: string, on: boolean) =>
-      `${on ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${describeContextLocation(s, key)}`,
+      `${on ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(s, key)}`,
     (s, key: string, on: boolean) => setContext(s, key, on),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.setContextDetails,
     (s, key: string, _details: ContextDetails) => `Kontext geändert: ${getContextName(s, key)}`,
     (s, key: string, details: ContextDetails) => setContextDetails(s, key, details),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.moveContext,
     (s, key: string, position: number) =>
       `Kontext umsortiert: ${getContextName(s, key)} von Stelle ${getContextPosition(s, key)} auf ${position}`,
     (s, key: string, position: number) => moveContext(s, key, position),
   );
-  handleUndoableView(IPC.sortContextByPage, "Kontext nach Seite geordnet", (s, sessionId: string) =>
+  handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (s, sessionId: string) =>
     sortContextByPage(s, sessionId),
   );
-  handleUndoableView(
+  handleSessionChange(
     IPC.setEntryRefs,
     (store, entryId: string, refs: string[]) => {
       const before = store.getDiaryEntry(entryId).contextRefs;
@@ -214,7 +214,7 @@ export function registerReviewIpc(): void {
     },
     (s, entryId: string, refs: string[]) => setEntryRefs(s, entryId, refs),
   );
-  handleUndoable(
+  handleUndoableChange(
     IPC.createContextText,
     "Kontext als Text angelegt",
     (_event, sessionId: string, input: { title: string; text: string }) => {

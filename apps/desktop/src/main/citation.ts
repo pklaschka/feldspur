@@ -37,7 +37,7 @@ function readStored(): Stored {
 }
 
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
-export function readCitationInfo(): CitationInfo {
+export function getCitationInfo(): CitationInfo {
   const version = app.getVersion();
   const known = readStored()[version];
   return {

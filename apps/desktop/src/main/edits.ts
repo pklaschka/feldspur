@@ -3,8 +3,9 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `getSessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
- * Almost all functions return the session id so the caller can build the new view (`handleUndoableView`).
+ * steps. The time helpers (`parseTimeOfDayNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`,
+ * `ipc/review.ts`). Almost all functions return the session id so the caller can build the new view
+ * (`handleSessionChange`).
  */
 import {
   combineUncertainty,
@@ -120,10 +121,11 @@ export function parseTimeOfDayNear(
 }
 
 /**
- * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
- * their position depends on times entered by hand. `null` as long as nothing is placed.
+ * Time range (first start to last end) of a session's recordings (audio, video, photos) by their current position;
+ * diary pages do not count because their position depends on times entered by hand. `null` as long as nothing is
+ * placed.
  */
-export function getSessionSpan(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
+export function getSessionTimeRange(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
   let fromMs = Infinity;
@@ -199,7 +201,9 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(src.id);
-  const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : getSessionSpan(store, session.id);
+  const near = placed
+    ? { fromMs: placed.startMs + at, toMs: placed.startMs + at }
+    : getSessionTimeRange(store, session.id);
   const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];

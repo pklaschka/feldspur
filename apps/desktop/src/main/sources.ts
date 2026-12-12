@@ -238,11 +238,11 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
   const parts = store.listSources(src.sessionId).filter((x) => x.partOf === sourceId);
   if (kind === "photo") {
     const ids = new Set([sourceId, ...parts.map((x) => x.id)]);
-    const entryCount = store
+    const diaryEntryCountOnPage = store
       .listDiaryEntries(src.sessionId)
       .filter((e) => e.regions.some((r) => ids.has(r.sourceId))).length;
-    if (entryCount) {
-      throw E.hasDiaryEntries({ label: src.label, count: entryCount });
+    if (diaryEntryCountOnPage) {
+      throw E.hasDiaryEntries({ label: src.label, count: diaryEntryCountOnPage });
     }
   }
   store.transaction(() => {

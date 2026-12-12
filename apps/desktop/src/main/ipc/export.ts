@@ -21,14 +21,14 @@ import {
   registerOverlayBridge,
   runExport,
 } from "../export.ts";
-import { findLastProjectParent, resolveProjectDir, runProjectExport } from "../project-export.ts";
+import { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } from "../project-export.ts";
 import { setProjectFormat } from "../montage-format.ts";
-import { handleUndoableView } from "./undoable.ts";
+import { handleSessionChange } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";
 import { buildSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
-import { trackFileCheckRun, getFileCheckRunNow } from "../file-check-run.ts";
-import { readCitationInfo } from "../citation.ts";
+import { trackFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
+import { getCitationInfo } from "../citation.ts";
 import { softwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
@@ -38,7 +38,7 @@ import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from ".
  * Feldspur), without network.
  */
 function getSoftwareInfo(): { software: string; softwareRef: { version: string; url: string } } {
-  const citation = readCitationInfo();
+  const citation = getCitationInfo();
   const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
   return {
     software: softwareLine({ version: citation.version, released: citation.released, doi }),
@@ -68,7 +68,7 @@ export function registerExportIpc(): void {
     watchPreview(requireStore(), sessionId, realtime),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
-  handleUndoableView(
+  handleSessionChange(
     IPC.setMontageFormat,
     "Videoeinstellungen geändert",
     (store, sessionId: string, format: MontageFormat) => {
@@ -106,7 +106,7 @@ export function registerExportIpc(): void {
       const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
         title: "Wohin soll der Projektordner?",
         buttonLabel: "Hier ausgeben",
-        defaultPath: findLastProjectParent(store),
+        defaultPath: findFolderContainingLastProjectFolder(store),
         properties: ["openDirectory", "createDirectory"],
       });
       if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
@@ -161,7 +161,7 @@ export function registerExportIpc(): void {
   });
   handle(IPC.cancelFolderCheck, () => folderCheck?.abort());
   // Originals: check, search in a folder, relink one by one.
-  handle(IPC.getFileCheckRun, () => getFileCheckRunNow());
+  handle(IPC.getFileCheckRun, () => getCurrentFileCheckRun());
   handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
     trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
       checkOriginals(requireStore(), sessionId, {

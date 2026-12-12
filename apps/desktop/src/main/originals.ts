@@ -82,7 +82,7 @@ export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolea
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
-export function findUnreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
+export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const out = new Map<Id, FeldspurError>();
   for (const src of store.listSources(sessionId)) {
     if (src.kind !== "audio" && src.kind !== "video") continue;

@@ -17,14 +17,14 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { readProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
+const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
 const { exportSettings, previewExport } = await import("../src/main/export.ts");
 const { buildSessionView } = await import("../src/main/view.ts");
 
 describe("montage video format per project", () => {
   it("without a choice 1280 × 720 at 25 frames/s, as before", () => {
     const store = ProjectStore.open(":memory:");
-    expect(readProjectFormat(store)).toEqual({ height: 720, fps: 25 });
+    expect(getProjectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.close();
   });
 
@@ -37,7 +37,7 @@ describe("montage video format per project", () => {
     store.close();
     // When: it is reopened, the choice still applies
     const again = ProjectStore.open(path);
-    expect(readProjectFormat(again)).toEqual({ height: 360, fps: 10 });
+    expect(getProjectFormat(again)).toEqual({ height: 360, fps: 10 });
     again.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
@@ -46,21 +46,21 @@ describe("montage video format per project", () => {
     const store = ProjectStore.open(":memory:");
     // When: the format is changed as a step (like the IPC call)
     store.history.record("Videoeinstellungen geändert", () => setProjectFormat(store, { height: 1080, fps: 30 }));
-    expect(readProjectFormat(store)).toEqual({ height: 1080, fps: 30 });
+    expect(getProjectFormat(store)).toEqual({ height: 1080, fps: 30 });
     // When: undone, the default again; redone, the choice again
     expect(store.history.undo()).toBe("Videoeinstellungen geändert");
-    expect(readProjectFormat(store)).toEqual({ height: 720, fps: 25 });
+    expect(getProjectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.history.redo();
-    expect(readProjectFormat(store)).toEqual({ height: 1080, fps: 30 });
+    expect(getProjectFormat(store)).toEqual({ height: 1080, fps: 30 });
     store.close();
   });
 
   it("does not accept invalid values", () => {
     const store = ProjectStore.open(":memory:");
     setProjectFormat(store, { height: 480, fps: 60 });
-    expect(readProjectFormat(store)).toEqual({ height: 720, fps: 25 });
+    expect(getProjectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.setMeta("montage_format", "not JSON");
-    expect(readProjectFormat(store)).toEqual({ height: 720, fps: 25 });
+    expect(getProjectFormat(store)).toEqual({ height: 720, fps: 25 });
     store.close();
   });
 

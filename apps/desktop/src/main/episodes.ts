@@ -4,7 +4,7 @@
  * sync changes later. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Durchsehen” (review) step (timeline in `src/renderer/Review.tsx`), called from `ipc/review.ts`
- * (channels `episodes:…`). The episodes themselves are not stored: `sessionEpisodes` in `packages/media` builds them
+ * (channels `episodes:…`). The episodes themselves are not stored: `getSessionEpisodes` in `packages/media` builds them
  * from the audio analysis and applies these adjustments. The UI speaks in times of day (ms); the conversion happens
  * here.
  */
@@ -76,7 +76,7 @@ export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: numbe
 }
 
 /** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
-export function computeTimelineEnvelopes(
+export function getTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
 ): Record<string, { rate: number; data: Uint8Array }> {

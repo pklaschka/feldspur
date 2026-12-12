@@ -28,8 +28,8 @@ import {
   type Source,
   diaryPageLabel,
 } from "@feldspur/core";
-import { sessionEpisodes } from "./analyze.ts";
-import { contextBody, contextHeadDetails, contextPieces } from "./context.ts";
+import { getSessionEpisodes } from "./analyze.ts";
+import { contextBody, contextHeadDetails, getLabelledContextItems } from "./context.ts";
 import { datasetLines, sessionDataset } from "./dataset.ts";
 
 /**
@@ -211,7 +211,7 @@ export function buildSessionTranscript(
   const res = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
-  const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
+  const ep = getSessionEpisodes(store, sessionId, { input, resolved: res, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
@@ -337,9 +337,9 @@ export function buildSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const pieces = contextPieces(input, res, persons);
-  const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
-  const context: SessionTranscriptContext[] = pieces.map((p) => ({
+  const labelledItems = getLabelledContextItems(input, res, persons);
+  const labelledItemByKey = new Map(labelledItems.map((p) => [p.item.key, p]));
+  const context: SessionTranscriptContext[] = labelledItems.map((p) => ({
     key: p.item.key,
     position: p.item.position,
     head: `Kontext · ${p.name}`,
@@ -365,8 +365,8 @@ export function buildSessionTranscript(
     const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
     const modeLabel = e.mode === "full" ? "Volltext" : e.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
-    const refKeys = [...new Set(e.contextRefs)].filter((k) => pieceByKey.has(k));
-    const refs = refKeys.map((k) => pieceByKey.get(k)!.name);
+    const refKeys = [...new Set(e.contextRefs)].filter((k) => labelledItemByKey.has(k));
+    const refs = refKeys.map((k) => labelledItemByKey.get(k)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
     push(
       {
@@ -443,7 +443,7 @@ export function buildSessionTranscript(
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
-  for (const p of pieces) {
+  for (const p of labelledItems) {
     if (p.source) contextSources.add(p.source.id);
     for (const r of p.entry?.regions ?? []) contextSources.add(src.get(r.sourceId)?.partOf ?? r.sourceId);
   }

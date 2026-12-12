@@ -9,7 +9,7 @@
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parseTimeOfDayNear, getSessionSpan } from "./edits.ts";
+import { parseTimeOfDayNear, getSessionTimeRange } from "./edits.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/diary", {
@@ -124,7 +124,7 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const next: Partial<DiaryEntry> = {};
   if (patch.notedAt !== undefined) {
     next.notedAtMs = patch.notedAt.trim()
-      ? parseTimeOfDayNear(session.date, patch.notedAt, getSessionSpan(store, session.id))
+      ? parseTimeOfDayNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
       : null;
   }
   if (patch.lookbackMin !== undefined) {
