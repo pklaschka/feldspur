@@ -114,7 +114,7 @@ function toSlug(text: string): string {
 function createGraph() {
   const graph: Node[] = [];
   const ids = new Set<string>();
-  /** Append a node; the same identifier only once (e.g. the same getPersonNode as author and at a device). */
+  /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
   const add = (node: Node) => {
     if (ids.has(node["@id"])) return toRef(node["@id"]);
     ids.add(node["@id"]);
@@ -130,19 +130,17 @@ function createGraph() {
     for (let suffix = 2; ids.has(free); suffix++) free = `${id}-${suffix}`;
     return free;
   };
-  /** People by name: whoever is at a device without an ORCID iD is the same getPersonNode as the author of the same name. */
+  /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
   const people = new Map<string, { "@id": string }>();
-  const getPersonNode = (getPersonNode: { name: string; orcid?: string }) => {
-    const known = people.get(getPersonNode.name);
-    if (known && !getPersonNode.orcid) return known;
+  const getPersonNode = (person: { name: string; orcid?: string }) => {
+    const known = people.get(person.name);
+    if (known && !person.orcid) return known;
     const made = add({
-      "@id": getPersonNode.orcid
-        ? `https://orcid.org/${getPersonNode.orcid}`
-        : getFreeId(`#getPersonNode-${toSlug(getPersonNode.name)}`),
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
       "@type": "Person",
-      name: getPersonNode.name,
+      name: person.name,
     });
-    if (!known) people.set(getPersonNode.name, made);
+    if (!known) people.set(person.name, made);
     return made;
   };
   return { graph, add, getFreeId, getPersonNode };
@@ -260,7 +258,7 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
     : [];
   root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
 
-  // Recording per device: device, getPersonNode, period and the sources it delivered.
+  // Recording per device: device, person, period and the sources it delivered.
   for (const device of description.devices) {
     const own = description.sources.filter((x) => device.sources.includes(x.id));
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
