@@ -67,11 +67,11 @@ export const nearDay = (date: string, t: number): boolean => {
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
 export function farFromDate(transcript: SessionTranscript): number {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
   let n = 0;
   for (const s of input.sources) {
-    const p = s.partOf ? undefined : resolved.placements.get(s.id);
+    const p = s.partOf ? undefined : resolvedTimeline.placements.get(s.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (p && (ofDay(date, p.endMs) < NEAR_FROM || ofDay(date, p.startMs) > NEAR_TO)) n++;
   }
@@ -83,7 +83,7 @@ export function farFromDate(transcript: SessionTranscript): number {
  * the date (see `farFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
 export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
   const from = dayStart(date) + NEAR_FROM;
   const to = dayStart(date) + NEAR_TO;
@@ -92,10 +92,11 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const marks: CalendarMark[] = [];
   for (const s of input.sources) {
     if (s.partOf || (s.kind !== "audio" && s.kind !== "video" && s.kind !== "photo")) continue;
-    const p = resolved.placements.get(s.id);
+    const p = resolvedTimeline.placements.get(s.id);
     if (p) marks.push({ kind: s.kind, fromMs: p.startMs, toMs: s.kind === "photo" ? p.startMs : p.endMs });
   }
-  for (const d of resolved.diary.values()) marks.push({ kind: "diary", fromMs: d.notedAtMs, toMs: d.notedAtMs });
+  for (const d of resolvedTimeline.diary.values())
+    marks.push({ kind: "diary", fromMs: d.notedAtMs, toMs: d.notedAtMs });
   // Ranges first so points lie on top; otherwise by time.
   return marks
     .flatMap(clip)

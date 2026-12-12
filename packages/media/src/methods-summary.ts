@@ -89,7 +89,7 @@ export function methodsNumbers(
   transcript: SessionTranscript,
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d.label]));
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
@@ -110,7 +110,7 @@ export function methodsNumbers(
     }
     row.files++;
     if (s.kind === "audio" || s.kind === "video") row.durationMs += s.durationMs ?? 0;
-    const p = resolved.placements.get(s.id);
+    const p = resolvedTimeline.placements.get(s.id);
     const main = s.partOf ? input.sources.find((x) => x.id === s.partOf) : s;
     const basis: MethodsBasis = p ? p.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
@@ -138,7 +138,7 @@ export function methodsNumbers(
     unsynced: input.devices.filter((d) => {
       const own = input.sources.filter((x) => x.deviceId === d.id && !x.partOf);
       const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
-      return hasClock && !d.isReference && (resolved.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
+      return hasClock && !d.isReference && (resolvedTimeline.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
     }).length,
     output: {
       base: baseName(transcript),

@@ -88,7 +88,7 @@ function normalize(list: Interval[]): Interval[] {
  */
 export function computeEpisodes(
   sources: Source[],
-  resolved: ResolveResult,
+  resolvedTimeline: ResolveResult,
   /** Idle gaps per source, in ms from the start of the file. */
   idleBySource: Map<Id, Interval[]>,
   options: EpisodeOptions = {},
@@ -99,7 +99,7 @@ export function computeEpisodes(
   const spans: Span[] = [];
   for (const s of sources) {
     if (s.kind !== "audio" && s.kind !== "video") continue;
-    const p = resolved.placements.get(s.id);
+    const p = resolvedTimeline.placements.get(s.id);
     if (!p || p.endMs <= p.startMs) continue;
     const holes = (idleBySource.get(s.id) ?? []).map((h) => ({
       startMs: p.startMs + h.startMs,
@@ -137,8 +137,8 @@ export function computeEpisodes(
   const points = [
     ...sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
-      .map((s) => ({ id: s.id, diary: false, t: resolved.placements.get(s.id)?.startMs })),
-    ...[...resolved.diary.values()].map((d) => ({ id: d.entryId, diary: true, t: d.notedAtMs })),
+      .map((s) => ({ id: s.id, diary: false, t: resolvedTimeline.placements.get(s.id)?.startMs })),
+    ...[...resolvedTimeline.diary.values()].map((d) => ({ id: d.entryId, diary: true, t: d.notedAtMs })),
   ].filter((x): x is { id: Id; diary: boolean; t: number } => x.t !== undefined);
   const inEpisode = (t: number) => episodes.some((e) => t >= e.startMs && t <= e.endMs);
   const outside = points.filter((p) => !inEpisode(p.t)).sort((a, b) => a.t - b.t);

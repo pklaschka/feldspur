@@ -196,7 +196,7 @@ export function safeName(s: string): string {
 export function documentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
   const h = transcript.header;
   const placed = new Set(
-    transcript.input.sources.filter((s) => transcript.resolved.placements.has(s.id)).map((s) => s.deviceId),
+    transcript.input.sources.filter((s) => transcript.resolvedTimeline.placements.has(s.id)).map((s) => s.deviceId),
   );
   const devices = transcript.input.devices.filter((d) => placed.has(d.id)).map((d) => d.label);
   // Start and end of the session, not of the video: the tail after the last event does not count.
@@ -249,7 +249,7 @@ export function protocolCsv(
   transcript: SessionTranscript,
   levels: Map<Id, AudioLevel | null> = new Map(),
 ): string {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
   const head = [
@@ -303,11 +303,11 @@ export function protocolCsv(
       made: made.join("; "),
     };
   };
-  const contextResting = new Map(transcript.resolved.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
+  const contextResting = new Map(transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const label = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
   const rows = input.sources.map((s) => {
-    const p = resolved.placements.get(s.id);
+    const p = resolvedTimeline.placements.get(s.id);
     const d = s.deviceId ? devices.get(s.deviceId) : undefined;
     const at = p ? transcript.plan.toMontage(p.startMs, s.id) : null;
     return [

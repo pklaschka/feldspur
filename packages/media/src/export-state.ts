@@ -64,7 +64,7 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
       durationMs: transcript.plan.durationMs,
-      placements: transcript.resolved.placements,
+      placements: transcript.resolvedTimeline.placements,
       // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
       sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
       devices: transcript.input.devices,

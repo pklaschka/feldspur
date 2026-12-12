@@ -311,7 +311,7 @@ const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 /** The description of an export: the one data object for LIESMICH and metadata. */
 export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
   const h = transcript.header;
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const d = cleanDataset(options.dataset);
   const tz = input.session.timeZone;
   const iso = (ms: number) =>
@@ -330,7 +330,7 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
     .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
     .map((s) => {
-      const p = resolved.placements.get(s.id);
+      const p = resolvedTimeline.placements.get(s.id);
       return {
         id: s.id,
         label: s.label,
