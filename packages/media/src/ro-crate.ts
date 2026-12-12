@@ -13,13 +13,13 @@
  * - One export (`CreateAction`) with Feldspur (`SoftwareApplication`): which files came from which sources.
  *
  * Context: `exportSession` (`export.ts`) writes the file after the LIESMICH and before the checksum list; the
- * description comes from `describeExport` (`dataset.ts`).
+ * description comes from `getExportDescription` (`dataset.ts`).
  */
 import {
   cleanDataset,
-  fileRole,
-  keywordList,
-  licenseUrl,
+  getFileRole,
+  toKeywordList,
+  findLicenseUrl,
   parsePeople,
   README_NAME,
   RO_CRATE_NAME,
@@ -49,7 +49,7 @@ export interface RoCrateOptions {
 }
 
 type Node = Record<string, unknown> & { "@id": string };
-const ref = (id: string) => ({ "@id": id });
+const toRef = (id: string) => ({ "@id": id });
 
 /** File format by extension (IANA media type). */
 const MEDIA_TYPE: [RegExp, string][] = [
@@ -72,7 +72,7 @@ const MEDIA_TYPE: [RegExp, string][] = [
   [/\.gpx$/i, "application/gpx+xml"],
   [/\.md$/i, "text/markdown"],
 ];
-const mediaType = (name: string) => MEDIA_TYPE.find(([re]) => re.test(name))?.[1];
+const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
 
 /** Kind of source in words, as in the handbook. */
 const KIND_TEXT: Record<string, string> = {
@@ -90,17 +90,17 @@ const KIND_TEXT: Record<string, string> = {
  * “?”,
  * and everything after them would no longer count as part of the name (“Markt_#2.docx”).
  */
-export function crateId(path: string): string {
+export function toCrateId(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");
 }
 
 /** Date as in the head of the LIESMICH (“14.09.2026”). */
-const germanDate = (iso: string) => iso.split("-").reverse().join(".");
+const formatGermanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** Identifier in the graph from a text: lower-case letters, digits and hyphens. */
-function slug(s: string): string {
+function toSlug(text: string): string {
   return (
-    s
+    text
       .normalize("NFKD")
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
@@ -111,43 +111,43 @@ function slug(s: string): string {
 }
 
 /** A graph under construction: append nodes, each identifier only once. */
-function newGraph() {
+function createGraph() {
   const graph: Node[] = [];
   const ids = new Set<string>();
   /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
-  const add = (n: Node) => {
-    if (ids.has(n["@id"])) return ref(n["@id"]);
-    ids.add(n["@id"]);
-    graph.push(n);
-    return ref(n["@id"]);
+  const add = (node: Node) => {
+    if (ids.has(node["@id"])) return toRef(node["@id"]);
+    ids.add(node["@id"]);
+    graph.push(node);
+    return toRef(node["@id"]);
   };
   /**
    * A still free identifier: if two names yield the same one (“Kamera 1” and “Kamera-1”), the second gets a number.
    * Otherwise the second node would be dropped, and whatever points to it would mean the first.
    */
-  const fresh = (id: string) => {
+  const getFreeId = (id: string) => {
     let free = id;
-    for (let n = 2; ids.has(free); n++) free = `${id}-${n}`;
+    for (let suffix = 2; ids.has(free); suffix++) free = `${id}-${suffix}`;
     return free;
   };
   /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
   const people = new Map<string, { "@id": string }>();
-  const person = (p: { name: string; orcid?: string }) => {
-    const known = people.get(p.name);
-    if (known && !p.orcid) return known;
+  const getPersonNode = (person: { name: string; orcid?: string }) => {
+    const known = people.get(person.name);
+    if (known && !person.orcid) return known;
     const made = add({
-      "@id": p.orcid ? `https://orcid.org/${p.orcid}` : fresh(`#person-${slug(p.name)}`),
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
       "@type": "Person",
-      name: p.name,
+      name: person.name,
     });
-    if (!known) people.set(p.name, made);
+    if (!known) people.set(person.name, made);
     return made;
   };
-  return { graph, add, fresh, person };
+  return { graph, add, getFreeId, getPersonNode };
 }
 
 /** The finished graph as JSON text (two spaces indentation, line ending at the end). */
-function crateText(graph: Node[]): string {
+function formatCrateJson(graph: Node[]): string {
   const crate = {
     "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
     "@graph": graph,
@@ -156,80 +156,80 @@ function crateText(graph: Node[]): string {
 }
 
 /** The metadata of an export as JSON text. */
-export function roCrateJson(d: ExportDescription, options: RoCrateOptions): string {
-  const { graph, add, fresh, person } = newGraph();
+export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
+  const { graph, add, getFreeId, getPersonNode } = createGraph();
 
   const root: Node = { "@id": "./", "@type": "Dataset" };
   // Both first and assign their identifiers: no file and no other node can carry them a second time.
   add({
     "@id": "ro-crate-metadata.json",
     "@type": "CreativeWork",
-    conformsTo: ref("https://w3id.org/ro/crate/1.2"),
-    about: ref("./"),
+    conformsTo: toRef("https://w3id.org/ro/crate/1.2"),
+    about: toRef("./"),
   });
   add(root);
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
 
-  const s = d.session;
-  root.name = d.title;
+  const session = description.session;
+  root.name = description.title;
   // RO-Crate requires description and license on the dataset. Without an entry they hold what Feldspur knows and
   // nothing more:
   // what the export was made from, and that no license is entered.
   root.description =
-    d.description ??
-    `Ausgabe des Feldeinsatzes „${s.title}“ vom ${germanDate(s.date)}${s.place ? ` (${s.place})` : ""}, mit Feldspur aus ${
-      d.sources.length === 1 ? "einer Quelle" : `${d.sources.length} Quellen`
+    description.description ??
+    `Ausgabe des Feldeinsatzes „${session.title}“ vom ${formatGermanDate(session.date)}${session.place ? ` (${session.place})` : ""}, mit Feldspur aus ${
+      description.sources.length === 1 ? "einer Quelle" : `${description.sources.length} Quellen`
     } zusammengeführt.`;
   root.datePublished = options.exportedAt;
-  root.conformsTo = ref(PROFILE_URL);
-  root.identifier = s.montageId;
-  root.author = d.creators.map(person);
-  if (d.contributors.length) root.contributor = d.contributors.map(person);
+  root.conformsTo = toRef(PROFILE_URL);
+  root.identifier = session.montageId;
+  root.author = description.creators.map(getPersonNode);
+  if (description.contributors.length) root.contributor = description.contributors.map(getPersonNode);
   // Keywords according to Schema.org custom as one text, separated by commas.
-  if (d.keywords.length) root.keywords = d.keywords.join(", ");
-  root.license = d.license
-    ? add({ "@id": d.license.url ?? "#lizenz", "@type": "CreativeWork", name: d.license.name })
+  if (description.keywords.length) root.keywords = description.keywords.join(", ");
+  root.license = description.license
+    ? add({ "@id": description.license.url ?? "#lizenz", "@type": "CreativeWork", name: description.license.name })
     : NO_LICENSE;
-  if (d.access) root.conditionsOfAccess = d.access;
-  if (d.partOf)
-    root.isPartOf = /^https?:\/\/\S+$/.test(d.partOf)
-      ? ref(d.partOf)
-      : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: d.partOf });
-  if (d.start && d.end) root.temporalCoverage = `${d.start}/${d.end}`;
-  if (s.place) root.contentLocation = add({ "@id": "#ort", "@type": "Place", name: s.place });
+  if (description.access) root.conditionsOfAccess = description.access;
+  if (description.partOf)
+    root.isPartOf = /^https?:\/\/\S+$/.test(description.partOf)
+      ? toRef(description.partOf)
+      : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: description.partOf });
+  if (description.start && description.end) root.temporalCoverage = `${description.start}/${description.end}`;
+  if (session.place) root.contentLocation = add({ "@id": "#ort", "@type": "Place", name: session.place });
   root.about = add({
     "@id": "#einsatz",
     "@type": "Event",
-    name: s.title,
-    startDate: d.start ?? s.date,
-    ...(d.end ? { endDate: d.end } : {}),
-    ...(s.place ? { location: ref("#ort") } : {}),
+    name: session.title,
+    startDate: description.start ?? session.date,
+    ...(description.end ? { endDate: description.end } : {}),
+    ...(session.place ? { location: toRef("#ort") } : {}),
   });
 
   // Files of the export (in the folder) and sources (not in the folder, with their own identifier).
   // Copies of the originals (issue #208) are not results of the export, but the sources themselves: see below.
-  const outputs = d.files
+  const outputs = description.files
     .filter((f) => !f.name.startsWith("Originale/"))
-    .map((f) => {
-      const size = options.sizes.get(f.name);
-      const type = mediaType(f.name);
+    .map((file) => {
+      const size = options.sizes.get(file.name);
+      const type = findMediaType(file.name);
       return add({
-        "@id": crateId(f.name),
+        "@id": toCrateId(file.name),
         "@type": "File",
-        name: f.name,
-        ...(f.role ? { description: f.role } : {}),
+        name: file.name,
+        ...(file.role ? { description: file.role } : {}),
         ...(type ? { encodingFormat: type } : {}),
         ...(size !== undefined ? { contentSize: String(size) } : {}),
       });
     });
   const sourceRef = new Map(
-    d.sources.map((x) => {
-      const type = mediaType(x.fileName);
+    description.sources.map((x) => {
+      const type = findMediaType(x.fileName);
       return [
         x.id,
         add({
           // Copied along, the source lies in the folder and is a real part of the dataset, otherwise only described.
-          "@id": x.copy ? crateId(x.copy) : fresh(`#quelle-${slug(x.label)}`),
+          "@id": x.copy ? toCrateId(x.copy) : getFreeId(`#quelle-${toSlug(x.label)}`),
           "@type": "File",
           name: x.fileName,
           identifier: x.label,
@@ -242,7 +242,7 @@ export function roCrateJson(d: ExportDescription, options: RoCrateOptions): stri
       ];
     }),
   );
-  const copied = d.sources.filter((x) => x.copy).map((x) => sourceRef.get(x.id)!);
+  const copied = description.sources.filter((x) => x.copy).map((x) => sourceRef.get(x.id)!);
   const originalsDir = copied.length
     ? [
         add({
@@ -257,21 +257,21 @@ export function roCrateJson(d: ExportDescription, options: RoCrateOptions): stri
   root.hasPart = [...outputs, ...originalsDir, ...sourceRef.values()];
 
   // Recording per device: device, person, period and the sources it delivered.
-  for (const device of d.devices) {
-    const own = d.sources.filter((x) => device.sources.includes(x.id));
+  for (const device of description.devices) {
+    const own = description.sources.filter((x) => device.sources.includes(x.id));
     const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
     const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
     const deviceNode = add({
-      "@id": fresh(`#geraet-${slug(device.label)}`),
+      "@id": getFreeId(`#geraet-${toSlug(device.label)}`),
       "@type": "IndividualProduct",
       name: device.label,
     });
     add({
-      "@id": fresh(`#aufnahme-${slug(device.label)}`),
+      "@id": getFreeId(`#aufnahme-${toSlug(device.label)}`),
       "@type": "CreateAction",
       name: `Aufnahme mit ${device.label}`,
       instrument: deviceNode,
-      ...(device.person ? { agent: person({ name: device.person }) } : {}),
+      ...(device.person ? { agent: getPersonNode({ name: device.person }) } : {}),
       ...(starts.length ? { startTime: starts[0] } : {}),
       ...(ends.length ? { endTime: ends.at(-1) } : {}),
       result: device.sources.map((id) => sourceRef.get(id)!).filter(Boolean),
@@ -288,14 +288,14 @@ export function roCrateJson(d: ExportDescription, options: RoCrateOptions): stri
   add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
-    name: `Ausgabe mit Feldspur, Montage-ID ${s.montageId} (${s.modeLabel})`,
+    name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.modeLabel})`,
     instrument: software,
     endTime: options.exportedAt,
     object: [...sourceRef.values()],
     result: outputs,
   });
 
-  return crateText(graph);
+  return formatCrateJson(graph);
 }
 
 /**
@@ -304,48 +304,51 @@ export function roCrateJson(d: ExportDescription, options: RoCrateOptions): stri
  * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
-export function projectRoCrateJson(p: ProjectFolder, options: Pick<RoCrateOptions, "exportedAt" | "software">): string {
-  const { graph, add, fresh, person } = newGraph();
+export function createProjectRoCrateJson(
+  folder: ProjectFolder,
+  options: Pick<RoCrateOptions, "exportedAt" | "software">,
+): string {
+  const { graph, add, getFreeId, getPersonNode } = createGraph();
   const root: Node = { "@id": "./", "@type": "Dataset" };
   add({
     "@id": RO_CRATE_NAME,
     "@type": "CreativeWork",
-    conformsTo: ref("https://w3id.org/ro/crate/1.2"),
-    about: ref("./"),
+    conformsTo: toRef("https://w3id.org/ro/crate/1.2"),
+    about: toRef("./"),
   });
   add(root);
   add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
 
-  const d = cleanDataset(p.dataset);
-  const creators = parsePeople(d.creators);
-  const contributors = parsePeople(d.contributors);
-  const keywords = keywordList(d.keywords);
-  root.name = d.title ?? p.name;
+  const dataset = cleanDataset(folder.dataset);
+  const creators = parsePeople(dataset.creators);
+  const contributors = parsePeople(dataset.contributors);
+  const keywords = toKeywordList(dataset.keywords);
+  root.name = dataset.title ?? folder.name;
   // RO-Crate requires description and license here too; without an entry it holds what Feldspur knows (as per session).
   root.description =
-    d.description ??
-    `Ausgabe des Projekts „${p.name}“ mit Feldspur: ${
-      p.sessions.length === 1 ? "ein Feldeinsatz" : `${p.sessions.length} Feldeinsätze`
+    dataset.description ??
+    `Ausgabe des Projekts „${folder.name}“ mit Feldspur: ${
+      folder.sessions.length === 1 ? "ein Feldeinsatz" : `${folder.sessions.length} Feldeinsätze`
     }, je Einsatz ein Ordner.`;
   root.datePublished = options.exportedAt;
-  root.conformsTo = ref(PROFILE_URL);
-  root.author = (creators.length ? creators : p.researchers.map((name) => ({ name }))).map(person);
-  if (contributors.length) root.contributor = contributors.map(person);
+  root.conformsTo = toRef(PROFILE_URL);
+  root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(getPersonNode);
+  if (contributors.length) root.contributor = contributors.map(getPersonNode);
   if (keywords.length) root.keywords = keywords.join(", ");
-  root.license = d.license
-    ? add({ "@id": licenseUrl(d.license) ?? "#lizenz", "@type": "CreativeWork", name: d.license })
+  root.license = dataset.license
+    ? add({ "@id": findLicenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })
     : NO_LICENSE;
-  if (d.access) root.conditionsOfAccess = d.access;
-  if (d.partOf)
-    root.isPartOf = /^https?:\/\/\S+$/.test(d.partOf)
-      ? ref(d.partOf)
-      : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: d.partOf });
-  const dates = p.sessions.map((s) => s.numbers.date).sort();
+  if (dataset.access) root.conditionsOfAccess = dataset.access;
+  if (dataset.partOf)
+    root.isPartOf = /^https?:\/\/\S+$/.test(dataset.partOf)
+      ? toRef(dataset.partOf)
+      : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: dataset.partOf });
+  const dates = folder.sessions.map((s) => s.numbers.date).sort();
   if (dates.length) root.temporalCoverage = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]}/${dates.at(-1)}`;
-  const places = [...new Set(p.sessions.map((s) => s.place).filter(Boolean))];
+  const places = [...new Set(folder.sessions.map((s) => s.place).filter(Boolean))];
   // One node per place; similarly written places (“Markt Platz”, “Markt-Platz”) get their own identifiers.
   const placeRef = new Map(
-    places.map((name) => [name, add({ "@id": fresh(`#ort-${slug(name)}`), "@type": "Place", name })]),
+    places.map((name) => [name, add({ "@id": getFreeId(`#ort-${toSlug(name)}`), "@type": "Place", name })]),
   );
   if (places.length) root.contentLocation = [...placeRef.values()];
 
@@ -356,19 +359,19 @@ export function projectRoCrateJson(p: ProjectFolder, options: Pick<RoCrateOption
     description: "LIESMICH des Projektordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
     encodingFormat: "text/html",
   });
-  const folders = p.sessions.map((s) => {
-    const n = s.numbers;
-    const dir = `${crateId(s.folder)}/`;
-    const files = s.files
+  const folders = folder.sessions.map((session) => {
+    const numbers = session.numbers;
+    const dir = `${toCrateId(session.folder)}/`;
+    const files = session.files
       .filter((f) => !f.startsWith("Originale/"))
-      .map((f) => {
+      .map((file) => {
         // The session folder's metadata is JSON-LD: that way a program recognizes where its description is.
-        const type = f === RO_CRATE_NAME ? "application/ld+json" : mediaType(f);
-        const role = fileRole(f);
+        const type = file === RO_CRATE_NAME ? "application/ld+json" : findMediaType(file);
+        const role = getFileRole(file);
         return add({
-          "@id": dir + crateId(f),
+          "@id": dir + toCrateId(file),
           "@type": "File",
-          name: f,
+          name: file,
           ...(role ? { description: role } : {}),
           ...(type ? { encodingFormat: type } : {}),
         });
@@ -376,27 +379,27 @@ export function projectRoCrateJson(p: ProjectFolder, options: Pick<RoCrateOption
     return add({
       "@id": dir,
       "@type": "Dataset",
-      name: `${n.title} · ${n.date}`,
-      description: `Ausgabe des Einsatzes, Montage-ID ${n.output.montageId} (${n.output.mode})`,
-      identifier: n.output.montageId,
-      datePublished: s.exportedAt,
-      temporalCoverage: n.date,
-      ...(s.place ? { contentLocation: placeRef.get(s.place) } : {}),
+      name: `${numbers.title} · ${numbers.date}`,
+      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.mode})`,
+      identifier: numbers.output.montageId,
+      datePublished: session.exportedAt,
+      temporalCoverage: numbers.date,
+      ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
-      ...(s.files.includes(RO_CRATE_NAME)
-        ? { conformsTo: ref("https://w3id.org/ro/crate"), subjectOf: ref(dir + RO_CRATE_NAME) }
+      ...(session.files.includes(RO_CRATE_NAME)
+        ? { conformsTo: toRef("https://w3id.org/ro/crate"), subjectOf: toRef(dir + RO_CRATE_NAME) }
         : {}),
       hasPart: files,
     });
   });
-  const project = p.projectFile
+  const project = folder.projectFile
     ? [
         add({
-          "@id": crateId(p.projectFile),
+          "@id": toCrateId(folder.projectFile),
           "@type": "File",
-          name: p.projectFile,
-          description: `${fileRole(p.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+          name: folder.projectFile,
+          description: `${getFileRole(folder.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
         }),
       ]
     : [];
@@ -416,5 +419,5 @@ export function projectRoCrateJson(p: ProjectFolder, options: Pick<RoCrateOption
     endTime: options.exportedAt,
     result: [readme, ...project, ...folders],
   });
-  return crateText(graph);
+  return formatCrateJson(graph);
 }

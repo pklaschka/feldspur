@@ -1,12 +1,12 @@
 /**
  * How the dataset details stand in the head of the session transcript and the viewer: the same lines the export
- * writes (`datasetLines` in `packages/media/src/dataset.ts`), in the export's own wording, which stays German until
+ * writes (`getDatasetLines` in `packages/media/src/dataset.ts`), in the export's own wording, which stays German until
  * the stage “Englisch”. In a session's details it shows project and session together and marks what holds for this
  * session only. After a save the lines lie sage green for a moment (`useSettle`).
  */
 import { Trans } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
-import { cleanDataset, DATASET_FIELDS, datasetLines } from "@feldspur/media/dataset";
+import { cleanDataset, DATASET_FIELDS, getDatasetLines } from "@feldspur/media/dataset";
 import { Badge, useSettle } from "../ui/index.ts";
 import styles from "./DatasetPreview.module.css";
 
@@ -26,7 +26,7 @@ export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInf
   const base = cleanDataset(props.project);
   const lines = DATASET_FIELDS.flatMap(({ key }) => {
     const text = own[key] ?? base[key];
-    const line = text ? datasetLines({ [key]: text })[0] : undefined;
+    const line = text ? getDatasetLines({ [key]: text })[0] : undefined;
     return line ? [{ key, label: line[0], text: line[1], onlyHere: Boolean(props.project) && Boolean(own[key]) }] : [];
   });
   if (lines.length === 0) {

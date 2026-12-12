@@ -7,7 +7,7 @@
  * display in the UI (`apps/desktop/src/shared/changelog.ts`).
  */
 import type { ChangeEntry, ChangeStep, History } from "@feldspur/core";
-import { excelCsv } from "@feldspur/media/csv";
+import { formatExcelCsv } from "@feldspur/media/csv";
 import { decisionText, fieldChanges, OP_LABEL, stepLabel, TABLE_LABEL } from "../shared/changelog.ts";
 
 /** Steps as table rows (columns as in `HEAD`); a change without a changed field gets a row without a field. */
@@ -57,7 +57,7 @@ const HEAD = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Fel
 
 /** Change log of the whole project, oldest steps first. */
 export function formatChangeLogCsv(history: History): string {
-  return excelCsv([HEAD, ...toChangeLogRows(getAllSteps(history))]);
+  return formatExcelCsv([HEAD, ...toChangeLogRows(getAllSteps(history))]);
 }
 
 /**
@@ -85,5 +85,5 @@ export function formatSessionChangeLogCsv(
   sessionId: string,
   sourceIds: Iterable<string> = [],
 ): string {
-  return excelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(getAllSteps(history), sessionId, sourceIds))]);
+  return formatExcelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(getAllSteps(history), sessionId, sourceIds))]);
 }

@@ -189,7 +189,7 @@ export interface ExportProgress {
 export type { ExportFileProgress } from "@feldspur/media";
 
 /** Session transcript without video, for the preview in the “Ausgeben” (export) step. */
-export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewPiece } from "@feldspur/media";
+export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@feldspur/media";
 
 /**
  * What the “Vorschau” (preview) step shows (issue #131): the viewer page in its app version and the montage's playlist
@@ -200,7 +200,7 @@ export interface WatchPreview {
   /** Look and content of the page (`ViewerParts` from `packages/media/src/viewer/html.ts`). */
   css: string;
   body: string;
-  /** Playlist of the montage: pieces with their videos and audio sources. */
+  /** Playlist of the montage: shots with their videos and audio sources. */
   plan: MontagePreview;
   /** Images of the page in the order of their `data-img` numbers; `pdf`: page of a PDF scan. */
   images: (ImageRef & { pdf: boolean })[];

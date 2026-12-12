@@ -7,18 +7,18 @@
  * with different dates lie on top of each other.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
- * (`calendarMarks`) in the main process. The UI draws the field calendar from them
+ * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
  * (`apps/desktop/src/renderer/overview/`) and loads axis and labels from this file, imported as
  * `@feldspur/media/field-calendar`: therefore nothing that needs Node may appear here. The same representation as an
- * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`fieldCalendarSvg`).
+ * SVG file is written by `apps/desktop/src/main/ipc/project.ts` (`createFieldCalendarSvg`).
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** Wall-clock time at the session's place in ms, read as UTC (like LocalMs in the core). */
 type LocalMs = number;
-import { germanDate } from "./methods-table.ts";
-import { htmlEscape } from "./xml.ts";
-import { dayStartMs } from "@feldspur/core/time";
+import { formatGermanDate } from "./methods-table.ts";
+import { escapeHtml } from "./xml.ts";
+import { getDayStartPlainDateTimeMs } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
@@ -59,36 +59,42 @@ const DAY = 24 * HOUR;
 const NEAR_FROM = -12 * HOUR;
 const NEAR_TO = 36 * HOUR;
 
-/** Does the time (LocalMs) lie on the session's day or in the night before or after? */
-export const nearDay = (date: string, t: number): boolean => {
-  const d = ofDay(date, t);
-  return d >= NEAR_FROM && d <= NEAR_TO;
+/** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
+export const isNearDay = (date: string, plainDateTimeMs: number): boolean => {
+  const fromDayStartMs = getFromDayStartMs(date, plainDateTimeMs);
+  return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 };
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
-export function farFromDate(transcript: SessionTranscript): number {
+export function countFarFromDate(transcript: SessionTranscript): number {
   const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
-  let n = 0;
+  let farCount = 0;
   for (const source of input.sources) {
     const placement = source.partOf ? undefined : resolvedTimeline.placements.get(source.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
-    if (placement && (ofDay(date, placement.endMs) < NEAR_FROM || ofDay(date, placement.startMs) > NEAR_TO)) n++;
+    if (
+      placement &&
+      (getFromDayStartMs(date, placement.endMs) < NEAR_FROM || getFromDayStartMs(date, placement.startMs) > NEAR_TO)
+    )
+      farCount++;
   }
-  return n;
+  return farCount;
 }
 
 /**
  * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
- * the date (see `farFromDate`) stays outside; ranges reaching across the edge are clipped there.
+ * the date (see `countFarFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
-export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
+export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
-  const from = dayStart(date) + NEAR_FROM;
-  const to = dayStart(date) + NEAR_TO;
-  const clip = (m: CalendarMark): CalendarMark[] =>
-    m.toMs < from || m.fromMs > to ? [] : [{ ...m, fromMs: Math.max(from, m.fromMs), toMs: Math.min(to, m.toMs) }];
+  const from = getDayStart(date) + NEAR_FROM;
+  const to = getDayStart(date) + NEAR_TO;
+  const clipMark = (mark: CalendarMark): CalendarMark[] =>
+    mark.toMs < from || mark.fromMs > to
+      ? []
+      : [{ ...mark, fromMs: Math.max(from, mark.fromMs), toMs: Math.min(to, mark.toMs) }];
   const marks: CalendarMark[] = [];
   for (const source of input.sources) {
     if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
@@ -104,31 +110,31 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
     marks.push({ kind: "diary", fromMs: diaryPlacement.notedAtMs, toMs: diaryPlacement.notedAtMs });
   // Ranges first so points lie on top; otherwise by time.
   return marks
-    .flatMap(clip)
+    .flatMap(clipMark)
     .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
 }
 
-/** Midnight of the date as LocalMs. */
-export const dayStart = (date: string): number => dayStartMs(date);
+/** Midnight of the date as `plainDateTimeMs`. */
+export const getDayStart = (date: string): number => getDayStartPlainDateTimeMs(date);
 
-/** Time of day in ms (larger than 24 h past midnight). */
-export const ofDay = (date: string, t: number): number => t - dayStart(date);
+/** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
+export const getFromDayStartMs = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - getDayStart(date);
 
 /**
- * Axis for all days: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
+ * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
  * the rows do not stand empty in nowhere.
  */
-export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const d of days)
-    for (const m of d.marks) {
-      lo = Math.min(lo, ofDay(d.date, m.fromMs));
-      hi = Math.max(hi, ofDay(d.date, m.toMs));
+export function getCalendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
+  let earliestFromDayStartMs = Infinity;
+  let latestFromDayStartMs = -Infinity;
+  for (const day of days)
+    for (const calendarMark of day.marks) {
+      earliestFromDayStartMs = Math.min(earliestFromDayStartMs, getFromDayStartMs(day.date, calendarMark.fromMs));
+      latestFromDayStartMs = Math.max(latestFromDayStartMs, getFromDayStartMs(day.date, calendarMark.toMs));
     }
-  if (!Number.isFinite(lo)) [lo, hi] = [8 * HOUR, 18 * HOUR];
-  let fromMs = Math.floor(lo / HOUR) * HOUR;
-  let toMs = Math.ceil(hi / HOUR) * HOUR;
+  if (!Number.isFinite(earliestFromDayStartMs)) [earliestFromDayStartMs, latestFromDayStartMs] = [8 * HOUR, 18 * HOUR];
+  let fromMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
+  let toMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
   if (toMs - fromMs < 2 * HOUR) {
     fromMs = Math.max(fromMs - HOUR, Math.min(0, fromMs));
     toMs = fromMs + 2 * HOUR;
@@ -136,12 +142,13 @@ export function calendarAxis(days: CalendarDay[]): { fromMs: number; toMs: numbe
   const span = toMs - fromMs;
   const step = span > 12 * HOUR ? 3 * HOUR : span > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
-  for (let t = Math.ceil(fromMs / step) * step; t <= toMs; t += step) ticks.push(t);
+  for (let tickFromDayStartMs = Math.ceil(fromMs / step) * step; tickFromDayStartMs <= toMs; tickFromDayStartMs += step)
+    ticks.push(tickFromDayStartMs);
   return { fromMs, toMs, ticks };
 }
 
 /** “10” for 10:00; past midnight “+1 02”. */
-export function hourLabel(ms: number): string {
+export function formatHourLabel(ms: number): string {
   const days = Math.floor(ms / DAY);
   const h = Math.floor((ms - days * DAY) / HOUR);
   return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(h).padStart(2, "0")}`;
@@ -156,79 +163,79 @@ const KIND_FILL: Record<CalendarKind, string> = {
 };
 
 /** Shorten text to a number of characters; SVG does not wrap and knows no font width. */
-const fit = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+const fit = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
-const esc = htmlEscape;
+const esc = escapeHtml;
 
 /**
  * The field calendar as an SVG graphic, e.g. for the methods section: time-of-day axis at the top, one row per day with
  * date, title and place, inside it one track per kind. Self-contained (no fonts, no external references).
  */
-export function fieldCalendarSvg(days: CalendarDay[]): string {
-  const axis = calendarAxis(days);
+export function createFieldCalendarSvg(days: CalendarDay[]): string {
+  const axis = getCalendarAxis(days);
   // The left column grows with the longest title (roughly 7 px per character), so nothing reaches into the tracks;
   // only very long titles are shortened. The axis always keeps the same width.
   const MAX_CHARS = 56;
   const longest = Math.max(0, ...days.map((d) => Math.max(d.title.length, d.place.length + 13)));
   const LEFT = Math.round(Math.min(Math.max(240, 32 + longest * 7), 32 + MAX_CHARS * 7));
-  const W = LEFT + 720;
+  const WIDTH = LEFT + 720;
   // Space on the right for half the label of the last hour.
   const RIGHT = 28;
   const TOP = 44;
   const LANE = 7;
   const ROW = CALENDAR_KINDS.length * LANE + 18;
   const LEGEND = 30;
-  const H = TOP + days.length * ROW + LEGEND;
-  const x = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (W - LEFT - RIGHT);
+  const HEIGHT = TOP + days.length * ROW + LEGEND;
+  const toX = (ms: number) => LEFT + ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
-  const diamond = (cx: number, cy: number) =>
-    `<rect x="${(cx - 3).toFixed(1)}" y="${(cy - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
+  const formatDiamondSvg = (centerX: number, centerY: number) =>
+    `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
   const font = `font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`;
   const out: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${font} font-size="12">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" ${font} font-size="12">`,
     `<title>Feldkalender: ${days.length} ${days.length === 1 ? "Einsatz" : "Einsätze"} auf einer Uhrzeit-Achse</title>`,
-    `<rect width="${W}" height="${H}" fill="#ffffff"/>`,
+    `<rect width="${WIDTH}" height="${HEIGHT}" fill="#ffffff"/>`,
   ];
-  for (const t of axis.ticks) {
+  for (const tickFromDayStartMs of axis.ticks) {
     out.push(
-      `<line x1="${x(t).toFixed(1)}" y1="${TOP - 8}" x2="${x(t).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
-      `<text x="${x(t).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${hourLabel(t)}:00</text>`,
+      `<line x1="${toX(tickFromDayStartMs).toFixed(1)}" y1="${TOP - 8}" x2="${toX(tickFromDayStartMs).toFixed(1)}" y2="${TOP + days.length * ROW}" stroke="#d7dccf" stroke-width="1"/>`,
+      `<text x="${toX(tickFromDayStartMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${formatHourLabel(tickFromDayStartMs)}:00</text>`,
     );
   }
-  days.forEach((d, i) => {
+  days.forEach((day, i) => {
     const y = TOP + i * ROW;
-    if (i > 0) out.push(`<line x1="16" y1="${y}" x2="${W - RIGHT}" y2="${y}" stroke="#e6e8df" stroke-width="1"/>`);
+    if (i > 0) out.push(`<line x1="16" y1="${y}" x2="${WIDTH - RIGHT}" y2="${y}" stroke="#e6e8df" stroke-width="1"/>`);
     // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
-      `<text x="16" y="${y + 15}" fill="#26241f" font-weight="600">${esc(fit(d.title, MAX_CHARS))}</text>`,
-      `<text x="16" y="${y + 30}" fill="#5b5d53">${esc(fit(d.place ? `${germanDate(d.date)} · ${d.place}` : germanDate(d.date), MAX_CHARS))}</text>`,
+      `<text x="16" y="${y + 15}" fill="#26241f" font-weight="600">${esc(fit(day.title, MAX_CHARS))}</text>`,
+      `<text x="16" y="${y + 30}" fill="#5b5d53">${esc(fit(day.place ? `${formatGermanDate(day.date)} · ${day.place}` : formatGermanDate(day.date), MAX_CHARS))}</text>`,
     );
-    for (const m of d.marks) {
-      const lane = CALENDAR_KINDS.indexOf(m.kind);
-      const ly = y + 9 + lane * LANE;
-      const x1 = x(ofDay(d.date, m.fromMs));
-      const x2 = x(ofDay(d.date, m.toMs));
+    for (const calendarMark of day.marks) {
+      const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
+      const laneY = y + 9 + lane * LANE;
+      const startX = toX(getFromDayStartMs(day.date, calendarMark.fromMs));
+      const endX = toX(getFromDayStartMs(day.date, calendarMark.toMs));
       out.push(
-        m.kind === "photo"
-          ? diamond(x1, ly + (LANE - 1) / 2)
-          : m.fromMs === m.toMs
-            ? `<rect x="${(x1 - 1).toFixed(1)}" y="${ly - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[m.kind]}"/>`
-            : `<rect x="${x1.toFixed(1)}" y="${ly}" width="${Math.max(2, x2 - x1).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[m.kind]}"/>`,
+        calendarMark.kind === "photo"
+          ? formatDiamondSvg(startX, laneY + (LANE - 1) / 2)
+          : calendarMark.fromMs === calendarMark.toMs
+            ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[calendarMark.kind]}"/>`
+            : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[calendarMark.kind]}"/>`,
       );
     }
   });
-  let lx = LEFT;
-  const ly = TOP + days.length * ROW + 20;
+  let legendX = LEFT;
+  const legendY = TOP + days.length * ROW + 20;
   for (const k of CALENDAR_KINDS) {
     out.push(
       k === "photo"
-        ? diamond(lx + 6, ly - 4)
+        ? formatDiamondSvg(legendX + 6, legendY - 4)
         : k === "diary"
-          ? `<rect x="${lx + 5}" y="${ly - 10}" width="2" height="11" fill="${KIND_FILL[k]}"/>`
-          : `<rect x="${lx}" y="${ly - 7}" width="14" height="6" rx="1" fill="${KIND_FILL[k]}"/>`,
-      `<text x="${lx + 19}" y="${ly}" fill="#26241f">${CALENDAR_LABEL[k]}</text>`,
+          ? `<rect x="${legendX + 5}" y="${legendY - 10}" width="2" height="11" fill="${KIND_FILL[k]}"/>`
+          : `<rect x="${legendX}" y="${legendY - 7}" width="14" height="6" rx="1" fill="${KIND_FILL[k]}"/>`,
+      `<text x="${legendX + 19}" y="${legendY}" fill="#26241f">${CALENDAR_LABEL[k]}</text>`,
     );
-    lx += 17 + CALENDAR_LABEL[k].length * 7 + 22;
+    legendX += 17 + CALENDAR_LABEL[k].length * 7 + 22;
   }
   out.push("</svg>");
   return out.join("\n") + "\n";

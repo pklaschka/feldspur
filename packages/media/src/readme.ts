@@ -11,8 +11,8 @@
  * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
 import {
-  describeExport,
-  fileRole,
+  getExportDescription,
+  getFileRole,
   MANIFEST_NAME,
   README_NAME,
   RO_CRATE_NAME,
@@ -20,10 +20,16 @@ import {
 } from "./dataset.ts";
 import type { MontageFormat } from "./layout.ts";
 import { ORIGINALS_DIR } from "./originals-copy.ts";
-import { materialTable, outputTable, germanDate, METHODS_HANDBOOK_URL, type MethodsTable } from "./methods-table.ts";
-import { methodsNumbers } from "./methods-summary.ts";
+import {
+  getMaterialTable,
+  getOutputTable,
+  formatGermanDate,
+  METHODS_HANDBOOK_URL,
+  type MethodsTable,
+} from "./methods-table.ts";
+import { getMethodsNumbers } from "./methods-summary.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
-import { htmlEscape } from "./xml.ts";
+import { escapeHtml } from "./xml.ts";
 
 /** What the LIESMICH needs to know besides the session transcript. */
 export interface ReadmeOptions {
@@ -39,7 +45,7 @@ export interface ReadmeOptions {
   /** Line about the software with version and DOI; the app provides it, without it the paragraph is left out. */
   software?: string;
   /**
-   * The shared description of the export (`describeExport`), from which the metadata is also created. Without it
+   * The shared description of the export (`getExportDescription`), from which the metadata is also created. Without it
    * the LIESMICH only describes session and files, without dataset details.
    */
   description?: ExportDescription;
@@ -47,19 +53,19 @@ export interface ReadmeOptions {
   missingOriginals?: string[];
 }
 
-const esc = htmlEscape;
+const esc = escapeHtml;
 
 /**
  * Table with heading. The heading stands above the scroll area so it stays in place on narrow screens;
  * short cells (numbers, extensions, montage ID) never wrap.
  */
-export function tableHtml(t: MethodsTable, id: string): string {
-  const cell = (c: string) => `<td${c.length <= 24 ? ' class="nw"' : ""}>${esc(c)}</td>`;
+export function formatTableHtml(table: MethodsTable, id: string): string {
+  const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
   return (
-    `<p class="cap" id="${id}">${esc(t.caption)}</p>` +
+    `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
-    `<thead><tr>${t.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${t.rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></div>`
+    `<thead><tr>${table.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${table.rows.map((r) => `<tr>${r.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>`
   );
 }
 
@@ -104,11 +110,11 @@ th:last-child, td:last-child { padding-right: 0; }
  * with their
  * line breaks. Without details the section is left out, unless the metadata is included: then it says where it is.
  */
-function datasetHtml(d: ExportDescription, crate: boolean): string {
-  if (!d.entered.length && !crate) return "";
-  const value = (v: string) => esc(v).replace(/\r?\n/g, "<br>");
-  const list = d.entered.length
-    ? `<dl>\n${d.entered.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${value(v)}</dd>`).join("\n")}\n</dl>`
+function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
+  if (!description.entered.length && !crate) return "";
+  const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+  const list = description.entered.length
+    ? `<dl>\n${description.entered.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = crate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
@@ -120,20 +126,20 @@ function datasetHtml(d: ExportDescription, crate: boolean): string {
  * The files of the folder as a list. Copies of the originals (issue #208) appear as one entry `Originale/` with their
  * number, not each one individually: the checksum list and metadata list the individual files.
  */
-function fileList(files: string[], role: (f: string) => string, missing: string[]): string {
+function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
   const copies = files.filter((f) => f.startsWith(`${ORIGINALS_DIR}/`));
   const rows = files
     .filter((f) => !f.startsWith(`${ORIGINALS_DIR}/`))
     .map((f) => `<dt>${esc(f)}</dt><dd>${esc(role(f))}</dd>`);
   if (copies.length) {
-    const n = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
+    const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
     const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
     // Directly after the contents, before LIESMICH and checksum list.
     const at = rows.findIndex((r) => r.startsWith(`<dt>${README_NAME}<`) || r.startsWith(`<dt>${MANIFEST_NAME}<`));
     rows.splice(
       at < 0 ? rows.length : at,
       0,
-      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${n}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
+      `<dt>${ORIGINALS_DIR}/</dt><dd>${esc(`Kopien der Originale: ${originalsText}, je Gerät ein Ordner. Jeder Name beginnt mit dem Kurzzeichen aus dem Begleitprotokoll; jede Kopie wurde beim Ausgeben gegen die Prüfsumme vom Einsammeln geprüft.${gone}`)}</dd>`,
     );
   }
   return rows.join("\n");
@@ -142,14 +148,14 @@ function fileList(files: string[], role: (f: string) => string, missing: string[
 /** The LIESMICH as a complete HTML file. */
 export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeOptions): string {
   const h = transcript.header;
-  const numbers = methodsNumbers(transcript, options.video);
-  const tables = [materialTable([numbers]), outputTable([numbers])];
-  const title = `${h.title} · ${germanDate(h.date)}`;
+  const numbers = getMethodsNumbers(transcript, options.video);
+  const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
+  const title = `${h.title} · ${formatGermanDate(h.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
-  const d = options.description ?? describeExport(transcript, { files, format: options.format });
-  const roles = new Map(d.files.map((f) => [f.name, f.role]));
-  const role = (f: string) => roles.get(f) || fileRole(f, options.format);
+  const description = options.description ?? getExportDescription(transcript, { files, format: options.format });
+  const roles = new Map(description.files.map((f) => [f.name, f.role]));
+  const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>
 <html lang="de">
 <head>
@@ -166,10 +172,10 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
 <h1>${esc(title)}</h1>
 <p class="sub">Ausgabe eines Feldeinsatzes${h.place ? ` (${esc(h.place)})` : ""}, Montage-ID <span class="id">${esc(h.montageId)}</span>, ${esc(h.modeLabel)}</p>
 
-${datasetHtml(d, files.includes(RO_CRATE_NAME))}
+${formatDatasetHtml(description, files.includes(RO_CRATE_NAME))}
 <h2>Was in diesem Ordner liegt</h2>
 <dl>
-${fileList(files, role, options.missingOriginals ?? [])}
+${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
 </dl>
 
 <h2>Wie die Teile zusammengehören</h2>
@@ -189,8 +195,8 @@ ${fileList(files, role, options.missingOriginals ?? [])}
 
 <h2>Für den Methodenteil</h2>
 <p>Was in diesen Einsatz hineingeflossen ist und was daraus ausgegeben wurde. Die Angaben sind gezählt und gemessen; den Nachweis je Datei führt das Begleitprotokoll.</p>
-${tableHtml(tables[0]!, "eingang")}
-${tableHtml(tables[1]!, "ausgabe")}
+${formatTableHtml(tables[0]!, "eingang")}
+${formatTableHtml(tables[1]!, "ausgabe")}
 ${options.software ? `<p>${esc(options.software)}</p>` : ""}
 <p class="note">Einen Mustertext, der Montagevideo und Einsatztranskript in Worten erklärt, enthält das Handbuch im Abschnitt „Im Methodenteil beschreiben“: <a href="${METHODS_HANDBOOK_URL}">${METHODS_HANDBOOK_URL}</a></p>
 </main>

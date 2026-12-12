@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-format-"));
@@ -80,7 +80,7 @@ describe("montage video format per project", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("size estimate in the chosen format", () => {
+describe.skipIf(!hasFFmpeg())("size estimate in the chosen format", () => {
   it("estimates the video in 640 × 360 smaller than in 1280 × 720", async () => {
     // Given: a session with a short video
     const dir = mkdtempSync(join(tmpdir(), "feldspur-format-size-"));

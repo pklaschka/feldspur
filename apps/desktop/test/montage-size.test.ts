@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { applyImport, DEFAULT_FORMAT, scanPaths } from "@feldspur/media";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-size-"));
@@ -37,7 +37,7 @@ describe("size estimate learns from the last exports", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("size estimate after an export", () => {
+describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
   it("remembers how far off the estimate was and then hits the real size", async () => {
     // Given: a session with a short video, no remembered factors yet
     const dir = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));

@@ -17,31 +17,32 @@ import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore, Source } from "@feldspur/core";
-import { baseName, documentVariables, protocolCsv } from "./export.ts";
-import { sessionDataset } from "./dataset.ts";
+import { getBaseName, getDocumentVariables, formatProtocolCsv } from "./export.ts";
+import { getSessionDataset } from "./dataset.ts";
 import { formatText, toValidMontageFormat } from "./layout.ts";
-import { buildSessionTranscript, entryText, type SessionTranscript } from "./session-transcript.ts";
+import { createSessionTranscript, formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 
 /** Method of the fingerprint. Increase when what goes into an export changes. */
 export const FINGERPRINT_VERSION = 2;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
-function stable(value: unknown): string {
-  return JSON.stringify(value, (_k, v: unknown) => {
-    if (v instanceof Map) return [...v.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
-    if (v instanceof Uint8Array) return undefined;
-    if (typeof v === "function") return undefined;
-    return v;
+function toStableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, entry: unknown) => {
+    if (entry instanceof Map)
+      return [...entry.entries()].sort(([keyA], [keyB]) => String(keyA).localeCompare(String(keyB)));
+    if (entry instanceof Uint8Array) return undefined;
+    if (typeof entry === "function") return undefined;
+    return entry;
   });
 }
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const getSha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
-export function fileStampText(path: string): string {
+export function getFileStampText(path: string): string {
   try {
-    const st = statSync(path);
-    return st.isFile() ? `${st.size}:${Math.round(st.mtimeMs)}` : "missing";
+    const stats = statSync(path);
+    return stats.isFile() ? `${stats.size}:${Math.round(stats.mtimeMs)}` : "missing";
   } catch {
     return "missing";
   }
@@ -51,15 +52,15 @@ export function fileStampText(path: string): string {
  * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
-function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
+function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
   const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.speechLevelDb, a.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
-  const dataset = sessionDataset(store, sessionId);
-  return sha(
-    stable({
-      base: baseName(transcript),
+  const dataset = getSessionDataset(store, sessionId);
+  return getSha256(
+    toStableJson({
+      base: getBaseName(transcript),
       header: transcript.header,
-      entries: transcript.entries.map((e) => [e.montageMs, e.kind, entryText(e), e.images]),
+      entries: transcript.entries.map((e) => [e.montageMs, e.kind, formatEntryText(e), e.images]),
       // Context only if there is some: that way the fingerprint of sessions without context stays as before issue #108.
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
@@ -71,8 +72,8 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
       persons: store.listPersons(),
       levels,
       // Companion log computed here without measured loudness; the levels go in via `levels`.
-      protocol: protocolCsv(store, transcript),
-      variables: documentVariables(transcript, baseName(transcript)),
+      protocol: formatProtocolCsv(store, transcript),
+      variables: getDocumentVariables(transcript, getBaseName(transcript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
     }),
   );
@@ -81,13 +82,13 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
 /** Fingerprint of the current state for the settings `settings`. */
 export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
   const episodes = store.getSession(sessionId).episodes;
-  const transcript = buildSessionTranscript(store, sessionId, {
+  const transcript = createSessionTranscript(store, sessionId, {
     mode: episodes && !settings.realtime ? "episodes" : "realtime",
     episodes,
   });
   const originals: Record<string, string> = {};
-  for (const source of transcript.input.sources) originals[source.id] = fileStampText(source.originalPath);
-  return { version: FINGERPRINT_VERSION, content: contentHash(store, sessionId, transcript), originals };
+  for (const source of transcript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
+  return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, transcript), originals };
 }
 
 /** Why an export no longer matches the project; empty = current. */
@@ -127,7 +128,7 @@ const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
 };
 
 /** The settings that differ, as “damals …, jetzt …” (then …, now …). */
-export function settingsDifference(then: ExportSettings, now: ExportSettings): string[] {
+export function getSettingsDifferences(then: ExportSettings, now: ExportSettings): string[] {
   const differences = (Object.keys(SETTING_TEXT) as Switch[])
     // If a setting is missing in an older export, it counted as off.
     .filter((setting) => !!then[setting] !== !!now[setting])
@@ -173,14 +174,14 @@ export function compareExport(
       text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
     });
   }
-  const settingsDiff = settingsDifference(record.options, settings);
+  const settingsDiff = getSettingsDifferences(record.options, settings);
   if (settingsDiff.length) {
     const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(record.sessionId).map((s) => [s.id, s]));
-  const label = (id: Id) => sources.get(id)?.label ?? "?";
+  const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
   for (const [id, stamp] of Object.entries(now.originals)) {
@@ -196,7 +197,7 @@ export function compareExport(
         changed.length === 1
           ? "Eine Originaldatei wurde seitdem verändert."
           : `${changed.length} Originaldateien wurden seitdem verändert.`,
-      labels: changed.map(label),
+      labels: changed.map(getSourceLabel),
     });
   }
   if (missing.length) {
@@ -206,7 +207,7 @@ export function compareExport(
         missing.length === 1
           ? "Feldspur findet eine Originaldatei nicht mehr."
           : `Feldspur findet ${missing.length} Originaldateien nicht mehr.`,
-      labels: missing.map(label),
+      labels: missing.map(getSourceLabel),
     });
   }
   const added = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;

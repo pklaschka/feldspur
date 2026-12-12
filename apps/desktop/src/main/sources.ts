@@ -8,7 +8,7 @@
  */
 import { contextKey, effectiveLocal, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { dropRefsTo } from "./context.ts";
-import { deviceGuess, evidenceFromExif, evidenceFromFilename, type ImageExif } from "@feldspur/media";
+import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/sources", {
@@ -252,7 +252,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
       store.updateSource(x.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
       if (kind === "photo" && !store.listEvidence(source.sessionId).some((e) => e.sourceId === x.id)) {
         const exif = (x.metadata.exif ?? null) as ImageExif | null;
-        for (const draft of [...evidenceFromExif(exif), ...evidenceFromFilename(x.fileName)]) {
+        for (const draft of [...getEvidenceFromExif(exif), ...getEvidenceFromFilename(x.fileName)]) {
           store.addEvidence({ ...draft, sourceId: x.id });
         }
       }
@@ -269,7 +269,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
 function chooseTargetDevice(store: ProjectStore, source: Source, kind: "diary" | "photo", from: Device | null): Device {
   const exif = (source.metadata.exif ?? null) as ImageExif | null;
-  const guess = deviceGuess(source.fileName, kind, exif, null);
+  const guess = guessDevice(source.fileName, kind, exif, null);
   const devices = store.listDevices(source.sessionId);
   const sources = store.listSources(source.sessionId);
   const holdsOnlyDiary = (device: Device) => {

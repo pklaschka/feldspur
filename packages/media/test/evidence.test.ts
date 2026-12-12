@@ -4,8 +4,8 @@
  */
 import { formatLocal } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
-import { classify, filenameFamily } from "../src/classify.ts";
-import { evidenceFromExif, evidenceFromMediaTags, parseStamp } from "../src/evidence.ts";
+import { classify, getFilenameFamily } from "../src/classify.ts";
+import { getEvidenceFromExif, getEvidenceFromMediaTags, parseStamp } from "../src/evidence.ts";
 import type { MediaProbe } from "../src/probe.ts";
 
 const probe = (tags: Record<string, string>): MediaProbe => ({
@@ -40,7 +40,7 @@ describe("Reading timestamps", () => {
 
 describe("Evidence from metadata", () => {
   it("the Apple recording date takes precedence over creation_time", () => {
-    const ev = evidenceFromMediaTags(
+    const ev = getEvidenceFromMediaTags(
       probe({
         "com.apple.quicktime.creationdate": "2026-09-14T10:15:00+0200",
         creation_time: "2026-09-14T08:15:01.000000Z",
@@ -51,7 +51,7 @@ describe("Evidence from metadata", () => {
     expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:15:00");
   });
   it("EXIF with fractions of a second yields a time accurate to 50 ms", () => {
-    const ev = evidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
+    const ev = getEvidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
     expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:12:34.250");
     expect(ev[0]!.uncertaintyMs).toBe(50);
   });
@@ -77,7 +77,7 @@ describe("Source kind and device family", () => {
   });
 
   it("the device family replaces digits in the name, but not in the extension", () => {
-    expect(filenameFamily("/a/C0012.MP4")).toBe("C####.mp4");
-    expect(filenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
+    expect(getFilenameFamily("/a/C0012.MP4")).toBe("C####.mp4");
+    expect(getFilenameFamily("ZOOM0004.m4a")).toBe("ZOOM####.m4a");
   });
 });

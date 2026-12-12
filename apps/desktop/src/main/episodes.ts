@@ -9,7 +9,7 @@
  * here.
  */
 import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
-import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {
   noRecordingThere: state(),
@@ -62,7 +62,7 @@ export function moveEpisodeEdge(
   toMs: number,
 ): void {
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs))
-    throw bug("main/episodes", "time of day is not a finite number");
+    throw createBugError("main/episodes", "time of day is not a finite number");
   const grow = edge === "start" ? toMs < fromMs : toMs > fromMs;
   const editCount = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
   if (!editCount && grow) throw E.noRecordingThere();
@@ -70,7 +70,7 @@ export function moveEpisodeEdge(
 
 /** Short episode around a time of day, from all recordings running there. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: number): void {
-  if (!Number.isFinite(atMs)) throw bug("main/episodes", "time of day is not a finite number");
+  if (!Number.isFinite(atMs)) throw createBugError("main/episodes", "time of day is not a finite number");
   const editCount = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
   if (!editCount) throw E.noRecordingAt();
 }

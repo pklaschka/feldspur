@@ -36,7 +36,7 @@ import {
   type SourceKind,
 } from "../model.ts";
 import type { ResolveInput } from "../resolve.ts";
-import { FILE_FORMAT, nextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumInto } from "./backup.ts";
+import { FILE_FORMAT, getNextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumInto } from "./backup.ts";
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
@@ -124,7 +124,7 @@ export class ProjectStore {
       throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
     }
     if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
-      const dest = nextBackupPath(path, "before-update");
+      const dest = getNextBackupPath(path, "before-update");
       try {
         vacuumInto(sqlite, dest);
       } catch (error) {

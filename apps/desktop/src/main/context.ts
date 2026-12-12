@@ -3,15 +3,15 @@
  *
  * Context is a role, not a separate record: switching changes one field; time evidence, noted-at time, title and
  * references stay. The order is stored as the desired position (`contextOrder`); which number an item carries is
- * computed by the time resolution (see `contextItems` in @feldspur/core).
+ * computed by the time resolution (see `getContextItems` in @feldspur/core).
  *
  * Called from `ipc/review.ts` (channels `context:…`), operated in the UI under `src/renderer/context/` and in “Tagebuch
  * abtippen” (type up diary). An item is addressed everywhere by its key: “source:<id>” or “entry:<id>”.
  */
 import {
-  contextItems,
+  getContextItems,
   contextKey,
-  diaryPageLabel,
+  getDiaryPageLabel,
   type ContextItem,
   type DiaryEntry,
   type Id,
@@ -19,7 +19,7 @@ import {
   type Source,
 } from "@feldspur/core";
 import type { ContextDetails } from "../shared/api.ts";
-import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/context", {
   avNotContext: state(),
@@ -46,7 +46,7 @@ function parseKey(store: ProjectStore, key: string): Target {
     return { kind: "source", source };
   }
   if (kind === "entry") return { kind: "entry", entry: store.getDiaryEntry(id) };
-  throw bug("main/context", `Unknown context item: ${key}`);
+  throw createBugError("main/context", `Unknown context item: ${key}`);
 }
 
 /** Session id the item belongs to. */
@@ -56,7 +56,7 @@ function getSessionOf(target: Target): Id {
 
 /** Context items of a session in their current order (without time resolution of the sources). */
 function getCurrentOrder(store: ProjectStore, sessionId: Id): ContextItem[] {
-  return contextItems(store.loadResolveInput(sessionId), new Map());
+  return getContextItems(store.loadResolveInput(sessionId), new Map());
 }
 
 /** Store desired positions 1 … n in the given order. */
@@ -93,7 +93,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
     .filter((x) => x.regions.some((r) => r.sourceId === first.sourceId))
     .sort((a, b) => (a.regions[0]?.y ?? 0) - (b.regions[0]?.y ?? 0) || (a.regions[0]?.x ?? 0) - (b.regions[0]?.x ?? 0));
   const numberOnPage = onPage.findIndex((x) => x.id === diaryEntry.id) + 1;
-  const page = diaryPageLabel(source.partOf ? main : source, first);
+  const page = getDiaryPageLabel(source.partOf ? main : source, first);
   return onPage.length > 1 ? `${page}, Eintrag ${numberOnPage}` : page;
 }
 

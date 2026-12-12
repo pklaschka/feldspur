@@ -17,7 +17,7 @@ import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 
 /** Samples per AAC block. */
 const BLOCK = 1024;
@@ -35,8 +35,8 @@ const LEAD = 256;
 const TAIL = 4;
 
 /** At most `n` tasks at the same time; more wait until one is done. */
-export function limiter(n: number): <T>(work: () => Promise<T>) => Promise<T> {
-  let free = Math.max(1, n);
+export function createLimiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
+  let free = Math.max(1, limit);
   const waiting: (() => void)[] = [];
   return async (work) => {
     if (free > 0) free--;
@@ -76,26 +76,27 @@ async function copySamples(files: { path: string; samples: number }[], from: num
   const buffer = Buffer.allocUnsafe(1 << 20);
   let start = 0;
   try {
-    for (const f of files) {
-      const a = Math.max(from, start);
-      const b = Math.min(to, start + f.samples);
-      if (a < b) {
-        const fh = await open(f.path, "r");
+    for (const file of files) {
+      const fromSample = Math.max(from, start);
+      const toSample = Math.min(to, start + file.samples);
+      if (fromSample < toSample) {
+        const fileHandle = await open(file.path, "r");
         try {
-          let position = (a - start) * BYTES;
-          const end = (b - start) * BYTES;
+          let position = (fromSample - start) * BYTES;
+          const end = (toSample - start) * BYTES;
           while (position < end) {
-            const { bytesRead } = await fh.read(buffer, 0, Math.min(buffer.length, end - position), position);
-            if (!bytesRead) throw bug("media/aac-parts", `Audio piece is shorter than expected: ${f.path}`);
+            const { bytesRead } = await fileHandle.read(buffer, 0, Math.min(buffer.length, end - position), position);
+            if (!bytesRead)
+              throw createBugError("media/aac-parts", `Audio piece is shorter than expected: ${file.path}`);
             position += bytesRead;
             if (!target.write(Buffer.from(buffer.subarray(0, bytesRead))))
               await new Promise<void>((go) => target.once("drain", go));
           }
         } finally {
-          await fh.close();
+          await fileHandle.close();
         }
       }
-      start += f.samples;
+      start += file.samples;
     }
   } finally {
     target.end();
@@ -104,14 +105,14 @@ async function copySamples(files: { path: string; samples: number }[], from: num
 }
 
 /** Starts of the AAC blocks in an ADTS file (each block carries its length in the header). */
-function adtsBlocks(data: Buffer): number[] {
+function findAdtsBlockStarts(data: Buffer): number[] {
   const starts: number[] = [];
   let position = 0;
   while (position + 7 <= data.length) {
     if (data[position] !== 0xff || (data[position + 1]! & 0xf0) !== 0xf0)
-      throw bug("media/aac-parts", "AAC data is not readable");
+      throw createBugError("media/aac-parts", "AAC data is not readable");
     const length = ((data[position + 3]! & 0x03) << 11) | (data[position + 4]! << 3) | (data[position + 5]! >> 5);
-    if (length < 7) throw bug("media/aac-parts", "AAC data is not readable");
+    if (length < 7) throw createBugError("media/aac-parts", "AAC data is not readable");
     starts.push(position);
     position += length;
   }
@@ -120,40 +121,54 @@ function adtsBlocks(data: Buffer): number[] {
 }
 
 /** Encodes the pieces of an audio track to AAC in parts at the same time and writes them as .m4a to `out`. */
-export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
-  const { signal } = o;
+export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
+  const { signal } = options;
   const run = (args: string[]) => runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
   const files = await Promise.all(
-    o.pcmFiles.map(async (path) => ({ path, samples: Math.floor((await stat(path)).size / BYTES) })),
+    options.pcmFiles.map(async (path) => ({ path, samples: Math.floor((await stat(path)).size / BYTES) })),
   );
   const total = files.reduce((n, f) => n + f.samples, 0);
-  const part = (o.partBlocks ?? PART_BLOCKS) * BLOCK;
+  const part = (options.partBlocks ?? PART_BLOCKS) * BLOCK;
   // The last part may be up to one and a half parts long, so no tiny remainder is encoded on its own.
   const count = Math.max(1, Math.round(total / part));
   // Blocks of the whole track: one encoder priming block, then one per started 1024 samples.
   const blocks = Math.ceil(total / BLOCK) + 1;
   const pieces = await Promise.all(
     Array.from({ length: count }, (_, k) =>
-      o.slot(async () => {
+      options.slot(async () => {
         signal?.throwIfAborted();
         const last = k === count - 1;
         // Lead-in: the same audio as at the end of the previous part, at most back to the start of the track.
         const lead = Math.min(LEAD, (k * part) / BLOCK);
         const from = k * part - lead * BLOCK;
         const to = last ? total : Math.min(total, (k + 1) * part + TAIL * BLOCK);
-        const pcm = join(o.dir, `${o.tag}-teil${k}.pcm`);
-        const aac = join(o.dir, `${o.tag}-teil${k}.aac`);
+        const pcm = join(options.dir, `${options.tag}-teil${k}.pcm`);
+        const aac = join(options.dir, `${options.tag}-teil${k}.aac`);
         await copySamples(files, from, to, pcm);
-        await run(["-f", "s16le", "-ar", String(o.rate), "-ac", "2", "-i", pcm, "-c:a", "aac", "-b:a", o.bitrate, aac]);
+        await run([
+          "-f",
+          "s16le",
+          "-ar",
+          String(options.rate),
+          "-ac",
+          "2",
+          "-i",
+          pcm,
+          "-c:a",
+          "aac",
+          "-b:a",
+          options.bitrate,
+          aac,
+        ]);
         await rm(pcm, { force: true });
         // Keep: without the lead-in (and the one block the encoder itself puts in front) exactly the blocks
         // of this part; the first part keeps its encoder priming, the last one everything up to the end.
         const data = await readFile(aac);
-        const starts = adtsBlocks(data);
+        const starts = findAdtsBlockStarts(data);
         const skip = k === 0 ? 0 : lead + 1;
         const keep = last ? starts.length - 1 - skip : part / BLOCK + (k === 0 ? 1 : 0);
         if (keep <= 0 || skip + keep > starts.length - 1)
-          throw bug("media/aac-parts", `Audio track ${o.tag}: part ${k} has too few AAC blocks`);
+          throw createBugError("media/aac-parts", `Audio track ${options.tag}: part ${k} has too few AAC blocks`);
         await writeFile(aac, data.subarray(starts[skip], starts[skip + keep]));
         return { aac, blocks: keep };
       }),
@@ -161,22 +176,23 @@ export async function encodeAacParts(o: AacPartsOptions): Promise<void> {
   );
   signal?.throwIfAborted();
   const found = pieces.reduce((n, p) => n + p.blocks, 0);
-  if (found !== blocks) throw bug("media/aac-parts", `Audio track ${o.tag}: ${found} instead of ${blocks} AAC blocks`);
+  if (found !== blocks)
+    throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
   // in one piece: the first block is the encoder's priming (lies before time 0), the last one ends with the audio.
-  const joined = join(o.dir, `${o.tag}.aac`);
+  const joined = join(options.dir, `${options.tag}.aac`);
   const target = createWriteStream(joined);
   try {
-    for (const p of pieces) {
-      if (!target.write(await readFile(p.aac))) await new Promise<void>((go) => target.once("drain", go));
-      await rm(p.aac, { force: true });
+    for (const piece of pieces) {
+      if (!target.write(await readFile(piece.aac))) await new Promise<void>((go) => target.once("drain", go));
+      await rm(piece.aac, { force: true });
     }
   } finally {
     target.end();
     await finished(target);
   }
   const rest = total - (blocks - 2) * BLOCK;
-  const times = `setts=ts=TS-${BLOCK}/${o.rate}/TB:duration=if(eq(N\\,${blocks - 1})\\,${rest}/${o.rate}/TB\\,DURATION)`;
-  await run(["-i", joined, "-c", "copy", "-bsf:a", times, o.out]);
+  const times = `setts=ts=TS-${BLOCK}/${options.rate}/TB:duration=if(eq(N\\,${blocks - 1})\\,${rest}/${options.rate}/TB\\,DURATION)`;
+  await run(["-i", joined, "-c", "copy", "-bsf:a", times, options.out]);
   await rm(joined, { force: true });
 }

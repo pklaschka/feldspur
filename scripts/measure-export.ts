@@ -22,18 +22,18 @@ import { crc32, deflateSync } from "node:zlib";
 import { ProjectStore } from "@feldspur/core";
 import {
   applyImport,
-  buildSessionTranscript,
+  createSessionTranscript,
   exportSession,
   scanPaths,
   setLogEnabled,
   setLogSink,
-  videoEncoder,
-  montageLayout,
+  findVideoEncoder,
+  getMontageLayout,
   type OverlayFrame,
   type OverlayRenderer,
 } from "@feldspur/media";
 
-const { w: W, h: H } = montageLayout();
+const { w: W, h: H } = getMontageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
@@ -280,19 +280,19 @@ async function main() {
   const store = ProjectStore.open(":memory:");
   const sessionId = store.addSession({ title: "Messung", date: "2026-09-14" }).id;
   applyImport(store, sessionId, await scanPaths([raw]));
-  const plan = buildSessionTranscript(store, sessionId);
+  const plan = createSessionTranscript(store, sessionId);
   console.error(
     `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolvedTimeline.placements.size}`,
   );
   const cacheDir = join(root, "zwischenspeicher");
   rmSync(cacheDir, { recursive: true, force: true });
-  const enc = await videoEncoder();
+  const enc = await findVideoEncoder();
   const runs: Run[] = [];
   runs.push(await run("first export", store, sessionId, cacheDir));
   runs.push(await run("unchanged", store, sessionId, cacheDir));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
-  const what = buildSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
+  const what = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
   store.addEvidence({
     sourceId: b.id,
     kind: "manual",

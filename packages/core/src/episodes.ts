@@ -151,8 +151,8 @@ export function computeEpisodes(
       .map((s) => ({ id: s.id, diary: false, t: resolvedTimeline.placements.get(s.id)?.startMs })),
     ...[...resolvedTimeline.diary.values()].map((d) => ({ id: d.entryId, diary: true, t: d.notedAtMs })),
   ].filter((x): x is { id: Id; diary: boolean; t: number } => x.t !== undefined);
-  const inEpisode = (timeMs: number) => episodes.some((e) => timeMs >= e.startMs && timeMs <= e.endMs);
-  const outside = points.filter((p) => !inEpisode(p.t)).sort((a, b) => a.t - b.t);
+  const isInEpisode = (timeMs: number) => episodes.some((e) => timeMs >= e.startMs && timeMs <= e.endMs);
+  const outside = points.filter((p) => !isInEpisode(p.t)).sort((a, b) => a.t - b.t);
 
   // Read in pairs: (−∞, start 1), (end 1, start 2), …, (end n, +∞) are the gaps between the episodes.
   const bounds = [-Infinity, ...episodes.flatMap((e) => [e.startMs, e.endMs]), Infinity];

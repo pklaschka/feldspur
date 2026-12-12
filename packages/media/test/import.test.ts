@@ -15,9 +15,9 @@ import {
   type ImportCandidate,
   type ScanProgress,
 } from "../src/import.ts";
-import { hasFfmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
+import { hasFFmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
 
-describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
+describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   let dir: string;
   let plan: ImportCandidate[];
   const byName = (n: string) => plan.find((c) => c.fileName === n)!;
@@ -290,7 +290,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Files Feldspur reads but does not take", () => {
+describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
   let dir: string;
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-import-skip-"));

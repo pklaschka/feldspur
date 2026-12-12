@@ -18,7 +18,7 @@ import {
   HashCache,
   log,
   NEEDS_RELINK,
-  quickCheck,
+  getQuickFileCheck,
   verifyOriginal,
   type FileCheck,
   type Mismatch,
@@ -42,7 +42,7 @@ const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
 export function readQuickStates(sources: Source[]): Map<Id, FileCheck> {
-  return new Map(sources.map((s) => [s.id, quickCheck(s, hashCache)]));
+  return new Map(sources.map((s) => [s.id, getQuickFileCheck(s, hashCache)]));
 }
 
 /** Sort check results for the UI: what blocks the export and what is merely noticeable. */
@@ -86,7 +86,7 @@ export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId
   const out = new Map<Id, FeldspurError>();
   for (const source of store.listSources(sessionId)) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
-    const fileCheck = quickCheck(source, hashCache);
+    const fileCheck = getQuickFileCheck(source, hashCache);
     if (fileCheck.state === "missing" || fileCheck.state === "unreadable") {
       out.set(source.id, E.originalUnreachable({ fileName: source.fileName }, { detail: fileCheck.mismatch?.kind }));
     }
@@ -100,7 +100,7 @@ export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId
  */
 export async function relinkFile(store: ProjectStore, sourceId: Id, path: string): Promise<Id> {
   const source = store.getSource(sourceId);
-  if (path === source.originalPath && quickCheck(source, hashCache).state === "ok") return source.sessionId;
+  if (path === source.originalPath && getQuickFileCheck(source, hashCache).state === "ok") return source.sessionId;
   const verification = await verifyOriginal(source, path, hashCache);
   if (!verification.ok) {
     const code = verification.reason.kind === "noAccess" ? verification.reason.code : "";
@@ -197,7 +197,7 @@ export function listAllSources(store: ProjectStore): Source[] {
  */
 export function relinkDuplicates(store: ProjectStore, duplicates: { path: string; existing: Source }[]): number {
   const todo = duplicates.filter(
-    (d) => d.path !== d.existing.originalPath && NEEDS_RELINK.has(quickCheck(d.existing, hashCache).state),
+    (d) => d.path !== d.existing.originalPath && NEEDS_RELINK.has(getQuickFileCheck(d.existing, hashCache).state),
   );
   if (!todo.length) return 0;
   store.history.record(todo.length === 1 ? RELINK_LABEL : `${todo.length} Originaldateien neu verknüpft`, () => {

@@ -3,9 +3,9 @@
  * per source from it.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { COMPRESSOR, effectiveGainDb, LEVEL_TARGET_DB, levelActive, speechLevelDb } from "../src/level.ts";
+import { COMPRESSOR, getEffectiveGainDb, LEVEL_TARGET_DB, isLevelActive, getSpeechLevelDb } from "../src/level.ts";
 
-const setting = (patch: Partial<Parameters<typeof effectiveGainDb>[0]> = {}) => ({
+const setting = (patch: Partial<Parameters<typeof getEffectiveGainDb>[0]> = {}) => ({
   levelMode: "auto" as const,
   levelGainDb: 0,
   levelCompress: true,
@@ -18,17 +18,17 @@ describe("Speech level", () => {
     const talk = Array.from({ length: 1000 }, () => -30);
     const pause = Array.from({ length: 9000 }, () => -75);
     // Then: with and without the pause the speech level stays at −30 dB
-    expect(speechLevelDb(talk)).toBeCloseTo(-30, 1);
-    expect(speechLevelDb([...talk, ...pause])).toBeCloseTo(-30, 1);
+    expect(getSpeechLevelDb(talk)).toBeCloseTo(-30, 1);
+    expect(getSpeechLevelDb([...talk, ...pause])).toBeCloseTo(-30, 1);
   });
 
   it("leaves out quiet noise next to loud speech", () => {
     const db = [...Array.from({ length: 500 }, () => -20), ...Array.from({ length: 5000 }, () => -50)];
-    expect(speechLevelDb(db)).toBeCloseTo(-20, 1);
+    expect(getSpeechLevelDb(db)).toBeCloseTo(-20, 1);
   });
 
   it("returns null for silence", () => {
-    expect(speechLevelDb(Array.from({ length: 100 }, () => -100))).toBeNull();
+    expect(getSpeechLevelDb(Array.from({ length: 100 }, () => -100))).toBeNull();
   });
 });
 
@@ -40,19 +40,19 @@ describe("gain", () => {
     ${-80}        | ${30}                   | ${"at most 30 dB louder"}
     ${null}       | ${0}                    | ${"not at all in silence"}
   `("adjusts automatically: $scenario", ({ speechLevelDb, gainDb }) => {
-    expect(effectiveGainDb(setting(), speechLevelDb)).toBe(gainDb);
+    expect(getEffectiveGainDb(setting(), speechLevelDb)).toBe(gainDb);
   });
 
   it("by hand the set value applies up to 40 dB, switched off nothing", () => {
-    expect(effectiveGainDb(setting({ levelMode: "manual", levelGainDb: 7.5 }), -60)).toBe(7.5);
-    expect(effectiveGainDb(setting({ levelMode: "manual", levelGainDb: 99 }), null)).toBe(40);
-    expect(effectiveGainDb(setting({ levelMode: "off" }), -60)).toBe(0);
+    expect(getEffectiveGainDb(setting({ levelMode: "manual", levelGainDb: 7.5 }), -60)).toBe(7.5);
+    expect(getEffectiveGainDb(setting({ levelMode: "manual", levelGainDb: 99 }), null)).toBe(40);
+    expect(getEffectiveGainDb(setting({ levelMode: "off" }), -60)).toBe(0);
   });
 
   it("the level takes effect as soon as it is on and amplifies or compresses", () => {
-    expect(levelActive(setting({ levelMode: "off" }), 0)).toBe(false);
-    expect(levelActive(setting({ levelCompress: false }), 0)).toBe(false);
-    expect(levelActive(setting(), 0)).toBe(true);
+    expect(isLevelActive(setting({ levelMode: "off" }), 0)).toBe(false);
+    expect(isLevelActive(setting({ levelCompress: false }), 0)).toBe(false);
+    expect(isLevelActive(setting(), 0)).toBe(true);
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {

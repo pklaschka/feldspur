@@ -10,16 +10,16 @@ import { writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import {
-  backupDir,
+  getBackupDir,
   checkProjectFile,
   copyProjectFile,
-  listBackups,
-  nextBackupPath,
-  fileStamp,
+  getBackups,
+  getNextBackupPath,
+  formatFileStamp,
   systemLocal,
   type TouchedRow,
 } from "@feldspur/core";
-import { fieldCalendarSvg, projectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
+import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo, ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
 import {
@@ -167,7 +167,7 @@ export function registerProjectIpc(): void {
     return {
       sessions: getProjectOverview(store),
       citation: getCitationInfo(),
-      dataset: projectDataset(store),
+      dataset: getProjectDataset(store),
       researchers: getProjectResearchers(store),
     };
   });
@@ -184,7 +184,7 @@ export function registerProjectIpc(): void {
       filters: [{ name: "SVG-Grafik", extensions: ["svg"] }],
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
-    await writeFile(dialogResult.filePath, fieldCalendarSvg(days), "utf8");
+    await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
     return dialogResult.filePath;
   });
 
@@ -210,11 +210,11 @@ export function registerProjectIpc(): void {
   });
   handle(IPC.createBackup, async () => {
     const store = requireStore();
-    const dir = backupDir(store.path);
+    const dir = getBackupDir(store.path);
     mkdirSync(dir, { recursive: true });
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Sicherung erstellen",
-      defaultPath: nextBackupPath(store.path, "manual"),
+      defaultPath: getNextBackupPath(store.path, "manual"),
       filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
@@ -228,7 +228,7 @@ export function registerProjectIpc(): void {
     let source = given;
     if (!source) {
       const near = getLastFailedPath() ?? getCurrentStore()?.path;
-      const dir = near ? backupDir(near) : undefined;
+      const dir = near ? getBackupDir(near) : undefined;
       const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
         title: "Sicherung als Kopie öffnen",
         defaultPath: dir && existsSync(dir) ? dir : near ? dirname(near) : undefined,
@@ -242,8 +242,8 @@ export function registerProjectIpc(): void {
     if (!check.ok) throw E.backupUnreadable({ problem: check.problem });
     // Suggestion: next to the original (if known), with the backup's timestamp in the name.
     const original = getLastFailedPath() ?? getCurrentStore()?.path;
-    const listed = original ? listBackups(original).find((b) => b.path === source) : undefined;
-    const stamp = fileStamp(
+    const listed = original ? getBackups(original).find((b) => b.path === source) : undefined;
+    const stamp = formatFileStamp(
       systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs),
     );
     const base = (original ? basename(original) : basename(source))
@@ -275,7 +275,7 @@ export function registerProjectIpc(): void {
     return info;
   });
   handle(IPC.showBackupFolder, async () => {
-    const dir = backupDir(requireStore().path);
+    const dir = getBackupDir(requireStore().path);
     mkdirSync(dir, { recursive: true });
     await shell.openPath(dir);
   });

@@ -69,7 +69,7 @@ export type MontageSegment =
     };
 
 /** Segments of the session, without the tail at the end (for start, end, number of cards). */
-export function sessionSegments(plan: MontagePlan): MontageSegment[] {
+export function getSessionSegments(plan: MontagePlan): MontageSegment[] {
   return plan.segments.filter((s) => s.kind === "episode" || !s.tail);
 }
 

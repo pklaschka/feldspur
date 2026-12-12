@@ -6,7 +6,7 @@
  */
 import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
-import { normalizeOrcid, orcidChecksumOk, parsePeople, projectDataset } from "@feldspur/media/dataset";
+import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherRow } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "./short.ts";
 import { findDominantKind } from "./view.ts";
@@ -30,7 +30,7 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   if (!name) throw E.nameMissing();
   const typed = given.orcid.trim();
   const orcid = typed ? normalizeOrcid(typed) : "";
-  if (orcid === null || (orcid && !orcidChecksumOk(orcid))) throw E.orcidInvalid({ given: typed });
+  if (orcid === null || (orcid && !isOrcidChecksumValid(orcid))) throw E.orcidInvalid({ given: typed });
   return { name, short: clipShort(given.short.trim()) || getInitials(name), orcid, note: given.note.trim() };
 }
 
@@ -74,11 +74,11 @@ function groupDevices(devices: CarriedDevice[]): ResearcherRow["devices"] {
  * All researchers of the project in the order they were added, each with the devices they carried.
  *
  * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
- * everyone who carried a device (the same default as `projectDataset` offers).
+ * everyone who carried a device (the same default as `getProjectDataset` offers).
  */
 export function getResearcherRows(store: ProjectStore): ResearcherRow[] {
   const devices = getCarriedDevices(store);
-  const entered = parsePeople(projectDataset(store).creators).map((person) => person.name);
+  const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
   return store.listPersons().map((person) => {
     const own = devices.filter((device) => device.personId === person.id);
     return {

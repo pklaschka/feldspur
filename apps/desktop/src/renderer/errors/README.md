@@ -37,7 +37,7 @@ Ein Vorgang mit vielen Schritten (Einsammeln, Tonspuren analysieren) bricht bei 
 sammelt je gescheitertem Schritt einen eigenen Fehler (etwa `media/import.fileUnreadable` mit dem Fehler des Systems
 als `cause`) und meldet am Ende einen Sammelfehler mit Anzahl und Gesamtzahl:
 `E.filesSkipped({ count, total }, { errors })`. Der Titel sagt „3 von 40 …“, darunter listet `ErrorNote` je
-Einzelfehler seinen Titel. Einzelheiten gibt es, sobald der Sammelfehler oder einer darin `outside` oder `bug` ist.
+Einzelfehler seinen Titel. Einzelheiten gibt es, sobald der Sammelfehler oder einer darin `outside` oder `createBugError` ist.
 Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
 
 ## Einen neuen Fehler anlegen
@@ -50,14 +50,14 @@ Beispiele: `main/ipc/sessions.filesSkipped`, `main/ipc/sync.sourcesNotAnalyzed`.
    keine Anmeldung in den Listen fehlt.
 4. `vp run i18n` zieht den Text in den Katalog.
 
-| Art       | Wann                                                       | Die Meldung zeigt              |
-| --------- | ---------------------------------------------------------- | ------------------------------ |
-| `input`   | Eine Eingabe passt nicht                                   | Titel, selten einen Hinweis    |
-| `state`   | Die Handlung passt nicht zum Stand                         | Titel und Hinweis              |
-| `busy`    | Etwas anderes läuft gerade                                 | Titel und Hinweis              |
-| `missing` | Etwas ist nicht mehr da                                    | Titel und Hinweis              |
-| `outside` | Die Umgebung spielt nicht mit (Laufwerk, ffmpeg, Netz)     | dazu Einzelheiten zum Kopieren |
-| `bug`     | Damit hat der Code nicht gerechnet (`bug("<modul>", "…")`) | allgemeiner Text, Einzelheiten |
+| Art              | Wann                                                                  | Die Meldung zeigt              |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------ |
+| `input`          | Eine Eingabe passt nicht                                              | Titel, selten einen Hinweis    |
+| `state`          | Die Handlung passt nicht zum Stand                                    | Titel und Hinweis              |
+| `busy`           | Etwas anderes läuft gerade                                            | Titel und Hinweis              |
+| `missing`        | Etwas ist nicht mehr da                                               | Titel und Hinweis              |
+| `outside`        | Die Umgebung spielt nicht mit (Laufwerk, ffmpeg, Netz)                | dazu Einzelheiten zum Kopieren |
+| `createBugError` | Damit hat der Code nicht gerechnet (`createBugError("<modul>", "…")`) | allgemeiner Text, Einzelheiten |
 
 ## Regeln für die Texte
 

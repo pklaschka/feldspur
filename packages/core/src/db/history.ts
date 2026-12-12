@@ -108,17 +108,17 @@ export class History {
     const hasLog = tables.includes(LOG_TABLE);
     for (const table of tables) {
       if (table === LOG_TABLE) continue;
-      const cols = (
+      const columnNames = (
         sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
       ).map((c) => c.name);
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
-      const set = cols
+      const set = columnNames
         .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
         .join(`||','||`);
-      const values = cols.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
+      const values = columnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
       sqlite.exec(`
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_ins_${table}`)};
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_upd_${table}`)};
@@ -130,10 +130,10 @@ export class History {
           ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
         END;
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
-          ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${cols.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
+          ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${columnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
         END;
       `);
-      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, cols);
+      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, columnNames);
     }
     this.seen = this.maxSeq();
   }
@@ -143,25 +143,25 @@ export class History {
    * undo()/redo() then set the label for all rows of their step.
    */
   private changeTriggers(table: string, cols: string[]): void {
-    const json = (row: "OLD" | "NEW") =>
+    const toJsonObjectSql = (row: "OLD" | "NEW") =>
       `json_object(${cols.map((c) => `${toSqlStringLiteral(c)}, ${row}.${toSqlIdentifier(c)}`).join(", ")})`;
-    const key = (row: "OLD" | "NEW") =>
+    const toRowKeySql = (row: "OLD" | "NEW") =>
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
     const changed = cols.map((c) => `OLD.${toSqlIdentifier(c)} IS NOT NEW.${toSqlIdentifier(c)}`).join(" OR ");
-    const ins = (operation: string, k: string, before: string, after: string) =>
+    const toLogInsertSql = (operation: string, k: string, before: string, after: string) =>
       `INSERT INTO main.${LOG_TABLE}(at, tbl, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
     this.sqlite.exec(`
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_ins_${table}`)};
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_upd_${table}`)};
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_del_${table}`)};
       CREATE TEMP TRIGGER ${toSqlIdentifier(`log_ins_${table}`)} AFTER INSERT ON main.${toSqlIdentifier(table)} BEGIN
-        ${ins("insert", key("NEW"), "NULL", json("NEW"))}
+        ${toLogInsertSql("insert", toRowKeySql("NEW"), "NULL", toJsonObjectSql("NEW"))}
       END;
       CREATE TEMP TRIGGER ${toSqlIdentifier(`log_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} WHEN ${changed} BEGIN
-        ${ins("update", key("NEW"), json("OLD"), json("NEW"))}
+        ${toLogInsertSql("update", toRowKeySql("NEW"), toJsonObjectSql("OLD"), toJsonObjectSql("NEW"))}
       END;
       CREATE TEMP TRIGGER ${toSqlIdentifier(`log_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
-        ${ins("delete", key("OLD"), json("OLD"), "NULL")}
+        ${toLogInsertSql("delete", toRowKeySql("OLD"), toJsonObjectSql("OLD"), "NULL")}
       END;
     `);
     this.logging = true;

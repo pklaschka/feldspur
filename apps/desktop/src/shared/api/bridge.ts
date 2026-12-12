@@ -231,7 +231,7 @@ export interface MaterialApi {
   /** Analyse audio tracks (envelope, idle gaps) and suggest anchors. `cancelled`: cancelled, without suggestions. */
   /**
    * Analyse audio tracks and suggest anchors. `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one
-   * individual error per source not analysed; null if all went through. Turn it into a `FeldspurError` with `fromWire`
+   * individual error per source not analysed; null if all went through. Turn it into a `FeldspurError` with `restoreFromWire`
    * before showing it.
    */
   analyze(

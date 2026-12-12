@@ -3,7 +3,13 @@
  * development.
  */
 import type { I18n } from "@lingui/core";
-import { causeLine, toFeldspurError, type CauseInfo, type ErrorKind, type FeldspurError } from "@feldspur/core/errors";
+import {
+  formatCauseLine,
+  toFeldspurError,
+  type CauseInfo,
+  type ErrorKind,
+  type FeldspurError,
+} from "@feldspur/core/errors";
 import { textFor } from "./texts.ts";
 
 /** An error, ready to display. */
@@ -78,7 +84,7 @@ function detailsOf(e: FeldspurError, withStack = true): string {
  * `AggregateError`.
  */
 function causeLines(c: CauseInfo, indent: string, label = "cause"): string[] {
-  const lines = [`${indent}${label}: ${causeLine(c)}`];
+  const lines = [`${indent}${label}: ${formatCauseLine(c)}`];
   if (c.stack) lines.push(...stackBelowMessage(c.stack).map((l) => `${indent}  ${l.trim()}`));
   for (const [i, x] of (c.errors ?? []).entries()) lines.push(...causeLines(x, `${indent}  `, `errors[${i}]`));
   if (c.cause) lines.push(...causeLines(c.cause, indent));

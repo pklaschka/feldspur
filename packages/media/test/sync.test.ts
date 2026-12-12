@@ -9,9 +9,9 @@ import { formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makeSyncDay } from "./fixtures.ts";
+import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
-describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day", () => {
+describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -85,7 +85,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Alignment with a badly wrong clock", () => {
+describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

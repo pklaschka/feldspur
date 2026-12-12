@@ -10,30 +10,30 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   cleanDataset,
-  describeExport,
+  getExportDescription,
   formatPeople,
-  keywordList,
-  licenseUrl,
+  toKeywordList,
+  findLicenseUrl,
   MANIFEST_NAME,
   mergeDataset,
   normalizeOrcid,
-  orcidChecksumOk,
+  isOrcidChecksumValid,
   parsePeople,
-  projectDataset,
+  getProjectDataset,
   README_NAME,
   RO_CRATE_NAME,
-  sessionDataset,
+  getSessionDataset,
   setProjectDataset,
 } from "../src/dataset.ts";
 import { exportSession } from "../src/export.ts";
 import { exportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
-import { crateId, NO_LICENSE, PROFILE_URL, roCrateJson } from "../src/ro-crate.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { toCrateId, NO_LICENSE, PROFILE_URL, createRoCrateJson } from "../src/ro-crate.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { sessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
 describe("Dataset details", () => {
   it.each`
@@ -89,16 +89,16 @@ describe("Dataset details", () => {
   });
 
   it("checks the check digit of an ORCID iD", () => {
-    expect(orcidChecksumOk("0000-0002-1825-0097")).toBe(true);
-    expect(orcidChecksumOk("0000-0002-1694-233X")).toBe(true);
+    expect(isOrcidChecksumValid("0000-0002-1825-0097")).toBe(true);
+    expect(isOrcidChecksumValid("0000-0002-1694-233X")).toBe(true);
     // Transposed digits and wrong last character
-    expect(orcidChecksumOk("0000-0002-1852-0097")).toBe(false);
-    expect(orcidChecksumOk("0000-0002-1825-0098")).toBe(false);
-    expect(orcidChecksumOk("0000-0002-1825")).toBe(false);
+    expect(isOrcidChecksumValid("0000-0002-1852-0097")).toBe(false);
+    expect(isOrcidChecksumValid("0000-0002-1825-0098")).toBe(false);
+    expect(isOrcidChecksumValid("0000-0002-1825")).toBe(false);
   });
 
   it("splits keywords at comma and semicolon and removes duplicates", () => {
-    expect(keywordList("Markt, Handel; Markt ,Stadt")).toEqual(["Markt", "Handel", "Stadt"]);
+    expect(toKeywordList("Markt, Handel; Markt ,Stadt")).toEqual(["Markt", "Handel", "Stadt"]);
   });
 
   it.each`
@@ -109,7 +109,7 @@ describe("Dataset details", () => {
     ${"https://example.org/lizenz"} | ${"https://example.org/lizenz"}
     ${"Alle Rechte vorbehalten"}    | ${null}
   `("license “$license” has the address $address", ({ license, address }) => {
-    expect(licenseUrl(license)).toBe(address);
+    expect(findLicenseUrl(license)).toBe(address);
   });
 
   it("takes a session field instead of the project field, empty fields do not count", () => {
@@ -123,29 +123,29 @@ describe("Dataset details", () => {
     const store = ProjectStore.open(":memory:");
     try {
       const id = store.addSession({ title: "Markt", date: "2026-09-14" }).id;
-      expect(projectDataset(store)).toEqual({});
+      expect(getProjectDataset(store)).toEqual({});
       // When: the details are stored for the project, then they also apply in the session
       store.history.record("Angaben", () => setProjectDataset(store, { title: "Marktstudie", keywords: "" }));
-      expect(projectDataset(store)).toEqual({ title: "Marktstudie" });
-      expect(sessionDataset(store, id)).toEqual({ title: "Marktstudie" });
+      expect(getProjectDataset(store)).toEqual({ title: "Marktstudie" });
+      expect(getSessionDataset(store, id)).toEqual({ title: "Marktstudie" });
       // When: undone, then they are empty again; redone, then back again
       store.history.undo();
-      expect(projectDataset(store)).toEqual({});
+      expect(getProjectDataset(store)).toEqual({});
       store.history.redo();
       // When: the session overrides the title, then its own applies there
       store.updateSession(id, { dataset: { title: "Markt am Montag" } });
-      expect(sessionDataset(store, id)).toEqual({ title: "Markt am Montag" });
+      expect(getSessionDataset(store, id)).toEqual({ title: "Markt am Montag" });
     } finally {
       store.close();
     }
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
+describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const transcript = () => buildSessionTranscript(store, sessionId);
+  const transcript = () => createSessionTranscript(store, sessionId);
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
@@ -166,7 +166,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details prefills only title and authors, from session and researchers", () => {
-    const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
+    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
     expect(d.title).toBe("Markt · 14.09.2026");
     expect(d.titleEntered).toBe(false);
     expect(d.creators).toEqual([{ name: "Mara Beispiel" }]);
@@ -176,7 +176,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("names sources with device, person and time in UTC, without the computer's path", () => {
-    const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
+    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
     expect(d.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
@@ -189,7 +189,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
       exportReadmeHtml(transcript(), {
         files: ["Feldtag.docx"],
         video: false,
-        description: describeExport(transcript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
+        description: getExportDescription(transcript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
       });
     expect(html()).not.toContain("Angaben zum Datensatz");
     const text = html({ title: "Marktstudie", creators: "Mara <Beispiel>\nJo Muster" });
@@ -241,7 +241,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
     // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
     // written
     const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
-    for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(crateId(f));
+    for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(toCrateId(f));
     expect(node(README_NAME)).toHaveProperty("contentSize");
     expect(node(MANIFEST_NAME)).not.toHaveProperty("contentSize");
     // And: the sources carry checksum and device, but no path of the computer
@@ -257,8 +257,8 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
-    const d = describeExport(transcript(), { files: [], persons: store.listPersons() });
-    const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
+    const crate = JSON.parse(createRoCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
       "@graph": Record<string, unknown>[];
     };
     const root = crate["@graph"].find((n) => n["@id"] === "./")!;
@@ -271,7 +271,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
 
   it("gives every node of the metadata its own identifier, even with similar names and characters like # in the file name", () => {
     // Given: two devices and two people whose names would yield the same identifier, and a file with “#”
-    const base = describeExport(transcript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
+    const base = getExportDescription(transcript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
     const [a, b] = base.sources;
     const d = {
       ...base,
@@ -283,7 +283,7 @@ describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
       ],
     };
     // When: the metadata is created
-    const crate = JSON.parse(roCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+    const crate = JSON.parse(createRoCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
       "@graph": Record<string, unknown>[];
     };
     // Then: no identifier carries two nodes, and each device has its recording with its person

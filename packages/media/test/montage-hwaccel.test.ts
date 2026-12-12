@@ -10,9 +10,9 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage } from "../src/montage-video.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
-import { setToolPaths, toolPaths } from "../src/tools.ts";
-import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
+import { setToolPaths, getToolPaths } from "../src/tools.ts";
+import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Put in single quotes for the shell (paths with spaces). */
 const sh = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
@@ -22,14 +22,14 @@ const hwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf8")
  * The static ffmpeg on Linux lacks the devices for `-hwaccel auto` without graphics driver libraries (libva, CUDA);
  * it then aborts with an assertion. The montage video is still created, without hardware decoding.
  */
-describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video without hardware decoding", () => {
+describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video without hardware decoding", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
   let calls: string;
   /** If this file exists, every image segment fails, even without hardware decoding. */
   let broken: string;
-  const before = toolPaths();
+  const before = getToolPaths();
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-hwaccel-"));
@@ -74,7 +74,7 @@ exec ${sh(before.ffmpeg)} "$@"
 
   it("reports the actual error and keeps hardware decoding", { timeout: 120_000 }, async () => {
     // Given: the segment fails with and without hardware decoding
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     writeFileSync(broken, "");
     // When: the montage video is rendered, then the error of the run without hardware decoding comes back
     await expect(
@@ -91,7 +91,7 @@ exec ${sh(before.ffmpeg)} "$@"
     { timeout: 120_000 },
     async () => {
       // Given: an ffmpeg that crashes on -hwaccel, and no successful run without yet
-      const transcript = buildSessionTranscript(store, sessionId);
+      const transcript = createSessionTranscript(store, sessionId);
       const out = join(dir, "montage.mp4");
       const progress: number[] = [];
       // When: the montage video is rendered twice (the second time without cache)

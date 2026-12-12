@@ -18,15 +18,15 @@ export type LogArea = "collect" | "check" | "export" | "montage" | "ffmpeg" | "b
 /** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
 export type LogSink = (line: string) => void;
 
-const fromEnv = (v: string | undefined) =>
-  v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : null;
+const parseLogLevel = (value: string | undefined) =>
+  value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
 
-let enabled = fromEnv(process.env.FELDSPUR_LOG) ?? false;
+let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
 let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
 /** Switches the log on or off; a set environment variable `FELDSPUR_LOG` always takes precedence. */
 export function setLogEnabled(on: boolean): void {
-  enabled = fromEnv(process.env.FELDSPUR_LOG) ?? on;
+  enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? on;
 }
 
 export function logEnabled(): boolean {
@@ -46,8 +46,8 @@ const AREA_WIDTH = 11;
 /** One line into the log: time of day, area, text. */
 export function log(area: LogArea, message: string): void {
   if (!enabled) return;
-  const t = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
-  sink(`${t} ${area.padEnd(AREA_WIDTH)}${message}`);
+  const time = Temporal.Now.plainTimeISO().toString({ fractionalSecondDigits: 3 });
+  sink(`${time} ${area.padEnd(AREA_WIDTH)}${message}`);
 }
 
 /** File size short and readable, as it appears in the log. */
@@ -66,7 +66,7 @@ export function logSince(startMs: number): string {
 
 /** Command line for reproducing: arguments with spaces or special characters in quotes. */
 export function logCommand(tool: string, args: readonly string[]): string {
-  const quote = (a: string) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
+  const quote = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`);
   const MAX = 400;
   return [tool, ...args.map((a) => (a.length > MAX ? `${quote(a.slice(0, MAX))}…` : quote(a)))].join(" ");
 }

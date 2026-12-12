@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { EXPORT_CHECK_STEP, IPC, type ExportProgress } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
 }));
 const { cancelExport, exportRunning, exportStatus, runExport } = await import("../src/main/export.ts");
 
-describe.skipIf(!hasFfmpeg())("export: checking originals as the first step", () => {
+describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
   let dir: string;
   let video: string;
   let store: ProjectStore;

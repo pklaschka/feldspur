@@ -1,4 +1,4 @@
-import { fromWire } from "@feldspur/core/errors";
+import { restoreFromWire } from "@feldspur/core/errors";
 import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
@@ -146,7 +146,7 @@ function SkippedFiles(props: {
   onRetry: (paths: string[]) => void;
 }) {
   const platform = usePlatform();
-  const error = fromWire(props.error);
+  const error = restoreFromWire(props.error);
   const openFormatsSection = () => void platform.openCitationLink(handbookAt(FORMATS_SECTION));
   const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
   return (

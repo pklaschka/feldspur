@@ -21,13 +21,13 @@ export function isPlainText(source: Pick<Source, "kind" | "fileName">): boolean 
 }
 
 /** Text of a note file; null if it is missing, too large or not plain text. */
-export function noteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
+export function getNoteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
   if (!isPlainText(source)) return null;
   let stamp: string;
   try {
-    const st = statSync(source.originalPath);
-    if (!st.isFile() || st.size > MAX_BYTES) return null;
-    stamp = `${st.size}:${st.mtimeMs}`;
+    const stats = statSync(source.originalPath);
+    if (!stats.isFile() || stats.size > MAX_BYTES) return null;
+    stamp = `${stats.size}:${stats.mtimeMs}`;
   } catch {
     return null;
   }

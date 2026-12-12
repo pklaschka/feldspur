@@ -8,7 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { checkSources, exportVerdict, findOriginals, HashCache, quickCheck, verifyOriginal } from "../src/integrity.ts";
+import {
+  checkSources,
+  exportVerdict,
+  findOriginals,
+  HashCache,
+  getQuickFileCheck,
+  verifyOriginal,
+} from "../src/integrity.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -63,10 +70,10 @@ describe("Checking originals", () => {
     mkdirSync(folder.originalPath);
 
     // When: checked quickly (size only), then only the size change and the missing one stand out
-    expect(quickCheck(ok).state).toBe("unchecked");
-    expect(quickCheck(sameSize).state).toBe("unchecked"); // not detectable without checksum
-    expect(quickCheck(grown).state).toBe("changed");
-    expect(quickCheck(gone).state).toBe("missing");
+    expect(getQuickFileCheck(ok).state).toBe("unchecked");
+    expect(getQuickFileCheck(sameSize).state).toBe("unchecked"); // not detectable without checksum
+    expect(getQuickFileCheck(grown).state).toBe("changed");
+    expect(getQuickFileCheck(gone).state).toBe("missing");
 
     // When: checked with checksum, then every case is detected
     const cache = new HashCache();
@@ -80,8 +87,8 @@ describe("Checking originals", () => {
       { kind: "notAFile" },
     ]);
     // Then: the quick check knows the result afterwards without reading again
-    expect(quickCheck(ok, cache).state).toBe("ok");
-    expect(quickCheck(sameSize, cache).state).toBe("changed");
+    expect(getQuickFileCheck(ok, cache).state).toBe("ok");
+    expect(getQuickFileCheck(sameSize, cache).state).toBe("changed");
   });
 
   it("accepts a file only with a matching checksum", async () => {

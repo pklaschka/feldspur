@@ -2,7 +2,7 @@
  * Dataset details and the shared description of an export (issue #206, overall concept #202).
  *
  * Researchers enter the details once for the project, a session can override individual fields (`DatasetInfo` in
- * `packages/core/src/model.ts`). `mergeDataset` merges both. `describeExport` turns that, together with the session's
+ * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the session's
  * key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the metadata
  * (`ro-crate.ts`) are made. What one names, the other names the same way.
  *
@@ -13,9 +13,9 @@
 // Only parts of core without a database: the UI reads the fields and suggestions via `@feldspur/media/dataset`.
 import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too, and the root pulls in the project file (SQLite).
-import { sessionSegments } from "@feldspur/core/montage";
+import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
-import { localToUtc } from "@feldspur/core/time";
+import { isCalendarDate, localToUtc } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
@@ -39,11 +39,11 @@ export const DATASET_FIELDS: readonly { key: keyof DatasetInfo; label: string }[
 ];
 
 /** Details without surrounding whitespace and without empty fields. */
-export function cleanDataset(d: DatasetInfo | null | undefined): DatasetInfo {
+export function cleanDataset(dataset: DatasetInfo | null | undefined): DatasetInfo {
   const out: DatasetInfo = {};
   for (const { key } of DATASET_FIELDS) {
-    const v = d?.[key];
-    if (typeof v === "string" && v.trim()) out[key] = v.trim();
+    const value = dataset?.[key];
+    if (typeof value === "string" && value.trim()) out[key] = value.trim();
   }
   return out;
 }
@@ -52,17 +52,17 @@ export function cleanDataset(d: DatasetInfo | null | undefined): DatasetInfo {
  * Details as lines for the header of the session transcript and the viewer: “Titel des Datensatzes” (dataset title,
  * next to the session's title), people and keywords on one line, paragraphs of the description joined with spaces.
  */
-export function datasetLines(d: DatasetInfo): [string, string][] {
-  const clean = cleanDataset(d);
+export function getDatasetLines(dataset: DatasetInfo): [string, string][] {
+  const clean = cleanDataset(dataset);
   return DATASET_FIELDS.flatMap(({ key, label }) => {
-    const v = clean[key];
-    if (!v) return [];
+    const value = clean[key];
+    if (!value) return [];
     const people = key === "creators" || key === "contributors";
     const text = people
-      ? parsePeople(v)
+      ? parsePeople(value)
           .map((p) => (p.orcid ? `${p.name} (ORCID ${p.orcid})` : p.name))
           .join("; ")
-      : v.replace(/\s*\n\s*/g, " ");
+      : value.replace(/\s*\n\s*/g, " ");
     return [[key === "title" ? "Titel des Datensatzes" : label, text]];
   });
 }
@@ -71,7 +71,7 @@ export function datasetLines(d: DatasetInfo): [string, string][] {
 const PROJECT_KEY = "dataset";
 
 /** Dataset details for the whole project; empty without a (valid) entry. */
-export function projectDataset(store: ProjectStore): DatasetInfo {
+export function getProjectDataset(store: ProjectStore): DatasetInfo {
   const raw = store.getMeta(PROJECT_KEY);
   try {
     return cleanDataset(DatasetInfo.parse(raw ? JSON.parse(raw) : {}));
@@ -81,15 +81,15 @@ export function projectDataset(store: ProjectStore): DatasetInfo {
 }
 
 /** Store details for the project (empty fields are dropped); returns them cleaned up. */
-export function setProjectDataset(store: ProjectStore, d: DatasetInfo): DatasetInfo {
-  const clean = cleanDataset(DatasetInfo.parse(d ?? {}));
+export function setProjectDataset(store: ProjectStore, dataset: DatasetInfo): DatasetInfo {
+  const clean = cleanDataset(DatasetInfo.parse(dataset ?? {}));
   store.setMeta(PROJECT_KEY, JSON.stringify(clean));
   return clean;
 }
 
 /** Details that apply to the export of session `sessionId`: project, with the session on top. */
-export function sessionDataset(store: ProjectStore, sessionId: Id): DatasetInfo {
-  return mergeDataset(projectDataset(store), store.getSession(sessionId).dataset);
+export function getSessionDataset(store: ProjectStore, sessionId: Id): DatasetInfo {
+  return mergeDataset(getProjectDataset(store), store.getSession(sessionId).dataset);
 }
 
 /** The project's details with the session's on top: a field in the session replaces the whole field in the project. */
@@ -140,26 +140,26 @@ export function formatPeople(people: readonly DatasetPerson[]): string {
  * Null if it is not 16 characters (15 digits, then a digit or X).
  */
 export function normalizeOrcid(text: string): string | null {
-  const t = text
+  const normalized = text
     .trim()
     .replace(/^(?:https?:\/\/)?orcid\.org\//i, "")
     .replace(/[\s\u2010-\u2015-]/g, "")
     .toUpperCase();
-  return /^\d{15}[\dX]$/.test(t) ? t.match(/.{4}/g)!.join("-") : null;
+  return /^\d{15}[\dX]$/.test(normalized) ? normalized.match(/.{4}/g)!.join("-") : null;
 }
 
 /** Is the check digit (the last character) of an ORCID iD correct? Computation according to ISO 7064, 11-2. */
-export function orcidChecksumOk(orcid: string): boolean {
-  const t = orcid.replace(/-/g, "").toUpperCase();
-  if (!/^\d{15}[\dX]$/.test(t)) return false;
+export function isOrcidChecksumValid(orcid: string): boolean {
+  const digits = orcid.replace(/-/g, "").toUpperCase();
+  if (!/^\d{15}[\dX]$/.test(digits)) return false;
   let total = 0;
-  for (const digit of t.slice(0, 15)) total = (total + Number(digit)) * 2;
+  for (const digit of digits.slice(0, 15)) total = (total + Number(digit)) * 2;
   const check = (12 - (total % 11)) % 11;
-  return t[15] === (check === 10 ? "X" : String(check));
+  return digits[15] === (check === 10 ? "X" : String(check));
 }
 
 /** Keywords, separated by comma or semicolon, without duplicates. */
-export function keywordList(text: string | undefined): string[] {
+export function toKeywordList(text: string | undefined): string[] {
   return [
     ...new Set(
       (text ?? "")
@@ -204,10 +204,10 @@ export const ACCESS_SUGGESTIONS = [
 ];
 
 /** Address of the licence: an entered address itself or that of a known licence; otherwise null. */
-export function licenseUrl(text: string | undefined): string | null {
-  const t = (text ?? "").trim();
-  if (/^https?:\/\/\S+$/.test(t)) return t;
-  return LICENSES.find(([re]) => re.test(t))?.[1] ?? null;
+export function findLicenseUrl(text: string | undefined): string | null {
+  const trimmed = (text ?? "").trim();
+  if (/^https?:\/\/\S+$/.test(trimmed)) return trimmed;
+  return LICENSES.find(([pattern]) => pattern.test(trimmed))?.[1] ?? null;
 }
 
 /** What a file of the export is for, recognized by the end of its name. Order matters: specific before general. */
@@ -236,8 +236,8 @@ const FILE_ROLE: [RegExp, string][] = [
 ];
 
 /** What the file `name` is for; empty if Feldspur does not know it. The video's entry names its format (issue #250). */
-export function fileRole(name: string, format: MontageFormat = DEFAULT_FORMAT): string {
-  const text = FILE_ROLE.find(([re]) => re.test(name))?.[1] ?? "";
+export function getFileRole(name: string, format: MontageFormat = DEFAULT_FORMAT): string {
+  const text = FILE_ROLE.find(([pattern]) => pattern.test(name))?.[1] ?? "";
   return name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
 }
 
@@ -293,7 +293,7 @@ export interface ExportDescription {
   entered: [label: string, value: string][];
 }
 
-/** What `describeExport` needs besides the session transcript. */
+/** What `getExportDescription` needs besides the session transcript. */
 export interface DescribeOptions {
   /** Dataset details, already merged (`mergeDataset`). */
   dataset?: DatasetInfo;
@@ -306,23 +306,27 @@ export interface DescribeOptions {
   copies?: ReadonlyMap<Id, string>;
 }
 
-const germanDate = (iso: string) => iso.split("-").reverse().join(".");
+/** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
+const formatGermanDate = (iso: string) =>
+  isCalendarDate(iso)
+    ? Temporal.PlainDate.from(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : iso;
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
-export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
+export function getExportDescription(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
   const h = transcript.header;
   const { input, resolvedTimeline } = transcript;
-  const d = cleanDataset(options.dataset);
+  const dataset = cleanDataset(options.dataset);
   const timeZone = input.session.timeZone;
-  const iso = (ms: number) =>
+  const toIsoInstant = (ms: number) =>
     Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));
   const devices = new Map(input.devices.map((x) => [x.id, x]));
-  const personOf = (deviceId: Id | null) => {
-    const p = deviceId ? devices.get(deviceId)?.personId : null;
-    return p ? (persons.get(p) ?? null) : null;
+  const getDevicePerson = (deviceId: Id | null) => {
+    const personId = deviceId ? devices.get(deviceId)?.personId : null;
+    return personId ? (persons.get(personId) ?? null) : null;
   };
   // Sources that go into this export: on the timeline or as context, without parts of a page.
   const inExport = new Set(h.sources);
@@ -338,9 +342,9 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
         fileName: source.fileName,
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
-        person: personOf(source.deviceId),
-        start: placement ? iso(placement.startMs) : null,
-        end: placement && placement.endMs !== placement.startMs ? iso(placement.endMs) : null,
+        person: getDevicePerson(source.deviceId),
+        start: placement ? toIsoInstant(placement.startMs) : null,
+        end: placement && placement.endMs !== placement.startMs ? toIsoInstant(placement.endMs) : null,
         sizeBytes: source.sizeBytes,
         copy: options.copies?.get(source.id) ?? null,
       };
@@ -350,25 +354,27 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
     .map((x) => ({
       id: x.id,
       label: x.label,
-      person: personOf(x.id),
+      person: getDevicePerson(x.id),
       sources: input.sources.filter((s) => s.deviceId === x.id && used.has(s.id)).map((s) => s.id),
     }))
     .filter((x) => x.sources.length);
   // Without tail: the period is that of the session, not that of the video.
-  const segments = sessionSegments(transcript.plan);
-  const creators = parsePeople(d.creators);
-  const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) => (d[key] ? [[label, d[key]]] : []));
+  const segments = getSessionSegments(transcript.plan);
+  const creators = parsePeople(dataset.creators);
+  const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) =>
+    dataset[key] ? [[label, dataset[key]]] : [],
+  );
   return {
-    title: d.title ?? `${h.title} · ${germanDate(h.date)}`,
-    titleEntered: !!d.title,
+    title: dataset.title ?? `${h.title} · ${formatGermanDate(h.date)}`,
+    titleEntered: !!dataset.title,
     creators: creators.length ? creators : h.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
-    contributors: parsePeople(d.contributors),
-    description: d.description ?? null,
-    keywords: keywordList(d.keywords),
-    license: d.license ? { name: d.license, url: licenseUrl(d.license) } : null,
-    access: d.access ?? null,
-    partOf: d.partOf ?? null,
+    contributors: parsePeople(dataset.contributors),
+    description: dataset.description ?? null,
+    keywords: toKeywordList(dataset.keywords),
+    license: dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
+    access: dataset.access ?? null,
+    partOf: dataset.partOf ?? null,
     session: {
       title: h.title,
       date: h.date,
@@ -377,11 +383,11 @@ export function describeExport(transcript: SessionTranscript, options: DescribeO
       montageId: h.montageId,
       modeLabel: h.modeLabel,
     },
-    start: segments.length ? iso(segments[0]!.fromMs) : null,
-    end: segments.length ? iso(segments.at(-1)!.toMs) : null,
+    start: segments.length ? toIsoInstant(segments[0]!.fromMs) : null,
+    end: segments.length ? toIsoInstant(segments.at(-1)!.toMs) : null,
     devices: described,
     sources,
-    files: options.files.map((name) => ({ name, role: fileRole(name, options.format) })),
+    files: options.files.map((name) => ({ name, role: getFileRole(name, options.format) })),
     entered,
   };
 }

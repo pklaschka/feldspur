@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { analyzeSession, sessionLevels } from "../src/analyze.ts";
+import { analyzeSession, measureSessionLevels } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makeSyncDay } from "./fixtures.ts";
+import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
 // Issue #135: audio analysis and level measurement can be cancelled.
-describe.skipIf(!hasFfmpeg())("Cancelling analysis and level measurement", () => {
+describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -34,7 +34,7 @@ describe.skipIf(!hasFfmpeg())("Cancelling analysis and level measurement", () =>
   it("the level measurement reports a cancellation as a cancellation, not as an unknown level", async () => {
     // When: the measurement is cancelled as soon as it has begun
     const ctrl = new AbortController();
-    const run = sessionLevels(store, sessionId, {
+    const run = measureSessionLevels(store, sessionId, {
       measureMissing: true,
       signal: ctrl.signal,
       onProgress: (done, total) => {

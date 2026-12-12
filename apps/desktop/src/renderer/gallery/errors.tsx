@@ -3,7 +3,7 @@
  * `failure` builds an error as it arrives from the main process, for states of the app in which something fails.
  */
 import type { ReactNode } from "react";
-import { fromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
+import { restoreFromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
 import { createQueryClient, fakePlatform, PlatformProvider } from "../platform/index.ts";
 import { Lone } from "./stage/index.ts";
@@ -11,14 +11,14 @@ import type { GalleryState } from "./states.tsx";
 
 /**
  * A made-up error for a gallery state, built exactly like an error the main process sends to the window
- * (`fromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
+ * (`restoreFromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
  *
  * @param code The error's code, such as `main/state.cannotOpen`; it picks the text.
  * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */
 export function failure(code: string, kind: ErrorKind, params: WireError["params"] = exampleParams(code)) {
-  return fromWire({
+  return restoreFromWire({
     code,
     origin: code.split(".")[0]!,
     kind,
@@ -49,7 +49,7 @@ function collected() {
     message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
     cause: { name: "Error", message: `${code}: ${message}`, code },
   });
-  return fromWire({
+  return restoreFromWire({
     code: "main/ipc/sessions.filesSkipped",
     origin: "main/ipc/sessions",
     kind: "outside",

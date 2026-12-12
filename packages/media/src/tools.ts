@@ -22,6 +22,6 @@ export function setToolPaths(next: Partial<ToolPaths>): void {
   paths = { ...paths, ...next };
 }
 
-export function toolPaths(): ToolPaths {
+export function getToolPaths(): ToolPaths {
   return paths;
 }

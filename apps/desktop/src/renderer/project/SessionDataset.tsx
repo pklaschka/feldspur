@@ -6,7 +6,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
-import { cleanDataset, datasetLines } from "@feldspur/media/dataset";
+import { cleanDataset, getDatasetLines } from "@feldspur/media/dataset";
 import { useState } from "react";
 import { Button } from "../ui/index.ts";
 import { DatasetFields } from "./DatasetFields.tsx";
@@ -34,7 +34,7 @@ export function SessionDataset(props: {
   // Open from the start when the session already says something of its own.
   const [open, setOpen] = useState(hasOwn);
   // The export's own wording of the project's entries, as in the preview.
-  const fromProject = datasetLines(project)
+  const fromProject = getDatasetLines(project)
     .map(([label, text]) => `${label}: ${text}`)
     .join(" · ");
   return (

@@ -7,9 +7,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { mergePeaks, peakLevel } from "@feldspur/core";
-import { peakSampleRate, readPeaks } from "../src/waveform.ts";
-import { hasFfmpeg } from "./fixtures.ts";
+import { mergePeaks, getPeakLevel } from "@feldspur/core";
+import { getPeakSampleRate, readPeaks } from "../src/waveform.ts";
+import { hasFFmpeg } from "./fixtures.ts";
 
 describe("Waveform scale", () => {
   it.each`
@@ -21,7 +21,7 @@ describe("Waveform scale", () => {
     ${10 ** (-30 / 20)} | ${"log"}    | ${0.5}  | ${"−30 dB"}
     ${0.25}             | ${"linear"} | ${0.25} | ${"linear unchanged"}
   `("$what ($scale) draws height $height", ({ peak, scale, height }) => {
-    expect(peakLevel(peak, scale)).toBeCloseTo(height, 5);
+    expect(getPeakLevel(peak, scale)).toBeCloseTo(height, 5);
   });
 
   it("combines two buckets each: minimum, maximum and mean level", () => {
@@ -45,13 +45,13 @@ describe("Waveform scale", () => {
 
   it("decodes short windows finely, long ones coarsely", () => {
     // Two minutes on 4000 buckets: at least 1000 Hz; 10 s: 4000 Hz; eight hours: 500 Hz
-    expect(peakSampleRate(120_000, 4000)).toBeGreaterThanOrEqual(1000);
-    expect(peakSampleRate(10_000, 800)).toBe(4000);
-    expect(peakSampleRate(8 * 3600_000, 1000)).toBe(500);
+    expect(getPeakSampleRate(120_000, 4000)).toBeGreaterThanOrEqual(1000);
+    expect(getPeakSampleRate(10_000, 800)).toBe(4000);
+    expect(getPeakSampleRate(8 * 3600_000, 1000)).toBe(500);
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Waveform peaks from a file", () => {
+describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
   let dir = "";
   let wav = "";
   beforeAll(() => {
