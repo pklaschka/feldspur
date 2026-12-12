@@ -47,8 +47,10 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {canEnterTimeByHand(row) && <MenuItem onSelect={() => openDialog("timeEntry")}>{t`Uhrzeit eintragen…`}</MenuItem>}
-      {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMove")}>{t`Anderes Gerät…`}</MenuItem>}
+      {canEnterTimeByHand(row) && (
+        <MenuItem onSelect={() => openDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
+      )}
+      {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>}
       {isImage(row) && row.partOf && (
         <MenuItem onSelect={() => runChange((platform) => platform.setPartOf(id, null))}>
           {t({
@@ -58,7 +60,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isImage(row) && !row.partOf && (
-        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => openDialog("pageImage")}>
+        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
           {t`Als weiteres Bild zu einer Seite…`}
         </MenuItem>
       )}
@@ -78,7 +80,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isRecording(row) && !row.follows && (
-        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => openDialog("continuation")}>
+        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
           {t`Setzt eine Aufnahme fort…`}
         </MenuItem>
       )}
@@ -102,7 +104,9 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </>
       )}
       <MenuSeparator />
-      {!row.partOf && <MenuItem onSelect={() => openDialog("sessionMove")}>{t`In anderen Einsatz legen…`}</MenuItem>}
+      {!row.partOf && (
+        <MenuItem onSelect={() => openDialog("sessionMoveDialog")}>{t`In anderen Einsatz legen…`}</MenuItem>
+      )}
       <MenuItem
         onSelect={() => runChange((platform) => platform.removeSource(id))}
       >{t`Aus dem Einsatz nehmen`}</MenuItem>
