@@ -13,7 +13,7 @@ import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { FILTERS } from "./filter.ts";
 import { material } from "./store.ts";
-import styles from "./OriginalsNote.module.css";
+import styles from "./FileCheckNote.module.css";
 
 /**
  * The note about the session's originals: while some are missing or changed, what that means and “Originale suchen…”;
@@ -25,7 +25,7 @@ import styles from "./OriginalsNote.module.css";
  * @param props.onDismiss Takes the outcome away.
  * @param props.busy A check or search runs; the note then offers no second one.
  */
-export function OriginalsNote(props: {
+export function FileCheckNote(props: {
   rows: readonly SourceRow[];
   outcome: FileCheckOutcome | null;
   onDismiss: () => void;
@@ -41,7 +41,7 @@ export function OriginalsNote(props: {
   );
   if (outcome?.kind === "failed") {
     return (
-      <div className={styles.originalsNote}>
+      <div className={styles.fileCheckNote}>
         <ErrorNote error={outcome.error} />
         <p className={styles.dismiss}>{dismissLink}</p>
       </div>
