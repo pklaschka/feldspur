@@ -466,6 +466,34 @@ const rules = {
     },
   },
 
+  "key-names": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      if (!inRenderer(context)) return {};
+      // The name a key is reached by: a constant, a property (`query.queryKey`) or a function that builds it.
+      const nameOf = (node) =>
+        node.type === "Identifier"
+          ? node.name
+          : node.type === "MemberExpression" && !node.computed
+            ? node.property.name
+            : node.type === "CallExpression"
+              ? nameOf(node.callee)
+              : null;
+      return {
+        Property(node) {
+          const prop = node.key.type === "Identifier" ? node.key.name : "";
+          if (prop !== "queryKey" && prop !== "mutationKey") return;
+          const name = nameOf(node.value);
+          if (name === null || /(KEY|Key)$/.test(name)) return;
+          context.report({
+            node: node.value,
+            message: `\`${name}\` is given as \`${prop}\` but does not say it is a key. Name it \`…_KEY\` (constant) or \`…Key\` (function), so the call reads as a key, not as the query or mutation itself (AGENTS.md, “Aus Reviews gelernt”, #356).`,
+          });
+        },
+      };
+    },
+  },
+
   "export-docs": {
     meta: { type: "suggestion", schema: [] },
     create(context) {

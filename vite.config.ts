@@ -94,6 +94,7 @@ export default defineConfig({
           "feldspur/enum-from-list": "error",
           "feldspur/data-flags": "error",
           "feldspur/export-docs": "error",
+          "feldspur/key-names": "error",
         },
       },
     ],

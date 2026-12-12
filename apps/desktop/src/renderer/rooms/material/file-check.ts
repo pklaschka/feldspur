@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   invalidateProjectOriginals,
-  FILE_CHECK_MUTATION,
+  FILE_CHECK_MUTATION_KEY,
   fileCheckOutcomeQuery,
   fileCheckRunQuery,
   setFileCheckOutcome,
@@ -32,7 +32,7 @@ export function useFileCheck(sessionId: string) {
   const rememberFailure = (error: unknown, id: string) => setFileCheckOutcome(client, id, { kind: "failed", error });
   const forgetOutcome = (id: string) => setFileCheckOutcome(client, id, null);
   const checkMutation = useMutation({
-    mutationKey: FILE_CHECK_MUTATION,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
     mutationFn: async (id: string) => {
       await platform.checkOriginals(id, false);
@@ -47,7 +47,7 @@ export function useFileCheck(sessionId: string) {
     onError: rememberFailure,
   });
   const searchMutation = useMutation({
-    mutationKey: FILE_CHECK_MUTATION,
+    mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: (id: string) => platform.searchOriginals(id),
     onMutate: forgetOutcome,
     onSuccess: (reply, id) => {
@@ -59,7 +59,7 @@ export function useFileCheck(sessionId: string) {
     onError: rememberFailure,
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION }) > 0;
+  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
   return {
     activeRun: currentRun?.sessionId === sessionId ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,

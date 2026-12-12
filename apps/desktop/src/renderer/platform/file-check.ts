@@ -28,7 +28,7 @@ const RUN_KEY = ["file-check", "run"] as const;
  * Key for the mutations that start a check or search, wherever they are: a run that was just asked for counts as
  * running before the main process has said so (`useMutationState`, `isMutating`).
  */
-export const FILE_CHECK_MUTATION = ["originals", "start"] as const;
+export const FILE_CHECK_MUTATION_KEY = ["file-check", "start"] as const;
 const outcomeKey = (sessionId: string) => [SESSION_KEY, sessionId, "file-check", "outcome"] as const;
 
 /** The check or search of originals that runs; `null` while none runs. Asked once, then kept in step. */
