@@ -39,8 +39,8 @@ export function toPlainDateTime(t: LocalMs): Temporal.PlainDateTime {
   return toPlain(t);
 }
 
-/** The calendar day of a LocalMs: "2026-09-14". */
-export function toCalendarDay(t: LocalMs): string {
+/** The calendar day of a LocalMs as `Temporal.PlainDate` text: "2026-09-14". */
+export function toPlainDateString(t: LocalMs): string {
   return toPlain(t).toPlainDate().toString();
 }
 

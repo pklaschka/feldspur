@@ -9,7 +9,7 @@
  */
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import { isCalendarDate, toCalendarDay } from "@feldspur/core/time";
+import { isCalendarDate, toPlainDateString } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
 import { getSessionOfSources } from "./sources.ts";
 import { getSessionView } from "./view.ts";
@@ -43,7 +43,7 @@ function findEarliestDay(
   const starts = getSessionView(store, sessionId).rows.flatMap((row) =>
     movedIds.has(row.id) && row.startMs !== null ? [row.startMs] : [],
   );
-  return starts.length > 0 ? toCalendarDay(Math.min(...starts)) : fallback;
+  return starts.length > 0 ? toPlainDateString(Math.min(...starts)) : fallback;
 }
 
 /** The target session: the existing one, or a new one that takes place and time zone from where the files were. */
