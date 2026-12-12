@@ -586,9 +586,9 @@ describe("Deciding a contradiction", () => {
     const path = store.path;
     store.close();
     store = ProjectStore.open(path);
-    const reopened = getRow(session.id, src.id);
-    expect(reopened.conflict.state).toBe("decided");
-    expect(reopened.decision?.reason).toBe("umbenannt");
+    const rowAfterReopening = getRow(session.id, src.id);
+    expect(rowAfterReopening.conflict.state).toBe("decided");
+    expect(rowAfterReopening.decision?.reason).toBe("umbenannt");
   });
 
   it("choose other evidence: the source moves and takes over its precision", () => {

@@ -205,7 +205,7 @@ describe("UI shell", () => {
 
   it("offers the other recent projects in the project menu and switches to the one picked", async () => {
     const other = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] } as ProjectInfo;
-    const createRecent = (path: string, name: string, missing = false) => ({
+    const createRecentProject = (path: string, name: string, missing = false) => ({
       path,
       name,
       openedAt: "",
@@ -214,9 +214,9 @@ describe("UI shell", () => {
     });
     const { host, history } = await openShell("/session/s1/material", project, {
       recentProjects: async () => [
-        createRecent(project.path, project.name),
-        createRecent(other.path, other.name),
-        createRecent("/tmp/Weg.feldspur", "Verschwunden", true),
+        createRecentProject(project.path, project.name),
+        createRecentProject(other.path, other.name),
+        createRecentProject("/tmp/Weg.feldspur", "Verschwunden", true),
       ],
       openRecent: async () => other,
     });

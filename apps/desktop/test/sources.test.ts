@@ -434,8 +434,8 @@ describe("treating an image as a diary page or a photo", () => {
     expect(source.label).toBe("F-001");
     expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);
     expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
-    const evs = store.listEvidence(session.id).filter((e) => e.sourceId === scan.id);
-    expect(evs.map((e) => e.kind)).toEqual(["filename"]);
+    const evidences = store.listEvidence(session.id).filter((e) => e.sourceId === scan.id);
+    expect(evidences.map((e) => e.kind)).toEqual(["filename"]);
   });
 
   it("only photos and diary pages can be switched", () => {

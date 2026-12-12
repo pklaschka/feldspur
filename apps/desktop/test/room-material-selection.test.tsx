@@ -21,8 +21,8 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const getLine = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getCheckbox = (id: string) => getLine(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
+const getCheckbox = (id: string) => getFileRow(id).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
 const getBar = () => document.querySelector('main section[aria-label="Auswahl"]');
 const count = () => getBar()?.querySelector('[role="status"]')?.textContent;
 const getBarButton = (text: string) =>
@@ -55,7 +55,7 @@ describe("choosing files in the list", () => {
     await click(getCheckbox("v1"));
     expect(count()).toBe("1 Datei gewählt");
     expect(document.querySelector('main [role="radiogroup"]')).toBeNull();
-    expect(getLine("v1").hasAttribute("data-chosen")).toBe(true);
+    expect(getFileRow("v1").hasAttribute("data-chosen")).toBe(true);
   });
 
   it("chooses a range with Shift, across what lies between", async () => {
@@ -68,7 +68,7 @@ describe("choosing files in the list", () => {
 
   it("chooses and lets go all shown files of a device with the box above them", async () => {
     await openRoom();
-    const all = getLine("a1").closest("table")!.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!;
+    const all = getFileRow("a1").closest("table")!.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!;
     await click(all);
     expect(count()).toBe("2 Dateien gewählt");
     await click(getCheckbox("a1"));
@@ -193,9 +193,9 @@ describe("dragging the chosen files", () => {
   it("lets only chosen rows be dragged and marks the drag as one of the list", async () => {
     await openRoom();
     await click(getCheckbox("v1"));
-    expect(getLine("v1").getAttribute("draggable")).toBe("true");
-    expect(getLine("v2").hasAttribute("draggable")).toBe(false);
-    const data = await drag(getLine("v1"), "dragstart", []);
+    expect(getFileRow("v1").getAttribute("draggable")).toBe("true");
+    expect(getFileRow("v2").hasAttribute("draggable")).toBe(false);
+    const data = await drag(getFileRow("v1"), "dragstart", []);
     expect(data.setData).toHaveBeenCalledWith(CHOSEN[0], "chosen");
   });
 

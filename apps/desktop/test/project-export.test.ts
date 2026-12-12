@@ -96,9 +96,9 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(html).toContain("Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)");
     expect(html).toContain("Feldspur 0.5.0");
     for (const id of ids) {
-      const exportRecord = store.getExportRecord(id)!;
-      expect(html).toContain(`${basename(exportRecord.dir)}/LIESMICH.html`);
-      expect(html).toContain(readFileSync(join(exportRecord.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
+      const lastExport = store.getExportRecord(id)!;
+      expect(html).toContain(`${basename(lastExport.dir)}/LIESMICH.html`);
+      expect(html).toContain(readFileSync(join(lastExport.dir, "LIESMICH.html"), "utf8").match(/FS-\w+-\w+-\w+/)![0]);
     }
     // And: the metadata list both folders as parts of the dataset
     const crate = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")) as {
@@ -127,9 +127,9 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("<code>Marktstudie.feldspur</code>");
     // And: the session folders have their originals, but no project file of their own
     for (const id of ids) {
-      const exportRecord = store.getExportRecord(id)!;
-      expect(exportRecord.files.some((f) => f.startsWith("Originale/"))).toBe(true);
-      expect(readdirSync(exportRecord.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
+      const lastExport = store.getExportRecord(id)!;
+      expect(lastExport.files.some((f) => f.startsWith("Originale/"))).toBe(true);
+      expect(readdirSync(lastExport.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
     }
     // And: the copy can be opened and contains both sessions
     const exportedStore = ProjectStore.open(join(out, "Marktstudie.feldspur"));
@@ -142,24 +142,24 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Given: a project folder with two sessions
     const { store, ids, out } = await createProject();
     await runProjectExport(store, wc, ids, out, OPTS);
-    const getDocxSize = (id: string) => {
-      const exportRecord = store.getExportRecord(id)!;
+    const getDocxModifiedUtcMs = (id: string) => {
+      const lastExport = store.getExportRecord(id)!;
       return statSync(
         join(
-          exportRecord.dir,
-          exportRecord.files.find((f) => f.endsWith(".docx"))!,
+          lastExport.dir,
+          lastExport.files.find((f) => f.endsWith(".docx"))!,
         ),
       ).mtimeMs;
     };
-    const before = ids.map(getDocxSize);
+    const before = ids.map(getDocxModifiedUtcMs);
     // When: exported again after a change to the second session
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     await new Promise((done) => setTimeout(done, 20));
     const result = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: only the changed session is written again, and the LIESMICH is back
     expect(getOutcomes(result)).toEqual(["unchanged", "written"]);
-    expect(getDocxSize(ids[0]!)).toBe(before[0]);
-    expect(getDocxSize(ids[1]!)).toBeGreaterThan(before[1]!);
+    expect(getDocxModifiedUtcMs(ids[0]!)).toBe(before[0]);
+    expect(getDocxModifiedUtcMs(ids[1]!)).toBeGreaterThan(before[1]!);
     expect(result.complete).toBe(true);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("Nordstadt");
     store.close();
