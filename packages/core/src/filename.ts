@@ -152,7 +152,7 @@ export function compileFilenamePattern(pattern: string): RegExp {
 }
 
 /** Reads a time of day from the file name (without folder). The custom pattern takes precedence. */
-export function timeFromFilename(fileName: string, customPattern?: string | null): FilenameTime | null {
+export function parseTimeFromFilename(fileName: string, customPattern?: string | null): FilenameTime | null {
   const base = fileName.replace(/^.*[\\/]/, "");
   const candidates: BuiltinPattern[] = customPattern
     ? [{ name: customPattern, re: compileFilenamePattern(customPattern) }, ...BUILTIN]

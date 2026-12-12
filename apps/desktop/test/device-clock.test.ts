@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { addDays, toPlainDateTimeMs } from "@feldspur/core/time";
-import { applyImport, evidenceFromFilename, evidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
+import { applyImport, getEvidenceFromFilename, getEvidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
 import { buildSessionView } from "../src/main/view.ts";
@@ -43,7 +43,7 @@ function clip(fileName: string, durationMs: number, creationTime: string): Impor
     metadata: { media },
     deviceKey: "model:kamera",
     deviceLabel: "Kamera",
-    evidence: [...evidenceFromMediaTags(media), ...evidenceFromFilename(fileName)],
+    evidence: [...getEvidenceFromMediaTags(media), ...getEvidenceFromFilename(fileName)],
     warnings: [],
   };
 }

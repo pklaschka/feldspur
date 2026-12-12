@@ -3,7 +3,7 @@
  * The project overview (`apps/desktop/src/renderer/project/Overview.tsx`): field calendar and key figures, and the
  * arithmetic behind the calendar (`calendar.ts`).
  */
-import { calendarAxis, dayStart } from "@feldspur/media/field-calendar";
+import { getCalendarAxis, getDayStart } from "@feldspur/media/field-calendar";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
@@ -69,8 +69,8 @@ describe("arithmetic of the field calendar", () => {
 
   it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
     const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
-    expect(plainDateTimeMsAt(FIRST, axis, 0.5)).toBe(dayStart(FIRST.date) + 11 * HOUR);
-    expect(plainDateTimeMsAt(FIRST, axis, null)).toBe(dayStart(FIRST.date) + 10 * HOUR);
+    expect(plainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
+    expect(plainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
     expect(plainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
   });
 });
@@ -108,7 +108,7 @@ describe("field calendar", () => {
     const { history } = await openPage({ getSession: async () => ({ rows: [] }) as never });
     await click(rows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
-    expect(history.location.search).toBe(`?plainDateTimeMs=${dayStart("2026-09-14") + 10 * HOUR}`);
+    expect(history.location.search).toBe(`?plainDateTimeMs=${getDayStart("2026-09-14") + 10 * HOUR}`);
   });
 
   it("groups by place on request and remembers the choice", async () => {
@@ -133,7 +133,7 @@ describe("field calendar", () => {
   });
 
   it("keeps the axis over all days", () => {
-    expect(calendarAxis(calendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
+    expect(getCalendarAxis(calendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
   });
 });
 

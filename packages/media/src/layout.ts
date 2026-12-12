@@ -46,13 +46,13 @@ export const isDefaultFormat = (format: MontageFormat): boolean =>
   format.height === DEFAULT_FORMAT.height && format.fps === DEFAULT_FORMAT.fps;
 
 /** Width for a frame height (16:9, even). */
-export const widthOf = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
+export const getWidthFor = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
 
 /**
  * “1280 × 720, 25 Bilder/s”: this is how the format appears in the LIESMICH and in the comparison “damals …, jetzt …”.
  */
 export const formatText = (format: MontageFormat): string =>
-  `${widthOf(format.height)} × ${format.height}, ${format.fps} Bilder/s`;
+  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s`;
 
 /** Rectangle in the montage frame, in pixels from the top left corner. */
 export interface Box {
@@ -81,16 +81,16 @@ export interface MontageLayout {
 
 /** Smallest scale for text and bars: at 640 × 360 the montage ID is still a good 11 pixels high with it. */
 const MIN_U = 0.8;
-const even = (size: number) => Math.round(size / 2) * 2;
+const roundToEven = (size: number) => Math.round(size / 2) * 2;
 
 /** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
-export function montageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
+export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
   const height = format.height;
-  const width = widthOf(height);
+  const width = getWidthFor(height);
   const unit = Math.max(MIN_U, height / 720);
   // Even heights, so ffmpeg places the cells without rounding (yuv420p).
-  const top = even(52 * unit);
-  const bottom = even(36 * unit);
+  const top = roundToEven(52 * unit);
+  const bottom = roundToEven(36 * unit);
   return {
     width: width,
     height: height,
@@ -109,14 +109,14 @@ export const MAX_TILES = 4;
  * Cells for simultaneous videos in the main area: one fills it, two stand side by side,
  * three and four in a 2 × 2 grid. Even dimensions, so ffmpeg places them without rounding.
  */
-export function videoTiles(tileCount: number, layout: MontageLayout = montageLayout()): Box[] {
+export function getVideoTiles(tileCount: number, layout: MontageLayout = getMontageLayout()): Box[] {
   const main = layout.main;
   if (tileCount <= 1) return [{ ...main }];
   const tileWidth = Math.floor(main.width / 2 / 2) * 2;
   if (tileCount === 2) {
     // 16:9 side by side, vertically centred.
     const tileHeight = Math.floor((tileWidth * 9) / 16 / 2) * 2;
-    const tileTop = main.y + even((main.height - tileHeight) / 2);
+    const tileTop = main.y + roundToEven((main.height - tileHeight) / 2);
     return [
       { x: main.x, y: tileTop, width: tileWidth, height: tileHeight },
       { x: main.x + tileWidth, y: tileTop, width: tileWidth, height: tileHeight },

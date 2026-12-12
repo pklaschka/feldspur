@@ -8,7 +8,7 @@
  * app and export show the same names and locations.
  */
 import {
-  diaryPageLabel,
+  getDiaryPageLabel,
   formatTimeOfDay,
   type ContextItem,
   type DiaryEntry,
@@ -19,7 +19,7 @@ import {
   type Source,
   type SourceKind,
 } from "@feldspur/core";
-import { noteText } from "./note-text.ts";
+import { getNoteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
@@ -57,7 +57,7 @@ export interface LabelledContextItem {
 }
 
 /** Time of day without seconds (“13:05”). */
-const hoursAndMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
@@ -70,19 +70,19 @@ export function getLabelledContextItems(
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const entries = new Map(input.diaryEntries.map((e) => [e.id, e]));
-  const personOf = (source: Source | undefined) => {
+  const getEntryPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return device?.personId ? (persons.get(device.personId) ?? "") : "";
   };
-  const whoOf = (source: Source | undefined) => {
+  const formatDeviceAndPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
-    return [device?.label, personOf(source)].filter(Boolean).join(", ");
+    return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => hoursAndMinutes(m.notedAtMs));
+    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
-      const text = source.kind === "note" ? (noteText(source) ?? "") : "";
+      const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const parts = input.sources.filter((x) => x.partOf === source.id);
@@ -94,8 +94,8 @@ export function getLabelledContextItems(
         title: source.title.trim(),
         name: source.title.trim() || find,
         find,
-        who: whoOf(source),
-        person: personOf(source),
+        who: formatDeviceAndPerson(source),
+        person: getEntryPerson(source),
         mode: text ? "full" : "scan",
         text,
         made: source.contextMade,
@@ -109,7 +109,7 @@ export function getLabelledContextItems(
     const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
-      first && diaryEntry.regions[0] ? `Tagebuch ${diaryPageLabel(first, diaryEntry.regions[0])}` : "Text ohne Scan";
+      first && diaryEntry.regions[0] ? `Tagebuch ${getDiaryPageLabel(first, diaryEntry.regions[0])}` : "Text ohne Scan";
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
@@ -120,12 +120,12 @@ export function getLabelledContextItems(
       title: diaryEntry.title.trim(),
       name: diaryEntry.title.trim() || find,
       find,
-      who: whoOf(page),
-      person: personOf(page),
+      who: formatDeviceAndPerson(page),
+      person: getEntryPerson(page),
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt: diaryEntry.notedAtMs === null ? null : hoursAndMinutes(diaryEntry.notedAtMs),
+      notedAt: diaryEntry.notedAtMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtMs),
       mentionedAt,
       images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };
@@ -136,7 +136,7 @@ export function getLabelledContextItems(
  * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
  * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
-export function contextHeadDetails(piece: LabelledContextItem): string {
+export function formatContextHeadDetails(piece: LabelledContextItem): string {
   const person = piece.person ? ` (${piece.person})` : "";
   const first = piece.title ? ` · ${piece.find}${person}` : person;
   const rest = [
@@ -148,7 +148,7 @@ export function contextHeadDetails(piece: LabelledContextItem): string {
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
-export function contextBody(piece: LabelledContextItem): string {
+export function formatContextBody(piece: LabelledContextItem): string {
   if (piece.source) return piece.text ? `Volltext: ${piece.text}` : "";
   const modeLabel = piece.mode === "full" ? "Volltext" : piece.mode === "short" ? "Kurzform" : "nur Scan";
   return piece.text ? `${modeLabel}: ${piece.text}` : modeLabel;

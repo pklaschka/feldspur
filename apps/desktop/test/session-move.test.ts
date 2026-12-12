@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { dayStartMs } from "@feldspur/core/time";
+import { getDayStartMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { findOtherDays } from "../src/main/import-tally.ts";
 import { moveSourcesToSession } from "../src/main/session-move.ts";
@@ -52,7 +52,7 @@ function seed() {
       sourceId: source.id,
       kind: "metadata",
       clock: "device",
-      plainDateTimeMs: dayStartMs(day) + hour * HOUR,
+      plainDateTimeMs: getDayStartMs(day) + hour * HOUR,
       uncertaintyMs: 1000,
       detail: "",
     });

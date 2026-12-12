@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  projectReadmeHtml,
-  projectSpan,
+  formatProjectReadmeHtml,
+  formatProjectDates,
   type ProjectFolder,
   type ProjectFolderSession,
 } from "../src/project-folder.ts";
-import { projectRoCrateJson } from "../src/ro-crate.ts";
+import { createProjectRoCrateJson } from "../src/ro-crate.ts";
 
 /** Invented session in the project folder; `n` distinguishes day, title and montage ID. */
 const session = (n: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
@@ -57,7 +57,7 @@ const projectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder => ({
 
 describe("Project folder LIESMICH", () => {
   it("names the sessions in chronological order with folder, montage ID and link to their LIESMICH", () => {
-    const html = projectReadmeHtml(projectFolder());
+    const html = formatProjectReadmeHtml(projectFolder());
     expect(html).toContain("<h1>Marktstudie</h1>");
     expect(html).toContain("Ausgabe eines Projekts mit 2 Einsätzen, 14.09.2026 bis 15.09.2026");
     expect(html.indexOf("FS-AAA1-BBB1-CCC1")).toBeLessThan(html.indexOf("FS-AAA2-BBB2-CCC2"));
@@ -66,7 +66,7 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("combines the methods section tables across all sessions and shows the field calendar", () => {
-    const html = projectReadmeHtml(projectFolder({ software: "Feldspur, Version 0.5.0" }));
+    const html = formatProjectReadmeHtml(projectFolder({ software: "Feldspur, Version 0.5.0" }));
     expect(html).toContain("Eingang: Aufzeichnungen aus 2 Einsätzen (14.09.2026 bis 15.09.2026)");
     expect(html).toContain("Ausgabe: Einsatztranskript und Montagevideo je Einsatz");
     expect(html).toContain("<svg ");
@@ -75,22 +75,22 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("gets by without script and without links to files outside", () => {
-    const html = projectReadmeHtml(projectFolder());
+    const html = formatProjectReadmeHtml(projectFolder());
     expect(html).not.toContain("<script");
     expect(html).toContain("default-src 'none'");
     expect(html).not.toMatch(/(?:src|href)="(?:\/|file:|[A-Za-z]:\\)/);
   });
 
   it("shows only entered dataset details and puts the dataset title at the top", () => {
-    expect(projectReadmeHtml(projectFolder())).not.toContain("Angaben zum Datensatz");
-    const html = projectReadmeHtml(projectFolder({ dataset: { title: "Marktgespräche", license: "CC BY 4.0" } }));
+    expect(formatProjectReadmeHtml(projectFolder())).not.toContain("Angaben zum Datensatz");
+    const html = formatProjectReadmeHtml(projectFolder({ dataset: { title: "Marktgespräche", license: "CC BY 4.0" } }));
     expect(html).toContain("<h1>Marktgespräche</h1>");
     expect(html).toContain("<dt>Lizenz</dt><dd>CC BY 4.0</dd>");
     expect(html).not.toContain("<dt>Zugang</dt>");
   });
 
   it("defuses characters from titles and folder names", () => {
-    const html = projectReadmeHtml(
+    const html = formatProjectReadmeHtml(
       projectFolder({ name: "<b>Studie</b>", sessions: [session(1, { folder: 'Feldtag_"x"&<y>' })] }),
     );
     expect(html).toContain("&lt;b&gt;Studie&lt;/b&gt;");
@@ -98,8 +98,8 @@ describe("Project folder LIESMICH", () => {
   });
 
   it("names the one copy of the project file next to the session folders", () => {
-    expect(projectReadmeHtml(projectFolder())).not.toContain(".feldspur");
-    const html = projectReadmeHtml(projectFolder({ projectFile: "Marktstudie.feldspur" }));
+    expect(formatProjectReadmeHtml(projectFolder())).not.toContain(".feldspur");
+    const html = formatProjectReadmeHtml(projectFolder({ projectFile: "Marktstudie.feldspur" }));
     expect(html).toContain("<code>Marktstudie.feldspur</code>, eine Kopie der Projektdatei");
   });
 
@@ -109,14 +109,14 @@ describe("Project folder LIESMICH", () => {
     ${[1]}    | ${"14.09.2026"}
     ${[3, 1]} | ${"14.09.2026 bis 16.09.2026"}
   `("period for the days $days: “$span”", ({ days, span }) => {
-    expect(projectSpan((days as number[]).map((n) => session(n)))).toBe(span);
+    expect(formatProjectDates((days as number[]).map((n) => session(n)))).toBe(span);
   });
 });
 
 describe("Project folder metadata", () => {
   const graph = (p: ProjectFolder) =>
     (
-      JSON.parse(projectRoCrateJson(p, { exportedAt: "2026-09-20T08:00:00Z" })) as {
+      JSON.parse(createProjectRoCrateJson(p, { exportedAt: "2026-09-20T08:00:00Z" })) as {
         "@graph": (Record<string, unknown> & { "@id": string })[];
       }
     )["@graph"];

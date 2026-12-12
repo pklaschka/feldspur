@@ -3,11 +3,11 @@
  * custom patterns per device. Part of collecting.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { compileFilenamePattern, timeFromFilename } from "../src/filename.ts";
+import { compileFilenamePattern, parseTimeFromFilename } from "../src/filename.ts";
 import { formatPlainDateTimeMs } from "../src/time.ts";
 
 const at = (name: string, pattern?: string) => {
-  const parsed = timeFromFilename(name, pattern);
+  const parsed = parseTimeFromFilename(name, pattern);
   return parsed && { time: formatPlainDateTimeMs(parsed.plainDateTimeMs), unc: parsed.uncertaintyMs };
 };
 
@@ -33,7 +33,7 @@ describe("time of day from file names", () => {
     ${"IMG_20260914_104050.jpg"}     | ${"Ortszeit"}
     ${"XPXL_20260914_103215123.mp4"} | ${"Ortszeit"}
   `("$file carries $timeKind (only real Pixel names carry UTC)", ({ file, timeKind }) => {
-    expect(timeFromFilename(file)?.utc ?? false).toBe(timeKind === "UTC");
+    expect(parseTimeFromFilename(file)?.utc ?? false).toBe(timeKind === "UTC");
   });
 
   it.each`

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage } from "../src/montage-video.ts";
 import { buildSessionTranscript } from "../src/session-transcript.ts";
-import { setToolPaths, toolPaths } from "../src/tools.ts";
+import { setToolPaths, getToolPaths } from "../src/tools.ts";
 import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Put in single quotes for the shell (paths with spaces). */
@@ -29,7 +29,7 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video wit
   let calls: string;
   /** If this file exists, every image segment fails, even without hardware decoding. */
   let broken: string;
-  const before = toolPaths();
+  const before = getToolPaths();
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-hwaccel-"));

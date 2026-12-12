@@ -9,7 +9,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatPeople, normalizeOrcid, orcidChecksumOk, parsePeople } from "@feldspur/media/dataset";
+import { formatPeople, normalizeOrcid, isOrcidChecksumValid, parsePeople } from "@feldspur/media/dataset";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { announce, Button, FieldGroup, Icon, IconButton, TextInput } from "../ui/index.ts";
 import styles from "./PeopleField.module.css";
@@ -58,7 +58,7 @@ function problemOf(row: Row): Problem | null {
   const orcid = normalizeOrcid(row.orcid);
   if (!orcid) return "form";
   if (!row.name.trim()) return "nameless";
-  return orcidChecksumOk(orcid) ? null : "checksum";
+  return isOrcidChecksumValid(orcid) ? null : "checksum";
 }
 
 /** Properties of `PeopleField`. */

@@ -4,31 +4,31 @@
  * numbers as numbers.
  *
  * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file
- * `…_Variablen.xlsx` with it; the content is assembled there by `documentVariables`.
+ * `…_Variablen.xlsx` with it; the content is assembled there by `getDocumentVariables`.
  */
 import { crc32, deflateRawSync } from "node:zlib";
-import { xmlEscape } from "./xml.ts";
+import { escapeXml } from "./xml.ts";
 
 /** Content of a cell; null and "" leave the cell empty. */
 export type Cell = string | number | null;
 
 /** Column name as in Excel: 0 → A, 25 → Z, 26 → AA. */
-export function columnName(i: number): string {
+export function getColumnName(i: number): string {
   let letters = "";
   for (let rest = i + 1; rest > 0; rest = Math.floor((rest - 1) / 26))
     letters = String.fromCharCode(65 + ((rest - 1) % 26)) + letters;
   return letters;
 }
 
-function sheetXml(rows: Cell[][]): string {
+function formatSheetXml(rows: Cell[][]): string {
   const body = rows
     .map((row, rowIndex) => {
       const cells = row
         .map((cell, columnIndex) => {
-          const ref = `${columnName(columnIndex)}${rowIndex + 1}`;
+          const ref = `${getColumnName(columnIndex)}${rowIndex + 1}`;
           if (cell === null || cell === "") return "";
           if (typeof cell === "number") return `<c r="${ref}"><v>${cell}</v></c>`;
-          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(cell)}</t></is></c>`;
+          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell)}</t></is></c>`;
         })
         .join("");
       return `<row r="${rowIndex + 1}">${cells}</row>`;
@@ -39,7 +39,7 @@ function sheetXml(rows: Cell[][]): string {
 }
 
 /** Table as .xlsx; the first row is the column headers. */
-export function xlsx(rows: Cell[][], sheetName = "Tabelle1"): Buffer {
+export function createXlsx(rows: Cell[][], sheetName = "Tabelle1"): Buffer {
   const files: [string, string][] = [
     [
       "[Content_Types].xml",
@@ -54,20 +54,20 @@ export function xlsx(rows: Cell[][], sheetName = "Tabelle1"): Buffer {
     [
       "xl/workbook.xml",
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEscape(sheetName.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${escapeXml(sheetName.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     ],
     [
       "xl/_rels/workbook.xml.rels",
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
     ],
-    ["xl/worksheets/sheet1.xml", sheetXml(rows)],
+    ["xl/worksheets/sheet1.xml", formatSheetXml(rows)],
   ];
-  return zip(files.map(([name, text]) => ({ name, data: Buffer.from(text, "utf8") })));
+  return createZip(files.map(([name, text]) => ({ name, data: Buffer.from(text, "utf8") })));
 }
 
 /** ZIP archive (Deflate), as Office files need it. */
-function zip(entries: { name: string; data: Buffer }[]): Buffer {
+function createZip(entries: { name: string; data: Buffer }[]): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;

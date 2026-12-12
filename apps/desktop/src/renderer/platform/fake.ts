@@ -4,7 +4,7 @@
  * returning `undefined`. The channels the main process speaks on by itself (`on…`) are the exception: the app listens
  * to them from its start, so a case that does not provide one gets a channel on which nothing is ever said.
  */
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";
 
 /** Names of the channels the main process speaks on by itself: `onCollecting`, `onMenuCommand`. */
@@ -21,7 +21,7 @@ export function fakePlatform(calls: Partial<Platform> = {}): Platform {
       // Listening returns the function that stops listening.
       if (typeof name === "string" && CHANNEL.test(name)) return () => () => {};
       return () => {
-        throw bug("renderer/platform", `fakePlatform: “${String(name)}” is not provided for in this case`);
+        throw createBugError("renderer/platform", `fakePlatform: “${String(name)}” is not provided for in this case`);
       };
     },
   });

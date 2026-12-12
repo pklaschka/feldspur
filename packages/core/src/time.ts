@@ -12,7 +12,7 @@
  * happens only when reading UTC timestamps and for devices with their own time zone (`utcToPlainDateTimeMs`,
  * `plainDateTimeMsToUtc`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
-import { bug } from "./errors.ts";
+import { createBugError } from "./errors.ts";
 
 /** Date and time of day at the session's place without a time zone, in ms as if it were UTC (see the file's head). */
 export type PlainDateTimeMs = number;
@@ -142,7 +142,7 @@ export function isCalendarDate(text: string): boolean {
  * February) overflows as in `plainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
  * files can contain such dates.
  */
-export function dayStartMs(date: string): PlainDateTimeMs {
+export function getDayStartMs(date: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -152,7 +152,7 @@ export function dayStartMs(date: string): PlainDateTimeMs {
 /** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → PlainDateTimeMs. */
 export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   const match = PLAIN_DATE_TIME_RE.exec(text.trim());
-  if (!match) throw bug("core/time", `Keine Ortszeit: "${text}"`);
+  if (!match) throw createBugError("core/time", `Keine Ortszeit: "${text}"`);
   const [year, month, day, hour, minute, second = "0", fraction = "0"] = match.slice(1) as string[];
   const parts = [year, month, day, hour, minute, second].map(Number) as [
     number,
@@ -162,7 +162,7 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
     number,
     number,
   ];
-  if (!isValidPlainDateTime(...parts)) throw bug("core/time", `Invalid plain date and time: "${text}"`);
+  if (!isValidPlainDateTime(...parts)) throw createBugError("core/time", `Invalid plain date and time: "${text}"`);
   return plainDateTimeMsFromParts(...parts, Number(fraction.padEnd(3, "0")));
 }
 

@@ -14,7 +14,7 @@ function piece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece
     startFrame: 0,
     endFrame: min * 60 * 25,
     kind: "episode",
-    startTimeOfDayMs: 0,
+    startPlainDateTimeMs: 0,
     title: "",
     body: "",
     videos: Array.from({ length: videos }, () => ref()),

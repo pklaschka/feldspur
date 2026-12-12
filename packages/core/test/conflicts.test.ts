@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Decision, Device, TimeEvidence } from "../src/model.ts";
 import {
   assessDeviation,
-  precisionText,
+  formatPrecision,
   resolveTimeline,
   type EvidenceComparison,
   type Placement,
@@ -409,6 +409,6 @@ describe("precision as text", () => {
     ${61_000}     | ${"auf 1 Minute genau"}
     ${120_000}    | ${"auf 2 Minuten genau"}
   `("± $uncertaintyMs ms reads “$text”", ({ uncertaintyMs, text }) => {
-    expect(precisionText(uncertaintyMs)).toBe(text);
+    expect(formatPrecision(uncertaintyMs)).toBe(text);
   });
 });
