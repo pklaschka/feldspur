@@ -28,8 +28,8 @@ import {
   type Source,
   diaryPageLabel,
 } from "@feldspur/core";
-import { sessionEpisodes } from "./analyze.ts";
-import { contextBody, contextHeadDetails, contextPieces } from "./context.ts";
+import { getSessionEpisodes } from "./analyze.ts";
+import { contextBody, contextHeadDetails, getLabelledContextItems } from "./context.ts";
 import { datasetLines, sessionDataset } from "./dataset.ts";
 
 /**
@@ -214,7 +214,7 @@ export function buildSessionTranscript(
   const resolved = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
-  const episodes = sessionEpisodes(store, sessionId, { input, resolved, analyses });
+  const episodes = getSessionEpisodes(store, sessionId, { input, resolved, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
@@ -350,9 +350,9 @@ export function buildSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const pieces = contextPieces(input, resolved, persons);
-  const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
-  const context: SessionTranscriptContext[] = pieces.map((piece) => ({
+  const labelledItems = getLabelledContextItems(input, resolved, persons);
+  const labelledItemByKey = new Map(labelledItems.map((p) => [p.item.key, p]));
+  const context: SessionTranscriptContext[] = labelledItems.map((piece) => ({
     key: piece.item.key,
     position: piece.item.position,
     head: `Kontext · ${piece.name}`,
@@ -379,8 +379,8 @@ export function buildSessionTranscript(
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
-    const refKeys = [...new Set(diaryEntry.contextRefs)].filter((k) => pieceByKey.has(k));
-    const refs = refKeys.map((k) => pieceByKey.get(k)!.name);
+    const refKeys = [...new Set(diaryEntry.contextRefs)].filter((k) => labelledItemByKey.has(k));
+    const refs = refKeys.map((k) => labelledItemByKey.get(k)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
     push(
       {
@@ -459,7 +459,7 @@ export function buildSessionTranscript(
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
-  for (const piece of pieces) {
+  for (const piece of labelledItems) {
     if (piece.source) contextSources.add(piece.source.id);
     for (const region of piece.entry?.regions ?? [])
       contextSources.add(sourceById.get(region.sourceId)?.partOf ?? region.sourceId);

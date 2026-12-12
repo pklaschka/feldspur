@@ -33,11 +33,11 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { exportRunning, buildProjectOverview } from "../export.ts";
+import { exportRunning, getProjectOverview } from "../export.ts";
 import { buildSessionView } from "../view.ts";
-import { handleUndoable } from "./undoable.ts";
-import { forgetProject, readRecentProjects } from "../recent.ts";
-import { cancelCitationLookup, readCitationInfo, lookupCitationDoi } from "../citation.ts";
+import { handleUndoableChange } from "./undoable.ts";
+import { forgetProject, getRecentProjects } from "../recent.ts";
+import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import {
   autoBackup,
@@ -155,7 +155,7 @@ export function registerProjectIpc(): void {
     return dialogResult.canceled || !path ? null : openStore(path, false);
   });
 
-  handle(IPC.recentProjects, () => readRecentProjects());
+  handle(IPC.recentProjects, () => getRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return openStore(path, false);
@@ -165,14 +165,14 @@ export function registerProjectIpc(): void {
   handle(IPC.projectOverview, () => {
     const store = requireStore();
     return {
-      sessions: buildProjectOverview(store),
-      citation: readCitationInfo(),
+      sessions: getProjectOverview(store),
+      citation: getCitationInfo(),
       dataset: projectDataset(store),
-      researchers: listProjectResearchers(store),
+      researchers: getProjectResearchers(store),
     };
   });
   // Apply to the whole project and are stored in the project file: an undo step (issue #206).
-  handleUndoable(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
+  handleUndoableChange(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
     setProjectDataset(requireStore(), dataset),
   );
   handle(IPC.saveFieldCalendar, async (_event, days: CalendarDay[]) => {
@@ -190,7 +190,7 @@ export function registerProjectIpc(): void {
 
   // Sicherungen, „Feldspur zitieren“, Zwischenablage.
   handle(IPC.backups, () => autoBackup.overview());
-  handle(IPC.citationInfo, () => readCitationInfo());
+  handle(IPC.citationInfo, () => getCitationInfo());
   handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
   handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
   handle(IPC.copyText, (_e, text: string) => clipboard.writeText(String(text)));
@@ -284,7 +284,7 @@ export function registerProjectIpc(): void {
 }
 
 /** Researchers at the devices of all sessions, in the order of the persons: default for “Urheber*innen” (creators). */
-function listProjectResearchers(store: ProjectStore): string[] {
+function getProjectResearchers(store: ProjectStore): string[] {
   const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
   return store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : []));
 }

@@ -23,10 +23,10 @@ import {
   type TimeEvidence,
   effectiveGainDb,
 } from "@feldspur/core";
-import { contextPieces, projectDataset, sessionEpisodes, speechLevels } from "@feldspur/media";
+import { getLabelledContextItems, projectDataset, getSessionEpisodes, speechLevels } from "@feldspur/media";
 import { readQuickStates } from "./originals.ts";
 import { getPersonShort } from "./short.ts";
-import { readProjectFormat } from "./montage-format.ts";
+import { getProjectFormat } from "./montage-format.ts";
 import type {
   AnchorRow,
   ConflictGroupRow,
@@ -35,7 +35,7 @@ import type {
   DiaryEntryRow,
   EpisodeRow,
   GapRow,
-  LevelRow,
+  LoudnessRow,
   ProposalRow,
   SessionView,
   SourceNoteRow,
@@ -44,7 +44,7 @@ import type {
 } from "../shared/api.ts";
 
 /** Loudness normalisation of an audio or video source: setting, measured level and the resulting gain. */
-function buildLevelRow(source: Source, levels: Map<Id, number | null>): LevelRow {
+function getLoudnessRow(source: Source, levels: Map<Id, number | null>): LoudnessRow {
   const measured = levels.has(source.id);
   const measuredDb = levels.get(source.id) ?? null;
   return {
@@ -158,7 +158,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   }
 
   const getPageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
-  const describePageRegion = (id: string, region: { page: number; x: number; w: number }) => {
+  const getPageRegionLabel = (id: string, region: { page: number; x: number; w: number }) => {
     const source = sourceById.get(id);
     return source ? diaryPageLabel(source, region) : "?";
   };
@@ -183,7 +183,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       source.kind === "diary"
         ? contextEntries > 0 && contextEntries === onPage.length
         : getRoleOf(source) === "context";
-    const diaryPlacement = entry ? resolved.diary.get(entry.id) : undefined;
+    const diaryEntryWindow = entry ? resolved.diary.get(entry.id) : undefined;
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const analysis = analysisBySource.get(source.id);
     const sourceEvidence = (evidenceBySource.get(source.id) ?? [])
@@ -203,7 +203,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     const checkedEv =
       placement?.basis.kind === "checked" ? input.evidence.find((e) => e.id === placement.basis.evidenceId) : undefined;
     return {
-      diaryWindow: diaryPlacement ? { fromMs: diaryPlacement.fromMs, toMs: diaryPlacement.toMs } : null,
+      diaryWindow: diaryEntryWindow ? { fromMs: diaryEntryWindow.fromMs, toMs: diaryEntryWindow.toMs } : null,
       durationMs: source.durationMs,
       sizeBytes: source.sizeBytes,
       sha256: source.sha256,
@@ -256,7 +256,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
             detail: checkedEv.detail,
           }
         : null,
-      level: source.kind === "audio" || source.kind === "video" ? buildLevelRow(source, levels) : null,
+      level: source.kind === "audio" || source.kind === "video" ? getLoudnessRow(source, levels) : null,
     };
   });
   rows.sort((a, b) => (a.startMs ?? Infinity) - (b.startMs ?? Infinity) || a.label.localeCompare(b.label));
@@ -291,8 +291,8 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const allDevices = input.devices.map(toRow);
   // Devices without a clock of their own (only diary scans, notes) need no sync. Likewise devices whose files are all
   // context: context has no time of day, so there is nothing to sync.
-  const holdsOnlyContext = (id: Id) => {
-    const own = input.sources.filter((x) => x.deviceId === id && !x.partOf);
+  const holdsOnlyContext = (deviceId: Id) => {
+    const own = input.sources.filter((x) => x.deviceId === deviceId && !x.partOf);
     return own.length > 0 && own.every((x) => x.role === "context");
   };
   const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
@@ -337,9 +337,9 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   let episodes: EpisodeRow[] | null = null;
   let gaps: GapRow[] = [];
   if (input.session.episodes && analyses.length) {
-    const episodeResult = sessionEpisodes(store, sessionId, { input, resolved, analyses });
+    const sessionEpisodes = getSessionEpisodes(store, sessionId, { input, resolved, analyses });
     const label = (id: Id) => sourceById.get(id)?.label ?? "?";
-    episodes = episodeResult.episodes.map((episode) => ({
+    episodes = sessionEpisodes.episodes.map((episode) => ({
       index: episode.index,
       startMs: episode.startMs,
       endMs: episode.endMs,
@@ -349,14 +349,14 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       const start = resolved.placements.get(analysis.sourceId)?.startMs;
       return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
     });
-    const describeDiaryEntry = (entryId: Id) => {
+    const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
       return diaryEntry?.regions[0] ? `${label(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
     };
-    gaps = episodeResult.gaps.map((gap) => ({
+    gaps = sessionEpisodes.gaps.map((gap) => ({
       startMs: gap.startMs,
       endMs: gap.endMs,
-      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(describeDiaryEntry)],
+      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
       loudAtMs: loud.filter((t) => t >= gap.startMs && t <= gap.endMs).sort((a, b) => a - b),
     }));
   }
@@ -397,7 +397,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     })
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ e: diaryEntry }, i) => {
-      const diaryPlacement = resolved.diary.get(diaryEntry.id);
+      const diaryEntryWindow = resolved.diary.get(diaryEntry.id);
       return {
         role: diaryEntry.role,
         title: diaryEntry.title,
@@ -407,7 +407,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
         id: diaryEntry.id,
         number: i + 1,
         notedAt: diaryEntry.notedAtMs === null ? null : formatTimeOfDay(diaryEntry.notedAtMs).slice(0, 5),
-        window: diaryPlacement ? { fromMs: diaryPlacement.fromMs, toMs: diaryPlacement.toMs } : null,
+        window: diaryEntryWindow ? { fromMs: diaryEntryWindow.fromMs, toMs: diaryEntryWindow.toMs } : null,
         lookbackMin: diaryEntry.lookbackMs === null ? null : diaryEntry.lookbackMs / 60_000,
         mode: diaryEntry.mode,
         shortText: diaryEntry.shortText,
@@ -416,7 +416,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
           const source = sourceById.get(region.sourceId);
           return {
             ...region,
-            pageLabel: describePageRegion(region.sourceId, region),
+            pageLabel: getPageRegionLabel(region.sourceId, region),
             pageNo: source ? regionPageNo(source, region) : (region.pageNo ?? null),
             pageNoOwn: region.pageNo != null,
           };
@@ -425,39 +425,39 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     });
 
   const numberOf = new Map(diary.map((d) => [d.id, d.number]));
-  const context: ContextRow[] = contextPieces(input, resolved, persons).map((piece) => {
-    const first = piece.entry?.regions[0];
-    const thumbSrc = piece.source ?? (first ? sourceById.get(first.sourceId) : undefined);
-    const wouldBasis = piece.source
-      ? (input.evidence.find((e) => e.sourceId === piece.source!.id && e.enabled)?.detail ?? "")
-      : piece.entry?.notedAtMs != null
+  const context: ContextRow[] = getLabelledContextItems(input, resolved, persons).map((labelledItem) => {
+    const first = labelledItem.entry?.regions[0];
+    const thumbSrc = labelledItem.source ?? (first ? sourceById.get(first.sourceId) : undefined);
+    const wouldBasis = labelledItem.source
+      ? (input.evidence.find((e) => e.sourceId === labelledItem.source!.id && e.enabled)?.detail ?? "")
+      : labelledItem.entry?.notedAtMs != null
         ? "Notierzeit"
         : "";
     return {
-      key: piece.item.key,
-      position: piece.item.position,
-      entryId: piece.entry?.id ?? null,
-      sourceId: piece.source?.id ?? null,
-      kind: piece.kind,
-      title: piece.title,
-      name: piece.name,
-      find: piece.find,
-      personName: piece.person,
-      mode: piece.mode,
-      text: piece.text,
-      textEditable: !!piece.entry,
-      made: piece.made,
-      notedAt: piece.notedAt,
-      wouldStartMs: piece.item.wouldStartMs,
+      key: labelledItem.item.key,
+      position: labelledItem.item.position,
+      entryId: labelledItem.entry?.id ?? null,
+      sourceId: labelledItem.source?.id ?? null,
+      kind: labelledItem.kind,
+      title: labelledItem.title,
+      name: labelledItem.name,
+      find: labelledItem.find,
+      personName: labelledItem.person,
+      mode: labelledItem.mode,
+      text: labelledItem.text,
+      textEditable: !!labelledItem.entry,
+      made: labelledItem.made,
+      notedAt: labelledItem.notedAt,
+      wouldStartMs: labelledItem.item.wouldStartMs,
       wouldStartBasis: wouldBasis,
-      canReturn: !piece.entry || piece.entry.regions.length > 0,
-      mentionedBy: piece.item.mentionedBy.map((mention) => {
-        const diaryEntry = input.diaryEntries.find((x) => x.id === mention.entryId);
+      canReturn: !labelledItem.entry || labelledItem.entry.regions.length > 0,
+      mentionedBy: labelledItem.item.mentionedBy.map((mentioningEntry) => {
+        const diaryEntry = input.diaryEntries.find((x) => x.id === mentioningEntry.entryId);
         const firstRegion = diaryEntry?.regions[0];
         return {
-          entryId: mention.entryId,
-          number: numberOf.get(mention.entryId) ?? 0,
-          notedAt: formatTimeOfDay(mention.notedAtMs).slice(0, 5),
+          entryId: mentioningEntry.entryId,
+          number: numberOf.get(mentioningEntry.entryId) ?? 0,
+          notedAt: formatTimeOfDay(mentioningEntry.notedAtMs).slice(0, 5),
           pageId: firstRegion ? getPageOf(firstRegion.sourceId) : null,
         };
       }),
@@ -512,7 +512,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     episodeEdits: input.session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: analyses.length,
     avCount,
-    montageFormat: readProjectFormat(store),
+    montageFormat: getProjectFormat(store),
     projectDataset: projectDataset(store),
   };
 }
