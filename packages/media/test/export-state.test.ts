@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { compareExport, exportFingerprint, FINGERPRINT_VERSION, settingsDifference } from "../src/export-state.ts";
+import { compareExport, exportFingerprint, FINGERPRINT_VERSION, getSettingsDifferences } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
@@ -30,8 +30,8 @@ const SETTINGS: ExportSettings = {
 describe("Settings compared", () => {
   it("names only what differs", () => {
     // Same settings: no difference; only without video: exactly this one
-    expect(settingsDifference(SETTINGS, SETTINGS)).toEqual([]);
-    expect(settingsDifference(SETTINGS, { ...SETTINGS, video: false })).toEqual([
+    expect(getSettingsDifferences(SETTINGS, SETTINGS)).toEqual([]);
+    expect(getSettingsDifferences(SETTINGS, { ...SETTINGS, video: false })).toEqual([
       "damals mit Montagevideo, jetzt ohne Montagevideo",
     ]);
   });
@@ -40,29 +40,29 @@ describe("Settings compared", () => {
     // Given: an older export did not yet know the setting “Gerätespuren” (device tracks)
     const { deviceTracks: _d, ...older } = SETTINGS;
     // Then: it counts as “without”, compared with “with” and with “without”
-    expect(settingsDifference(older as ExportSettings, SETTINGS)).toEqual([
+    expect(getSettingsDifferences(older as ExportSettings, SETTINGS)).toEqual([
       "damals ohne Tonspuren je Gerät, jetzt mit einer Tonspur je Gerät",
     ]);
-    expect(settingsDifference(older as ExportSettings, { ...SETTINGS, deviceTracks: false })).toEqual([]);
+    expect(getSettingsDifferences(older as ExportSettings, { ...SETTINGS, deviceTracks: false })).toEqual([]);
   });
 
   it("names a different resolution or frame rate of the video with both formats", () => {
-    expect(settingsDifference(SETTINGS, { ...SETTINGS, videoHeight: 360, videoFps: 10 })).toEqual([
+    expect(getSettingsDifferences(SETTINGS, { ...SETTINGS, videoHeight: 360, videoFps: 10 })).toEqual([
       "damals 1280 × 720, 25 Bilder/s, jetzt 640 × 360, 10 Bilder/s",
     ]);
   });
 
   it("reads an export from before the format choice as 1280 × 720 at 25 frames/s", () => {
     const { videoHeight: _h, videoFps: _f, ...older } = SETTINGS;
-    expect(settingsDifference(older as ExportSettings, SETTINGS)).toEqual([]);
-    expect(settingsDifference(older as ExportSettings, { ...SETTINGS, videoFps: 30 })).toEqual([
+    expect(getSettingsDifferences(older as ExportSettings, SETTINGS)).toEqual([]);
+    expect(getSettingsDifferences(older as ExportSettings, { ...SETTINGS, videoFps: 30 })).toEqual([
       "damals 1280 × 720, 25 Bilder/s, jetzt 1280 × 720, 30 Bilder/s",
     ]);
   });
 
   it("compares the format only if a video is included then and now", () => {
     const without = { ...SETTINGS, video: false };
-    expect(settingsDifference(without, { ...without, videoHeight: 1080 })).toEqual([]);
+    expect(getSettingsDifferences(without, { ...without, videoHeight: 1080 })).toEqual([]);
   });
 });
 

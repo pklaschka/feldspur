@@ -9,12 +9,12 @@ import { useState } from "react";
 import type { CitationInfo, OverviewSession } from "../../shared/api.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
 import {
-  materialTable,
+  getMaterialTable,
   METHODS_HANDBOOK_URL,
-  methodsHtml,
-  methodsMarkdown,
-  methodsPlain,
-  outputTable,
+  formatMethodsHtml,
+  formatMethodsMarkdown,
+  formatMethodsPlainText,
+  getOutputTable,
   softwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
@@ -53,7 +53,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   const key = chosen.map((session) => session.sessionId).join(" ");
   const [copied, setCopied] = useState<{ what: Copied; of: string }>({ what: null, of: key });
   const status = copied.of === key ? copied.what : null;
-  const tables = [materialTable([...chosen]), outputTable([...chosen])];
+  const tables = [getMaterialTable([...chosen]), getOutputTable([...chosen])];
   const software = softwareLine({
     version: citation.version,
     released: citation.released,
@@ -62,8 +62,8 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   const copy = (what: CopyFormat) =>
     void (
       what === "table"
-        ? platform.copyTable(methodsHtml(tables, software), methodsPlain(tables, software))
-        : platform.copyText(methodsMarkdown(tables, software))
+        ? platform.copyTable(formatMethodsHtml(tables, software), formatMethodsPlainText(tables, software))
+        : platform.copyText(formatMethodsMarkdown(tables, software))
     ).then(
       () => setCopied({ what, of: key }),
       () => setCopied({ what: "failed", of: key }),
@@ -165,7 +165,7 @@ function CopyStatus(props: { copied: Copied }) {
   );
 }
 
-/** One table on screen. What is copied is not this markup but the version from `methodsHtml`. */
+/** One table on screen. What is copied is not this markup but the version from `formatMethodsHtml`. */
 function MethodsTableView(props: { table: MethodsTable }) {
   const { table } = props;
   return (

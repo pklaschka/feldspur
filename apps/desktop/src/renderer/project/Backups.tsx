@@ -8,7 +8,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BackupInfo } from "@feldspur/core";
-import { fromWire } from "@feldspur/core/errors";
+import { restoreFromWire } from "@feldspur/core/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BackupOverview } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
@@ -55,7 +55,7 @@ export function Backups() {
     <section className={styles.backups}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
       {failed && <ErrorNote error={failed} />}
-      {overview?.lastError && <ErrorNote error={fromWire(overview.lastError)} />}
+      {overview?.lastError && <ErrorNote error={restoreFromWire(overview.lastError)} />}
       <WithAside
         aside={overview && <HowItWorks overview={overview} />}
         note={<Trans>Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben.</Trans>}

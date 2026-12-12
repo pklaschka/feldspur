@@ -5,7 +5,7 @@
  */
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, use, useState, type ReactNode } from "react";
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
@@ -36,7 +36,8 @@ const SessionActionsContext = createContext<SessionActions | null>(null);
  */
 export function useSessionActions(): SessionActions {
   const sessionActions = use(SessionActionsContext);
-  if (!sessionActions) throw bug("renderer/project", "useSessionActions is used outside a SessionActionsProvider");
+  if (!sessionActions)
+    throw createBugError("renderer/project", "useSessionActions is used outside a SessionActionsProvider");
   return sessionActions;
 }
 

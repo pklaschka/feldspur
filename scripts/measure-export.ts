@@ -27,13 +27,13 @@ import {
   scanPaths,
   setLogEnabled,
   setLogSink,
-  videoEncoder,
-  montageLayout,
+  findVideoEncoder,
+  getMontageLayout,
   type OverlayFrame,
   type OverlayRenderer,
 } from "@feldspur/media";
 
-const { w: W, h: H } = montageLayout();
+const { w: W, h: H } = getMontageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
@@ -286,7 +286,7 @@ async function main() {
   );
   const cacheDir = join(root, "zwischenspeicher");
   rmSync(cacheDir, { recursive: true, force: true });
-  const enc = await videoEncoder();
+  const enc = await findVideoEncoder();
   const runs: Run[] = [];
   runs.push(await run("first export", store, sessionId, cacheDir));
   runs.push(await run("unchanged", store, sessionId, cacheDir));

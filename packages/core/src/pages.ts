@@ -42,26 +42,26 @@ export function isPdfName(fileName: string): boolean {
 }
 
 /** On which half of a double page does the frame lie? */
-export function pageSide(region: { x: number; w: number }): PageSide {
+export function getPageSide(region: { x: number; w: number }): PageSide {
   if (region.x + region.w <= 0.5 + FOLD_SLACK) return "left";
   if (region.x >= 0.5 - FOLD_SLACK) return "right";
   return "both";
 }
 
 /** Pages in the notebook per image or PDF page. */
-export function pagesPerScan(source: Pick<PagedSource, "pageSpread">): number {
+export function getPagesPerScan(source: Pick<PagedSource, "pageSpread">): number {
   return source.pageSpread ? 2 : 1;
 }
 
 /** First and last page number of an image or PDF page (from 0); null = not counted. */
 export function scanPages(source: PagedSource, pdfPage = 0): { from: number; to: number } | null {
   if (source.firstPage === null) return null;
-  const from = source.firstPage + pdfPage * pagesPerScan(source);
-  return { from, to: from + pagesPerScan(source) - 1 };
+  const from = source.firstPage + pdfPage * getPagesPerScan(source);
+  return { from, to: from + getPagesPerScan(source) - 1 };
 }
 
 /** „S. 3“, „S. 3–4“ */
-export function pageRangeText(from: number, to: number): string {
+export function formatPageRange(from: number, to: number): string {
   return from === to ? `S. ${from}` : `S. ${from}–${to}`;
 }
 
@@ -69,13 +69,13 @@ export function pageRangeText(from: number, to: number): string {
  * Label of a place in the diary for source citation and display:
  * “T-01”, “T-03 S. 2” (PDF page), “T-01 links”, “T-01 · S. 7”, “T-01 · S. 7–8”.
  */
-export function diaryPageLabel(source: PagedSource, region?: PageRegion): string {
+export function getDiaryPageLabel(source: PagedSource, region?: PageRegion): string {
   if (region?.pageNo != null) return `${source.label} · S. ${region.pageNo}`;
   const pdfPage = region?.page ?? 0;
-  const side = source.pageSpread && region ? pageSide(region) : "both";
+  const side = source.pageSpread && region ? getPageSide(region) : "both";
   const pages = scanPages(source, pdfPage);
   if (pages) {
-    if (!source.pageSpread || side === "both") return `${source.label} · ${pageRangeText(pages.from, pages.to)}`;
+    if (!source.pageSpread || side === "both") return `${source.label} · ${formatPageRange(pages.from, pages.to)}`;
     return `${source.label} · S. ${side === "left" ? pages.from : pages.to}`;
   }
   const pdf = isPdfName(source.fileName) ? ` S. ${pdfPage + 1}` : "";
@@ -84,19 +84,19 @@ export function diaryPageLabel(source: PagedSource, region?: PageRegion): string
 }
 
 /** Order on one image: on double pages first the left page, then the right. */
-export function sideOrder(source: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
-  return source.pageSpread && pageSide(region) === "right" ? 1 : 0;
+export function getSideOrder(source: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
+  return source.pageSpread && getPageSide(region) === "right" ? 1 : 0;
 }
 
 /**
  * Continue numbering across several scans: each following scan begins after the last one of the previous.
  * pdfPages = page count of the PDF (1 for images).
  */
-export function continuePages(
+export function getContinuedPages(
   start: { firstPage: number; pageSpread: boolean; pdfPages: number },
   following: { id: string; pdfPages: number }[],
 ): { id: string; firstPage: number }[] {
-  const per = pagesPerScan(start);
+  const per = getPagesPerScan(start);
   let next = start.firstPage + start.pdfPages * per;
   return following.map((followingPage) => {
     const firstPage = next;
@@ -106,12 +106,12 @@ export function continuePages(
 }
 
 /** Page number of a frame: entered by hand or from the scan's numbering; null = unknown. */
-export function regionPageNo(source: PagedSource, region: PageRegion): number | null {
+export function getRegionPageNo(source: PagedSource, region: PageRegion): number | null {
   if (region.pageNo != null) return region.pageNo;
   const pages = scanPages(source, region.page ?? 0);
   if (!pages) return null;
   if (!source.pageSpread) return pages.from;
-  const side = pageSide(region);
+  const side = getPageSide(region);
   return side === "right" ? pages.to : side === "left" ? pages.from : null;
 }
 
@@ -134,8 +134,8 @@ export function suggestPageNo(
   if (!previous) return null;
   const sameScan =
     previous.region.sourceId === current.region.sourceId && (previous.region.page ?? 0) === (current.region.page ?? 0);
-  const prevSide = previous.spread ? pageSide(previous.region) : "both";
-  const curSide = current.spread ? pageSide(current.region) : "both";
+  const prevSide = previous.spread ? getPageSide(previous.region) : "both";
+  const curSide = current.spread ? getPageSide(current.region) : "both";
   if (sameScan && (prevSide === curSide || curSide === "both" || prevSide === "both")) return previous.pageNo;
   return previous.pageNo + 1;
 }

@@ -6,7 +6,7 @@
  * `packages/media/src/clip-times.ts` sharpens the evidence across all clips of a device. Where a source finally lies on
  * the timeline is only decided by time resolution in the core (`packages/core/src/resolve.ts`).
  */
-import { localMs, isValidLocal, timeFromFilename, type SourceKind, type TimeEvidence } from "@feldspur/core";
+import { localMs, isValidLocal, parseTimeFromFilename, type SourceKind, type TimeEvidence } from "@feldspur/core";
 import type { ImageExif, MediaProbe } from "./probe.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
@@ -65,7 +65,7 @@ export function parseStamp(text: string): ParsedStamp | null {
  * (many Android phones) can only be recognized by comparing with file name and length or with the device's other clips:
  * see clip-times.ts.
  */
-export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
+export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
   const tags = probe.tags;
   const out: EvidenceDraft[] = [];
   const apple = tags["com.apple.quicktime.creationdate"];
@@ -82,7 +82,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       raw: `com.apple.quicktime.creationdate=${apple}`,
     });
   }
-  const xml = cameraXmlStart(tags);
+  const xml = findCameraXmlStart(tags);
   if (xml && out.length === 0) {
     const zoneText = xml.stamp.zone && xml.stamp.zone !== "Z" ? `, Zeitzone der Kamera ${xml.stamp.zone}` : "";
     out.push({
@@ -144,7 +144,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
  * file. It states the start of recording explicitly as the start and with the camera's time zone
  * (`<Shoot><StartDate>`).
  */
-export function cameraXmlStart(
+export function findCameraXmlStart(
   tags: Record<string, string>,
 ): { key: string; field: string; text: string; stamp: ParsedStamp } | null {
   for (const [key, value] of Object.entries(tags)) {
@@ -166,7 +166,7 @@ export function cameraXmlStart(
  * Time evidence of a photo from EXIF (DateTimeOriginal, exact to 50 ms with SubSec). Read as the camera's local time; a
  * zone (OffsetTime) only appears in the raw text.
  */
-export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
+export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
   if (!exif?.dateTimeOriginal) return [];
   const stamp = parseStamp(exif.dateTimeOriginal);
   if (!stamp) return [];
@@ -189,8 +189,8 @@ export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
  * Time evidence from a time of day in the file name (patterns in `packages/core/src/filename.ts`); empty if the name
  * carries none.
  */
-export function evidenceFromFilename(fileName: string, customPattern?: string | null): EvidenceDraft[] {
-  const filenameTime = timeFromFilename(fileName, customPattern);
+export function getEvidenceFromFilename(fileName: string, customPattern?: string | null): EvidenceDraft[] {
+  const filenameTime = parseTimeFromFilename(fileName, customPattern);
   if (!filenameTime) return [];
   return [
     {
@@ -208,6 +208,6 @@ export function evidenceFromFilename(fileName: string, customPattern?: string | 
 }
 
 /** Which evidence makes sense for a source kind. For diary scans the scan time is not a noted-at time. */
-export function evidenceAppliesTo(kind: SourceKind): boolean {
+export function isEvidenceUsefulFor(kind: SourceKind): boolean {
   return kind !== "diary" && kind !== "note";
 }

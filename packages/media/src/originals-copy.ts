@@ -40,7 +40,7 @@ export const ORIGINALS_DIR = "Originale";
  * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
  * in the middle so the extension stays: without it nobody would later know what kind of file it is.
  */
-function pathPart(text: string): string {
+function toSafePathPart(text: string): string {
   const clean = text
     .normalize("NFC")
     // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
@@ -65,10 +65,10 @@ export interface OriginalCopy {
 export function planOriginals(sources: readonly Source[], devices: readonly Device[]): OriginalCopy[] {
   const folder = new Map<string | null, string>();
   const used = new Set<string>();
-  const folderOf = (id: string | null) => {
+  const getDeviceFolder = (id: string | null) => {
     if (!folder.has(id)) {
       const label = id ? (devices.find((d) => d.id === id)?.label ?? "Gerät") : "Ohne Gerät";
-      const base = pathPart(label);
+      const base = toSafePathPart(label);
       let name = base;
       for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
       used.add(name.toLowerCase());
@@ -78,17 +78,17 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
   };
   return sources.map((source) => ({
     source,
-    path: `${ORIGINALS_DIR}/${folderOf(source.deviceId)}/${pathPart(`${source.label}_${source.fileName}`)}`,
+    path: `${ORIGINALS_DIR}/${getDeviceFolder(source.deviceId)}/${toSafePathPart(`${source.label}_${source.fileName}`)}`,
   }));
 }
 
 /** Total size of the originals in bytes, for the note at the switch and the space check. */
-export function originalsBytes(sources: readonly Source[]): number {
+export function countOriginalsBytes(sources: readonly Source[]): number {
   return sources.reduce((n, s) => n + s.sizeBytes, 0);
 }
 
 const BYTES_PER_GB = 1024 ** 3;
-const sizeText = (bytes: number) =>
+const formatSize = (bytes: number) =>
   bytes >= BYTES_PER_GB
     ? `${(bytes / BYTES_PER_GB).toFixed(1).replace(".", ",")} GB`
     : `${Math.ceil(bytes / 1024 ** 2)} MB`;
@@ -105,7 +105,7 @@ export async function ensureSpace(dir: string, bytes: number): Promise<void> {
   const free = fs.bavail * fs.bsize;
   const need = bytes + Math.max(200 * 1024 ** 2, bytes / 100);
   log("export", `space for originals: needs ${logSize(need)}, free ${logSize(free)}`);
-  if (need > free) throw E.notEnoughSpace({ needed: sizeText(bytes), free: sizeText(free) });
+  if (need > free) throw E.notEnoughSpace({ needed: formatSize(bytes), free: formatSize(free) });
 }
 
 /** What `copyOriginals` did. */
