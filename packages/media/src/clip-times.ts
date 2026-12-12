@@ -303,7 +303,7 @@ function createTimecodeDraft(
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  *
  * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled it
- *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
+ *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`isStampAtEndForDevice`).
  */
 export function refineClipTimes(
   candidates: ImportCandidate[],

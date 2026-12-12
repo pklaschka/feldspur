@@ -5,7 +5,7 @@
  * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
  * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
- * `exportSession` (`packages/media/src/export.ts`) calls `montageFcpxml` with the same pieces the montage video is made
+ * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same pieces the montage video is made
  * from (`planPieces`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
  * location; it contains no material itself.
  */
