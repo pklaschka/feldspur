@@ -67,11 +67,11 @@ export const nearDay = (date: string, localMs: number): boolean => {
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
 export function farFromDate(transcript: SessionTranscript): number {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
   let farCount = 0;
   for (const source of input.sources) {
-    const placement = source.partOf ? undefined : resolved.placements.get(source.id);
+    const placement = source.partOf ? undefined : resolvedTimeline.placements.get(source.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (placement && (ofDay(date, placement.endMs) < NEAR_FROM || ofDay(date, placement.startMs) > NEAR_TO)) farCount++;
   }
@@ -83,7 +83,7 @@ export function farFromDate(transcript: SessionTranscript): number {
  * the date (see `farFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
 export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const date = input.session.date;
   const from = dayStart(date) + NEAR_FROM;
   const to = dayStart(date) + NEAR_TO;
@@ -94,7 +94,7 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
   const marks: CalendarMark[] = [];
   for (const source of input.sources) {
     if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
-    const placement = resolved.placements.get(source.id);
+    const placement = resolvedTimeline.placements.get(source.id);
     if (placement)
       marks.push({
         kind: source.kind,
@@ -102,7 +102,7 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
         toMs: source.kind === "photo" ? placement.startMs : placement.endMs,
       });
   }
-  for (const diaryPlacement of resolved.diary.values())
+  for (const diaryPlacement of resolvedTimeline.diary.values())
     marks.push({ kind: "diary", fromMs: diaryPlacement.notedAtMs, toMs: diaryPlacement.notedAtMs });
   // Ranges first so points lie on top; otherwise by time.
   return marks
