@@ -315,13 +315,13 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     if (format !== undefined && format !== FILE_FORMAT)
       return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
     return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
-  } catch (openError) {
-    const code = (openError as { code?: string }).code ?? "";
+  } catch (error) {
+    const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT")
       return { ok: false, problem: "Die Projektdatei ist beschädigt und lässt sich nicht lesen." };
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED")
       return { ok: false, problem: "Die Projektdatei ist gerade von einem anderen Programm gesperrt." };
-    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(openError as Error).message}).` };
+    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(error as Error).message}).` };
   } finally {
     db?.close();
   }
