@@ -3,6 +3,7 @@
  * sessions whose files lie there, how many files, and how they stand. A folder with files Feldspur does not find
  * offers to search for them.
  */
+import { Fragment } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { OriginalsFolder } from "../../shared/api.ts";
 import { formatDay } from "../i18n/index.ts";
@@ -99,9 +100,21 @@ function Sessions(props: { ids: string[] }) {
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
+  const day = (date: string) => <time dateTime={date}>{formatDay(date, i18n.locale)}</time>;
   const onlySession = sessions.length === 1 ? sessions[0] : undefined;
-  if (onlySession) return `${formatDay(onlySession.date, i18n.locale)} ${onlySession.title}`;
-  return sessions.map((session) => formatDay(session.date, i18n.locale)).join(", ");
+  if (onlySession) {
+    return (
+      <>
+        {day(onlySession.date)} {onlySession.title}
+      </>
+    );
+  }
+  return sessions.map((session, index) => (
+    <Fragment key={session.id}>
+      {index > 0 && ", "}
+      {day(session.date)}
+    </Fragment>
+  ));
 }
 
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
