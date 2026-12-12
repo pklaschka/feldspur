@@ -22,6 +22,7 @@ import { deviceGroups } from "./devices.ts";
 import { DropZone } from "./DropZone.tsx";
 import { Empty } from "./Empty.tsx";
 import { fileRowId } from "./FileRow.tsx";
+import { useScrollToNewFile } from "./useScrollToNewFile.ts";
 import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
@@ -83,6 +84,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             presentIds={new Set(view.rows.map((row) => row.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
+            onRetry={(paths) => start(sessionId, paths)}
             onMoveDay={(day) =>
               material.send({
                 type: "openFileDialog",
@@ -106,7 +108,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** The devices of the session, narrowed by the filter; follows the file the address points at. */
+/** The devices of the session, narrowed by the filter; follows the file the address points at and files that are new. */
 function Devices({ view }: { view: SessionView }) {
   const { i18n } = useLingui();
   const filter = material.useValue((state) => state.filter);
@@ -129,11 +131,8 @@ function Devices({ view }: { view: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: errorLine(error, i18n) }),
     });
-  const pointedId = pointedAt?.id;
-  useEffect(() => {
-    if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
-    // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.
-  }, [pointedId]);
+  useScrollToNewFile(view.session.id, shownOrder, view.rows);
+  useScrollToPointedFile(pointedAt?.id);
   return (
     <>
       {groups.length === 0 && (
@@ -169,4 +168,12 @@ function Devices({ view }: { view: SessionView }) {
       <FileDialogs view={view} />
     </>
   );
+}
+
+/** Rolls the file the address points at into the middle of the list. */
+function useScrollToPointedFile(pointedId: string | undefined) {
+  useEffect(() => {
+    if (pointedId) document.getElementById(fileRowId(pointedId))?.scrollIntoView({ block: "center" });
+    // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.
+  }, [pointedId]);
 }

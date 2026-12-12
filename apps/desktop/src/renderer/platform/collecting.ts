@@ -25,6 +25,8 @@ export type Collected =
       kind: "done";
       warnings: { fileName: string; kind: ImportWarning }[];
       skipped: WireError | null;
+      /** Paths of the skipped files and folders, to try them again. */
+      skippedPaths: string[];
       otherDays: OtherDay[];
     }
   /** Cancelled: nothing was taken over. */

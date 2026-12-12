@@ -1,9 +1,9 @@
 /**
  * “Projekt und Datensatz”: what belongs to the project as a whole, in parts with an address each (`/project/dataset`,
- * `/project/researchers`, `/project/backups`, `/project/log`): the dataset details, the researchers, the backups and the
- * change log. The router hangs the parts below `/project`; this file draws the tabs and leaves the place below them to
- * the part that is open. Further parts of the design (original files, defaults for the export) come with the stages in
- * which their rooms are built.
+ * `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`): the dataset details, the researchers, the
+ * backups, the change log and the original files. The router hangs the parts below `/project`; this file draws the
+ * tabs and leaves the place below them to the part that is open. The defaults for the export come with the stage in
+ * which the room “Ausgabe” is built.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -24,6 +24,8 @@ const PART_LABEL = {
   backups: msg({ comment: "Part of “Projekt und Datensatz”", message: "Sicherungen" }),
   /** The log of everything that was changed in the project. */
   log: msg({ comment: "Part of “Projekt und Datensatz”", message: "Änderungsprotokoll" }),
+  /** Where the originals of every session lie and how they stand. */
+  originals: msg({ comment: "Part of “Projekt und Datensatz”", message: "Originaldateien" }),
 } as const satisfies Record<string, MessageDescriptor>;
 
 /** A part of the page: the keys of `PART_LABEL`. */

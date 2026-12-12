@@ -118,6 +118,7 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
         role("copy"),
         role("paste"),
         role("selectAll"),
+        command(MATERIAL_COMMANDS.chooseNone),
         LINE,
         command(NAV_COMMANDS.search),
       ],

@@ -22,6 +22,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `fileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `fileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
+- `projectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
+  Projekts stehen (Seite „Originaldateien“).
 - `researchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `recentProjectsQuery()`, `citationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher

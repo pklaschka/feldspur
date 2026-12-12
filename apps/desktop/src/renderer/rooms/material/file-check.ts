@@ -6,6 +6,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  invalidateProjectOriginals,
   FILE_CHECK_MUTATION_KEY,
   fileCheckOutcomeQuery,
   fileCheckRunQuery,
@@ -40,6 +41,7 @@ export function useFileCheck(sessionId: string) {
     onMutate: forgetOutcome,
     onSuccess: (view, id) => {
       setSessionView(client, id, view);
+      invalidateProjectOriginals(client);
       setFileCheckOutcome(client, id, { kind: "checked" });
     },
     onError: rememberFailure,
@@ -51,6 +53,7 @@ export function useFileCheck(sessionId: string) {
     onSuccess: (reply, id) => {
       if (!reply) return; // the folder dialog was cancelled
       setSessionView(client, id, reply.view);
+      invalidateProjectOriginals(client);
       setFileCheckOutcome(client, id, { kind: "searched", result: reply.result });
     },
     onError: rememberFailure,

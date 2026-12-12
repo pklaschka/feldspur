@@ -1,0 +1,72 @@
+/*
+ * The part “Originaldateien” (`Originals.tsx`): messages, the sheet with the notes and the table of folders, and below
+ * it two boxes side by side, or one below the other where there is no room.
+ */
+@layer app {
+  .originals {
+    display: grid;
+    gap: var(--space-4);
+    container-type: inline-size;
+  }
+
+  /* Inside the sheet: what runs, what a search came to, the notes, the table, one below the other. */
+  .content {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* The live region for a running check or search: no box of its own, so while empty it takes no gap. */
+  .runStatus {
+    display: contents;
+  }
+
+  /* A running check or search, above the notes: one line and the bar. */
+  .running {
+    display: grid;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The sentence with the file in hand, and at its end the way to stop. */
+  .runningLine {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  /* The file in hand, after the sentence; a long name breaks anywhere. */
+  .file {
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .rejected {
+    font-size: var(--text-small);
+  }
+
+  /* A path breaks anywhere rather than pushing the note wider than the sheet. */
+  .path {
+    overflow-wrap: anywhere;
+  }
+
+  .checked {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* The two boxes below the sheet: side by side where both have room for a few lines of text. */
+  .cards {
+    /* Below this a box would hold only a few words per line. */
+    --card-min: 20rem;
+
+    display: grid;
+    align-items: start;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
+  }
+}

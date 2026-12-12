@@ -1,0 +1,58 @@
+/* The table of folders with originals (`OriginalFolders.tsx`), on the page “Originaldateien”. */
+@layer app {
+  .originalFolders {
+    /* Paths are long; the other columns keep what they need and the path takes the rest. */
+    inline-size: 100%;
+  }
+
+  /* The row header is not centred. */
+  .dir {
+    text-align: start;
+  }
+
+  /* The path with a folder in front; inside the cell, so the cell stays a table cell. */
+  .folder {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+
+    & > svg {
+      flex: none;
+      color: var(--muted);
+      align-self: center;
+    }
+  }
+
+  /* A long path breaks anywhere rather than pushing the other columns out. */
+  .path {
+    overflow-wrap: anywhere;
+  }
+
+  .count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* Inline, so the word keeps the row's baseline; the mark sits centred in front of it. */
+  .good {
+    color: var(--muted);
+
+    & > svg {
+      display: inline-block;
+      margin-inline-end: var(--space-1);
+      color: var(--good);
+      vertical-align: middle;
+    }
+  }
+}

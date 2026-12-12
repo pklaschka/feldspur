@@ -6,7 +6,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { errorLine } from "../../errors/index.ts";
-import { setSessionView, usePlatform } from "../../platform/index.ts";
+import { invalidateProjectOriginals, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 
@@ -27,10 +27,11 @@ export function useRelink(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   const { i18n, t } = useLingui();
-  /** After a change: the session's new view and a message. */
+  /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
   const showChange = (view: SessionView | null, text: string) => {
     if (!view) return; // the file dialog was cancelled
     setSessionView(client, sessionId, view);
+    invalidateProjectOriginals(client);
     showToast({ text });
   };
   const showFailure = (error: unknown) => showToast({ text: errorLine(error, i18n) });

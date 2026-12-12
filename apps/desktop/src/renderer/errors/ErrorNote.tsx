@@ -1,14 +1,14 @@
 /**
  * Message about an error at the place where it occurred: what is wrong, what can be done and, where it helps, the
  * details to pass on. Takes whatever a `catch`, a query or the router delivers. For an aggregate error, the individual
- * errors are listed below the sentence.
+ * errors are listed below the sentence, each with its hint and, where the caller offers one, a way on.
  *
  * Drawn as a `Note` from `ui`, so an error looks and reads the same in every view. What the person can settle
  * themselves (an input, something still running, a state that changed) is a warning; what failed is an error.
  */
 import type { ErrorKind } from "@feldspur/core/errors";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { usePlatform } from "../platform/index.ts";
 import { announce, Button, Note } from "../ui/index.ts";
 import { describeError } from "./describe.ts";
@@ -23,22 +23,37 @@ const TONE: Record<ErrorKind, "warn" | "bad"> = {
   bug: "bad",
 };
 
-/** Shows the sentence, hint and, where it helps, details to copy for a caught error. */
-export function ErrorNote(props: { error: unknown }) {
+/**
+ * Shows the sentence, hint and, where it helps, details to copy for a caught error.
+ *
+ * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and its
+ *   place in the list; nothing for none.
+ * @param props.actions Ways on below the whole note.
+ */
+export function ErrorNote(props: {
+  error: unknown;
+  renderPartAction?: (code: string, index: number) => ReactNode;
+  actions?: ReactNode;
+}) {
   const { i18n } = useLingui();
   const shown = describeError(props.error, i18n);
   return (
     <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
       <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
         {shown.hint && <p>{shown.hint}</p>}
-        {shown.parts.length > 0 && <Parts parts={shown.parts} />}
+        {shown.parts.length > 0 && <Parts parts={shown.parts} renderAction={props.renderPartAction} />}
+        {props.actions && <p className={styles.actions}>{props.actions}</p>}
         {shown.details && <Details text={shown.details} />}
       </Note>
     </div>
   );
 }
 
-function Parts(props: { parts: ReturnType<typeof describeError>["parts"] }) {
+/** The individual errors of an aggregate error, each with its hint and the way on the caller offers. */
+function Parts(props: {
+  parts: ReturnType<typeof describeError>["parts"];
+  renderAction: ((code: string, index: number) => ReactNode) | undefined;
+}) {
   const { t } = useLingui();
   return (
     <ul
@@ -51,7 +66,7 @@ function Parts(props: { parts: ReturnType<typeof describeError>["parts"] }) {
     >
       {props.parts.map((part, i) => (
         <li key={i} data-error-code={part.code}>
-          {part.title}
+          {part.title} {part.hint} {props.renderAction?.(part.code, i)}
         </li>
       ))}
     </ul>

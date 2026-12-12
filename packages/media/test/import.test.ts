@@ -15,7 +15,7 @@ import {
   type ImportCandidate,
   type ScanProgress,
 } from "../src/import.ts";
-import { hasFfmpeg, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
+import { hasFfmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtures.ts";
 
 describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
   let dir: string;
@@ -255,6 +255,66 @@ describe("Large folder: progress, cancellation, second attempt", () => {
       },
     ]);
     rmSync(sub, { recursive: true, force: true });
+  });
+
+  it("skips a format the app cannot show, with what to convert it into, before reading it whole", async () => {
+    // Given: a HEIC photo and a WMA recording
+    const formatsFolder = join(dir, "formats");
+    mkdirSync(formatsFolder);
+    writeFileSync(join(formatsFolder, "IMG_0418.HEIC"), "heic");
+    writeFileSync(join(formatsFolder, "Interview.wma"), "wma");
+    // When: they are read
+    const skipped: unknown[] = [];
+    const found = await scanPaths([formatsFolder], {
+      onSkipped: (path, error) => skipped.push({ file: basename(path), error }),
+    });
+    // Then: neither is taken over, each with its own reason
+    expect(found).toEqual([]);
+    expect(skipped).toEqual([
+      {
+        file: "IMG_0418.HEIC",
+        error: expect.objectContaining({
+          code: "media/import.formatNotShown",
+          params: { fileName: "IMG_0418.HEIC", kind: "photo" },
+        }),
+      },
+      {
+        file: "Interview.wma",
+        error: expect.objectContaining({
+          code: "media/import.formatNotShown",
+          params: { fileName: "Interview.wma", kind: "audio" },
+        }),
+      },
+    ]);
+    rmSync(formatsFolder, { recursive: true, force: true });
+  });
+});
+
+describe.skipIf(!hasFfmpeg())("Files Feldspur reads but does not take", () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "feldspur-import-skip-"));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("skips a video that ffprobe cannot read as damaged", async () => {
+    writeFileSync(join(dir, "DSC_0090.MOV"), Buffer.alloc(4096, 7));
+    const skipped: unknown[] = [];
+    const found = await scanPaths([dir], { onSkipped: (_path, error) => skipped.push(error) });
+    expect(found).toEqual([]);
+    expect(skipped).toEqual([
+      expect.objectContaining({ code: "media/import.fileDamaged", params: { fileName: "DSC_0090.MOV" } }),
+    ]);
+    rmSync(join(dir, "DSC_0090.MOV"));
+  });
+
+  it.skipIf(!hasX265())("skips an HEVC video: it plays only where the system brings a decoder", async () => {
+    const path = join(dir, "PXL_20260914_101500.mp4");
+    makeVideo(path, { seconds: 1, codec: "hevc" });
+    const skipped: unknown[] = [];
+    const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
+    expect(found).toEqual([]);
+    expect(skipped).toEqual([expect.objectContaining({ code: "media/import.formatNotShown" })]);
   });
 });
 

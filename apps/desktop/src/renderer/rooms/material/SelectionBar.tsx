@@ -3,7 +3,8 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { currentPlatform } from "../../commands/index.ts";
+import { currentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
+import { MATERIAL_COMMANDS } from "./commands.ts";
 import { errorLine } from "../../errors/index.ts";
 import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
@@ -19,7 +20,7 @@ const SHOWN_LABELS = 3;
  * The bar that takes the place of the filters while files are chosen. It says how many files are chosen and acts on
  * all of them as one undo step: put them under another device (a menu of the devices, and “Neues Gerät…”, which asks
  * for a name), move them into another session (a dialog), treat images as diary pages or photos, take them out of
- * the session. “Auswahl aufheben” lets them go.
+ * the session. “Auswahl aufheben” (or Esc, while no dialog or menu is open) lets them go.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
  *
  * @param props.rows The chosen files.
@@ -73,9 +74,7 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           Aus dem Einsatz nehmen
         </Trans>
       </Button>
-      <LinkButton onClick={letGoOfAll}>
-        <Trans comment="Link in the bar of chosen files: nothing is chosen afterwards">Auswahl aufheben</Trans>
-      </LinkButton>
+      <LetGoLink onLetGo={letGoOfAll} />
       <Hint />
       <DragPicture rows={rows} />
     </section>
@@ -95,6 +94,25 @@ function SessionMoveButton(props: { chosenIds: readonly string[] }) {
         Anderer Einsatz…
       </Trans>
     </Button>
+  );
+}
+
+/**
+ * “Auswahl aufheben” with its key. Esc belongs to whatever lies on top (a dialog, a menu) before it lets the selection
+ * go.
+ */
+function LetGoLink(props: { onLetGo: () => void }) {
+  const command = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
+  useCommand(MATERIAL_COMMANDS.chooseNone, () => {
+    if (!document.querySelector("dialog[open], :popover-open")) props.onLetGo();
+  });
+  return (
+    <>
+      <LinkButton onClick={props.onLetGo} aria-keyshortcuts={command.ariaKeys}>
+        {command.label}
+      </LinkButton>
+      {command.keys && <Kbd>{command.keys}</Kbd>}
+    </>
   );
 }
 

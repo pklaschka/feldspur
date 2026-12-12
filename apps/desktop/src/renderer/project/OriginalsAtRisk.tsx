@@ -1,0 +1,181 @@
+/**
+ * The originals of the project that are changed or not found, as two notes above the folders (page
+ * “Originaldateien”): each changed file with its two ways out, and how many Feldspur does not find, with the way to
+ * them in the room “Material”. Both notes are parts of that page and exist nowhere else.
+ */
+import { plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
+import type { OriginalAtRisk, ProjectOriginals } from "../../shared/api.ts";
+import { intlLocale } from "../i18n/index.ts";
+import { Button, Note } from "../ui/index.ts";
+import { useProject } from "./useProject.ts";
+import styles from "./OriginalsAtRisk.module.css";
+
+/**
+ * The notes on originals at risk: a warning with every changed file (“Neue Fassung übernehmen”, “Ursprüngliche Datei
+ * suchen…”) and a red note with how many of all originals Feldspur does not find, in which sessions, and a link to
+ * the first of them in the room “Material”. Shows nothing while every original is in order.
+ *
+ * @param props.originals The project's originals; only `atRisk` and `total` are read.
+ * @param props.onAcceptNewVersion Takes the changed file as it is now as the original.
+ * @param props.onRelink Opens the file dialog to choose the original for one file.
+ * @param props.busy A check or search runs; the buttons wait for it.
+ */
+export function OriginalsAtRisk(props: {
+  originals: ProjectOriginals;
+  onAcceptNewVersion: (file: OriginalAtRisk) => void;
+  onRelink: (file: OriginalAtRisk) => void;
+  busy: boolean;
+}) {
+  const changedFiles = props.originals.atRisk.filter((file) => file.state === "changed");
+  const missingFiles = props.originals.atRisk.filter((file) => file.state === "missing");
+  const changedCount = changedFiles.length;
+  if (changedCount + missingFiles.length === 0) return null;
+  return (
+    <div className={styles.originalsAtRisk}>
+      {changedFiles.length > 0 && (
+        <Note
+          tone="warn"
+          title={
+            <Plural
+              comment="Page “Originaldateien”: originals that are no longer the files that were collected"
+              value={changedCount}
+              one="# Originaldatei hat sich seit dem Einsammeln verändert."
+              other="# Originaldateien haben sich seit dem Einsammeln verändert."
+            />
+          }
+        >
+          <ul className={styles.changed}>
+            {changedFiles.map((file) => (
+              <ChangedFile key={file.sourceId} file={file} {...props} />
+            ))}
+          </ul>
+        </Note>
+      )}
+      {missingFiles.length > 0 && <MissingFiles files={missingFiles} totalCount={props.originals.total} />}
+    </div>
+  );
+}
+
+/** One changed file: label and name, a sentence on what differs, then the two ways out. */
+function ChangedFile(props: {
+  file: OriginalAtRisk;
+  onAcceptNewVersion: (file: OriginalAtRisk) => void;
+  onRelink: (file: OriginalAtRisk) => void;
+  busy: boolean;
+}) {
+  const { t } = useLingui();
+  const { file } = props;
+  const { label, fileName } = file;
+  return (
+    <li className={styles.file}>
+      <p>
+        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {label}: short label, {fileName}: the file's name">
+          <strong>
+            {label} · {fileName}
+          </strong>
+          :
+        </Trans>{" "}
+        <DifferenceSentence file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
+      </p>
+      <div className={styles.actions}>
+        <Button
+          size="sm"
+          disabled={props.busy}
+          onClick={() => props.onAcceptNewVersion(file)}
+          aria-label={t({
+            comment:
+              "Name of the button “Neue Fassung übernehmen” for screen readers; {label}: the file's short label. Keep the button's text in it",
+            message: `${label}: Neue Fassung übernehmen`,
+          })}
+        >
+          <Trans comment="Button: takes the changed file as it is now as the original; can be undone">
+            Neue Fassung übernehmen
+          </Trans>
+        </Button>
+        <Button
+          size="sm"
+          disabled={props.busy}
+          onClick={() => props.onRelink(file)}
+          aria-label={t({
+            comment:
+              "Name of the button “Ursprüngliche Datei suchen…” for screen readers; {label}: the file's short label. Keep the button's text in it",
+            message: `${label}: Ursprüngliche Datei suchen…`,
+          })}
+        >
+          <Trans comment="Button: opens a file dialog to choose an unchanged copy of the original">
+            Ursprüngliche Datei suchen…
+          </Trans>
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** One full sentence on what differs in a changed file, as far as known (“Prüfsumme weicht ab.”). */
+function DifferenceSentence(props: { file: OriginalAtRisk }) {
+  const kind = props.file.mismatch?.kind;
+  if (kind === "checksum")
+    return <Trans comment="Page “Originaldateien”: why a file counts as changed">Prüfsumme weicht ab.</Trans>;
+  if (kind === "size")
+    return <Trans comment="Page “Originaldateien”: why a file counts as changed">Größe weicht ab.</Trans>;
+  return (
+    <Trans comment="Page “Originaldateien”: a file counts as changed, the reason is not known">
+      Sie ist nicht mehr die Datei vom Einsammeln.
+    </Trans>
+  );
+}
+
+/** The red note: how many originals Feldspur does not find, where they belong, and the way there. */
+function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
+  const { i18n, t } = useLingui();
+  const { project } = useProject();
+  const missingCount = props.files.length;
+  const { totalCount } = props;
+  const firstFile = props.files[0];
+  const sessionIds = new Set(props.files.map((file) => file.sessionId));
+  const sessionTitles = (project?.sessions ?? [])
+    .filter((session) => sessionIds.has(session.id))
+    .map((session) => `„${session.title}“`);
+  const sessionsText = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
+  return (
+    <Note
+      tone="bad"
+      title={t({
+        comment:
+          "Page “Originaldateien”: {missingCount} originals not found out of {totalCount}; “findet nicht” rather than “fehlt”",
+        message: `${plural(totalCount, { one: `${missingCount} von # Originaldatei`, other: `${missingCount} von # Originaldateien` })} findet Feldspur nicht.`,
+      })}
+      actions={
+        firstFile && (
+          <Link
+            to="/session/$sessionId/$room"
+            params={{ sessionId: firstFile.sessionId, room: "material" }}
+            search={{ source: firstFile.sourceId }}
+          >
+            <Trans comment="Link from the page “Originaldateien” to the first file not found in the room “Material”">
+              Im Material zeigen
+            </Trans>
+          </Link>
+        )
+      }
+    >
+      <p>
+        {sessionIds.size === 1 ? (
+          <Plural
+            comment="Page “Originaldateien”: the session the files not found belong to; {sessionsText}: its title in quotes"
+            value={missingCount}
+            one={`Sie gehört zum Einsatz ${sessionsText}.`}
+            _2={`Beide gehören zum Einsatz ${sessionsText}.`}
+            other={`Sie gehören alle zum Einsatz ${sessionsText}.`}
+          />
+        ) : (
+          <Trans comment="Page “Originaldateien”: the sessions the files not found belong to; {sessionsText}: their titles in quotes, joined with “und”">
+            Sie gehören zu den Einsätzen {sessionsText}.
+          </Trans>
+        )}
+      </p>
+    </Note>
+  );
+}

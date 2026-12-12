@@ -77,11 +77,13 @@ describe("all keys", () => {
     field.focus();
     // When:
     await press({ key: "F1", code: "F1" });
-    // Then: every command with a key has a row, and no other
+    // Then: every command with a key that applies everywhere has a row, and no other (no room is open)
     const sheet = openDialog();
     expect(sheet?.querySelector("h1")?.textContent).toBe("Alle Tasten");
     const rows = [...(sheet?.querySelectorAll("dd") ?? [])].map((row) => row.textContent);
-    expect(rows).toHaveLength(ALL_COMMANDS.filter((command) => command.keys.length > 0).length);
+    expect(rows).toHaveLength(
+      ALL_COMMANDS.filter((command) => command.keys.length > 0 && command.scope === "app").length,
+    );
     expect(rows).toEqual(expect.arrayContaining(["Rückgängig", "Suchen", "Transkription", "Alle Tasten"]));
     expect(rows).not.toContain("Feldspur zitieren");
     field.remove();

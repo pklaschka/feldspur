@@ -6,8 +6,8 @@ import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
 /**
- * Collecting (the system's dialog for files, and the one for folders) and the originals: checking all of them again,
- * searching a folder for those that are not at their place.
+ * Collecting (the system's dialog for files, and the one for folders), letting the chosen files go, and the originals:
+ * checking all of them again, searching a folder for those that are not at their place.
  */
 export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
   collectFiles: {
@@ -41,5 +41,12 @@ export const MATERIAL_COMMANDS = defineCommands("rooms/material", {
       message: "Originale suchen…",
     }),
     keys: [],
+  },
+  chooseNone: {
+    label: msg({
+      comment: "Command and link in the bar of chosen files: nothing is chosen afterwards",
+      message: "Auswahl aufheben",
+    }),
+    keys: ["Escape"],
   },
 });

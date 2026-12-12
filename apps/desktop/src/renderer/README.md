@@ -57,7 +57,7 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
   nur den Kommentar am Export. Bei einer Komponente muss er deshalb für sich verständlich sein: was sie zeigt, was sie
   tut, und was man wissen muss, um sie einzusetzen. Der Kopf der Datei darf mehr Zusammenhang tragen.
 - **Schlüssel heißen Schlüssel** (`feldspur/key-names`): was als `queryKey` oder `mutationKey` dasteht, heißt
-  `…_KEY` (Konstante) oder `…Key` (Funktion, Eigenschaft). `FILE_CHECK_MUTATION` liest sich am Aufruf wie die
+  `…_KEY` (Konstante) oder `…Key` (Funktion, Eigenschaft). `FILE_CHECK_MUTATION_KEY` liest sich am Aufruf wie die
   Mutation selbst, `FILE_CHECK_MUTATION_KEY` wie das, was es ist.
 - **Fehler** (`feldspur/no-plain-error`, gilt für den ganzen Code der App): kein `throw new Error("Satz")`. Fehler
   tragen Kennung und Modul, den Text für Menschen hält `errors` (`errors/README.md`).

@@ -4,8 +4,9 @@ export {
   formatBytes,
   formatDate,
   formatDateTime,
-  formatDurationShort,
+  formatDay,
   formatDurationDigits,
+  formatDurationShort,
   intlLocale,
 } from "./format.ts";
 export { APP_NAME } from "./names.ts";

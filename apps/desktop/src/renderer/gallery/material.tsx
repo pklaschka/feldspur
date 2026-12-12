@@ -3,12 +3,12 @@
  * files as it opens, filtered, with a device's photos unfolded, with a file the address points at, empty, and
  * while and after collecting.
  */
-import type { WireError } from "@feldspur/core/errors";
 import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { after, app } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
+import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
@@ -22,6 +22,14 @@ const COLLECT_SELECTOR = "[data-dropzone] button";
 /** “Ordner einsammeln…” above the list, after “Originale prüfen”. */
 const COLLECT_MORE_SELECTOR = "[data-dropzone] span > button:nth-of-type(2)";
 const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
+/** A long day: 480 files, as many as a busy field day with several cameras brings (for “Harden”: long lists). */
+const MANY_FILES = {
+  ...VIEW,
+  rows: Array.from({ length: 480 }, (_, n) => {
+    const row = VIEW.rows[n % VIEW.rows.length]!;
+    return { ...row, id: `${row.id}-${n}`, label: `${row.label}-${n}`, fileName: `${n}-${row.fileName}` };
+  }),
+};
 
 /** How far the main process has come while it reads the files. */
 const READING: Collecting["progress"] = {
@@ -48,48 +56,6 @@ function collected(result: ImportResult): Partial<Platform> {
     importPaths: async () => result,
   };
 }
-
-const unreadable = (fileName: string, code: string, message: string): WireError => ({
-  code: "media/import.fileUnreadable",
-  origin: "media/import",
-  kind: "outside",
-  params: { fileName },
-  message: `media/import.fileUnreadable ${JSON.stringify({ fileName })}`,
-  cause: { name: "Error", message: `${code}: ${message}`, code },
-});
-
-/** Five files taken over, two skipped, and one about which something stayed unknown. */
-const WITH_REMARKS: ImportResult = {
-  added: 5,
-  duplicates: 1,
-  relinked: 0,
-  found: { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 448_000 },
-  warnings: [{ fileName: "IMG_0234.jpg", kind: "noTime" }],
-  skipped: {
-    code: "main/ipc/sessions.filesSkipped",
-    origin: "main/ipc/sessions",
-    kind: "outside",
-    params: { count: 2, total: 7 },
-    message: 'main/ipc/sessions.filesSkipped {"count":2,"total":7} [2 Einzelfehler]',
-    channel: "session:import",
-    errors: [
-      unreadable("IMG_0418.HEIC", "EINVAL", "unsupported format"),
-      unreadable("DSC_0090.MOV", "EIO", "i/o error, read"),
-    ],
-  },
-  otherDays: [],
-  view: VIEW,
-};
-
-/** Three photos taken over that the camera dates to the day after the session. */
-const WITH_OTHER_DAY: ImportResult = {
-  ...WITH_REMARKS,
-  added: 3,
-  duplicates: 0,
-  warnings: [],
-  skipped: null,
-  otherDays: [{ date: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
-};
 
 /** The menu of the third device (the phone) and one of its entries by position. */
 const DEVICE_MENU = 'main section:nth-of-type(3) header button[aria-haspopup="menu"]';
@@ -285,6 +251,12 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   ...FILE_STATES,
   ...ORIGINALS_STATES,
   ...CHOSEN_STATES,
+  {
+    id: "material-many",
+    group: "rooms/material",
+    title: "Material: a long day with 480 files",
+    render: app(ROOM, { getSession: async () => MANY_FILES }),
+  },
   {
     id: "material-empty",
     group: "rooms/material",

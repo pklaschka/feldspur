@@ -1,8 +1,11 @@
 import { fromWire } from "@feldspur/core/errors";
+import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
+import { handbookAt } from "../../../shared/handbook.ts";
+import { usePlatform } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
 import { WARNING_TEXT } from "./collectText.ts";
 import { OtherDays } from "./OtherDays.tsx";
@@ -21,6 +24,7 @@ import styles from "./Collected.module.css";
  * @param props.onClose Takes the note away.
  * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
  * @param props.onKeepDay Called with the other day whose files stay.
+ * @param props.onRetry Collects the given skipped paths again.
  */
 export function Collected(props: {
   collected: Outcome;
@@ -29,9 +33,10 @@ export function Collected(props: {
   onClose: () => void;
   onMoveDay: (day: OtherDay) => void;
   onKeepDay: (day: OtherDay) => void;
+  onRetry: (paths: string[]) => void;
 }) {
   const { collected } = props;
-  const close = (
+  const closeLink = (
     <LinkButton onClick={props.onClose}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
     </LinkButton>
@@ -40,36 +45,21 @@ export function Collected(props: {
     return (
       <div className={styles.collected}>
         <ErrorNote error={collected.error} />
-        <p className={styles.close}>{close}</p>
+        <p className={styles.close}>{closeLink}</p>
       </div>
     );
   }
   if (collected.kind === "cancelled") {
-    const { read, total } = collected;
-    return (
-      <Note
-        role="status"
-        actions={close}
-        title={
-          <Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>
-        }
-      >
-        {total > 0 && (
-          <p>
-            <Trans comment="Note after a cancelled collecting run; {read}, {total}: counts of files">
-              {read} von {total} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.
-            </Trans>
-          </p>
-        )}
-      </Note>
-    );
+    return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
   const otherDays = stillPresent(collected.otherDays, props.presentIds);
   const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
   if (!hasRemarks && otherDays.length === 0) return null;
   return (
     <div className={styles.collected}>
-      {collected.skipped && <ErrorNote error={fromWire(collected.skipped)} />}
+      {collected.skipped && (
+        <SkippedFiles error={collected.skipped} paths={collected.skippedPaths} onRetry={props.onRetry} />
+      )}
       {collected.warnings.length > 0 && <Warnings warnings={collected.warnings} />}
       <OtherDays
         days={otherDays}
@@ -78,8 +68,29 @@ export function Collected(props: {
         onKeepDay={props.onKeepDay}
       />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
-      {hasRemarks && <p className={styles.close}>{close}</p>}
+      {hasRemarks && <p className={styles.close}>{closeLink}</p>}
     </div>
+  );
+}
+
+/** The note after a cancelled collecting run: nothing was taken over, and how far reading had come. */
+function CancelledNote(props: { readCount: number; totalCount: number; closeLink: ReactNode }) {
+  const { readCount, totalCount } = props;
+  return (
+    <Note
+      role="status"
+      actions={props.closeLink}
+      title={<Trans comment="Note after a cancelled collecting run">Einsammeln abgebrochen, nichts übernommen.</Trans>}
+    >
+      {totalCount > 0 && (
+        <p>
+          <Trans comment="Note after a cancelled collecting run; {readCount}, {totalCount}: counts of files">
+            {readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch
+            einmal.
+          </Trans>
+        </p>
+      )}
+    </Note>
   );
 }
 
@@ -116,4 +127,57 @@ function stillPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<st
   return otherDays
     .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => presentIds.has(id)) }))
     .filter((day) => day.sourceIds.length > 0);
+}
+
+/** Handbook section with the formats the app window shows, and how to convert the others. */
+const FORMATS_SECTION = "sec-formate";
+const FORMAT_NOT_SHOWN = "media/import.formatNotShown";
+
+/**
+ * The files that were skipped, each with its reason and a way on: “So geht es” (how to convert) for a format Feldspur
+ * cannot show, “Erneut versuchen” (try again) for a file that could not be read; below all of them “Welche Formate
+ * gehen?” once a format was the reason.
+ *
+ * @param props.paths The skipped paths, in the order of the individual errors.
+ */
+function SkippedFiles(props: {
+  error: Extract<Outcome, { kind: "done" }>["skipped"] & object;
+  paths: readonly string[];
+  onRetry: (paths: string[]) => void;
+}) {
+  const platform = usePlatform();
+  const error = fromWire(props.error);
+  const openFormatsSection = () => void platform.openCitationLink(handbookAt(FORMATS_SECTION));
+  const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
+  return (
+    <ErrorNote
+      error={error}
+      renderPartAction={(code, index) => {
+        if (code === FORMAT_NOT_SHOWN) {
+          return (
+            <LinkButton onClick={openFormatsSection}>
+              <Trans comment="Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting">
+                So geht es
+              </Trans>
+            </LinkButton>
+          );
+        }
+        const path = props.paths[index];
+        return path === undefined ? null : (
+          <LinkButton onClick={() => props.onRetry([path])}>
+            <Trans comment="Link behind a skipped file: collects this file again">Erneut versuchen</Trans>
+          </LinkButton>
+        );
+      }}
+      actions={
+        hasFormatReason && (
+          <LinkButton onClick={openFormatsSection}>
+            <Trans comment="Link: opens the handbook's list of file formats in the browser">
+              Welche Formate gehen?
+            </Trans>
+          </LinkButton>
+        )
+      }
+    />
+  );
 }

@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { chosenRows, kindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
-import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -27,7 +27,7 @@ const bar = () => document.querySelector('main section[aria-label="Auswahl"]');
 const count = () => bar()?.querySelector('[role="status"]')?.textContent;
 const barButton = (text: string) =>
   [...bar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
-const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 /** A click with Shift held, as the browser reports it to the box. */
 const shiftClick = async (element: Element) => {
@@ -50,7 +50,7 @@ describe("what several files can do together", () => {
 
 describe("choosing files in the list", () => {
   it("shows the bar instead of the filters as soon as a file is chosen", async () => {
-    await open();
+    await openRoom();
     expect(bar()).toBeNull();
     await click(box("v1"));
     expect(count()).toBe("1 Datei gewählt");
@@ -59,7 +59,7 @@ describe("choosing files in the list", () => {
   });
 
   it("chooses a range with Shift, across what lies between", async () => {
-    await open();
+    await openRoom();
     await click(box("v1"));
     await shiftClick(box("v4"));
     expect(count()).toBe("3 Dateien gewählt");
@@ -67,7 +67,7 @@ describe("choosing files in the list", () => {
   });
 
   it("chooses and lets go all shown files of a device with the box above them", async () => {
-    await open();
+    await openRoom();
     const all = line("a1").closest("table")!.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!;
     await click(all);
     expect(count()).toBe("2 Dateien gewählt");
@@ -79,18 +79,48 @@ describe("choosing files in the list", () => {
   });
 
   it("lets everything go with “Auswahl aufheben”", async () => {
-    await open();
+    await openRoom();
     await click(box("v1"));
     await click(barButton("Auswahl aufheben"));
     expect(bar()).toBeNull();
     expect(box("v1").checked).toBe(false);
+  });
+
+  it("lets everything go with Esc, but leaves Esc to an open dialog", async () => {
+    await openRoom();
+    await click(box("v1"));
+    // Given: the dialog for another session lies on top
+    await click(barButton("Anderer Einsatz"));
+    await press({ key: "Escape", code: "Escape" });
+    expect(count()).toBe("1 Datei gewählt");
+    // When: the dialog is closed and Esc is pressed again
+    document.querySelector<HTMLDialogElement>("dialog[open]")!.close();
+    await settle();
+    await press({ key: "Escape", code: "Escape" });
+    expect(bar()).toBeNull();
+  });
+
+  it("rolls a file into view that has just come into the list", async () => {
+    // Given: a session that shows every file but one
+    const before = { ...view, rows: view.rows.filter((row) => row.id !== "v2") };
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    await openRoom({ getSession: async () => before, removeSources: async () => view });
+    expect(scrolled).toEqual([]);
+    // When: a step answers with a view that holds the missing file
+    await click(box("v1"));
+    await click(barButton("Aus dem Einsatz nehmen"));
+    // Then: only the new file is rolled to
+    expect(scrolled).toEqual(["file-v2"]);
   });
 });
 
 describe("the bar of chosen files", () => {
   it("takes all chosen files out as one step and lets the selection go", async () => {
     const removeSources = vi.fn(async (_ids: string[]) => view);
-    await open({ removeSources });
+    await openRoom({ removeSources });
     await click(box("v1"));
     await click(box("v2"));
     await click(barButton("Aus dem Einsatz nehmen"));
@@ -101,7 +131,7 @@ describe("the bar of chosen files", () => {
 
   it("puts them under another device, leaving out the one that holds them all", async () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
-    await open({ moveSources });
+    await openRoom({ moveSources });
     await click(box("v1"));
     await click(box("v2"));
     await click(barButton("Anderes Gerät"));
@@ -120,7 +150,7 @@ describe("the bar of chosen files", () => {
 
   it("asks for a name and creates one new device for all of them", async () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
-    await open({ moveSources });
+    await openRoom({ moveSources });
     await click(box("v1"));
     await click(box("v2"));
     await click(barButton("Anderes Gerät"));
@@ -136,7 +166,7 @@ describe("the bar of chosen files", () => {
 
   it("offers to treat images as diary pages only when all chosen files are photos", async () => {
     const setSourcesKind = vi.fn(async (_ids: string[], _kind: "diary" | "photo") => view);
-    await open({ setSourcesKind });
+    await openRoom({ setSourcesKind });
     await click(box("f14"));
     await click(barButton("Als Tagebuchseiten führen"));
     await settle();
@@ -161,7 +191,7 @@ const device = (position: number) => document.querySelector(`main section:nth-of
 
 describe("dragging the chosen files", () => {
   it("lets only chosen rows be dragged and marks the drag as one of the list", async () => {
-    await open();
+    await openRoom();
     await click(box("v1"));
     expect(line("v1").getAttribute("draggable")).toBe("true");
     expect(line("v2").hasAttribute("draggable")).toBe(false);
@@ -172,7 +202,7 @@ describe("dragging the chosen files", () => {
   it("says on a device what letting go does, and moves the files there on the drop", async () => {
     // Given: two videos of the tripod's camera are chosen
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
-    await open({ moveSources });
+    await openRoom({ moveSources });
     await click(box("v1"));
     await click(box("v2"));
 
@@ -189,7 +219,7 @@ describe("dragging the chosen files", () => {
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
-    await open({ moveSources });
+    await openRoom({ moveSources });
     await click(box("v1"));
     await drag(device(3), "drop", CHOSEN);
     await drag(device(2), "drop", ["Files"]);
@@ -197,7 +227,7 @@ describe("dragging the chosen files", () => {
   });
 
   it("asks for the name of a new device when the files are dropped on its zone", async () => {
-    await open();
+    await openRoom();
     await click(box("v1"));
     const zone = [...document.querySelectorAll("main button")].find((button) =>
       button.textContent.startsWith("Neues Gerät:"),

@@ -23,12 +23,15 @@ export interface MediaProbe {
   height?: number;
   /** Frame rate of the video as a fraction (50/1, 30000/1001), to convert a timecode into time. */
   frameRate?: { num: number; den: number };
+  /** Codec of the video track as ffprobe names it (“h264”, “hevc”); absent without a video track. */
+  videoCodec?: string;
 }
 
 interface FfprobeJson {
   format?: { duration?: string; format_name?: string; tags?: Record<string, string> };
   streams?: {
     codec_type?: string;
+    codec_name?: string;
     width?: number;
     height?: number;
     r_frame_rate?: string;
@@ -71,6 +74,7 @@ export async function probeMedia(path: string, opts: { signal?: AbortSignal } = 
     ...(video?.width ? { width: video.width } : {}),
     ...(video?.height ? { height: video.height } : {}),
     ...(frameRate ? { frameRate } : {}),
+    ...(video?.codec_name ? { videoCodec: video.codec_name } : {}),
   };
 }
 

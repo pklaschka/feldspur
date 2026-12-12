@@ -60,15 +60,17 @@ Ergebnis einer Suche.
   sie gezeigt sind, deshalb gibt die Seite die Reihenfolge mit. Was mit allen geschieht, steht in der Leiste
   (`SelectionBar`) und läuft im Hauptprozess als ein Schritt (`moveSources`, `removeSources`, `setSourcesKind`).
   Ziehen auf ein Gerät ist dasselbe wie „Anderes Gerät“ in der Leiste; ohne Zeiger geht alles über die Leiste.
+  Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
+- Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
+  (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
 - „Uhrzeit eintragen“ (`TimeEntry`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
   bis jemand sie wählt. Eine Datei ohne Uhrzeit bietet den Dialog und „Als Kontext führen“ gleich in ihrer Zeile an
   (`UntimedLinks`). Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.
   Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.
 - Ein Menü hat keine Untermenüs (`ui/README.md`): Was eine Auswahl braucht (Zielgerät, Seite, Aufnahme davor), ist ein
   Dialog mit Auswahlknöpfen (`ChoiceDialog`).
-
-- Prüfen und Suchen der Originale liegen wie das Einsammeln im Zwischenspeicher von Query (`platform/file-check.ts`)
-  und überstehen den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
+- Den Lauf beim Prüfen und Suchen der Originale führt wie beim Einsammeln der Hauptprozess (Form D;
+  `platform/file-check.ts` spiegelt ihn), er übersteht also den Wechsel des Raums. Gründe, warum eine Datei nicht das Original ist, kommen als Werte
   (`Mismatch`); den Satz schreibt `mismatchText` aus `errors`.
 
-**Noch offen in Stufe 3 (#251):** Uhrzeit eintragen, Mehrfachauswahl, „Datum der Geräteuhr war falsch“. Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.
+Feinheiten der alten Oberfläche: `docs/redesign/bestandsliste.md`.

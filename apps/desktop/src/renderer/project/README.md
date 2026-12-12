@@ -41,15 +41,22 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): vier Teile mit eigener Adresse unter `/project`
-(`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`); `/project` allein führt zu den
-Angaben zum Datensatz.
+**Projekt und Datensatz** (`ProjectSettings.tsx`): fünf Teile mit eigener Adresse unter `/project`
+(`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
+allein führt zu den Angaben zum Datensatz.
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
   einem Eintrag zusammen. Hinzufügen und Ändern laufen über einen Dialog, den Namen und die ORCID iD prüft der
   Hauptprozess (`main/researchers.ts`). Entfernen fragt nicht nach, sondern meldet sich mit „Rückgängig“; die Geräte
   der Person bleiben und gehören dann niemandem.
+
+- **Originaldateien** (`Originals.tsx`, `OriginalsAtRisk.tsx`, `OriginalFolders.tsx`, `useProjectOriginals.ts`): wo
+  die Originale aller Einsätze liegen, nach Ordnern, und wie sie stehen. „Alle Prüfsummen prüfen“ liest jede Datei
+  ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
+  Prüfsumme. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
+  ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
+  Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
 - **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert.
@@ -68,6 +75,5 @@ Angaben zum Datensatz.
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
   kursiv, was aus dem Projekt gilt.
 
-Forschende, Vorgaben für die Ausgabe und
-Originaldateien aus dem Entwurf kommen mit den Stufen, in denen ihre Räume entstehen. Vor dem Bau den Abschnitt
+Die Vorgaben für die Ausgabe aus dem Entwurf kommen mit Stufe 8, in der der Raum „Ausgabe“ entsteht. Vor dem Bau den Abschnitt
 „Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.
