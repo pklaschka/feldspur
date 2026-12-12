@@ -6,13 +6,7 @@
  *
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
-import {
-  formatTimeOfDay,
-  formatDuration,
-  plainDateTimeMsFromParts,
-  ProjectStore,
-  resolveTimeline,
-} from "@feldspur/core";
+import { formatTimeOfDay, formatDuration, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 
 const args = process.argv.slice(2);
@@ -64,7 +58,7 @@ for (const d of diary) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: need(m[1]!).id }],
-    notedAtMs: plainDateTimeMsFromParts(Y, M, D, Number(m[2]), Number(m[3])),
+    notedAtMs: createPlainDateTimeMs(Y, M, D, Number(m[2]), Number(m[3])),
   });
 }
 

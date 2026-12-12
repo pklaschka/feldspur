@@ -8,11 +8,11 @@
  */
 import {
   combineUncertainty,
-  effectivePlainDateTimeMs,
+  getEffectivePlainDateTimeMs,
   formatTimeOfDay,
   formatDuration,
   LEVEL_MANUAL_RANGE_DB,
-  plainDateTimeMsFromParts,
+  createPlainDateTimeMs,
   resolveTimeline,
   type Decision,
   type Id,
@@ -29,7 +29,7 @@ import {
   type TimeInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { addDays, nowIso, toCalendarDay, toMilliseconds } from "@feldspur/core/time";
+import { addDays, getNowIso, toCalendarDay, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -88,7 +88,7 @@ export function parseTimeOfDay(
 export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
   const { h, mi, se } = parseTimeOfDay(text, options);
   const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
-  return plainDateTimeMsFromParts(y, mo, d, h, mi, se);
+  return createPlainDateTimeMs(y, mo, d, h, mi, se);
 }
 
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
@@ -175,7 +175,7 @@ function syncDeviceClock(
     .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
     .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
   if (!best) throw E.noDeviceTime();
-  const deviceShows = effectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
+  const deviceShows = getEffectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
     clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
@@ -295,7 +295,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   // The sentence names the evidence that contradicts the chosen time (rounding stays out).
   const against = seen.filter((x) => x.id !== basisId && (conflicting.has(x.id) || Math.abs(x.differenceMs) > 60_000));
   const hasConflict = conflicting.size > 0 || current.conflict.state !== "none";
-  const decision: Decision = { at: nowIso(), basisId, basisKind, reason, seen };
+  const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
         `Entschieden: ${kindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,

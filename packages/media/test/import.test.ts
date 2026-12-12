@@ -5,7 +5,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { effectivePlainDateTimeMs, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { getEffectivePlainDateTimeMs, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   applyImport,
@@ -165,7 +165,9 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     const input = store.loadResolveInput(session.id);
     const first = result.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
-    expect(formatTimeOfDay(effectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
+    expect(formatTimeOfDay(getEffectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe(
+      "14:00:00",
+    );
     store.close();
   });
 });

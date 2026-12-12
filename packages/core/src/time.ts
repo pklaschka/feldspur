@@ -9,8 +9,8 @@
  * it sounds like the computer's time zone.
  *
  * Basis for everything else: time evidence, positions, episodes and montage compute in `PlainDateTimeMs`. Conversion
- * happens only when reading UTC timestamps and for devices with their own time zone (`utcToPlainDateTimeMs`,
- * `plainDateTimeMsToUtc`). Without Node; the UI uses the file too (`@feldspur/core/time`).
+ * happens only when reading UTC timestamps and for devices with their own time zone (`convertUtcToPlainDateTimeMs`,
+ * `convertPlainDateTimeMsToUtc`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { createBugError } from "./errors.ts";
 
@@ -80,7 +80,7 @@ export function toMilliseconds(duration: Temporal.DurationLike): number {
  * day, 31 February is 3 March, day 0 is the last day of the previous month), so computations like “hour plus 1” need no
  * special case. Fractions are truncated. Does not throw: if a field is not a finite number, the result is NaN.
  */
-export function plainDateTimeMsFromParts(
+export function createPlainDateTimeMs(
   year: number,
   month: number,
   day: number,
@@ -146,7 +146,7 @@ export function getDayStartMs(date: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? plainDateTimeMsFromParts(year, month, day) : Number.NaN;
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? createPlainDateTimeMs(year, month, day) : Number.NaN;
 }
 
 /** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → PlainDateTimeMs. */
@@ -163,7 +163,7 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
     number,
   ];
   if (!isValidPlainDateTime(...parts)) throw createBugError("core/time", `Invalid plain date and time: "${text}"`);
-  return plainDateTimeMsFromParts(...parts, Number(fraction.padEnd(3, "0")));
+  return createPlainDateTimeMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
@@ -204,7 +204,7 @@ export function formatDuration(ms: number, options: { sign?: boolean } = {}): st
  * True UTC time → wall-clock time in the time zone (IANA, e.g. "Europe/Berlin"). Fractions of a millisecond are kept:
  * only the zone's offset at this moment is computed.
  */
-export function utcToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDateTimeMs {
+export function convertUtcToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDateTimeMs {
   const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
   return utcMs + at.offsetNanoseconds / 1e6;
 }
@@ -219,13 +219,13 @@ export function utcToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDate
  *
  * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
-export function plainDateTimeMsToUtc(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
+export function convertPlainDateTimeMsToUtc(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
   const whole = Math.floor(plainDateTimeMs);
   const utc = toPlain(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
   return utc + (plainDateTimeMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */
-export function nowIso(): string {
+export function getNowIso(): string {
   return Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 }

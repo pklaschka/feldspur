@@ -6,7 +6,7 @@
  * via the menu on a source (`src/renderer/SourceMenu.tsx`). The device matters because every device has its own clock
  * with its own offset: reassigning a source changes which offset applies to it.
  */
-import { contextKey, effectivePlainDateTimeMs, type Device, type ProjectStore, type Source } from "@feldspur/core";
+import { contextKey, getEffectivePlainDateTimeMs, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { dropRefsTo } from "./context.ts";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
@@ -334,7 +334,7 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
     evidence
       .filter((e) => e.sourceId === id && e.enabled && (e.kind === "metadata" || e.kind === "filename"))
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
-      .map((e) => effectivePlainDateTimeMs(e, deviceOf.get(id), timeZone) - e.atMediaMs)[0];
+      .map((e) => getEffectivePlainDateTimeMs(e, deviceOf.get(id), timeZone) - e.atMediaMs)[0];
   const followed = new Set(sources.map((x) => x.follows).filter(Boolean));
   let linked = 0;
   for (const candidate of sources) {

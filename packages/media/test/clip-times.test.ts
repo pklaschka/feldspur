@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatPlainDateTimeMs, plainDateTimeMsFromParts, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatPlainDateTimeMs, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import {
   detectCreationTimeMeaning,
@@ -279,7 +279,7 @@ describe("Camera timecode", () => {
     for (const placement of starts) expect(placement.basis.detail).toMatch(/^Kamera-Timecode/);
     const expected = ["09:18:27.400", "09:25:03.900", "09:40:12.620"].map((t) => {
       const [h, m, s] = t.split(":").map(Number) as [number, number, number];
-      return plainDateTimeMsFromParts(2026, 9, 14, h, m, Math.floor(s), Math.round((s % 1) * 1000));
+      return createPlainDateTimeMs(2026, 9, 14, h, m, Math.floor(s), Math.round((s % 1) * 1000));
     });
     starts.forEach((p, i) => expect(Math.abs(p.startMs - expected[i]!)).toBeLessThanOrEqual(200));
     // Among each other the distance is frame-accurate.
@@ -341,7 +341,7 @@ describe("Re-read time evidence", () => {
       kind: "manual",
       clock: "true",
       atMediaMs: 0,
-      plainDateTimeMs: plainDateTimeMsFromParts(2026, 9, 14, 9, 18, 30),
+      plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 18, 30),
       uncertaintyMs: 1000,
       detail: "Von Hand",
     });

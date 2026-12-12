@@ -40,7 +40,7 @@ import { FILE_FORMAT, getNextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumIn
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
-import { nowIso } from "../time.ts";
+import { getNowIso } from "../time.ts";
 import { defineErrors, type ErrorsOf, missing, outside, state } from "../errors.ts";
 
 const E = defineErrors("core/db", {
@@ -109,7 +109,7 @@ export class ProjectStore {
       throw E.projectExists({ path });
     }
     store.setMeta("name", options.name);
-    store.setMeta("created_at", nowIso());
+    store.setMeta("created_at", getNowIso());
     return store;
   }
 
@@ -368,7 +368,7 @@ export class ProjectStore {
       ...input,
       id: input.id ?? randomUUID(),
       label: input.label ?? this.nextLabel(input.sessionId, input.kind),
-      importedAt: input.importedAt ?? nowIso(),
+      importedAt: input.importedAt ?? getNowIso(),
     });
     this.db.insert(schema.sources).values(source).run();
     return source;
@@ -722,7 +722,7 @@ export class ProjectStore {
     const note = SourceNote.parse({
       ...input,
       id: input.id ?? randomUUID(),
-      createdAt: input.createdAt ?? nowIso(),
+      createdAt: input.createdAt ?? getNowIso(),
     });
     this.db.insert(schema.sourceNotes).values(note).run();
     return note;
@@ -731,7 +731,7 @@ export class ProjectStore {
   // ── Episodes by hand ─────────────────────────────────────────────────────
 
   addEpisodeEdit(input: Omit<In<typeof EpisodeEdit>, "id" | "createdAt">): EpisodeEdit {
-    const episodeEdit = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
+    const episodeEdit = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: getNowIso() });
     this.db.insert(schema.episodeEdits).values(episodeEdit).run();
     return episodeEdit;
   }

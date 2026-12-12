@@ -8,7 +8,7 @@
  */
 import { dirname } from "node:path";
 import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { checkSources, type FileCheck } from "@feldspur/media";
 import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
 import { listAllSources, hashCache, readQuickStates } from "./originals.ts";
@@ -85,6 +85,6 @@ export async function checkProjectOriginals(
     signal: options.signal,
     onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
-  lastCheckedAt.set(store, nowIso());
+  lastCheckedAt.set(store, getNowIso());
   return buildProjectOriginals(store);
 }

@@ -39,7 +39,7 @@ import {
   unpackEnvelope,
   viewerParts,
 } from "@feldspur/media";
-import { formatTimeOfDay, nowIso } from "@feldspur/core/time";
+import { formatTimeOfDay, getNowIso } from "@feldspur/core/time";
 import {
   EXPORT_CHECK_STEP,
   EXPORT_LEVELS_STEP,
@@ -575,7 +575,7 @@ export async function runExport(
     // Cannot be undone and is not research data: stored outside the history in the project file.
     store.saveExportRecord({
       sessionId,
-      exportedAt: nowIso(),
+      exportedAt: getNowIso(),
       dir: result.dir,
       files: result.files,
       durationMs: result.durationMs,

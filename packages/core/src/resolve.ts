@@ -38,9 +38,9 @@ import type {
 import {
   addDays,
   formatDuration,
-  plainDateTimeMsToUtc,
+  convertPlainDateTimeMsToUtc,
   toMilliseconds,
-  utcToPlainDateTimeMs,
+  convertUtcToPlainDateTimeMs,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -354,13 +354,17 @@ function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
  * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
-export function effectivePlainDateTimeMs(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
+export function getEffectivePlainDateTimeMs(
+  evidence: TimeEvidence,
+  device: Device | undefined,
+  timeZone: string,
+): number {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
   if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(utcToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
+    return addDays(convertUtcToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
-      utcToPlainDateTimeMs(plainDateTimeMsToUtc(evidence.plainDateTimeMs, device.timeZone), timeZone),
+      convertUtcToPlainDateTimeMs(convertPlainDateTimeMsToUtc(evidence.plainDateTimeMs, device.timeZone), timeZone),
       correctionDays,
     );
   return addDays(evidence.plainDateTimeMs, correctionDays);
@@ -377,7 +381,7 @@ function getCandidates(
   const candidates = evidence
     .filter((ev) => withDisabled || ev.enabled)
     .map((evidenceItem): Candidate => {
-      const plainDateTimeMs = effectivePlainDateTimeMs(evidenceItem, device, timeZone);
+      const plainDateTimeMs = getEffectivePlainDateTimeMs(evidenceItem, device, timeZone);
       if (evidenceItem.clock === "true") {
         return {
           evidence: evidenceItem,
@@ -497,7 +501,7 @@ function compareEvidence(
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.utcMs !== null && alt
-      ? candidate.startMs + (effectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
+      ? candidate.startMs + (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
       : null;
   const out = all.map((candidate): EvidenceComparison => {
     const base = {
@@ -756,7 +760,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     );
     if (!spoken || !deviceEv) continue;
     const deviceShows =
-      effectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
+      getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
       deviceEv.evidence.atMediaMs +
       spoken.atMediaMs;
     clocks.set(clock.deviceId, {
@@ -874,7 +878,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         if (clock && (clock.offsetMs === null || refines) && deviceEv) {
           // Device clock showed at the moment of the anchor:
           const deviceShows =
-            effectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
+            getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
             deviceEv.evidence.atMediaMs +
             other.atMediaMs;
           if (circular) continue;

@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { RecentProject } from "../shared/api.ts";
 import { folderOf } from "../shared/folder.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 
 const MAX = 12;
 const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
@@ -46,7 +46,7 @@ export function getRecentProjects(): RecentProject[] {
 
 /** Move a project to the top of the list (on every open or create). */
 export function rememberProject(path: string, name: string): void {
-  write([{ path, name, openedAt: nowIso() }, ...read().filter((r) => r.path !== path)]);
+  write([{ path, name, openedAt: getNowIso() }, ...read().filter((r) => r.path !== path)]);
   app.addRecentDocument(path);
 }
 

@@ -3,7 +3,7 @@
  * (without files), so time resolution can be tested in isolation.
  */
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
-import { plainDateTimeMsFromParts } from "../src/time.ts";
+import { createPlainDateTimeMs } from "../src/time.ts";
 
 /** New fields for context (issue #108) with their defaults: everything in the chronology. */
 export const CONTEXT_DEFAULTS = {
@@ -14,7 +14,7 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
 } satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
 
-export const T = (h: number, m: number, s = 0) => plainDateTimeMsFromParts(2026, 9, 14, h, m, s);
+export const getPlainDateTimeMs = (h: number, m: number, s = 0) => createPlainDateTimeMs(2026, 9, 14, h, m, s);
 
 export function testMarket() {
   const session: FieldSession = {
@@ -115,12 +115,12 @@ export function testMarket() {
     ...extra,
   });
   const evidence = [
-    timeEvidence("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
-    timeEvidence("C0012.MP4", "metadata", T(10, 18, 47), 1000),
-    timeEvidence("C0013.MP4", "metadata", T(10, 42, 57), 1000),
-    timeEvidence("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
-    timeEvidence("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
-    timeEvidence("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
+    timeEvidence("ZOOM0004.m4a", "metadata", getPlainDateTimeMs(10, 15), 1000),
+    timeEvidence("C0012.MP4", "metadata", getPlainDateTimeMs(10, 18, 47), 1000),
+    timeEvidence("C0013.MP4", "metadata", getPlainDateTimeMs(10, 42, 57), 1000),
+    timeEvidence("IMG_0231.jpg", "metadata", getPlainDateTimeMs(10, 12, 34), 1000),
+    timeEvidence("IMG_0232.jpg", "metadata", getPlainDateTimeMs(10, 16, 49), 1000),
+    timeEvidence("IMG_20260914_104050.jpg", "filename", getPlainDateTimeMs(10, 40, 50) + 500, 500),
   ];
   // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [
@@ -142,7 +142,7 @@ export function testMarket() {
       id: "d1",
       sessionId: "s1",
       regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: T(10, 12),
+      notedAtMs: getPlainDateTimeMs(10, 12),
       lookbackMs: 7 * 60_000,
       mode: "scan",
       shortText: "",
@@ -153,7 +153,7 @@ export function testMarket() {
       id: "d2",
       sessionId: "s1",
       regions: [{ sourceId: "Tagebuch_S02.jpg", page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: T(10, 25),
+      notedAtMs: getPlainDateTimeMs(10, 25),
       lookbackMs: 8 * 60_000,
       mode: "short",
       shortText: "Käsestand",

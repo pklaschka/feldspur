@@ -59,7 +59,7 @@ import { log, logSince, logSize } from "./log.ts";
 import { sessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("media/export", {
@@ -674,7 +674,7 @@ export async function exportSession(
       const sizes = new Map<string, number>();
       for (const fileName of files) sizes.set(fileName, (await stat(getOutPath(outDir, fileName))).size);
       const json = createRoCrateJson(description, {
-        exportedAt: options.exportedAt ?? nowIso(),
+        exportedAt: options.exportedAt ?? getNowIso(),
         sizes,
         software: options.softwareRef,
       });
