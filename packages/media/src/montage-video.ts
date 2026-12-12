@@ -749,7 +749,7 @@ export async function renderMontage(
           signal,
         );
       } else {
-        // Several devices on top of each other: added at equal loudness, a createLimiter catches peaks.
+        // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
         const args: string[] = [];
         const filters: string[] = [];
         for (const [k, audio] of source.entries()) {
