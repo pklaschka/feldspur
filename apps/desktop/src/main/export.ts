@@ -27,7 +27,7 @@ import {
   formatMixTrackTitle,
   getMontagePreview,
   countOriginalsBytes,
-  planPieces,
+  planShots,
   getSessionDataset,
   measureSessionLevels,
   type ExportFileProgress,
@@ -232,7 +232,7 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
-  const devices = getDeviceTracks(transcript, planPieces(transcript, format.fps));
+  const devices = getDeviceTracks(transcript, planShots(transcript, format.fps));
   const audioTracks = [{ title: formatMixTrackTitle() }, ...(devices.length >= 2 ? devices : [])];
   const parts = getViewerParts(transcript, {
     app: true,

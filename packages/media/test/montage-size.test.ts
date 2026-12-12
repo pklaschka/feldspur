@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
-import { estimateMontageBytes, type Piece } from "../src/montage-video.ts";
+import { estimateMontageBytes, type MontageShot } from "../src/montage-video.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 
-/** Piece of `min` minutes with running videos and audio sources (device IDs). */
-function createPiece(min: number, { videos = 0, audios = [] as string[] } = {}): Piece {
-  const createRef = (deviceId?: string) => ({ source: { deviceId } }) as unknown as Piece["videos"][number];
+/** MontageShot of `min` minutes with running videos and audio sources (device IDs). */
+function createPiece(min: number, { videos = 0, audios = [] as string[] } = {}): MontageShot {
+  const createRef = (deviceId?: string) => ({ source: { deviceId } }) as unknown as MontageShot["videos"][number];
   return {
     startFrame: 0,
     endFrame: min * 60 * 25,
@@ -19,10 +19,10 @@ function createPiece(min: number, { videos = 0, audios = [] as string[] } = {}):
     body: "",
     videos: Array.from({ length: videos }, () => createRef()),
     audios: audios.map((d) => createRef(d)),
-  } as Piece;
+  } as MontageShot;
 }
-const estimateBytes = (pieces: Piece[], format = DEFAULT_FORMAT) =>
-  estimateMontageBytes({} as SessionTranscript, format, pieces);
+const estimateBytes = (shots: MontageShot[], format = DEFAULT_FORMAT) =>
+  estimateMontageBytes({} as SessionTranscript, format, shots);
 
 describe("Estimating the size of the montage video", () => {
   it("computes one hour of running video with audio as a good 1.4 GB", () => {

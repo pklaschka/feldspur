@@ -136,20 +136,20 @@ export function getLabelledContextItems(
  * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
  * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
-export function formatContextHeadDetails(piece: LabelledContextItem): string {
-  const person = piece.person ? ` (${piece.person})` : "";
-  const first = piece.title ? ` · ${piece.find}${person}` : person;
+export function formatContextHeadDetails(contextItem: LabelledContextItem): string {
+  const person = contextItem.person ? ` (${contextItem.person})` : "";
+  const first = contextItem.title ? ` · ${contextItem.find}${person}` : person;
   const rest = [
-    piece.made ? `entstanden: ${piece.made}` : "",
-    piece.notedAt ? `notiert ${piece.notedAt}` : "",
-    piece.mentionedAt.length ? `erwähnt um ${piece.mentionedAt.join(", ")}` : "",
+    contextItem.made ? `entstanden: ${contextItem.made}` : "",
+    contextItem.notedAt ? `notiert ${contextItem.notedAt}` : "",
+    contextItem.mentionedAt.length ? `erwähnt um ${contextItem.mentionedAt.join(", ")}` : "",
   ].filter(Boolean);
   return first + rest.map((r) => ` · ${r}`).join("");
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
-export function formatContextBody(piece: LabelledContextItem): string {
-  if (piece.source) return piece.text ? `Volltext: ${piece.text}` : "";
-  const modeLabel = piece.mode === "full" ? "Volltext" : piece.mode === "short" ? "Kurzform" : "nur Scan";
-  return piece.text ? `${modeLabel}: ${piece.text}` : modeLabel;
+export function formatContextBody(contextItem: LabelledContextItem): string {
+  if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
+  const modeLabel = contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
+  return contextItem.text ? `${modeLabel}: ${contextItem.text}` : modeLabel;
 }

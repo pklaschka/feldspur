@@ -9,7 +9,7 @@ import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { compareExport, exportFingerprint, FINGERPRINT_VERSION, getSettingsDifferences } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
 const SETTINGS: ExportSettings = {
   video: true,
@@ -66,7 +66,7 @@ describe("Settings compared", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Export state across restarts", () => {
+describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
   let dir: string;
   let raw: string;
   let out: string;

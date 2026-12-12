@@ -17,7 +17,7 @@ import { basename, join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { hasFfmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 import { IPC, type ExportChoices, type ProjectExportProgress } from "../src/shared/api.ts";
@@ -32,7 +32,7 @@ const { exportRunning } = await import("../src/main/export.ts");
 const { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } =
   await import("../src/main/project-export.ts");
 
-describe.skipIf(!hasFfmpeg())("export all sessions", () => {
+describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   let dir: string;
   let callCount = 0;
   const wc = fakeWebContents();

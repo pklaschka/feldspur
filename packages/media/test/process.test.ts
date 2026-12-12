@@ -7,12 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { runTool, setToolPaths, getToolPaths, ToolError } from "../src/index.ts";
-import { hasFfmpeg } from "./fixtures.ts";
+import { hasFFmpeg } from "./fixtures.ts";
 
 const original = { ...getToolPaths() };
 afterEach(() => setToolPaths(original));
 
-describe.skipIf(!hasFfmpeg())("runTool", () => {
+describe.skipIf(!hasFFmpeg())("runTool", () => {
   it("returns the program's output", async () => {
     const out = await runTool("ffprobe", ["-version"]);
     expect(out).toMatch(/ffprobe version/);

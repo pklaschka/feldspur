@@ -10,10 +10,10 @@ import { FeldspurError } from "@feldspur/core/errors";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession, measureSessionLevels } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { hasFfmpeg, makeSyncDay } from "./fixtures.ts";
+import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
 // Issue #135: audio analysis and level measurement can be cancelled.
-describe.skipIf(!hasFfmpeg())("Cancelling analysis and level measurement", () => {
+describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

@@ -10,9 +10,9 @@ import { getSpeechLevelDb } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findBestLag, refineAlignment } from "../src/align.ts";
 import { computeEnvelope, getLevelFilter } from "../src/audio.ts";
-import { hasFfmpeg } from "./fixtures.ts";
+import { hasFFmpeg } from "./fixtures.ts";
 
-const runFfmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
 let dir: string;
 
 /**
@@ -22,7 +22,7 @@ let dir: string;
 function createSpeech(path: string, options: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
   const sec = options.seconds ?? 12;
   const gate = "if(gt(sin(2*PI*t*2.3)+sin(2*PI*t*3.7+1)+sin(2*PI*t*0.9+2),0.6),1,0.03)";
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -40,7 +40,7 @@ function createSpeech(path: string, options: { delayMs?: number; volumeDb?: numb
   );
 }
 
-const describeWithFfmpeg = hasFfmpeg() ? describe : describe.skip;
+const describeWithFfmpeg = hasFFmpeg() ? describe : describe.skip;
 
 describeWithFfmpeg("Loudness matching with FFmpeg", () => {
   beforeAll(() => {
@@ -57,11 +57,11 @@ describeWithFfmpeg("Loudness matching with FFmpeg", () => {
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(dir, "angeglichen.wav");
     const gainDb = -20 - before;
-    runFfmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: false }), out);
+    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: false }), out);
     expect(getSpeechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const comp = join(dir, "kompressor.wav");
-    runFfmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), comp);
+    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), comp);
     const after = getSpeechLevelDb((await computeEnvelope(comp)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
@@ -72,7 +72,7 @@ describeWithFfmpeg("Loudness matching with FFmpeg", () => {
     createSpeech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
     const out = join(dir, "begrenzt.wav");
-    runFfmpeg("-i", loud, "-af", getLevelFilter({ gainDb: 20, compress: false }), out);
+    runFFmpeg("-i", loud, "-af", getLevelFilter({ gainDb: 20, compress: false }), out);
     const env = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
     expect(Math.max(...env.db)).toBeLessThanOrEqual(-0.5);

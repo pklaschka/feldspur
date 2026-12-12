@@ -23,7 +23,7 @@ export const FRAME_RATES = [10, 15, 25, 30] as const;
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
-  /** Frames per second, one of `FRAME_RATES`; the boundaries of the pieces (`Piece.startFrame`/`endFrame`) depend on it too. */
+  /** Frames per second, one of `FRAME_RATES`; the boundaries of the shots (`MontageShot.startFrame`/`endFrame`) depend on it too. */
   fps: number;
 }
 

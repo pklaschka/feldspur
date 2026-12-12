@@ -13,9 +13,9 @@ import { exportReadmeHtml } from "../src/readme.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
 import { computeFileSha256 } from "../src/hash.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
-describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
+describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

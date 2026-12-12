@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MontageFormat } from "../src/layout.ts";
 
-export function hasFfmpeg(): boolean {
+export function hasFFmpeg(): boolean {
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
     execFileSync("ffprobe", ["-version"], { stdio: "ignore" });
@@ -17,7 +17,7 @@ export function hasFfmpeg(): boolean {
   }
 }
 
-export const runFfmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
+export const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
 
 let h264Args: string[] | null = null;
 /**
@@ -42,7 +42,7 @@ export function hasX265(): boolean {
 }
 
 export function makeVideo(path: string, options: { seconds: number; creationTime?: string; codec?: "hevc" }) {
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -64,7 +64,7 @@ export function makeAudio(
   path: string,
   options: { seconds: number; creationTime?: string; bwf?: { date: string; time: string } },
 ) {
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -134,7 +134,7 @@ export function makePhoto(
   color: string,
   exif?: { make: string; model: string; dateTimeOriginal: string },
 ) {
-  runFfmpeg("-f", "lavfi", "-i", `color=c=${color}:size=64x48:duration=1`, "-frames:v", "1", path);
+  runFFmpeg("-f", "lavfi", "-i", `color=c=${color}:size=64x48:duration=1`, "-frames:v", "1", path);
   if (exif) {
     const jpg = readFileSync(path);
     writeFileSync(
@@ -172,7 +172,7 @@ export function makeDiaryPage(path: string, seed: number) {
       left += length + 9;
     }
   }
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -253,7 +253,7 @@ export function makeSyncAudio(
   path: string,
   options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
 ) {
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",
@@ -269,7 +269,7 @@ export function makeSyncVideo(
   path: string,
   options: { seconds: number; creationTime?: string; talk?: [number, number][]; claps?: number[] },
 ) {
-  runFfmpeg(
+  runFFmpeg(
     "-f",
     "lavfi",
     "-i",

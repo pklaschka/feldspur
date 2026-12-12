@@ -102,7 +102,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   }
 
   // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
-  const getStartByDeviceClockMs = (source: Source): number | null => {
+  const getDeviceClockStartPlainDateTimeMs = (source: Source): number | null => {
     const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === source.deviceId);
     return evidence ? getEffectivePlainDateTimeMs(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
@@ -129,8 +129,8 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       if (!isGood(offsetEstimate) && guess !== undefined)
         offsetEstimate = estimateOffset(input.envelopes.get(reference.id)!, envelope);
       if (!offsetEstimate || !isGood(offsetEstimate)) continue;
-      const startByReferenceMs = referencePlacement.startMs + offsetEstimate.lagMs;
-      const startByDeviceClockMs = getStartByDeviceClockMs(clip);
+      const referenceStartPlainDateTimeMs = referencePlacement.startMs + offsetEstimate.lagMs;
+      const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
       // The anchor's position is the start of the recording that begins later: both surely run there.
       const candidate: AnchorProposal = {
         refSourceId: reference.id,
@@ -141,7 +141,10 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
         votes: 1,
         score: offsetEstimate.score,
         confidence: offsetEstimate.distinctness >= 2 ? "high" : "low",
-        impliedDeviceOffsetMs: startByDeviceClockMs === null ? null : startByDeviceClockMs - startByReferenceMs,
+        impliedDeviceOffsetMs:
+          deviceClockStartPlainDateTimeMs === null
+            ? null
+            : deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs,
       };
       if (!best || candidate.score > best.score) best = candidate;
     }
@@ -156,15 +159,18 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   const groups = new Map<string, Pair[]>();
   for (const clip of pending) {
     if (done.has(clip.id)) continue;
-    const startByDeviceClockMs = getStartByDeviceClockMs(clip);
-    const key = startByDeviceClockMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
+    const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
+    const key = deviceClockStartPlainDateTimeMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
     const list = groups.get(key) ?? [];
     for (const clap of detectTransients(input.envelopes.get(clip.id)!)) {
       for (const ref of refEvents) {
-        const startByReferenceMs = ref.referencePlainDateTimeMs - clap.atMs;
+        const referenceStartPlainDateTimeMs = ref.referencePlainDateTimeMs - clap.atMs;
         // With a device clock the vote is over the offset, otherwise over the clip's position.
-        const value = startByDeviceClockMs !== null ? startByDeviceClockMs - startByReferenceMs : startByReferenceMs;
-        if (startByDeviceClockMs !== null && Math.abs(value) > maxOffset) continue;
+        const value =
+          deviceClockStartPlainDateTimeMs !== null
+            ? deviceClockStartPlainDateTimeMs - referenceStartPlainDateTimeMs
+            : referenceStartPlainDateTimeMs;
+        if (deviceClockStartPlainDateTimeMs !== null && Math.abs(value) > maxOffset) continue;
         list.push({ clip, clap, ref, value });
       }
     }

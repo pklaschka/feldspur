@@ -8,7 +8,7 @@ import {
   getDiaryPageLabel,
   getPageSide,
   getRegionPageNo,
-  getSideOrder,
+  getPageSideSortKey,
   suggestPageNo,
 } from "../src/pages.ts";
 
@@ -57,9 +57,9 @@ describe("page numbering in the diary", () => {
   });
 
   it("takes the left page first on double pages, then the right one", () => {
-    expect(getSideOrder({ pageSpread: true }, { x: 0.6, w: 0.3 })).toBe(1);
-    expect(getSideOrder({ pageSpread: true }, { x: 0.1, w: 0.3 })).toBe(0);
-    expect(getSideOrder({ pageSpread: false }, { x: 0.6, w: 0.3 })).toBe(0);
+    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.6, w: 0.3 })).toBe(1);
+    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.1, w: 0.3 })).toBe(0);
+    expect(getPageSideSortKey({ pageSpread: false }, { x: 0.6, w: 0.3 })).toBe(0);
   });
 
   it("continues numbering across following scans", () => {

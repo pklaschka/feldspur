@@ -12,7 +12,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { setToolPaths, getToolPaths } from "../src/tools.ts";
-import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Put in single quotes for the shell (paths with spaces). */
 const quoteShell = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
@@ -22,7 +22,7 @@ const getHwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf
  * The static ffmpeg on Linux lacks the devices for `-hwaccel auto` without graphics driver libraries (libva, CUDA);
  * it then aborts with an assertion. The montage video is still created, without hardware decoding.
  */
-describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video without hardware decoding", () => {
+describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video without hardware decoding", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

@@ -15,7 +15,7 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too, and the root pulls in the project file (SQLite).
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
-import { convertPlainDateTimeMsToUtc } from "@feldspur/core/time";
+import { isCalendarDate, convertPlainDateTimeMsToUtc } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
@@ -306,7 +306,11 @@ export interface DescribeOptions {
   copies?: ReadonlyMap<Id, string>;
 }
 
-const formatGermanDate = (iso: string) => iso.split("-").reverse().join(".");
+/** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
+const formatGermanDate = (iso: string) =>
+  isCalendarDate(iso)
+    ? Temporal.PlainDate.from(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : iso;
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
 export function getExportDescription(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {

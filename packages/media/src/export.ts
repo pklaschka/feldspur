@@ -28,7 +28,7 @@ import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
-  planPieces,
+  planShots,
   renderMontage,
   type MontagePosition,
   type MontageResult,
@@ -272,7 +272,7 @@ export function formatProtocolCsv(
   ];
   // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
-  const pieces = new Map(transcript.context.map((c) => [c.key, c]));
+  const shots = new Map(transcript.context.map((c) => [c.key, c]));
   const getEntries = (source: Source) => {
     const parts = new Set([source.id, ...input.sources.filter((x) => x.partOf === source.id).map((x) => x.id)]);
     return input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
@@ -288,7 +288,7 @@ export function formatProtocolCsv(
   const getContextInfo = (source: Source): { names: string; made: string } => {
     if (source.partOf) return { names: "", made: "" };
     const keys = source.kind === "diary" ? getEntries(source).map((e) => `entry:${e.id}`) : [`source:${source.id}`];
-    const found = keys.flatMap((k) => (pieces.has(k) ? [pieces.get(k)!] : []));
+    const found = keys.flatMap((k) => (shots.has(k) ? [shots.get(k)!] : []));
     const made = [
       ...new Set(
         found.map((context) =>
@@ -477,7 +477,7 @@ export async function exportSession(
   ];
   const files: string[] = [];
   const fileState = new Map<string, ExportFileState>(order.map((f) => [f, "pending"]));
-  const mark = (name: string, state: ExportFileState) => {
+  const setFileState = (name: string, state: ExportFileState) => {
     if (!fileState.has(name)) return;
     fileState.set(name, state);
     options.onFiles?.(order.map((f) => ({ name: f, state: fileState.get(f)! })));
@@ -487,12 +487,12 @@ export async function exportSession(
   // after the other without intermediate steps; there the next pending one is now in progress. Before that (originals,
   // stills, levels, montage video) the steps themselves set what is being created.
   let inSequence = false;
-  const reportWritten = (name: string) => {
+  const markFileWritten = (name: string) => {
     if (!fileState.has(name)) log("export", `file missing from the progress list: ${name}`);
     files.push(name);
-    mark(name, "done");
+    setFileState(name, "done");
     const next = inSequence ? order.find((f) => fileState.get(f) === "pending") : undefined;
-    if (next) mark(next, "active");
+    if (next) setFileState(next, "active");
   };
   const work = await mkdtemp(join(tmpdir(), "feldspur-export-"));
   log("export", `target folder writable; working folder ${work}`);
@@ -519,7 +519,7 @@ export async function exportSession(
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
       for (const copiedFile of copies) getOutPath(outDir, copiedFile.path);
-      mark(`${ORIGINALS_DIR}/`, "active");
+      setFileState(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
         previousFiles: options.previousFiles,
         signal,
@@ -527,7 +527,7 @@ export async function exportSession(
       });
       // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.
       const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
-      mark(`${ORIGINALS_DIR}/`, allKept ? "kept" : "done");
+      setFileState(`${ORIGINALS_DIR}/`, allKept ? "kept" : "done");
     }
     const sources = new Map(transcript.input.sources.map((s) => [s.id, s]));
     const withImages = transcript.entries.filter((e) => e.images.length);
@@ -567,7 +567,7 @@ export async function exportSession(
     });
     let montage: MontageResult | null = null;
     if (options.video !== false) {
-      mark(media, "active");
+      setFileState(media, "active");
       montage = await renderMontage(transcript, getOutPath(outDir, media), {
         workDir: work,
         overlay: options.overlay,
@@ -580,28 +580,28 @@ export async function exportSession(
         onProgress: (done, total) => options.onProgress?.("Montagevideo", done, total),
         onPosition: options.onMontagePosition,
       });
-      reportWritten(media);
+      markFileWritten(media);
     }
 
     if (options.resolve) {
-      mark(`${base}_Resolve.fcpxml`, "active");
+      setFileState(`${base}_Resolve.fcpxml`, "active");
       const format = options.format ?? DEFAULT_FORMAT;
-      const xml = createMontageFcpxml(transcript, planPieces(transcript, format.fps), {
+      const xml = createMontageFcpxml(transcript, planShots(transcript, format.fps), {
         projectName: base,
         audioMix: options.audioMix,
         format,
       });
       await writeOut(getOutPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
-      reportWritten(`${base}_Resolve.fcpxml`);
+      markFileWritten(`${base}_Resolve.fcpxml`);
     }
 
     signal?.throwIfAborted();
     options.onProgress?.("Einsatztranskript", 0, 1);
-    mark(`${base}.docx`, "active");
+    setFileState(`${base}.docx`, "active");
     inSequence = true;
     const docx = await createSessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
     await writeOut(getOutPath(outDir, `${base}.docx`), docx, "session transcript");
-    reportWritten(`${base}.docx`);
+    markFileWritten(`${base}.docx`);
     if (montage && options.viewer) {
       options.onProgress?.("Viewer", 0, 1);
       const html = formatSessionTranscriptHtml(transcript, {
@@ -616,29 +616,29 @@ export async function exportSession(
         ),
       });
       await writeOut(getOutPath(outDir, `${base}.html`), html, "viewer");
-      reportWritten(`${base}.html`);
+      markFileWritten(`${base}.html`);
     }
     await writeOut(
       getOutPath(outDir, `${base}_Variablen.xlsx`),
       createXlsx(getDocumentVariables(transcript, base), "Dokumentvariablen"),
       "document variables",
     );
-    reportWritten(`${base}_Variablen.xlsx`);
+    markFileWritten(`${base}_Variablen.xlsx`);
     await writeOut(
       getOutPath(outDir, `${base}_Begleitprotokoll.csv`),
       formatProtocolCsv(store, transcript, levels),
       "companion log",
     );
-    reportWritten(`${base}_Begleitprotokoll.csv`);
+    markFileWritten(`${base}_Begleitprotokoll.csv`);
     if (options.changeLog !== undefined) {
       await writeOut(getOutPath(outDir, `${base}_Aenderungsprotokoll.csv`), options.changeLog, "change log");
-      reportWritten(`${base}_Aenderungsprotokoll.csv`);
+      markFileWritten(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
       // A self-consistent copy, also while the project is open (VACUUM INTO), with the state at export.
       store.backupTo(getOutPath(outDir, project));
       log("export", `project file copied: ${project}`);
-      reportWritten(project);
+      markFileWritten(project);
     }
     // LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
     // they name every file of the export, including themselves and the checksum list.
@@ -667,7 +667,7 @@ export async function exportSession(
         missingOriginals: copied.missing.map((x) => x.label),
       });
       await writeOut(getOutPath(outDir, README_NAME), html, "LIESMICH (readme)");
-      reportWritten(README_NAME);
+      markFileWritten(README_NAME);
     }
     if (options.roCrate) {
       // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
@@ -679,7 +679,7 @@ export async function exportSession(
         software: options.softwareRef,
       });
       await writeOut(getOutPath(outDir, RO_CRATE_NAME), json, "metadata");
-      reportWritten(RO_CRATE_NAME);
+      markFileWritten(RO_CRATE_NAME);
     }
     if (options.manifest) {
       // At the very end: checksums of all other files, in sha256sum format (checkable with `sha256sum -c`).
@@ -694,7 +694,7 @@ export async function exportSession(
         );
       }
       await writeOut(getOutPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
-      reportWritten(MANIFEST_NAME);
+      markFileWritten(MANIFEST_NAME);
     }
     options.onProgress?.("Fertig", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);

@@ -142,7 +142,7 @@ export function isCalendarDate(text: string): boolean {
  * February) overflows as in `plainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
  * files can contain such dates.
  */
-export function getDayStartMs(date: string): PlainDateTimeMs {
+export function getDayStartPlainDateTimeMs(date: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
