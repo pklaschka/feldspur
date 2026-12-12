@@ -93,7 +93,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
     const transcript = createSessionTranscript(store, sessionId);
-    expect(html.match(/<li class="entry kind-/g)?.length).toBe(transcript.entries.length);
+    expect(html.match(/<li class="transcript-line kind-/g)?.length).toBe(transcript.entries.length);
     // Time marks as in the .docx.
     for (const entry of transcript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
     // Images embedded (photo and diary section).
@@ -186,7 +186,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const { t, parts } = getAppParts();
       const file = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
       const getLines = (html: string) =>
-        [...html.matchAll(/<li class="entry kind-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
+        [...html.matchAll(/<li class="transcript-line kind-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
       // Then: line by line the same kind at the same position
       expect(getLines(parts.body)).toEqual(getLines(file));
       // Then: instead of the video an empty stage that the app fills; copying only happens in the exported viewer
@@ -197,7 +197,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(parts.body).toContain("Zitiert wird aus der Ausgabe");
       // Then: no script in the page (the app starts it itself), the device tracks are granted from the start
       expect(parts.body.match(/<script/g)).toHaveLength(1);
-      expect(parts.body).toContain('data-sound="free"');
+      expect(parts.body).toContain('data-track-control="free"');
     });
 
     it.each`
@@ -209,7 +209,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
       const { t, parts } = getAppParts();
       const i = t.entries.findIndex((e) => e.body.includes(line as string));
-      const li = new RegExp(`<li class="entry kind-\\w+" data-i="${i}" .*?</li>`, "s").exec(parts.body)![0];
+      const li = new RegExp(`<li class="transcript-line kind-\\w+" data-i="${i}" .*?</li>`, "s").exec(parts.body)![0];
       // Then: the line carries the button with the target, and the app knows its origin
       expect(li).toMatch(new RegExp(`<button class="edit".*<span class="label">${button as string}</span></button>`));
       expect(parts.origins[i]?.kind).toBe(kind);
