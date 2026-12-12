@@ -110,17 +110,17 @@ export function computeEpisodes(
       startMs: Math.max(placement.startMs, part.startMs - pad),
       endMs: Math.min(placement.endMs, part.endMs + pad),
     }));
-    for (const edit of options.edits ?? []) {
-      if (edit.sourceId !== source.id) continue;
+    for (const episodeEdit of options.edits ?? []) {
+      if (episodeEdit.sourceId !== source.id) continue;
       // The adjustment names positions in the recording; here it is converted to the time of day and clamped to the
       // recording.
       const editInterval = {
-        startMs: Math.max(placement.startMs, placement.startMs + edit.fromMs),
-        endMs: Math.min(placement.endMs, placement.startMs + edit.toMs),
+        startMs: Math.max(placement.startMs, placement.startMs + episodeEdit.fromMs),
+        endMs: Math.min(placement.endMs, placement.startMs + episodeEdit.toMs),
       };
       if (editInterval.endMs <= editInterval.startMs) continue;
       parts =
-        edit.mode === "include"
+        episodeEdit.mode === "include"
           ? normalize([...parts, editInterval])
           : normalize(parts).flatMap((x) => subtract(x, [editInterval]));
     }
