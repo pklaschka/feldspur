@@ -93,15 +93,15 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   if (!trusted.length || !pending.length) return [];
 
   // Sync signals of the reference side in real time.
-  const refEvents: { sourceId: Id; clap: Transient; trueMs: number }[] = [];
+  const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: number }[] = [];
   for (const trustedSource of trusted) {
     const start = resolvedTimeline.placements.get(trustedSource.id)!.startMs;
     for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))
-      refEvents.push({ sourceId: trustedSource.id, clap, trueMs: start + clap.atMs });
+      refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMs });
   }
 
-  // Device time the clip start had according to its own clock.
-  const deviceStart = (source: Source): number | null => {
+  // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
+  const getStartByDeviceClockMs = (source: Source): number | null => {
     const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === source.deviceId);
     return evidence ? effectiveLocal(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
@@ -117,7 +117,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     let best: AnchorProposal | null = null;
     for (const reference of trusted) {
       const referencePlacement = resolvedTimeline.placements.get(reference.id)!;
-      const good = (estimate: ReturnType<typeof estimateOffset>) =>
+      const isGood = (estimate: ReturnType<typeof estimateOffset>) =>
         !!estimate && estimate.score >= 0.25 && estimate.distinctness >= 1.5;
       let offsetEstimate = estimateOffset(
         input.envelopes.get(reference.id)!,
@@ -125,11 +125,11 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
         guess !== undefined ? { expectedLagMs: guess - referencePlacement.startMs, searchMs } : {},
       );
       // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
-      if (!good(offsetEstimate) && guess !== undefined)
+      if (!isGood(offsetEstimate) && guess !== undefined)
         offsetEstimate = estimateOffset(input.envelopes.get(reference.id)!, envelope);
-      if (!offsetEstimate || !good(offsetEstimate)) continue;
-      const clipStartTrue = referencePlacement.startMs + offsetEstimate.lagMs;
-      const deviceStartMs = deviceStart(clip);
+      if (!offsetEstimate || !isGood(offsetEstimate)) continue;
+      const startByReferenceMs = referencePlacement.startMs + offsetEstimate.lagMs;
+      const startByDeviceClockMs = getStartByDeviceClockMs(clip);
       // The anchor's position is the start of the recording that begins later: both surely run there.
       const candidate: AnchorProposal = {
         refSourceId: reference.id,
@@ -140,7 +140,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
         votes: 1,
         score: offsetEstimate.score,
         confidence: offsetEstimate.distinctness >= 2 ? "high" : "low",
-        impliedDeviceOffsetMs: deviceStartMs === null ? null : deviceStartMs - clipStartTrue,
+        impliedDeviceOffsetMs: startByDeviceClockMs === null ? null : startByDeviceClockMs - startByReferenceMs,
       };
       if (!best || candidate.score > best.score) best = candidate;
     }
@@ -155,15 +155,15 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   const groups = new Map<string, Pair[]>();
   for (const clip of pending) {
     if (done.has(clip.id)) continue;
-    const deviceStartMs = deviceStart(clip);
-    const key = deviceStartMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
+    const startByDeviceClockMs = getStartByDeviceClockMs(clip);
+    const key = startByDeviceClockMs !== null && clip.deviceId ? `dev:${clip.deviceId}` : `src:${clip.id}`;
     const list = groups.get(key) ?? [];
     for (const clap of detectTransients(input.envelopes.get(clip.id)!)) {
       for (const ref of refEvents) {
-        const clipStartTrue = ref.trueMs - clap.atMs;
+        const startByReferenceMs = ref.referencePlainDateTimeMs - clap.atMs;
         // With a device clock the vote is over the offset, otherwise over the clip's position.
-        const value = deviceStartMs !== null ? deviceStartMs - clipStartTrue : clipStartTrue;
-        if (deviceStartMs !== null && Math.abs(value) > maxOffset) continue;
+        const value = startByDeviceClockMs !== null ? startByDeviceClockMs - startByReferenceMs : startByReferenceMs;
+        if (startByDeviceClockMs !== null && Math.abs(value) > maxOffset) continue;
         list.push({ clip, clap, ref, value });
       }
     }

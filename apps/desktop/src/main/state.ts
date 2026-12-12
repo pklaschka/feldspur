@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
-import { backupDir, checkProjectFile, listBackups, ProjectStore } from "@feldspur/core";
+import { getBackupDir, checkProjectFile, listBackups, ProjectStore } from "@feldspur/core";
 import type { ProjectInfo } from "../shared/api.ts";
 import { abortExport, exportRunning } from "./export.ts";
 import { rememberProject } from "./recent.ts";
@@ -120,7 +120,7 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
     if (!check.ok) {
       failedPath = path;
       const hint = listBackups(path).length
-        ? ` Sicherungen dieses Projekts liegen im Ordner „${basename(backupDir(path))}“ daneben; mit „Sicherung als Kopie öffnen…“ lässt sich eine davon öffnen.`
+        ? ` Sicherungen dieses Projekts liegen im Ordner „${basename(getBackupDir(path))}“ daneben; mit „Sicherung als Kopie öffnen…“ lässt sich eine davon öffnen.`
         : "";
       throw E.cannotOpen({ file: basename(path), problem: `${check.problem}${hint}` });
     }

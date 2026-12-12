@@ -13,9 +13,9 @@
  * and `packages/media/src/montage-video.ts` (filter chain of the loudness matching). The core computes the episodes
  * from the idle gaps (`packages/core/src/episodes.ts`).
  */
-import { COMPRESSOR, dbToGain, effectiveGainDb, levelActive, LIMIT_DB, type Source } from "@feldspur/core";
+import { COMPRESSOR, toGain, getEffectiveGainDb, isLevelActive, LIMIT_DB, type Source } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 
 /** Values per second in the envelope. */
 export const ENVELOPE_RATE = 100;
@@ -100,7 +100,7 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
   return { rate, db };
 }
 
-function percentile(values: Float32Array, fraction: number): number {
+function getPercentile(values: Float32Array, fraction: number): number {
   if (values.length === 0) return DB_FLOOR;
   const sorted = values.toSorted();
   return sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))]!;
@@ -157,7 +157,7 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
   const frameMs = 1000 / envelope.rate;
   const window = Math.max(1, Math.round((options.windowMs ?? 5_000) / frameMs));
   const minActive = Math.max(1, Math.round((options.minActiveMs ?? 1_000) / frameMs));
-  const floor = percentile(envelope.db, 0.1);
+  const floor = getPercentile(envelope.db, 0.1);
 
   const windows = Math.ceil(envelope.db.length / window);
   const active = new Uint8Array(windows);
@@ -209,7 +209,7 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
  * Claps, syllable onsets and doors give sharp peaks; steady
  * noise and different microphone levels drop out.
  */
-export function onsetStrength(envelope: Envelope): Float32Array {
+export function getOnsetStrength(envelope: Envelope): Float32Array {
   const out = new Float32Array(envelope.db.length);
   // Rises below ONSET_GATE_DB are noise and would bury the peaks in long, quiet recordings.
   for (let i = 1; i < envelope.db.length; i++)
@@ -228,17 +228,17 @@ export function onsetStrength(envelope: Envelope): Float32Array {
   return out;
 }
 
-/** Minimum rise from one envelope value to the next (dB) from which `onsetStrength` counts it. */
+/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
 
-function nextPow2(minimum: number): number {
+function getNextPowerOfTwo(minimum: number): number {
   let power = 1;
   while (power < minimum) power <<= 1;
   return power;
 }
 
 /** In-place Radix-2-FFT. */
-function fft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
+function applyFft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
   const size = real.length;
   for (let i = 1, j = 0; i < size; i++) {
     let bit = size >> 1;
@@ -281,15 +281,15 @@ function fft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
 
 /** corr[k] = Σ a[i + k] · b[i] for k = −(b.length−1) … a.length−1. */
 function crossCorrelate(signalA: Float32Array, signalB: Float32Array): { values: Float64Array; zeroIndex: number } {
-  const size = nextPow2(signalA.length + signalB.length);
+  const size = getNextPowerOfTwo(signalA.length + signalB.length);
   const realA = new Float64Array(size);
   const imagA = new Float64Array(size);
   const realB = new Float64Array(size);
   const imagB = new Float64Array(size);
   realA.set(signalA);
   realB.set(signalB);
-  fft(realA, imagA, false);
-  fft(realB, imagB, false);
+  applyFft(realA, imagA, false);
+  applyFft(realB, imagB, false);
   for (let i = 0; i < size; i++) {
     // A · conj(B)
     const productReal = realA[i]! * realB[i]! + imagA[i]! * imagB[i]!;
@@ -297,7 +297,7 @@ function crossCorrelate(signalA: Float32Array, signalB: Float32Array): { values:
     realA[i] = productReal;
     imagA[i] = productImag;
   }
-  fft(realA, imagA, true);
+  applyFft(realA, imagA, true);
   const values = new Float64Array(signalA.length + signalB.length - 1);
   for (let k = -(signalB.length - 1); k < signalA.length; k++)
     values[k + signalB.length - 1] = realA[(k + size) % size]!;
@@ -330,7 +330,7 @@ export function estimateOffset(
   envelopeB: Envelope,
   options: OffsetOptions = {},
 ): OffsetEstimate | null {
-  if (envelopeA.rate !== envelopeB.rate) throw bug("media/audio", "envelopes with different rates");
+  if (envelopeA.rate !== envelopeB.rate) throw createBugError("media/audio", "envelopes with different rates");
   const frameMs = 1000 / envelopeA.rate;
   let offsetFrames = 0;
   let dbA = envelopeA.db;
@@ -345,8 +345,8 @@ export function estimateOffset(
     dbA = envelopeA.db.subarray(from, to);
     offsetFrames = from;
   }
-  const onsetsA = onsetStrength({ rate: envelopeA.rate, db: dbA });
-  const onsetsB = onsetStrength(envelopeB);
+  const onsetsA = getOnsetStrength({ rate: envelopeA.rate, db: dbA });
+  const onsetsB = getOnsetStrength(envelopeB);
   if (onsetsA.length < 2 || onsetsB.length < 2) return null;
   const { values, zeroIndex } = crossCorrelate(onsetsA, onsetsB);
 
@@ -408,7 +408,7 @@ export function detectTransients(
   const minAbove = options.minAboveFloorDb ?? 35;
   const minDecay = options.minDecayDb ?? 10;
   const frameMs = 1000 / envelope.rate;
-  const floor = percentile(envelope.db, 0.1);
+  const floor = getPercentile(envelope.db, 0.1);
   const decayFrames = Math.max(1, Math.round(150 / frameMs));
   const out: Transient[] = [];
   for (let i = 2; i < envelope.db.length - 1; i++) {
@@ -440,29 +440,29 @@ export interface AudioLevel {
  * Gain and compressor of a source for the montage, null = unchanged. `measuredDb` is the measured speech level from the
  * audio analysis (null = not measured); it is only needed in “automatic” mode.
  */
-export function audioLevelOf(
+export function getAudioLevel(
   source: Pick<Source, "levelMode" | "levelGainDb" | "levelCompress">,
   measuredDb: number | null,
 ): AudioLevel | null {
-  const gainDb = effectiveGainDb(source, measuredDb);
-  return levelActive(source, gainDb) ? { gainDb, compress: source.levelCompress } : null;
+  const gainDb = getEffectiveGainDb(source, measuredDb);
+  return isLevelActive(source, gainDb) ? { gainDb, compress: source.levelCompress } : null;
 }
 
 /**
  * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):
  * gain, compressor with makeup gain, limiter. Empty if there is nothing to do.
  */
-export function levelFilter(level: AudioLevel | null): string {
+export function getLevelFilter(level: AudioLevel | null): string {
   if (!level) return "";
   const parts = [`volume=${level.gainDb.toFixed(1)}dB`];
   if (level.compress) {
     const compressor = COMPRESSOR;
     parts.push(
-      `acompressor=threshold=${dbToGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${dbToGain(compressor.kneeDb).toFixed(3)}` +
-        `:attack=${compressor.attackMs}:release=${compressor.releaseMs}:makeup=${dbToGain(compressor.makeupDb).toFixed(3)}`,
+      `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +
+        `:attack=${compressor.attackMs}:release=${compressor.releaseMs}:makeup=${toGain(compressor.makeupDb).toFixed(3)}`,
     );
   }
   // level=disabled: otherwise alimiter raises the level itself.
-  parts.push(`alimiter=limit=${dbToGain(LIMIT_DB).toFixed(3)}:level=disabled`);
+  parts.push(`alimiter=limit=${toGain(LIMIT_DB).toFixed(3)}:level=disabled`);
   return parts.join(",");
 }

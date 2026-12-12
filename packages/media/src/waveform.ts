@@ -21,7 +21,7 @@ export const MAX_PEAK_BUCKETS = 8192;
  * Sample rate for decoding a section of `sectionLengthMs`: enough values per bucket for the peaks to be right, but
  * coarse enough for long sections to be quick.
  */
-export function peakSampleRate(sectionLengthMs: number, buckets: number): number {
+export function getPeakSampleRate(sectionLengthMs: number, buckets: number): number {
   const sectionLengthSeconds = Math.max(0.001, sectionLengthMs / 1000);
   const wanted = Math.ceil((buckets * 32) / sectionLengthSeconds);
   const minimumSampleRate = sectionLengthSeconds > 600 ? 500 : 4000;
@@ -42,7 +42,7 @@ export async function readPeaks(
   const from = Math.max(0, Math.round(fromMs));
   const to = Math.max(from + 1, Math.round(toMs));
   const bucketCount = Math.max(1, Math.min(MAX_PEAK_BUCKETS, Math.round(buckets)));
-  const rate = peakSampleRate(to - from, bucketCount);
+  const rate = getPeakSampleRate(to - from, bucketCount);
   const total = Math.max(1, Math.round(((to - from) / 1000) * rate));
   const min = new Float32Array(bucketCount);
   const max = new Float32Array(bucketCount);

@@ -117,16 +117,20 @@ export async function readImageExif(path: string): Promise<ImageExif | null> {
     return null;
   }
   if (!raw) return null;
-  const stringOrUndefined = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+  const toTrimmedStringOrUndefined = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : undefined;
   const out: ImageExif = {};
   const set = <K extends keyof ImageExif>(key: K, value: ImageExif[K] | undefined) => {
     if (value !== undefined) out[key] = value;
   };
-  set("make", stringOrUndefined(raw.Make));
-  set("model", stringOrUndefined(raw.Model));
-  set("dateTimeOriginal", stringOrUndefined(raw.DateTimeOriginal) ?? stringOrUndefined(raw.CreateDate));
-  set("subSec", stringOrUndefined(raw.SubSecTimeOriginal));
-  set("offsetTime", stringOrUndefined(raw.OffsetTimeOriginal));
+  set("make", toTrimmedStringOrUndefined(raw.Make));
+  set("model", toTrimmedStringOrUndefined(raw.Model));
+  set(
+    "dateTimeOriginal",
+    toTrimmedStringOrUndefined(raw.DateTimeOriginal) ?? toTrimmedStringOrUndefined(raw.CreateDate),
+  );
+  set("subSec", toTrimmedStringOrUndefined(raw.SubSecTimeOriginal));
+  set("offsetTime", toTrimmedStringOrUndefined(raw.OffsetTimeOriginal));
   if (typeof raw.latitude === "number" && typeof raw.longitude === "number") {
     out.gps = { latitude: raw.latitude, longitude: raw.longitude };
   }

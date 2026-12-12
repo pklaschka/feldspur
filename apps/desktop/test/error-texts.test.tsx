@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { bug, FeldspurError, fromWire, toWire, type ErrorKind } from "@feldspur/core/errors";
+import { createBugError, FeldspurError, restoreFromWire, toWire, type ErrorKind } from "@feldspur/core/errors";
 import { describeError, ErrorNote } from "../src/renderer/errors/index.ts";
 import { TEXT_CODES } from "../src/renderer/errors/texts.ts";
 import { I18nRoot, setLocale } from "../src/renderer/i18n/index.ts";
@@ -53,7 +53,14 @@ async function show(error: unknown, calls: Partial<Platform> = {}) {
 }
 
 const failure = (code: string, kind: ErrorKind, params: Record<string, string | number> = {}) =>
-  fromWire({ code, origin: code.split(".")[0]!, kind, params, message: `${code} roh`, channel: "session:update" });
+  restoreFromWire({
+    code,
+    origin: code.split(".")[0]!,
+    kind,
+    params,
+    message: `${code} roh`,
+    channel: "session:update",
+  });
 
 beforeEach(() => setLocale("de"));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -80,7 +87,7 @@ describe("texts for the codes", () => {
 
   it.each`
     scenario                 | error
-    ${"bug() from a module"} | ${bug("main/context", "Unknown context item")}
+    ${"bug() from a module"} | ${createBugError("main/context", "Unknown context item")}
     ${"a foreign Error"}     | ${new TypeError("x is not a function")}
     ${"an unknown code"}     | ${failure("main/comes-later.new", "state")}
   `("$scenario gets the general text, never the text for development", ({ error }) => {
@@ -122,7 +129,7 @@ describe("details for development", () => {
 
   it("show the whole cause chain, link by link", () => {
     const disk = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
-    const error = fromWire(
+    const error = restoreFromWire(
       toWire(
         new FeldspurError({
           code: "main/state.cannotOpen",
@@ -140,7 +147,7 @@ describe("details for development", () => {
 
 describe("Aggregate errors", () => {
   const collected = () =>
-    fromWire({
+    restoreFromWire({
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside",
@@ -177,7 +184,7 @@ describe("Aggregate errors", () => {
   });
 
   it("counts correctly in the singular and in English", () => {
-    const one = fromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
+    const one = restoreFromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
     expect(describeError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
     setLocale("en");
     expect(describeError(one, i18n).title).toBe("One of 3 files could not be collected.");
@@ -199,7 +206,7 @@ describe("Message", () => {
 
   it("offers the details for copying when something unexpected happens", async () => {
     const copyText = vi.fn(async () => {});
-    const host = await show(bug("main/context", "Unknown context item: k-17"), { copyText });
+    const host = await show(createBugError("main/context", "Unknown context item: k-17"), { copyText });
     // When: someone copies the details
     const copy = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
     await act(async () => copy.click());

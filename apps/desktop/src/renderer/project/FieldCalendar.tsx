@@ -7,7 +7,7 @@
  * Its first item is the row of hours above the tracks (`AxisRow`), then per place a caption (only when grouped) and
  * one `CalendarRow` per session. Below the list the legend of the kinds.
  *
- * **The axis** is computed once over all sessions (`calendarAxis`): clock times as ms since midnight of each session's
+ * **The axis** is computed once over all sessions (`getCalendarAxis`): clock times as ms since midnight of each session's
  * own date, from the full hour before the earliest mark to the one after the latest. It does not change when ticks are
  * set or removed, so the rows stay where they are. Places on it are percentages of its width (`position`).
  *
@@ -17,7 +17,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
-import { CALENDAR_KINDS, calendarAxis, hourLabel, type CalendarKind } from "@feldspur/media/field-calendar";
+import { CALENDAR_KINDS, getCalendarAxis, formatHourLabel, type CalendarKind } from "@feldspur/media/field-calendar";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useRef, useState } from "react";
@@ -66,7 +66,7 @@ export function FieldCalendar(props: {
   const [byPlace, setByPlace] = useState(() => readStored(BY_PLACE_KEY) === "1");
   const groups = byPlace ? placeGroups(sessions) : [{ place: null, sessions: [...sessions] }];
   // The axis spans all days, so it stays put while ticks are set and removed.
-  const axis = calendarAxis(calendarDays(sessions));
+  const axis = getCalendarAxis(calendarDays(sessions));
   const shown = groups.flatMap((group) => group.sessions).filter((session) => !skipped.has(session.sessionId));
   const saveMutation = useMutation({
     // In the order shown, so grouped by place if that is on.
@@ -164,7 +164,7 @@ function AxisRow(props: { axis: Axis }) {
           const edge = at <= 0 ? "start" : at >= 100 ? "end" : undefined;
           return (
             <span key={tick} className={styles.hour} data-edge={edge} style={cssVars({ tick: `${at}%` })}>
-              {hourLabel(tick)}:00
+              {formatHourLabel(tick)}:00
             </span>
           );
         })}

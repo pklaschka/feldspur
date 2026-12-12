@@ -23,7 +23,7 @@ export type WriteCheckErrors = ErrorsOf<typeof E>;
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
  * `fallbackDir` names the folder if the error carries no path.
  */
-export function friendlyWriteError(failure: unknown, fallbackDir = ""): unknown {
+export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknown {
   const error = failure as NodeJS.ErrnoException;
   const path = typeof error?.path === "string" ? error.path : "";
   switch (error?.code) {
@@ -45,14 +45,14 @@ export function friendlyWriteError(failure: unknown, fallbackDir = ""): unknown 
  * Like friendlyWriteError, but only for errors on files under `dir` (or without a path); a locked
  * cache or working folder is not a problem of the export folder. A full disk stays understandable.
  */
-export function friendlyWriteErrorIn(failure: unknown, dir: string): unknown {
+export function toFriendlyWriteErrorIn(failure: unknown, dir: string): unknown {
   const error = failure as NodeJS.ErrnoException;
   if (typeof error?.path === "string" && error.code !== "ENOSPC") {
     const root = resolve(dir);
     const path = resolve(error.path);
     if (path !== root && !path.startsWith(root + sep)) return failure;
   }
-  return friendlyWriteError(failure, dir);
+  return toFriendlyWriteError(failure, dir);
 }
 
 /**
@@ -66,7 +66,7 @@ export async function ensureWritable(paths: string[]): Promise<void> {
       fileHandle = await open(path, "r+");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
-      throw friendlyWriteError(error);
+      throw toFriendlyWriteError(error);
     }
     // On Windows a folder can be opened like this too; one in place of the target file is never writable.
     const isDir = (await fileHandle.stat()).isDirectory();
