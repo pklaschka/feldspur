@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
 import { formatTimeOfDay } from "../src/time.ts";
-import { CONTEXT_DEFAULTS, T, createTestMarket } from "./scenario.ts";
+import { CONTEXT_DEFAULTS, getPlainDateTimeMs, createTestMarket } from "./scenario.ts";
 
 const formatOptionalTimeOfDay = (ms: number | null | undefined) => (ms == null ? ms : formatTimeOfDay(ms));
 
@@ -67,7 +67,7 @@ describe("context: deliberately without time of day", () => {
       ...input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!,
       id: "x",
       kind: "filename",
-      localMs: T(9, 0),
+      plainDateTimeMs: getPlainDateTimeMs(9, 0),
     });
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
     const resolved = resolveTimeline(input);
@@ -92,7 +92,7 @@ describe("context: deliberately without time of day", () => {
   it("a context entry with noted-at time: information, but no position", () => {
     // Given: the map has a noted-at time 13:05
     const input = createMarketWithMap();
-    input.diaryEntries.find((e) => e.id === "karte")!.notedAtMs = T(13, 5);
+    input.diaryEntries.find((e) => e.id === "karte")!.notedAtMs = getPlainDateTimeMs(13, 5);
     const resolved = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
     expect(resolved.diary.has("karte")).toBe(false);

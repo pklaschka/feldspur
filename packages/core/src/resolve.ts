@@ -35,7 +35,14 @@ import type {
   SyncAnchor,
   TimeEvidence,
 } from "./model.ts";
-import { addDays, formatDuration, localToUtc, toMilliseconds, utcToLocal, type LocalMs } from "./time.ts";
+import {
+  addDays,
+  formatDuration,
+  convertPlainDateTimeMsToUtc,
+  toMilliseconds,
+  convertUtcToPlainDateTimeMs,
+  type PlainDateTimeMs,
+} from "./time.ts";
 
 /**
  * Status of a source in the UI: "ok" = certain, "check" = needs checking. "unplaced" (without position, “zuordnen”) is
@@ -92,11 +99,11 @@ export type ConflictCause = "utc" | "hours" | "clock";
 export interface EvidenceComparison {
   evidenceId: Id;
   kind: EvidenceKind;
-  /** Start of the source if this evidence applied (session local time, device clock corrected). */
-  startMs: LocalMs;
+  /** Start of the source if this evidence applied (`PlainDateTimeMs`, device clock corrected). */
+  startMs: PlainDateTimeMs;
   uncertaintyMs: number;
   /** Value as read (or as the device clock showed it), at position atMediaMs. */
-  readMs: LocalMs;
+  readMs: PlainDateTimeMs;
   /** Converted into local time from a timestamp marked as UTC. */
   convertedFromUtc: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
@@ -134,14 +141,14 @@ export interface ConflictSummary {
 const NO_CONFLICT: ConflictSummary = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
 
 /**
- * Position of a source on the timeline (session local time, device clock already corrected) with reason, status and
+ * Position of a source on the timeline (`PlainDateTimeMs`, device clock already corrected) with reason, status and
  * comparison of all evidence. `apps/desktop/src/main/view.ts` builds the source's row for the UI from it.
  */
 export interface Placement {
   sourceId: Id;
-  startMs: LocalMs;
+  startMs: PlainDateTimeMs;
   /** Equal to startMs for photos; end of the lookback for diary pages. */
-  endMs: LocalMs;
+  endMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
   uncertaintyMs: number;
   basis: PlacementBasis;
@@ -163,10 +170,10 @@ export interface Placement {
 /** Position of a diary entry: noted-at time and the lookback before it (fromMs … toMs, toMs = noted-at time). */
 export interface DiaryPlacement {
   entryId: Id;
-  notedAtMs: LocalMs;
+  notedAtMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
-  fromMs: LocalMs;
-  toMs: LocalMs;
+  fromMs: PlainDateTimeMs;
+  toMs: PlainDateTimeMs;
 }
 
 /** Everything a session's time resolution needs, unchanged from the project file. */
@@ -191,11 +198,11 @@ export interface ContextItem {
   /** 1 … n in the order of the session transcript. */
   position: number;
   /** Noted-at time of a context entry as information; it places nothing. */
-  notedAtMs: LocalMs | null;
+  notedAtMs: PlainDateTimeMs | null;
   /** Where the item would lie if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
-  wouldStartMs: LocalMs | null;
+  wouldStartMs: PlainDateTimeMs | null;
   /** Dated entries that refer to the item, by noted-at time. */
-  mentionedBy: { entryId: Id; notedAtMs: LocalMs }[];
+  mentionedBy: { entryId: Id; notedAtMs: PlainDateTimeMs }[];
 }
 
 /** Build the key of a context item as it appears in `DiaryEntry.contextRefs`. */
@@ -313,7 +320,7 @@ const KIND_RANK: Record<EvidenceKind, number> = {
 interface Candidate {
   evidence: TimeEvidence;
   /** Local time according to the evidence (reading and time zone of the device clock applied, offset not yet). */
-  local: number;
+  plainDateTimeMs: number;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
   startMs: number;
   uncertaintyMs: number;
@@ -347,13 +354,20 @@ function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
  * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
-export function effectiveLocal(evidence: TimeEvidence, device: Device | undefined, timeZone: string): number {
+export function getEffectivePlainDateTimeMs(
+  evidence: TimeEvidence,
+  device: Device | undefined,
+  timeZone: string,
+): number {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
   if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(utcToLocal(evidence.utcMs, timeZone), correctionDays);
+    return addDays(convertUtcToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
-    return addDays(utcToLocal(localToUtc(evidence.localMs, device.timeZone), timeZone), correctionDays);
-  return addDays(evidence.localMs, correctionDays);
+    return addDays(
+      convertUtcToPlainDateTimeMs(convertPlainDateTimeMsToUtc(evidence.plainDateTimeMs, device.timeZone), timeZone),
+      correctionDays,
+    );
+  return addDays(evidence.plainDateTimeMs, correctionDays);
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
@@ -367,12 +381,12 @@ function getCandidates(
   const candidates = evidence
     .filter((ev) => withDisabled || ev.enabled)
     .map((evidenceItem): Candidate => {
-      const local = effectiveLocal(evidenceItem, device, timeZone);
+      const plainDateTimeMs = getEffectivePlainDateTimeMs(evidenceItem, device, timeZone);
       if (evidenceItem.clock === "true") {
         return {
           evidence: evidenceItem,
-          local,
-          startMs: local - evidenceItem.atMediaMs,
+          plainDateTimeMs,
+          startMs: plainDateTimeMs - evidenceItem.atMediaMs,
           uncertaintyMs: evidenceItem.uncertaintyMs,
           correctionMs: 0,
           trusted: true,
@@ -387,8 +401,8 @@ function getCandidates(
           : combineUncertainty(clock?.uncertaintyMs ?? 0, evidenceItem.uncertaintyMs);
       return {
         evidence: evidenceItem,
-        local,
-        startMs: local - evidenceItem.atMediaMs - offset,
+        plainDateTimeMs,
+        startMs: plainDateTimeMs - evidenceItem.atMediaMs - offset,
         uncertaintyMs: Math.round(offsetUnc),
         correctionMs: -offset,
         trusted: known,
@@ -414,7 +428,7 @@ function followBasis(candidates: Candidate[]): Candidate[] {
     return {
       ...candidate,
       startMs: basis.startMs - seenMs,
-      local: basis.startMs - seenMs,
+      plainDateTimeMs: basis.startMs - seenMs,
       uncertaintyMs: basis.uncertaintyMs,
     };
   });
@@ -487,7 +501,7 @@ function compareEvidence(
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.utcMs !== null && alt
-      ? candidate.startMs + (effectiveLocal(candidate.evidence, alt, timeZone) - candidate.local)
+      ? candidate.startMs + (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
       : null;
   const out = all.map((candidate): EvidenceComparison => {
     const base = {
@@ -495,7 +509,7 @@ function compareEvidence(
       kind: candidate.evidence.kind,
       startMs: candidate.startMs,
       uncertaintyMs: candidate.uncertaintyMs,
-      readMs: candidate.evidence.localMs,
+      readMs: candidate.evidence.plainDateTimeMs,
       convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startMs - best.startMs,
@@ -746,10 +760,12 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     );
     if (!spoken || !deviceEv) continue;
     const deviceShows =
-      effectiveLocal(deviceEv.evidence, device, session.timeZone) - deviceEv.evidence.atMediaMs + spoken.atMediaMs;
+      getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
+      deviceEv.evidence.atMediaMs +
+      spoken.atMediaMs;
     clocks.set(clock.deviceId, {
       deviceId: clock.deviceId,
-      offsetMs: deviceShows - spoken.localMs,
+      offsetMs: deviceShows - spoken.plainDateTimeMs,
       uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceEv.evidence.uncertaintyMs),
       basis: "spoken",
       viaEvidenceId: deviceEv.evidence.id,
@@ -862,7 +878,9 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         if (clock && (clock.offsetMs === null || refines) && deviceEv) {
           // Device clock showed at the moment of the anchor:
           const deviceShows =
-            effectiveLocal(deviceEv.evidence, device, session.timeZone) - deviceEv.evidence.atMediaMs + other.atMediaMs;
+            getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
+            deviceEv.evidence.atMediaMs +
+            other.atMediaMs;
           if (circular) continue;
           setClock(
             {
@@ -884,8 +902,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           const existing = derived.find((d) => d.id === id);
           derivedFrom.set(id, from);
           if (existing) {
-            if (existing.localMs === moment && existing.uncertaintyMs === unc) continue;
-            existing.localMs = moment;
+            if (existing.plainDateTimeMs === moment && existing.uncertaintyMs === unc) continue;
+            existing.plainDateTimeMs = moment;
             existing.uncertaintyMs = unc;
             changed = true;
             continue;
@@ -896,7 +914,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             kind: "anchor",
             clock: "true",
             atMediaMs: other.atMediaMs,
-            localMs: moment,
+            plainDateTimeMs: moment,
             utcMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
@@ -951,7 +969,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   }
 
   // Context sources leave the timeline. Their position is only remembered as a way back; parts follow the main source.
-  const wouldStart = new Map<Id, LocalMs>();
+  const wouldStart = new Map<Id, PlainDateTimeMs>();
   for (const placedSource of input.sources) {
     const main = placedSource.partOf ? sourceById.get(placedSource.partOf) : placedSource;
     if (main?.role !== "context" || main.kind === "diary") continue;
@@ -991,7 +1009,7 @@ function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): st
 export function getContextItems(
   input: ResolveInput,
   diary: Map<Id, DiaryPlacement>,
-  wouldStart: Map<Id, LocalMs> = new Map(),
+  wouldStart: Map<Id, PlainDateTimeMs> = new Map(),
 ): ContextItem[] {
   type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; find: string };
   const raw: Raw[] = [];
@@ -1021,7 +1039,7 @@ export function getContextItems(
     (a, b) =>
       (a.order ?? Infinity) - (b.order ?? Infinity) || compareByCode(a.find, b.find) || compareByCode(a.key, b.key),
   );
-  const mentions = new Map<string, { entryId: Id; notedAtMs: LocalMs }[]>();
+  const mentions = new Map<string, { entryId: Id; notedAtMs: PlainDateTimeMs }[]>();
   for (const entry of input.diaryEntries) {
     const diaryPlacement = diary.get(entry.id);
     if (!diaryPlacement) continue;

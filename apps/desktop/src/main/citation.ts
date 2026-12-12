@@ -9,7 +9,7 @@ import { app, net } from "electron";
 import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
 import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("main/citation", {
@@ -67,7 +67,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
       log("cite", `version ${version} is not on Zenodo yet`);
       return { state: "missing" };
     }
-    const entry = { ...found, checkedAt: nowIso() };
+    const entry = { ...found, checkedAt: getNowIso() };
     try {
       mkdirSync(dirname(getCitationFilePath()), { recursive: true });
       writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));

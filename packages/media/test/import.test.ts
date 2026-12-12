@@ -5,7 +5,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { effectiveLocal, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { getEffectivePlainDateTimeMs, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   applyImport,
@@ -57,11 +57,11 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   });
 
   it("reads time evidence from metadata, EXIF and file names", () => {
-    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
     expect(new Date(findByName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
-    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["EXIF", "10:12:34"],
     ]);
     expect(findByName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
@@ -109,7 +109,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [c] = await scanPaths([wav]);
     // Then: it is read as time evidence
-    expect(c!.evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(c!.evidence.map((e) => [e.detail, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
     ]);
   });
@@ -165,7 +165,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const input = store.loadResolveInput(session.id);
     const first = result.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
-    expect(formatTimeOfDay(effectiveLocal(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
+    expect(formatTimeOfDay(getEffectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe(
+      "14:00:00",
+    );
     store.close();
   });
 });
@@ -339,11 +341,11 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const createAt = (localMs: number, utcMs: number | null = null) => ({
+  const createAt = (plainDateTimeMs: number, utcMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
-    localMs,
+    plainDateTimeMs,
     utcMs,
     uncertaintyMs: 1000,
     detail: "",

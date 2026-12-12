@@ -69,7 +69,9 @@ export function detectCreationTimeMeaning(
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothUtc = creationTime.utcMs != null && name.utcMs != null;
-  const creationTimeMinusNameTimeMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
+  const creationTimeMinusNameTimeMs = bothUtc
+    ? creationTime.utcMs! - name.utcMs!
+    : creationTime.plainDateTimeMs - name.plainDateTimeMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
@@ -116,7 +118,7 @@ export function isStampAtEndForDevice(candidates: Pick<ImportCandidate, "evidenc
   const clips = candidates.flatMap((candidate) => {
     const creationTime = candidate.evidence.find(isCreationTime);
     return creationTime && candidate.durationMs
-      ? [{ stampPlainDateTimeMs: creationTime.localMs, durationMs: candidate.durationMs }]
+      ? [{ stampPlainDateTimeMs: creationTime.plainDateTimeMs, durationMs: candidate.durationMs }]
       : [];
   });
   return clips.length >= 2 && countOverlaps(clips, true) > 0 && countOverlaps(clips, false) === 0;
@@ -266,7 +268,7 @@ export const formatOffset = (offsetMs: number) => {
 function getTimecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = candidates.flatMap((c, i) => toTimedClip(c, i) ?? []);
   const timed = all.map((c) => ({
-    plainDateTimeMs: c.base.localMs,
+    plainDateTimeMs: c.base.plainDateTimeMs,
     timecodeFromDayStartMs: c.timecodeFromDayStartMs,
     frameMs: c.frameMs,
   }));
@@ -285,13 +287,13 @@ function createTimecodeDraft(
   offset: { offsetMs: number; uncertaintyMs: number },
   clipCount: number,
 ): EvidenceDraft {
-  const localMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
+  const plainDateTimeMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
   return {
     kind: "metadata",
     clock: "device",
     atMediaMs: 0,
-    localMs,
-    utcMs: clip.base.utcMs != null ? localMs + (clip.base.utcMs - clip.base.localMs) : null,
+    plainDateTimeMs,
+    utcMs: clip.base.utcMs != null ? plainDateTimeMs + (clip.base.utcMs - clip.base.plainDateTimeMs) : null,
     uncertaintyMs: offset.uncertaintyMs,
     detail: `Kamera-Timecode ${clip.timecode} (bildgenau; Abstand zur Kamerauhr aus ${clipCount} Clips)`,
     raw: `timecode=${clip.timecode} fps=${clip.fps} uhr−timecode=${formatOffset(offset.offsetMs)}`,

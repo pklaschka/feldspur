@@ -1,5 +1,5 @@
 /**
- * Local time (`packages/core/src/time.ts`): reading and writing, durations as text and conversion between UTC and the
+ * Plain date and time (`packages/core/src/time.ts`): reading and writing, durations as text and conversion between UTC and the
  * local time of a time zone.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -7,34 +7,34 @@ import {
   addDays,
   countDaysBetween,
   toCalendarDay,
-  toLocalMs,
+  toPlainDateTimeMs,
   toMilliseconds,
   toPlainDateTime,
   getDayStartPlainDateTimeMs,
   formatTimeOfDay,
   formatDuration,
-  formatLocal,
+  formatPlainDateTimeMs,
   isCalendarDate,
-  isValidLocal,
-  localMs,
-  localToUtc,
-  nowIso,
-  parseLocal,
-  utcToLocal,
+  isValidPlainDateTime,
+  createPlainDateTimeMs,
+  convertPlainDateTimeMsToUtc,
+  getNowIso,
+  parsePlainDateTimeMs,
+  convertUtcToPlainDateTimeMs,
 } from "../src/time.ts";
 
-describe("Local time", () => {
+describe("Plain date and time", () => {
   it("reads and writes local times without loss", () => {
-    const t = parseLocal("2026-09-14T10:15:00");
-    expect(t).toBe(localMs(2026, 9, 14, 10, 15));
-    expect(formatLocal(t)).toBe("2026-09-14T10:15:00");
-    expect(formatLocal(parseLocal("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
+    const t = parsePlainDateTimeMs("2026-09-14T10:15:00");
+    expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
+    expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
+    expect(formatPlainDateTimeMs(parsePlainDateTimeMs("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
     expect(formatTimeOfDay(t)).toBe("10:15:00");
   });
 
   it("rejects impossible dates", () => {
-    expect(() => parseLocal("2026-02-30T10:00:00")).toThrow(/Invalid local time/);
-    expect(() => parseLocal("gestern")).toThrow();
+    expect(() => parsePlainDateTimeMs("2026-02-30T10:00:00")).toThrow(/Invalid plain date and time/);
+    expect(() => parsePlainDateTimeMs("gestern")).toThrow();
   });
 
   it.each`
@@ -49,16 +49,16 @@ describe("Local time", () => {
   });
 
   it.each`
-    utc                             | localTime                | season
+    utc                             | plainDateTime            | season
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
-  `("converts UTC into Berlin local time ($season) and back", ({ utc, localTime }) => {
-    expect(formatLocal(utcToLocal(utc, "Europe/Berlin"))).toBe(localTime);
-    expect(localToUtc(parseLocal(localTime), "Europe/Berlin")).toBe(utc);
+  `("converts UTC into Berlin local time ($season) and back", ({ utc, plainDateTime }) => {
+    expect(formatPlainDateTimeMs(convertUtcToPlainDateTimeMs(utc, "Europe/Berlin"))).toBe(plainDateTime);
+    expect(convertPlainDateTimeMsToUtc(parsePlainDateTimeMs(plainDateTime), "Europe/Berlin")).toBe(utc);
   });
 
   it.each`
-    scenario                              | localTime                | utc
+    scenario                              | plainDateTime            | utc
     ${"repeated hour: the earlier one"}   | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
     ${"just before the repeated hour"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
     ${"after the repeated hour"}          | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
@@ -66,54 +66,54 @@ describe("Local time", () => {
     ${"just before the missing hour"}     | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
     ${"after the missing hour"}           | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
-  `("clock change, $scenario: $localTime is $utc", ({ localTime, utc }) => {
+  `("clock change, $scenario: $plainDateTime is $utc", ({ plainDateTime, utc }) => {
     const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(localToUtc(parseLocal(localTime), zone)).toISOString()).toBe(utc);
+    expect(new Date(convertPlainDateTimeMsToUtc(parsePlainDateTimeMs(plainDateTime), zone)).toISOString()).toBe(utc);
   });
 
   it("keeps milliseconds and their fractions when converting", () => {
     const utc = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
-    expect(utcToLocal(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
-    expect(localToUtc(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
+    expect(convertUtcToPlainDateTimeMs(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
+    expect(convertPlainDateTimeMsToUtc(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
   });
 
   it("lets fields outside their range overflow instead of throwing", () => {
-    expect(formatLocal(localMs(2026, 9, 14, 24))).toBe("2026-09-15T00:00:00");
-    expect(formatLocal(localMs(2026, 2, 31))).toBe("2026-03-03T00:00:00");
-    expect(formatLocal(localMs(2026, 9, 14, 10, 15, 0, 1500))).toBe("2026-09-14T10:15:01.500");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 9, 14, 24))).toBe("2026-09-15T00:00:00");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 2, 31))).toBe("2026-03-03T00:00:00");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 9, 14, 10, 15, 0, 1500))).toBe("2026-09-14T10:15:01.500");
   });
 
   it("lets fields overflow downwards too and truncates fractions", () => {
-    expect(formatLocal(localMs(2026, 9, 14, -1))).toBe("2026-09-13T23:00:00");
-    expect(formatLocal(localMs(2026, 3, 0))).toBe("2026-02-28T00:00:00");
-    expect(formatLocal(localMs(2026, 0, 5))).toBe("2025-12-05T00:00:00");
-    expect(formatLocal(localMs(2026, 9, 14, 10, 15, 30.5))).toBe("2026-09-14T10:15:30");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 9, 14, -1))).toBe("2026-09-13T23:00:00");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 3, 0))).toBe("2026-02-28T00:00:00");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 0, 5))).toBe("2025-12-05T00:00:00");
+    expect(formatPlainDateTimeMs(createPlainDateTimeMs(2026, 9, 14, 10, 15, 30.5))).toBe("2026-09-14T10:15:30");
   });
 
   it("does not throw on nonsense but computes and writes NaN", () => {
-    expect(localMs(Number.NaN, 9, 14)).toBeNaN();
+    expect(createPlainDateTimeMs(Number.NaN, 9, 14)).toBeNaN();
     expect(formatTimeOfDay(Number.NaN)).toBe("NaN:NaN:NaN");
-    expect(formatLocal(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
+    expect(formatPlainDateTimeMs(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
   });
 
   it("truncates fractions of a millisecond when displaying instead of rounding", () => {
     expect(formatTimeOfDay(999.6)).toBe("00:00:00");
-    expect(formatLocal(0.5)).toBe("1970-01-01T00:00:00");
+    expect(formatPlainDateTimeMs(0.5)).toBe("1970-01-01T00:00:00");
   });
 
   it("detects dates that do not exist", () => {
-    expect(isValidLocal(2026, 2, 28)).toBe(true);
-    expect(isValidLocal(2026, 2, 29)).toBe(false);
-    expect(isValidLocal(2028, 2, 29)).toBe(true);
-    expect(isValidLocal(2026, 9, 14, 24)).toBe(false);
+    expect(isValidPlainDateTime(2026, 2, 28)).toBe(true);
+    expect(isValidPlainDateTime(2026, 2, 29)).toBe(false);
+    expect(isValidPlainDateTime(2028, 2, 29)).toBe(true);
+    expect(isValidPlainDateTime(2026, 9, 14, 24)).toBe(false);
     expect(isCalendarDate("2026-09-14")).toBe(true);
     expect(isCalendarDate("2026-02-31")).toBe(false);
     expect(isCalendarDate("14.09.2026")).toBe(false);
   });
 
   it("computes midnight of a calendar date, also for a date that does not exist", () => {
-    expect(formatLocal(getDayStartPlainDateTimeMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
-    expect(formatLocal(getDayStartPlainDateTimeMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
+    expect(formatPlainDateTimeMs(getDayStartPlainDateTimeMs("2026-09-14"))).toBe("2026-09-14T00:00:00");
+    expect(formatPlainDateTimeMs(getDayStartPlainDateTimeMs("2026-02-31"))).toBe("2026-03-03T00:00:00");
     expect(getDayStartPlainDateTimeMs("gestern")).toBeNaN();
     expect(getDayStartPlainDateTimeMs("2026-00-10")).toBeNaN();
     expect(getDayStartPlainDateTimeMs("2026-13-01")).toBeNaN();
@@ -121,9 +121,9 @@ describe("Local time", () => {
   });
 
   it("moves a time by whole calendar days and keeps the time of day", () => {
-    const at = parseLocal("2026-03-28T10:15:00.250");
-    expect(formatLocal(addDays(at, 3))).toBe("2026-03-31T10:15:00.250");
-    expect(formatLocal(addDays(at, -28))).toBe("2026-02-28T10:15:00.250");
+    const at = parsePlainDateTimeMs("2026-03-28T10:15:00.250");
+    expect(formatPlainDateTimeMs(addDays(at, 3))).toBe("2026-03-31T10:15:00.250");
+    expect(formatPlainDateTimeMs(addDays(at, -28))).toBe("2026-02-28T10:15:00.250");
     expect(toCalendarDay(addDays(at, 400))).toBe("2027-05-02");
   });
 
@@ -139,8 +139,8 @@ describe("Local time", () => {
 
   it("turns a calendar date with time of day into local milliseconds and back", () => {
     const plain = Temporal.PlainDateTime.from("2026-09-14T10:02:30");
-    expect(toLocalMs(plain)).toBe(parseLocal("2026-09-14T10:02:30"));
-    expect(toPlainDateTime(toLocalMs(plain)).equals(plain)).toBe(true);
+    expect(toPlainDateTimeMs(plain)).toBe(parsePlainDateTimeMs("2026-09-14T10:02:30"));
+    expect(toPlainDateTime(toPlainDateTimeMs(plain)).equals(plain)).toBe(true);
   });
 
   it("writes a span as a Temporal duration", () => {
@@ -149,6 +149,6 @@ describe("Local time", () => {
   });
 
   it("stamps now as UTC with milliseconds", () => {
-    expect(nowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+    expect(getNowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 });

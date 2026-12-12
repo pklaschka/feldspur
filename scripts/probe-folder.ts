@@ -6,7 +6,7 @@
  *
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
-import { formatTimeOfDay, formatDuration, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatTimeOfDay, formatDuration, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 
 const args = process.argv.slice(2);
@@ -29,7 +29,7 @@ if (!folders.length) {
 const candidates = await scanPaths(folders);
 const store = ProjectStore.open(":memory:");
 // Date of the session: the day of the first time evidence found, today without evidence.
-const firstDate = candidates.flatMap((c) => c.evidence)[0]?.localMs ?? Date.now();
+const firstDate = candidates.flatMap((c) => c.evidence)[0]?.plainDateTimeMs ?? Date.now();
 const day = new Date(firstDate).toISOString().slice(0, 10);
 const session = store.addSession({ title: "Probe", date: day });
 applyImport(store, session.id, candidates);
@@ -58,7 +58,7 @@ for (const d of diary) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: requireTool(m[1]!).id }],
-    notedAtMs: localMs(Y, M, D, Number(m[2]), Number(m[3])),
+    notedAtMs: createPlainDateTimeMs(Y, M, D, Number(m[2]), Number(m[3])),
   });
 }
 

@@ -12,14 +12,14 @@
  */
 import type { EpisodeEdit, Id, Interval, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";
-import { toMilliseconds, type LocalMs } from "./time.ts";
+import { toMilliseconds, type PlainDateTimeMs } from "./time.ts";
 
 /** An episode on the timeline (times of day of the session). */
 export interface Episode {
   /** Running number from 1, in chronological order. */
   index: number;
-  startMs: LocalMs;
-  endMs: LocalMs;
+  startMs: PlainDateTimeMs;
+  endMs: PlainDateTimeMs;
   /** Recordings that contribute something to the episode. */
   sourceIds: Id[];
 }
@@ -29,8 +29,8 @@ export interface Episode {
  * if something lies there; it then begins or ends at the outermost item.
  */
 export interface Gap {
-  startMs: LocalMs;
-  endMs: LocalMs;
+  startMs: PlainDateTimeMs;
+  endMs: PlainDateTimeMs;
   /** Photos and diary entries that fall into the interval (entries by their noted-at time). */
   sourceIds: Id[];
   diaryEntryIds: Id[];

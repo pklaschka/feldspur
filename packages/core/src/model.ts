@@ -23,7 +23,7 @@ export const Id = z.string().min(1);
 export type Id = z.infer<typeof Id>;
 
 /** Ortszeit in ms (siehe time.ts). */
-const LocalMs = z.number().int();
+const PlainDateTimeMs = z.number().int();
 /** Position within a source in ms from the start of the file. */
 const MediaMs = z.number().int().nonnegative();
 
@@ -277,7 +277,7 @@ export const TimeEvidence = z.object({
   /** Position in the source for which the time applies (0 = start). */
   atMediaMs: MediaMs.default(0),
   /** Local time that applied at this position (or that the device clock showed). */
-  localMs: LocalMs,
+  plainDateTimeMs: PlainDateTimeMs,
   /** If the value was marked as UTC: the UTC value, to convert depending on the device setting. */
   utcMs: z.number().int().nullable().default(null),
   /** ± uncertainty of the value itself. */
@@ -344,7 +344,7 @@ export const DiaryEntry = z.object({
     )
     .default([]),
   /** Noted-at time (margin note). null = not assigned yet. */
-  notedAtMs: LocalMs.nullable(),
+  notedAtMs: PlainDateTimeMs.nullable(),
   /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
   mode: DiaryMode.default("scan"),

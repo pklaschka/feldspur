@@ -3,8 +3,8 @@
  * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Colour stands for the kind
  * of source, never for a quantity.
  *
- * The times are wall-clock times at the session's place (LocalMs). The axis converts them to the time of day, so days
- * with different dates lie on top of each other.
+ * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
+ * so days with different dates lie on top of each other.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
  * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
@@ -14,8 +14,8 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Wall-clock time at the session's place in ms, read as UTC (like LocalMs in the core). */
-type LocalMs = number;
+/** Wall-clock time at the session's place in ms, read as UTC (like PlainDateTimeMs in the core). */
+type PlainDateTimeMs = number;
 import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
 import { getDayStartPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
@@ -26,8 +26,8 @@ export type CalendarKind = "audio" | "video" | "photo" | "diary";
 export interface CalendarMark {
   kind: CalendarKind;
   /** For a point in time `fromMs` and `toMs` are equal. */
-  fromMs: LocalMs;
-  toMs: LocalMs;
+  fromMs: PlainDateTimeMs;
+  toMs: PlainDateTimeMs;
 }
 
 /** One row of the field calendar: a session (`FieldSession`) with its marks. */

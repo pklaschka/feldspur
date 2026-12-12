@@ -63,7 +63,10 @@ export interface EntryOrigin {
   id: Id;
   /** Position in the recording in ms (line, sync). */
   atMs?: number;
-  /** Time of day of the position (session local time in ms, `LocalMs`); for episodes their start, `endMs` their end. */
+  /**
+   * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start, `endMs` their
+   * end.
+   */
   plainDateTimeMs: number;
   endMs?: number;
 }
@@ -75,7 +78,7 @@ export interface SessionTranscriptEntry {
   kind: SessionTranscriptKind;
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
   timeOfDay: string;
-  /** Time of day as a number (start for spans), for overlays. Session local time in ms (`LocalMs`). */
+  /** Time of day as a number (start for spans), for overlays. Session local time in ms (`PlainDateTimeMs`). */
   plainDateTimeMs?: number;
   /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
   head: string;

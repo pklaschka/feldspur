@@ -3,7 +3,7 @@
  * (without files), so time resolution can be tested in isolation.
  */
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
-import { localMs } from "../src/time.ts";
+import { createPlainDateTimeMs } from "../src/time.ts";
 
 /** New fields for context (issue #108) with their defaults: everything in the chronology. */
 export const CONTEXT_DEFAULTS = {
@@ -14,7 +14,7 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
 } satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
 
-export const T = (h: number, m: number, s = 0) => localMs(2026, 9, 14, h, m, s);
+export const getPlainDateTimeMs = (h: number, m: number, s = 0) => createPlainDateTimeMs(2026, 9, 14, h, m, s);
 
 export function createTestMarket() {
   const session: FieldSession = {
@@ -97,7 +97,7 @@ export function createTestMarket() {
   const createTimeEvidence = (
     sourceId: string,
     kind: TimeEvidence["kind"],
-    local: number,
+    plainDateTimeMs: number,
     unc: number,
     extra: Partial<TimeEvidence> = {},
   ): TimeEvidence => ({
@@ -106,7 +106,7 @@ export function createTestMarket() {
     kind,
     clock: kind === "manual" || kind === "spoken" ? "true" : "device",
     atMediaMs: 0,
-    localMs: local,
+    plainDateTimeMs,
     utcMs: null,
     uncertaintyMs: unc,
     detail: kind,
@@ -115,12 +115,12 @@ export function createTestMarket() {
     ...extra,
   });
   const evidence = [
-    createTimeEvidence("ZOOM0004.m4a", "metadata", T(10, 15), 1000),
-    createTimeEvidence("C0012.MP4", "metadata", T(10, 18, 47), 1000),
-    createTimeEvidence("C0013.MP4", "metadata", T(10, 42, 57), 1000),
-    createTimeEvidence("IMG_0231.jpg", "metadata", T(10, 12, 34), 1000),
-    createTimeEvidence("IMG_0232.jpg", "metadata", T(10, 16, 49), 1000),
-    createTimeEvidence("IMG_20260914_104050.jpg", "filename", T(10, 40, 50) + 500, 500),
+    createTimeEvidence("ZOOM0004.m4a", "metadata", getPlainDateTimeMs(10, 15), 1000),
+    createTimeEvidence("C0012.MP4", "metadata", getPlainDateTimeMs(10, 18, 47), 1000),
+    createTimeEvidence("C0013.MP4", "metadata", getPlainDateTimeMs(10, 42, 57), 1000),
+    createTimeEvidence("IMG_0231.jpg", "metadata", getPlainDateTimeMs(10, 12, 34), 1000),
+    createTimeEvidence("IMG_0232.jpg", "metadata", getPlainDateTimeMs(10, 16, 49), 1000),
+    createTimeEvidence("IMG_20260914_104050.jpg", "filename", getPlainDateTimeMs(10, 40, 50) + 500, 500),
   ];
   // Clap at 10:16:20: in the audio at 80 s, in the first clip at 20 s.
   const anchors: SyncAnchor[] = [
@@ -142,7 +142,7 @@ export function createTestMarket() {
       id: "d1",
       sessionId: "s1",
       regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: T(10, 12),
+      notedAtMs: getPlainDateTimeMs(10, 12),
       lookbackMs: 7 * 60_000,
       mode: "scan",
       shortText: "",
@@ -153,7 +153,7 @@ export function createTestMarket() {
       id: "d2",
       sessionId: "s1",
       regions: [{ sourceId: "Tagebuch_S02.jpg", page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: T(10, 25),
+      notedAtMs: getPlainDateTimeMs(10, 25),
       lookbackMs: 8 * 60_000,
       mode: "short",
       shortText: "Käsestand",

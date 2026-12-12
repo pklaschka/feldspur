@@ -8,7 +8,7 @@
  * Expected values come from the package's companion log.
  */
 import { existsSync } from "node:fs";
-import { formatTimeOfDay, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatTimeOfDay, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -41,17 +41,17 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
-    const T = (h: number, m: number) => localMs(2026, 9, 14, h, m);
+    const getPlainDateTimeMs = (h: number, m: number) => createPlainDateTimeMs(2026, 9, 14, h, m);
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
-      notedAtMs: T(10, 12),
+      notedAtMs: getPlainDateTimeMs(10, 12),
       lookbackMs: 7 * 60_000,
     });
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S02.jpg").id }],
-      notedAtMs: T(10, 25),
+      notedAtMs: getPlainDateTimeMs(10, 25),
       lookbackMs: 8 * 60_000,
     });
 

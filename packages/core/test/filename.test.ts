@@ -4,11 +4,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { compileFilenamePattern, parseTimeFromFilename } from "../src/filename.ts";
-import { formatLocal } from "../src/time.ts";
+import { formatPlainDateTimeMs } from "../src/time.ts";
 
 const parseAt = (name: string, pattern?: string) => {
   const parsed = parseTimeFromFilename(name, pattern);
-  return parsed && { time: formatLocal(parsed.localMs), unc: parsed.uncertaintyMs };
+  return parsed && { time: formatPlainDateTimeMs(parsed.plainDateTimeMs), unc: parsed.uncertaintyMs };
 };
 
 describe("time of day from file names", () => {

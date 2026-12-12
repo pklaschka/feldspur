@@ -11,8 +11,8 @@ export interface SpotSearch {
   /** Point in the recording in ms, from the start of the file. */
   at?: number;
   /**
-   * Point meant, as date and time of day at the session's place without a time zone (`LocalMs`), as the timeline
-   * counts it; the field calendar leads to one.
+   * Point meant, as date and time of day at the session's place without a time zone (`PlainDateTimeMs`), as the
+   * timeline counts it; the field calendar leads to one.
    */
   plainDateTimeMs?: number;
   /** Id of the diary entry meant. */

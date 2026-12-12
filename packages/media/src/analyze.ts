@@ -32,7 +32,7 @@ import {
   type IdleOptions,
 } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("media/analyze", {
@@ -63,7 +63,7 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idl
     loudInIdle: idle.loudInIdle,
     speechLevelDb: getSpeechLevelDb(envelope.db),
     version: ANALYSIS_VERSION,
-    analyzedAt: nowIso(),
+    analyzedAt: getNowIso(),
   };
   store.saveAudioAnalysis(analysis);
   return analysis;

@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/db/store.ts";
 import { resolveTimeline } from "../src/resolve.ts";
 import { formatTimeOfDay } from "../src/time.ts";
-import { T } from "./scenario.ts";
+import { getPlainDateTimeMs } from "./scenario.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -53,7 +53,7 @@ function seed(store: ProjectStore) {
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 15),
+    plainDateTimeMs: getPlainDateTimeMs(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -61,7 +61,7 @@ function seed(store: ProjectStore) {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 18, 47),
+    plainDateTimeMs: getPlainDateTimeMs(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -82,7 +82,7 @@ function seed(store: ProjectStore) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: page.id }],
-    notedAtMs: T(10, 12),
+    notedAtMs: getPlainDateTimeMs(10, 12),
     lookbackMs: 7 * 60_000,
     mode: "short",
     shortText: "Ankunft",

@@ -40,7 +40,7 @@ import {
   type ProjectExportSession,
 } from "../shared/api.ts";
 import { beginBatch, exportSettings, runExport } from "./export.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/project-export", {
@@ -248,7 +248,7 @@ export async function runProjectExport(
       if (folder.roCrate) {
         await writeFile(
           join(dir, RO_CRATE_NAME),
-          createProjectRoCrateJson(folder, { exportedAt: nowIso(), software: options.softwareRef }),
+          createProjectRoCrateJson(folder, { exportedAt: getNowIso(), software: options.softwareRef }),
           "utf8",
         );
         files.push(RO_CRATE_NAME);

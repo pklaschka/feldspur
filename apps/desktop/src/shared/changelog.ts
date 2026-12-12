@@ -5,7 +5,7 @@
  * here they get German names.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
-import { formatLocal } from "@feldspur/core/time";
+import { formatPlainDateTimeMs } from "@feldspur/core/time";
 
 /**
  * Tables of the project file as “Bereich” (area) in the log. Every new table that does not hold intermediate results
@@ -125,7 +125,7 @@ export function formatValue(value: unknown, max = 80, field?: string): string {
   if (field === "decision") return formatDecision(value) ?? "—";
   if (typeof value === "number") {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
-    const formatDateTime = (ms: number) => formatLocal(Math.floor(ms / 1000) * 1000).replace("T", " ");
+    const formatDateTime = (ms: number) => formatPlainDateTimeMs(Math.floor(ms / 1000) * 1000).replace("T", " ");
     if (field === "local_ms") return formatDateTime(value);
     if (field === "utc_ms") return `${formatDateTime(value)} UTC`;
     if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;

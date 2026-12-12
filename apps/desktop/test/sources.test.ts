@@ -66,7 +66,7 @@ function seed() {
       sourceId: src.id,
       kind: "metadata",
       clock: "device",
-      localMs: Date.UTC(2026, 8, 14, Math.floor(h), (h % 1) * 60),
+      plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(h), (h % 1) * 60),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -320,7 +320,7 @@ describe("treating an image as a diary page or a photo", () => {
       sourceId: photo.id,
       kind: "metadata",
       clock: "device",
-      localMs: Date.UTC(2026, 8, 14, 10, 12, 34),
+      plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12, 34),
       uncertaintyMs: 1000,
       detail: "EXIF",
     });

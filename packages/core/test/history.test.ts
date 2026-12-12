@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
-import { T } from "./scenario.ts";
+import { getPlainDateTimeMs } from "./scenario.ts";
 
 const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
 
@@ -31,7 +31,7 @@ function setup() {
     sourceId: source.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 15),
+    plainDateTimeMs: getPlainDateTimeMs(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -294,7 +294,7 @@ describe("deleting a session", () => {
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: page.id }],
-      notedAtMs: T(10, 12),
+      notedAtMs: getPlainDateTimeMs(10, 12),
       lookbackMs: 60_000,
       mode: "short",
       shortText: "Ankunft",

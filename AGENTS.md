@@ -56,7 +56,7 @@ release. Add a tool name to select part of the graph. For example, run
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
 - Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
-  Gespeichert und über IPC gereicht werden weiter Zahlen (`LocalMs`, ms seit 1970) und ISO-Texte, weil
+  Gespeichert und über IPC gereicht werden weiter Zahlen (`PlainDateTimeMs`, ms seit 1970) und ISO-Texte, weil
   Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
   bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
   `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
@@ -118,7 +118,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
   sammeln.
 - IPC nur über `handle` (`apps/desktop/src/main/ipc/handle.ts`, Regel `feldspur/ipc-through-handle`), nie
   `ipcMain.handle` direkt: so kommt der Fehler mit allem in der Oberfläche an.
-- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `getShownError`, nie `error.message`.
+- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `describeError`, nie `error.message`.
 - Tests prüfen die Kennung (`toThrow("main/session.dateFormat")` oder `expect.objectContaining({ code, params })`),
   nicht den Satz.
 
@@ -129,7 +129,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 - Module `shell`, `project`, `rooms/*`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
-- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `fakePlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
@@ -222,7 +222,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
-  neben seiner Erklärung: `getContextChoice(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
+  neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
@@ -240,7 +240,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
   eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  Einsatzes, `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
@@ -300,7 +300,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
   `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
   `apps/desktop/src/renderer/styles/README.md`. (#324)
-- **Inline-Stile setzen nur CSS-Variablen** (`toCssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+- **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer
@@ -328,9 +328,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`queryKey[2] === "view"`); ein Test prüft, dass der Hinweis den Schritt übersteht. (Selbst-Review Stufe 3, #343)
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
-  `countDaysBetween`, `toCalendarDay`, `toLocalMs`), nicht über `86_400_000`, `* 60_000` oder `formatLocal(…).slice(0, 10)`.
+  `countDaysBetween`, `toCalendarDay`, `toPlainDateTimeMs`), nicht über `86_400_000`, `* 60_000` oder `formatPlainDateTimeMs(…).slice(0, 10)`.
   Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
-  gereicht wird weiter `LocalMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
+  gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 
 ## Tests lesbar schreiben
 
@@ -362,6 +362,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
 - PR-Beschreibungen zeigen, was sich in Worten schwer fassen lässt, als Diagramm: Abläufe, Datenfluss, Zustände,
   Aufbau von Modulen oder ein Stapel von PRs als Mermaid-Block (` ```mermaid `, GitHub zeichnet ihn). Ein Diagramm
   ersetzt keine Begründung, es ergänzt sie; wo es nichts zeigt, was der Text nicht schon sagt, fehlt es.
+- Wer Review-Feedback einarbeitet, passt auch die PR-Beschreibung an (Umbenennungstabellen, Regeln, Diagramme),
+  nicht nur den Code. Die Beschreibung zeigt den Stand des Zweigs, nicht den der ersten Fassung.
 - Labels (Namen mit Emoji, genau so schreiben). Art (Feature/Bug/Task), Priorität und Aufwand stehen in den
   Issue-Feldern von GitHub, Duplikate über den Schließgrund, nicht in Labels.
   - Changelog (an PRs, an Issues als Vorschau der Rubrik): `✨ neu`, `📈 verbessert`, `🐛 behoben`, `📖 doku`,

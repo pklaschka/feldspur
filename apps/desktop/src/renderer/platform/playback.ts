@@ -12,7 +12,8 @@ import { createStore } from "zustand/vanilla";
 /** Playback state shared by all rooms of a session. */
 export interface PlaybackState {
   /**
-   * Playback position as the session's local time in milliseconds (`LocalMs` in the core); `null` without a position.
+   * Playback position as the session's local time in milliseconds (`PlainDateTimeMs` in the core); `null` without a
+   * position.
    */
   positionMs: number | null;
   playing: boolean;

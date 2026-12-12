@@ -52,7 +52,7 @@ function seed() {
       sourceId: source.id,
       kind: "metadata",
       clock: "device",
-      localMs: getDayStartPlainDateTimeMs(day) + hour * HOUR,
+      plainDateTimeMs: getDayStartPlainDateTimeMs(day) + hour * HOUR,
       uncertaintyMs: 1000,
       detail: "",
     });

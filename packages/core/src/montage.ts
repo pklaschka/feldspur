@@ -15,7 +15,7 @@
  */
 import type { Episode, EpisodeResult, Gap } from "./episodes.ts";
 import type { Id } from "./model.ts";
-import type { LocalMs } from "./time.ts";
+import type { PlainDateTimeMs } from "./time.ts";
 
 /** Kind of montage: “realtime” = in real time, “episodes” = cut by episodes (see file header). */
 export type MontageMode = "episodes" | "realtime";
@@ -28,7 +28,7 @@ export interface MontageOptions {
    * Time of day of the last event (photo, scan, diary entry). The video ends no earlier than `tailMs` after its
    * position in the video.
    */
-  lastEventMs?: LocalMs;
+  lastEventMs?: PlainDateTimeMs;
   /** Tail after the last event, measured in the video. Default: one minute. */
   tailMs?: number;
 }
@@ -37,7 +37,7 @@ export interface MontageOptions {
 export interface CardItem {
   kind: "source" | "diary";
   id: Id;
-  atMs: LocalMs;
+  atMs: PlainDateTimeMs;
 }
 
 /**
@@ -49,16 +49,16 @@ export type MontageSegment =
   | {
       kind: "episode";
       episode: Episode;
-      fromMs: LocalMs;
-      toMs: LocalMs;
+      fromMs: PlainDateTimeMs;
+      toMs: PlainDateTimeMs;
       montageStartMs: number;
       montageMs: number;
     }
   | {
       kind: "card";
       gap: Gap;
-      fromMs: LocalMs;
-      toMs: LocalMs;
+      fromMs: PlainDateTimeMs;
+      toMs: PlainDateTimeMs;
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;
@@ -83,7 +83,7 @@ export interface MontagePlan {
    * Position in the montage video for a time of day. Exact within an episode (and everywhere in real time),
    * the start of the card within a card.
    */
-  toMontage(plainDateTimeMs: LocalMs, itemId?: Id): number | null;
+  toMontage(plainDateTimeMs: PlainDateTimeMs, itemId?: Id): number | null;
 }
 
 /** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
@@ -93,7 +93,7 @@ export function planMontage(
    * Time of day per photo (source) or per diary entry (the caller in `packages/media/src/session-transcript.ts` passes
    * the noted-at time); undefined = do not show separately in cards.
    */
-  timeOf: (kind: "source" | "diary", id: Id) => LocalMs | undefined,
+  timeOf: (kind: "source" | "diary", id: Id) => PlainDateTimeMs | undefined,
   options: MontageOptions = {},
 ): MontagePlan {
   const mode = options.mode ?? "realtime";
@@ -134,7 +134,7 @@ export function planMontage(
     return out;
   });
 
-  const toMontage = (plainDateTimeMs: LocalMs): number | null => {
+  const toMontage = (plainDateTimeMs: PlainDateTimeMs): number | null => {
     // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
     for (const segment of segments) {
       if (segment.kind === "episode" && plainDateTimeMs >= segment.fromMs && plainDateTimeMs <= segment.toMs)
