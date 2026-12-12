@@ -56,7 +56,7 @@ import {
 } from "./originals-copy.ts";
 import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
-import { sessionTranscriptHtml } from "./viewer/html.ts";
+import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
 import { nowIso } from "@feldspur/core/time";
@@ -604,7 +604,7 @@ export async function exportSession(
     markFileWritten(`${base}.docx`);
     if (montage && options.viewer) {
       options.onProgress?.("Viewer", 0, 1);
-      const html = sessionTranscriptHtml(transcript, {
+      const html = formatSessionTranscriptHtml(transcript, {
         mediaFileName: media,
         stills,
         contextStills,

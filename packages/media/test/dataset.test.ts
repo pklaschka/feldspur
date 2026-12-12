@@ -31,7 +31,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
 import { toCrateId, NO_LICENSE, PROFILE_URL, createRoCrateJson } from "../src/ro-crate.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
-import { sessionTranscriptHtml } from "../src/viewer/html.ts";
+import { formatSessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
@@ -352,7 +352,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     const docx = r.files.find((f) => f.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
-    expect(sessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
+    expect(formatSessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
       "Titel des Datensatzes: Marktstudie",
     );
     // When: the details are deleted again, then the ID is as before
