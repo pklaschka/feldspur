@@ -78,9 +78,9 @@ export interface TouchedRow {
 const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
 const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
-// Safely quote an SQL identifier or SQL string.
-const quoteIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
-const quoteLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+// Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
+const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
+const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
 
 /**
  * History of an open project file. The constructor creates temporary triggers for every table; new tables are therefore
@@ -109,28 +109,28 @@ export class History {
     for (const table of tables) {
       if (table === LOG_TABLE) continue;
       const cols = (
-        sqlite.prepare(`PRAGMA main.table_info(${quoteIdentifier(table)})`).all() as { name: string }[]
+        sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
       ).map((c) => c.name);
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
-      const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${quoteLiteral(table)}, ${sql});`;
+      const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
       const set = cols
-        .map((c) => `${quoteLiteral(`${quoteIdentifier(c)}=`)}||quote(OLD.${quoteIdentifier(c)})`)
+        .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
         .join(`||','||`);
-      const values = cols.map((c) => `quote(OLD.${quoteIdentifier(c)})`).join(`||','||`);
+      const values = cols.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
       sqlite.exec(`
-        DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`undo_ins_${table}`)};
-        DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`undo_upd_${table}`)};
-        DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`undo_del_${table}`)};
-        CREATE TEMP TRIGGER ${quoteIdentifier(`undo_ins_${table}`)} AFTER INSERT ON main.${quoteIdentifier(table)} BEGIN
-          ${log(`${quoteLiteral(`DELETE FROM main.${quoteIdentifier(table)} WHERE rowid=`)}||NEW.rowid`)}
+        DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_ins_${table}`)};
+        DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_upd_${table}`)};
+        DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_del_${table}`)};
+        CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_ins_${table}`)} AFTER INSERT ON main.${toSqlIdentifier(table)} BEGIN
+          ${log(`${toSqlStringLiteral(`DELETE FROM main.${toSqlIdentifier(table)} WHERE rowid=`)}||NEW.rowid`)}
         END;
-        CREATE TEMP TRIGGER ${quoteIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${quoteIdentifier(table)} BEGIN
-          ${log(`${quoteLiteral(`UPDATE main.${quoteIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
+        CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} BEGIN
+          ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
         END;
-        CREATE TEMP TRIGGER ${quoteIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${quoteIdentifier(table)} BEGIN
-          ${log(`${quoteLiteral(`INSERT INTO main.${quoteIdentifier(table)}(rowid,${cols.map(quoteIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
+        CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
+          ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${cols.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
         END;
       `);
       if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, cols);
@@ -144,23 +144,23 @@ export class History {
    */
   private changeTriggers(table: string, cols: string[]): void {
     const json = (row: "OLD" | "NEW") =>
-      `json_object(${cols.map((c) => `${quoteLiteral(c)}, ${row}.${quoteIdentifier(c)}`).join(", ")})`;
+      `json_object(${cols.map((c) => `${toSqlStringLiteral(c)}, ${row}.${toSqlIdentifier(c)}`).join(", ")})`;
     const key = (row: "OLD" | "NEW") =>
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
-    const changed = cols.map((c) => `OLD.${quoteIdentifier(c)} IS NOT NEW.${quoteIdentifier(c)}`).join(" OR ");
+    const changed = cols.map((c) => `OLD.${toSqlIdentifier(c)} IS NOT NEW.${toSqlIdentifier(c)}`).join(" OR ");
     const ins = (operation: string, k: string, before: string, after: string) =>
-      `INSERT INTO main.${LOG_TABLE}(at, tbl, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${quoteLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
+      `INSERT INTO main.${LOG_TABLE}(at, tbl, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
     this.sqlite.exec(`
-      DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`log_ins_${table}`)};
-      DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`log_upd_${table}`)};
-      DROP TRIGGER IF EXISTS temp.${quoteIdentifier(`log_del_${table}`)};
-      CREATE TEMP TRIGGER ${quoteIdentifier(`log_ins_${table}`)} AFTER INSERT ON main.${quoteIdentifier(table)} BEGIN
+      DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_ins_${table}`)};
+      DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_upd_${table}`)};
+      DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_del_${table}`)};
+      CREATE TEMP TRIGGER ${toSqlIdentifier(`log_ins_${table}`)} AFTER INSERT ON main.${toSqlIdentifier(table)} BEGIN
         ${ins("insert", key("NEW"), "NULL", json("NEW"))}
       END;
-      CREATE TEMP TRIGGER ${quoteIdentifier(`log_upd_${table}`)} AFTER UPDATE ON main.${quoteIdentifier(table)} WHEN ${changed} BEGIN
+      CREATE TEMP TRIGGER ${toSqlIdentifier(`log_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} WHEN ${changed} BEGIN
         ${ins("update", key("NEW"), json("OLD"), json("NEW"))}
       END;
-      CREATE TEMP TRIGGER ${quoteIdentifier(`log_del_${table}`)} AFTER DELETE ON main.${quoteIdentifier(table)} BEGIN
+      CREATE TEMP TRIGGER ${toSqlIdentifier(`log_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
         ${ins("delete", key("OLD"), json("OLD"), "NULL")}
       END;
     `);
@@ -324,17 +324,17 @@ export class History {
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(step.from, step.to);
       const from = this.maxSeq() + 1;
       const touched: TouchedRow[] = [];
-      const snapshot = (table: string, rowid: number) =>
-        this.sqlite.prepare(`SELECT * FROM main.${quoteIdentifier(table)} WHERE rowid = ?`).get(rowid) as
+      const findRow = (table: string, rowId: number) =>
+        this.sqlite.prepare(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
           | Record<string, unknown>
           | undefined;
       for (const logged of rows) {
         const table = STMT.exec(logged.sql)?.[1]?.replace(/""/g, '"');
-        const rowidMatch = ROWID.exec(logged.sql);
-        const rowid = rowidMatch ? Number(rowidMatch[1] ?? rowidMatch[2]) : NaN;
-        const before = table && Number.isFinite(rowid) ? snapshot(table, rowid) : undefined;
+        const rowIdMatch = ROWID.exec(logged.sql);
+        const rowId = rowIdMatch ? Number(rowIdMatch[1] ?? rowIdMatch[2]) : NaN;
+        const before = table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined;
         this.sqlite.exec(logged.sql);
-        const row = before ?? (table && Number.isFinite(rowid) ? snapshot(table, rowid) : undefined);
+        const row = before ?? (table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined);
         if (table && row) touched.push({ table, row });
       }
       // Executed backwards: reverse, so the order of the original action applies.
