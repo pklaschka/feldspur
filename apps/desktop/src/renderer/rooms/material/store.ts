@@ -36,7 +36,7 @@ export interface MaterialState {
   unfoldedDeviceIds: string[];
   /** The dialog about a file that is open; the rows only say which, the room draws it once. */
   shownFileDialog: FileDialogRequest | null;
-  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `chosenRows` drops them. */
+  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `getChosenRows` drops them. */
   chosenIds: string[];
   /** The file chosen last by itself: a range (Shift) reaches from it to the next one. */
   rangeAnchorId: string | null;
@@ -72,7 +72,7 @@ const START: MaterialState = {
 };
 
 /** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
-function idsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
+function getIdsInRange(order: readonly string[], fromId: string | null, toId: string): readonly string[] {
   const [from, to] = [order.indexOf(fromId ?? toId), order.indexOf(toId)];
   if (from < 0 || to < 0) return [toId];
   return order.slice(Math.min(from, to), Math.max(from, to) + 1);
@@ -102,7 +102,7 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       return;
     }
     case "chooseRangeTo": {
-      const inRange = idsInRange(event.order, state.rangeAnchorId, event.id);
+      const inRange = getIdsInRange(event.order, state.rangeAnchorId, event.id);
       state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
       return;
     }

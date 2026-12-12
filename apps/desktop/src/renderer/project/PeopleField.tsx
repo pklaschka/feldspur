@@ -53,7 +53,7 @@ const PROBLEM_TEXT = {
 type Problem = keyof typeof PROBLEM_TEXT;
 
 /** What is wrong with a row: the form of the iD, an iD without a name, or only the iD's check digit. */
-function problemOf(row: Row): Problem | null {
+function findProblem(row: Row): Problem | null {
   if (!row.orcid.trim()) return null;
   const orcid = normalizeOrcid(row.orcid);
   if (!orcid) return "form";
@@ -180,7 +180,7 @@ export function PeopleField(props: PeopleFieldProps) {
             key={index}
             index={index}
             row={row}
-            problem={active === index ? null : problemOf(row)}
+            problem={active === index ? null : findProblem(row)}
             removable={rows.length > 0}
             onEdit={(patch) => edit(index, patch)}
             onKeyDown={onEnter(index)}
@@ -266,7 +266,7 @@ function PersonRow(props: {
         if (event.currentTarget.contains(event.relatedTarget)) return;
         props.onLeave();
         // What is wrong only shows once the row is left; without sight nobody would notice it then.
-        const left = problemOf(row);
+        const left = findProblem(row);
         if (left) announce(i18n._(PROBLEM_TEXT[left]));
       }}
     >

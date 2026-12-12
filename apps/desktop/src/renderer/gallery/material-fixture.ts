@@ -9,12 +9,12 @@ import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
-export const sessionDayAt = (hour: number, minute: number, second = 0) =>
+export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
   toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
 const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
-function source(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
+function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
   const timed = given.startMs !== undefined && given.startMs !== null;
   return {
     partOf: null,
@@ -57,11 +57,11 @@ function source(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "ki
   };
 }
 
-const recording = (
+const createRecording = (
   given: Pick<SourceRow, "id" | "label" | "kind" | "fileName"> & Partial<SourceRow>,
   from: number,
   to: number,
-) => source({ startMs: from, endMs: to, durationMs: to - from, ...given });
+) => createSourceRow({ startMs: from, endMs: to, durationMs: to - from, ...given });
 
 const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
 const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
@@ -69,8 +69,8 @@ const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A", personName
 const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "TB" };
 const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
 
-const photo = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
-  source({
+const createPhoto = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
+  createSourceRow({
     id: `f${number}`,
     label: `F-${String(number).padStart(3, "0")}`,
     kind: "photo",
@@ -82,19 +82,21 @@ const photo = (number: number, at: number | null, device: typeof PHONE | typeof 
 
 /** The files of the sample session, in the order of the timeline, files without a time of day last. */
 export const SOURCES: SourceRow[] = [
-  recording(
+  createRecording(
     { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
-    sessionDayAt(10, 2),
-    sessionDayAt(12, 31),
+    getSessionPlainDateTimeMs(10, 2),
+    getSessionPlainDateTimeMs(12, 31),
   ),
-  recording(
+  createRecording(
     { id: "v1", label: "V-01", kind: "video", fileName: "C0001.MP4", ...TRIPOD },
-    sessionDayAt(10, 8, 10),
-    sessionDayAt(10, 21, 12),
+    getSessionPlainDateTimeMs(10, 8, 10),
+    getSessionPlainDateTimeMs(10, 21, 12),
   ),
-  ...[1, 2, 3, 4, 5].map((n) => photo(n, sessionDayAt(10, 12 + n, 7 * n), PHONE, `PXL_20260914_1012${10 + n}.jpg`)),
-  photo(9, sessionDayAt(10, 19, 44), CAMERA, "IMG_0229.jpg"),
-  recording(
+  ...[1, 2, 3, 4, 5].map((n) =>
+    createPhoto(n, getSessionPlainDateTimeMs(10, 12 + n, 7 * n), PHONE, `PXL_20260914_1012${10 + n}.jpg`),
+  ),
+  createPhoto(9, getSessionPlainDateTimeMs(10, 19, 44), CAMERA, "IMG_0229.jpg"),
+  createRecording(
     {
       id: "v3",
       label: "V-03",
@@ -104,21 +106,23 @@ export const SOURCES: SourceRow[] = [
       conflict: { state: "open", severity: "strong", worstMs: 448_000, count: 1, staleBecause: [] },
       ...PHONE,
     },
-    sessionDayAt(10, 24, 12),
-    sessionDayAt(10, 31, 40),
+    getSessionPlainDateTimeMs(10, 24, 12),
+    getSessionPlainDateTimeMs(10, 31, 40),
   ),
-  recording(
+  createRecording(
     { id: "v2", label: "V-02", kind: "video", fileName: "C0002.MP4", ...TRIPOD },
-    sessionDayAt(10, 33, 12),
-    sessionDayAt(10, 52, 16),
+    getSessionPlainDateTimeMs(10, 33, 12),
+    getSessionPlainDateTimeMs(10, 52, 16),
   ),
-  ...[10, 11, 12, 13, 15, 16, 17].map((n) => photo(n, sessionDayAt(10, 30 + n, 3 * n), CAMERA, `IMG_02${20 + n}.jpg`)),
-  recording(
+  ...[10, 11, 12, 13, 15, 16, 17].map((n) =>
+    createPhoto(n, getSessionPlainDateTimeMs(10, 30 + n, 3 * n), CAMERA, `IMG_02${20 + n}.jpg`),
+  ),
+  createRecording(
     { id: "v4", label: "V-04", kind: "video", fileName: "C0003.MP4", file: "missing", followedBy: "v5", ...TRIPOD },
-    sessionDayAt(11, 44),
-    sessionDayAt(12, 10, 10),
+    getSessionPlainDateTimeMs(11, 44),
+    getSessionPlainDateTimeMs(12, 10, 10),
   ),
-  recording(
+  createRecording(
     {
       id: "v5",
       label: "V-05",
@@ -129,40 +133,40 @@ export const SOURCES: SourceRow[] = [
       basisKind: "follows",
       ...TRIPOD,
     },
-    sessionDayAt(12, 10, 10),
-    sessionDayAt(12, 28, 10),
+    getSessionPlainDateTimeMs(12, 10, 10),
+    getSessionPlainDateTimeMs(12, 28, 10),
   ),
-  recording(
+  createRecording(
     { id: "a2", label: "A-02", kind: "audio", fileName: "ZOOM0002.WAV", ...RECORDER },
-    sessionDayAt(13, 5),
-    sessionDayAt(13, 40),
+    getSessionPlainDateTimeMs(13, 5),
+    getSessionPlainDateTimeMs(13, 40),
   ),
-  source({
+  createSourceRow({
     id: "t1",
     label: "T-01",
     kind: "diary",
     fileName: "Heft_Seite_1.jpg",
-    startMs: sessionDayAt(10, 41),
-    endMs: sessionDayAt(10, 56),
+    startMs: getSessionPlainDateTimeMs(10, 41),
+    endMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "diary",
     hasDeviceClock: false,
     parts: ["t1b"],
     ...DIARY,
   }),
-  source({
+  createSourceRow({
     id: "t1b",
     label: "T-01b",
     kind: "diary",
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
-    startMs: sessionDayAt(10, 41),
-    endMs: sessionDayAt(10, 56),
+    startMs: getSessionPlainDateTimeMs(10, 41),
+    endMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "part",
     hasDeviceClock: false,
     partOf: "t1",
     ...DIARY,
   }),
-  photo(14, null, CAMERA, "IMG_0234.jpg"),
-  source({
+  createPhoto(14, null, CAMERA, "IMG_0234.jpg"),
+  createSourceRow({
     id: "t2",
     label: "T-02",
     kind: "diary",
@@ -174,7 +178,9 @@ export const SOURCES: SourceRow[] = [
   }),
 ];
 
-const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "kind" | "personShort">): DeviceRow => ({
+const createDeviceRow = (
+  given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "kind" | "personShort">,
+): DeviceRow => ({
   // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
   personId: given.personShort === "TA" ? "p1" : "p2",
   personName: `Testperson ${given.personShort.slice(1)}`,
@@ -194,8 +200,15 @@ const device = (given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "ki
 
 /** The devices of the sample session, the diary included. */
 export const DEVICES: DeviceRow[] = [
-  device({ id: "recorder", label: "Rekorder", kind: "audio", personShort: "TB", isReference: true, offsetMs: 0 }),
-  device({
+  createDeviceRow({
+    id: "recorder",
+    label: "Rekorder",
+    kind: "audio",
+    personShort: "TB",
+    isReference: true,
+    offsetMs: 0,
+  }),
+  createDeviceRow({
     id: "tripod",
     label: "Kamera Stativ",
     kind: "video",
@@ -204,7 +217,7 @@ export const DEVICES: DeviceRow[] = [
     offsetBasis: "anchor",
   }),
   // A phone that names its files in UTC: only such a device is asked how to read them.
-  device({
+  createDeviceRow({
     id: "phone",
     label: "Handy Testperson A",
     kind: "video",
@@ -215,8 +228,8 @@ export const DEVICES: DeviceRow[] = [
     // Collecting took its creation times for the end of recording (as phones write them).
     detectedStampMeaning: "end",
   }),
-  device({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
-  device({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
+  createDeviceRow({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
+  createDeviceRow({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
 ];
 
 /** The one anchor set so far: a clap heard by the recorder and seen by the camera on the tripod. */

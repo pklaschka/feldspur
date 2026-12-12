@@ -4,9 +4,9 @@
 import { contextKey } from "@feldspur/core/resolve";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
-import { contextChoiceFor, canEnterTimeByHand } from "./fileTasks.ts";
+import { getContextChoice, canEnterTimeByHand } from "./fileTasks.ts";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -20,7 +20,7 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   const { row, view } = props;
   const sessionChange = useSessionChange(view.session.id);
   const offerTimeEntry = canEnterTimeByHand(row);
-  const offerContext = contextChoiceFor(row, view) === "offer";
+  const offerContext = getContextChoice(row, view) === "offer";
   return (
     <>
       {offerTimeEntry && (
@@ -38,7 +38,7 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
         <LinkButton
           onClick={() =>
             sessionChange.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
-              onError: (error) => showToast({ text: errorLine(error, i18n) }),
+              onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
             })
           }
         >

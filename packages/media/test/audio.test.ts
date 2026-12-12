@@ -15,13 +15,13 @@ import {
 } from "../src/audio.ts";
 
 /** Build an envelope from sections: [seconds, dB]. */
-function env(parts: [number, number][]): Envelope {
+function createEnvelope(parts: [number, number][]): Envelope {
   const db: number[] = [];
   for (const [sec, level] of parts) for (let i = 0; i < sec * 100; i++) db.push(level + ((i * 7919) % 13) / 13 - 0.5);
   return { rate: 100, db: Float32Array.from(db) };
 }
 
-function withClap(envelope: Envelope, atSec: number): Envelope {
+function addClap(envelope: Envelope, atSec: number): Envelope {
   const db = Float32Array.from(envelope.db);
   const i = Math.round(atSec * 100);
   [-10, -14, -22, -30, -38, -44].forEach((v, k) => (db[i + k] = v));
@@ -29,7 +29,7 @@ function withClap(envelope: Envelope, atSec: number): Envelope {
 }
 
 /** Pseudo-random speech pattern, so the correlation has a clear peak. */
-function talk(seconds: number, seed: number): Envelope {
+function createTalk(seconds: number, seed: number): Envelope {
   const db: number[] = [];
   let randomState = seed;
   let level = -55;
@@ -46,8 +46,8 @@ function talk(seconds: number, seed: number): Envelope {
 describe("Idle gaps", () => {
   it("finds long silence and reports loud spots in it", () => {
     // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
-    const envelope = withClap(
-      env([
+    const envelope = addClap(
+      createEnvelope([
         [60, -25],
         [600, -55],
         [60, -25],
@@ -69,7 +69,7 @@ describe("Idle gaps", () => {
     // Two minutes of silence between conversations are too short
     expect(
       detectIdle(
-        env([
+        createEnvelope([
           [60, -25],
           [120, -55],
           [60, -25],
@@ -82,8 +82,8 @@ describe("Idle gaps", () => {
 describe("Sync signals", () => {
   it("recognizes clapping, but not even speech", () => {
     // Given: 30 s silence with a clap at 0:10, then 30 s of even speech
-    const envelope = withClap(
-      env([
+    const envelope = addClap(
+      createEnvelope([
         [30, -55],
         [30, -25],
       ]),
@@ -97,7 +97,7 @@ describe("Sync signals", () => {
 describe("Audio track comparison", () => {
   it("finds the offset of two recordings of the same conversation", () => {
     // Given: a 5 min conversation on device A
-    const a = talk(300, 42);
+    const a = createTalk(300, 42);
     // B starts 73.4 s after A and is 60 s long, somewhat quieter.
     const b: Envelope = { rate: 100, db: a.db.slice(7340, 13340).map((v) => v - 6) };
     // When: B is compared against A
@@ -110,7 +110,7 @@ describe("Audio track comparison", () => {
 
   it("with a known expectation searches only in the window", () => {
     // Given: B starts 200 s after A
-    const a = talk(300, 7);
+    const a = createTalk(300, 7);
     const b: Envelope = { rate: 100, db: a.db.slice(20_000, 26_000) };
     // Then: with an expectation of 190 s ± 30 s the comparison finds 200 s
     expect(estimateOffset(a, b, { expectedLagMs: 190_000, searchMs: 30_000 })!.lagMs).toBe(200_000);
@@ -118,7 +118,7 @@ describe("Audio track comparison", () => {
 });
 
 it("packing and unpacking the envelope loses at most 0.2 dB, silence stays silence", () => {
-  const envelope = env([[2, -37.3]]);
+  const envelope = createEnvelope([[2, -37.3]]);
   const back = unpackEnvelope(packEnvelope(envelope));
   for (let i = 0; i < envelope.db.length; i++)
     expect(Math.abs(back.db[i]! - envelope.db[i]!)).toBeLessThanOrEqual(0.21);

@@ -12,19 +12,19 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
 import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
-import { buildSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 /** Image track and audio track: dimensions, length and the start of every frame in seconds. */
 function probe(file: string) {
-  const json = (args: string[]) =>
+  const probeJson = (args: string[]) =>
     JSON.parse(execFileSync("ffprobe", ["-v", "error", ...args, "-of", "json", file]).toString());
-  const { streams } = json(["-show_entries", "stream=codec_type,width,height,duration"]) as {
+  const { streams } = probeJson(["-show_entries", "stream=codec_type,width,height,duration"]) as {
     streams: { codec_type: string; width?: number; height?: number; duration: string }[];
   };
   const videoStream = streams.find((s) => s.codec_type === "video")!;
   const a = streams.find((s) => s.codec_type === "audio")!;
-  const { packets } = json(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
+  const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
     packets: { pts_time: string }[];
   };
   return {
@@ -37,7 +37,7 @@ function probe(file: string) {
 }
 
 /** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function transparentPng(dir: string, width: number, height: number): Buffer {
+function createTransparentPng(dir: string, width: number, height: number): Buffer {
   const file = join(dir, `leer-${width}x${height}.png`);
   execFileSync("ffmpeg", [
     "-v",
@@ -69,7 +69,7 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
     store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Format", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    transcript = buildSessionTranscript(store, sessionId);
+    transcript = createSessionTranscript(store, sessionId);
   });
   afterAll(() => {
     store?.close();
@@ -90,17 +90,17 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       const pieces = planPieces(transcript, frames);
       expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
-      const overlay: OverlayRenderer = async (_head, frames, format) => {
+      const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
         asked.push(format);
         const { width, height } = getMontageLayout(format);
-        return frames.map(() => transparentPng(dir, width, height));
+        return frames.map(() => createTransparentPng(dir, width, height));
       };
       // When: the montage video is created
       const out = join(dir, `montage-${height}p${frames}.mp4`);
       await renderMontage(transcript, out, {
         workDir: join(dir, `arbeit-${height}`),
         cacheDir: join(dir, `zwischenspeicher-${height}`),
-        overlay,
+        overlay: renderOverlay,
         format,
       });
       const got = probe(out);
@@ -149,9 +149,9 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
   );
 
   it("estimates smaller formats smaller and larger ones larger", () => {
-    const size = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
-    expect(size(360, 10)).toBeLessThan(size(540, 15));
-    expect(size(540, 15)).toBeLessThan(size(720, 25));
-    expect(size(720, 25)).toBeLessThan(size(1080, 30));
+    const estimateSize = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
+    expect(estimateSize(360, 10)).toBeLessThan(estimateSize(540, 15));
+    expect(estimateSize(540, 15)).toBeLessThan(estimateSize(720, 25));
+    expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));
   });
 });

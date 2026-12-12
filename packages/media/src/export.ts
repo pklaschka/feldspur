@@ -35,7 +35,7 @@ import {
   type OverlayRenderer,
 } from "./montage-video.ts";
 import {
-  buildSessionTranscript,
+  createSessionTranscript,
   type ImageRef,
   type SessionTranscript,
   type SessionTranscriptContext,
@@ -44,7 +44,7 @@ import {
 import { canRenderStill, getJpegSize, renderStill, type Still } from "./stills.ts";
 import { formatExcelCsv } from "./csv.ts";
 import { exportReadmeHtml } from "./readme.ts";
-import { describeExport, MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
+import { getExportDescription, MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { createRoCrateJson } from "./ro-crate.ts";
 import {
   copyOriginals,
@@ -54,9 +54,9 @@ import {
   pruneOriginalsDir,
   type CopyResult,
 } from "./originals-copy.ts";
-import { sha256File } from "./hash.ts";
+import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
-import { sessionTranscriptHtml } from "./viewer/html.ts";
+import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
 import { getNowIso } from "@feldspur/core/time";
@@ -399,7 +399,7 @@ export async function exportSession(
 ): Promise<ExportResult> {
   const { signal } = options;
   signal?.throwIfAborted();
-  const transcript = buildSessionTranscript(store, sessionId, { mode: options.mode, episodes: options.episodes });
+  const transcript = createSessionTranscript(store, sessionId, { mode: options.mode, episodes: options.episodes });
   if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
   const base = getBaseName(transcript);
   // planned: what this export writes. possible: what an export with other settings would have written here.
@@ -604,7 +604,7 @@ export async function exportSession(
     reportWritten(`${base}.docx`);
     if (montage && options.viewer) {
       options.onProgress?.("Viewer", 0, 1);
-      const html = sessionTranscriptHtml(transcript, {
+      const html = formatSessionTranscriptHtml(transcript, {
         mediaFileName: media,
         stills,
         contextStills,
@@ -645,7 +645,7 @@ export async function exportSession(
     const copyOf = new Map(
       copies.filter((c) => copied.files.includes(c.path)).map((c) => [c.source.id, c.path] as const),
     );
-    const description = describeExport(transcript, {
+    const description = getExportDescription(transcript, {
       copies: copyOf,
       dataset: options.dataset,
       persons: store.listPersons(),
@@ -690,7 +690,7 @@ export async function exportSession(
       for (const [i, fileName] of files.entries()) {
         options.onProgress?.("Prüfsummen", i, files.length);
         lines.push(
-          `${known.get(fileName) ?? (await sha256File(getOutPath(outDir, fileName), { signal }))}  ${fileName}`,
+          `${known.get(fileName) ?? (await computeFileSha256(getOutPath(outDir, fileName), { signal }))}  ${fileName}`,
         );
       }
       await writeOut(getOutPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");

@@ -23,7 +23,7 @@ import { exportSession, getProjectFileName } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
-const sha256Of = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
+const computeSha256 = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
 
 let dir: string;
 beforeAll(() => {
@@ -32,7 +32,12 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
 /** An invented source with a real file on disk. */
-function source(label: string, fileName: string, deviceId: string | null, content = `${label}:${fileName}`): Source {
+function createSource(
+  label: string,
+  fileName: string,
+  deviceId: string | null,
+  content = `${label}:${fileName}`,
+): Source {
   const raw = join(dir, "roh", label);
   mkdirSync(raw, { recursive: true });
   const originalPath = join(raw, fileName);
@@ -43,22 +48,22 @@ function source(label: string, fileName: string, deviceId: string | null, conten
     deviceId,
     originalPath,
     sizeBytes: Buffer.byteLength(content),
-    sha256: sha256Of(content),
+    sha256: computeSha256(content),
   } as Source;
 }
-const device = (id: string, label: string) => ({ id, label }) as Device;
+const createDevice = (id: string, label: string) => ({ id, label }) as Device;
 
 describe("Copy plan", () => {
   it("creates one folder per device and puts the short label before the file name", () => {
     // Given: two cards with the same file name, a device with special characters and a source without device
     const plan = planOriginals(
       [
-        source("A1", "C0001.MP4", "k1"),
-        source("B1", "C0001.MP4", "k2"),
-        source("C1", "notiz.jpg", "t"),
-        source("D1", "zettel.jpg", null),
+        createSource("A1", "C0001.MP4", "k1"),
+        createSource("B1", "C0001.MP4", "k2"),
+        createSource("C1", "notiz.jpg", "t"),
+        createSource("D1", "zettel.jpg", null),
       ],
-      [device("k1", "Kamera"), device("k2", "kamera"), device("t", "Ton: Zoom/H5")],
+      [createDevice("k1", "Kamera"), createDevice("k2", "kamera"), createDevice("t", "Ton: Zoom/H5")],
     );
     // Then: the two C0001.MP4 do not collide, and no path contains “:” or a second separator
     expect(plan.map((c) => c.path)).toEqual([
@@ -72,7 +77,7 @@ describe("Copy plan", () => {
 
 describe("Copy plan with very long names", () => {
   it("shortens the name and keeps the extension", () => {
-    const [copy] = planOriginals([source("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
+    const [copy] = planOriginals([createSource("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
     const name = copy!.path.split("/").at(-1)!;
     expect(name.length).toBeLessThanOrEqual(120);
     expect(name).toMatch(/^L1_sehr-lang-.*\.wav$/);
@@ -83,7 +88,7 @@ describe("Copying", () => {
   it("does not touch an original that itself already lies in the place of the copy", async () => {
     // Given: the project from the export folder is open, the copy in “Originale” is now the original
     const out = join(dir, "self");
-    const plannedSource = source("V5", "clip.mp4", null, "unersetzlich");
+    const plannedSource = createSource("V5", "clip.mp4", null, "unersetzlich");
     const plan = planOriginals([plannedSource], []);
     const dest = join(out, ...plan[0]!.path.split("/"));
     mkdirSync(join(dest, ".."), { recursive: true });
@@ -98,10 +103,10 @@ describe("Copying", () => {
   });
 
   it("copies, re-reads every copy and reports progress up to twice the size", async () => {
-    const plannedSource = source("V1", "clip.mp4", "k", "x".repeat(3000));
+    const plannedSource = createSource("V1", "clip.mp4", "k", "x".repeat(3000));
     const out = join(dir, "kopie");
     const seen: [number, number][] = [];
-    const result = await copyOriginals(out, planOriginals([plannedSource], [device("k", "Kamera")]), {
+    const result = await copyOriginals(out, planOriginals([plannedSource], [createDevice("k", "Kamera")]), {
       onProgress: (d, t) => seen.push([d, t]),
     });
     expect(result).toEqual({ files: ["Originale/Kamera/V1_clip.mp4"], kept: [], missing: [] });
@@ -110,8 +115,8 @@ describe("Copying", () => {
   });
 
   it("on re-export leaves copies of the same size in place that belonged to the last export", async () => {
-    const plannedSource = source("V2", "clip.mp4", "k");
-    const plan = planOriginals([plannedSource], [device("k", "Kamera")]);
+    const plannedSource = createSource("V2", "clip.mp4", "k");
+    const plan = planOriginals([plannedSource], [createDevice("k", "Kamera")]);
     const out = join(dir, "erneut");
     await copyOriginals(out, plan);
     const dest = join(out, "Originale", "Kamera", "V2_clip.mp4");
@@ -127,7 +132,7 @@ describe("Copying", () => {
 
   it("aborts and removes the copy if it does not match the checksum from collecting", async () => {
     // Given: the original has changed since collecting
-    const plannedSource = source("V3", "clip.mp4", null);
+    const plannedSource = createSource("V3", "clip.mp4", null);
     writeFileSync(plannedSource.originalPath, "changed");
     const out = join(dir, "falsch");
     await expect(copyOriginals(out, planOriginals([plannedSource], []))).rejects.toMatchObject({
@@ -137,7 +142,7 @@ describe("Copying", () => {
   });
 
   it("skips a missing original and names it", async () => {
-    const plannedSource = source("V4", "weg.mp4", null);
+    const plannedSource = createSource("V4", "weg.mp4", null);
     rmSync(plannedSource.originalPath);
     const result = await copyOriginals(join(dir, "fehlt"), planOriginals([plannedSource], []));
     expect(result.files).toEqual([]);
@@ -157,20 +162,20 @@ describe("Space check", () => {
 
 describe("Checking a folder", () => {
   /** A folder with a checksum list over two files, one of them in a subfolder. */
-  function folder(name: string): string {
+  function createFolder(name: string): string {
     const folderPath = join(dir, name);
     mkdirSync(join(folderPath, "Originale", "Kamera"), { recursive: true });
     writeFileSync(join(folderPath, "a.docx"), "eins");
     writeFileSync(join(folderPath, "Originale", "Kamera", "A1_c.mp4"), "zwei");
     writeFileSync(
       join(folderPath, MANIFEST_NAME),
-      `${sha256Of("eins")}  a.docx\n${sha256Of("zwei")}  Originale/Kamera/A1_c.mp4\n`,
+      `${computeSha256("eins")}  a.docx\n${computeSha256("zwei")}  Originale/Kamera/A1_c.mp4\n`,
     );
     return folderPath;
   }
 
   it("reports an unchanged folder and ignores system files", async () => {
-    const folderPath = folder("heil");
+    const folderPath = createFolder("heil");
     writeFileSync(join(folderPath, ".DS_Store"), "");
     expect(await verifyFolder(folderPath)).toEqual({
       dir: folderPath,
@@ -183,7 +188,7 @@ describe("Checking a folder", () => {
   });
 
   it("counts missing, changed and added files separately", async () => {
-    const folderPath = folder("beschaedigt");
+    const folderPath = createFolder("beschaedigt");
     rmSync(join(folderPath, "a.docx"));
     writeFileSync(join(folderPath, "Originale", "Kamera", "A1_c.mp4"), "zwei!");
     writeFileSync(join(folderPath, "notiz.txt"), "later");

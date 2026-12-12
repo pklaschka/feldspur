@@ -12,21 +12,21 @@ import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getDeviceTracks } from "../src/montage-video.ts";
-import { buildSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
+import { createSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import {
-  timeOfDayAtMontage,
-  sessionTranscriptHtml,
+  getPlainDateTimeMsAtMontage,
+  formatSessionTranscriptHtml,
   VIEWER_CSP,
-  viewerData,
-  viewerParts,
-  viewerScript,
+  getViewerData,
+  getViewerParts,
+  getViewerScript,
 } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
-    const js = viewerScript();
+    const js = getViewerScript();
     // Throws on a syntax error, e.g. if Function#toString returns something unexpected.
     expect(() => new Function(js)).not.toThrow();
     expect(js).not.toMatch(/\bimport\s*\(|\brequire\(|fetch\(|XMLHttpRequest|localStorage/);
@@ -40,7 +40,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   let store: ProjectStore;
   let sessionId: string;
   let files: string[];
-  const source = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
 
   // Given: an aligned market day with diary, photo, second video and a transcription line with HTML in it,
   // exported with device tracks and viewer
@@ -54,18 +54,18 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt <&>", date: "2026-09-14", place: "Markt" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    store.setReferenceDevice(source("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: source("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
       notedAtMs: Date.UTC(2026, 8, 14, 10, 16),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
-      sourceId: source("ZOOM0001.m4a").id,
+      sourceId: findSource("ZOOM0001.m4a").id,
       atMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon? </script><b>",
@@ -92,7 +92,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // Transcription and title are escaped; a “</script>” in the text ends nothing.
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     expect(html.match(/<li class="entry kind-/g)?.length).toBe(transcript.entries.length);
     // Time marks as in the .docx.
     for (const entry of transcript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
@@ -102,7 +102,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // Data for the script: readable, without raw “<”.
     const json = /<script type="application\/json" id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!;
     expect(json).not.toContain("<");
-    const data = JSON.parse(json) as ReturnType<typeof viewerData>;
+    const data = JSON.parse(json) as ReturnType<typeof getViewerData>;
     const devices = getDeviceTracks(transcript);
     expect(data.audio).toEqual(["Mischung aller Geräte", ...devices.map((d) => d.title)]);
     expect(data.lanes.map((l) => [l.title, l.audio])).toEqual(devices.map((d, k) => [d.title, k + 1]));
@@ -120,7 +120,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // When: the script reads the audio tracks in the montage video
     const mp4 = readFileSync(join(out, files[0]!));
     const info = await readMp4Audio(async (o, l) => mp4.subarray(o, o + l), mp4.length);
-    const titles = buildSessionTranscript(store, sessionId);
+    const titles = createSessionTranscript(store, sessionId);
     // Then: mix and one track per device, AAC at 48 kHz, packets up to the end
     expect(info.audio.map((a) => a.title)).toEqual([
       "Mischung aller Geräte",
@@ -158,17 +158,17 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   });
 
   it("computes time of day from video time like the script", () => {
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     const first = t.plan.segments[0]!;
-    expect(timeOfDayAtMontage(t.plan, 0)).toBe(first.fromMs);
-    expect(timeOfDayAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
+    expect(getPlainDateTimeMsAtMontage(t.plan, 0)).toBe(first.fromMs);
+    expect(getPlainDateTimeMsAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {
     // When: the viewer is written without device tracks and without images
-    const t = buildSessionTranscript(store, sessionId);
-    const html = sessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
-    const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof viewerData>;
+    const t = createSessionTranscript(store, sessionId);
+    const html = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
+    const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof getViewerData>;
     // Then: only the mix, no track refers to audio, placeholder instead of image
     expect(data.audio).toHaveLength(1);
     expect(data.lanes.every((l) => l.audio === -1)).toBe(true);
@@ -176,19 +176,19 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   });
 
   describe("Version for the app (“Vorschau” (preview) step)", () => {
-    const app = () => {
-      const t = buildSessionTranscript(store, sessionId);
+    const getAppParts = () => {
+      const t = createSessionTranscript(store, sessionId);
       const tracks = [{ title: "Mischung" }, ...getDeviceTracks(t)];
-      return { t, parts: viewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
+      return { t, parts: getViewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
     };
 
     it("shows the same lines as the HTML file, but without video file and without “Stelle kopieren” (copy position)", () => {
-      const { t, parts } = app();
-      const file = sessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
-      const lines = (html: string) =>
+      const { t, parts } = getAppParts();
+      const file = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
+      const getLines = (html: string) =>
         [...html.matchAll(/<li class="entry kind-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
       // Then: line by line the same kind at the same position
-      expect(lines(parts.body)).toEqual(lines(file));
+      expect(getLines(parts.body)).toEqual(getLines(file));
       // Then: instead of the video an empty stage that the app fills; copying only happens in the exported viewer
       expect(parts.body).toContain('<div id="video-element"></div>');
       expect(parts.body).not.toContain("<video");
@@ -207,7 +207,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
       ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Durchsehen"}
       ${"Klatschen in"}            | ${"sync"}   | ${"Abgleichen"}
     `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
-      const { t, parts } = app();
+      const { t, parts } = getAppParts();
       const i = t.entries.findIndex((e) => e.body.includes(line as string));
       const li = new RegExp(`<li class="entry kind-\\w+" data-i="${i}" .*?</li>`, "s").exec(parts.body)![0];
       // Then: the line carries the button with the target, and the app knows its origin
@@ -216,30 +216,30 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     });
 
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {
-      const { t, parts } = app();
-      const at = (text: string) => parts.origins[t.entries.findIndex((e) => e.body.includes(text))];
-      expect(at("Wie lange schon?")).toMatchObject({ id: source("ZOOM0001.m4a").id, atMs: 10_000 });
+      const { t, parts } = getAppParts();
+      const getOriginOf = (text: string) => parts.origins[t.entries.findIndex((e) => e.body.includes(text))];
+      expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
       const entry = store.listDiaryEntries(sessionId).find((e) => e.shortText?.startsWith("Ankunft"))!;
-      expect(at("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
+      expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
       // Then: cards and the end have nothing to edit
       expect(parts.origins[t.entries.findIndex((e) => e.kind === "end")]).toBeNull();
     });
 
     it("embeds no images, but tells the app which ones it should load", () => {
-      const { parts } = app();
+      const { parts } = getAppParts();
       // Then: one empty slot with a number per image, in the order of the list
       const numbers = [...parts.body.matchAll(/<img data-img="(\d+)"/g)].map((m) => Number(m[1]));
       expect(numbers).toEqual(parts.images.map((_, n) => n));
       expect(parts.images.map((r) => r.sourceId)).toEqual(
-        expect.arrayContaining([source("Tagebuch_S01.jpg").id, source("IMG_20260914_101630.jpg").id]),
+        expect.arrayContaining([findSource("Tagebuch_S01.jpg").id, findSource("IMG_20260914_101630.jpg").id]),
       );
       expect(parts.body).not.toContain("data:image/jpeg");
     });
 
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
-      const t = buildSessionTranscript(store, sessionId);
-      const file = viewerParts(t, { mediaFileName: "x.mp4", stills: new Map() });
+      const t = createSessionTranscript(store, sessionId);
+      const file = getViewerParts(t, { mediaFileName: "x.mp4", stills: new Map() });
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);

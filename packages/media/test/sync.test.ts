@@ -15,7 +15,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const source = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-sync-"));
@@ -23,7 +23,7 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
-    store.setReferenceDevice(source("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
   });
   afterAll(() => {
     store?.close();
@@ -37,8 +37,8 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
     expect(result.failed).toEqual([]);
     expect(result.analyzed).toBe(3);
     const byClip = new Map(result.proposals.map((p) => [p.sourceId, p]));
-    const p1 = byClip.get(source("C0001.MP4").id)!;
-    const p2 = byClip.get(source("C0002.MP4").id)!;
+    const p1 = byClip.get(findSource("C0001.MP4").id)!;
+    const p2 = byClip.get(findSource("C0002.MP4").id)!;
     expect(p1.method).toBe("clap");
     expect(p1.confidence).toBe("high");
     expect(Math.abs(p1.impliedDeviceOffsetMs! - 167_000)).toBeLessThanOrEqual(30);
@@ -49,15 +49,15 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
   it("proposals count only after confirmation", () => {
     // Given: two proposals, not yet confirmed; the camera is not aligned
     const before = resolveTimeline(store.loadResolveInput(sessionId));
-    expect(before.deviceClocks.get(source("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
+    expect(before.deviceClocks.get(findSource("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
     const proposed = store.listAnchors(sessionId).filter((a) => a.proposed);
     expect(proposed).toHaveLength(2);
     // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
     // Then: both clips are placed correctly
     const after = resolveTimeline(store.loadResolveInput(sessionId));
-    expect(formatTimeOfDay(after.placements.get(source("C0001.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(after.placements.get(source("C0002.MP4").id)!.startMs)).toBe("10:23:00");
+    expect(formatTimeOfDay(after.placements.get(findSource("C0001.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(after.placements.get(findSource("C0002.MP4").id)!.startMs)).toBe("10:23:00");
   });
 
   it("second analysis uses the cache", async () => {
@@ -77,9 +77,9 @@ describe.skipIf(!hasFfmpeg())("Alignment and episodes on a generated field day",
       ["10:15:00", "10:16:30"],
       ["10:22:50", "10:25:00"],
     ]);
-    expect(episodes[1]!.sourceIds).toContain(source("C0002.MP4").id);
+    expect(episodes[1]!.sourceIds).toContain(findSource("C0002.MP4").id);
     expect(gaps.map((g) => [formatTimeOfDay(g.startMs), formatTimeOfDay(g.endMs)])).toEqual([["10:16:30", "10:22:50"]]);
-    const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === source("ZOOM0001.m4a").id)!;
+    const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === findSource("ZOOM0001.m4a").id)!;
     // Watchdog: the clap at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((l) => Math.abs(l.atMs - 300_000) < 200)).toBe(true);
   });
@@ -96,10 +96,10 @@ describe.skipIf(!hasFfmpeg())("Alignment with a badly wrong clock", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
     const result = applyImport(store, sessionId, await scanPaths([dir]));
-    const byName = (n: string) => result.sources.find((s) => s.fileName === n)!;
-    store.setReferenceDevice(byName("ZOOM0001.m4a").deviceId!);
+    const findByName = (n: string) => result.sources.find((s) => s.fileName === n)!;
+    store.setReferenceDevice(findByName("ZOOM0001.m4a").deviceId!);
     // The camera shows a day and five hours too much (date and time zone never set).
-    const cam = store.getDevice(byName("C0001.MP4").deviceId!);
+    const cam = store.getDevice(findByName("C0001.MP4").deviceId!);
     store.updateDevice(cam.id, { timestampsAreUtc: false });
     for (const evidence of store.listEvidence(sessionId))
       if (store.getSource(evidence.sourceId).deviceId === cam.id)

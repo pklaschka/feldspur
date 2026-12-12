@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { RecentProject } from "../shared/api.ts";
-import { folderOf } from "../shared/folder.ts";
+import { formatFolder } from "../shared/folder.ts";
 import { getNowIso } from "@feldspur/core/time";
 
 const MAX = 12;
@@ -41,7 +41,7 @@ const getHomeDir = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
 export function getRecentProjects(): RecentProject[] {
-  return read().map((r) => ({ ...r, folder: folderOf(r.path, getHomeDir()), missing: !existsSync(r.path) }));
+  return read().map((r) => ({ ...r, folder: formatFolder(r.path, getHomeDir()), missing: !existsSync(r.path) }));
 }
 
 /** Move a project to the top of the list (on every open or create). */

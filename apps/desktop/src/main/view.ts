@@ -140,7 +140,7 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
 }
 
 /** Load a session, compute the time resolution and prepare it as table rows. */
-export function buildSessionView(store: ProjectStore, sessionId: string): SessionView {
+export function getSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   const people = store.listPersons();
@@ -338,12 +338,12 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   let gaps: GapRow[] = [];
   if (input.session.episodes && analyses.length) {
     const sessionEpisodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
-    const label = (id: Id) => sourceById.get(id)?.label ?? "?";
+    const getLabel = (id: Id) => sourceById.get(id)?.label ?? "?";
     episodes = sessionEpisodes.episodes.map((episode) => ({
       index: episode.index,
       startMs: episode.startMs,
       endMs: episode.endMs,
-      sourceLabels: episode.sourceIds.map(label).sort(),
+      sourceLabels: episode.sourceIds.map(getLabel).sort(),
     }));
     const loud = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startMs;
@@ -351,12 +351,12 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     });
     const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
-      return diaryEntry?.regions[0] ? `${label(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
+      return diaryEntry?.regions[0] ? `${getLabel(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
     };
     gaps = sessionEpisodes.gaps.map((gap) => ({
       startMs: gap.startMs,
       endMs: gap.endMs,
-      itemLabels: [...gap.sourceIds.map(label), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
+      itemLabels: [...gap.sourceIds.map(getLabel), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
       loudAtMs: loud.filter((t) => t >= gap.startMs && t <= gap.endMs).sort((a, b) => a - b),
     }));
   }

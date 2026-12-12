@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => store.close());
 
 let shaCount = 0;
-const nextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
+const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 
 /** Two sessions; Testperson A carries a phone in both and a recorder in the first, Testperson B carries nothing. */
 function seed() {
@@ -31,7 +31,7 @@ function seed() {
       fileName: `${title}.mp4`,
       originalPath: "/x",
       sizeBytes: 1,
-      sha256: nextSha256(),
+      sha256: createNextSha256(),
       durationMs: 60_000,
       metadata: {},
     });
@@ -70,10 +70,11 @@ describe("what is stored for a researcher", () => {
     expect(() => cleanResearcher({ name: " ", short: "", orcid: "", note: "" })).toThrow(
       "main/researchers.nameMissing",
     );
-    const withOrcid = (orcid: string) => () => cleanResearcher({ name: "Testperson A", short: "", orcid, note: "" });
-    expect(withOrcid("1234")).toThrow("main/researchers.orcidInvalid");
+    const cleanWithOrcid = (orcid: string) => () =>
+      cleanResearcher({ name: "Testperson A", short: "", orcid, note: "" });
+    expect(cleanWithOrcid("1234")).toThrow("main/researchers.orcidInvalid");
     // The right form, but the last digit does not fit the others.
-    expect(withOrcid("0000-0002-1825-0098")).toThrow("main/researchers.orcidInvalid");
+    expect(cleanWithOrcid("0000-0002-1825-0098")).toThrow("main/researchers.orcidInvalid");
   });
 });
 
@@ -105,11 +106,11 @@ describe("the list of researchers", () => {
     store.history.record("Person entfernt", () => store.deletePerson(a.id));
     // Then: the devices stay and name nobody
     expect(getResearcherRows(store).map((row) => row.name)).toEqual(["Testperson B"]);
-    const carried = () => store.listSessions().flatMap((s) => store.listDevices(s.id).map((d) => d.personId));
-    expect(carried()).toEqual([null, null, null]);
+    const getCarriers = () => store.listSessions().flatMap((s) => store.listDevices(s.id).map((d) => d.personId));
+    expect(getCarriers()).toEqual([null, null, null]);
     // When: undone
     store.history.undo();
     // Then: the person is back at all three
-    expect(carried()).toEqual([a.id, a.id, a.id]);
+    expect(getCarriers()).toEqual([a.id, a.id, a.id]);
   });
 });

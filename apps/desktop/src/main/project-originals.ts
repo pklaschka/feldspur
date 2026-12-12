@@ -11,7 +11,7 @@ import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
 import { checkSources, type FileCheck } from "@feldspur/media";
 import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
-import { listAllSources, hashCache, readQuickStates } from "./originals.ts";
+import { getAllSources, hashCache, readQuickStates } from "./originals.ts";
 
 /** When every original of a project was last read in full, as an ISO time. */
 const lastCheckedAt = new WeakMap<ProjectStore, string>();
@@ -55,8 +55,8 @@ function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRi
 }
 
 /** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
-export function buildProjectOriginals(store: ProjectStore): ProjectOriginals {
-  const sources = listAllSources(store);
+export function getProjectOriginals(store: ProjectStore): ProjectOriginals {
+  const sources = getAllSources(store);
   const checks = readQuickStates(sources);
   return {
     total: sources.length,
@@ -70,7 +70,7 @@ export function buildProjectOriginals(store: ProjectStore): ProjectOriginals {
  * Read every original of the project again and compare size and checksum (“Alle Prüfsummen prüfen”).
  *
  * @param opts.onProgress Files done, all files, and the session and name of the file in hand.
- * @returns The new state, as `buildProjectOriginals` gives it.
+ * @returns The new state, as `getProjectOriginals` gives it.
  */
 export async function checkProjectOriginals(
   store: ProjectStore,
@@ -79,12 +79,12 @@ export async function checkProjectOriginals(
     signal?: AbortSignal;
   } = {},
 ): Promise<ProjectOriginals> {
-  const sources = listAllSources(store);
+  const sources = getAllSources(store);
   await checkSources(sources, {
     cache: hashCache,
     signal: options.signal,
     onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
   lastCheckedAt.set(store, getNowIso());
-  return buildProjectOriginals(store);
+  return getProjectOriginals(store);
 }

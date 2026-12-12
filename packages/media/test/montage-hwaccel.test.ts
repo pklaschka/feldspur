@@ -10,13 +10,13 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage } from "../src/montage-video.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { setToolPaths, getToolPaths } from "../src/tools.ts";
 import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Put in single quotes for the shell (paths with spaces). */
-const sh = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
-const hwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0);
+const quoteShell = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
+const getHwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0);
 
 /**
  * The static ffmpeg on Linux lacks the devices for `-hwaccel auto` without graphics driver libraries (libva, CUDA);
@@ -48,19 +48,19 @@ describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video wit
       `#!/bin/sh
 for a in "$@"; do
   if [ "$a" = "-hwaccel" ]; then
-    echo hwaccel >> ${sh(calls)}
+    echo hwaccel >> ${quoteShell(calls)}
     echo "ffmpeg: libva-drm.so.2.init.c:122: load_library: Assertion failed." >&2
     kill -ABRT $$
     exit 134
   fi
 done
 for a in "$@"; do
-  if [ "$a" = "-frames:v" ] && [ -e ${sh(broken)} ]; then
+  if [ "$a" = "-frames:v" ] && [ -e ${quoteShell(broken)} ]; then
     echo "Abschnitt kaputt" >&2
     exit 1
   fi
 done
-exec ${sh(before.ffmpeg)} "$@"
+exec ${quoteShell(before.ffmpeg)} "$@"
 `,
     );
     chmodSync(fake, 0o755);
@@ -74,7 +74,7 @@ exec ${sh(before.ffmpeg)} "$@"
 
   it("reports the actual error and keeps hardware decoding", { timeout: 120_000 }, async () => {
     // Given: the segment fails with and without hardware decoding
-    const transcript = buildSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     writeFileSync(broken, "");
     // When: the montage video is rendered, then the error of the run without hardware decoding comes back
     await expect(
@@ -82,7 +82,7 @@ exec ${sh(before.ffmpeg)} "$@"
     ).rejects.toThrow("Abschnitt kaputt");
     rmSync(broken);
     // Then: there was one attempt with hardware decoding; the next test shows that it stayed switched on
-    expect(hwCalls(calls)).toBe(1);
+    expect(getHwCalls(calls)).toBe(1);
     rmSync(calls);
   });
 
@@ -91,7 +91,7 @@ exec ${sh(before.ffmpeg)} "$@"
     { timeout: 120_000 },
     async () => {
       // Given: an ffmpeg that crashes on -hwaccel, and no successful run without yet
-      const transcript = buildSessionTranscript(store, sessionId);
+      const transcript = createSessionTranscript(store, sessionId);
       const out = join(dir, "montage.mp4");
       const progress: number[] = [];
       // When: the montage video is rendered twice (the second time without cache)
@@ -100,14 +100,14 @@ exec ${sh(before.ffmpeg)} "$@"
         cacheDir: join(dir, "c1"),
         onProgress: (done) => progress.push(done),
       });
-      const first = hwCalls(calls);
+      const first = getHwCalls(calls);
       await renderMontage(transcript, join(dir, "again.mp4"), {
         workDir: join(dir, "a2"),
         cacheDir: join(dir, "c2"),
       });
       // Then: both videos are created completely, and only the first run tried hardware decoding
       expect(first).toBe(1);
-      expect(hwCalls(calls)).toBe(first);
+      expect(getHwCalls(calls)).toBe(first);
       expect(progress.at(-1)).toBeGreaterThanOrEqual(4);
       for (const fileName of [out, join(dir, "again.mp4")]) {
         const seconds = Number(

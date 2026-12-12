@@ -29,7 +29,7 @@ export const TABLE_LABEL: Record<string, string> = {
  * Label of a step. Steps without a label of their own arise outside undo (collecting, audio sync); their name follows
  * from what they changed.
  */
-export function stepLabel(step: Pick<ChangeStep, "label" | "changes">): string {
+export function formatStepLabel(step: Pick<ChangeStep, "label" | "changes">): string {
   if (step.label) return step.label;
   if (step.changes.some((c) => ["sources", "devices", "time_evidence"].includes(c.table)))
     return "Dateien eingesammelt";
@@ -70,7 +70,7 @@ export interface FieldChange {
 }
 
 /** Changed fields; on create and delete, all filled fields. */
-export function fieldChanges(changeEntry: ChangeEntry): FieldChange[] {
+export function getFieldChanges(changeEntry: ChangeEntry): FieldChange[] {
   const keys = [...new Set([...Object.keys(changeEntry.before ?? {}), ...Object.keys(changeEntry.after ?? {})])];
   return keys
     .map((field) => ({ field, before: changeEntry.before?.[field] ?? null, after: changeEntry.after?.[field] ?? null }))
@@ -91,7 +91,7 @@ const KIND_TEXT: Record<string, string> = {
 };
 
 /** Stored decision (column `decision` of a time evidence) in readable form: “Stand beim Entscheiden: …”. */
-export function decisionText(storedValue: unknown): string | null {
+export function formatDecision(storedValue: unknown): string | null {
   let decision: unknown = storedValue;
   if (typeof storedValue === "string") {
     try {
@@ -101,7 +101,7 @@ export function decisionText(storedValue: unknown): string | null {
     }
   }
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const sign = (ms: number) => {
+  const formatSignedDuration = (ms: number) => {
     const seconds = Math.round(Math.abs(ms) / 1000);
     const t =
       seconds >= 3600
@@ -110,7 +110,7 @@ export function decisionText(storedValue: unknown): string | null {
     return ms === 0 ? "±0" : `${ms < 0 ? "−" : "+"}${t}`;
   };
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
-    .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${sign(x.differenceMs)}`)
+    .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${formatSignedDuration(x.differenceMs)}`)
     .join(" · ");
   const reason =
     "reason" in decision && typeof decision.reason === "string" && decision.reason
@@ -120,14 +120,14 @@ export function decisionText(storedValue: unknown): string | null {
 }
 
 /** Value for display: long texts shortened, empty as “—”. Decisions readable instead of as JSON. */
-export function showValue(value: unknown, max = 80, field?: string): string {
+export function formatValue(value: unknown, max = 80, field?: string): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (field === "decision") return decisionText(value) ?? "—";
+  if (field === "decision") return formatDecision(value) ?? "—";
   if (typeof value === "number") {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
-    const iso = (ms: number) => formatPlainDateTimeMs(Math.floor(ms / 1000) * 1000).replace("T", " ");
-    if (field === "local_ms") return iso(value);
-    if (field === "utc_ms") return `${iso(value)} UTC`;
+    const formatDateTime = (ms: number) => formatPlainDateTimeMs(Math.floor(ms / 1000) * 1000).replace("T", " ");
+    if (field === "local_ms") return formatDateTime(value);
+    if (field === "utc_ms") return `${formatDateTime(value)} UTC`;
     if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;
     if (field === "at_media_ms") return `${(value / 1000).toLocaleString("de-DE")} s`;
   }

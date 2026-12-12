@@ -15,12 +15,12 @@ const resolvedTimeline = {
   diary: new Map(),
 } as unknown as ResolveResult;
 const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
-const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
+const getSpans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, { padMs: 0 });
-    expect(spans(result)).toEqual([
+    expect(getSpans(result)).toEqual([
       [0, 10],
       [50, 60],
     ]);
@@ -31,7 +31,7 @@ describe("Episodes by hand", () => {
       padMs: 0,
       edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
     });
-    expect(spans(result)).toEqual([
+    expect(getSpans(result)).toEqual([
       [0, 10],
       [30, 31],
       [50, 60],
@@ -46,7 +46,7 @@ describe("Episodes by hand", () => {
         { sourceId: "a", fromMs: 48 * MIN, toMs: 50 * MIN, mode: "include" },
       ],
     });
-    expect(spans(result)).toEqual([
+    expect(getSpans(result)).toEqual([
       [0, 8],
       [48, 60],
     ]);
@@ -60,6 +60,6 @@ describe("Episodes by hand", () => {
         { sourceId: "a", fromMs: 5 * MIN, toMs: 7 * MIN, mode: "include" },
       ],
     });
-    expect(spans(result)[0]).toEqual([0, 7]);
+    expect(getSpans(result)[0]).toEqual([0, 7]);
   });
 });

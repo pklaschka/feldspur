@@ -20,7 +20,7 @@ import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./
 
 /**
  * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
- * (`buildSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
+ * (`getSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
  */
 export interface SessionView {
   session: FieldSession;

@@ -11,17 +11,17 @@ import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
-import { sha256File } from "../src/hash.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { computeFileSha256 } from "../src/hash.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makePhoto } from "./fixtures.ts";
 
 describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const transcript = () => buildSessionTranscript(store, sessionId);
-  const html = (video = false, software?: string) =>
-    exportReadmeHtml(transcript(), { files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"], video, software });
+  const createTranscript = () => createSessionTranscript(store, sessionId);
+  const formatHtml = (video = false, software?: string) =>
+    exportReadmeHtml(createTranscript(), { files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"], video, software });
 
   // Given: a session “Markt <Ost> & West” with two photos whose time of day is in the file name
   beforeAll(async () => {
@@ -40,26 +40,26 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
   });
 
   it("names session, date and the whole montage ID", () => {
-    const text = html();
+    const text = formatHtml();
     expect(text).toContain("<h1>Markt &lt;Ost&gt; &amp; West · 14.09.2026</h1>");
-    expect(text).toContain(transcript().header.montageId);
+    expect(text).toContain(createTranscript().header.montageId);
     expect(text).not.toContain("<Ost>");
   });
 
   it("explains every file of the folder, itself included", () => {
-    const text = html();
+    const text = formatHtml();
     expect(text).toContain("<dt>Feldtag.docx</dt><dd>Einsatztranskript:");
     expect(text).toContain("<dt>Feldtag_Begleitprotokoll.csv</dt><dd>Begleitprotokoll:");
     expect(text).toContain("<dt>LIESMICH.html</dt><dd>LIESMICH: diese Datei</dd>");
   });
 
   it("contains the methods section tables with input and output of this session", () => {
-    const text = html();
+    const text = formatHtml();
     expect(text).toContain('<p class="cap" id="eingang">Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)</p>');
     expect(text).toContain('<td class="nw">Fotos</td>');
     expect(text).toContain('<td class="nw">Dateiname</td>');
     expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo je Einsatz</p>');
-    expect(text).toContain(`<td class="nw">${transcript().header.montageId}</td>`);
+    expect(text).toContain(`<td class="nw">${createTranscript().header.montageId}</td>`);
     expect(text).toContain("https://purl.archive.org/feldspur#sec-methodenteil");
   });
 
@@ -68,27 +68,27 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
     ${true}  | ${"present"}  | ${"Die Zeitmarke zeigt auf die Stelle im Montagevideo"}
     ${false} | ${"left out"} | ${"Diese Ausgabe enthält kein Montagevideo"}
   `("with montage video $video its line in the table is $line", ({ video, sentence }) => {
-    const text = html(video);
+    const text = formatHtml(video);
     expect(text.includes('<td class="nw">Montagevideo</td>')).toBe(video);
     expect(text).toContain(sentence);
   });
 
   it("names resolution and frame rate after the montage video", () => {
-    const text = (format?: { height: number; fps: number }) =>
-      exportReadmeHtml(transcript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
-    expect(text()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
-    expect(text({ height: 360, fps: 10 })).toContain("(640 × 360, 10 Bilder/s)</dd>");
+    const formatReadme = (format?: { height: number; fps: number }) =>
+      exportReadmeHtml(createTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
+    expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
+    expect(formatReadme({ height: 360, fps: 10 })).toContain("(640 × 360, 10 Bilder/s)</dd>");
   });
 
   it("names the software only if the app provides it", () => {
-    expect(html(false, "Zusammengeführt mit Feldspur, Version 0.4.0")).toContain(
+    expect(formatHtml(false, "Zusammengeführt mit Feldspur, Version 0.4.0")).toContain(
       "<p>Zusammengeführt mit Feldspur, Version 0.4.0</p>",
     );
-    expect(html()).not.toContain("Zusammengeführt mit Feldspur");
+    expect(formatHtml()).not.toContain("Zusammengeführt mit Feldspur");
   });
 
   it("gets by without script and without links to foreign files", () => {
-    const text = html();
+    const text = formatHtml();
     expect(text).not.toMatch(/<script|<link|<img|src=/);
     expect(text).toContain("default-src 'none'");
   });
@@ -129,7 +129,7 @@ describe.skipIf(!hasFfmpeg())("LIESMICH in the export folder", () => {
     // And: the checksum list lists every other file in sha256sum format, not itself
     const lines = readFileSync(join(out, MANIFEST_NAME), "utf8").trimEnd().split("\n");
     expect(lines.map((l) => l.slice(66))).toEqual(result.files.slice(0, -1));
-    for (const line of lines) expect(line.slice(0, 64)).toBe(await sha256File(join(out, line.slice(66))));
+    for (const line of lines) expect(line.slice(0, 64)).toBe(await computeFileSha256(join(out, line.slice(66))));
   });
 
   it("leaves out the new files when they are not chosen", async () => {

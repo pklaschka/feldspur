@@ -5,7 +5,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
 import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/api.ts";
 
@@ -36,7 +36,7 @@ const REPLIES: Partial<Platform> = {
 };
 
 /** The overview's key figures for a project in which nothing has been collected yet. */
-export function emptyOverview(project: ProjectInfo | null): ProjectOverview {
+export function createEmptyOverview(project: ProjectInfo | null): ProjectOverview {
   return {
     citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
     dataset: {},
@@ -81,9 +81,9 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   const host = document.createElement("div");
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });
-  const platform = fakePlatform({
+  const platform = createFakePlatform({
     currentProject: async () => project,
-    projectOverview: async () => emptyOverview(project),
+    projectOverview: async () => createEmptyOverview(project),
     ...REPLIES,
     ...calls,
   });
@@ -131,7 +131,7 @@ export async function click(element: Element | null | undefined): Promise<void> 
 }
 
 /** The messages showing at the lower edge, as text with the names of their buttons. */
-export const toasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
+export const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
 
 /** Types into a field the way React sees it. */
 export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, text: string) {

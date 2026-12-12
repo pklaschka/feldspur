@@ -16,7 +16,7 @@
 import {
   BACKUP_KEEP,
   getBackupDir,
-  listBackups,
+  getBackups,
   getNextBackupPath,
   rotateBackups,
   toSystemPlainDateTime,
@@ -55,7 +55,7 @@ export class AutoBackup {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
-    const newest = listBackups(store.path).find((b) => b.kind === "automatic");
+    const newest = getBackups(store.path).find((b) => b.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
     if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
@@ -77,7 +77,7 @@ export class AutoBackup {
     if (!store) return null;
     return {
       dir: getBackupDir(store.path),
-      backups: listBackups(store.path),
+      backups: getBackups(store.path),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })

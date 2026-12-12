@@ -52,7 +52,7 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /** Only tags that look like app versions (v1.2.3, v1.2.3-rc.1), sorted ascending. */
-export function versionTags(tags: string[]): string[] {
+export function findVersionTags(tags: string[]): string[] {
   return tags
     .map((t) => t.trim())
     .filter((t) => t.startsWith("v") && VERSION_RE.test(t.slice(1)))
@@ -60,16 +60,16 @@ export function versionTags(tags: string[]): string[] {
 }
 
 /** Collect against which tag? Release: last release (combines all pre-releases). Pre-release: last tag. */
-export function previousTag(tags: string[], version: string): string | null {
+export function findPreviousTag(tags: string[], version: string): string | null {
   const final = !isPrerelease(version);
-  const older = versionTags(tags).filter((t) => compareVersions(t, version) < 0 && (!final || !isPrerelease(t)));
+  const older = findVersionTags(tags).filter((t) => compareVersions(t, version) < 0 && (!final || !isPrerelease(t)));
   return older.at(-1) ?? null;
 }
 
 /** Throws if the version is invalid, its tag already exists or it is smaller than the newest. */
 export function checkNewVersion(tags: string[], version: string): void {
   parseVersion(version);
-  const known = versionTags(tags);
+  const known = findVersionTags(tags);
   if (known.includes(`v${version}`)) throw new Error(`Tag v${version} already exists`);
   const newest = known.at(-1);
   if (newest && compareVersions(version, newest) < 0) {
@@ -137,7 +137,7 @@ export function updateChangelog(current: string | null, version: string, date: s
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Get a version's section from CHANGELOG.md. */
-export function changelogSection(changelog: string, version: string): string {
+export function getChangelogSection(changelog: string, version: string): string {
   const sections = changelog.replace(/\r\n/g, "\n").split(/^(?=## )/m);
   const hit = sections.find((s) => new RegExp(`^## \\[?v?${escapeRegExp(version)}[\\]\\s]`).test(s));
   if (!hit) throw new Error(`No section for ${version} in CHANGELOG.md`);
@@ -176,7 +176,7 @@ Lizenz: [EUPL-1.2](https://github.com/${repo}/blob/v${version}/LICENSE). Zitiere
 }
 
 /** Date as in the README head and in the handbook (“D. MMMM YYYY”, German), e.g. 16. November 2026. */
-export function germanDate(isoDate: string): string {
+export function formatGermanDate(isoDate: string): string {
   return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${isoDate}T00:00:00Z`),
   );
@@ -199,19 +199,19 @@ export function bumpFiles(root: string, version: string, date: string): string[]
       touched.push(rel);
     }
   };
-  const jsonVersion = (s: string) => s.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
-  edit("package.json", jsonVersion);
-  edit("apps/desktop/package.json", jsonVersion);
-  edit(".zenodo.json", jsonVersion);
+  const setJsonVersion = (s: string) => s.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
+  edit("package.json", setJsonVersion);
+  edit("apps/desktop/package.json", setJsonVersion);
+  edit(".zenodo.json", setJsonVersion);
   // Citation examples: “(Version x)” for the program, “(Stand: …)” for the text, in building block and generated
   // README.
-  const citeExamples = (s: string) =>
+  const setCiteExamples = (s: string) =>
     s
       .replace(/\(Version [^)\s]+\)/g, `(Version ${version})`)
-      .replace(/\(Stand: [^)]+\)/g, `(Stand: ${germanDate(date)})`);
-  edit("handbuch/_zitieren.qmd", citeExamples);
+      .replace(/\(Stand: [^)]+\)/g, `(Stand: ${formatGermanDate(date)})`);
+  edit("handbuch/_zitieren.qmd", setCiteExamples);
   edit("README.qmd", (s) => s.replace(/^date: .*$/m, `date: ${date}`));
-  edit("README.md", (s) => citeExamples(s).replace(/^Stand: .*$/m, `Stand: ${germanDate(date)}`));
+  edit("README.md", (s) => setCiteExamples(s).replace(/^Stand: .*$/m, `Stand: ${formatGermanDate(date)}`));
   edit("CITATION.cff", (s) => {
     let t = s.replace(/^version:.*$/m, `version: ${version}`);
     t = /^date-released:/m.test(t)
@@ -223,7 +223,7 @@ export function bumpFiles(root: string, version: string, date: string): string[]
 }
 
 /** All tags of the repo that start with “v” (needs the full history, not just a shallow checkout). */
-function gitTags(root: string): string[] {
+function getGitTags(root: string): string[] {
   return execFileSync("git", ["tag", "--list", "v*"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
@@ -234,11 +234,11 @@ function main(argv: string[]): void {
   const v = version.replace(/^v/, "");
   switch (cmd) {
     case "check":
-      checkNewVersion(gitTags(root), v);
+      checkNewVersion(getGitTags(root), v);
       console.log(`${v} is new (${isPrerelease(v) ? "pre-release" : "release"})`);
       break;
     case "previous-tag":
-      console.log(previousTag(gitTags(root), v) ?? "");
+      console.log(findPreviousTag(getGitTags(root), v) ?? "");
       break;
     case "prepare": {
       if (!file) throw new Error("prepare needs the file with the notes");
@@ -258,7 +258,7 @@ function main(argv: string[]): void {
     case "body": {
       if (!file) throw new Error("body needs the output file");
       const repo = process.env.GITHUB_REPOSITORY ?? "pklaschka/feldspur";
-      const notes = changelogSection(readFileSync(join(root, "CHANGELOG.md"), "utf8"), v);
+      const notes = getChangelogSection(readFileSync(join(root, "CHANGELOG.md"), "utf8"), v);
       writeFileSync(file, releaseBody(v, notes, repo));
       break;
     }

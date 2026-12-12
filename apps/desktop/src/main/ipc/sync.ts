@@ -30,15 +30,15 @@ import {
   decideMany,
   decidePlacement,
   findProposalsToConfirm,
-  kindHolds,
-  kindName,
+  formatKindHolds,
+  getKindName,
   type DecideInput,
   removeEvidence,
   replaceAnchor,
   setLevel,
   toggleEvidence,
 } from "../edits.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
 import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
@@ -59,7 +59,7 @@ function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: st
   const evidence = store.getEvidence(evidenceId);
   return {
     source: store.getSource(evidence.sourceId).label,
-    kind: kindName(evidence.kind),
+    kind: getKindName(evidence.kind),
     checked: evidence.kind === "checked",
   };
 }
@@ -87,12 +87,12 @@ export function registerSyncIpc(): void {
       if (!controller.signal.aborted) throw error;
       if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { view: buildSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return { view: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
     }
     return {
-      view: buildSessionView(store, sessionId),
+      view: getSessionView(store, sessionId),
       analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
@@ -182,7 +182,7 @@ export function registerSyncIpc(): void {
           applyReread(store, device.sessionId, fileMetadataList),
         )
       : 0;
-    return { view: buildSessionView(store, device.sessionId), changed, missing };
+    return { view: getSessionView(store, device.sessionId), changed, missing };
   });
   handleSessionChange(
     IPC.clearDeviceChecks,
@@ -232,7 +232,7 @@ export function registerSyncIpc(): void {
       const source = store.getSource(input.sourceId).label;
       const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
       const what = kind
-        ? kindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
+        ? formatKindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
         : "Lage passt";
       const again = store
         .listEvidence(store.getSource(input.sourceId).sessionId)
@@ -246,7 +246,7 @@ export function registerSyncIpc(): void {
     (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
       const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
       const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
-      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${kindHolds(input.kind)}`;
+      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${formatKindHolds(input.kind)}`;
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
@@ -297,6 +297,6 @@ export function registerSyncIpc(): void {
   handle(IPC.measureLevel, async (_event, sourceId: string) => {
     const store = requireStore();
     await runWhileOpen(store, measureSource(store, sourceId));
-    return buildSessionView(store, store.getSource(sourceId).sessionId);
+    return getSessionView(store, store.getSource(sourceId).sessionId);
   });
 }

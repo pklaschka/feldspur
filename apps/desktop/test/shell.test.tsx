@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 /**
  * The UI's shell (`apps/desktop/src/renderer/shell`): start, the frame with bar and header, the five rooms behind their
- * address and what happens at an unknown address. The main process is a stand-in (`fakePlatform`), the history lives in memory.
+ * address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the history lives in memory.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ProjectInfo } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
 import { closeApps, openApp, press, settle } from "./shell-app.tsx";
 
@@ -25,8 +25,8 @@ const openShell = (at: string, current: ProjectInfo | null = project, calls: Par
   openApp(at, current, calls);
 
 /** The page's header; the dialogs have headers of their own. */
-const head = (host: Element) => host.querySelector("main")?.previousElementSibling;
-const texts = (host: Element, selector: string) => [...host.querySelectorAll(selector)].map((e) => e.textContent);
+const getHead = (host: Element) => host.querySelector("main")?.previousElementSibling;
+const getTexts = (host: Element, selector: string) => [...host.querySelectorAll(selector)].map((e) => e.textContent);
 
 describe("UI shell", () => {
   beforeEach(() => {
@@ -37,15 +37,15 @@ describe("UI shell", () => {
 
   it("shows the two ways in without a project, and no bar", async () => {
     const { host } = await openShell("/", null);
-    expect(texts(host, "main button").slice(0, 2)).toEqual(["Neues Projekt…", "Projekt öffnen…"]);
+    expect(getTexts(host, "main button").slice(0, 2)).toEqual(["Neues Projekt…", "Projekt öffnen…"]);
     expect(host.querySelector("nav")).toBeNull();
   });
 
   it("leads from the start to the overview when a project is open", async () => {
     const { host, history } = await openShell("/");
     expect(history.location.pathname).toBe("/overview");
-    expect(head(host)?.querySelector("h1")?.textContent).toBe("Feldforschung");
-    expect(head(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 14.09.2026 bis 15.09.2026");
+    expect(getHead(host)?.querySelector("h1")?.textContent).toBe("Feldforschung");
+    expect(getHead(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 14.09.2026 bis 15.09.2026");
   });
 
   it("leads from the start back to the place last open in this project", async () => {
@@ -66,7 +66,7 @@ describe("UI shell", () => {
   it("lists overview, sessions and the project's settings in the bar and marks the open session", async () => {
     const { host } = await openShell("/session/s1/material");
     const bar = host.querySelector('nav[aria-label="Projekt"]')!;
-    expect(texts(bar, "a")).toEqual([
+    expect(getTexts(bar, "a")).toEqual([
       "Übersicht",
       "14.09.2026Zoo, erster Tag",
       "15.09.2026Zoo, zweiter Tag",
@@ -85,7 +85,7 @@ describe("UI shell", () => {
 
   it("names date, title and place of the session in the header", async () => {
     const { host } = await openShell("/session/s1/material");
-    expect(texts(head(host)!, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
+    expect(getTexts(getHead(host)!, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
   });
 
   it.each`
@@ -101,7 +101,7 @@ describe("UI shell", () => {
     expect(host.querySelector("main")?.getAttribute("aria-label")).toBe(title);
     expect(tabs.querySelectorAll("a")).toHaveLength(5);
     expect(tabs.querySelector('[aria-current="page"]')?.textContent).toBe(title);
-    expect(texts(head(host)!, ":scope > div:last-child > button")).toEqual(onward ? [onward] : []);
+    expect(getTexts(getHead(host)!, ":scope > div:last-child > button")).toEqual(onward ? [onward] : []);
   });
 
   it.each`
@@ -117,7 +117,9 @@ describe("UI shell", () => {
 
   it("leads on to the next room with the button in the header", async () => {
     const { host, history } = await openShell("/session/s1/material");
-    const onward = [...head(host)!.querySelectorAll("button")].find((b) => b.textContent === "Weiter zur Zeitachse")!;
+    const onward = [...getHead(host)!.querySelectorAll("button")].find(
+      (b) => b.textContent === "Weiter zur Zeitachse",
+    )!;
     await act(async () => {
       (onward as HTMLElement).click();
       await settle();
@@ -134,7 +136,7 @@ describe("UI shell", () => {
   it("says for an unknown room that the place does not exist, and keeps bar and header", async () => {
     const { host } = await openShell("/session/s1/basement");
     expect(host.querySelector("main")?.textContent).toContain("Hier endet die Spur");
-    expect(head(host)?.querySelector("h1")?.textContent).toBe("Zoo, erster Tag");
+    expect(getHead(host)?.querySelector("h1")?.textContent).toBe("Zoo, erster Tag");
     expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
   });
 
@@ -147,7 +149,7 @@ describe("UI shell", () => {
 
   it("says for an unknown session that the place does not exist, and keeps the bar", async () => {
     const { host } = await openShell("/session/gone/material");
-    expect(head(host)?.querySelector("h1")?.textContent).toBe("Nicht gefunden");
+    expect(getHead(host)?.querySelector("h1")?.textContent).toBe("Nicht gefunden");
     expect(host.querySelector('nav[aria-label="Projekt"]')).not.toBeNull();
   });
 
@@ -160,7 +162,7 @@ describe("UI shell", () => {
     const tabs = host.querySelector('nav[aria-label="Rooms"]')!;
     expect(tabs.querySelector('[aria-current="page"]')?.textContent).toBe("Timeline");
     expect(host.querySelector('nav[aria-label="Project"] a')?.textContent).toBe("Overview");
-    expect(head(host)?.querySelector("p")?.textContent).toBe("14 Sept 2026");
+    expect(getHead(host)?.querySelector("p")?.textContent).toBe("14 Sept 2026");
     expect(english.getAttribute("aria-checked")).toBe("true");
     expect(document.documentElement.lang).toBe("en");
   });
@@ -203,17 +205,23 @@ describe("UI shell", () => {
 
   it("offers the other recent projects in the project menu and switches to the one picked", async () => {
     const other = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] } as ProjectInfo;
-    const recent = (path: string, name: string, missing = false) => ({ path, name, openedAt: "", folder: "", missing });
+    const createRecent = (path: string, name: string, missing = false) => ({
+      path,
+      name,
+      openedAt: "",
+      folder: "",
+      missing,
+    });
     const { host, history } = await openShell("/session/s1/material", project, {
       recentProjects: async () => [
-        recent(project.path, project.name),
-        recent(other.path, other.name),
-        recent("/tmp/Weg.feldspur", "Verschwunden", true),
+        createRecent(project.path, project.name),
+        createRecent(other.path, other.name),
+        createRecent("/tmp/Weg.feldspur", "Verschwunden", true),
       ],
       openRecent: async () => other,
     });
     const menu = host.querySelector('nav[aria-label="Projekt"] [role="menu"]')!;
-    expect(texts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…Strg+O", "Neues Projekt…"]);
+    expect(getTexts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…Strg+O", "Neues Projekt…"]);
     // When: someone picks the other project
     await act(async () => {
       menu.querySelector<HTMLElement>('[role="menuitem"]')!.click();
@@ -222,7 +230,7 @@ describe("UI shell", () => {
     });
     // Then: the app shows that project's overview, not a place of the old one
     expect(history.location.pathname).toBe("/overview");
-    expect(head(host)?.querySelector("h1")?.textContent).toBe("Otter-Test");
+    expect(getHead(host)?.querySelector("h1")?.textContent).toBe("Otter-Test");
     expect(host.querySelector('nav[aria-label="Projekt"]')?.textContent).toContain("Noch kein Einsatz.");
   });
 
@@ -258,6 +266,6 @@ describe("UI shell", () => {
   });
 
   it("reports a call the stand-in does not provide, with its name", () => {
-    expect(() => fakePlatform().openProject()).toThrow(/openProject/);
+    expect(() => createFakePlatform().openProject()).toThrow(/openProject/);
   });
 });

@@ -3,7 +3,7 @@
  * directly into the cache (`setProject`); nothing is refetched.
  */
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import { getProjectQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 
 /**
  * The open project and the ways to switch it.
@@ -15,13 +15,13 @@ import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../p
 export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: project } = useSuspenseQuery(projectQuery(platform));
+  const { data: project } = useSuspenseQuery(getProjectQuery(platform));
   // A cancelled file dialog returns null; then the project stays as it is.
   const adopt = (next: typeof project) => {
     if (!next) return;
     setProject(client, next);
     // The list of recent projects has a new first entry.
-    void client.invalidateQueries({ queryKey: recentProjectsQuery(platform).queryKey });
+    void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
   };
   const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });

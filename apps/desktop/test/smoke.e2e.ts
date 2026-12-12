@@ -86,18 +86,18 @@ try {
 
   await step("The application menu comes from the commands and runs them", async () => {
     // Given: the menu as the main process holds it
-    const menu = () =>
+    const getMenu = () =>
       app.evaluate(({ Menu }) =>
         (Menu.getApplicationMenu()?.items ?? []).map((top) => ({
           label: top.label,
           items: (top.submenu?.items ?? []).map((item) => ({ label: item.label, enabled: item.enabled })),
         })),
       );
-    const labels = (await menu()).map((top) => top.label);
+    const labels = (await getMenu()).map((top) => top.label);
     // The Mac has the app's own menu in front and no file menu yet
     const expected = ["Bearbeiten", "Ansicht", "Fenster", "Hilfe"];
     if (expected.some((label) => !labels.includes(label))) throw new Error(`Menus: ${labels.join(", ")}`);
-    const view = (await menu()).find((top) => top.label === "Ansicht");
+    const view = (await getMenu()).find((top) => top.label === "Ansicht");
     if (!view?.items.some((item) => item.label === "Zeitachse" && item.enabled)) {
       throw new Error(`“Ansicht”: ${JSON.stringify(view)}`);
     }

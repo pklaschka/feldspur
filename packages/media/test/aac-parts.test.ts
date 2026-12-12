@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { encodeAacParts, createLimiter } from "../src/aac-parts.ts";
-import { ff, hasFfmpeg } from "./fixtures.ts";
+import { runFfmpeg, hasFfmpeg } from "./fixtures.ts";
 
 const RATE = 48_000;
 /** Parts of 300 blocks (6.4 s) instead of two minutes, so the test has several seams with little audio. */
@@ -22,7 +22,7 @@ const PART_BLOCKS = 300;
  * length
  * is checked by `duration`.
  */
-function packets(file: string): string[] {
+function probePackets(file: string): string[] {
   const lines = execFileSync("ffprobe", [
     "-v",
     "error",
@@ -40,7 +40,7 @@ function packets(file: string): string[] {
 }
 
 /** Duration of the audio track in seconds, as players read it. */
-function duration(file: string): number {
+function probeDuration(file: string): number {
   return Number(
     execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0", file]).toString(),
   );
@@ -53,7 +53,7 @@ function decode(file: string): Int16Array {
 }
 
 /** Mean deviation of two audio sequences in AAC block `block` (1024 samples, stereo). */
-function deviation(a: Int16Array, b: Int16Array, block: number): number {
+function getDeviation(a: Int16Array, b: Int16Array, block: number): number {
   let sum = 0;
   for (let i = block * 2048; i < (block + 1) * 2048; i++) sum += (a[i]! - b[i]!) ** 2;
   return Math.sqrt(sum / 2048);
@@ -70,7 +70,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-aac-"));
     all = join(dir, "alles.pcm");
     // Given: 20.3 s of audio from noise with varying loudness and a steady tone, encoded in one piece for comparison.
-    ff(
+    runFfmpeg(
       "-f",
       "lavfi",
       "-i",
@@ -85,7 +85,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
     writeFileSync(pieces[0]!, raw.subarray(0, cut));
     writeFileSync(pieces[1]!, raw.subarray(cut));
     direct = join(dir, "direkt.m4a");
-    ff("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
+    runFfmpeg("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -104,16 +104,16 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
   it("a short track from one part is the same as encoded in one piece", async () => {
     const out = join(dir, "one-part.m4a");
     await encode(out);
-    expect(packets(out)).toEqual(packets(direct));
-    expect(duration(out)).toBeCloseTo(20.3, 3);
+    expect(probePackets(out)).toEqual(probePackets(direct));
+    expect(probeDuration(out)).toBeCloseTo(20.3, 3);
   });
 
   it("several parts make one track with the same times and the same length", async () => {
     const out = join(dir, "teile.m4a");
     await encode(out, PART_BLOCKS);
-    const times = (file: string) => packets(file).map((l) => l.split(",").slice(0, 2).join());
-    expect(times(out)).toEqual(times(direct));
-    expect(duration(out)).toBeCloseTo(20.3, 3);
+    const getPacketTimes = (file: string) => probePackets(file).map((l) => l.split(",").slice(0, 2).join());
+    expect(getPacketTimes(out)).toEqual(getPacketTimes(direct));
+    expect(probeDuration(out)).toBeCloseTo(20.3, 3);
     // Intermediate files are cleaned up.
     expect(() => readFileSync(join(dir, "spur.aac"))).toThrow();
   });
@@ -131,7 +131,7 @@ describe.skipIf(!hasFfmpeg())("Tonspur in Teilen kodieren", () => {
     const blocks = Math.floor(original.length / 2048);
     for (let seam = PART_BLOCKS; seam < blocks - 2; seam += PART_BLOCKS) {
       for (const block of [seam - 1, seam, seam + 1, seam + 2]) {
-        expect(deviation(original, parts, block)).toBeLessThan(1.5 * deviation(original, whole, block) + 50);
+        expect(getDeviation(original, parts, block)).toBeLessThan(1.5 * getDeviation(original, whole, block) + 50);
       }
     }
   });

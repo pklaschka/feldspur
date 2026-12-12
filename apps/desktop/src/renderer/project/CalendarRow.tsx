@@ -6,11 +6,11 @@
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a span of clock times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`position`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
+ * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
  * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the
- * session's date, `position` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
+ * session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
  * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
  * same marks with the same arithmetic.
  *
@@ -24,9 +24,9 @@ import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Badge, Checkbox, cssVars } from "../ui/index.ts";
+import { Badge, Checkbox, toCssVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
-import { plainDateTimeMsAt, position, type Axis } from "./calendar.ts";
+import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
 import styles from "./CalendarRow.module.css";
 
 /**
@@ -82,7 +82,7 @@ interface RowProps {
   onOpenAt: (plainDateTimeMs: number | undefined) => void;
   /**
    * Called as the pointer moves over the track, with the share of the axis under it: 0 at the left edge, 1 at the
-   * right. `null` when it leaves. The list draws one line through all rows from it (`hoverAt` in `FieldCalendar`).
+   * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).
    */
   onHover: (share: number | null) => void;
 }
@@ -90,7 +90,7 @@ interface RowProps {
 /**
  * The track of a session: a button over the whole width of the axis. Behind the marks a thin line for every hour of
  * `axis.ticks`, on top the line of the pointer (placed by the variable `--at` that the list sets). A click opens the
- * timeline at the time of day under the pointer (`plainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
+ * timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
  *
  * @param props.label Date and name of the session, for the button's name.
  */
@@ -98,7 +98,7 @@ function Track(props: RowProps & { label: string }) {
   const { t } = useLingui();
   const { session, axis, chosen, label } = props;
   // Where in the track the pointer is, as a share of its width (0 to 1); `null` while the track has no width.
-  const shareOf = (event: MouseEvent<HTMLElement>) => {
+  const getShare = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     return box.width > 0 ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : null;
   };
@@ -107,8 +107,10 @@ function Track(props: RowProps & { label: string }) {
       type="button"
       className={styles.track}
       // A click made with the keyboard has no place in the track (`detail` 0).
-      onClick={(event) => props.onOpenAt(plainDateTimeMsAt(session, axis, event.detail === 0 ? null : shareOf(event)))}
-      onMouseMove={(event) => props.onHover(shareOf(event))}
+      onClick={(event) =>
+        props.onOpenAt(getPlainDateTimeMsAt(session, axis, event.detail === 0 ? null : getShare(event)))
+      }
+      onMouseMove={(event) => props.onHover(getShare(event))}
       onMouseLeave={() => props.onHover(null)}
       aria-label={
         session.marks.length === 0
@@ -128,7 +130,7 @@ function Track(props: RowProps & { label: string }) {
           key={tick}
           aria-hidden="true"
           className={styles.hour}
-          style={cssVars({ tick: `${position(axis, tick)}%` })}
+          style={toCssVars({ tick: `${getAxisPercent(axis, tick)}%` })}
         />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
@@ -153,9 +155,9 @@ function Track(props: RowProps & { label: string }) {
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((calendarMark, index) => {
-    const from = position(axis, getFromDayStartMs(session.date, calendarMark.fromMs));
+    const from = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromMs));
     const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
-    const to = lasts ? position(axis, getFromDayStartMs(session.date, calendarMark.toMs)) : undefined;
+    const to = lasts ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
     return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
   });

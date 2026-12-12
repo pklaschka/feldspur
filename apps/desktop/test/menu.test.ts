@@ -33,7 +33,7 @@ type Item = {
   enabled?: boolean;
   click?: () => void;
 };
-const items = (template: unknown[], menu = 0) => (template[menu] as { submenu: Item[] }).submenu;
+const getItems = (template: unknown[], menu = 0) => (template[menu] as { submenu: Item[] }).submenu;
 
 const MENUS: AppMenu[] = [
   {
@@ -53,7 +53,7 @@ describe("application menu", () => {
   const actions = { runCommand: vi.fn(), resetZoom: vi.fn() };
 
   it("shows a command with its key and state, but leaves the key to the window", () => {
-    const [undo, cite] = items(getMenuTemplate(MENUS, actions, false));
+    const [undo, cite] = getItems(getMenuTemplate(MENUS, actions, false));
     expect(undo).toMatchObject({
       label: "Rückgängig",
       accelerator: "CmdOrCtrl+Z",
@@ -64,18 +64,18 @@ describe("application menu", () => {
   });
 
   it("choosing a command reports its id", () => {
-    items(getMenuTemplate(MENUS, actions, false))[0]!.click?.();
+    getItems(getMenuTemplate(MENUS, actions, false))[0]!.click?.();
     expect(actions.runCommand).toHaveBeenCalledWith("app.undo");
   });
 
   it("hands roles to the system under the UI's name", () => {
-    const [, , line, copy] = items(getMenuTemplate(MENUS, actions, false));
+    const [, , line, copy] = getItems(getMenuTemplate(MENUS, actions, false));
     expect(line).toEqual({ type: "separator" });
     expect(copy).toEqual({ role: "copy", label: "Kopieren" });
   });
 
   it("resets the zoom itself, without the key that opens the overview", () => {
-    const reset = items(getMenuTemplate(MENUS, actions, false))[4]!;
+    const reset = getItems(getMenuTemplate(MENUS, actions, false))[4]!;
     expect(reset.role).toBeUndefined();
     expect(reset.accelerator).toBeUndefined();
     reset.click?.();
@@ -103,7 +103,7 @@ describe("application menu", () => {
 
   it("sets the menu and sends the chosen command and the zoom to the window", () => {
     setAppMenu(MENUS);
-    const [undo, , , , reset] = items(built.template);
+    const [undo, , , , reset] = getItems(built.template);
     undo!.click?.();
     reset!.click?.();
     expect(built.sent).toEqual([["menu:command", "app.undo"]]);

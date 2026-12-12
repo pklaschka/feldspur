@@ -59,7 +59,7 @@ export interface SearchWords {
 
 /** Form for comparing: without accents, lower case, ß as ss. */
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
-const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+const splitWords = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 
 /** A findable entry together with what a query is compared against. */
 interface Entry {
@@ -188,12 +188,12 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
  * @param limit At most this many hits are returned; `total` still counts all.
  */
 export function search(index: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
-  const terms = words(query);
+  const terms = splitWords(query);
   if (!terms.length) return { hits: [], total: 0 };
   const hits: Hit[] = [];
   let total = 0;
   for (const entry of index) {
-    if (!terms.every((term) => matches(entry, term))) continue;
+    if (!terms.every((term) => isMatch(entry, term))) continue;
     total++;
     if (hits.length < limit) hits.push(entry.hit);
   }
@@ -207,14 +207,14 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
  * second, and an episode that runs through it; it is also found where it is written in a text.
  */
-function matches(entry: Entry, term: string): boolean {
+function isMatch(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
-  const timeRange = timeOfDayRange(term);
+  const timeRange = parseTimeOfDayRange(term);
   return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
 }
 
 /** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
-function timeOfDayRange(term: string): { from: string; to: string } | null {
+function parseTimeOfDayRange(term: string): { from: string; to: string } | null {
   const parts = TIME_OF_DAY.exec(term);
   if (!parts) return null;
   const [, hours, minutes, seconds] = parts;
@@ -226,7 +226,7 @@ function timeOfDayRange(term: string): { from: string; to: string } | null {
 
 /** Splits a text into pieces, those that match the query marked (for display). */
 export function highlight(text: string, query: string): { text: string; hit: boolean }[] {
-  const terms = words(query);
+  const terms = splitWords(query);
   if (!terms.length) return [{ text, hit: false }];
   const folded = fold(text);
   // Folding can change the length (ß becomes ss); then the positions no longer fit and nothing is marked.
@@ -250,7 +250,7 @@ export function isTimeOfDayQuery(query: string): boolean {
 }
 
 /** The spot a hit points at, as the address of its room carries it. */
-export function spotOf(hit: Hit): SpotSearch {
+export function toSpot(hit: Hit): SpotSearch {
   if (hit.kind === "diary") return { entry: hit.entry };
   if (hit.kind === "episode") return { episode: hit.episode };
   const at = hit.kind === "source" ? undefined : hit.atMs;

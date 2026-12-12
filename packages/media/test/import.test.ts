@@ -20,7 +20,7 @@ import { hasFfmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtur
 describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
   let dir: string;
   let plan: ImportCandidate[];
-  const byName = (n: string) => plan.find((c) => c.fileName === n)!;
+  const findByName = (n: string) => plan.find((c) => c.fileName === n)!;
 
   // Given: an invented field day with recorder, two camera clips, two phones and a diary page
   beforeAll(async () => {
@@ -48,30 +48,30 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     ${"Tagebuch_S01.jpg"} | ${"diary"}
     ${"IMG_0231.jpg"}     | ${"photo"}
   `("$file is collected as $kind", ({ file, kind }) => {
-    expect(byName(file).kind).toBe(kind);
+    expect(findByName(file).kind).toBe(kind);
   });
 
   it("reads length and checksum", () => {
-    expect(byName("C0012.MP4").durationMs).toBeGreaterThanOrEqual(1900);
-    expect(byName("IMG_0231.jpg").sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(findByName("C0012.MP4").durationMs).toBeGreaterThanOrEqual(1900);
+    expect(findByName("IMG_0231.jpg").sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("reads time evidence from metadata, EXIF and file names", () => {
-    expect(byName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
+    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
-    expect(new Date(byName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
-    expect(byName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
+    expect(new Date(findByName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
+    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["EXIF", "10:12:34"],
     ]);
-    expect(byName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
-    expect(byName("Tagebuch_S01.jpg").evidence).toEqual([]);
+    expect(findByName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
+    expect(findByName("Tagebuch_S01.jpg").evidence).toEqual([]);
   });
 
   it("groups by device: model from EXIF, otherwise file name family", () => {
-    expect(byName("C0012.MP4").deviceKey).toBe(byName("C0013.MP4").deviceKey);
-    expect(byName("IMG_0231.jpg").deviceLabel).toBe("Beispiel Handy Testperson A");
-    expect(byName("IMG_0231.jpg").deviceKey).not.toBe(byName("IMG_20260914_104050.jpg").deviceKey);
+    expect(findByName("C0012.MP4").deviceKey).toBe(findByName("C0013.MP4").deviceKey);
+    expect(findByName("IMG_0231.jpg").deviceLabel).toBe("Beispiel Handy Testperson A");
+    expect(findByName("IMG_0231.jpg").deviceKey).not.toBe(findByName("IMG_20260914_104050.jpg").deviceKey);
   });
 
   it("takes the plan over into the project and places correctly by anchor", () => {
@@ -84,17 +84,17 @@ describe.skipIf(!hasFfmpeg())("Collecting a field day", () => {
     expect(result.sources.map((s) => s.label).sort()).toEqual(["A-01", "F-001", "F-002", "T-01", "V-01", "V-02"]);
 
     // When: the recorder is the reference and the clap is set as anchor, then both camera clips lie correctly
-    const source = (n: string) => result.sources.find((s) => s.fileName === n)!;
-    store.setReferenceDevice(source("ZOOM0004.m4a").deviceId!);
+    const findSource = (n: string) => result.sources.find((s) => s.fileName === n)!;
+    store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
       sessionId: session.id,
       kind: "clap",
-      a: { sourceId: source("ZOOM0004.m4a").id, atMediaMs: 80_000 },
-      b: { sourceId: source("C0012.MP4").id, atMediaMs: 20_000 },
+      a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
+      b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
     const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(source("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(tl.placements.get(source("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(tl.placements.get(findSource("C0012.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(tl.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -327,7 +327,7 @@ describe.skipIf(!hasFfmpeg())("Files Feldspur reads but does not take", () => {
 });
 
 describe("Summary when collecting (issue #197)", () => {
-  const cand = (p: Partial<ImportCandidate>): ImportCandidate => ({
+  const createCandidate = (p: Partial<ImportCandidate>): ImportCandidate => ({
     path: "/x",
     fileName: "x",
     sizeBytes: 1,
@@ -341,7 +341,7 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const at = (plainDateTimeMs: number, utcMs: number | null = null) => ({
+  const createAt = (plainDateTimeMs: number, utcMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
@@ -351,26 +351,39 @@ describe("Summary when collecting (issue #197)", () => {
     detail: "",
     raw: "",
   });
-  const t = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+  const toUtcMs = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 
   it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([
-      cand({ kind: "video", deviceKey: "a", durationMs: 60 * 60_000, evidence: [at(t("09:57"))] }),
-      cand({ kind: "audio", deviceKey: "b", durationMs: 30 * 60_000, evidence: [at(t("12:00"))] }),
-      cand({ kind: "photo", deviceKey: "a", evidence: [at(t("13:42"))] }),
-      cand({ kind: "diary", deviceKey: "diary" }),
+      createCandidate({
+        kind: "video",
+        deviceKey: "a",
+        durationMs: 60 * 60_000,
+        evidence: [createAt(toUtcMs("09:57"))],
+      }),
+      createCandidate({
+        kind: "audio",
+        deviceKey: "b",
+        durationMs: 30 * 60_000,
+        evidence: [createAt(toUtcMs("12:00"))],
+      }),
+      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createAt(toUtcMs("13:42"))] }),
+      createCandidate({ kind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromMs: t("09:57"),
-      toMs: t("13:42"),
+      fromMs: toUtcMs("09:57"),
+      toMs: toUtcMs("13:42"),
       durationMs: 90 * 60_000,
     });
   });
 
   it("converts times marked as UTC into the session's time zone", () => {
-    const found = tallyCandidates([cand({ evidence: [at(t("08:00"), t("08:00"))] })], "Europe/Berlin");
-    expect(found.fromMs).toBe(t("10:00"));
+    const found = tallyCandidates(
+      [createCandidate({ evidence: [createAt(toUtcMs("08:00"), toUtcMs("08:00"))] })],
+      "Europe/Berlin",
+    );
+    expect(found.fromMs).toBe(toUtcMs("10:00"));
   });
 });

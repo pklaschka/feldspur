@@ -13,11 +13,11 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
-import { sessionViewQuery, usePlatform } from "../platform/index.ts";
+import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { indexSession, searchSessions, spotOf, type SearchWords } from "./search.ts";
-import { HitList, listHits, optionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
-import { roomOf } from "./spot.ts";
+import { indexSession, searchSessions, toSpot, type SearchWords } from "./search.ts";
+import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
+import { getRoom } from "./spot.ts";
 import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
@@ -94,7 +94,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
   // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
   const indexes = useQueries({
-    queries: sessions.map((s) => sessionViewQuery(platform, s.id)),
+    queries: sessions.map((s) => getSessionViewQuery(platform, s.id)),
     combine: (results) => results.map((result) => (result.data ? indexSession(result.data, words) : null)),
   });
   // Typing stays fluent in a long transcript: the list follows a moment later.
@@ -104,15 +104,15 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
     asked,
     LIMIT,
   );
-  const listed = listHits(found.groups);
+  const listed = getListedHits(found.groups);
 
   const pick = (entry: ListedHit | undefined, inPreview: boolean) => {
     if (!entry) return;
     props.onClose();
     void navigate({
       to: "/session/$sessionId/$room",
-      params: { sessionId: entry.sessionId, room: inPreview ? "preview" : roomOf(entry.hit.kind) },
-      search: spotOf(entry.hit),
+      params: { sessionId: entry.sessionId, room: inPreview ? "preview" : getRoom(entry.hit.kind) },
+      search: toSpot(entry.hit),
     });
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -143,7 +143,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
           aria-expanded={listed.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={listed.length ? optionId(listId, active) : undefined}
+          aria-activedescendant={listed.length ? getOptionId(listId, active) : undefined}
           placeholder={t({
             comment: "Placeholder of the search field: what can be found",
             message: "Wort, Name oder Uhrzeit",

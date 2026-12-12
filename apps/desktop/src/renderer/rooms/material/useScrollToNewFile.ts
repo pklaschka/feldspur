@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { fileRowId } from "./FileRow.tsx";
+import { getFileRowId } from "./FileRow.tsx";
 
 /**
  * Rolls a file that has just appeared in the list into view: after collecting more files into a session that already
@@ -21,6 +21,6 @@ export function useScrollToNewFile(
     previousList.current = { sessionId, ids: new Set(allRows.map((row) => row.id)) };
     if (previous?.sessionId !== sessionId) return;
     const newId = shownIds.find((id) => !previous.ids.has(id));
-    if (newId) document.getElementById(fileRowId(newId))?.scrollIntoView({ block: "nearest" });
+    if (newId) document.getElementById(getFileRowId(newId))?.scrollIntoView({ block: "nearest" });
   }, [sessionId, shownIds, allRows]);
 }

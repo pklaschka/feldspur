@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
  * @param vars Name without the two dashes, and the value; a number is taken as pixels, `undefined` leaves the variable
  *   unset, so the stylesheet's own value applies.
  */
-export function cssVars(vars: Record<string, string | number | undefined>): CSSProperties {
+export function toCssVars(vars: Record<string, string | number | undefined>): CSSProperties {
   const style: Record<string, string> = {};
   for (const [name, value] of Object.entries(vars)) {
     if (value !== undefined) style[`--${name}`] = typeof value === "number" ? `${value}px` : value;

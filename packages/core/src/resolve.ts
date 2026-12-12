@@ -275,7 +275,7 @@ export function assessDeviation(
   return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
 
-/** Kind of evidence as a word for the reason (`choiceReason`). */
+/** Kind of evidence as a word for the reason (`formatChoiceReason`). */
 const KIND_SENTENCE: Record<EvidenceKind, string> = {
   metadata: "Metadaten",
   filename: "Dateiname",

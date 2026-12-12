@@ -193,7 +193,7 @@ export interface MaterialApi {
   setDeviceStampMeaning(deviceId: string, stampMeaning: StampMeaning): Promise<SessionView>;
   /**
    * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
-   * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short
+   * timecode). Anchors, manual entries and decisions stay. `notifyListeners` = sources with changed evidence, `missing` = short
    * labels of the sources whose original could not be found.
    */
   rereadDevice(deviceId: string): Promise<{ view: SessionView; changed: number; missing: string[] }>;

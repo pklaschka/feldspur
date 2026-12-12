@@ -85,7 +85,7 @@ export interface FileRowProps {
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
-export const fileRowId = (sourceId: string) => `file-${sourceId}`;
+export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
  * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline, what that position
@@ -98,7 +98,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { label } = row;
   return (
     <tr
-      id={fileRowId(row.id)}
+      id={getFileRowId(row.id)}
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
       data-chosen={props.isChosen || undefined}

@@ -2,10 +2,10 @@
  * Montage video: only what is needed for matching. Episodes at full length with short cards
  * for skipped intervals, or everything in real time.
  *
- * Layout (default 1280×720, 25 fps; selectable, `MontageFormat`): at the top time of day, time and montage ID; in
+ * Layout (default 1280×720, 25 fps; selectable, `MontageFormat`): at the top time of day, session and montage ID; in
  * the middle the running
  * videos (simultaneous ones side by side) with short label, file and position in the original; at the bottom the
- * running audio sources. Photos and diary are in the time transcript, not in the video.
+ * running audio sources. Photos and diary are in the session transcript, not in the video.
  * Text is drawn by an OverlayRenderer (in the app: the UI via canvas), because the
  * LGPL build of ffmpeg cannot set text everywhere. Without a renderer the video is still
  * created, just without overlays.
@@ -25,7 +25,7 @@
  * the device is not running (issue #122). Editing programs, VLC and the viewer can play them individually.
  *
  * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
- * finished time transcript (`SessionTranscript`). The path inside: `planPieces` splits the montage into pieces
+ * finished session transcript (`SessionTranscript`). The path inside: `planPieces` splits the montage into pieces
  * (`Piece`), `chunks` splits long pieces into segments of at most one minute, each segment is rendered individually and
  * stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The `OverlayRenderer` is provided by
  * the main process (`askRendererForOverlays` in `apps/desktop/src/main/export.ts`); drawing happens in
@@ -64,7 +64,7 @@ export interface OverlayHeader {
   title: string;
   date: string;
   /**
-   * Matches video and time transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
+   * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
    */
   montageId: string;
   modeLabel: string;
@@ -83,7 +83,7 @@ export interface OverlayMedia {
 export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Point on the timeline at this position (`PlainDateTimeMs`); in cards the start of the interval. */
+  /** Time of day at this position (session local time in ms, `PlainDateTimeMs`); in cards the start of the interval. */
   plainDateTimeMs: number;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
@@ -125,7 +125,7 @@ export interface Piece {
   startFrame: number;
   endFrame: number;
   kind: OverlayFrame["kind"];
-  /** Point on the timeline at the start of the piece, `PlainDateTimeMs` (it runs runs runs in cards). */
+  /** Time point at the start of the piece in session time (`plainDateTimeMs`); it runs along except in cards. */
   startPlainDateTimeMs: number;
   title: string;
   body: string;
@@ -234,7 +234,7 @@ export function estimateMontageBytes(
 /**
  * Upper limit of the image bit rate (kbit/s) at 1280 × 720 and 25 frames/s, where an encoder needs one. It only applies
  * to very busy images (moving water, leaves in the wind); with 3000 kbit/s such images broke into blocks (issue #252).
- * In other formats it grows or shrinks like the image (`maxVideoKbps`).
+ * In other formats it grows or shrinks like the image (`getMaxVideoKbps`).
  */
 const MAX_VIDEO_KBPS = 8000;
 
@@ -347,7 +347,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
     const placement = place(source.id)!;
     return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
   };
-  const describe = (source: Source) => {
+  const formatSourceName = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     return `${source.label} ${device?.label ?? ""}`.trim();
   };
@@ -399,14 +399,14 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
       // first video.
       const mainAudio =
         audioOnly.find((s) => s.deviceId === refDevice) ??
-        audioOnly.toSorted((x, y) => lengthOf(place(y.id)!) - lengthOf(place(x.id)!))[0] ??
+        audioOnly.toSorted((x, y) => getPlacementLength(place(y.id)!) - getPlacementLength(place(x.id)!))[0] ??
         videos[0];
       const sounding = running.filter((s) => s.kind === "audio" || s.kind === "video");
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
         fromMs: cutPlainDateTimeMs - place(source.id)!.startMs,
-        label: describe(source),
+        label: formatSourceName(source),
       });
       pieces.push({
         startFrame,
@@ -432,7 +432,7 @@ export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_
   return pieces.filter((p) => p.endFrame > p.startFrame);
 }
 
-const lengthOf = (placement: Placement) => placement.endMs - placement.startMs;
+const getPlacementLength = (placement: Placement) => placement.endMs - placement.startMs;
 
 /** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
@@ -444,7 +444,7 @@ export interface DeviceTrack {
 }
 
 /**
- * Devices with audio in the montage, in track order: the reference device first, then as in the time.
+ * Devices with audio in the montage, in track order: the reference device first, then as in the session.
  * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
  */
 export function getDeviceTracks(
@@ -466,7 +466,7 @@ export function getDeviceTracks(
 }
 
 /** Name of the first audio track, depending on the mix. */
-export function mixTrackTitle(audioMix: "all" | "main" = "all"): string {
+export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
   return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
 }
 
@@ -544,11 +544,9 @@ export interface MontagePosition {
   /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /**
-   * Point on the timeline of the field day at this position and at the end of the montage (`PlainDateTimeMs`).
-   */
+  /** Time of day of the field day at this position and at the end of the montage (session local time, `PlainDateTimeMs`). */
   plainDateTimeMs: number;
-  endClockMs: number;
+  endPlainDateTimeMs: number;
 }
 
 /** Longer pieces are split into segments of this length (in seconds): renderable in parallel, fine progress. */
@@ -556,7 +554,7 @@ const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
 const LOOK_VERSION = 6;
 
-/** Splits pieces into segments of at most `CHUNK_S` seconds; time of day and positions in the files move runs. */
+/** Splits pieces into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(pieces: Piece[], fps: number): Piece[] {
   const most = CHUNK_S * fps;
   return pieces.flatMap((piece) => {
@@ -807,10 +805,10 @@ export async function renderMontage(
     const totalS = Math.round((pieces.at(-1)?.endFrame ?? 0) / fps);
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
-    // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const plainDateTimeMsAt = (piece: Piece, frames: number) =>
+    // In cards the clock stands still (see `getOverlayFrames`); only otherwise it runs on with the frames.
+    const getPlainDateTimeMsAt = (piece: Piece, frames: number) =>
       piece.kind === "card" ? piece.startPlainDateTimeMs : piece.startPlainDateTimeMs + frames * oneFrameMs;
-    const endClockMs = last ? plainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
+    const endPlainDateTimeMs = last ? getPlainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
       let doneCount = 0;
       for (const frames of doneFrames.values()) doneCount += frames;
@@ -822,8 +820,8 @@ export async function renderMontage(
         options.onPosition?.({
           part: unfinishedIndex + 1,
           parts: parts.length,
-          plainDateTimeMs: plainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
-          endClockMs,
+          plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
+          endPlainDateTimeMs: endPlainDateTimeMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
     };
@@ -853,8 +851,7 @@ export async function renderMontage(
               frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
               header: frames ? header : null,
               // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
-              // format the
-              // format is missing from the key, so segments from before issue #250 stay valid.
+              // format the format is left out of the key, so segments from before issue #250 stay valid.
               ...(isDefaultFormat(format) ? {} : { format }),
             }),
           )
@@ -881,9 +878,9 @@ export async function renderMontage(
         // show nothing new used to cost most of the computing time of these segments, and with the hardware encoder
         // (VideoToolbox) throughput that the segments with video lacked.
         // The stills go through ffmpeg back to back as if they were `fps` per second: that way the encoder gets the
-        // same settings as in the segments with video. `stillTimes` moves them to their place in the video.
+        // same settings as in the segments with video. `getStillTimes` moves them to their place in the video.
         const still = part.videos.length === 0;
-        // Started seconds counted in whole frames (see `framesFor`), not from the rounded duration.
+        // Started seconds counted in whole frames (see `getOverlayFrames`), not from the rounded duration.
         const stills = Math.ceil(frameCount / fps);
         const srcDur = still ? ((stills + 1) / fps).toFixed(3) : (stills + 1).toString();
         const args: string[] = [
@@ -944,7 +941,7 @@ export async function renderMontage(
           "-an",
           segmentVideoPath,
         ];
-        // ffmpeg reports the time before the stills are stretched (`stillTimes`): there every frame counts `fps` times.
+        // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps` times.
         const reportProgress = (ms: number) => {
           doneFrames.set(i, Math.min(frameCount, Math.round(ms / oneFrameMs) * (still ? fps : 1)));
           report();
@@ -996,7 +993,7 @@ export async function renderMontage(
     signal?.throwIfAborted();
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
-      { file: audio.mix, title: mixTrackTitle(options.audioMix) },
+      { file: audio.mix, title: formatMixTrackTitle(options.audioMix) },
       ...audio.perDevice.map((d) => ({ file: d.file, title: d.track.title })),
     ];
     const meta = 1 + tracks.length;
@@ -1123,7 +1120,7 @@ const MONTAGE_CACHE_MAX_AGE_MS = toMilliseconds({ days: 30 });
 
 /**
  * Remove caches of sessions that have not been exported for longer than `maxAgeMs`. Finished segments only speed up the
- * next export; otherwise about one montage video per time stays on disk permanently. Not already when a time is
+ * next export; otherwise about one montage video per session stays on disk permanently. Not already when a session is
  * deleted, because that can be undone. Returns the removed folders.
  */
 export async function pruneMontageCache(
