@@ -24,7 +24,7 @@ import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Badge, Checkbox, toCssVars } from "../ui/index.ts";
+import { Badge, Checkbox, toCSSVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
 import styles from "./CalendarRow.module.css";
@@ -130,7 +130,7 @@ function Track(props: RowProps & { label: string }) {
           key={tick}
           aria-hidden="true"
           className={styles.hour}
-          style={toCssVars({ tick: `${getAxisPercent(axis, tick)}%` })}
+          style={toCSSVars({ tick: `${getAxisPercent(axis, tick)}%` })}
         />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}

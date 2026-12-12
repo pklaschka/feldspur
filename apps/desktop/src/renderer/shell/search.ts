@@ -189,7 +189,7 @@ export function search(index: SearchIndex, query: string, limit: number): { hits
   const hits: Hit[] = [];
   let total = 0;
   for (const entry of index) {
-    if (!terms.every((term) => isMatch(entry, term))) continue;
+    if (!terms.every((term) => matches(entry, term))) continue;
     total++;
     if (hits.length < limit) hits.push(entry.hit);
   }
@@ -203,7 +203,7 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
  * second, and an episode that runs through it; it is also found where it is written in a text.
  */
-function isMatch(entry: Entry, term: string): boolean {
+function matches(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
   const timeRange = parseTimeOfDayRange(term);
   return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
