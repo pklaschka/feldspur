@@ -82,7 +82,7 @@ msgid "{changedCount, plural, one {# Originaldatei hat sich seit dem Einsammeln 
 msgstr "{changedCount, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
 
 #. Note in the room “Material”: originals that are no longer the files that were collected
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{changedCount, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
 msgstr "{changedCount, plural, one {# Originaldatei ist verändert.} other {# Originaldateien sind verändert.}}"
 
@@ -92,7 +92,7 @@ msgid "{changedCount, plural, one {# verändert} other {# verändert}}"
 msgstr "{changedCount, plural, one {# verändert} other {# verändert}}"
 
 #. Note about changed originals, after the first sentence that counts them
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
 msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Datei vom Einsammeln. Eine unveränderte Kopie lässt sich neu verknüpfen.} other {Sie sind nicht mehr die Dateien vom Einsammeln: Größe oder Prüfsumme sind anders. Zeiten und Mitschrift bleiben, wie sie sind, und beziehen sich auf die Dateien vom Einsammeln. Unveränderte Kopien lassen sich neu verknüpfen.}}"
 
@@ -269,14 +269,14 @@ msgstr "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht m
 #. Message after taking the changed file as the new original; {fileLabel}: its short label, e.g. V-02. Undo is in the history
 #. Message after taking the changed file as the new original; {fileLabel}: its short label, e.g. V-02. Undo is in the history
 #: apps/desktop/src/renderer/project/useProjectOriginals.ts
-#: apps/desktop/src/renderer/rooms/material/originals.ts
+#: apps/desktop/src/renderer/rooms/material/relink.ts
 msgid "{fileLabel}: Neue Fassung übernommen."
 msgstr "{fileLabel}: Neue Fassung übernommen."
 
 #. Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04
 #. Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04
 #: apps/desktop/src/renderer/project/useProjectOriginals.ts
-#: apps/desktop/src/renderer/rooms/material/originals.ts
+#: apps/desktop/src/renderer/rooms/material/relink.ts
 msgid "{fileLabel}: Original wieder verknüpft."
 msgstr "{fileLabel}: Original wieder verknüpft."
 
@@ -383,7 +383,7 @@ msgstr "{label} ist keine Ton- oder Videoaufnahme."
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{label}: <0>{path}</0> nicht übernommen."
 msgstr "{label}: <0>{path}</0> nicht übernommen."
 
@@ -422,7 +422,7 @@ msgid "{missingCount, plural, one {# fehlt} other {# fehlen}}"
 msgstr "{missingCount, plural, one {# fehlt} other {# fehlen}}"
 
 #. Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
 msgstr "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
 
@@ -450,7 +450,7 @@ msgstr "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fe
 #. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
 #. After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
 msgstr "{relinkedCount, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
 
@@ -625,12 +625,12 @@ msgid "Alle Einsätze"
 msgstr "Alle Einsätze"
 
 #. Note after checking every original again, when all are in order
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Alle Originale sind da und unverändert."
 msgstr "Alle Originale sind da und unverändert."
 
 #. Note after a search for originals, when none is missing any more
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Alle Originale sind wieder da."
 msgstr "Alle Originale sind wieder da."
 
@@ -877,7 +877,7 @@ msgstr "Aus dem Tagebuch"
 #. Link in a note: takes the note away, nothing else changes
 #: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Ausblenden"
 msgstr "Ausblenden"
 
@@ -1387,7 +1387,7 @@ msgstr "Die Stelle liegt hinter dem Ende von {label}."
 #. After a search for originals that stopped early; {scannedCount}: count of files looked at
 #. After a search for originals that stopped early; {scannedCount}: count of files looked at
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner."
 msgstr "Die Suche hat nach {scannedCount} Dateien aufgehört. Wähl einen engeren Ordner."
 
@@ -1791,7 +1791,7 @@ msgid "Feldspur darf die Datei nicht lesen."
 msgstr "Feldspur darf die Datei nicht lesen."
 
 #. Note in the room “Material”: some originals are not at their place, others changed
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 msgstr "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 
@@ -2180,11 +2180,11 @@ msgstr "Im Material zeigen"
 msgid "Im Ordner zeigen"
 msgstr "Im Ordner zeigen"
 
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur die Originale."
 msgstr "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Oft ist nur die Festplatte nicht angeschlossen oder ein Ordner umbenannt. Für Vorschau, Tonanalyse und Ausgabe braucht Feldspur die Originale."
 
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte Dateien sind nicht mehr die vom Einsammeln."
 msgstr "Im Projekt ist nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte sind vollständig. Veränderte Dateien sind nicht mehr die vom Einsammeln."
 
@@ -2237,7 +2237,7 @@ msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben,
 #. After a search for originals that found none
 #. After a search for originals that found none
 #: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "In diesem Ordner lag keins der gesuchten Originale."
 msgstr "In diesem Ordner lag keins der gesuchten Originale."
 
@@ -2712,7 +2712,7 @@ msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
 msgstr "Nur der Name ist nötig. Alles hier kannst du später ändern."
 
 #. Link in the note about originals: narrows the list to the files concerned
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Nur diese zeigen"
 msgstr "Nur diese zeigen"
 
@@ -2735,7 +2735,7 @@ msgid "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 
 #. Link in the note about originals: narrows the list to the files whose original is not found
-#: apps/desktop/src/renderer/rooms/material/OriginalsNote.tsx
+#: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Nur nicht gefundene zeigen"
 msgstr "Nur nicht gefundene zeigen"
 

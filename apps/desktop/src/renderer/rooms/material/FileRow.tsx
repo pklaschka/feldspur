@@ -12,7 +12,7 @@ import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
 import { startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
-import { needsRelink, useRelink } from "./originals.ts";
+import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
