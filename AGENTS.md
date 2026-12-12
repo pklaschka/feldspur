@@ -270,8 +270,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   liest sich wie ein Wert. (#365) Eine Prüfung darf auch ein Verb in der dritten Person sein, das schon wie eine
   Ja/Nein-Frage liest (`acceptsDrag()`, `matches()`, `showsUndoMessage()`); ein `is…` davor macht es schlechter
   (`isAcceptedDrag`). `isNotifying` hieße „meldet gerade“, nicht „meldet sich überhaupt“. (#370)
-- **Abkürzungen stehen in Namen wie geschrieben:** `FFmpeg`, `CSS` (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg`
-  oder `Css`. Ausnahme bei Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
+- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
+  Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
+  Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
   (`apps/desktop/src/renderer/i18n/GLOSSAR.md`), Oberfläche und Code benutzen dasselbe. (#311)
