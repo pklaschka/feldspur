@@ -5,7 +5,7 @@
 import { ProjectStore } from "@feldspur/core";
 import { setProjectDataset } from "@feldspur/media/dataset";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { cleanResearcher, buildResearcherRows } from "../src/main/researchers.ts";
+import { cleanResearcher, getResearcherRows } from "../src/main/researchers.ts";
 import { getInitials } from "../src/main/short.ts";
 
 let store: ProjectStore;
@@ -80,7 +80,7 @@ describe("what is stored for a researcher", () => {
 describe("the list of researchers", () => {
   it("names a device once, with the sessions it was carried in", () => {
     seed();
-    const [a, b] = buildResearcherRows(store);
+    const [a, b] = getResearcherRows(store);
     expect(a!.devices).toEqual([
       { label: "Handy", kind: "video", sessions: ["Markt", "Hafen"] },
       { label: "Rekorder", kind: "other", sessions: ["Markt"] },
@@ -91,11 +91,11 @@ describe("the list of researchers", () => {
   it("marks as creators those who carried a device, until the dataset names its own", () => {
     // Given: nobody is entered as creator of the dataset
     seed();
-    expect(buildResearcherRows(store).map((row) => row.creator)).toEqual([true, false]);
+    expect(getResearcherRows(store).map((row) => row.creator)).toEqual([true, false]);
     // When: the dataset names Testperson B
     setProjectDataset(store, { creators: "Testperson B" });
     // Then: the mark follows the dataset
-    expect(buildResearcherRows(store).map((row) => row.creator)).toEqual([false, true]);
+    expect(getResearcherRows(store).map((row) => row.creator)).toEqual([false, true]);
   });
 
   it("leaves the devices of a removed person to nobody, and undo gives them back", () => {
@@ -104,7 +104,7 @@ describe("the list of researchers", () => {
     // When: the person is removed in one step
     store.history.record("Person entfernt", () => store.deletePerson(a.id));
     // Then: the devices stay and name nobody
-    expect(buildResearcherRows(store).map((row) => row.name)).toEqual(["Testperson B"]);
+    expect(getResearcherRows(store).map((row) => row.name)).toEqual(["Testperson B"]);
     const carried = () => store.listSessions().flatMap((s) => store.listDevices(s.id).map((d) => d.personId));
     expect(carried()).toEqual([null, null, null]);
     // When: undone
