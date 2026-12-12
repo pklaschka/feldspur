@@ -2,7 +2,7 @@
  * What the help menu needs to know without React: where the handbook (= „Handbuch“, the guide for people who use
  * Feldspur) opens for the place at hand, and how the commands are sorted on the “Alle Tasten” (all keys) sheet.
  */
-import { getHandbookUrl } from "../../shared/handbook.ts";
+import { getHandbookSectionUrl } from "../../shared/handbook.ts";
 import type { Command } from "../commands/index.ts";
 import type { RoomId } from "./rooms.ts";
 
@@ -27,9 +27,9 @@ const SECTION = {
  * @param room Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
  *   leads to the beginning as well.
  */
-export function handbookUrl(room: string | undefined): string {
+export function getHandbookUrl(room: string | undefined): string {
   const known = room !== undefined && Object.hasOwn(SECTION, room);
-  return getHandbookUrl(known ? SECTION[room as RoomId] : START);
+  return getHandbookSectionUrl(known ? SECTION[room as RoomId] : START);
 }
 
 /** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
@@ -45,7 +45,7 @@ export interface KeySection {
  * @param commands All registered commands (`ALL_COMMANDS`).
  * @param room Id of the open room; its commands are registered under the scope `rooms/<id>`.
  */
-export function keySections(commands: readonly Command[], room: string | undefined): KeySection[] {
+export function getKeySections(commands: readonly Command[], room: string | undefined): KeySection[] {
   const withKey = commands.filter((command) => command.keys.length > 0);
   const sections: KeySection[] = [
     { id: "room", commands: room ? withKey.filter((command) => command.scope === `rooms/${room}`) : [] },

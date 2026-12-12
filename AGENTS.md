@@ -118,7 +118,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
   sammeln.
 - IPC nur über `handle` (`apps/desktop/src/main/ipc/handle.ts`, Regel `feldspur/ipc-through-handle`), nie
   `ipcMain.handle` direkt: so kommt der Fehler mit allem in der Oberfläche an.
-- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `describeError`, nie `error.message`.
+- Die Oberfläche zeigt Fehler mit `<ErrorNote error={…} />` oder `getShownError`, nie `error.message`.
 - Tests prüfen die Kennung (`toThrow("main/session.dateFormat")` oder `expect.objectContaining({ code, params })`),
   nicht den Satz.
 
@@ -129,7 +129,7 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
 
 - Module `shell`, `project`, `rooms/*`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
-- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `fakePlatform()`.
+- `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
   einem Store je Raum. Weitere Bibliotheken erst nach Rückfrage.
 - Jeder Text der Oberfläche steht in einem Lingui-Makro (`<Trans>`, `t`, `msg`); Deutsch ist die Quelle. Nach einer
@@ -222,7 +222,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
-  neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
+  neben seiner Erklärung: `getContextChoice(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
@@ -241,7 +241,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
   eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
   Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
-  es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`plainDateTimeMsAt()`, nicht
+  es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`canEnterTimeByHand` statt `takesClock`). (#347)
@@ -298,7 +298,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   einem Element ist `data-x={on || undefined}` oder, wenn er immer gilt, ein nacktes `data-x`, nie `=""` oder
   `? "" : undefined` (`feldspur/data-flags`). Gefundenes wird im ganzen Code behoben, nicht nur im PR. Einzelheiten:
   `apps/desktop/src/renderer/styles/README.md`. (#324)
-- **Inline-Stile setzen nur CSS-Variablen** (`cssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
+- **Inline-Stile setzen nur CSS-Variablen** (`toCssVars()` aus `ui`), das CSS hält Vorgabe und Benutzung; in
   `calc()` und Verwandten stehen nur Namen, keine Längen (`feldspur/named-lengths`). Gruppen von Feldern sind
   `<fieldset>` mit `<legend>`: erst das passende Element suchen, dann `role`. (#325, #326)
 - **Eine Komponente je Datei**, außer Teilen eines Ganzen, Spielarten eines Aussehens und den Komponenten einer

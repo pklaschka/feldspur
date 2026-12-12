@@ -15,7 +15,7 @@ export interface HashOptions {
 }
 
 /** SHA-256 of a file, streamed (also for videos several hours long). */
-export async function sha256File(path: string, options: HashOptions = {}): Promise<string> {
+export async function computeFileSha256(path: string, options: HashOptions = {}): Promise<string> {
   const hash = createHash("sha256");
   let bytes = 0;
   options.signal?.throwIfAborted();

@@ -6,7 +6,7 @@
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts";
-import { acceleratorOf, keysOn, type Command, type KeyPlatform } from "../commands/index.ts";
+import { toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
@@ -50,7 +50,7 @@ const TEXT_EDIT = {
 } as const satisfies Record<string, TextEdit>;
 
 /** What the command with this id does to the typing in a text field; `undefined` for every other command. */
-function textEditOf(id: string): TextEdit | undefined {
+function getTextEdit(id: string): TextEdit | undefined {
   const table: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
   return Object.hasOwn(table, id) ? table[id] : undefined;
 }
@@ -65,35 +65,35 @@ const LINE: MenuEntry = { kind: "separator" };
  * @param active Ids of the commands that currently apply; the others are greyed out.
  */
 // long-function: one list per menu, read top to bottom like the menu bar itself
-export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<string>): AppMenu[] {
-  const role = (name: MenuRole): MenuEntry => ({ kind: "role", role: name, label: i18n._(ROLE[name]) });
-  const command = (item: Command): MenuEntry => {
-    const key = keysOn(item, platform)[0];
+export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<string>): AppMenu[] {
+  const toRoleEntry = (name: MenuRole): MenuEntry => ({ kind: "role", role: name, label: i18n._(ROLE[name]) });
+  const toCommandEntry = (item: Command): MenuEntry => {
+    const key = getKeysOn(item, platform)[0];
     return {
       kind: "command",
       id: item.id,
       label: i18n._(item.label),
-      accelerator: key ? acceleratorOf(key) : undefined,
+      accelerator: key ? toAccelerator(key) : undefined,
       // Undo and redo always have the typing in a text field to act on.
-      enabled: active.has(item.id) || textEditOf(item.id) !== undefined,
+      enabled: active.has(item.id) || getTextEdit(item.id) !== undefined,
     };
   };
   const isMac = platform === "mac";
   const file = [
-    command(PROJECT_COMMANDS.newProject),
-    command(PROJECT_COMMANDS.openProject),
+    toCommandEntry(PROJECT_COMMANDS.newProject),
+    toCommandEntry(PROJECT_COMMANDS.openProject),
     LINE,
-    command(SESSION_COMMANDS.newSession),
-    command(SESSION_COMMANDS.sessionDetails),
-    command(SESSION_COMMANDS.renameSession),
-    command(SESSION_COMMANDS.deleteSession),
+    toCommandEntry(SESSION_COMMANDS.newSession),
+    toCommandEntry(SESSION_COMMANDS.sessionDetails),
+    toCommandEntry(SESSION_COMMANDS.renameSession),
+    toCommandEntry(SESSION_COMMANDS.deleteSession),
     LINE,
-    command(MATERIAL_COMMANDS.collectFiles),
-    command(MATERIAL_COMMANDS.collectFolders),
-    command(MATERIAL_COMMANDS.checkOriginals),
-    command(MATERIAL_COMMANDS.searchOriginals),
+    toCommandEntry(MATERIAL_COMMANDS.collectFiles),
+    toCommandEntry(MATERIAL_COMMANDS.collectFolders),
+    toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
+    toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
     LINE,
-    command(PROJECT_COMMANDS.openBackup),
+    toCommandEntry(PROJECT_COMMANDS.openBackup),
   ];
   return [
     ...(isMac
@@ -101,52 +101,60 @@ export function appMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<
           {
             label: "Feldspur",
             role: "appMenu" as const,
-            entries: [role("about"), LINE, role("hide"), role("hideOthers"), role("unhide"), LINE, role("quit")],
+            entries: [
+              toRoleEntry("about"),
+              LINE,
+              toRoleEntry("hide"),
+              toRoleEntry("hideOthers"),
+              toRoleEntry("unhide"),
+              LINE,
+              toRoleEntry("quit"),
+            ],
           },
         ]
       : []),
     // On the Mac, quitting belongs to the app's own menu.
-    { label: i18n._(TITLE.file), entries: isMac ? file : [...file, LINE, role("quit")] },
+    { label: i18n._(TITLE.file), entries: isMac ? file : [...file, LINE, toRoleEntry("quit")] },
     {
       label: i18n._(TITLE.edit),
       role: "editMenu",
       entries: [
-        command(EDIT_COMMANDS.undo),
-        command(EDIT_COMMANDS.redo),
+        toCommandEntry(EDIT_COMMANDS.undo),
+        toCommandEntry(EDIT_COMMANDS.redo),
         LINE,
-        role("cut"),
-        role("copy"),
-        role("paste"),
-        role("selectAll"),
-        command(MATERIAL_COMMANDS.chooseNone),
+        toRoleEntry("cut"),
+        toRoleEntry("copy"),
+        toRoleEntry("paste"),
+        toRoleEntry("selectAll"),
+        toCommandEntry(MATERIAL_COMMANDS.chooseNone),
         LINE,
-        command(NAV_COMMANDS.search),
+        toCommandEntry(NAV_COMMANDS.search),
       ],
     },
     {
       label: i18n._(TITLE.view),
       entries: [
-        command(NAV_COMMANDS.overview),
-        ...Object.values(ROOM_COMMANDS).map(command),
+        toCommandEntry(NAV_COMMANDS.overview),
+        ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
         LINE,
-        command(NAV_COMMANDS.messages),
+        toCommandEntry(NAV_COMMANDS.messages),
         LINE,
-        role("zoomIn"),
-        role("zoomOut"),
-        role("resetZoom"),
-        role("togglefullscreen"),
+        toRoleEntry("zoomIn"),
+        toRoleEntry("zoomOut"),
+        toRoleEntry("resetZoom"),
+        toRoleEntry("togglefullscreen"),
       ],
     },
-    { label: i18n._(TITLE.window), role: "windowMenu", entries: [role("minimize"), role("close")] },
+    { label: i18n._(TITLE.window), role: "windowMenu", entries: [toRoleEntry("minimize"), toRoleEntry("close")] },
     {
       label: i18n._(TITLE.help),
       role: "help",
       entries: [
-        command(HELP_COMMANDS.handbook),
-        command(HELP_COMMANDS.keys),
+        toCommandEntry(HELP_COMMANDS.handbook),
+        toCommandEntry(HELP_COMMANDS.keys),
         LINE,
-        command(HELP_COMMANDS.cite),
-        ...(isMac ? [] : [LINE, role("about")]),
+        toCommandEntry(HELP_COMMANDS.cite),
+        ...(isMac ? [] : [LINE, toRoleEntry("about")]),
       ],
     },
   ];
@@ -162,10 +170,10 @@ export type MenuAction = { run: Command } | { edit: TextEdit };
  * @param focused The element holding keyboard focus (`document.activeElement`).
  * @returns `null` for an id that is no registered command.
  */
-export function menuAction(id: string, focused: Element | null): MenuAction | null {
+export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
   const command = ALL_COMMANDS.find((item) => item.id === id);
   if (!command) return null;
   const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
-  const textEdit = textEditOf(id);
+  const textEdit = getTextEdit(id);
   return textEdit && typing ? { edit: textEdit } : { run: command };
 }

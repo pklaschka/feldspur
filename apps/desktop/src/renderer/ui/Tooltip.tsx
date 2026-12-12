@@ -13,7 +13,7 @@ import styles from "./Tooltip.module.css";
  * Attributes for the control a tooltip belongs to: `<button {...tooltipFor(id)}>`. `describes` is set when the tooltip
  * says more than the control's name; it is then read as its description.
  */
-export function tooltipFor(id: string, describes = false): Record<string, string> {
+export function getTooltipProps(id: string, describes = false): Record<string, string> {
   // React passes unknown lowercase attributes through; its types do not know `interestfor` yet.
   if (describes) return { interestfor: id, "aria-describedby": id };
   // The browser makes a plain hint the description of its control. Where the hint only repeats the name (and a key

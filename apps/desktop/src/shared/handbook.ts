@@ -11,6 +11,6 @@ const HANDBOOK = "https://purl.archive.org/feldspur";
  *
  * @param anchor Id of the section's heading as Quarto writes it, such as `sec-erste-schritte`.
  */
-export function getHandbookUrl(anchor: string): string {
+export function getHandbookSectionUrl(anchor: string): string {
   return `${HANDBOOK}#${anchor}`;
 }

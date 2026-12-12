@@ -8,7 +8,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { StampMeaning } from "@feldspur/core/model";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { timeZones, zoneName } from "../../i18n/index.ts";
+import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../ui/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -94,7 +94,7 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
       { onSuccess: props.onDone },
     );
   };
-  const sessionZone = zoneName(session.timeZone, session.date);
+  const sessionZone = formatZoneName(session.timeZone, session.date);
   return (
     <form id={props.id} className={styles.deviceClock} onSubmit={submit}>
       <Field label={t({ comment: "Time zone of a device: label of the choice of zone", message: "Zeitzone" })}>
@@ -105,9 +105,9 @@ function Settings(props: { id: string; device: DeviceRow; session: SessionView["
               message: `Wie der Einsatz (${sessionZone})`,
             })}
           </option>
-          {timeZones(device.timeZone ?? session.timeZone).map((name) => (
+          {getTimeZones(device.timeZone ?? session.timeZone).map((name) => (
             <option key={name} value={name}>
-              {zoneName(name, session.date)}
+              {formatZoneName(name, session.date)}
             </option>
           ))}
         </Select>

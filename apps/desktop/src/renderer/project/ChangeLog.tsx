@@ -20,7 +20,7 @@ import {
 } from "../../shared/changelog.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
-import { changeLogQuery, usePlatform } from "../platform/index.ts";
+import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, Sheet } from "../ui/index.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
@@ -33,7 +33,7 @@ import styles from "./ChangeLog.module.css";
  */
 export function ChangeLog() {
   const platform = usePlatform();
-  const log = useInfiniteQuery(changeLogQuery(platform));
+  const log = useInfiniteQuery(getChangeLogQuery(platform));
   const save = useMutation({ mutationFn: () => platform.exportChangeLog() });
   const steps = log.data?.pages.flat();
   const failed = log.error ?? save.error;

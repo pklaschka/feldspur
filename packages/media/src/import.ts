@@ -22,7 +22,7 @@ import {
   type EvidenceDraft,
 } from "./evidence.ts";
 import { refineClipTimes } from "./clip-times.ts";
-import { sha256File } from "./hash.ts";
+import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, input, outside } from "@feldspur/core/errors";
@@ -264,7 +264,7 @@ async function walk(path: string, out: Listed[], options: ScanOptions, found: ()
 }
 
 /** All files under `paths`, each only once, even if paths overlap. */
-async function listWithStats(paths: string[], options: ScanOptions = {}): Promise<Listed[]> {
+async function findFilesWithStats(paths: string[], options: ScanOptions = {}): Promise<Listed[]> {
   const out: Listed[] = [];
   let last = 0;
   const reportListingProgress = () => {
@@ -289,8 +289,8 @@ async function listWithStats(paths: string[], options: ScanOptions = {}): Promis
 }
 
 /** Only the paths of all files that collecting would read. */
-export async function listFiles(paths: string[]): Promise<string[]> {
-  return (await listWithStats(paths)).map((f) => f.path);
+export async function findFiles(paths: string[]): Promise<string[]> {
+  return (await findFilesWithStats(paths)).map((f) => f.path);
 }
 
 /** Name of a guessed device if the metadata name no model. */
@@ -390,7 +390,7 @@ export async function inspectFile(
     path,
     fileName,
     sizeBytes: stats.size,
-    sha256: await sha256File(path, options),
+    sha256: await computeFileSha256(path, options),
     kind,
     durationMs: kind === "video" || kind === "audio" ? (probe?.durationMs ?? null) : null,
     metadata,
@@ -402,7 +402,7 @@ export async function inspectFile(
 }
 
 /** One line for the log: what came out of reading a file. */
-function describeCandidate(candidate: ImportCandidate): string {
+function formatCandidate(candidate: ImportCandidate): string {
   const times = candidate.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "no time";
   const warn = candidate.warnings.length
     ? `, notes: ${candidate.warnings.map((w) => IMPORT_WARNINGS[w]).join("; ")}`
@@ -416,7 +416,7 @@ function describeCandidate(candidate: ImportCandidate): string {
  */
 export async function scanPaths(paths: string[], options: ScanOptions = {}): Promise<ImportCandidate[]> {
   const started = performance.now();
-  const files = await listWithStats(paths, options);
+  const files = await findFilesWithStats(paths, options);
   const bytesTotal = files.reduce((n, f) => n + f.size, 0);
   log("collect", `${files.length} files found (${logSize(bytesTotal)}) in ${paths.join(", ")}`);
   const out: ImportCandidate[] = [];
@@ -425,14 +425,14 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
   let bytesReused = 0;
   let last = 0;
   // Only rebuild the summary when a file was added (not on every byte report).
-  let found = EMPTY_TALLY;
+  let reportListingProgress = EMPTY_TALLY;
   let foundFor = 0;
   const report = (done: number, path: string, extra = 0, force = false) => {
     const now = Date.now();
     if (!force && now - last < 150) return;
     last = now;
     if (foundFor !== out.length) {
-      found = tallyCandidates(out, options.timeZone);
+      reportListingProgress = tallyCandidates(out, options.timeZone);
       foundFor = out.length;
     }
     options.onProgress?.({
@@ -444,7 +444,7 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       path,
       reused,
       bytesReused,
-      found,
+      found: reportListingProgress,
     });
   };
   for (const [i, file] of files.entries()) {
@@ -469,7 +469,7 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       });
       options.cache?.set(file, candidate);
       out.push(candidate);
-      log("collect", `  ${describeCandidate(candidate)}, ${logSince(fileStarted)}`);
+      log("collect", `  ${formatCandidate(candidate)}, ${logSince(fileStarted)}`);
     } catch (error) {
       options.signal?.throwIfAborted();
       if (!options.onSkipped) throw error;

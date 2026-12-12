@@ -7,9 +7,9 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
-import { errorLine } from "../errors/index.ts";
-import { formatDate, intlLocale } from "../i18n/index.ts";
-import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
+import { formatErrorLine } from "../errors/index.ts";
+import { formatDate, toIntlLocale } from "../i18n/index.ts";
+import { getRecentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
 import styles from "./Recent.module.css";
 
@@ -26,13 +26,13 @@ const ROW_SELECTOR = "[data-row]";
  * @returns `today` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if `iso`
  *   cannot be read.
  */
-export function timeOrDayOf(iso: string, locale: string, zone = Temporal.Now.timeZoneId()) {
+export function formatTimeOrDay(iso: string, locale: string, zone = Temporal.Now.timeZoneId()) {
   try {
     const at = Temporal.Instant.from(iso).toZonedDateTimeISO(zone);
     if (!at.toPlainDate().equals(Temporal.Now.plainDateISO(zone))) {
       return { today: false, text: formatDate(at.toPlainDate().toString(), locale) };
     }
-    const time = at.toPlainTime().toLocaleString(intlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+    const time = at.toPlainTime().toLocaleString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
     return { today: true, text: time };
   } catch {
     return null;
@@ -51,12 +51,12 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: recentProjects } = useSuspenseQuery(recentProjectsQuery(platform));
+  const { data: recentProjects } = useSuspenseQuery(getRecentProjectsQuery(platform));
   const list = useRef<HTMLUListElement>(null);
   const forget = useMutation({
     mutationFn: (entry: RecentProject) => platform.forgetRecent(entry.path),
     onSuccess: (rest, entry) => {
-      client.setQueryData(recentProjectsQuery(platform).queryKey, rest);
+      client.setQueryData(getRecentProjectsQuery(platform).queryKey, rest);
       const { name } = entry;
       announce(
         t({
@@ -66,7 +66,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
       );
     },
     // The row stays; without a message the click would seem to have done nothing.
-    onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
   });
   const onForget = (entry: RecentProject, index: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.
@@ -104,7 +104,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
 function Row(props: { entry: RecentProject; onOpen: () => void; onForget: () => void }) {
   const { i18n, t } = useLingui();
   const { name, folder, missing, openedAt } = props.entry;
-  const opened = timeOrDayOf(openedAt, i18n.locale);
+  const opened = formatTimeOrDay(openedAt, i18n.locale);
   const time = opened?.text ?? "";
   const when = missing
     ? t({ comment: "Recent projects: this project's file is no longer where it was", message: "Datei nicht gefunden" })

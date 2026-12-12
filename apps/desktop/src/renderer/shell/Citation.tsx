@@ -18,7 +18,7 @@ import {
 } from "../../shared/citation.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
-import { citationQuery, usePlatform } from "../platform/index.ts";
+import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
 import { HELP_COMMANDS } from "./commands.ts";
 import styles from "./Citation.module.css";
@@ -31,7 +31,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: info } = useQuery(citationQuery(platform));
+  const { data: info } = useQuery(getCitationQuery(platform));
   const [format, setFormat] = useState<CitationFormat>("apa");
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
@@ -39,7 +39,10 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
     mutationFn: () => platform.lookupCitationDoi(),
     onSuccess: (result) => {
       if (result.state !== "found") return;
-      client.setQueryData(citationQuery(platform).queryKey, (old) => old && { ...old, versionDoi: result.versionDoi });
+      client.setQueryData(
+        getCitationQuery(platform).queryKey,
+        (old) => old && { ...old, versionDoi: result.versionDoi },
+      );
       // What was copied before still carries the DOI for all versions.
       setCopied(null);
       // The button that started the lookup is gone; the next step is to copy.

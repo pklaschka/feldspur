@@ -1,13 +1,13 @@
 /**
  * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
- * instead of the main process (`fakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
+ * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
  * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import type { ReactNode } from "react";
 import type { Platform } from "../platform/index.ts";
-import { after, app, type Step } from "./acting.tsx";
+import { showAfterSteps, showApp, type Step } from "./acting.tsx";
 import { Placeholder } from "../ui/index.ts";
-import { ERROR_STATES, failure } from "./errors.tsx";
+import { ERROR_STATES, createFailure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
@@ -29,22 +29,25 @@ export interface GalleryState {
 }
 
 /** The search, opened with its button in the header and asked for `query`. */
-function searching(at: string, query: string, all = false): () => ReactNode {
-  return after(
+function showSearch(at: string, query: string, all = false): () => ReactNode {
+  return showAfterSteps(
     [
       { click: 'header button[aria-keyshortcuts="Control+K"], header button[aria-keyshortcuts="Meta+K"]' },
       ...(all ? [{ click: "dialog[data-bare] label:last-of-type input" }] : []),
       { type: query, into: 'dialog[data-bare] [role="combobox"]' },
     ],
-    app(at),
+    showApp(at),
   );
 }
 
 const HELP_BUTTON_SELECTOR = 'header button[aria-haspopup="menu"]';
 
 /** A dialog of the help menu, opened through the menu: `entry` selects the menu entry. */
-function helping(at: string, entry: string, more: readonly Step[] = [], calls: Partial<Platform> = {}) {
-  return after([{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more], app(at, calls));
+function showHelp(at: string, entry: string, more: readonly Step[] = [], calls: Partial<Platform> = {}) {
+  return showAfterSteps(
+    [{ click: HELP_BUTTON_SELECTOR }, { click: `header [role="menu"] ${entry}` }, ...more],
+    showApp(at, calls),
+  );
 }
 
 const ROOM_TITLES = {
@@ -76,48 +79,53 @@ export const STATES: readonly GalleryState[] = [
     id: "start-without-project",
     group: "project",
     title: "Start with recently opened projects, one of them gone",
-    render: app("/", { currentProject: async () => null }),
+    render: showApp("/", { currentProject: async () => null }),
   },
   {
     id: "start-first-time",
     group: "project",
     title: "Start the very first time: no project opened yet",
-    render: app("/", { currentProject: async () => null, recentProjects: async () => [] }),
+    render: showApp("/", { currentProject: async () => null, recentProjects: async () => [] }),
   },
   {
     id: "start-open-failed",
     group: "project",
     title: "Start: a recent project cannot be opened",
-    render: after(
+    render: showAfterSteps(
       [{ click: "main [data-row]" }],
-      app("/", {
+      showApp("/", {
         currentProject: async () => null,
-        openRecent: () => Promise.reject(failure("main/state.cannotOpen", "outside")),
+        openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
       }),
     ),
   },
-  { id: "overview", group: "project", title: "Overview of a project with three sessions", render: app("/overview") },
+  {
+    id: "overview",
+    group: "project",
+    title: "Overview of a project with three sessions",
+    render: showApp("/overview"),
+  },
   {
     id: "overview-empty",
     group: "project",
     title: "Overview of a project without sessions",
-    render: app("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+    render: showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
   },
   {
     id: "project-open-failed",
     group: "shell",
     title: "Another project cannot be opened",
-    render: after(
+    render: showAfterSteps(
       // “Projekt öffnen…”: the first entry after the recent projects
       [{ click: '.shell-rail hr + [role="menuitem"]' }],
-      app("/overview", { openProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
+      showApp("/overview", { openProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
     ),
   },
   {
     id: "history-steps",
     group: "shell",
     title: "Undo and redo name their step",
-    render: app(`/session/${SESSION_ID}/timeline`, {
+    render: showApp(`/session/${SESSION_ID}/timeline`, {
       historyState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
     }),
   },
@@ -125,9 +133,9 @@ export const STATES: readonly GalleryState[] = [
     id: "history-undone",
     group: "shell",
     title: "Message after undo, with “Wiederholen” and “Zeigen”",
-    render: after(
+    render: showAfterSteps(
       [{ click: 'button[aria-description="Notiz gelöscht"]' }],
-      app(`/session/${SESSION_ID}/timeline`, {
+      showApp(`/session/${SESSION_ID}/timeline`, {
         historyState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
         undo: async () => ({
           label: "Notiz gelöscht",
@@ -142,43 +150,43 @@ export const STATES: readonly GalleryState[] = [
     id: "search-hits",
     group: "shell",
     title: "Search: hits in all sessions",
-    render: searching(`/session/${SESSION_ID}/transcription`, "feuerwehr", true),
+    render: showSearch(`/session/${SESSION_ID}/transcription`, "feuerwehr", true),
   },
   {
     id: "search-nothing",
     group: "shell",
     title: "Search: nothing found in this session",
-    render: searching(`/session/${SESSION_ID}/transcription`, "Fütterung"),
+    render: showSearch(`/session/${SESSION_ID}/transcription`, "Fütterung"),
   },
   {
     id: "search-empty",
     group: "shell",
     title: "Search: just opened, from the overview",
-    render: searching("/overview", ""),
+    render: showSearch("/overview", ""),
   },
   {
     id: "help-menu",
     group: "shell",
     title: "Help menu: handbook, all keys, language, citation",
-    render: after([{ click: HELP_BUTTON_SELECTOR }], app(`/session/${SESSION_ID}/timeline`)),
+    render: showAfterSteps([{ click: HELP_BUTTON_SELECTOR }], showApp(`/session/${SESSION_ID}/timeline`)),
   },
   {
     id: "help-keys",
     group: "shell",
     title: "All keys (F1)",
-    render: helping(`/session/${SESSION_ID}/timeline`, '[aria-keyshortcuts="F1"]'),
+    render: showHelp(`/session/${SESSION_ID}/timeline`, '[aria-keyshortcuts="F1"]'),
   },
   {
     id: "cite",
     group: "shell",
     title: "Cite Feldspur: with the DOI for all versions",
-    render: helping("/overview", "> button:last-child"),
+    render: showHelp("/overview", "> button:last-child"),
   },
   {
     id: "cite-found",
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
-    render: helping("/overview", "> button:last-child", [], {
+    render: showHelp("/overview", "> button:last-child", [], {
       citationInfo: async () => ({
         ...CITATION,
         versionDoi: {
@@ -193,7 +201,7 @@ export const STATES: readonly GalleryState[] = [
     id: "cite-offline",
     group: "shell",
     title: "Cite Feldspur: Zenodo cannot be reached",
-    render: helping("/overview", "> button:last-child", [{ click: 'dialog[open] [data-action="lookup"]' }], {
+    render: showHelp("/overview", "> button:last-child", [{ click: 'dialog[open] [data-action="lookup"]' }], {
       lookupCitationDoi: async () => ({ state: "offline" }),
     }),
   },
@@ -204,26 +212,31 @@ export const STATES: readonly GalleryState[] = [
     id: "session-unknown",
     group: "shell",
     title: "Address with a session that does not exist",
-    render: app("/session/gone/material"),
+    render: showApp("/session/gone/material"),
   },
   {
     id: "start-loading",
     group: "shell",
     title: "Project still loading",
-    render: app("/", { currentProject: () => new Promise(() => {}) }),
+    render: showApp("/", { currentProject: () => new Promise(() => {}) }),
   },
   {
     id: "start-error",
     group: "shell",
     title: "Project cannot be read",
-    render: app("/", { currentProject: () => Promise.reject(failure("main/state.cannotOpen", "outside")) }),
+    render: showApp("/", { currentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
   },
-  { id: "room-unknown", group: "shell", title: "Address without room", render: app(`/session/${SESSION_ID}/basement`) },
+  {
+    id: "room-unknown",
+    group: "shell",
+    title: "Address without room",
+    render: showApp(`/session/${SESSION_ID}/basement`),
+  },
   ...Object.entries(ROOM_TITLES).map(([room, title]) => ({
     id: `room-${room}`,
     group: `rooms/${room}`,
     title: `Room “${title}” in the frame`,
-    render: app(`/session/${SESSION_ID}/${room}`),
+    render: showApp(`/session/${SESSION_ID}/${room}`),
   })),
   ...MATERIAL_STATES,
 ];

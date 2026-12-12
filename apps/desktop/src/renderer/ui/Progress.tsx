@@ -2,7 +2,7 @@
  * Progress bar (DESIGN.md, “Rückmeldung”): how far something that takes time has come. It is the platform's own
  * `<progress>`, so screen readers get value and name without extra roles.
  */
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Progress.module.css";
 
 /** Properties of `Progress`. */
@@ -22,7 +22,7 @@ export function Progress(props: ProgressProps) {
   return (
     <progress
       aria-label={props.label}
-      className={cx(styles.progress, props.className)}
+      className={joinClassNames(styles.progress, props.className)}
       max={1}
       value={props.value === undefined ? undefined : Math.min(1, Math.max(0, props.value))}
     />

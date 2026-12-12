@@ -9,7 +9,7 @@
  * @param current The zone that is set now; it is listed even if the system does not know it (a project from another
  *   computer), so that opening the dialog never changes it.
  */
-export function timeZones(current: string): string[] {
+export function getTimeZones(current: string): string[] {
   const zones = Intl.supportedValuesOf("timeZone");
   return zones.includes(current) ? zones : [current, ...zones];
 }
@@ -21,7 +21,7 @@ export function timeZones(current: string): string[] {
  * @param date Calendar day, “2026-09-14”; noon of that day decides between summer and winter time.
  * @returns The offset, or an empty text for a zone or a day the system cannot read.
  */
-export function utcOffset(zone: string, date: string): string {
+export function formatUtcOffset(zone: string, date: string): string {
   try {
     const noon = Temporal.PlainDate.from(date).toZonedDateTime({ timeZone: zone, plainTime: "12:00" });
     // “+02:00” reads as “UTC+2”, “-03:30” as “UTC−3:30”, with a real minus sign.
@@ -38,6 +38,6 @@ export function utcOffset(zone: string, date: string): string {
  *
  * @param date Calendar day, “2026-09-14”, usually the day of the session.
  */
-export function zoneName(zone: string, date: string): string {
-  return [zone.replaceAll("_", " "), utcOffset(zone, date)].filter(Boolean).join(" · ");
+export function formatZoneName(zone: string, date: string): string {
+  return [zone.replaceAll("_", " "), formatUtcOffset(zone, date)].filter(Boolean).join(" · ");
 }

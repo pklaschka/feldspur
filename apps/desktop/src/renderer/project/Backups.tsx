@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BackupOverview } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
-import { backupsQuery, recentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import { getBackupsQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Sheet, Table } from "../ui/index.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
@@ -22,7 +22,7 @@ import styles from "./Backups.module.css";
 function useBackups() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const query = backupsQuery(platform);
+  const query = getBackupsQuery(platform);
   const { data: overview, error } = useQuery(query);
   // A cancelled file dialog returns null; then nothing changes.
   const create = useMutation({
@@ -34,7 +34,7 @@ function useBackups() {
     onSuccess: (project) => {
       if (!project) return;
       setProject(client, project);
-      void client.invalidateQueries({ queryKey: recentProjectsQuery(platform).queryKey });
+      void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
     },
   });
   return { overview, error, create, openCopy };

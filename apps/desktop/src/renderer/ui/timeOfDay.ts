@@ -18,7 +18,7 @@ const SEPARATOR = /[:.,h ]/;
  *
  * @param options Whether the field takes seconds.
  */
-export const timeOfDayLength = (options: TimeOfDayOptions = {}) => (options.seconds ? 8 : 5);
+export const getTimeOfDayLength = (options: TimeOfDayOptions = {}) => (options.seconds ? 8 : 5);
 
 /**
  * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
@@ -138,8 +138,8 @@ export function normalizeTimeOfDay(input: string, options: TimeOfDayOptions = {}
   const seconds = match[3] === undefined ? null : Number(match[3]);
   if (hours > 23 || minutes > 59 || (seconds !== null && seconds > 59)) return null;
   if (seconds !== null && !options.seconds) return null;
-  const twoDigits = (value: number) => String(value).padStart(2, "0");
-  return `${twoDigits(hours)}:${twoDigits(minutes)}${seconds === null ? "" : `:${twoDigits(seconds)}`}`;
+  const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+  return `${padTwoDigits(hours)}:${padTwoDigits(minutes)}${seconds === null ? "" : `:${padTwoDigits(seconds)}`}`;
 }
 
 /**
@@ -155,6 +155,6 @@ export function stepTimeOfDay(value: string, minutes: number, options: TimeOfDay
   if (!normalized) return value;
   const total =
     (((Number(normalized.slice(0, 2)) * 60 + Number(normalized.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;
-  const twoDigits = (value: number) => String(value).padStart(2, "0");
-  return `${twoDigits(Math.floor(total / 60))}:${twoDigits(total % 60)}${normalized.slice(5)}`;
+  const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+  return `${padTwoDigits(Math.floor(total / 60))}:${padTwoDigits(total % 60)}${normalized.slice(5)}`;
 }

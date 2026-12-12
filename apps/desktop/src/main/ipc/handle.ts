@@ -10,7 +10,7 @@ import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
 import type { IpcReply } from "../../shared/api.ts";
 
-/** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`createBugError`). */
+/** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */
 export function handle<A extends unknown[], R>(
   channel: string,
   handler: (event: Electron.IpcMainInvokeEvent, ...args: A) => R | Promise<R>,

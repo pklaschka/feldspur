@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import styles from "./Caption.module.css";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 
 /**
  * A small line in capitals that names the group below it.
@@ -20,7 +20,7 @@ export function Caption(props: {
 }) {
   const Element = props.as ?? "span";
   return (
-    <Element id={props.id} className={cx(styles.caption, props.className)}>
+    <Element id={props.id} className={joinClassNames(styles.caption, props.className)}>
       {props.children}
     </Element>
   );

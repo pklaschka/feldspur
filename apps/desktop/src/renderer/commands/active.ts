@@ -10,7 +10,7 @@ type Handler = () => void;
 const handlers = new Map<string, Handler[]>();
 const listeners = new Set<() => void>();
 
-function changed(): void {
+function notifyListeners(): void {
   for (const listener of listeners) listener();
 }
 
@@ -20,12 +20,12 @@ function changed(): void {
  */
 export function attachHandler(command: Command, handler: Handler): () => void {
   handlers.set(command.id, [...(handlers.get(command.id) ?? []), handler]);
-  changed();
+  notifyListeners();
   return () => {
     const rest = (handlers.get(command.id) ?? []).filter((h) => h !== handler);
     if (rest.length) handlers.set(command.id, rest);
     else handlers.delete(command.id);
-    changed();
+    notifyListeners();
   };
 }
 

@@ -22,7 +22,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { ProjectStore } from "@feldspur/core";
 import {
   applyImport,
-  buildSessionTranscript,
+  createSessionTranscript,
   exportSession,
   scanPaths,
   setLogEnabled,
@@ -280,7 +280,7 @@ async function main() {
   const store = ProjectStore.open(":memory:");
   const sessionId = store.addSession({ title: "Messung", date: "2026-09-14" }).id;
   applyImport(store, sessionId, await scanPaths([raw]));
-  const plan = buildSessionTranscript(store, sessionId);
+  const plan = createSessionTranscript(store, sessionId);
   console.error(
     `Montage ${(plan.plan.durationMs / 60000).toFixed(1)} min, sources on the timeline: ${plan.resolvedTimeline.placements.size}`,
   );
@@ -292,7 +292,7 @@ async function main() {
   runs.push(await run("unchanged", store, sessionId, cacheDir));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
   const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
-  const what = buildSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
+  const what = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
   store.addEvidence({
     sourceId: b.id,
     kind: "manual",
