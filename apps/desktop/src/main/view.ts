@@ -479,7 +479,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       id: line.id,
       sourceId: line.sourceId,
       atMs: line.atMs,
-      timeOfDayMs: placement ? placement.startMs + line.atMs : null,
+      plainDateTimeMs: placement ? placement.startMs + line.atMs : null,
       speaker: line.speaker,
       text: line.text,
     };

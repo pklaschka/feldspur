@@ -10,7 +10,7 @@ import { highlight, indexSession, search, searchSessions, spotOf } from "../src/
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
-const timeOfDayMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
+const plainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
@@ -28,7 +28,7 @@ const view = {
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startMs: timeOfDayMs(10, 0),
+      startMs: plainDateTimeMs(10, 0),
     },
     { id: "t1", label: "T-01", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "", startMs: null },
   ],
@@ -36,14 +36,14 @@ const view = {
     {
       sourceId: "a1",
       atMs: 5_000,
-      timeOfDayMs: timeOfDayMs(10, 0) + 5_000,
+      plainDateTimeMs: plainDateTimeMs(10, 0) + 5_000,
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
     },
     {
       sourceId: "a1",
       atMs: 65_000,
-      timeOfDayMs: timeOfDayMs(10, 1) + 5_000,
+      plainDateTimeMs: plainDateTimeMs(10, 1) + 5_000,
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
     },
@@ -56,11 +56,11 @@ const view = {
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAt: "10:30",
-      window: { fromMs: timeOfDayMs(10, 15), toMs: timeOfDayMs(10, 30) },
+      window: { fromMs: plainDateTimeMs(10, 15), toMs: plainDateTimeMs(10, 30) },
       regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
     },
   ],
-  episodes: [{ index: 1, startMs: timeOfDayMs(10, 0), endMs: timeOfDayMs(10, 30), sourceLabels: ["A-01"] }],
+  episodes: [{ index: 1, startMs: plainDateTimeMs(10, 0), endMs: plainDateTimeMs(10, 30), sourceLabels: ["A-01"] }],
 } as unknown as SessionView;
 
 /** The index of a session whose transcript has exactly these lines. */
@@ -126,7 +126,7 @@ describe("what a search finds", () => {
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, timeOfDayMs: timeOfDayMs(hh, mm) + ss * 1000 }],
+        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: plainDateTimeMs(hh, mm) + ss * 1000 }],
       },
       WORDS,
     );
@@ -140,7 +140,7 @@ describe("what a search finds", () => {
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", timeOfDayMs: timeOfDayMs(10, 2) });
+    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: plainDateTimeMs(10, 2) });
     expect(spotOf(note!)).toEqual({ source: "a1", at: 120_000 });
     expect(spotOf(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });

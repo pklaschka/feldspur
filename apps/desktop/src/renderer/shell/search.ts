@@ -9,8 +9,8 @@ import type { SpotKind, SpotSearch } from "./spot.ts";
 
 /** What every hit has, whatever it points at. */
 interface HitBase {
-  /** Time of day for sorting and display (session's local time, ms); `null` without a place on the timeline. */
-  timeOfDayMs: number | null;
+  /** Point on the timeline for sorting and display (session's local time, `LocalMs`); `null` without a place there. */
+  plainDateTimeMs: number | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
   untilMs?: number;
   /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */
@@ -92,7 +92,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       kind: "line",
       source: line.sourceId,
       atMs: line.atMs,
-      timeOfDayMs: line.timeOfDayMs,
+      plainDateTimeMs: line.plainDateTimeMs,
       label: label.get(line.sourceId) ?? "?",
       speaker: line.speaker || undefined,
       text: line.text,
@@ -104,7 +104,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         kind: "note",
         source: note.sourceId,
         atMs: note.fromMs ?? undefined,
-        timeOfDayMs: from == null ? null : from + (note.fromMs ?? 0),
+        plainDateTimeMs: from == null ? null : from + (note.fromMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
         text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
@@ -115,7 +115,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       return {
         kind: "diary",
         entry: entry.id,
-        timeOfDayMs: entry.window?.toMs ?? null,
+        plainDateTimeMs: entry.window?.toMs ?? null,
         label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
@@ -125,7 +125,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     view.rows.map((row) => ({
       kind: "source",
       source: row.id,
-      timeOfDayMs: row.startMs,
+      plainDateTimeMs: row.startMs,
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
@@ -133,7 +133,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
-      timeOfDayMs: episode.startMs,
+      plainDateTimeMs: episode.startMs,
       untilMs: episode.endMs,
       label: searchWords.episode(episode.index),
       text: `${formatTimeOfDay(episode.startMs)}–${formatTimeOfDay(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
@@ -168,9 +168,9 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
   };
   const index = Object.values(FIND)
     .flatMap((find): Hit[] => find(view, lookup))
-    .sort((a, b) => (a.timeOfDayMs ?? Infinity) - (b.timeOfDayMs ?? Infinity))
+    .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
-      const from = hit.timeOfDayMs === null ? null : formatTimeOfDay(hit.timeOfDayMs);
+      const from = hit.plainDateTimeMs === null ? null : formatTimeOfDay(hit.plainDateTimeMs);
       const to = hit.untilMs === undefined || from === null ? from : formatTimeOfDay(hit.untilMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });

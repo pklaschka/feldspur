@@ -84,7 +84,7 @@ export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
   /** Time of day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
-  timeOfDayMs: number;
+  plainDateTimeMs: number;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
   title: string;
@@ -478,7 +478,7 @@ function frameAt(piece: Piece, offsetMs: number, fps: number): OverlayFrame {
   const shown = new Set(piece.videos.map((v) => v.source.id));
   return {
     montageMs: piece.startFrame * frameMs(fps) + offsetMs,
-    timeOfDayMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + offsetMs,
+    plainDateTimeMs: piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + offsetMs,
     kind: piece.kind,
     title: piece.title,
     body: piece.body,
@@ -537,7 +537,7 @@ export interface MontagePosition {
   part: number;
   parts: number;
   /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
-  timeOfDayMs: number;
+  plainDateTimeMs: number;
   endClockMs: number;
 }
 
@@ -797,9 +797,9 @@ export async function renderMontage(
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const timeOfDayAt = (piece: Piece, frames: number) =>
+    const plainDateTimeMsAt = (piece: Piece, frames: number) =>
       piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + frames * oneFrameMs;
-    const endClockMs = last ? timeOfDayAt(last, last.endFrame - last.startFrame) : 0;
+    const endClockMs = last ? plainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
       let doneCount = 0;
       for (const frames of doneFrames.values()) doneCount += frames;
@@ -811,7 +811,7 @@ export async function renderMontage(
         options.onPosition?.({
           part: unfinishedIndex + 1,
           parts: parts.length,
-          timeOfDayMs: timeOfDayAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
+          plainDateTimeMs: plainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endClockMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);

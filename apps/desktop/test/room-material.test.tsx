@@ -176,8 +176,8 @@ describe("the room's own state", () => {
 
   it("remembers which dialog about a file is open", () => {
     const state = structuredClone(START);
-    step(state, { type: "openFileDialog", dialog: { kind: "deviceMove", sourceIds: ["v2"] } });
-    expect(state.shownFileDialog).toEqual({ kind: "deviceMove", sourceIds: ["v2"] });
+    step(state, { type: "openFileDialog", dialog: { kind: "deviceMoveDialog", sourceIds: ["v2"] } });
+    expect(state.shownFileDialog).toEqual({ kind: "deviceMoveDialog", sourceIds: ["v2"] });
     step(state, { type: "closeFileDialog" });
     expect(state.shownFileDialog).toBeNull();
   });
