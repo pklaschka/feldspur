@@ -82,7 +82,7 @@ export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolea
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
-export function unreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
+export function findUnreachableForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
   const out = new Map<Id, FeldspurError>();
   for (const source of store.listSources(sessionId)) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
@@ -138,23 +138,29 @@ export async function searchOriginalsAmong(
   const needingRelink = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
   const wanted = sources.filter((x) => needingRelink.has(x.id));
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
-  const findResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
-  if (findResult.found.length) {
+  const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
+  if (findOriginalsResult.found.length) {
     store.history.record(
-      findResult.found.length === 1 ? RELINK_LABEL : `${findResult.found.length} Originaldateien neu verknüpft`,
+      findOriginalsResult.found.length === 1
+        ? RELINK_LABEL
+        : `${findOriginalsResult.found.length} Originaldateien neu verknüpft`,
       () => {
-        for (const found of findResult.found) store.updateSource(found.sourceId, { originalPath: found.path });
+        for (const found of findOriginalsResult.found) store.updateSource(found.sourceId, { originalPath: found.path });
       },
     );
   }
-  const label = (id: Id) => sources.find((x) => x.id === id)?.label ?? "?";
-  const found = new Set(findResult.found.map((f) => f.sourceId));
+  const getSourceLabel = (id: Id) => sources.find((x) => x.id === id)?.label ?? "?";
+  const found = new Set(findOriginalsResult.found.map((f) => f.sourceId));
   return {
-    relinked: findResult.found.map((f) => ({ label: label(f.sourceId), path: f.path })),
-    rejected: findResult.rejected.map((x) => ({ label: label(x.sourceId), path: x.path, reason: x.reason })),
+    relinked: findOriginalsResult.found.map((f) => ({ label: getSourceLabel(f.sourceId), path: f.path })),
+    rejected: findOriginalsResult.rejected.map((x) => ({
+      label: getSourceLabel(x.sourceId),
+      path: x.path,
+      reason: x.reason,
+    })),
     stillMissing: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
-    scannedCount: findResult.scanned,
-    truncated: findResult.truncated,
+    scannedCount: findOriginalsResult.scanned,
+    truncated: findOriginalsResult.truncated,
   };
 }
 

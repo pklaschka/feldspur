@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { sessionChangeLogCsv } from "../src/main/changelog.ts";
+import { formatSessionChangeLogCsv } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addLine } from "../src/main/transcript.ts";
 import { stepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
@@ -63,7 +63,7 @@ describe("change log in a session's output folder", () => {
     store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));
 
     // When: the change log of the first session is created
-    const csv = sessionChangeLogCsv(store.history, a.session.id);
+    const csv = formatSessionChangeLogCsv(store.history, a.session.id);
 
     // Then: it contains the session, its line and the deletion, but nothing from the other session
     expect(csv).toContain("Wochenmarkt");

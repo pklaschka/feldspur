@@ -22,7 +22,7 @@ export type EpisodesErrors = ErrorsOf<typeof E>;
 const MINI_EPISODE_HALF_MS = 15_000;
 
 /** Recordings with audio that run between fromMs and toMs (time of day), with their position. */
-function runningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
+function findRunningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
   const input = store.loadResolveInput(sessionId);
   const resolved = resolveTimeline(input);
   return input.sources.flatMap((source) => {
@@ -38,7 +38,7 @@ function addEdit(store: ProjectStore, sessionId: Id, fromMs: number, toMs: numbe
   const startMs = Math.round(Math.min(fromMs, toMs));
   const endMs = Math.round(Math.max(fromMs, toMs));
   if (endMs - startMs < 500) return 0;
-  const running = runningAv(store, sessionId, startMs, endMs);
+  const running = findRunningAv(store, sessionId, startMs, endMs);
   for (const runningRecording of running) {
     store.addEpisodeEdit({
       sourceId: runningRecording.source.id,
@@ -76,7 +76,7 @@ export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: numbe
 }
 
 /** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
-export function timelineEnvelopes(
+export function computeTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
 ): Record<string, { rate: number; data: Uint8Array }> {

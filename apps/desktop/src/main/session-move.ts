@@ -11,7 +11,7 @@ import { contextKey, type Device, type ProjectStore, type Source } from "@feldsp
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { isCalendarDate, toCalendarDay } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
-import { sessionOfSources } from "./sources.ts";
+import { getSessionOfSources } from "./sources.ts";
 import { buildSessionView } from "./view.ts";
 
 const E = defineErrors("main/session-move", {
@@ -34,7 +34,7 @@ function withPageImages(sessionSources: readonly Source[], sourceIds: readonly s
 }
 
 /** The calendar day the earliest of the files lies on; the day of `fallback` if none has a time yet. */
-function earliestDayOf(
+function findEarliestDay(
   store: ProjectStore,
   sessionId: string,
   movedIds: ReadonlySet<string>,
@@ -60,7 +60,7 @@ function findOrCreateTargetSession(
   const title = target.newTitle.trim();
   if (!title) throw E.titleMissing();
   const fromSession = store.getSession(fromId);
-  const date = earliestDayOf(store, fromId, movedIds, fromSession.date);
+  const date = findEarliestDay(store, fromId, movedIds, fromSession.date);
   // Kept only if the day is real: a time far off (a clock at 1970) must not make the session impossible to create.
   const validDate = isCalendarDate(date) ? date : fromSession.date;
   const { place, timeZone, diaryLookbackMs } = fromSession;
@@ -136,7 +136,7 @@ export function moveSourcesToSession(
   sourceIds: readonly string[],
   target: SessionTarget,
 ): { fromSessionId: string; toSessionId: string } {
-  const fromSessionId = sessionOfSources(store, sourceIds);
+  const fromSessionId = getSessionOfSources(store, sourceIds);
   return store.transaction(() => {
     const sessionSources = store.listSources(fromSessionId);
     const sources = withPageImages(sessionSources, sourceIds);
