@@ -15,7 +15,7 @@ export const isImage = (row: SourceRow) => IMAGE.has(row.kind);
 export const isRecording = (row: SourceRow) => RECORDING.has(row.kind);
 
 /** The pages an image can be a further image of: other images that are not themselves a further image. */
-export function pagesFor(row: SourceRow, view: SessionView): SourceRow[] {
+export function getPages(row: SourceRow, view: SessionView): SourceRow[] {
   return view.rows.filter((other) => other.id !== row.id && isImage(other) && !other.partOf);
 }
 
@@ -23,7 +23,7 @@ export function pagesFor(row: SourceRow, view: SessionView): SourceRow[] {
  * The recordings a recording can continue: those of known length that nothing continues yet, the ones of the same
  * device first (a recorder splits its own files).
  */
-export function predecessorsFor(row: SourceRow, view: SessionView): SourceRow[] {
+export function getPredecessors(row: SourceRow, view: SessionView): SourceRow[] {
   const taken = new Set(view.rows.map((other) => other.follows));
   return view.rows
     .filter((other) => other.id !== row.id && isRecording(other) && other.durationMs !== null && !taken.has(other.id))
@@ -45,7 +45,7 @@ export const CONTEXT_CHOICE = {
 } as const satisfies Record<string, string>;
 
 /** Which choice about context the menu of `row` offers: one of the keys of `CONTEXT_CHOICE`. */
-export function contextChoiceFor(row: SourceRow, view: SessionView): keyof typeof CONTEXT_CHOICE {
+export function getContextChoice(row: SourceRow, view: SessionView): keyof typeof CONTEXT_CHOICE {
   if (row.partOf) return "none";
   if (row.status === "context") return "back";
   if (isRecording(row)) return "recording";
@@ -69,7 +69,7 @@ const BY_NAME = new Intl.Collator(undefined, { numeric: true });
  * numbers its files in the order it took them, so the two times frame when a file without one was taken. Either is
  * null when the device has no such file on that side.
  */
-export function timedNeighboursOf(
+export function getTimedNeighbours(
   row: SourceRow,
   view: SessionView,
 ): { before: SourceRow | null; after: SourceRow | null } {
@@ -82,7 +82,7 @@ export function timedNeighboursOf(
 }
 
 /** The chosen files that are still in the session, in the order of the list. */
-export function chosenRows(view: SessionView, chosen: readonly string[]): SourceRow[] {
+export function getChosenRows(view: SessionView, chosen: readonly string[]): SourceRow[] {
   const ids = new Set(chosen);
   return view.rows.filter((row) => ids.has(row.id));
 }
@@ -91,7 +91,7 @@ export function chosenRows(view: SessionView, chosen: readonly string[]): Source
  * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
  * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
  */
-export function kindToSwitchAllTo(rows: readonly SourceRow[]): "diary" | "photo" | null {
+export function getKindToSwitchAllTo(rows: readonly SourceRow[]): "diary" | "photo" | null {
   const pages = rows.filter((row) => !row.partOf);
   if (pages.length === 0 || !pages.every(isImage)) return null;
   if (pages.every((row) => row.kind === "photo")) return "diary";

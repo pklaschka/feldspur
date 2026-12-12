@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app } from "electron";
-import { buildSessionTranscript, estimateMontageBytes, log, type MontageFormat } from "@feldspur/media";
+import { createSessionTranscript, estimateMontageBytes, log, type MontageFormat } from "@feldspur/media";
 import type { ProjectStore } from "@feldspur/core";
 
 /** This many exports feed into the factor (the most recent). */
@@ -49,13 +49,13 @@ export function estimateMontageSize(
 export function learnMontageSize(
   store: ProjectStore,
   sessionId: string,
-  mode: Parameters<typeof buildSessionTranscript>[2],
+  mode: Parameters<typeof createSessionTranscript>[2],
   videoPath: string,
   deviceTracks: boolean,
   format: MontageFormat,
 ): void {
   try {
-    const raw = estimateMontageBytes(buildSessionTranscript(store, sessionId, mode), format);
+    const raw = estimateMontageBytes(createSessionTranscript(store, sessionId, mode), format);
     const estimated = raw.video + (deviceTracks ? raw.deviceTracks : 0);
     const actual = statSync(videoPath).size;
     if (estimated <= 0 || actual <= 0) return;

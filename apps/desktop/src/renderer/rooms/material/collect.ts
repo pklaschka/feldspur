@@ -5,13 +5,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Collecting, PickKind } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
-import { collectingQuery, setCollected, setSessionView, usePlatform } from "../../platform/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { getCollectingQuery, setCollected, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
-import { collectedText } from "./collectText.ts";
+import { formatCollectedText } from "./collectText.ts";
 
 /** The file name at the end of a path, without its folders; for Windows and POSIX paths. */
-export const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
+export const getFileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /**
  * How much of the reading is done, from 0 to 1, by bytes read: the checksums of large videos decide how long
@@ -19,7 +19,7 @@ export const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
  *
  * @returns `undefined` while files are still being searched for (nobody knows yet how many there are).
  */
-export function readingFraction(progress: Collecting["progress"]): number | undefined {
+export function getReadingFraction(progress: Collecting["progress"]): number | undefined {
   if (progress?.phase !== "reading") return undefined;
   return progress.bytesTotal > 0 ? progress.bytesDone / progress.bytesTotal : progress.done / (progress.total || 1);
 }
@@ -40,7 +40,7 @@ export function useCollect() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { i18n } = useLingui();
-  const { data: running = null } = useQuery(collectingQuery(platform));
+  const { data: running = null } = useQuery(getCollectingQuery(platform));
   const collect = useMutation({
     mutationKey: COLLECT_KEY,
     mutationFn: (job: { sessionId: string; paths: string[] }) => platform.importPaths(job.sessionId, job.paths),
@@ -51,7 +51,7 @@ export function useCollect() {
       setSessionView(client, sessionId, result.view);
       const { warnings, skipped, skippedPaths, otherDays } = result;
       setCollected(client, sessionId, { kind: "done", warnings, skipped, skippedPaths, otherDays });
-      showToast({ text: collectedText(result, i18n) });
+      showToast({ text: formatCollectedText(result, i18n) });
     },
     onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
   });
@@ -66,7 +66,7 @@ export function useCollect() {
     pick: (sessionId: string, what: PickKind) =>
       void platform.pickFiles(what).then(
         (paths) => start(sessionId, paths),
-        (error: unknown) => showToast({ text: errorLine(error, i18n) }),
+        (error: unknown) => showToast({ text: formatErrorLine(error, i18n) }),
       ),
     cancel: () => {
       if (running && !running.cancelling) void platform.cancelImport(running.sessionId);

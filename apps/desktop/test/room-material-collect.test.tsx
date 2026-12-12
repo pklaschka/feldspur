@@ -10,8 +10,8 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
-import { readingFraction, fileNameOf } from "../src/renderer/rooms/material/collect.ts";
-import { collectedText } from "../src/renderer/rooms/material/collectText.ts";
+import { getReadingFraction, getFileName } from "../src/renderer/rooms/material/collect.ts";
+import { formatCollectedText } from "../src/renderer/rooms/material/collectText.ts";
 import { click, closeApps, openApp, settle, toasts } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -45,18 +45,18 @@ beforeEach(() => setLocale("de"));
 
 describe("the message after collecting", () => {
   it("names what came in per kind and the span by the devices' clocks, without judging it", () => {
-    expect(collectedText(TAKEN, i18n)).toBe(
+    expect(formatCollectedText(TAKEN, i18n)).toBe(
       "Eingesammelt: 1 Video und 4 Fotos, von 10:19 bis 10:31 Uhr nach den Uhren der Geräte.",
     );
   });
 
   it("leaves out the span when no file carries a time", () => {
     const found = { ...TALLY, kinds: { diary: 2 }, fromMs: null, toMs: null };
-    expect(collectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
+    expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 
   it("says what was already there and which missing originals came back", () => {
-    expect(collectedText({ ...TAKEN, added: 0, duplicates: 3, relinked: 1 }, i18n)).toBe(
+    expect(formatCollectedText({ ...TAKEN, added: 0, duplicates: 3, relinked: 1 }, i18n)).toBe(
       "Nichts Neues eingesammelt. 3 Dateien waren schon da. 1 fehlendes Original ist wieder da.",
     );
   });
@@ -64,13 +64,13 @@ describe("the message after collecting", () => {
 
 describe("progress of collecting", () => {
   it("follows the bytes read, and is unknown while files are still searched for", () => {
-    expect(readingFraction(null)).toBeUndefined();
-    expect(readingFraction({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
-    expect(readingFraction(reading(3, 12))).toBe(0.25);
+    expect(getReadingFraction(null)).toBeUndefined();
+    expect(getReadingFraction({ ...reading(0, 12), phase: "listing" })).toBeUndefined();
+    expect(getReadingFraction(reading(3, 12))).toBe(0.25);
   });
 
   it("names a file without its folders on Windows and elsewhere", () => {
-    expect([fileNameOf("C:\\Feld\\Tag 1\\a.wav"), fileNameOf("/Volumes/Feld/a.wav"), fileNameOf("a.wav")]).toEqual([
+    expect([getFileName("C:\\Feld\\Tag 1\\a.wav"), getFileName("/Volumes/Feld/a.wav"), getFileName("a.wav")]).toEqual([
       "a.wav",
       "a.wav",
       "a.wav",

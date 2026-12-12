@@ -36,48 +36,50 @@ export interface ViewerHost {
  * outside.
  * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on the other hand ms.
  */
-export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
+export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
   // ───── Hilfen ─────
-  const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-  const element = (tag: string, className?: string, text?: string | number) => {
+  const getElement = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const createElement = (tag: string, className?: string, text?: string | number) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text != null) node.textContent = String(text);
     return node;
   };
-  const twoDigits = (value: number) => String(value).padStart(2, "0");
-  const viewerData = JSON.parse(byId("feldspur-daten").textContent || "{}") as ViewerData;
+  const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+  const viewerData = JSON.parse(getElement("feldspur-daten").textContent || "{}") as ViewerData;
   // Remember access to the video under the first two blocks of the montage ID: they stand for the video,
   // the third block only for the text state.
   const videoKey = viewerData.montageId.split("-").slice(0, 3).join("-");
   const DURATION_SECONDS = Math.max(0.001, viewerData.durationMs / 1000);
   const clamp = (seconds: number) => Math.min(DURATION_SECONDS, Math.max(0, seconds));
-  /** Time of day (ms) at a position of the video (s); in a card it stands still. */
-  const timeOfDayMsAt = (seconds: number) => {
-    const ms = seconds * 1000;
+  /** Session time (`plainDateTimeMs`) at a position of the video (s); in a card it stands still. */
+  const getPlainDateTimeMsAt = (seconds: number) => {
+    const montageMs = seconds * 1000;
     const segment =
-      viewerData.segments.find((x) => ms >= x.m0 && ms < x.m1) ?? viewerData.segments[viewerData.segments.length - 1];
+      viewerData.segments.find((x) => montageMs >= x.m0 && montageMs < x.m1) ??
+      viewerData.segments[viewerData.segments.length - 1];
     if (!segment) return 0;
-    return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(ms - segment.m0, segment.c1 - segment.c0);
+    return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(montageMs - segment.m0, segment.c1 - segment.c0);
   };
-  const formatTimeOfDay = (ms: number, withSeconds = true) =>
-    new Date(ms).toISOString().slice(11, withSeconds ? 19 : 16);
-  const timeOfDayAt = (seconds: number, withSeconds = true) => formatTimeOfDay(timeOfDayMsAt(seconds), withSeconds);
+  const formatTimeOfDay = (plainDateTimeMs: number, withSeconds = true) =>
+    new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
+  const formatTimeOfDayAt = (seconds: number, withSeconds = true) =>
+    formatTimeOfDay(getPlainDateTimeMsAt(seconds), withSeconds);
   const formatVideoTime = (seconds: number) => {
     const wholeSeconds = Math.floor(seconds);
-    return `${Math.floor(wholeSeconds / 3600)}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}`;
+    return `${Math.floor(wholeSeconds / 3600)}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}`;
   };
   const formatTimeMark = (seconds: number) => {
     const tenths = Math.round(seconds * 10);
     const wholeSeconds = Math.floor(tenths / 10);
-    return `#${twoDigits(Math.floor(wholeSeconds / 3600))}:${twoDigits(Math.floor(wholeSeconds / 60) % 60)}:${twoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
+    return `#${padTwoDigits(Math.floor(wholeSeconds / 3600))}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const percent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
-  const app = byId("app");
-  const video = host ? host.video : byId<HTMLVideoElement>("video-element");
-  const transcriptList = byId("transcript");
-  const scroller = byId("scroll");
+  const toPercent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
+  const app = getElement("app");
+  const video = host ? host.video : getElement<HTMLVideoElement>("video-element");
+  const transcriptList = getElement("transcript");
+  const scroller = getElement("scroll");
 
   // ───── Zustand ─────
   const state = {
@@ -139,7 +141,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   const hiddenKinds = new Set<string>();
   // Start of a recording, sync note and card share one toggle (“Beginn, Sync, Leerlauf”).
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
-  const visible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
+  const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
   entries.forEach((entry) =>
     entry.item.addEventListener("click", (event) => {
       const selection = getSelection();
@@ -163,7 +165,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     for (;;) {
       const index = lowerText.indexOf(query, from);
       if (index < 0) break;
-      node.append(text.slice(from, index), element("mark", "", text.slice(index, index + query.length)));
+      node.append(text.slice(from, index), createElement("mark", "", text.slice(index, index + query.length)));
       from = index + query.length;
       matchCount++;
     }
@@ -181,39 +183,39 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === group).length;
     if (!count) continue;
-    const chip = element("label", "kind");
-    const box = element("input") as HTMLInputElement;
+    const chip = createElement("label", "kind");
+    const box = createElement("input") as HTMLInputElement;
     box.type = "checkbox";
     box.checked = true;
     box.dataset.n = String(count);
     box.dataset.k = group;
     chip.style.setProperty("--chip-color", color);
-    chip.append(box, element("i"), label, element("span", "tabular", count));
+    chip.append(box, createElement("i"), label, createElement("span", "tabular", count));
     box.addEventListener("change", () => {
       if (box.checked) hiddenKinds.delete(group);
       else hiddenKinds.add(group);
       transcriptList.classList.toggle(`no-${group}`, !box.checked);
-      filterState();
+      showFilterState();
       search();
     });
-    byId("chips").append(chip);
+    getElement("chips").append(chip);
   }
-  function filterState() {
-    const uncheckedBoxes = [...byId("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
+  function showFilterState() {
+    const uncheckedBoxes = [...getElement("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
     const hiddenCount = uncheckedBoxes.reduce((a, b) => a + Number(b.dataset.n), 0);
-    byId("hidden-count").hidden = byId("filtered").hidden = !uncheckedBoxes.length;
-    byId("hidden-count").textContent = `−${hiddenCount}`;
-    byId("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
+    getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
+    getElement("hidden-count").textContent = `−${hiddenCount}`;
+    getElement("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
-  byId("show-all").addEventListener("click", () => {
-    byId("chips")
+  getElement("show-all").addEventListener("click", () => {
+    getElement("chips")
       .querySelectorAll<HTMLInputElement>("input")
       .forEach((box) => {
         box.checked = true;
         transcriptList.classList.remove(`no-${box.dataset.k}`);
       });
     hiddenKinds.clear();
-    filterState();
+    showFilterState();
     search();
   });
 
@@ -228,7 +230,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const isOpen = open ?? app.dataset.context !== "open";
     app.dataset.context = isOpen ? "open" : "closed";
     contextButton.setAttribute("aria-expanded", String(isOpen));
-    if (isOpen) byId("context-close").focus({ preventScroll: true });
+    if (isOpen) getElement("context-close").focus({ preventScroll: true });
     else contextButton.focus({ preventScroll: true });
     requestAnimationFrame(layoutTimeline);
   }
@@ -241,7 +243,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     setTimeout(() => item.classList.remove("flash"), 1600);
   }
   contextButton?.addEventListener("click", () => toggleContext());
-  byId("context-close").addEventListener("click", () => toggleContext(false));
+  getElement("context-close").addEventListener("click", () => toggleContext(false));
   document.querySelectorAll<HTMLElement>(".context-details button[data-m]").forEach((button) =>
     button.addEventListener("click", () => {
       seek(Number(button.dataset.m) / 1000, true);
@@ -262,14 +264,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const image = button.querySelector("img");
       if (!image) return;
       const caption = image.alt;
-      byId("lightbox-heading").textContent = caption.split(" · ")[0] ?? caption;
+      getElement("lightbox-heading").textContent = caption.split(" · ")[0] ?? caption;
       const big = image.cloneNode() as HTMLImageElement;
       big.removeAttribute("loading");
       big.removeAttribute("width");
       big.removeAttribute("height");
-      byId("lightbox-image").replaceChildren(big);
-      byId("lightbox-caption").textContent = caption;
-      byId<HTMLDialogElement>("lightbox").showModal();
+      getElement("lightbox-image").replaceChildren(big);
+      getElement("lightbox-caption").textContent = caption;
+      getElement<HTMLDialogElement>("lightbox").showModal();
     }),
   );
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -278,20 +280,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       if (target === dialog || target.closest("[data-close]")) dialog.close();
     });
   });
-  byId("keys-button").addEventListener("click", () => byId<HTMLDialogElement>("keys").showModal());
+  getElement("keys-button").addEventListener("click", () => getElement<HTMLDialogElement>("keys").showModal());
 
   // ───── Zeitleiste ─────
-  const timeline = byId("timeline");
-  const episodeTrack = byId("episodes");
+  const timeline = getElement("timeline");
+  const episodeTrack = getElement("episodes");
   for (const segment of viewerData.segments) {
     const isEpisode = segment.k === "e";
-    const segmentElement = element(
+    const segmentElement = createElement(
       isEpisode ? "button" : "div",
       `segment ${isEpisode ? "episode" : "gap"}`,
       isEpisode && segment.n ? `Episode ${segment.n}` : "",
     );
-    segmentElement.style.left = percent(segment.m0 / 1000);
-    segmentElement.style.width = `calc(${percent((segment.m1 - segment.m0) / 1000)} - 2px)`;
+    segmentElement.style.left = toPercent(segment.m0 / 1000);
+    segmentElement.style.width = `calc(${toPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
     if (isEpisode) {
       (segmentElement as HTMLButtonElement).type = "button";
       segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${formatTimeOfDay(segment.c0)}–${formatTimeOfDay(segment.c1)}`;
@@ -306,23 +308,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   }
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
-    const tickMark = element("i", `tick ${entry.kind}`);
-    tickMark.style.left = percent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".entry-head")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${timeOfDayAt(entry.time, false)}`;
-    byId("marks").append(tickMark);
+    const tickMark = createElement("i", `tick ${entry.kind}`);
+    tickMark.style.left = toPercent(entry.time);
+    tickMark.title = `${entry.item.querySelector(".entry-head")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${formatTimeOfDayAt(entry.time, false)}`;
+    getElement("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
   const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
   const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
-    const row = element("div", `timeline-row lane kind-${lane.kind}`);
-    const labelCell = element("div", "timeline-label");
+    const row = createElement("div", `timeline-row lane kind-${lane.kind}`);
+    const labelCell = createElement("div", "timeline-label");
     labelCell.insertAdjacentHTML(
       "beforeend",
       `<span class="kind-badge"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${lane.kind === "video" ? VIDEO_ICON_PATH : AUDIO_ICON_PATH}"/></svg></span>`,
     );
-    const name = element("span", "name", lane.title);
+    const name = createElement("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");
     labelCell.append(name);
     if (lane.ref)
@@ -334,8 +336,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     let muteButton: HTMLElement | null = null;
     // Solo and mute button only if the device has its own audio track in the video (track 0 is the mix).
     if (lane.audio > 0) {
-      soloButton = element("button", "track-button solo", "S");
-      muteButton = element("button", "track-button mute", "M");
+      soloButton = createElement("button", "track-button solo", "S");
+      muteButton = createElement("button", "track-button mute", "M");
       for (const button of [soloButton, muteButton]) {
         (button as HTMLButtonElement).type = "button";
         button.setAttribute("aria-pressed", "false");
@@ -346,21 +348,21 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       muteButton.title = "Stumm";
       soloButton.addEventListener("click", () => {
         toggleSet(state.solo, laneIndex);
-        mix();
+        applyMix();
       });
       muteButton.addEventListener("click", () => {
         toggleSet(state.mute, laneIndex);
-        mix();
+        applyMix();
       });
       labelCell.append(soloButton, muteButton);
     }
-    const track = element("div", "timeline-track");
-    const zoomLayer = element("div", "zoom-inner");
+    const track = createElement("div", "timeline-track");
+    const zoomLayer = createElement("div", "zoom-inner");
     for (const clip of lane.clips) {
-      const clipElement = element("div", "clip");
-      clipElement.style.left = percent(clip.m0 / 1000);
-      clipElement.style.width = percent((clip.m1 - clip.m0) / 1000);
-      clipElement.title = `${clip.label} · ${clip.file} · ${timeOfDayAt(clip.m0 / 1000)}–${timeOfDayAt(clip.m1 / 1000 - 0.001)}`;
+      const clipElement = createElement("div", "clip");
+      clipElement.style.left = toPercent(clip.m0 / 1000);
+      clipElement.style.width = toPercent((clip.m1 - clip.m0) / 1000);
+      clipElement.title = `${clip.label} · ${clip.file} · ${formatTimeOfDayAt(clip.m0 / 1000)}–${formatTimeOfDayAt(clip.m1 / 1000 - 0.001)}`;
       if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
         const binary = atob(clip.w);
@@ -382,22 +384,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
           durationSeconds,
         });
       }
-      clipElement.append(element("span", "", clip.label));
+      clipElement.append(createElement("span", "", clip.label));
       zoomLayer.append(clipElement);
     }
     track.append(zoomLayer);
     row.append(labelCell, track);
-    byId("lanes").append(row);
+    getElement("lanes").append(row);
     return { lane, row, soloButton, muteButton };
   });
-  if (!viewerData.lanes.length) byId("timeline-head").hidden = true;
+  if (!viewerData.lanes.length) getElement("timeline-head").hidden = true;
   const toggleSet = (set: Set<number>, value: number) => (set.has(value) ? set.delete(value) : set.add(value));
-  const audible = (laneIndex: number) => !state.mute.has(laneIndex) && (!state.solo.size || state.solo.has(laneIndex));
+  const isAudible = (laneIndex: number) =>
+    !state.mute.has(laneIndex) && (!state.solo.size || state.solo.has(laneIndex));
   const controllable = lanes.filter((l) => l.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
-  byId("sound-button").hidden = controllable.length < 2;
+  getElement("sound-button").hidden = controllable.length < 2;
 
-  const seekSlider = byId<HTMLInputElement>("seek");
+  const seekSlider = getElement<HTMLInputElement>("seek");
   seekSlider.max = String(Math.floor(DURATION_SECONDS));
   seekSlider.addEventListener("input", () => seek(Number(seekSlider.value)));
 
@@ -414,7 +417,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     timeline.style.setProperty("--zoom-width", `${(DURATION_SECONDS / viewLength) * 100}%`);
     const zoom = DURATION_SECONDS / viewLength;
     timeline.dataset.zoom = zoom < 1.01 ? "1" : "n";
-    byId("zoom-level").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
+    getElement("zoom-level").textContent = ` · ${zoom < 10 ? zoom.toFixed(1).replace(".", ",") : Math.round(zoom)}×`;
     // The episodes' labels stay visible even if their start sticks out of the section on the left.
     episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
       const cut = ((state.viewFrom - Number(episodeElement.dataset.m0) / 1000) / viewLength) * state.trackWidth;
@@ -471,20 +474,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
   function drawGrid() {
-    const grid = byId("grid");
+    const grid = getElement("grid");
     grid.textContent = "";
     if (!state.trackWidth) return;
     const viewLength = state.viewTo - state.viewFrom;
     const step = STEPS.find((s) => (s / viewLength) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
     // In real time round by time of day (full quarter hours), otherwise by video time.
-    const offset = viewerData.realtime ? (timeOfDayMsAt(0) / 1000) % step : 0;
+    const offset = viewerData.realtime ? (getPlainDateTimeMsAt(0) / 1000) % step : 0;
     for (let time = Math.ceil((state.viewFrom + offset) / step) * step - offset; time <= state.viewTo; time += step) {
       const x = ((time - state.viewFrom) / viewLength) * state.trackWidth;
       if (x < 30 || x > state.trackWidth - 20) continue;
-      const line = element("i");
+      const line = createElement("i");
       line.style.left = `${x}px`;
-      const labelText = viewerData.realtime ? timeOfDayAt(time, step < 60) : formatVideoTime(time);
-      const labelElement = element("span", "tabular", labelText);
+      const labelText = viewerData.realtime ? formatTimeOfDayAt(time, step < 60) : formatVideoTime(time);
+      const labelElement = createElement("span", "tabular", labelText);
       labelElement.style.left = `${x}px`;
       grid.append(line, labelElement);
     }
@@ -497,7 +500,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     state.trackWidth = trackRect.width;
     timeline.style.setProperty("--label-width", `${state.labelWidth}px`);
     timeline.style.setProperty("--track-width", `${state.trackWidth}px`);
-    byId("stage").style.setProperty("--label-width", `${state.labelWidth}px`);
+    getElement("stage").style.setProperty("--label-width", `${state.labelWidth}px`);
     drawGrid();
     queueWaves();
     placeHead();
@@ -505,7 +508,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   function placeHead() {
     const viewLength = state.viewTo - state.viewFrom;
     const x = ((state.time - state.viewFrom) / viewLength) * state.trackWidth;
-    const playhead = byId("playhead");
+    const playhead = getElement("playhead");
     playhead.style.visibility = x < -1 || x > state.trackWidth + 1 ? "hidden" : "visible";
     playhead.style.transform = `translateX(${x}px)`;
   }
@@ -516,7 +519,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (state.time < state.viewFrom || state.time > state.viewTo - viewLength * 0.04)
       setView(state.time - viewLength * 0.1, state.time + viewLength * 0.9);
   }
-  const timeAtPointer = (event: { clientX: number }) => {
+  const getTimeAtPointer = (event: { clientX: number }) => {
     const rect = timeline.getBoundingClientRect();
     return clamp(
       state.viewFrom +
@@ -536,7 +539,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       return;
     }
     drag = "seek";
-    seek(timeAtPointer(event));
+    seek(getTimeAtPointer(event));
   });
   timeline.addEventListener("pointermove", (event) => {
     if (drag === "pan") {
@@ -545,16 +548,16 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       setView(fromSeconds, fromSeconds + viewLength);
       return;
     }
-    if (drag === "seek") seek(timeAtPointer(event));
-    const tip = byId("tooltip");
+    if (drag === "seek") seek(getTimeAtPointer(event));
+    const tip = getElement("tooltip");
     if (!(event.target as HTMLElement).closest(".timeline-track") && !drag) {
       tip.style.display = "none";
       return;
     }
-    const time = timeAtPointer(event);
+    const time = getTimeAtPointer(event);
     tip.style.display = "block";
     tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
-    tip.textContent = `${timeOfDayAt(time)} · Video ${formatVideoTime(time)}`;
+    tip.textContent = `${formatTimeOfDayAt(time)} · Video ${formatVideoTime(time)}`;
   });
   const endDrag = () => {
     drag = null;
@@ -562,7 +565,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   timeline.addEventListener("pointerup", endDrag);
   timeline.addEventListener("pointercancel", endDrag);
-  timeline.addEventListener("pointerleave", () => (byId("tooltip").style.display = "none"));
+  timeline.addEventListener("pointerleave", () => (getElement("tooltip").style.display = "none"));
   // Mouse wheel zooms (without Ctrl), Shift+wheel or sideways swiping shifts.
   timeline.addEventListener(
     "wheel",
@@ -582,23 +585,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         setView(state.viewFrom + panSeconds, state.viewTo + panSeconds);
         return;
       }
-      zoomAt(Math.exp(dy * 0.0016), timeAtPointer(event));
+      zoomAt(Math.exp(dy * 0.0016), getTimeAtPointer(event));
     },
     { passive: false },
   );
-  byId("zoom-in").addEventListener("click", () =>
+  getElement("zoom-in").addEventListener("click", () =>
     zoomAt(
       0.5,
       state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
     ),
   );
-  byId("zoom-out").addEventListener("click", () =>
+  getElement("zoom-out").addEventListener("click", () =>
     zoomAt(
       2,
       state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
     ),
   );
-  byId("zoom-all").addEventListener("click", () => setView(0, DURATION_SECONDS));
+  getElement("zoom-all").addEventListener("click", () => setView(0, DURATION_SECONDS));
   addEventListener("resize", layoutTimeline);
   // Playhead, grid and waves compute in px with the measured width, the content of the lanes sits in %. If
   // the width of the lanes changes without a new window size (scroll bar, labels on the left, notice bars, granting
@@ -623,21 +626,23 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   video.addEventListener("loadedmetadata", () => {
     setMissing(false);
     const duration = video.duration;
-    const warn = byId("warn");
+    const warn = getElement("warn");
     if (Number.isFinite(duration) && Math.abs(duration - DURATION_SECONDS) > 2) {
-      byId("warn-text").textContent =
+      getElement("warn-text").textContent =
         `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_SECONDS)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
       warn.hidden = false;
     } else warn.hidden = true;
-    const native = nativeTracks();
+    const native = getNativeTracks();
     if (native && native.length > 1 && native.length === viewerData.audio.length) nativeOk = true;
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   });
   function setPlayingUi(on: boolean) {
     state.playing = on;
-    byId("video").dataset.playing = String(on);
-    byId("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
-    byId("play-icon").innerHTML = on ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>' : '<path d="M4.5 2.5v11l9-5.5z"/>';
+    getElement("video").dataset.playing = String(on);
+    getElement("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
+    getElement("play-icon").innerHTML = on
+      ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>'
+      : '<path d="M4.5 2.5v11l9-5.5z"/>';
   }
   // Playing always goes through the <video>; `state.playing` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
@@ -654,26 +659,26 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   });
   video.addEventListener("pause", () => {
     setPlayingUi(false);
-    engineStop();
+    stopEngine();
   });
   video.addEventListener("ended", () => setPlayingUi(false));
-  video.addEventListener("playing", () => engineRestart());
-  video.addEventListener("waiting", () => engineStop());
-  video.addEventListener("seeking", () => engineStop());
+  video.addEventListener("playing", () => restartEngine());
+  video.addEventListener("waiting", () => stopEngine());
+  video.addEventListener("seeking", () => stopEngine());
   video.addEventListener("seeked", () => {
-    if (!video.paused) engineRestart();
+    if (!video.paused) restartEngine();
   });
-  video.addEventListener("ratechange", () => mix());
+  video.addEventListener("ratechange", () => applyMix());
   video.addEventListener("timeupdate", () => {
     if (!state.playing) {
       state.time = video.currentTime;
-      update();
+      updateForPosition();
     }
   });
   function tick() {
     if (!state.playing) return;
     state.time = clamp(video.currentTime);
-    update();
+    updateForPosition();
     keepInView();
     requestAnimationFrame(tick);
   }
@@ -689,31 +694,31 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     keepInView();
     // Determine the current line without following already scrolling.
     state.follow = false;
-    update();
+    updateForPosition();
     state.follow = saved.follow;
-    byId("sheet").dataset.follows = String(saved.follow);
-    byId("follow").setAttribute("aria-checked", String(saved.follow));
-    const anchor = saved.top ? entries.find((e) => e.time >= saved.top!.t - 0.0005 && visible(e))?.item : undefined;
+    getElement("sheet").dataset.follows = String(saved.follow);
+    getElement("follow").setAttribute("aria-checked", String(saved.follow));
+    const anchor = saved.top ? entries.find((e) => e.time >= saved.top!.t - 0.0005 && isVisible(e))?.item : undefined;
     const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : undefined;
     const item = anchor ?? (saved.follow ? current : undefined);
-    if (!item) return backState();
+    if (!item) return updateBackButton();
     scroller.style.visibility = "hidden";
-    place(item, anchor ? saved.top!.dy : followAt(), () => {
+    scrollLineTo(item, anchor ? saved.top!.dy : getFollowOffset(), () => {
       // If the text was following and the current line is still outside the calm area, go there, also without
       // animation.
       if (saved.follow && current && anchor) {
-        const top = offsetInScroller(current);
+        const top = getOffsetInScroller(current);
         if (
           top <= Math.max(scroller.clientHeight * 0.12, 70) ||
           top + current.offsetHeight >= scroller.clientHeight * 0.7
         )
-          return place(current, followAt(), () => {
+          return scrollLineTo(current, getFollowOffset(), () => {
             scroller.style.visibility = "";
-            backState();
+            updateBackButton();
           });
       }
       scroller.style.visibility = "";
-      backState();
+      updateBackButton();
     });
   }
   /** Jump to position `seconds`; `follow` switches “Text läuft mit” (text follows) back on. */
@@ -722,17 +727,17 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
-    update();
+    updateForPosition();
     if (follow) setFollow(true, true);
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
-  function update() {
-    byId("now-time-of-day").textContent = timeOfDayAt(state.time);
-    byId("now-video-time-text").textContent = formatVideoTime(state.time);
+  function updateForPosition() {
+    getElement("now-time-of-day").textContent = formatTimeOfDayAt(state.time);
+    getElement("now-video-time-text").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
       "aria-valuetext",
-      `Uhrzeit ${timeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
+      `Uhrzeit ${formatTimeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
     const ms = state.time * 1000;
@@ -750,54 +755,54 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       else high = mid;
     }
     let current = low - 1;
-    while (current >= 0 && (entries[current]!.kind === "episode" || !visible(entries[current]!))) current--;
+    while (current >= 0 && (entries[current]!.kind === "episode" || !isVisible(entries[current]!))) current--;
     if (current !== state.currentIndex) {
       if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
       state.currentIndex = current;
       if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
-      if (state.follow) toCurrent(false);
+      if (state.follow) scrollToCurrent(false);
     }
-    backState();
+    updateBackButton();
   }
-  const offsetInScroller = (item: HTMLElement) =>
+  const getOffsetInScroller = (item: HTMLElement) =>
     item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   /** Where the current line stands while following: a good quarter below the top edge. */
-  const followAt = () => Math.max(scroller.clientHeight * 0.28, 76);
+  const getFollowOffset = () => Math.max(scroller.clientHeight * 0.28, 76);
   /**
    * Put the line `item` immediately at `want` px below the top edge of the text. Lines outside the view have only
    * an estimated height (content-visibility, images load late); as soon as they are drawn, the target shifts.
    * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
-  function place(item: HTMLElement, want: number, done?: () => void) {
+  function scrollLineTo(item: HTMLElement, want: number, done?: () => void) {
     scrollTarget = null;
     // Lines out of view have only estimated heights (content-visibility); only once shown do they get their real one,
     // and the
     // line moves. Therefore keep adjusting until it stays still for two frames (at most about 1 s).
     let rounds = 0;
     let calm = 0;
-    const fix = () => {
-      const distance = offsetInScroller(item) - want;
+    const adjust = () => {
+      const distance = getOffsetInScroller(item) - want;
       if (Math.abs(distance) >= 1) {
         state.scriptScrollUntil = performance.now() + 300;
         scroller.scrollTop += distance;
         calm = 0;
       } else calm++;
-      if (calm < 2 && ++rounds < 60) requestAnimationFrame(fix);
+      if (calm < 2 && ++rounds < 60) requestAnimationFrame(adjust);
       else done?.();
     };
-    fix();
+    adjust();
   }
-  function toCurrent(always: boolean) {
+  function scrollToCurrent(always: boolean) {
     const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
     if (!item) return;
-    const top = offsetInScroller(item);
+    const top = getOffsetInScroller(item);
     const height = scroller.clientHeight;
     // Only shift when the line leaves the calm area: that way the text stands still most of the time.
     if (!always && top > Math.max(height * 0.12, 70) && top + item.offsetHeight < height * 0.7) return;
-    const want = followAt();
+    const want = getFollowOffset();
     // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
     // jump at the end. Smooth only when the target is almost in view already.
-    if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return place(item, want);
+    if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return scrollLineTo(item, want);
     state.scriptScrollUntil = performance.now() + 900;
     scrollTarget = item;
     scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + top - want), behavior: "smooth" });
@@ -809,28 +814,28 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const item = scrollTarget;
     scrollTarget = null;
     if (!item || !state.follow || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
-    if (Math.abs(offsetInScroller(item) - followAt()) >= 24) place(item, followAt());
+    if (Math.abs(getOffsetInScroller(item) - getFollowOffset()) >= 24) scrollLineTo(item, getFollowOffset());
   });
   function setFollow(on: boolean, quiet?: boolean) {
     state.follow = on;
-    byId("sheet").dataset.follows = String(on);
-    byId("follow").setAttribute("aria-checked", String(on));
-    if (on) toCurrent(!quiet);
-    backState();
+    getElement("sheet").dataset.follows = String(on);
+    getElement("follow").setAttribute("aria-checked", String(on));
+    if (on) scrollToCurrent(!quiet);
+    updateBackButton();
   }
   /** Button “back to the current position”: only without following and when the current line is out of view. */
-  function backState() {
+  function updateBackButton() {
     const item = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : null;
-    const button = byId("back");
+    const button = getElement("back");
     if (!item) {
       button.classList.remove("show");
       return;
     }
-    const top = offsetInScroller(item);
+    const top = getOffsetInScroller(item);
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
     button.classList.toggle("show", !state.follow && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
-    byId("back-text").textContent = `· ${timeOfDayAt(state.time)}`;
+    getElement("back-text").textContent = `· ${formatTimeOfDayAt(state.time)}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
@@ -850,7 +855,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     () => {
       const now = performance.now();
       if (state.follow && now > state.scriptScrollUntil && now - userAt < 1500) setFollow(false);
-      else backState();
+      else updateBackButton();
       noteAnchor();
     },
     { passive: true },
@@ -869,38 +874,38 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const entry = entries.find(
         (x) => x.item.offsetParent !== null && x.item.getBoundingClientRect().bottom > scrollerTop,
       );
-      anchor = entry ? { li: entry.item, dy: offsetInScroller(entry.item) } : null;
+      anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
     });
   }
   new ResizeObserver(() => {
     // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
     if (!anchor || scrollTarget || noting) return;
-    const scrollOffset = offsetInScroller(anchor.li) - anchor.dy;
+    const scrollOffset = getOffsetInScroller(anchor.li) - anchor.dy;
     if (Math.abs(scrollOffset) < 1) return;
     state.scriptScrollUntil = Math.max(state.scriptScrollUntil, performance.now() + 100);
     scroller.scrollTop += scrollOffset;
   }).observe(transcriptList);
-  byId("back").addEventListener("click", () => setFollow(true));
-  byId("follow").addEventListener("click", () => setFollow(!state.follow));
-  byId("play").addEventListener("click", () => setPlaying(!state.playing));
-  byId("video").addEventListener("click", (event) => {
+  getElement("back").addEventListener("click", () => setFollow(true));
+  getElement("follow").addEventListener("click", () => setFollow(!state.follow));
+  getElement("play").addEventListener("click", () => setPlaying(!state.playing));
+  getElement("video").addEventListener("click", (event) => {
     if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.playing);
   });
-  byId("video").addEventListener("dblclick", (event) => {
+  getElement("video").addEventListener("dblclick", (event) => {
     if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
   });
-  byId("back-5s").addEventListener("click", () => seek(state.time - 5));
-  byId("forward-5s").addEventListener("click", () => seek(state.time + 5));
+  getElement("back-5s").addEventListener("click", () => seek(state.time - 5));
+  getElement("forward-5s").addEventListener("click", () => seek(state.time + 5));
   let toastTimer = 0;
-  function toast(text: string) {
-    const toastElement = byId("toast");
+  function showToast(text: string) {
+    const toastElement = getElement("toast");
     toastElement.textContent = text;
     toastElement.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastElement.classList.remove("show"), 2600) as unknown as number;
   }
-  byId("copy").addEventListener("click", async () => {
-    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${timeOfDayAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+  getElement("copy").addEventListener("click", async () => {
+    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${formatTimeOfDayAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {
@@ -908,50 +913,50 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     }
     try {
       await navigator.clipboard.writeText(citation);
-      toast(`Stelle kopiert: ${citation}`);
+      showToast(`Stelle kopiert: ${citation}`);
     } catch {
-      toast(citation);
+      showToast(citation);
     }
   });
   function setRate(rate: number) {
     state.rate = rate;
     video.playbackRate = rate;
-    byId("rate").textContent = `${String(rate).replace(".", ",")}×`;
+    getElement("rate").textContent = `${String(rate).replace(".", ",")}×`;
   }
-  byId("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
+  getElement("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
-    const engineOn = engineWanted();
+    const engineOn = isEngineWanted();
     video.muted = state.userMuted || engineOn;
     video.volume = state.volume;
     if (engine) engine.master.gain.value = state.userMuted ? 0 : state.volume;
-    byId("mute").setAttribute("aria-pressed", String(state.userMuted));
+    getElement("mute").setAttribute("aria-pressed", String(state.userMuted));
   }
-  byId("mute").addEventListener("click", () => {
+  getElement("mute").addEventListener("click", () => {
     state.userMuted = !state.userMuted;
     applyVolume();
   });
-  byId<HTMLInputElement>("volume").addEventListener("input", (event) => {
+  getElement<HTMLInputElement>("volume").addEventListener("input", (event) => {
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
   });
-  byId("tracks-button").addEventListener("click", () => {
-    const open = byId("stage").dataset.tracks !== "open";
-    byId("stage").dataset.tracks = open ? "open" : "closed";
-    byId("tracks-button").setAttribute("aria-expanded", String(open));
+  getElement("tracks-button").addEventListener("click", () => {
+    const open = getElement("stage").dataset.tracks !== "open";
+    getElement("stage").dataset.tracks = open ? "open" : "closed";
+    getElement("tracks-button").setAttribute("aria-expanded", String(open));
     layoutTimeline();
   });
 
   // Full screen: image and control bar.
-  const videoStage = byId("video-stage");
+  const videoStage = getElement("video-stage");
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else if (videoStage.requestFullscreen) void videoStage.requestFullscreen().catch(() => {});
   }
-  if (!document.fullscreenEnabled) byId("fullscreen").hidden = true;
-  byId("fullscreen").addEventListener("click", toggleFullscreen);
+  if (!document.fullscreenEnabled) getElement("fullscreen").hidden = true;
+  getElement("fullscreen").addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
-    byId("fullscreen").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
+    getElement("fullscreen").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
     requestAnimationFrame(layoutTimeline);
   });
 
@@ -972,7 +977,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       }
     }
     return new Promise((resolve) => {
-      const input = element("input") as HTMLInputElement;
+      const input = createElement("input") as HTMLInputElement;
       input.type = "file";
       input.accept = "video/mp4,.mp4";
       input.addEventListener("change", () => {
@@ -983,7 +988,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       input.click();
     });
   }
-  byId("pick-video").addEventListener("click", async (event) => {
+  getElement("pick-video").addEventListener("click", async (event) => {
     event.stopPropagation();
     const got = await pickVideo();
     if (!got) return;
@@ -999,11 +1004,11 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   interface NativeTrack {
     enabled: boolean;
   }
-  const nativeTracks = () =>
+  const getNativeTracks = () =>
     (video as unknown as { audioTracks?: { length: number; [i: number]: NativeTrack } }).audioTracks;
   // The browser offers the video's audio tracks itself (set as soon as the video is loaded).
   let nativeOk = !!host;
-  const canEngine = () =>
+  const canUseEngine = () =>
     typeof (window as unknown as { AudioDecoder?: unknown }).AudioDecoder === "function" &&
     typeof AudioContext === "function";
 
@@ -1031,7 +1036,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
 
   // The own playback only steps in when something really is solo or muted, and only at normal speed:
   // it cannot go faster or slower, then the video's mix stays.
-  function engineWanted() {
+  function isEngineWanted() {
     return (
       state.sound === "free" &&
       !nativeOk &&
@@ -1040,7 +1045,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       state.rate === 1
     );
   }
-  function makeEngine(file: File, info: Mp4AudioInfo): Engine {
+  function createEngine(file: File, info: Mp4AudioInfo): Engine {
     const audioContext = new AudioContext({ latencyHint: "playback" });
     const master = audioContext.createGain();
     master.connect(audioContext.destination);
@@ -1063,7 +1068,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       timer: 0,
     };
   }
-  const lowerBound = (values: Float64Array, x: number) => {
+  const findLowerBound = (values: Float64Array, x: number) => {
     let low = 0;
     let high = values.length;
     while (low < high) {
@@ -1075,8 +1080,8 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   };
   async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number) {
     const startSeconds = blockIndex * BLOCK;
-    const fromIndex = lowerBound(track.times, startSeconds);
-    const toIndex = lowerBound(track.times, startSeconds + BLOCK);
+    const fromIndex = findLowerBound(track.times, startSeconds);
+    const toIndex = findLowerBound(track.times, startSeconds + BLOCK);
     if (toIndex <= fromIndex) return null;
     // Two packets before it to let the decoder settle; their output is discarded.
     const decodeFrom = Math.max(0, fromIndex - 2);
@@ -1146,21 +1151,21 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     return pending;
   }
   /** Audio tracks that should be audible right now (indices in the video). */
-  const wantedTracks = () => lanes.filter((l, n) => l.lane.audio > 0 && audible(n)).map((l) => l.lane.audio);
+  const getWantedTracks = () => lanes.filter((l, n) => l.lane.audio > 0 && isAudible(n)).map((l) => l.lane.audio);
   /** Schedules the next seconds of audio (every 200 ms) and restarts when image and audio drift apart. */
-  function pump() {
+  function scheduleAudio() {
     const active = engine;
     if (!active || !active.anchor) return;
     const now = active.audioContext.currentTime;
     const videoNow = active.anchor.videoSeconds + (now - active.anchor.audioSeconds);
     if (Math.abs(video.currentTime - videoNow) > 0.12 && now > active.anchor.audioSeconds + 0.3) {
-      engineRestart();
+      restartEngine();
       return;
     }
     const gen = active.generation;
     const firstBlock = Math.floor(Math.max(0, videoNow) / BLOCK);
     const lastBlock = Math.floor((videoNow + 4) / BLOCK);
-    for (const trackIndex of wantedTracks())
+    for (const trackIndex of getWantedTracks())
       for (let blockIndex = firstBlock; blockIndex <= lastBlock; blockIndex++) {
         const key = `${trackIndex}:${blockIndex}`;
         if (active.scheduled.has(key)) continue;
@@ -1180,7 +1185,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         });
       }
   }
-  function engineStop() {
+  function stopEngine() {
     const active = engine;
     if (!active) return;
     active.generation++;
@@ -1196,59 +1201,59 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     active.sources.clear();
     active.scheduled.clear();
   }
-  function engineRestart() {
-    engineStop();
+  function restartEngine() {
+    stopEngine();
     const active = engine;
-    if (!active || !engineWanted() || video.paused) return;
+    if (!active || !isEngineWanted() || video.paused) return;
     void active.audioContext.resume().catch(() => {});
     const lead = 0.15;
     active.anchor = { audioSeconds: active.audioContext.currentTime + lead, videoSeconds: video.currentTime + lead };
-    pump();
-    active.timer = setInterval(pump, 200) as unknown as number;
+    scheduleAudio();
+    active.timer = setInterval(scheduleAudio, 200) as unknown as number;
   }
 
   /** Applies solo and mute: buttons, labels, the browser's audio tracks or own playback. */
-  function mix() {
+  function applyMix() {
     const solos = lanes.filter((_, n) => state.solo.has(n));
     const mutes = lanes.filter((_, n) => state.mute.has(n));
     const custom = state.sound === "free" && (solos.length > 0 || mutes.length > 0);
     lanes.forEach((item, laneIndex) => {
       item.soloButton?.setAttribute("aria-pressed", String(state.solo.has(laneIndex)));
       item.muteButton?.setAttribute("aria-pressed", String(state.mute.has(laneIndex)));
-      item.row.dataset.audible = String(!custom || (item.lane.audio > 0 && audible(laneIndex)));
+      item.row.dataset.audible = String(!custom || (item.lane.audio > 0 && isAudible(laneIndex)));
     });
-    byId("mix-reset").hidden = !solos.length && !mutes.length;
-    const names = (laneList: typeof lanes) => laneList.map((l) => l.lane.title).join(", ");
-    byId("mix-state").textContent =
+    getElement("mix-reset").hidden = !solos.length && !mutes.length;
+    const formatNames = (laneList: typeof lanes) => laneList.map((l) => l.lane.title).join(", ");
+    getElement("mix-state").textContent =
       custom && state.rate !== 1 && !nativeOk
         ? `Bei ${String(state.rate).replace(".", ",")}× ist die Mischung zu hören`
         : solos.length
-          ? `Nur ${names(solos)}`
+          ? `Nur ${formatNames(solos)}`
           : mutes.length
-            ? `Stumm: ${names(mutes)}`
+            ? `Stumm: ${formatNames(mutes)}`
             : state.sound === "free"
               ? "Zu hören: alle Geräte"
               : "Zu hören: Mischung";
     if (nativeOk && state.sound === "free") {
-      const list = nativeTracks();
+      const list = getNativeTracks();
       if (list) {
-        const want = new Set(custom ? wantedTracks() : [0]);
+        const want = new Set(custom ? getWantedTracks() : [0]);
         for (let k = 0; k < list.length; k++) list[k]!.enabled = want.has(k);
       }
     }
-    if (engine) engine.gains.forEach((g, k) => (g.gain.value = wantedTracks().includes(k) ? 1 : 0));
-    host?.mix(custom ? wantedTracks() : null);
+    if (engine) engine.gains.forEach((g, k) => (g.gain.value = getWantedTracks().includes(k) ? 1 : 0));
+    host?.mix(custom ? getWantedTracks() : null);
     applyVolume();
-    engineRestart();
+    restartEngine();
   }
-  byId("mix-reset").addEventListener("click", () => {
+  getElement("mix-reset").addEventListener("click", () => {
     state.solo.clear();
     state.mute.clear();
-    mix();
+    applyMix();
   });
 
   // Assistent „Erweiterte Tonspurkontrolle“
-  const soundDialog = byId<HTMLDialogElement>("sound");
+  const soundDialog = getElement<HTMLDialogElement>("sound");
   function setSound(mode: "mix" | "known" | "free") {
     state.sound = mode;
     app.dataset.sound = mode;
@@ -1256,44 +1261,46 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       state.solo.clear();
       state.mute.clear();
     }
-    byId("sound-label").textContent = mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
-    byId("sound-button").title =
+    getElement("sound-label").textContent = mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
+    getElement("sound-button").title =
       mode === "free"
         ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
-    mix();
+    applyMix();
     layoutTimeline();
   }
-  function soundStep(stepNumber: number) {
+  function showSoundStep(stepNumber: number) {
     soundDialog.dataset.at = String(stepNumber);
-    [...byId("sound-steps").children].forEach((item, i) => {
+    [...getElement("sound-steps").children].forEach((item, i) => {
       item.classList.toggle("done", i + 1 < stepNumber);
       if (i + 1 === stepNumber) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    if (stepNumber !== 2) byId("sound-error").hidden = true;
+    if (stepNumber !== 2) getElement("sound-error").hidden = true;
   }
-  function soundOpen(stepNumber: number) {
-    soundStep(stepNumber);
-    const supported = nativeOk || canEngine();
-    byId("sound-unsupported").hidden = supported;
-    byId("sound-next").hidden = !supported;
+  function openSoundDialog(stepNumber: number) {
+    showSoundStep(stepNumber);
+    const supported = nativeOk || canUseEngine();
+    getElement("sound-unsupported").hidden = supported;
+    getElement("sound-next").hidden = !supported;
     if (!soundDialog.open) soundDialog.showModal();
     // Not every browser knows focusVisible yet; without it, it shows the focus ring after a key press, which is fine.
     (
-      soundDialog.querySelector<HTMLElement>(`.wizard-foot[data-step="${stepNumber}"] .fill`) ?? byId("sound-pick")
+      soundDialog.querySelector<HTMLElement>(`.wizard-foot[data-step="${stepNumber}"] .fill`) ??
+      getElement("sound-pick")
     ).focus({
       focusVisible: false,
     } as FocusOptions);
   }
-  function soundError(head: string, got: string) {
-    byId("sound-error-heading").textContent = head;
-    byId("sound-chosen").textContent = got;
-    byId("sound-error").hidden = false;
+  function showSoundError(head: string, got: string) {
+    getElement("sound-error-heading").textContent = head;
+    getElement("sound-chosen").textContent = got;
+    getElement("sound-error").hidden = false;
   }
-  byId("sound-expected").textContent =
+  getElement("sound-expected").textContent =
     `${viewerData.mediaFile} · ${formatVideoTime(DURATION_SECONDS)} · ${viewerData.audio.length} Tonspuren`;
-  byId("sound-found").textContent = `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
+  getElement("sound-found").textContent =
+    `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
 
   // Remember access (only Chrome and Edge can store a file handle), in IndexedDB (nothing else is stored).
   function requestVideoStore<T>(
@@ -1326,9 +1333,9 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
    * decode the audio, and then grants the individual tracks. `quiet`: without messages in the wizard (when
    * recognizing it again after loading). `handle` is remembered for next time, if present.
    */
-  async function grant(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
-    byId("sound-wait").hidden = quiet;
-    byId("sound-error").hidden = true;
+  async function grantTracks(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
+    getElement("sound-wait").hidden = quiet;
+    getElement("sound-error").hidden = true;
     let info: Mp4AudioInfo | null = null;
     try {
       info = await readMp4(
@@ -1338,14 +1345,14 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     } catch {
       info = null;
     }
-    byId("sound-wait").hidden = true;
+    getElement("sound-wait").hidden = true;
     if (
       !info ||
       info.audio.length !== viewerData.audio.length ||
       Math.abs(info.durationSeconds - DURATION_SECONDS) > 2
     ) {
       if (!quiet)
-        soundError(
+        showSoundError(
           "Das ist ein anderes Video.",
           `${file.name} · ${info ? `${formatVideoTime(info.durationSeconds)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
         );
@@ -1359,37 +1366,37 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       ...(track.config ? { description: track.config } : {}),
     }).catch(() => ({ supported: false }));
     if (!support.supported) {
-      if (!quiet) soundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${track.codec}`);
+      if (!quiet) showSoundError("Dieser Browser kann den Ton nicht lesen.", `${file.name} · ${track.codec}`);
       return false;
     }
     if (engine) {
-      engineStop();
+      stopEngine();
       void engine.audioContext.close().catch(() => {});
     }
-    engine = makeEngine(file, info);
+    engine = createEngine(file, info);
     if (handle) await requestVideoStore("readwrite", (s) => s.put(handle, videoKey));
     setSound("free");
     return true;
   }
-  async function grantAndShow(file: File, handle: FileSystemFileHandle | null) {
-    if (await grant(file, handle)) soundOpen(3);
+  async function grantTracksAndShow(file: File, handle: FileSystemFileHandle | null) {
+    if (await grantTracks(file, handle)) openSoundDialog(3);
   }
-  byId("sound-button").addEventListener("click", () => soundOpen(state.sound === "free" ? 3 : 1));
-  byId("sound-next").addEventListener("click", () => {
+  getElement("sound-button").addEventListener("click", () => openSoundDialog(state.sound === "free" ? 3 : 1));
+  getElement("sound-next").addEventListener("click", () => {
     if (nativeOk) {
       setSound("free");
-      soundOpen(3);
+      openSoundDialog(3);
     } else if (state.picked) {
-      soundStep(2);
-      void grantAndShow(state.picked, state.pickedHandle);
-    } else soundOpen(2);
+      showSoundStep(2);
+      void grantTracksAndShow(state.picked, state.pickedHandle);
+    } else openSoundDialog(2);
   });
-  byId("sound-previous").addEventListener("click", () => soundStep(1));
-  byId("sound-pick").addEventListener("click", async () => {
+  getElement("sound-previous").addEventListener("click", () => showSoundStep(1));
+  getElement("sound-pick").addEventListener("click", async () => {
     const got = await pickVideo();
-    if (got) await grantAndShow(got.file, got.handle);
+    if (got) await grantTracksAndShow(got.file, got.handle);
   });
-  byId("sound-again").addEventListener("click", async () => {
+  getElement("sound-again").addEventListener("click", async () => {
     const handle = state.knownHandle as unknown as {
       requestPermission?: (options: unknown) => Promise<string>;
       getFile: () => Promise<File>;
@@ -1397,12 +1404,12 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     if (!handle?.requestPermission) return;
     const permission = await handle.requestPermission({ mode: "read" }).catch(() => "denied");
     if (permission !== "granted") return;
-    if (await grant(await handle.getFile(), state.knownHandle, true))
-      toast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
-    else soundOpen(2);
+    if (await grantTracks(await handle.getFile(), state.knownHandle, true))
+      showToast("Einzelspuren sind wieder frei. S und M stehen an den Gerätespuren.");
+    else openSoundDialog(2);
   });
   {
-    const dropZone = byId("sound-drop");
+    const dropZone = getElement("sound-drop");
     for (const eventName of ["dragenter", "dragover"])
       dropZone.addEventListener(eventName, (event) => {
         event.preventDefault();
@@ -1419,65 +1426,65 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const file = event.dataTransfer?.files[0];
       if (!file) return;
       const handle = await handlePromise;
-      await grantAndShow(file, handle && handle.kind === "file" ? (handle as FileSystemFileHandle) : null);
+      await grantTracksAndShow(file, handle && handle.kind === "file" ? (handle as FileSystemFileHandle) : null);
     });
   }
 
   // ───── Suche ─────
   function search() {
-    state.query = byId<HTMLInputElement>("search-query").value.trim();
+    state.query = getElement<HTMLInputElement>("search-query").value.trim();
     state.hits = [];
     for (const entry of entries) {
       if (!entry.body) continue;
       const matchCount = fillText(entry.body, entry.text);
-      if (matchCount && visible(entry))
+      if (matchCount && isVisible(entry))
         entry.body.querySelectorAll("mark").forEach((m) => state.hits.push({ entry, mark: m }));
     }
     let contextMatchCount = 0;
     for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);
-    byId("marks")
+    getElement("marks")
       .querySelectorAll(".hit")
       .forEach((n) => n.remove());
     for (const hit of state.hits) {
-      const tick = element("i", "tick hit");
-      tick.style.left = percent(hit.entry.time);
-      byId("marks").append(tick);
+      const tick = createElement("i", "tick hit");
+      tick.style.left = toPercent(hit.entry.time);
+      getElement("marks").append(tick);
     }
     const hasQuery = !!state.query;
-    byId("search-previous").hidden = byId("search-next").hidden = !hasQuery || !state.hits.length;
-    byId("hit-legend").hidden = !hasQuery || !state.hits.length;
+    getElement("search-previous").hidden = getElement("search-next").hidden = !hasQuery || !state.hits.length;
+    getElement("hit-legend").hidden = !hasQuery || !state.hits.length;
     state.hitIndex = -1;
-    byId("search-count").textContent = hasQuery
+    getElement("search-count").textContent = hasQuery
       ? (state.hits.length ? `${state.hits.length} Treffer` : "kein Treffer") +
         (contextMatchCount ? ` · ${contextMatchCount} im Kontext` : "")
       : "";
-    byId("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && visible(e))
+    getElement("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && isVisible(e))
       ? "none"
       : "block";
     // Invalid value, so `update` determines the current line anew (visibility may have changed).
     state.currentIndex = -2;
-    update();
+    updateForPosition();
   }
-  function gotoHit(direction: number) {
+  function goToHit(direction: number) {
     if (!state.hits.length) return;
     if (state.hitIndex >= 0) state.hits[state.hitIndex]!.mark.classList.remove("current");
     state.hitIndex = (state.hitIndex + direction + state.hits.length) % state.hits.length;
     const hit = state.hits[state.hitIndex]!;
     hit.mark.classList.add("current");
-    byId("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
+    getElement("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
     if (state.follow) setFollow(false);
     state.scriptScrollUntil = performance.now() + 900;
     scroller.scrollTo({
-      top: Math.max(0, scroller.scrollTop + offsetInScroller(hit.entry.item) - scroller.clientHeight * 0.3),
+      top: Math.max(0, scroller.scrollTop + getOffsetInScroller(hit.entry.item) - scroller.clientHeight * 0.3),
       behavior: reducedMotion.matches ? "auto" : "smooth",
     });
   }
-  const queryInput = byId<HTMLInputElement>("search-query");
+  const queryInput = getElement<HTMLInputElement>("search-query");
   queryInput.addEventListener("input", search);
   queryInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      gotoHit(event.shiftKey ? -1 : 1);
+      goToHit(event.shiftKey ? -1 : 1);
     }
     if (event.key === "Escape") {
       queryInput.value = "";
@@ -1485,16 +1492,16 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       queryInput.blur();
     }
   });
-  byId("search-next").addEventListener("click", () => gotoHit(1));
-  byId("search-previous").addEventListener("click", () => gotoHit(-1));
+  getElement("search-next").addEventListener("click", () => goToHit(1));
+  getElement("search-previous").addEventListener("click", () => goToHit(-1));
 
   // ───── View ─────
   // Toggle group (font size, time in the margin, light/dark): exactly one button is pressed.
   function setUpToggleGroup(id: string, onChoose: (v: string) => void) {
-    byId(id).addEventListener("click", (event) => {
+    getElement(id).addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest("button");
       if (!button) return;
-      byId(id)
+      getElement(id)
         .querySelectorAll("button")
         .forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
       onChoose(button.dataset.value ?? "");
@@ -1507,7 +1514,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     else delete document.documentElement.dataset.theme;
   });
   document.addEventListener("click", (event) => {
-    const viewMenu = byId<HTMLDetailsElement>("view-menu");
+    const viewMenu = getElement<HTMLDetailsElement>("view-menu");
     if (viewMenu.open && !viewMenu.contains(event.target as Node)) viewMenu.open = false;
   });
 
@@ -1525,7 +1532,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const target = event.target as HTMLElement;
     const inField = target.closest("input:not([type=range]), textarea, select");
     if (event.key === "Escape") {
-      const viewMenu = byId<HTMLDetailsElement>("view-menu");
+      const viewMenu = getElement<HTMLDetailsElement>("view-menu");
       if (viewMenu.open) viewMenu.open = false;
       else if (app.dataset.context === "open") toggleContext(false);
       return;
@@ -1536,10 +1543,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     const stepLine = (direction: number) => {
       let i = state.currentIndex;
       do i += direction;
-      while (entries[i] && (entries[i]!.kind === "episode" || !visible(entries[i]!)));
+      while (entries[i] && (entries[i]!.kind === "episode" || !isVisible(entries[i]!)));
       if (entries[i]) seek(entries[i]!.time, true);
     };
-    const center = () =>
+    const getCenter = () =>
       state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
     const actions: Record<string, () => boolean | void> = {
       " ": () => {
@@ -1572,30 +1579,30 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
         const i = RATES.indexOf(state.rate) + (event.shiftKey ? 1 : -1);
         if (RATES[i]) setRate(RATES[i]);
       },
-      m: () => byId("mute").click(),
+      m: () => getElement("mute").click(),
       f: () => toggleFullscreen(),
       t: () => setFollow(!state.follow),
       c: () => toggleContext(),
-      "+": () => zoomAt(0.5, center()),
-      "=": () => zoomAt(0.5, center()),
-      "-": () => zoomAt(2, center()),
+      "+": () => zoomAt(0.5, getCenter()),
+      "=": () => zoomAt(0.5, getCenter()),
+      "-": () => zoomAt(2, getCenter()),
       "/": () => queryInput.focus(),
-      "?": () => byId<HTMLDialogElement>("keys").showModal(),
-      "0": () => byId("mix-reset").click(),
+      "?": () => getElement<HTMLDialogElement>("keys").showModal(),
+      "0": () => getElement("mix-reset").click(),
     };
     const action = actions[key];
     const lane = /^[1-9]$/.test(key) ? lanes[Number(key) - 1] : undefined;
     if (lane && lane.lane.audio > 0) {
       event.preventDefault();
       if (state.sound !== "free") {
-        toast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
+        showToast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
         return;
       }
       const laneIndex = lanes.indexOf(lane);
       const isOnlySolo = state.solo.has(laneIndex) && state.solo.size === 1;
       state.solo.clear();
       if (!isOnlySolo) state.solo.add(laneIndex);
-      mix();
+      applyMix();
       return;
     }
     if (action && action() !== false) event.preventDefault();
@@ -1605,20 +1612,20 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const match = /^#t=(\d+)/.exec(location.hash);
   if (match) state.time = clamp(Number(match[1]));
-  byId("now-duration").textContent = ` von ${formatVideoTime(DURATION_SECONDS)}`;
+  getElement("now-duration").textContent = ` von ${formatVideoTime(DURATION_SECONDS)}`;
   layoutTimeline();
   setView(0, DURATION_SECONDS);
-  mix();
-  update();
+  applyMix();
+  updateForPosition();
   state.scriptScrollUntil = performance.now() + 500;
-  toCurrent(true);
+  scrollToCurrent(true);
   void document.fonts?.ready.then(() => {
     layoutTimeline();
     state.scriptScrollUntil = performance.now() + 500;
-    toCurrent(true);
+    scrollToCurrent(true);
   });
   // Already granted once? Then only ask briefly (Chrome, Edge).
-  if (controllable.length >= 2 && "showOpenFilePicker" in window && canEngine())
+  if (controllable.length >= 2 && "showOpenFilePicker" in window && canUseEngine())
     void requestVideoStore<FileSystemFileHandle>("readonly", (s) => s.get(videoKey)).then(async (handle) => {
       if (!handle) return;
       state.knownHandle = handle;
@@ -1627,7 +1634,7 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
       const permission = queryPermission
         ? await queryPermission.call(handle, { mode: "read" }).catch(() => "prompt")
         : "prompt";
-      if (permission === "granted" && (await grant(await handle.getFile(), handle, true))) return;
+      if (permission === "granted" && (await grantTracks(await handle.getFile(), handle, true))) return;
       setSound("known");
     });
   // For tests and for looking things up in the console.
@@ -1637,10 +1644,10 @@ export function viewerMain(readMp4: typeof readMp4Audio, host?: ViewerHost): voi
     seek,
     restore,
     setView,
-    mix,
+    mix: applyMix,
     setSound,
-    soundOpen,
-    grant,
+    soundOpen: openSoundDialog,
+    grant: grantTracks,
     get engine() {
       return engine;
     },

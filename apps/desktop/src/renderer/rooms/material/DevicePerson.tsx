@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import type { DeviceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { researchersQuery, usePlatform } from "../../platform/index.ts";
+import { getResearchersQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DevicePerson.module.css";
@@ -54,7 +54,7 @@ export function DevicePerson(props: { device: DeviceRow; sessionId: string; open
 /** The dialog's form, made anew each time it opens, so it starts from who carries the device now. */
 function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
-  const { data: researchers, error } = useQuery(researchersQuery(usePlatform()));
+  const { data: researchers, error } = useQuery(getResearchersQuery(usePlatform()));
   const change = useSessionChange(props.sessionId);
   const [chosen, setChosen] = useState(props.device.personId ?? NOBODY);
   const submit = (event: FormEvent) => {

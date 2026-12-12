@@ -16,7 +16,7 @@ import { stat, readdir } from "node:fs/promises";
 import { statSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Id, Source } from "@feldspur/core";
-import { sha256File, type HashOptions } from "./hash.ts";
+import { computeFileSha256, type HashOptions } from "./hash.ts";
 import { log } from "./log.ts";
 
 /**
@@ -80,7 +80,7 @@ export class HashCache {
   async hash(stamp: FileStamp, options: HashOptions = {}): Promise<string> {
     const hit = this.get(stamp);
     if (hit) return hit;
-    const h = await sha256File(stamp.path, options);
+    const h = await computeFileSha256(stamp.path, options);
     this.set(stamp, h);
     return h;
   }

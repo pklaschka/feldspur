@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErrorNote } from "../errors/index.ts";
-import { projectOverviewQuery, usePlatform } from "../platform/index.ts";
+import { getProjectOverviewQuery, usePlatform } from "../platform/index.ts";
 import { CommandButton } from "../ui/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
 import { FieldCalendar } from "./FieldCalendar.tsx";
@@ -31,7 +31,7 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
   const platform = usePlatform();
   const navigate = useNavigate();
   const { project } = useProject();
-  const overview = useQuery({ ...projectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
+  const overview = useQuery({ ...getProjectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
   // Sessions without a tick (ids): they do not count in key figures and graphic. Not remembered.
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   if (!project) return null;

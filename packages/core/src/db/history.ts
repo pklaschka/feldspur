@@ -108,17 +108,17 @@ export class History {
     const hasLog = tables.includes(LOG_TABLE);
     for (const table of tables) {
       if (table === LOG_TABLE) continue;
-      const getColumnNames = (
+      const columnNames = (
         sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
       ).map((c) => c.name);
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
-      const set = getColumnNames
+      const set = columnNames
         .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
         .join(`||','||`);
-      const values = getColumnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
+      const values = columnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
       sqlite.exec(`
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_ins_${table}`)};
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_upd_${table}`)};
@@ -130,10 +130,10 @@ export class History {
           ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${set}||' WHERE rowid='||OLD.rowid`)}
         END;
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
-          ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${getColumnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
+          ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${columnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
         END;
       `);
-      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, getColumnNames);
+      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, columnNames);
     }
     this.seen = this.maxSeq();
   }

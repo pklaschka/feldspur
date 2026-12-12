@@ -19,7 +19,7 @@ import {
   type MethodsTable,
 } from "../../shared/methods-table.ts";
 import { usePlatform } from "../platform/index.ts";
-import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
+import { Button, joinClassNames, LinkButton, Sheet, Table } from "../ui/index.ts";
 import styles from "./Metrics.module.css";
 
 /** The ways to copy the tables. */
@@ -152,7 +152,7 @@ function CopyStatus(props: { copied: Copied }) {
   return (
     <p
       role="status"
-      className={cx(copied && styles.copied)}
+      className={joinClassNames(copied && styles.copied)}
       data-failed={copied === "failed" || undefined}
       data-visually-hidden={!copied || undefined}
     >

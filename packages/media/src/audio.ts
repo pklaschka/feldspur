@@ -229,7 +229,7 @@ export function getOnsetStrength(envelope: Envelope): Float32Array {
   return out;
 }
 
-/** Minimum rise from one envelope value to the next (dB) from which `onsetStrength` counts it. */
+/** Minimum rise from one envelope value to the next (dB) from which `getOnsetStrength` counts it. */
 const ONSET_GATE_DB = 4;
 
 function getNextPowerOfTwo(minimum: number): number {

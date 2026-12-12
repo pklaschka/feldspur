@@ -8,7 +8,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { contextChoiceFor, pagesFor, predecessorsFor } from "../src/renderer/rooms/material/fileTasks.ts";
+import { getContextChoice, getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -37,7 +37,7 @@ const open = (calls: Parameters<typeof openApp>[2] = {}) =>
 
 describe("what a file can hang on", () => {
   it("offers as pages the other images that are not themselves a further image", () => {
-    const pages = pagesFor(row("f14"), view).map((page) => page.id);
+    const pages = getPages(row("f14"), view).map((page) => page.id);
     expect(pages).toContain("t1");
     expect(pages).not.toContain("t1b");
     expect(pages).not.toContain("f14");
@@ -46,17 +46,17 @@ describe("what a file can hang on", () => {
 
   it("offers as predecessors the recordings nothing continues yet, those of the same device first", () => {
     // V-04 is already continued by V-05, so nothing else can continue it.
-    const before = predecessorsFor(row("v2"), view).map((recording) => recording.id);
+    const before = getPredecessors(row("v2"), view).map((recording) => recording.id);
     expect(before).not.toContain("v4");
     expect(before).not.toContain("v2");
     expect(before.slice(0, 2).sort()).toEqual(["v1", "v5"]);
   });
 
   it("keeps recordings and further images of a page out of the context", () => {
-    expect(contextChoiceFor(row("v1"), view)).toBe("recording");
-    expect(contextChoiceFor(row("t1b"), view)).toBe("none");
-    expect(contextChoiceFor(row("t2"), view)).toBe("back");
-    expect(contextChoiceFor(row("f14"), view)).toBe("offer");
+    expect(getContextChoice(row("v1"), view)).toBe("recording");
+    expect(getContextChoice(row("t1b"), view)).toBe("none");
+    expect(getContextChoice(row("t2"), view)).toBe("back");
+    expect(getContextChoice(row("f14"), view)).toBe("offer");
   });
 });
 
@@ -184,7 +184,7 @@ describe("the dialogs of a file", () => {
     await click(radios()[0]);
     await submit();
     await settle();
-    expect(setFollows).toHaveBeenCalledWith("v2", predecessorsFor(row("v2"), view)[0]!.id);
+    expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(row("v2"), view)[0]!.id);
     // When: opened again
     await choose("v2", "Setzt eine Aufnahme fort");
     // Then: nothing is chosen

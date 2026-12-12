@@ -14,7 +14,7 @@ export function reviveError(error: unknown): FeldspurError {
 }
 
 /** Wraps every call so that errors arrive as `FeldspurError`, whether thrown immediately or as a rejected `Promise`. */
-export function withErrors(api: Platform): Platform {
+export function addErrorRevival(api: Platform): Platform {
   const wrap =
     (call: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
@@ -37,6 +37,6 @@ export function withErrors(api: Platform): Platform {
 }
 
 /** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */
-export function bridge(): Platform {
-  return withErrors(window.feldspur);
+export function getBridge(): Platform {
+  return addErrorRevival(window.feldspur);
 }

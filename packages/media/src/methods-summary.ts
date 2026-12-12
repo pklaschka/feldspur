@@ -12,7 +12,7 @@
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
 import { getBaseName } from "./export.ts";
 import { compareExport } from "./export-state.ts";
-import { buildSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
+import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
@@ -164,7 +164,7 @@ export function getMethodsNumbers(
  */
 export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
-  const transcript = buildSessionTranscript(store, sessionId, {
+  const transcript = createSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });

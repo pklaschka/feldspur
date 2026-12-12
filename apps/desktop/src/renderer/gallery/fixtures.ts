@@ -4,10 +4,10 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, sessionDayAt, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, getSessionPlainDateTimeMs, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
-const session = (id: string, title: string, date: string): ProjectSession => ({
+const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
   id,
   title,
   date,
@@ -27,13 +27,17 @@ export const PROJECT: ProjectInfo = {
   path: "/Beispiel/Zoo.feldspur",
   name: "Zoobesuche",
   sessions: [
-    session(SESSION_ID, "Zoo, erster Tag", "2026-09-14"),
-    session("session-2", "Zoo, zweiter Tag", "2026-09-15"),
-    session("session-3", "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang", "2026-09-21"),
+    createProjectSession(SESSION_ID, "Zoo, erster Tag", "2026-09-14"),
+    createProjectSession("session-2", "Zoo, zweiter Tag", "2026-09-15"),
+    createProjectSession(
+      "session-3",
+      "Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang",
+      "2026-09-21",
+    ),
   ],
 };
 
-const recent = (name: string, missing = false): RecentProject => ({
+const createRecentProject = (name: string, missing = false): RecentProject => ({
   path: `/Beispiel/${name}.feldspur`,
   name,
   openedAt: "2026-09-21T16:40:00Z",
@@ -43,10 +47,10 @@ const recent = (name: string, missing = false): RecentProject => ({
 
 /** Recently opened projects: the open one first, two others and one whose file is gone. */
 export const RECENT: readonly RecentProject[] = [
-  recent("Zoo"),
-  recent("Otter-Test"),
-  recent("Lehrforschung Sommersemester"),
-  recent("Verschwunden", true),
+  createRecentProject("Zoo"),
+  createRecentProject("Otter-Test"),
+  createRecentProject("Lehrforschung Sommersemester"),
+  createRecentProject("Verschwunden", true),
 ];
 
 /** The running app as the bar's foot names it. */
@@ -68,14 +72,14 @@ export const VIEW = {
     {
       sourceId: "v2",
       atMs: 410_000,
-      plainDateTimeMs: sessionDayAt(10, 40, 2),
+      plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
       sourceId: "a1",
       atMs: 2_291_000,
-      plainDateTimeMs: sessionDayAt(10, 40, 11),
+      plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
@@ -88,7 +92,7 @@ export const VIEW = {
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
       notedAt: "10:56",
-      window: { fromMs: sessionDayAt(10, 41), toMs: sessionDayAt(10, 56) },
+      window: { fromMs: getSessionPlainDateTimeMs(10, 41), toMs: getSessionPlainDateTimeMs(10, 56) },
       regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
     },
   ],

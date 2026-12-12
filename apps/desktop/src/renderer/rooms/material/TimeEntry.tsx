@@ -26,7 +26,7 @@ import {
   Note,
   Segmented,
 } from "../../ui/index.ts";
-import { contextChoiceFor } from "./fileTasks.ts";
+import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -72,7 +72,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
       })}
       actions={
         <>
-          {row && contextChoiceFor(row, view) === "offer" && (
+          {row && getContextChoice(row, view) === "offer" && (
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>

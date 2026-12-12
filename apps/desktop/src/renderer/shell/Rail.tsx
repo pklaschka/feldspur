@@ -10,13 +10,13 @@ import iconUrl from "../../../../../packaging/icon.svg?url";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../commands/index.ts";
 import { APP_NAME, formatDate } from "../i18n/index.ts";
-import { citationQuery, usePlatform } from "../platform/index.ts";
+import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
-import { Caption, cssVars, Icon } from "../ui/index.ts";
+import { Caption, toCssVars, Icon } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
-import { FIRST_ROOM, roomById } from "./rooms.ts";
+import { FIRST_ROOM, findRoom } from "./rooms.ts";
 import styles from "./Rail.module.css";
 
 /**
@@ -38,7 +38,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
       aria-label={t({ comment: "Name of the bar on the left: project, overview, sessions", message: "Projekt" })}
       className={styles.rail}
     >
-      <div style={cssVars({ width: props.width })} className={styles.bar}>
+      <div style={toCssVars({ width: props.width })} className={styles.bar}>
         <div className={styles.brand}>
           <img src={iconUrl} alt="" />
           {APP_NAME}
@@ -77,7 +77,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const openParams = useParams({ strict: false });
   // Switching the session keeps the room: whoever compares clocks across days stays at the clocks.
-  const room = openParams.room && roomById(openParams.room) ? openParams.room : FIRST_ROOM;
+  const room = openParams.room && findRoom(openParams.room) ? openParams.room : FIRST_ROOM;
   if (!props.sessions.length) {
     return (
       <p className={styles.none}>
@@ -112,7 +112,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
 /** Name and version of the app at the very foot; appears once the main process has answered. */
 function Version(): ReactNode {
   const platform = usePlatform();
-  const { data } = useQuery(citationQuery(platform));
+  const { data } = useQuery(getCitationQuery(platform));
   if (!data) return null;
   return (
     <p className={styles.version}>

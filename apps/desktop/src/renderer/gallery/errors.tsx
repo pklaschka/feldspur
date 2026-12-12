@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { restoreFromWire, type ErrorKind, type WireError } from "@feldspur/core/errors";
 import { ErrorNote } from "../errors/index.ts";
-import { createQueryClient, fakePlatform, PlatformProvider } from "../platform/index.ts";
+import { createQueryClient, createFakePlatform, PlatformProvider } from "../platform/index.ts";
 import { Lone } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -14,10 +14,10 @@ import type { GalleryState } from "./states.tsx";
  * (`restoreFromWire`, as in `platform/bridge.ts`), so it shows with the same text, hint and details as in the app.
  *
  * @param code The error's code, such as `main/state.cannotOpen`; it picks the text.
- * @param kind What kind of error it is; `outside` and `createBugError` get a cause chain for the details.
+ * @param kind What kind of error it is; `outside` and `bug` get a cause chain for the details.
  * @param params Values for the text; without them the example values for this code (`FAILURE_PARAMS`).
  */
-export function failure(code: string, kind: ErrorKind, params: WireError["params"] = exampleParams(code)) {
+export function createFailure(code: string, kind: ErrorKind, params: WireError["params"] = getExampleParams(code)) {
   return restoreFromWire({
     code,
     origin: code.split(".")[0]!,
@@ -40,8 +40,8 @@ const EXAMPLE_CAUSE = {
 };
 
 /** An aggregate error after collecting: three of 40 files could not be read, each with its own cause. */
-function collected() {
-  const part = (fileName: string, code: string, message: string): WireError => ({
+function createCollectedError() {
+  const createPartError = (fileName: string, code: string, message: string): WireError => ({
     code: "media/import.fileUnreadable",
     origin: "media/import",
     kind: "outside",
@@ -57,9 +57,9 @@ function collected() {
     message: 'main/ipc/sessions.filesSkipped {"count":3,"total":40} [3 Einzelfehler]',
     channel: "session:import",
     errors: [
-      part("ZOOM0007.WAV", "EACCES", "permission denied"),
-      part("PXL_20261114_101530.mp4", "EIO", "i/o error, read"),
-      part("Tagebuch-S12.jpg", "ENOENT", "no such file or directory"),
+      createPartError("ZOOM0007.WAV", "EACCES", "permission denied"),
+      createPartError("PXL_20261114_101530.mp4", "EIO", "i/o error, read"),
+      createPartError("Tagebuch-S12.jpg", "ENOENT", "no such file or directory"),
     ],
   });
 }
@@ -71,7 +71,7 @@ const FAILURE_PARAMS = {
 } as const satisfies Record<string, WireError["params"]>;
 
 /** The example values for a code, or none. */
-function exampleParams(code: string): WireError["params"] {
+function getExampleParams(code: string): WireError["params"] {
   const table: Readonly<Record<string, WireError["params"]>> = FAILURE_PARAMS;
   return (Object.hasOwn(table, code) && table[code]) || {};
 }
@@ -81,9 +81,9 @@ function exampleParams(code: string): WireError["params"] {
  *
  * @param error Builds the error to show; without it a single error from `failure(code, kind)`.
  */
-function note(code: string, kind: ErrorKind, error: () => unknown = () => failure(code, kind)): () => ReactNode {
+function note(code: string, kind: ErrorKind, error: () => unknown = () => createFailure(code, kind)): () => ReactNode {
   return () => (
-    <PlatformProvider platform={fakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
+    <PlatformProvider platform={createFakePlatform({ copyText: async () => {} })} queryClient={createQueryClient()}>
       <Lone>
         <ErrorNote error={error()} />
       </Lone>
@@ -110,7 +110,7 @@ const COLLECTED_STATE: GalleryState = {
   id: "error-aggregate",
   group: "errors",
   title: "Aggregate error with single errors",
-  render: note("main/ipc/sessions.filesSkipped", "outside", collected),
+  render: note("main/ipc/sessions.filesSkipped", "outside", createCollectedError),
 };
 
 /**

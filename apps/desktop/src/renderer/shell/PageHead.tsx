@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useCommandInfo } from "../commands/index.ts";
-import { historyQuery, usePlatform } from "../platform/index.ts";
+import { getHistoryQuery, usePlatform } from "../platform/index.ts";
 import { Button, CommandIconButton, Kbd } from "../ui/index.ts";
 import { EDIT_COMMANDS, NAV_COMMANDS } from "./commands.ts";
 import { HelpMenu } from "./HelpMenu.tsx";
@@ -24,7 +24,7 @@ export function HeadTools() {
   // Read from the address like the search itself (`Search.tsx`), so both agree on whether a session is open.
   const { sessionId } = useParams({ strict: false });
   const platform = usePlatform();
-  const { data: history } = useQuery(historyQuery(platform));
+  const { data: history } = useQuery(getHistoryQuery(platform));
   const search = useCommandInfo(NAV_COMMANDS.search);
   return (
     <div className={styles.tools}>
