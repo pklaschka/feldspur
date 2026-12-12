@@ -15,7 +15,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const src = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-sync-"));
@@ -23,7 +23,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
-    store.setReferenceDevice(src("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
   });
   afterAll(() => {
     store?.close();
@@ -32,13 +32,13 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
 
   it("proposes the clap for both clips, with camera +2:47", async () => {
     // When: the day is analysed (recorder as reference)
-    const r = await analyzeSession(store, sessionId);
+    const result = await analyzeSession(store, sessionId);
     // Then: two reliable clap proposals, camera +2:47, to within 30 ms
-    expect(r.failed).toEqual([]);
-    expect(r.analyzed).toBe(3);
-    const byClip = new Map(r.proposals.map((p) => [p.sourceId, p]));
-    const p1 = byClip.get(src("C0001.MP4").id)!;
-    const p2 = byClip.get(src("C0002.MP4").id)!;
+    expect(result.failed).toEqual([]);
+    expect(result.analyzed).toBe(3);
+    const byClip = new Map(result.proposals.map((p) => [p.sourceId, p]));
+    const p1 = byClip.get(findSource("C0001.MP4").id)!;
+    const p2 = byClip.get(findSource("C0002.MP4").id)!;
     expect(p1.method).toBe("clap");
     expect(p1.confidence).toBe("high");
     expect(Math.abs(p1.impliedDeviceOffsetMs! - 167_000)).toBeLessThanOrEqual(30);
@@ -49,22 +49,22 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
   it("proposals count only after confirmation", () => {
     // Given: two proposals, not yet confirmed; the camera is not aligned
     const before = resolveTimeline(store.loadResolveInput(sessionId));
-    expect(before.deviceClocks.get(src("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
+    expect(before.deviceClocks.get(findSource("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
     const proposed = store.listAnchors(sessionId).filter((a) => a.proposed);
     expect(proposed).toHaveLength(2);
     // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
     // Then: both clips are placed correctly
     const after = resolveTimeline(store.loadResolveInput(sessionId));
-    expect(formatTimeOfDay(after.placements.get(src("C0001.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(after.placements.get(src("C0002.MP4").id)!.startMs)).toBe("10:23:00");
+    expect(formatTimeOfDay(after.placements.get(findSource("C0001.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(after.placements.get(findSource("C0002.MP4").id)!.startMs)).toBe("10:23:00");
   });
 
   it("second analysis uses the cache", async () => {
     // When: analysed once more
-    const r = await analyzeSession(store, sessionId);
+    const result = await analyzeSession(store, sessionId);
     // Then: no file is rendered anew
-    expect(r.analyzed).toBe(0);
+    expect(result.analyzed).toBe(0);
     // After the confirmation nothing is open any more.
     expect(store.listAnchors(sessionId).filter((a) => a.proposed)).toHaveLength(0);
   });
@@ -77,9 +77,9 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
       ["10:15:00", "10:16:30"],
       ["10:22:50", "10:25:00"],
     ]);
-    expect(episodes[1]!.sourceIds).toContain(src("C0002.MP4").id);
+    expect(episodes[1]!.sourceIds).toContain(findSource("C0002.MP4").id);
     expect(gaps.map((g) => [formatTimeOfDay(g.startMs), formatTimeOfDay(g.endMs)])).toEqual([["10:16:30", "10:22:50"]]);
-    const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === src("ZOOM0001.m4a").id)!;
+    const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === findSource("ZOOM0001.m4a").id)!;
     // Watchdog: the clap at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((l) => Math.abs(l.atMs - 300_000) < 200)).toBe(true);
   });
@@ -95,14 +95,15 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
     makeSyncDay(dir);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Sync", date: "2026-09-14" }).id;
-    const res = applyImport(store, sessionId, await scanPaths([dir]));
-    const byName = (n: string) => res.sources.find((s) => s.fileName === n)!;
-    store.setReferenceDevice(byName("ZOOM0001.m4a").deviceId!);
+    const result = applyImport(store, sessionId, await scanPaths([dir]));
+    const findByName = (n: string) => result.sources.find((s) => s.fileName === n)!;
+    store.setReferenceDevice(findByName("ZOOM0001.m4a").deviceId!);
     // The camera shows a day and five hours too much (date and time zone never set).
-    const cam = store.getDevice(byName("C0001.MP4").deviceId!);
+    const cam = store.getDevice(findByName("C0001.MP4").deviceId!);
     store.updateDevice(cam.id, { timestampsAreUtc: false });
-    for (const e of store.listEvidence(sessionId))
-      if (store.getSource(e.sourceId).deviceId === cam.id) store.updateEvidenceTime(e.id, e.localMs + 29 * 3600_000);
+    for (const evidence of store.listEvidence(sessionId))
+      if (store.getSource(evidence.sourceId).deviceId === cam.id)
+        store.updateEvidenceTime(evidence.id, evidence.localMs + 29 * 3600_000);
   });
   afterAll(() => {
     store?.close();
@@ -111,12 +112,12 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
 
   it("still finds claps and offset, even across days", async () => {
     // When: analysed although the camera is 29 hours fast
-    const r = await analyzeSession(store, sessionId);
+    const result = await analyzeSession(store, sessionId);
     // Then: the alignment reliably finds the clap and the large offset
-    expect(r.proposals.length).toBeGreaterThanOrEqual(2);
-    const p = r.proposals.find((x) => x.method === "clap")!;
+    expect(result.proposals.length).toBeGreaterThanOrEqual(2);
+    const proposal = result.proposals.find((x) => x.method === "clap")!;
     // Camera was at 8:18:47 UTC = 10:18:47 local time before; now +29 h, clock shows timestamp without UTC conversion.
-    expect(p.impliedDeviceOffsetMs).toBeGreaterThan(24 * 3600_000);
-    expect(p.confidence).toBe("high");
+    expect(proposal.impliedDeviceOffsetMs).toBeGreaterThan(24 * 3600_000);
+    expect(proposal.confidence).toBe("high");
   });
 });

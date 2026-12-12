@@ -14,7 +14,7 @@ import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Is a process still running whose command line names the folder? (pgrep exists on Linux and macOS.) */
-function running(dir: string): string[] {
+function findRunning(dir: string): string[] {
   try {
     return execFileSync("pgrep", ["-f", dir]).toString().trim().split("\n").filter(Boolean);
   } catch {
@@ -38,7 +38,7 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Fehler", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const p = join(dir, "leer.png");
+    const emptyPng = join(dir, "leer.png");
     execFileSync("ffmpeg", [
       "-v",
       "error",
@@ -49,9 +49,9 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
       "color=c=black@0:s=1280x720,format=rgba",
       "-frames:v",
       "1",
-      p,
+      emptyPng,
     ]);
-    png = readFileSync(p);
+    png = readFileSync(emptyPng);
   });
   afterAll(() => {
     store?.close();
@@ -61,7 +61,7 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
   it("cancels the running segment and reports the first error", { timeout: 120_000 }, async () => {
     // Given: a 150 s video, three segments; the second fails on its overlays
     const transcript = createSessionTranscript(store, sessionId);
-    const overlay: OverlayRenderer = async (_h, frames) => {
+    const renderOverlay: OverlayRenderer = async (_h, frames) => {
       if (frames[0]!.montageMs >= 60_000) {
         await new Promise((r) => setTimeout(r, 800));
         throw new Error("Einblendung kaputt");
@@ -74,12 +74,12 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
       renderMontage(transcript, join(dir, "montage.mp4"), {
         workDir: join(dir, "arbeit"),
         cacheDir,
-        overlay,
+        overlay: renderOverlay,
         parallel: 2,
       }),
     ).rejects.toThrow("Einblendung kaputt");
     // Then: no ffmpeg left for this video (image or audio), and the first segment was not rendered to the end.
-    expect(running(dir)).toEqual([]);
+    expect(findRunning(dir)).toEqual([]);
     expect(readdirSync(cacheDir).filter((f) => f.endsWith(".mp4"))).toEqual([]);
   });
 });

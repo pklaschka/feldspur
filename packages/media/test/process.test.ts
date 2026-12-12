@@ -20,13 +20,15 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
 
   it("reports errors uniformly with the first stderr line", async () => {
     // When: ffmpeg is to open a file that does not exist
-    const e = await runTool("ffmpeg", ["-v", "error", "-i", "/gibt/es/nicht.wav", "-f", "null", "-"]).catch((x) => x);
+    const error = await runTool("ffmpeg", ["-v", "error", "-i", "/gibt/es/nicht.wav", "-f", "null", "-"]).catch(
+      (x) => x,
+    );
     // Then: a ToolError with program, exit code and first stderr line
-    expect(e).toBeInstanceOf(ToolError);
-    expect(e.tool).toBe("ffmpeg");
-    expect(e.exitCode).not.toBe(0);
-    expect(e.code).toBe("media/process.toolFailed");
-    expect(e.detail).toMatch(/^ffmpeg \(\d+\): .*nicht\.wav/);
+    expect(error).toBeInstanceOf(ToolError);
+    expect(error.tool).toBe("ffmpeg");
+    expect(error.exitCode).not.toBe(0);
+    expect(error.code).toBe("media/process.toolFailed");
+    expect(error.detail).toMatch(/^ffmpeg \(\d+\): .*nicht\.wav/);
   });
 
   it("reports a missing program", async () => {
@@ -40,14 +42,14 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
 
   it("cancels when the signal aborts", async () => {
     // Given: an ffmpeg that renders silence endlessly
-    const ctrl = new AbortController();
-    const run = runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
-      signal: ctrl.signal,
+    const controller = new AbortController();
+    const running = runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
+      signal: controller.signal,
     });
     // When: cancelled after 200 ms
-    setTimeout(() => ctrl.abort(), 200);
+    setTimeout(() => controller.abort(), 200);
     // Then: the call ends with a cancellation
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await expect(running).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("rejects immediately when the signal is already aborted", async () => {
@@ -59,22 +61,22 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
   it("terminates a process without output after the stall time limit", async () => {
     // -re reads in real time and with -v error outputs nothing: looks like a hanging process.
     // Given: a stall time limit of 0.3 s
-    const e = await runTool("ffmpeg", ["-v", "error", "-re", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
+    const error = await runTool("ffmpeg", ["-v", "error", "-re", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
       idleTimeoutMs: 300,
     }).catch((x) => x);
     // Then: it is terminated and the error names the stall
-    expect(e).toBeInstanceOf(ToolError);
-    expect(e.message).toMatch(/has made no progress for 0\.3 s/);
+    expect(error).toBeInstanceOf(ToolError);
+    expect(error.message).toMatch(/has made no progress for 0\.3 s/);
   });
 
   it("terminates a process after the total time limit", async () => {
     // Given: a total time limit of 0.3 s for an endless process
-    const e = await runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
+    const error = await runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
       timeoutMs: 300,
     }).catch((x) => x);
     // Then: it is terminated and the error names the time limit
-    expect(e).toBeInstanceOf(ToolError);
-    expect(e.message).toMatch(/did not respond after 0\.3 s/);
+    expect(error).toBeInstanceOf(ToolError);
+    expect(error.message).toMatch(/did not respond after 0\.3 s/);
   });
 });
 
@@ -92,11 +94,11 @@ describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
     chmodSync(fake, 0o755);
     setToolPaths({ ffmpeg: fake });
     // When: cancelled after 200 ms
-    const ctrl = new AbortController();
-    const run = runTool("ffmpeg", [], { signal: ctrl.signal });
-    setTimeout(() => ctrl.abort(), 200);
+    const controller = new AbortController();
+    const running = runTool("ffmpeg", [], { signal: controller.signal });
+    setTimeout(() => controller.abort(), 200);
     // Then: the cancellation only comes once the marker is written
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await expect(running).rejects.toMatchObject({ name: "AbortError" });
     expect(existsSync(marker)).toBe(true);
   });
 });

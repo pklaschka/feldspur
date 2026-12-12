@@ -23,7 +23,7 @@ import {
 import { getEvidenceFromFilename, getEvidenceFromMediaTags } from "../src/evidence.ts";
 import { applyImport, applyReread, scanPaths, isLocalStampLikely, type ImportCandidate } from "../src/import.ts";
 import type { MediaProbe } from "../src/probe.ts";
-import { ff, h264, hasFFmpeg } from "./fixtures.ts";
+import { runFFmpeg, getH264Args, hasFFmpeg } from "./fixtures.ts";
 
 // Invented recordings following the pattern of a Pixel phone: name = start in UTC, creation_time = end (+ ~2 s).
 const probe = (durationMs: number, tags: Record<string, string>, extra: Partial<MediaProbe> = {}): MediaProbe => ({
@@ -35,34 +35,34 @@ const probe = (durationMs: number, tags: Record<string, string>, extra: Partial<
   ...extra,
 });
 
-function cand(fileName: string, p: MediaProbe, deviceKey = "model:pixel"): ImportCandidate {
+function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model:pixel"): ImportCandidate {
   return {
     path: `/feld/${fileName}`,
     fileName,
     sizeBytes: 1,
     sha256: createHash("sha256").update(fileName).digest("hex"),
     kind: "video",
-    durationMs: p.durationMs,
-    metadata: { media: p },
+    durationMs: probe.durationMs,
+    metadata: { media: probe },
     deviceKey,
     deviceLabel: "Testhandy",
-    evidence: [...getEvidenceFromMediaTags(p), ...getEvidenceFromFilename(fileName)],
+    evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
     warnings: [],
   };
 }
 
-const pixel = () => [
-  cand("PXL_20260914_081441849.mp4", probe(177_040, { creation_time: "2026-09-14T08:17:41.000000Z" })),
-  cand("PXL_20260914_081905477.mp4", probe(46_642, { creation_time: "2026-09-14T08:19:55.000000Z" })),
-  cand("PXL_20260914_082301120.mp4", probe(8_200, { creation_time: "2026-09-14T08:23:11.000000Z" })),
+const createPixelEvidence = () => [
+  createCandidate("PXL_20260914_081441849.mp4", probe(177_040, { creation_time: "2026-09-14T08:17:41.000000Z" })),
+  createCandidate("PXL_20260914_081905477.mp4", probe(46_642, { creation_time: "2026-09-14T08:19:55.000000Z" })),
+  createCandidate("PXL_20260914_082301120.mp4", probe(8_200, { creation_time: "2026-09-14T08:23:11.000000Z" })),
 ];
 
-const ct = (c: ImportCandidate) => c.evidence.find((e) => e.raw.startsWith("creation_time="))!;
+const findCreationTime = (c: ImportCandidate) => c.evidence.find((e) => e.raw.startsWith("creation_time="))!;
 
 describe("creation_time: start or end?", () => {
   it("recognizes the end when file name + length match the stamp", () => {
     // Given: three Pixel clips whose name carries the start and whose stamp carries the end
-    const [a, b, short] = pixel();
+    const [a, b, short] = createPixelEvidence();
     expect(detectCreationTimeMeaning(a!)).toBe("end");
     expect(detectCreationTimeMeaning(b!)).toBe("end");
     // Short, but name and stamp carry UTC: the narrow probe decides (issue #151).
@@ -71,52 +71,52 @@ describe("creation_time: start or end?", () => {
 
   it("reads all clips of the device as end, including the short ones", () => {
     // When: the clip times are refined
-    const out = refineClipTimes(pixel());
+    const out = refineClipTimes(createPixelEvidence());
     // Then: every stamp counts as the end of recording
-    for (const c of out) {
-      expect(ct(c).atMediaMs).toBe(c.durationMs);
-      expect(ct(c).uncertaintyMs).toBe(END_STAMP_UNCERTAINTY_MS);
-      expect(ct(c).detail).toMatch(/Aufnahmeende/);
+    for (const candidate of out) {
+      expect(findCreationTime(candidate).atMediaMs).toBe(candidate.durationMs);
+      expect(findCreationTime(candidate).uncertaintyMs).toBe(END_STAMP_UNCERTAINTY_MS);
+      expect(findCreationTime(candidate).detail).toMatch(/Aufnahmeende/);
     }
   });
 
   it("leaves devices that write the start unchanged", () => {
     // Given: two clips whose stamp matches the start in the name
-    const cs = [
-      cand("VID_20260914_101441.mp4", probe(177_000, { creation_time: "2026-09-14T08:14:42.000000Z" }), "x"),
-      cand("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
+    const candidates = [
+      createCandidate("VID_20260914_101441.mp4", probe(177_000, { creation_time: "2026-09-14T08:14:42.000000Z" }), "x"),
+      createCandidate("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
     ];
     // Name in local time, stamp in UTC: two hours apart, still recognized as start.
-    expect(detectCreationTimeMeaning(cs[0]!)).toBe("start");
-    expect(refineClipTimes(cs).map((c) => ct(c).atMediaMs)).toEqual([0, 0]);
+    expect(detectCreationTimeMeaning(candidates[0]!)).toBe("start");
+    expect(refineClipTimes(candidates).map((c) => findCreationTime(c).atMediaMs)).toEqual([0, 0]);
   });
 
   it("follows what someone settled for the device, against what the files suggest", () => {
     // Given: a device whose clips look like start, and one whose clips look like end
     const starts = [
-      cand("VID_20260914_101441.mp4", probe(177_000, { creation_time: "2026-09-14T08:14:42.000000Z" }), "x"),
-      cand("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
+      createCandidate("VID_20260914_101441.mp4", probe(177_000, { creation_time: "2026-09-14T08:14:42.000000Z" }), "x"),
+      createCandidate("VID_20260914_101905.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:05.000000Z" }), "x"),
     ];
     // When: the first is settled as end and the second as start
     const asEnd = refineClipTimes(starts, () => "end");
-    const asStart = refineClipTimes(pixel(), (key) => (key === "model:pixel" ? "start" : "auto"));
+    const asStart = refineClipTimes(createPixelEvidence(), (key) => (key === "model:pixel" ? "start" : "auto"));
     // Then: the setting wins
-    expect(asEnd.map((c) => ct(c).atMediaMs)).toEqual([177_000, 46_000]);
-    expect(asStart.map((c) => ct(c).atMediaMs)).toEqual([0, 0, 0]);
+    expect(asEnd.map((c) => findCreationTime(c).atMediaMs)).toEqual([177_000, 46_000]);
+    expect(asStart.map((c) => findCreationTime(c).atMediaMs)).toEqual([0, 0, 0]);
   });
 
   it("without time of day in the name: overlap reveals the end", () => {
     // Given: two clips without time of day in the name that would overlap if read as start
-    const cs = [
-      cand("CLIP0001.mp4", probe(177_000, { creation_time: "2026-09-14T08:17:41.000000Z" }), "y"),
-      cand("CLIP0002.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:55.000000Z" }), "y"),
+    const candidates = [
+      createCandidate("CLIP0001.mp4", probe(177_000, { creation_time: "2026-09-14T08:17:41.000000Z" }), "y"),
+      createCandidate("CLIP0002.mp4", probe(46_000, { creation_time: "2026-09-14T08:19:55.000000Z" }), "y"),
     ];
     // Then: the device writes the end
-    expect(isStampAtEndForDevice(cs)).toBe(true);
+    expect(isStampAtEndForDevice(candidates)).toBe(true);
     // When: the clips do not overlap, then it stays at the start: no reason to assume anything else
     const apart = [
-      cand("CLIP0003.mp4", probe(60_000, { creation_time: "2026-09-14T08:00:00.000000Z" }), "z"),
-      cand("CLIP0004.mp4", probe(60_000, { creation_time: "2026-09-14T08:05:00.000000Z" }), "z"),
+      createCandidate("CLIP0003.mp4", probe(60_000, { creation_time: "2026-09-14T08:00:00.000000Z" }), "z"),
+      createCandidate("CLIP0004.mp4", probe(60_000, { creation_time: "2026-09-14T08:05:00.000000Z" }), "z"),
     ];
     expect(isStampAtEndForDevice(apart)).toBe(false);
   });
@@ -125,21 +125,21 @@ describe("creation_time: start or end?", () => {
     // Given: the three Pixel clips
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
-    const plan = pixel();
+    const plan = createPixelEvidence();
     expect(isLocalStampLikely(refineClipTimes(plan), "Europe/Berlin")).toBe(false);
     // When: they are collected
-    const res = applyImport(store, session.id, plan);
+    const result = applyImport(store, session.id, plan);
     // Then: the device counts as UTC, the clips lie one after another by file name, without contradiction
-    expect(res.devicesCreated[0]!.timestampsAreUtc).toBe(true);
-    const r = resolveTimeline(store.loadResolveInput(session.id));
-    const [a, b, c] = res.sources.map((s) => r.placements.get(s.id)!);
+    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
+    const resolved = resolveTimeline(store.loadResolveInput(session.id));
+    const [a, b, c] = result.sources.map((s) => resolved.placements.get(s.id)!);
     // Summer time: 08:14:41 UTC = 10:14:41 local time, to the millisecond from the name.
     expect(formatLocal(a!.startMs)).toBe("2026-09-14T10:14:41.849");
     expect(a!.endMs!).toBeLessThan(b!.startMs);
     expect(b!.endMs!).toBeLessThan(c!.startMs);
-    for (const p of [a, b, c]) {
-      expect(p!.basis.kind).toBe("filename");
-      expect(p!.conflicts).toEqual([]);
+    for (const placement of [a, b, c]) {
+      expect(placement!.basis.kind).toBe("filename");
+      expect(placement!.conflicts).toEqual([]);
     }
     store.close();
   });
@@ -152,14 +152,14 @@ describe("Camera XML", () => {
       '<?xml version="1.0"?>\n<ClipMain><ClipContent><ClipMetadata><Access><CreationDate>2026-09-14T10:18:27+01:00</CreationDate></Access>' +
       "<Shoot><StartDate>2026-09-14T10:18:27+01:00</StartDate><EndDate>2026-09-14T10:19:26+01:00</EndDate></Shoot></ClipMetadata></ClipContent></ClipMain>";
     // When: the metadata is read
-    const ev = getEvidenceFromMediaTags(
+    const evidence = getEvidenceFromMediaTags(
       probe(59_040, { "com.panasonic.semi-pro.metadata.xml": xml, creation_time: "2026-09-14T09:18:27.000000Z" }),
     );
     // Then: one piece of evidence with the camera's time of day and the correct UTC
-    expect(ev).toHaveLength(1);
-    expect(ev[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Kamera-XML, Zeitzone der Kamera +01:00)");
-    expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:18:27");
-    expect(new Date(ev[0]!.utcMs!).toISOString()).toBe("2026-09-14T09:18:27.000Z");
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Kamera-XML, Zeitzone der Kamera +01:00)");
+    expect(formatLocal(evidence[0]!.localMs)).toBe("2026-09-14T10:18:27");
+    expect(new Date(evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T09:18:27.000Z");
   });
 });
 
@@ -192,7 +192,7 @@ describe("Camera timecode", () => {
 
   it("tolerates clocks that spread a bit more than one second, and a reset timecode", () => {
     // Invented values following the pattern of a real camera: distance ≈ −1:16:12, spread a good 1.1 s.
-    const at = (tc: string, clock: string) => {
+    const parseAt = (tc: string, clock: string) => {
       const [h, m, s, f] = tc.split(":").map(Number) as [number, number, number, number];
       const [H, M, S] = clock.split(":").map(Number) as [number, number, number];
       return {
@@ -202,18 +202,18 @@ describe("Camera timecode", () => {
       };
     };
     const day = [
-      at("10:34:39:08", "09:18:27"),
-      at("10:36:05:28", "09:19:53"),
-      at("10:38:37:46", "09:22:26"),
-      at("12:41:48:04", "11:25:36"),
-      at("12:44:10:38", "11:27:58"),
-      at("12:48:55:40", "11:32:43"),
-      at("13:57:13:02", "12:41:00"),
+      parseAt("10:34:39:08", "09:18:27"),
+      parseAt("10:36:05:28", "09:19:53"),
+      parseAt("10:38:37:46", "09:22:26"),
+      parseAt("12:41:48:04", "11:25:36"),
+      parseAt("12:44:10:38", "11:27:58"),
+      parseAt("12:48:55:40", "11:32:43"),
+      parseAt("13:57:13:02", "12:41:00"),
       // Reset afterwards: section of its own.
-      at("00:00:10:00", "13:00:00"),
-      at("00:05:10:10", "13:05:00"),
+      parseAt("00:00:10:00", "13:00:00"),
+      parseAt("00:05:10:10", "13:05:00"),
       // Single outlier without partner.
-      at("05:00:00:00", "14:00:00"),
+      parseAt("05:00:00:00", "14:00:00"),
     ];
     // When: sections are formed and the distance is estimated
     const groups = groupByTimecode(day);
@@ -249,12 +249,12 @@ describe("Camera timecode", () => {
     ] as const;
     for (const [name, created, tc] of clips) {
       const xml = `<ClipMain><Device><Manufacturer>Test</Manufacturer><ModelName>X-1</ModelName></Device><Shoot><StartDate>${created.replace("Z", "+00:00")}</StartDate></Shoot></ClipMain>`;
-      ff(
+      runFFmpeg(
         "-f",
         "lavfi",
         "-i",
         "testsrc2=size=64x36:rate=50:duration=1",
-        ...h264(),
+        ...getH264Args(),
         "-timecode",
         tc,
         "-metadata",
@@ -270,13 +270,13 @@ describe("Camera timecode", () => {
     const plan = await scanPaths([dir]);
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "UTC" });
-    const res = applyImport(store, session.id, plan);
-    const r = resolveTimeline(store.loadResolveInput(session.id));
-    const starts = res.sources
+    const result = applyImport(store, session.id, plan);
+    const resolved = resolveTimeline(store.loadResolveInput(session.id));
+    const starts = result.sources
       .toSorted((a, b) => a.fileName.localeCompare(b.fileName))
-      .map((s) => r.placements.get(s.id)!);
+      .map((s) => resolved.placements.get(s.id)!);
     // Then: they lie via the timecode to within 200 ms, among each other frame-accurate
-    for (const p of starts) expect(p.basis.detail).toMatch(/^Kamera-Timecode/);
+    for (const placement of starts) expect(placement.basis.detail).toMatch(/^Kamera-Timecode/);
     const expected = ["09:18:27.400", "09:25:03.900", "09:40:12.620"].map((t) => {
       const [h, m, s] = t.split(":").map(Number) as [number, number, number];
       return localMs(2026, 9, 14, h, m, Math.floor(s), Math.round((s % 1) * 1000));
@@ -290,32 +290,36 @@ describe("Camera timecode", () => {
 
 describe("Camera time zone", () => {
   it("reads the clock as written when the camera zone does not match the session", () => {
-    const xml = (zone: string) =>
+    const createCameraXml = (zone: string) =>
       `<ClipMain><Shoot><StartDate>2026-09-14T10:18:27${zone}</StartDate></Shoot></ClipMain>`;
-    const at = (zone: string, key: string) =>
-      cand(`P012C00${key}.MOV`, probe(59_040, { "x.metadata.xml": xml(zone) }), `cam${key}`);
+    const createZonedCandidate = (zone: string, key: string) =>
+      createCandidate(`P012C00${key}.MOV`, probe(59_040, { "x.metadata.xml": createCameraXml(zone) }), `cam${key}`);
     // Given: two cameras show 10:18:27, one with zone +01:00, one with +02:00 (like the session)
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
     // When: they are collected
-    const res = applyImport(store, session.id, [at("+01:00", "1"), at("+02:00", "2")]);
+    const result = applyImport(store, session.id, [
+      createZonedCandidate("+01:00", "1"),
+      createZonedCandidate("+02:00", "2"),
+    ]);
     // Then: only the matching camera counts as UTC, and both lie at 10:18:27
-    const utc = Object.fromEntries(res.devicesCreated.map((d) => [d.matchKey, d.timestampsAreUtc]));
+    const utc = Object.fromEntries(result.devicesCreated.map((d) => [d.matchKey, d.timestampsAreUtc]));
     expect(utc).toEqual({ cam1: false, cam2: true });
-    const r = resolveTimeline(store.loadResolveInput(session.id));
+    const resolved = resolveTimeline(store.loadResolveInput(session.id));
     // Both lie at 10:18:27, as the cameras showed.
-    for (const s of res.sources) expect(formatLocal(r.placements.get(s.id)!.startMs)).toBe("2026-09-14T10:18:27");
+    for (const source of result.sources)
+      expect(formatLocal(resolved.placements.get(source.id)!.startMs)).toBe("2026-09-14T10:18:27");
     store.close();
   });
 });
 
 describe("Re-read time evidence", () => {
   it("adds timecode evidence, leaves manual entries and unchanged evidence alone", () => {
-    const tcProbe = (created: string, tc: string) =>
+    const createTimecodeProbe = (created: string, tc: string) =>
       probe(1_000, { creation_time: created, timecode: tc }, { frameRate: { num: 50, den: 1 } });
     const fresh = [
-      cand("P001C001.MOV", tcProbe("2026-09-14T09:18:27.000000Z", "10:34:39:28"), "cam"),
-      cand("P001C002.MOV", tcProbe("2026-09-14T09:25:03.000000Z", "10:41:16:03"), "cam"),
+      createCandidate("P001C001.MOV", createTimecodeProbe("2026-09-14T09:18:27.000000Z", "10:34:39:28"), "cam"),
+      createCandidate("P001C002.MOV", createTimecodeProbe("2026-09-14T09:25:03.000000Z", "10:41:16:03"), "cam"),
     ];
     // State of an older version: only creation_time, no frame rate in the metadata.
     const old = fresh.map((c) => ({
@@ -325,12 +329,12 @@ describe("Re-read time evidence", () => {
     // Given: two clips in the state of an older version, one piece of evidence switched off, one manual entry
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "UTC" });
-    const res = applyImport(
+    const result = applyImport(
       store,
       session.id,
       old.map((c) => ({ ...c, metadata: JSON.parse(JSON.stringify(c.metadata)) })),
     );
-    const [a] = res.sources;
+    const [a] = result.sources;
     const before = store.listEvidence(session.id);
     expect(before.some((e) => e.detail.startsWith("Kamera-Timecode"))).toBe(false);
     const keep = before.find((e) => e.sourceId === a!.id)!;
@@ -348,7 +352,7 @@ describe("Re-read time evidence", () => {
     const changed = applyReread(
       store,
       session.id,
-      res.sources.map((s, i) => ({ source: s, metadata: fresh[i]!.metadata, evidence: fresh[i]!.evidence })),
+      result.sources.map((s, i) => ({ source: s, metadata: fresh[i]!.metadata, evidence: fresh[i]!.evidence })),
     );
     // Then: two timecode pieces of evidence added, manual entry and switched-off evidence stay
     expect(changed).toBe(2);
@@ -359,7 +363,7 @@ describe("Re-read time evidence", () => {
     expect(after.find((e) => e.id === keep.id)?.enabled).toBe(false);
     expect((store.getSource(a!.id).metadata.media as MediaProbe).frameRate).toEqual({ num: 50, den: 1 });
     // When: it is re-read once more, then there is nothing left to do
-    const again = res.sources.map((s, i) => ({
+    const again = result.sources.map((s, i) => ({
       source: store.getSource(s.id),
       metadata: fresh[i]!.metadata,
       evidence: fresh[i]!.evidence,
@@ -370,31 +374,45 @@ describe("Re-read time evidence", () => {
 });
 
 describe("RC findings v0.3.0", () => {
-  const conflictsOf = (store: ProjectStore, sessionId: string) =>
+  const getConflicts = (store: ProjectStore, sessionId: string) =>
     [...resolveTimeline(store.loadResolveInput(sessionId)).placements.values()].flatMap((p) => p.conflicts);
 
   it("short Pixel clip alone: stamp as end, no contradiction (issue #151)", () => {
     // Given: a single short Pixel clip, stamp 15 s after the name
-    const c = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:16.000000Z" }));
-    expect(detectCreationTimeMeaning(c)).toBe("end");
+    const candidate = createCandidate(
+      "PXL_20260914_083000789.mp4",
+      probe(15_000, { creation_time: "2026-09-14T08:30:16.000000Z" }),
+    );
+    expect(detectCreationTimeMeaning(candidate)).toBe("end");
     // When: the stamp matches the start, then even a short clip stays at the start
-    const start = cand("PXL_20260914_083000789.mp4", probe(15_000, { creation_time: "2026-09-14T08:30:01.000000Z" }));
+    const start = createCandidate(
+      "PXL_20260914_083000789.mp4",
+      probe(15_000, { creation_time: "2026-09-14T08:30:01.000000Z" }),
+    );
     expect(detectCreationTimeMeaning(start)).toBe("start");
     // When: it is collected, then it lies at the name, without contradiction
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
-    const res = applyImport(store, session.id, [c]);
-    const p = resolveTimeline(store.loadResolveInput(session.id)).placements.get(res.sources[0]!.id)!;
-    expect(formatLocal(p.startMs)).toBe("2026-09-14T10:30:00.789");
-    expect(conflictsOf(store, session.id)).toEqual([]);
+    const result = applyImport(store, session.id, [candidate]);
+    const placement = resolveTimeline(store.loadResolveInput(session.id)).placements.get(result.sources[0]!.id)!;
+    expect(formatLocal(placement.startMs)).toBe("2026-09-14T10:30:00.789");
+    expect(getConflicts(store, session.id)).toEqual([]);
     store.close();
   });
 
   it("collected bit by bit: end of recording as when collecting all at once (issue #150)", () => {
     // Given: two renamed parts of an interview that are collected individually
     const parts = [
-      cand("Interview_Teil1.mp4", probe(120_000, { creation_time: "2026-09-14T08:42:00.000000Z" }), "renamed"),
-      cand("Interview_Teil2.mp4", probe(90_000, { creation_time: "2026-09-14T08:43:35.000000Z" }), "renamed"),
+      createCandidate(
+        "Interview_Teil1.mp4",
+        probe(120_000, { creation_time: "2026-09-14T08:42:00.000000Z" }),
+        "renamed",
+      ),
+      createCandidate(
+        "Interview_Teil2.mp4",
+        probe(90_000, { creation_time: "2026-09-14T08:43:35.000000Z" }),
+        "renamed",
+      ),
     ];
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
@@ -405,8 +423,8 @@ describe("RC findings v0.3.0", () => {
     const second = applyImport(store, session.id, [parts[1]!]);
     // Then: part 1 is updated: together with part 2 the clips only overlap if the stamp were the start
     expect(second.refreshed).toBe(1);
-    const r = resolveTimeline(store.loadResolveInput(session.id));
-    const [a, b] = [first.sources[0]!, second.sources[0]!].map((s) => r.placements.get(s.id)!);
+    const resolved = resolveTimeline(store.loadResolveInput(session.id));
+    const [a, b] = [first.sources[0]!, second.sources[0]!].map((s) => resolved.placements.get(s.id)!);
     expect(formatLocal(a!.startMs)).toBe("2026-09-14T10:40:00");
     expect(formatLocal(b!.startMs)).toBe("2026-09-14T10:42:05");
     expect(a!.basis.detail).toMatch(/Aufnahmeende/);
@@ -418,28 +436,33 @@ describe("RC findings v0.3.0", () => {
   });
 
   it("collected bit by bit: camera timecode for all clips (issue #150)", () => {
-    const tcProbe = (created: string, tc: string) =>
+    const createTimecodeProbe = (created: string, tc: string) =>
       probe(60_000, { creation_time: created, timecode: tc }, { frameRate: { num: 50, den: 1 } });
     const clips = [
-      cand("P001C001.MOV", tcProbe("2026-09-14T09:18:27.000000Z", "10:34:39:28"), "cam"),
-      cand("P001C002.MOV", tcProbe("2026-09-14T09:25:03.000000Z", "10:41:16:03"), "cam"),
-      cand("P001C003.MOV", tcProbe("2026-09-14T09:40:12.000000Z", "10:56:24:35"), "cam"),
+      createCandidate("P001C001.MOV", createTimecodeProbe("2026-09-14T09:18:27.000000Z", "10:34:39:28"), "cam"),
+      createCandidate("P001C002.MOV", createTimecodeProbe("2026-09-14T09:25:03.000000Z", "10:41:16:03"), "cam"),
+      createCandidate("P001C003.MOV", createTimecodeProbe("2026-09-14T09:40:12.000000Z", "10:56:24:35"), "cam"),
     ];
     // When: three clips with timecode are collected individually
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "UTC" });
-    for (const c of clips) applyImport(store, session.id, [JSON.parse(JSON.stringify(c)) as ImportCandidate]);
+    for (const candidate of clips)
+      applyImport(store, session.id, [JSON.parse(JSON.stringify(candidate)) as ImportCandidate]);
     // Then: all three have a timecode piece of evidence from all clips
     const tc = store.listEvidence(session.id).filter((e) => e.detail.startsWith("Kamera-Timecode"));
     expect(tc).toHaveLength(3);
-    for (const e of tc) expect(e.detail).toMatch(/aus 3 Clips/);
+    for (const evidence of tc) expect(evidence.detail).toMatch(/aus 3 Clips/);
     // Raw value: distance relative to the day, not milliseconds since 1970 (issue #154).
-    for (const e of tc) expect(e.raw).toMatch(/uhr−timecode=−1:16:1\d\.\d$/);
+    for (const evidence of tc) expect(evidence.raw).toMatch(/uhr−timecode=−1:16:1\d\.\d$/);
     store.close();
   });
 
   it("older state of a device stays untouched until “Zeitbelege neu lesen” (re-read time evidence)", () => {
-    const old = cand("Interview_Teil1.mp4", probe(120_000, { creation_time: "2026-09-14T08:42:00.000000Z" }), "r");
+    const old = createCandidate(
+      "Interview_Teil1.mp4",
+      probe(120_000, { creation_time: "2026-09-14T08:42:00.000000Z" }),
+      "r",
+    );
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
     // Evidence as an older version might have stored it (different wording).
@@ -447,7 +470,11 @@ describe("RC findings v0.3.0", () => {
       { ...old, evidence: old.evidence.map((e) => ({ ...e, detail: "Metadaten alt" })) },
     ]);
     // When: a new clip is added
-    const next = cand("Interview_Teil2.mp4", probe(90_000, { creation_time: "2026-09-14T08:43:35.000000Z" }), "r");
+    const next = createCandidate(
+      "Interview_Teil2.mp4",
+      probe(90_000, { creation_time: "2026-09-14T08:43:35.000000Z" }),
+      "r",
+    );
     // Then: the old evidence stays until someone chooses “Zeitbelege neu lesen” (re-read time evidence)
     expect(applyImport(store, session.id, [next]).refreshed).toBe(0);
     expect(store.listEvidence(session.id).some((e) => e.detail === "Metadaten alt")).toBe(true);

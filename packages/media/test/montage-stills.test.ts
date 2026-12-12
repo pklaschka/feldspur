@@ -17,7 +17,7 @@ import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 const FPS = DEFAULT_FORMAT.fps;
 
 /** Start of every frame of the image track, in seconds. */
-function videoFrames(file: string): { at: number }[] {
+function probeVideoFrames(file: string): { at: number }[] {
   const out = execFileSync("ffprobe", [
     "-v",
     "error",
@@ -37,7 +37,7 @@ function videoFrames(file: string): { at: number }[] {
 }
 
 /** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
-function grayPng(dir: string, level: number): Buffer {
+function createGrayPng(dir: string, level: number): Buffer {
   const file = join(dir, `grau-${level}.png`);
   const hex = level.toString(16).padStart(2, "0").repeat(3);
   execFileSync("ffmpeg", [
@@ -56,7 +56,7 @@ function grayPng(dir: string, level: number): Buffer {
 }
 
 /** Mean brightness of the frame visible at position `at` (seconds). */
-function brightnessAt(file: string, at: number): number {
+function measureBrightnessAt(file: string, at: number): number {
   const raw = execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -100,13 +100,13 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const shots = planShots(transcript);
     expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
-    const second = (plainDateTimeMs: number) => Math.floor(plainDateTimeMs / 1000) % 60;
-    const level = (sec: number) => 40 + sec * 20;
+    const getSecond = (plainDateTimeMs: number) => Math.floor(plainDateTimeMs / 1000) % 60;
+    const getLevel = (sec: number) => 40 + sec * 20;
     const drawn = new Map<number, Buffer>();
-    const overlay: OverlayRenderer = async (_head, shown) =>
-      shown.map((f) => {
-        const sec = second(f.plainDateTimeMs);
-        if (!drawn.has(sec)) drawn.set(sec, grayPng(dir, level(sec)));
+    const renderOverlay: OverlayRenderer = async (_head, shown) =>
+      shown.map((frame) => {
+        const sec = getSecond(frame.plainDateTimeMs);
+        if (!drawn.has(sec)) drawn.set(sec, createGrayPng(dir, getLevel(sec)));
         return drawn.get(sec)!;
       });
     // When: the montage video is created
@@ -114,26 +114,26 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     await renderMontage(transcript, out, {
       workDir: join(dir, "arbeit"),
       cacheDir: join(dir, "zwischenspeicher"),
-      overlay,
+      overlay: renderOverlay,
     });
     // Then: without video one frame per started second, with video 25 per second
-    const frames = videoFrames(out);
+    const frames = probeVideoFrames(out);
     const expected = shots.map((p) =>
       p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / FPS),
     );
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
     // Then: every shot begins exactly on the frame at its position, the stills follow at one-second intervals
-    let n = 0;
+    let callCount = 0;
     for (const [i, p] of shots.entries()) {
       for (let k = 0; k < expected[i]!; k++)
-        expect(frames[n + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
-      n += expected[i]!;
+        expect(frames[callCount + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
+      callCount += expected[i]!;
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
     // second
     // to second by the same step (exactly how bright depends on the colour conversion and is not asked here)
     const times = [0.5, 1.5, 2.5, 4.9, 5.5, 7.5, 8.3];
-    const seen = times.map((at) => brightnessAt(out, at + 0.001));
+    const seen = times.map((at) => measureBrightnessAt(out, at + 0.001));
     const step = (seen.at(-1)! - seen[0]!) / (Math.floor(times.at(-1)!) - Math.floor(times[0]!));
     expect(step).toBeGreaterThan(10);
     for (const [i, at] of times.entries())

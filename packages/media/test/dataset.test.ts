@@ -145,7 +145,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const transcript = () => createSessionTranscript(store, sessionId);
+  const createTranscript = () => createSessionTranscript(store, sessionId);
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
@@ -158,7 +158,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     sessionId = store.addSession({ title: "Markt", date: "2026-09-14", place: "Marktplatz" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
     const person = store.addPerson({ name: "Mara Beispiel" });
-    for (const d of store.listDevices(sessionId)) store.updateDevice(d.id, { personId: person.id });
+    for (const device of store.listDevices(sessionId)) store.updateDevice(device.id, { personId: person.id });
   });
   afterAll(() => {
     store?.close();
@@ -166,33 +166,33 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details prefills only title and authors, from session and researchers", () => {
-    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
-    expect(d.title).toBe("Markt · 14.09.2026");
-    expect(d.titleEntered).toBe(false);
-    expect(d.creators).toEqual([{ name: "Mara Beispiel" }]);
-    expect(d.creatorsEntered).toBe(false);
-    expect([d.license, d.access, d.description]).toEqual([null, null, null]);
-    expect(d.entered).toEqual([]);
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    expect(description.title).toBe("Markt · 14.09.2026");
+    expect(description.titleEntered).toBe(false);
+    expect(description.creators).toEqual([{ name: "Mara Beispiel" }]);
+    expect(description.creatorsEntered).toBe(false);
+    expect([description.license, description.access, description.description]).toEqual([null, null, null]);
+    expect(description.entered).toEqual([]);
   });
 
   it("names sources with device, person and time in UTC, without the computer's path", () => {
-    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
-    expect(d.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    expect(description.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
     ]);
-    expect(JSON.stringify(d)).not.toContain(dir);
+    expect(JSON.stringify(description)).not.toContain(dir);
   });
 
   it("shows only entered details in the LIESMICH, with line breaks", () => {
-    const html = (dataset = {}) =>
-      exportReadmeHtml(transcript(), {
+    const formatHtml = (dataset = {}) =>
+      exportReadmeHtml(createTranscript(), {
         files: ["Feldtag.docx"],
         video: false,
-        description: getExportDescription(transcript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
+        description: getExportDescription(createTranscript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
       });
-    expect(html()).not.toContain("Angaben zum Datensatz");
-    const text = html({ title: "Marktstudie", creators: "Mara <Beispiel>\nJo Muster" });
+    expect(formatHtml()).not.toContain("Angaben zum Datensatz");
+    const text = formatHtml({ title: "Marktstudie", creators: "Mara <Beispiel>\nJo Muster" });
     expect(text).toContain("<h2>Angaben zum Datensatz</h2>");
     expect(text).toContain("<dt>Titel</dt><dd>Marktstudie</dd>");
     expect(text).toContain("<dt>Urheber*innen</dt><dd>Mara &lt;Beispiel&gt;<br>Jo Muster</dd>");
@@ -202,7 +202,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   it("on request writes the metadata after the LIESMICH and before the checksum list", async () => {
     // When: exported with LIESMICH, metadata and checksum list
     const out = join(dir, "voll");
-    const r = await exportSession(store, sessionId, out, {
+    const result = await exportSession(store, sessionId, out, {
       video: false,
       readme: true,
       roCrate: true,
@@ -212,7 +212,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       softwareRef: { version: "0.5.0", url: "https://doi.org/10.5281/zenodo.24289969" },
     });
     // Then: the three files are at the end in this order
-    expect(r.files.slice(-3)).toEqual([README_NAME, RO_CRATE_NAME, MANIFEST_NAME]);
+    expect(result.files.slice(-3)).toEqual([README_NAME, RO_CRATE_NAME, MANIFEST_NAME]);
     // And: the LIESMICH names the metadata, the checksum list checks it too
     expect(readFileSync(join(out, README_NAME), "utf8")).toContain(
       `<dt>${RO_CRATE_NAME}</dt><dd>Metadaten (RO-Crate):`,
@@ -224,15 +224,15 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       "@graph": Record<string, unknown>[];
     };
     expect(crate["@context"][0]).toBe("https://w3id.org/ro/crate/1.2/context");
-    const node = (id: string) => crate["@graph"].find((n) => n["@id"] === id)!;
-    expect(node(RO_CRATE_NAME)).toMatchObject({ conformsTo: { "@id": "https://w3id.org/ro/crate/1.2" } });
-    const root = node("./");
+    const findNode = (id: string) => crate["@graph"].find((n) => n["@id"] === id)!;
+    expect(findNode(RO_CRATE_NAME)).toMatchObject({ conformsTo: { "@id": "https://w3id.org/ro/crate/1.2" } });
+    const root = findNode("./");
     expect(root).toMatchObject({
       "@type": "Dataset",
       name: "Marktstudie",
       datePublished: "2026-11-27T20:00:00.000Z",
       conformsTo: { "@id": PROFILE_URL },
-      identifier: transcript().header.montageId,
+      identifier: createTranscript().header.montageId,
       author: [{ "@id": "https://orcid.org/0000-0002-1825-0097" }],
       license: { "@id": "https://creativecommons.org/licenses/by/4.0/" },
       temporalCoverage: "2026-09-14T08:16:30.500Z/2026-09-14T08:20:00.500Z",
@@ -241,9 +241,10 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
     // written
     const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
-    for (const f of r.files.filter((f) => f !== RO_CRATE_NAME)) expect(parts).toContain(toCrateId(f));
-    expect(node(README_NAME)).toHaveProperty("contentSize");
-    expect(node(MANIFEST_NAME)).not.toHaveProperty("contentSize");
+    for (const f of result.files.filter((fileName) => fileName !== RO_CRATE_NAME))
+      expect(parts).toContain(toCrateId(f));
+    expect(findNode(README_NAME)).toHaveProperty("contentSize");
+    expect(findNode(MANIFEST_NAME)).not.toHaveProperty("contentSize");
     // And: the sources carry checksum and device, but no path of the computer
     const source = crate["@graph"].find((n) => n.name === "IMG_20260914_101630.jpg")!;
     expect(String(source["@id"])).toMatch(/^#quelle-/);
@@ -257,8 +258,10 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
-    const d = getExportDescription(transcript(), { files: [], persons: store.listPersons() });
-    const crate = JSON.parse(createRoCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    const crate = JSON.parse(
+      createRoCrateJson(description, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() }),
+    ) as {
       "@graph": Record<string, unknown>[];
     };
     const root = crate["@graph"].find((n) => n["@id"] === "./")!;
@@ -271,9 +274,12 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("gives every node of the metadata its own identifier, even with similar names and characters like # in the file name", () => {
     // Given: two devices and two people whose names would yield the same identifier, and a file with “#”
-    const base = getExportDescription(transcript(), { files: ["Feldtag_Markt_#2.docx"], persons: store.listPersons() });
+    const base = getExportDescription(createTranscript(), {
+      files: ["Feldtag_Markt_#2.docx"],
+      persons: store.listPersons(),
+    });
     const [a, b] = base.sources;
-    const d = {
+    const description = {
       ...base,
       creators: [{ name: "Jo Müller" }, { name: "Jo Muller" }],
       keywords: ["Markt", "Stadt"],
@@ -283,7 +289,9 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       ],
     };
     // When: the metadata is created
-    const crate = JSON.parse(createRoCrateJson(d, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() })) as {
+    const crate = JSON.parse(
+      createRoCrateJson(description, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() }),
+    ) as {
       "@graph": Record<string, unknown>[];
     };
     // Then: no identifier carries two nodes, and each device has its recording with its person
@@ -298,8 +306,8 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("leaves out the metadata when not requested", async () => {
-    const r = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false, readme: true });
-    expect(r.files).not.toContain(RO_CRATE_NAME);
+    const result = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false, readme: true });
+    expect(result.files).not.toContain(RO_CRATE_NAME);
   });
 
   it("makes an export outdated as soon as the details change; without details the fingerprint stays as before", () => {
@@ -330,15 +338,15 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("appears in the head of session transcript and viewer and goes into the third block of the montage ID", async () => {
     // Given: without details
-    const id = transcript().header.montageId;
-    expect(transcript().header.dataset).toBeUndefined();
+    const id = createTranscript().header.montageId;
+    expect(createTranscript().header.dataset).toBeUndefined();
     // When: title, two authors (one with ORCID) and a description over two lines are entered
     setProjectDataset(store, {
       title: "Marktstudie",
       creators: "Mara Beispiel 0000-0002-1825-0097\nTom Muster",
       description: "Erste Zeile.\nZweite Zeile.",
     });
-    const t = transcript();
+    const t = createTranscript();
     // Then: they appear one line per field, and only the text block of the ID changes
     expect(t.header.dataset).toEqual([
       ["Titel des Datensatzes", "Marktstudie"],
@@ -348,8 +356,8 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(t.header.montageId).not.toBe(id);
     expect(t.header.montageVideoId).toBe(id.slice(0, 12));
     const out = join(dir, "kopf");
-    const r = await exportSession(store, sessionId, out, { video: false });
-    const docx = r.files.find((f) => f.endsWith(".docx"))!;
+    const result = await exportSession(store, sessionId, out, { video: false });
+    const docx = result.files.find((f) => f.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
     expect(formatSessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
@@ -357,6 +365,6 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     );
     // When: the details are deleted again, then the ID is as before
     setProjectDataset(store, {});
-    expect(transcript().header.montageId).toBe(id);
+    expect(createTranscript().header.montageId).toBe(id);
   });
 });

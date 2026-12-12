@@ -40,7 +40,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   let store: ProjectStore;
   let sessionId: string;
   let files: string[];
-  const src = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
 
   // Given: an aligned market day with diary, photo, second video and a transcription line with HTML in it,
   // exported with device tracks and viewer
@@ -54,18 +54,18 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt <&>", date: "2026-09-14", place: "Markt" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    store.setReferenceDevice(src("ZOOM0001.m4a").deviceId!);
+    store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: src("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
       notedAtMs: Date.UTC(2026, 8, 14, 10, 16),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
-      sourceId: src("ZOOM0001.m4a").id,
+      sourceId: findSource("ZOOM0001.m4a").id,
       atMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon? </script><b>",
@@ -95,7 +95,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     const transcript = createSessionTranscript(store, sessionId);
     expect(html.match(/<li class="entry kind-/g)?.length).toBe(transcript.entries.length);
     // Time marks as in the .docx.
-    for (const e of transcript.entries) expect(html).toContain(formatTimeMark(e.montageMs));
+    for (const entry of transcript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
     // Images embedded (photo and diary section).
     expect(html.match(/<img src="data:image\/jpeg;base64,/g)?.length).toBe(2);
     expect(html).toContain('<span class="speaker">B1: </span>');
@@ -108,9 +108,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     expect(data.lanes.map((l) => [l.title, l.audio])).toEqual(devices.map((d, k) => [d.title, k + 1]));
     expect(data.lanes[0]!.ref).toBe(true);
     // Waveform per recording from the audio analysis: one byte per value, over the whole length.
-    for (const c of data.lanes.flatMap((l) => l.clips)) {
-      expect(c.ws).toBeGreaterThanOrEqual(250);
-      expect(Buffer.from(c.w!, "base64").length).toBe(Math.ceil((c.m1 - c.m0) / c.ws!));
+    for (const clip of data.lanes.flatMap((l) => l.clips)) {
+      expect(clip.ws).toBeGreaterThanOrEqual(250);
+      expect(Buffer.from(clip.w!, "base64").length).toBe(Math.ceil((clip.m1 - clip.m0) / clip.ws!));
     }
     expect(Math.max(...Buffer.from(data.lanes[0]!.clips[0]!.w!, "base64"))).toBeGreaterThan(100);
     expect(data.durationMs).toBe(Math.round(transcript.plan.durationMs));
@@ -146,15 +146,15 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       },
     );
     const tk = info.audio[1]!;
-    let p = 0;
+    let position = 0;
     for (let i = 0; i < tk.sizes.length; i++) {
-      const len = ((adts[p + 3]! & 3) << 11) | (adts[p + 4]! << 3) | (adts[p + 5]! >> 5);
-      const head = adts[p + 1]! & 1 ? 7 : 9;
+      const length = ((adts[position + 3]! & 3) << 11) | (adts[position + 4]! << 3) | (adts[position + 5]! >> 5);
+      const head = adts[position + 1]! & 1 ? 7 : 9;
       const ours = mp4.subarray(tk.offsets[i]!, tk.offsets[i]! + tk.sizes[i]!);
-      expect(Buffer.compare(adts.subarray(p + head, p + len), ours)).toBe(0);
-      p += len;
+      expect(Buffer.compare(adts.subarray(position + head, position + length), ours)).toBe(0);
+      position += length;
     }
-    expect(p).toBe(adts.length);
+    expect(position).toBe(adts.length);
   });
 
   it("computes time of day from video time like the script", () => {
@@ -176,19 +176,19 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   });
 
   describe("Version for the app (“Vorschau” (preview) step)", () => {
-    const app = () => {
+    const getAppParts = () => {
       const t = createSessionTranscript(store, sessionId);
       const tracks = [{ title: "Mischung" }, ...getDeviceTracks(t)];
       return { t, parts: getViewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
     };
 
     it("shows the same lines as the HTML file, but without video file and without “Stelle kopieren” (copy position)", () => {
-      const { t, parts } = app();
+      const { t, parts } = getAppParts();
       const file = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
-      const lines = (html: string) =>
+      const getLines = (html: string) =>
         [...html.matchAll(/<li class="entry kind-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
       // Then: line by line the same kind at the same position
-      expect(lines(parts.body)).toEqual(lines(file));
+      expect(getLines(parts.body)).toEqual(getLines(file));
       // Then: instead of the video an empty stage that the app fills; copying only happens in the exported viewer
       expect(parts.body).toContain('<div id="video-element"></div>');
       expect(parts.body).not.toContain("<video");
@@ -207,7 +207,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Durchsehen"}
       ${"Klatschen in"}            | ${"sync"}   | ${"Abgleichen"}
     `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
-      const { t, parts } = app();
+      const { t, parts } = getAppParts();
       const i = t.entries.findIndex((e) => e.body.includes(line as string));
       const li = new RegExp(`<li class="entry kind-\\w+" data-i="${i}" .*?</li>`, "s").exec(parts.body)![0];
       // Then: the line carries the button with the target, and the app knows its origin
@@ -216,23 +216,23 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     });
 
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {
-      const { t, parts } = app();
-      const at = (text: string) => parts.origins[t.entries.findIndex((e) => e.body.includes(text))];
-      expect(at("Wie lange schon?")).toMatchObject({ id: src("ZOOM0001.m4a").id, atMs: 10_000 });
+      const { t, parts } = getAppParts();
+      const getOriginOf = (text: string) => parts.origins[t.entries.findIndex((e) => e.body.includes(text))];
+      expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
       const entry = store.listDiaryEntries(sessionId).find((e) => e.shortText?.startsWith("Ankunft"))!;
-      expect(at("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
+      expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
       // Then: cards and the end have nothing to edit
       expect(parts.origins[t.entries.findIndex((e) => e.kind === "end")]).toBeNull();
     });
 
     it("embeds no images, but tells the app which ones it should load", () => {
-      const { parts } = app();
+      const { parts } = getAppParts();
       // Then: one empty slot with a number per image, in the order of the list
       const numbers = [...parts.body.matchAll(/<img data-img="(\d+)"/g)].map((m) => Number(m[1]));
       expect(numbers).toEqual(parts.images.map((_, n) => n));
       expect(parts.images.map((r) => r.sourceId)).toEqual(
-        expect.arrayContaining([src("Tagebuch_S01.jpg").id, src("IMG_20260914_101630.jpg").id]),
+        expect.arrayContaining([findSource("Tagebuch_S01.jpg").id, findSource("IMG_20260914_101630.jpg").id]),
       );
       expect(parts.body).not.toContain("data:image/jpeg");
     });
