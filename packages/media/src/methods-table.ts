@@ -10,7 +10,7 @@
  */
 import type { SourceKind } from "@feldspur/core";
 import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-summary.ts";
-import { htmlEscape } from "./xml.ts";
+import { escapeHtml } from "./xml.ts";
 
 /** What the tables need from a session (without the export state). */
 export type MethodsNumbers = Pick<MethodsSessionSummary, "title" | "date" | "material" | "output">;
@@ -54,13 +54,13 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
-export function hms(ms: number): string {
+export function formatHms(ms: number): string {
   const seconds = Math.round(ms / 1000);
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
 /** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
-function correction(ms: number): string {
+function formatCorrection(ms: number): string {
   const seconds = Math.round(Math.abs(ms) / 1000);
   const sign = ms < 0 ? "−" : "+";
   const hours = Math.floor(seconds / 3600);
@@ -69,7 +69,7 @@ function correction(ms: number): string {
 }
 
 /** „2026-09-14“ → „14.09.2026“. */
-export function germanDate(iso: string): string {
+export function formatGermanDate(iso: string): string {
   const [year, month, day] = iso.split("-");
   return year && month && day ? `${day}.${month}.${year}` : iso;
 }
@@ -113,7 +113,7 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
  * Cell “Zeitbeleg”: one piece of evidence without a number, several with the number of files; after that the device
  * clock correction.
  */
-export function basisText(row: MethodsMaterialRow): string {
+export function formatBasisText(row: MethodsMaterialRow): string {
   const used = BASIS_TEXT.filter(([k]) => row.basis[k]);
   let text =
     used.length === 1
@@ -121,9 +121,9 @@ export function basisText(row: MethodsMaterialRow): string {
       : used.map(([k, label]) => `${label} (${row.basis[k]})`).join(", ") ||
         (row.kind === "diary" ? "notierte Uhrzeit" : "–");
   const corrections = [...row.correctionsMs].sort((a, b) => a - b);
-  if (corrections.length === 1) text += `; Uhr um ${correction(corrections[0]!)} korrigiert`;
+  if (corrections.length === 1) text += `; Uhr um ${formatCorrection(corrections[0]!)} korrigiert`;
   else if (corrections.length > 1)
-    text += `; Uhr korrigiert (${correction(corrections[0]!)} bis ${correction(corrections.at(-1)!)})`;
+    text += `; Uhr korrigiert (${formatCorrection(corrections[0]!)} bis ${formatCorrection(corrections.at(-1)!)})`;
   return text;
 }
 
@@ -134,29 +134,29 @@ function countText(row: MethodsMaterialRow): string {
 }
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
-function span(sessions: MethodsNumbers[]): string {
+function formatSessionsSpan(sessions: MethodsNumbers[]): string {
   const dates = sessions.map((s) => s.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "keinem Einsatz";
-  const days = first === last ? germanDate(first) : `${germanDate(first)} bis ${germanDate(last)}`;
+  const days = first === last ? formatGermanDate(first) : `${formatGermanDate(first)} bis ${formatGermanDate(last)}`;
   return sessions.length === 1 ? `einem Einsatz (${days})` : `${sessions.length} Einsätzen (${days})`;
 }
 
 /** Input: what went in, per kind and device across all selected sessions. */
-export function materialTable(sessions: MethodsNumbers[]): MethodsTable {
+export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   // Across several sessions one row per kind without a device column: devices are created per session, and whether it
   // was the same one on two days, Feldspur does not know. A number would count them twice.
   const several = sessions.length > 1;
   return {
-    caption: `Eingang: Aufzeichnungen aus ${span(sessions)}`,
+    caption: `Eingang: Aufzeichnungen aus ${formatSessionsSpan(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
     rows: combineMaterial(sessions, { byKind: several }).map((row) => [
       KIND_TEXT[row.kind],
       ...(several ? [] : [row.device || "–"]),
       countText(row),
-      row.kind === "audio" || row.kind === "video" ? hms(row.durationMs) : "–",
-      basisText(row),
+      row.kind === "audio" || row.kind === "video" ? formatHms(row.durationMs) : "–",
+      formatBasisText(row),
     ]),
   };
 }
@@ -166,7 +166,7 @@ export const withOutput = <T extends MethodsNumbers>(sessions: T[]): T[] =>
   sessions.filter((s) => s.output.durationMs > 0);
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
-export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
+export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
   const rows: string[][] = [];
   for (const session of withOutput(sessions).sort(
     (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
@@ -174,7 +174,7 @@ export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
     const output = session.output;
     const lines = count(output.lines, "Zeile", "Zeilen");
     rows.push([
-      `${germanDate(session.date)} ${session.title}`,
+      `${formatGermanDate(session.date)} ${session.title}`,
       "Einsatztranskript",
       ".docx",
       output.context ? `${lines}, ${count(output.context, "Kontextstück", "Kontextstücke")}` : lines,
@@ -186,7 +186,8 @@ export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
       output.farFromDate && output.mode === "Echtzeit"
         ? `Länge unklar, ${count(output.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
         : "";
-    if (output.video) rows.push(["", "Montagevideo", ".mp4", `${far || hms(output.durationMs)}, ${output.mode}`, ""]);
+    if (output.video)
+      rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.mode}`, ""]);
   }
   return {
     caption: "Ausgabe: Einsatztranskript und Montagevideo je Einsatz",
@@ -195,26 +196,26 @@ export function outputTable(sessions: MethodsNumbers[]): MethodsTable {
   };
 }
 
-const mdCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
+const toMarkdownCell = (text: string) => text.replace(/\|/g, "\\|") || " ";
 
 /** Tables as Markdown, the line about the software below. */
-export function methodsMarkdown(tables: MethodsTable[], software: string): string {
+export function formatMethodsMarkdown(tables: MethodsTable[], software: string): string {
   const blocks = tables.map((table) =>
     [
       `**${table.caption}**`,
       "",
-      `| ${table.head.map(mdCell).join(" | ")} |`,
+      `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
       `| ${table.head.map(() => "---").join(" | ")} |`,
-      ...table.rows.map((r) => `| ${r.map(mdCell).join(" | ")} |`),
+      ...table.rows.map((r) => `| ${r.map(toMarkdownCell).join(" | ")} |`),
     ].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
 }
 
-const esc = htmlEscape;
+const esc = escapeHtml;
 
 /** Tables as HTML for the clipboard: Word, LibreOffice and Pages paste real tables from it. */
-export function methodsHtml(tables: MethodsTable[], software: string): string {
+export function formatMethodsHtml(tables: MethodsTable[], software: string): string {
   const cell = "border:1px solid #888;padding:3px 6px;text-align:left;vertical-align:top";
   const blocks = tables.map(
     (table) =>
@@ -229,7 +230,7 @@ export function methodsHtml(tables: MethodsTable[], software: string): string {
 }
 
 /** Tables as text with tabs: the fallback if the target does not accept HTML (also for spreadsheets). */
-export function methodsPlain(tables: MethodsTable[], software: string): string {
+export function formatMethodsPlainText(tables: MethodsTable[], software: string): string {
   const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
   const blocks = tables.map((t) =>
     [t.caption, [t.head, ...t.rows].map((r) => r.map(clean).join("\t")).join("\n")].join("\n"),

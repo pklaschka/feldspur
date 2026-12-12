@@ -17,7 +17,7 @@ import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { finished } from "node:stream/promises";
 import { runTool } from "./process.ts";
-import { bug } from "@feldspur/core/errors";
+import { createBugError } from "@feldspur/core/errors";
 
 /** Samples per AAC block. */
 const BLOCK = 1024;
@@ -35,7 +35,7 @@ const LEAD = 256;
 const TAIL = 4;
 
 /** At most `n` tasks at the same time; more wait until one is done. */
-export function limiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
+export function createLimiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
   let free = Math.max(1, limit);
   const waiting: (() => void)[] = [];
   return async (work) => {
@@ -86,7 +86,8 @@ async function copySamples(files: { path: string; samples: number }[], from: num
           const end = (toSample - start) * BYTES;
           while (position < end) {
             const { bytesRead } = await fileHandle.read(buffer, 0, Math.min(buffer.length, end - position), position);
-            if (!bytesRead) throw bug("media/aac-parts", `Audio piece is shorter than expected: ${file.path}`);
+            if (!bytesRead)
+              throw createBugError("media/aac-parts", `Audio piece is shorter than expected: ${file.path}`);
             position += bytesRead;
             if (!target.write(Buffer.from(buffer.subarray(0, bytesRead))))
               await new Promise<void>((go) => target.once("drain", go));
@@ -104,14 +105,14 @@ async function copySamples(files: { path: string; samples: number }[], from: num
 }
 
 /** Starts of the AAC blocks in an ADTS file (each block carries its length in the header). */
-function adtsBlocks(data: Buffer): number[] {
+function findAdtsBlockStarts(data: Buffer): number[] {
   const starts: number[] = [];
   let position = 0;
   while (position + 7 <= data.length) {
     if (data[position] !== 0xff || (data[position + 1]! & 0xf0) !== 0xf0)
-      throw bug("media/aac-parts", "AAC data is not readable");
+      throw createBugError("media/aac-parts", "AAC data is not readable");
     const length = ((data[position + 3]! & 0x03) << 11) | (data[position + 4]! << 3) | (data[position + 5]! >> 5);
-    if (length < 7) throw bug("media/aac-parts", "AAC data is not readable");
+    if (length < 7) throw createBugError("media/aac-parts", "AAC data is not readable");
     starts.push(position);
     position += length;
   }
@@ -163,11 +164,11 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
         // Keep: without the lead-in (and the one block the encoder itself puts in front) exactly the blocks
         // of this part; the first part keeps its encoder priming, the last one everything up to the end.
         const data = await readFile(aac);
-        const starts = adtsBlocks(data);
+        const starts = findAdtsBlockStarts(data);
         const skip = k === 0 ? 0 : lead + 1;
         const keep = last ? starts.length - 1 - skip : part / BLOCK + (k === 0 ? 1 : 0);
         if (keep <= 0 || skip + keep > starts.length - 1)
-          throw bug("media/aac-parts", `Audio track ${options.tag}: part ${k} has too few AAC blocks`);
+          throw createBugError("media/aac-parts", `Audio track ${options.tag}: part ${k} has too few AAC blocks`);
         await writeFile(aac, data.subarray(starts[skip], starts[skip + keep]));
         return { aac, blocks: keep };
       }),
@@ -176,7 +177,7 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   signal?.throwIfAborted();
   const found = pieces.reduce((n, p) => n + p.blocks, 0);
   if (found !== blocks)
-    throw bug("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
+    throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding
   // in one piece: the first block is the encoder's priming (lies before time 0), the last one ends with the audio.
   const joined = join(options.dir, `${options.tag}.aac`);

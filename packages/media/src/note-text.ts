@@ -21,7 +21,7 @@ export function isPlainText(source: Pick<Source, "kind" | "fileName">): boolean 
 }
 
 /** Text of a note file; null if it is missing, too large or not plain text. */
-export function noteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
+export function getNoteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
   if (!isPlainText(source)) return null;
   let stamp: string;
   try {

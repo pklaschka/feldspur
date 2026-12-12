@@ -119,7 +119,7 @@ export class FeldspurError extends Error {
   readonly errors: readonly FeldspurError[];
 
   constructor(init: FeldspurErrorInit) {
-    super(devMessage(init), init.cause === undefined ? undefined : { cause: init.cause });
+    super(formatDevMessage(init), init.cause === undefined ? undefined : { cause: init.cause });
     this.code = init.code;
     this.origin = init.origin;
     this.kind = init.kind;
@@ -132,18 +132,18 @@ export class FeldspurError extends Error {
 
   /** First link of the cause chain as one line (`Name: message`), e.g. for the log. */
   get causeText(): string | undefined {
-    return this.causeChain && causeLine(this.causeChain);
+    return this.causeChain && formatCauseLine(this.causeChain);
   }
 }
 
-function devMessage(init: FeldspurErrorInit): string {
+function formatDevMessage(init: FeldspurErrorInit): string {
   const params = init.params && Object.keys(init.params).length ? ` ${JSON.stringify(init.params)}` : "";
   const errors = init.errors?.length ? ` [${init.errors.length} Einzelfehler]` : "";
   return `${init.code}${params}${errors}${init.detail ? `: ${init.detail}` : ""}`;
 }
 
 /** One link as a line: `Name [code]: message`. */
-export function causeLine(cause: CauseInfo): string {
+export function formatCauseLine(cause: CauseInfo): string {
   return `${cause.name}${cause.code ? ` [${cause.code}]` : ""}: ${cause.message}`;
 }
 
@@ -154,7 +154,7 @@ export function causeLine(cause: CauseInfo): string {
  */
 export function describeCause(cause: unknown, depth = 0, path: Set<unknown> = new Set()): CauseInfo {
   if (!(cause instanceof Error)) {
-    return { name: cause === null ? "null" : typeof cause, message: safeString(cause) };
+    return { name: cause === null ? "null" : typeof cause, message: toSafeString(cause) };
   }
   if (path.has(cause)) return { name: cause.name, message: "(cycle: this error already appears further up)" };
   if (depth >= CAUSE_DEPTH) return { name: cause.name, message: "(chain continues, shortened here)" };
@@ -188,7 +188,7 @@ function trimChain(cause: CauseInfo, depth: number): CauseInfo {
 }
 
 /** `String(x)` without throwing itself (objects without prototype, `toString` that throws). */
-function safeString(value: unknown): string {
+function toSafeString(value: unknown): string {
   try {
     return String(value);
   } catch {
@@ -283,7 +283,7 @@ export type ErrorsOf<F> = {
  * Error for “the code does not expect this”: a state that should not exist. `detail` is for development; the UI shows a
  * general text.
  */
-export function bug(origin: string, detail: string, options?: { cause?: unknown }): FeldspurError {
+export function createBugError(origin: string, detail: string, options?: { cause?: unknown }): FeldspurError {
   return new FeldspurError({ code: UNEXPECTED, origin, kind: "bug", detail, cause: options?.cause });
 }
 
@@ -312,14 +312,14 @@ export function toWire(error: FeldspurError, channel?: string): WireError {
 }
 
 /** Turn a transferred error back into a `FeldspurError`; `message` and stack stay those of the origin. */
-export function fromWire(wireError: WireError): FeldspurError {
+export function restoreFromWire(wireError: WireError): FeldspurError {
   const error = new FeldspurError({
     code: wireError.code,
     origin: wireError.origin,
     kind: wireError.kind,
     params: wireError.params,
     channel: wireError.channel,
-    errors: wireError.errors?.map(fromWire),
+    errors: wireError.errors?.map(restoreFromWire),
   });
   error.message = wireError.message;
   // No stack without a transferred stack: the one created here only points to `fromWire`.
@@ -345,7 +345,7 @@ export function decodeWire(error: unknown): FeldspurError | null {
   const at = text.indexOf(WIRE_MARK);
   if (at < 0) return null;
   try {
-    return fromWire(JSON.parse(text.slice(at + WIRE_MARK.length)) as WireError);
+    return restoreFromWire(JSON.parse(text.slice(at + WIRE_MARK.length)) as WireError);
   } catch {
     return null;
   }

@@ -11,10 +11,10 @@ import { formatTimeOfDay, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
-import { montagePreview } from "../src/montage-preview.ts";
-import { deviceTracksOf } from "../src/montage-video.ts";
+import { getMontagePreview } from "../src/montage-preview.ts";
+import { getDeviceTracks } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { buildSessionTranscript, entryText, timestamp } from "../src/session-transcript.ts";
+import { buildSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
@@ -26,7 +26,7 @@ describe("Time marks", () => {
     ${192_940}   | ${"#00:03:12-9#"}
     ${3_723_450} | ${"#01:02:03-5#"}
   `("$videoTimeMs ms becomes $mark (MAXQDA, with tenth of a second)", ({ videoTimeMs, mark }) => {
-    expect(timestamp(videoTimeMs)).toBe(mark);
+    expect(formatTimeMark(videoTimeMs)).toBe(mark);
   });
 });
 
@@ -76,7 +76,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     const transcript = buildSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: card with diary at the front, transcription and photo at their time of day in the episode
     expect(transcript.episodes).toBe(true);
-    const lines = transcript.entries.map(entryText);
+    const lines = transcript.entries.map(formatEntryText);
     // Diary before the first recording: its own card at the very front.
     expect(lines[0]).toMatch(/^#00:00:00-0# Uhrzeit .*Zwischentafel/);
     expect(lines.find((l) => l.includes("Tagebuch"))).toMatch(
@@ -86,7 +86,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     expect(formatTimeOfDay(episode.fromMs)).toBe("10:15:00");
     const line = transcript.entries.find((e) => e.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
-    expect(entryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
+    expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     // Photo in the middle of the episode at its time of day.
     const photo = transcript.entries.find((e) => e.kind === "photo")!;
     expect(photo.montageMs).toBe(episode.montageStartMs + 90_000);
@@ -100,12 +100,12 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     expect(transcript.plan.mode).toBe("realtime");
     expect(transcript.episodes).toBe(false);
     expect(transcript.header.modeLabel).toBe("Echtzeit");
-    const lines = transcript.entries.map(entryText);
+    const lines = transcript.entries.map(formatEntryText);
     expect(lines.some((l) => /Episode|Zwischentafel|Zwischenzeit/.test(l))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
     const line = transcript.entries.find((e) => e.kind === "line")!;
     const first = transcript.plan.segments[0]!.fromMs;
-    expect(entryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
+    expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(transcript.plan.toMontage(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
     const named = buildSessionTranscript(store, sessionId, { episodes: true });
@@ -162,7 +162,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
         join(out, r.files[0]!),
       ]).toString(),
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
-    const devices = deviceTracksOf(buildSessionTranscript(store, sessionId));
+    const devices = getDeviceTracks(buildSessionTranscript(store, sessionId));
     expect(devices.length).toBeGreaterThanOrEqual(2);
     expect(devices[0]!.title).toBe(store.listDevices(sessionId).find((d) => d.isReference)!.label);
     expect(tracks.streams.map((t) => t.tags.handler_name)).toEqual([
@@ -252,7 +252,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
     const transcript = buildSessionTranscript(store, sessionId);
-    const both = montagePreview(transcript).pieces.find((p) => p.videos.length === 2)!;
+    const both = getMontagePreview(transcript).pieces.find((p) => p.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
     expect(both.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
@@ -263,7 +263,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("plans the montage for viewing in the app like the video", () => {
     // When: the montage is planned for viewing in the app
     const transcript = buildSessionTranscript(store, sessionId);
-    const p = montagePreview(transcript);
+    const p = getMontagePreview(transcript);
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
     expect(p.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
     let at = 0;

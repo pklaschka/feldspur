@@ -1,12 +1,12 @@
 /**
  * Excel file without third-party library (`packages/media/src/xlsx.ts`) and the document variables for MAXQDA
- * (`documentVariables` in `packages/media/src/export.ts`).
+ * (`getDocumentVariables` in `packages/media/src/export.ts`).
  */
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
-import { documentVariables } from "../src/export.ts";
+import { getDocumentVariables } from "../src/export.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
-import { columnName, xlsx } from "../src/xlsx.ts";
+import { getColumnName, createXlsx } from "../src/xlsx.ts";
 
 /** Read ZIP (only what xlsx() writes): name → text. */
 export function unzip(buf: Buffer): Record<string, string> {
@@ -35,12 +35,12 @@ describe("Excel file", () => {
     ${701} | ${"ZZ"}
     ${702} | ${"AAA"}
   `("column $number is called $column as in Excel", ({ number, column }) => {
-    expect(columnName(number)).toBe(column);
+    expect(getColumnName(number)).toBe(column);
   });
 
   it("writes text and numbers into a valid archive", () => {
     // When: a table with special characters, a number and an empty row is written
-    const buf = xlsx([
+    const buf = createXlsx([
       ["Name", "Zahl"],
       ["Ä & <b>", 1.5],
       [null, ""],
@@ -55,7 +55,7 @@ describe("Excel file", () => {
   });
 
   it("the same content yields the same file byte for byte", () => {
-    expect(xlsx([["Name"]]).equals(xlsx([["Name"]]))).toBe(true);
+    expect(createXlsx([["Name"]]).equals(createXlsx([["Name"]]))).toBe(true);
   });
 });
 
@@ -90,7 +90,7 @@ describe("Document variables for MAXQDA", () => {
 
   it("starts with document group and document name, then one column per variable", () => {
     // When: the variables for the document “Feldtag_2026-09-14_Testmarkt” are formed
-    const [head, row] = documentVariables(transcript, "Feldtag_2026-09-14_Testmarkt");
+    const [head, row] = getDocumentVariables(transcript, "Feldtag_2026-09-14_Testmarkt");
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
     expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);

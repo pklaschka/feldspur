@@ -8,7 +8,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
-import { ACCESS_SUGGESTIONS, cleanDataset, keywordList, LICENSE_SUGGESTIONS } from "@feldspur/media/dataset";
+import { ACCESS_SUGGESTIONS, cleanDataset, toKeywordList, LICENSE_SUGGESTIONS } from "@feldspur/media/dataset";
 import { useRef, type ReactNode } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../ui/index.ts";
 import { PeopleField } from "./PeopleField.tsx";
@@ -146,7 +146,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           hint={<Trans>Enter oder Komma schließt ein Schlagwort ab.</Trans>}
         >
           <TagInput
-            value={keywordList(value.keywords)}
+            value={toKeywordList(value.keywords)}
             placeholder={inherited.keywords}
             onChange={(tags) => set("keywords", tags.join(", "))}
           />

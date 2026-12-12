@@ -7,10 +7,10 @@
  * does not have to recompute anything after a change. Writes nothing.
  */
 import {
-  diaryPageLabel,
-  regionPageNo,
+  getDiaryPageLabel,
+  getRegionPageNo,
   effectiveLocal,
-  sideOrder,
+  getSideOrder,
   formatDuration,
   formatTimeOfDay,
   resolveTimeline,
@@ -21,9 +21,9 @@ import {
   type Source,
   type SourceKind,
   type TimeEvidence,
-  effectiveGainDb,
+  getEffectiveGainDb,
 } from "@feldspur/core";
-import { getLabelledContextItems, projectDataset, getSessionEpisodes, speechLevels } from "@feldspur/media";
+import { getLabelledContextItems, getProjectDataset, getSessionEpisodes, getSpeechLevels } from "@feldspur/media";
 import { readQuickStates } from "./originals.ts";
 import { getPersonShort } from "./short.ts";
 import { getProjectFormat } from "./montage-format.ts";
@@ -53,7 +53,7 @@ function getLoudnessRow(source: Source, levels: Map<Id, number | null>): Loudnes
     compress: source.levelCompress,
     measured,
     measuredDb,
-    gainDb: effectiveGainDb(source, measuredDb),
+    gainDb: getEffectiveGainDb(source, measuredDb),
   };
 }
 
@@ -151,7 +151,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
 
   const analyses = store.listAudioAnalyses(sessionId);
   const analysisBySource = new Map(analyses.map((a) => [a.sourceId, a]));
-  const levels = speechLevels(store, sessionId, analyses);
+  const levels = getSpeechLevels(store, sessionId, analyses);
   const evidenceBySource = new Map<Id, typeof input.evidence>();
   for (const evidenceItem of [...input.evidence, ...resolvedTimeline.derivedEvidence]) {
     evidenceBySource.set(evidenceItem.sourceId, [...(evidenceBySource.get(evidenceItem.sourceId) ?? []), evidenceItem]);
@@ -160,7 +160,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
   const getPageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
   const getPageRegionLabel = (id: string, region: { page: number; x: number; w: number }) => {
     const source = sourceById.get(id);
-    return source ? diaryPageLabel(source, region) : "?";
+    return source ? getDiaryPageLabel(source, region) : "?";
   };
   const files = readQuickStates(input.sources);
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
@@ -389,7 +389,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       const source = sourceById.get(first?.sourceId ?? "");
       const main = source?.partOf ? sourceById.get(source.partOf) : source;
       const page = String(first?.page ?? 0).padStart(4, "0");
-      const side = source && first ? sideOrder(source, first) : 0;
+      const side = source && first ? getSideOrder(source, first) : 0;
       return {
         e: diaryEntry,
         key: `${main?.label ?? "~"}:${source?.partOf ? source.label : ""}:${page}:${side}:${(first?.y ?? 0).toFixed(4)}:${(first?.x ?? 0).toFixed(4)}`,
@@ -417,7 +417,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
           return {
             ...region,
             pageLabel: getPageRegionLabel(region.sourceId, region),
-            pageNo: source ? regionPageNo(source, region) : (region.pageNo ?? null),
+            pageNo: source ? getRegionPageNo(source, region) : (region.pageNo ?? null),
             pageNoOwn: region.pageNo != null,
           };
         }),
@@ -513,6 +513,6 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
     analyzedCount: analyses.length,
     avCount,
     montageFormat: getProjectFormat(store),
-    projectDataset: projectDataset(store),
+    projectDataset: getProjectDataset(store),
   };
 }
