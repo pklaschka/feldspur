@@ -14,19 +14,19 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { getDeviceTracks } from "../src/montage-video.ts";
 import { buildSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import {
-  timeOfDayAtMontage,
-  sessionTranscriptHtml,
+  getPlainDateTimeMsAtMontage,
+  formatSessionTranscriptHtml,
   VIEWER_CSP,
-  viewerData,
-  viewerParts,
-  viewerScript,
+  getViewerData,
+  getViewerParts,
+  getViewerScript,
 } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
-    const js = viewerScript();
+    const js = getViewerScript();
     // Throws on a syntax error, e.g. if Function#toString returns something unexpected.
     expect(() => new Function(js)).not.toThrow();
     expect(js).not.toMatch(/\bimport\s*\(|\brequire\(|fetch\(|XMLHttpRequest|localStorage/);
@@ -102,7 +102,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     // Data for the script: readable, without raw “<”.
     const json = /<script type="application\/json" id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!;
     expect(json).not.toContain("<");
-    const data = JSON.parse(json) as ReturnType<typeof viewerData>;
+    const data = JSON.parse(json) as ReturnType<typeof getViewerData>;
     const devices = getDeviceTracks(transcript);
     expect(data.audio).toEqual(["Mischung aller Geräte", ...devices.map((d) => d.title)]);
     expect(data.lanes.map((l) => [l.title, l.audio])).toEqual(devices.map((d, k) => [d.title, k + 1]));
@@ -160,15 +160,15 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
   it("computes time of day from video time like the script", () => {
     const t = buildSessionTranscript(store, sessionId);
     const first = t.plan.segments[0]!;
-    expect(timeOfDayAtMontage(t.plan, 0)).toBe(first.fromMs);
-    expect(timeOfDayAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
+    expect(getPlainDateTimeMsAtMontage(t.plan, 0)).toBe(first.fromMs);
+    expect(getPlainDateTimeMsAtMontage(t.plan, 61_000)).toBe(first.fromMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {
     // When: the viewer is written without device tracks and without images
     const t = buildSessionTranscript(store, sessionId);
-    const html = sessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
-    const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof viewerData>;
+    const html = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
+    const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof getViewerData>;
     // Then: only the mix, no track refers to audio, placeholder instead of image
     expect(data.audio).toHaveLength(1);
     expect(data.lanes.every((l) => l.audio === -1)).toBe(true);
@@ -179,12 +179,12 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
     const app = () => {
       const t = buildSessionTranscript(store, sessionId);
       const tracks = [{ title: "Mischung" }, ...getDeviceTracks(t)];
-      return { t, parts: viewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
+      return { t, parts: getViewerParts(t, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }) };
     };
 
     it("shows the same lines as the HTML file, but without video file and without “Stelle kopieren” (copy position)", () => {
       const { t, parts } = app();
-      const file = sessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
+      const file = formatSessionTranscriptHtml(t, { mediaFileName: "x.mp4", stills: new Map() });
       const lines = (html: string) =>
         [...html.matchAll(/<li class="ln k-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
       // Then: line by line the same kind at the same position
@@ -239,7 +239,7 @@ describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
 
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
       const t = buildSessionTranscript(store, sessionId);
-      const file = viewerParts(t, { mediaFileName: "x.mp4", stills: new Map() });
+      const file = getViewerParts(t, { mediaFileName: "x.mp4", stills: new Map() });
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);
