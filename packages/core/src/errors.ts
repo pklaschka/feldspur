@@ -41,14 +41,14 @@
  * - `busy`: something else is running right now. Try again later.
  * - `missing`: something is not (or no longer) there: an entry, a file.
  * - `outside`: the environment does not cooperate: drive, ffmpeg, network, foreign file.
- * - `bug`: the code did not expect this. The UI shows a general text and the details to pass on.
+ * - `createBugError`: the code did not expect this. The UI shows a general text and the details to pass on.
  */
 export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bug";
 
 /** Values an error brings along. Only what can be transferred over IPC and inserted into a sentence. */
 export type ErrorParams = Record<string, string | number>;
 
-/** Code for everything nobody expected (`bug`, `toFeldspurError`). */
+/** Code for everything nobody expected (`createBugError`, `toFeldspurError`). */
 export const UNEXPECTED = "unexpected";
 
 /** One link of the cause chain, in a form that can be transferred over IPC. For development, not translated. */

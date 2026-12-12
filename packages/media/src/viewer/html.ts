@@ -365,7 +365,7 @@ function entryHtml(
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-time`).
-  const timeButton = `<button class="entry-time tabular" type="button" aria-label="${escapeHtml(jump)}"><span class="margin-time-of-day">${escapeHtml(gutter)}</span><span class="margin-video-time">${videoTime(entry.montageMs)}</span><span class="margin-formatTimeMark">${formatTimeMark(entry.montageMs)}</span></button>`;
+  const timeButton = `<button class="entry-time tabular" type="button" aria-label="${escapeHtml(jump)}"><span class="margin-time-of-day">${escapeHtml(gutter)}</span><span class="margin-video-time">${videoTime(entry.montageMs)}</span><span class="margin-timestamp">${formatTimeMark(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? icon(entry.head.startsWith("Video") ? "video" : "audio")

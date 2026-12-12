@@ -65,12 +65,12 @@ export interface ImportCandidate {
   deviceLabel: string;
   /** Time evidence from metadata and file name; empty for diary and notes. */
   evidence: EvidenceDraft[];
-  /** What fileMetadata the file could not find out; the UI writes the sentence. */
+  /** What reading the file could not find out; the UI writes the sentence. */
   warnings: ImportWarning[];
 }
 
 /**
- * What fileMetadata a file can fail to find out without the file being skipped. The value is the wording for the work log;
+ * What reading a file can fail to find out without the file being skipped. The value is the wording for the work log;
  * the UI has its own sentence per key.
  */
 export const IMPORT_WARNINGS = {
@@ -80,7 +80,7 @@ export const IMPORT_WARNINGS = {
   noTime: "no time found",
 } as const satisfies Record<string, string>;
 
-/** One thing fileMetadata a file could not find out: a key of `IMPORT_WARNINGS`. */
+/** One thing reading a file could not find out: a key of `IMPORT_WARNINGS`. */
 export type ImportWarning = keyof typeof IMPORT_WARNINGS;
 
 /** State while collecting, for progress bar and remaining time. */
@@ -89,14 +89,14 @@ export interface ScanProgress {
   phase: "listing" | "reading";
   /** Files read completely. */
   done: number;
-  /** While searching: found so far. While fileMetadata: all. */
+  /** While searching: found so far. While reading: all. */
   total: number;
   /** Bytes read of all files (checksums dominate the duration). */
   bytesDone: number;
   bytesTotal: number;
   /** File currently being read (empty when done). */
   path: string;
-  /** Of those, taken over from an earlier, cancelled attempt without fileMetadata again. */
+  /** Of those, taken over from an earlier, cancelled attempt without reading again. */
   reused: number;
   /** Bytes of these taken-over files (do not count as read for the remaining time). */
   bytesReused: number;
@@ -142,7 +142,7 @@ const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
 /**
  * Summary over read files, for the progress while collecting. Clip times are sharpened beforehand as when applying
- * (`refineClipTimes`: stamp at the end of recording, camera timecode). It remains an approximation nonetheless: fileMetadata
+ * (`refineClipTimes`: stamp at the end of recording, camera timecode). It remains an approximation nonetheless: reading
  * does not know existing devices with their own setting (“Zeitstempel sind UTC”).
  */
 export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone?: string): ScanTally {
@@ -192,7 +192,7 @@ export interface ScanOptions {
   onSkipped?: (path: string, error: FeldspurError) => void;
 }
 
-/** Found file before fileMetadata; size and modification time serve as the key in the `ScanCache`. */
+/** Found file before reading; size and modification time serve as the key in the `ScanCache`. */
 interface Listed {
   path: string;
   size: number;
@@ -408,7 +408,7 @@ export async function inspectFile(
   };
 }
 
-/** One line for the log: what came out of fileMetadata a file. */
+/** One line for the log: what came out of reading a file. */
 function describeCandidate(candidate: ImportCandidate): string {
   const times = candidate.evidence.map((e) => `${e.kind} ${e.detail}`.trim()).join("; ") || "no time";
   const warn = candidate.warnings.length
@@ -651,7 +651,7 @@ export function applyImport(
   });
 }
 
-/** Freshly read metadata of an already collected source. */
+/** What a source's original file says: its metadata and the time evidence read from it. */
 export interface SourceFileMetadata {
   source: Source;
   metadata: Record<string, unknown>;
@@ -677,7 +677,7 @@ export async function rereadSource(
   return { source, metadata, evidence };
 }
 
-/** Evidence that was read from the file and may therefore be replaced when fileMetadata again. */
+/** Evidence that was read from the file and may therefore be replaced when reading again. */
 const READ_KINDS = new Set(["metadata", "filename"]);
 /** Two pieces of evidence with the same key count as the same (comparison old against freshly read). */
 const getEvidenceKey = (evidence: EvidenceDraft) =>
@@ -727,7 +727,7 @@ export function reapplyStored(store: ProjectStore, deviceId: Id): number {
   );
 }
 
-/** Does fileMetadata again change anything (in evidence or metadata)? */
+/** Does reading again change anything (in evidence or metadata)? */
 export function rereadChanges(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]): boolean {
   return rereadPlan(store, sessionId, fileMetadataList).some(
     (p) => p.gone.length || p.added.length || p.metadataChanged,
@@ -757,7 +757,7 @@ const toCandidate = (
 
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */
 function rereadPlan(store: ProjectStore, sessionId: Id, fileMetadataList: SourceFileMetadata[]) {
-  // Here the device's id is the device key (`asCandidate`).
+  // Here the device's id is the device key (`toCandidate`).
   const settled = new Map(store.listDevices(sessionId).map((device) => [device.id, device.stampMeaning]));
   const refined = refineClipTimes(
     fileMetadataList.map((fileMetadata) => toCandidate(fileMetadata)),

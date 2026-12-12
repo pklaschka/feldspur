@@ -11,7 +11,7 @@
  * `montage-video.ts` and `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts`
  * (overview) and `export-state.ts` (is the last export still current?), all in `packages/media/src/`.
  *
- * The montage ID is also created here (below: `montageId`, `textBlock`).
+ * The montage ID is also created here (below: `getMontageId`, `getTextBlock`).
  */
 import { createHash } from "node:crypto";
 import {
@@ -115,7 +115,7 @@ export interface SessionTranscriptHeader {
    */
   montageId: string;
   /**
-   * The first two blocks of `montageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
+   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
    * the video contains no text and need not be rendered again if only the text changes.
    */
   montageVideoId: string;

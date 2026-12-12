@@ -125,7 +125,7 @@ export interface Piece {
   startFrame: number;
   endFrame: number;
   kind: OverlayFrame["kind"];
-  /** Point on the timeline at the start of the piece, `PlainDateTimeMs` (it runs runs along in cards). */
+  /** Point on the timeline at the start of the piece, `PlainDateTimeMs` (it runs runs runs in cards). */
   startPlainDateTimeMs: number;
   title: string;
   body: string;
