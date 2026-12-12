@@ -139,10 +139,10 @@ export async function runProjectExport(
     };
     /** Does the session's export lie in the project folder, and does it match the current state? */
     const isInFolder = (id: string) => {
-      const exportRecord = store.getExportRecord(id);
+      const lastExport = store.getExportRecord(id);
       const summary = getMethodsSummary(store, id, exportSettings(store, id, options));
-      const here = !!exportRecord && isSamePath(dirname(exportRecord.dir), dir);
-      return { record: exportRecord, summary, current: here && summary.exported === "current" };
+      const here = !!lastExport && isSamePath(dirname(lastExport.dir), dir);
+      return { record: lastExport, summary, current: here && summary.exported === "current" };
     };
 
     const rows: ProjectExportSession[] = [];

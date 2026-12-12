@@ -23,9 +23,9 @@ export function useResearchers() {
       change.id ? platform.updateResearcher(change.id, change.input) : platform.addResearcher(change.input),
     onSuccess: insert,
   });
-  const remove = useMutation({
+  const removeMutation = useMutation({
     mutationFn: (id: string) => platform.removeResearcher(id),
     onSuccess: insert,
   });
-  return { researchers, error, save: saveMutation, remove };
+  return { researchers, error, saveMutation, removeMutation };
 }

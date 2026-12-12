@@ -25,11 +25,11 @@ function useBackups() {
   const query = getBackupsQuery(platform);
   const { data: overview, error } = useQuery(query);
   // A cancelled file dialog returns null; then nothing changes.
-  const create = useMutation({
+  const createMutation = useMutation({
     mutationFn: () => platform.createBackup(),
     onSuccess: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
-  const openCopy = useMutation({
+  const openCopyMutation = useMutation({
     mutationFn: (path: string | undefined) => platform.openBackupCopy(path),
     onSuccess: (project) => {
       if (!project) return;
@@ -37,7 +37,7 @@ function useBackups() {
       void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
     },
   });
-  return { overview, error, create, openCopy };
+  return { overview, error, createMutation, openCopyMutation };
 }
 
 /**
@@ -47,9 +47,9 @@ function useBackups() {
  * itself is never overwritten. Takes no props: it reads the open project and its backups itself.
  */
 export function Backups() {
-  const { overview, error, create, openCopy } = useBackups();
-  const created = create.data;
-  const failed = error ?? create.error ?? openCopy.error;
+  const { overview, error, createMutation, openCopyMutation } = useBackups();
+  const created = createMutation.data;
+  const failed = error ?? createMutation.error ?? openCopyMutation.error;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
     <section className={styles.backups}>
@@ -66,7 +66,7 @@ export function Backups() {
             <Trans>Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehören nicht dazu.</Trans>
           }
           actions={
-            <Button variant="primary" disabled={create.isPending} onClick={() => create.mutate()}>
+            <Button variant="primary" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
               <Trans comment="Button that writes a backup now; a file dialog asks where">Sicherung erstellen…</Trans>
             </Button>
           }
@@ -79,9 +79,13 @@ export function Backups() {
                 </Trans>
               )}
             </p>
-            {overview && <BackupList overview={overview} onOpen={(path) => openCopy.mutate(path)} />}
+            {overview && <BackupList overview={overview} onOpen={(path) => openCopyMutation.mutate(path)} />}
             <div>
-              <Button size="sm" disabled={openCopy.isPending} onClick={() => openCopy.mutate(undefined)}>
+              <Button
+                size="sm"
+                disabled={openCopyMutation.isPending}
+                onClick={() => openCopyMutation.mutate(undefined)}
+              >
                 <Trans comment="Button: a file dialog asks for a backup file that is not in the list">
                   Andere Datei als Kopie öffnen…
                 </Trans>
