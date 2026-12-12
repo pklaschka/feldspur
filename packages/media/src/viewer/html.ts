@@ -126,17 +126,18 @@ function formatVideoTime(ms: number): string {
 }
 
 /**
- * Time of day at a position of the video; in a card the start of the interval.
+ * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval.
  * Inverse of `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes
  * the same from the embedded sections; both must match.
  */
-export function getPlainDateTimeMsAtMontage(plan: MontagePlan, ms: number): number {
+export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number): number {
   const segment =
-    plan.segments.find((s) => ms >= s.montageStartMs && ms < s.montageStartMs + s.montageMs) ?? plan.segments.at(-1);
+    plan.segments.find((s) => montageMs >= s.montageStartMs && montageMs < s.montageStartMs + s.montageMs) ??
+    plan.segments.at(-1);
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromMs + Math.min(ms - segment.montageStartMs, segment.toMs - segment.fromMs)
+    ? segment.fromMs + Math.min(montageMs - segment.montageStartMs, segment.toMs - segment.fromMs)
     : segment.fromMs;
 }
 
@@ -506,7 +507,7 @@ export function getViewerScript(): string {
  * The whole page: head with CSS and fonts, video, control bar and timeline on the left, the
  * session transcript on the right, plus context window and dialogs, data and script at the end. The IDs in the skeleton
  * are the
- * interface to `packages/media/src/viewer/runtime.ts` (`$("…")` there) and `style.ts`.
+ * interface to `packages/media/src/viewer/runtime.ts` (`getElement("…")` there) and `style.ts`.
  */
 export function formatSessionTranscriptHtml(transcript: SessionTranscript, options: ViewerOptions): string {
   const parts = getViewerParts(transcript, options);
