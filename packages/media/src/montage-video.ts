@@ -332,9 +332,9 @@ export function videoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<st
 
 /** Pieces of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
 export function planPieces(transcript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): Piece[] {
-  const { input, resolved, plan } = transcript;
+  const { input, resolvedTimeline, plan } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d]));
-  const place = (id: Id) => resolved.placements.get(id);
+  const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
   const frame = (ms: number) => Math.round(ms / frameMs(fps));
@@ -914,7 +914,7 @@ export async function renderMontage(
         filters.push(
           `${last}format=yuv420p,trim=${still ? `end_frame=${stills}` : `duration=${durS.toFixed(3)}`}[out]`,
         );
-        const temporary = join(pdir, "v.mp4");
+        const segmentVideoPath = join(pdir, "v.mp4");
         const full = [
           ...args,
           "-filter_complex",
@@ -931,7 +931,7 @@ export async function renderMontage(
           String(still ? 2 : fps * 2),
           ...(still ? stillTimes(stills, frameCount, fps) : []),
           "-an",
-          temporary,
+          segmentVideoPath,
         ];
         // ffmpeg reports the time before the stills are stretched (`stillTimes`): there every frame counts `fps` times.
         const progress = (ms: number) => {
@@ -954,8 +954,8 @@ export async function renderMontage(
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
-        await rename(temporary, vOut).catch(async () => {
-          await copyFile(temporary, vOut);
+        await rename(segmentVideoPath, vOut).catch(async () => {
+          await copyFile(segmentVideoPath, vOut);
         });
         // Cleanup must not make the export fail: on macOS rm occasionally reports ENOTEMPTY
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end

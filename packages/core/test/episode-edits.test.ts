@@ -10,7 +10,7 @@ import type { ResolveResult } from "../src/resolve.ts";
 const MIN = 60_000;
 const audio = { id: "a", kind: "audio" } as Source;
 // Recording 10:00–11:00 (here 0–60 min), silence from minute 10 to 50.
-const resolved = {
+const resolvedTimeline = {
   placements: new Map([["a", { startMs: 0, endMs: 60 * MIN }]]),
   diary: new Map(),
 } as unknown as ResolveResult;
@@ -19,7 +19,7 @@ const spans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
-    const result = computeEpisodes([audio], resolved, idle, { padMs: 0 });
+    const result = computeEpisodes([audio], resolvedTimeline, idle, { padMs: 0 });
     expect(spans(result)).toEqual([
       [0, 10],
       [50, 60],
@@ -27,7 +27,7 @@ describe("Episodes by hand", () => {
   });
 
   it("a minute included by hand becomes a mini episode in the silence", () => {
-    const result = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
     });
@@ -39,7 +39,7 @@ describe("Episodes by hand", () => {
   });
 
   it("boundaries can be moved inwards and outwards", () => {
-    const result = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 8 * MIN, toMs: 10 * MIN, mode: "exclude" },
@@ -53,7 +53,7 @@ describe("Episodes by hand", () => {
   });
 
   it("the later adjustment applies: first out, then partly back in", () => {
-    const result = computeEpisodes([audio], resolved, idle, {
+    const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
         { sourceId: "a", fromMs: 5 * MIN, toMs: 10 * MIN, mode: "exclude" },
