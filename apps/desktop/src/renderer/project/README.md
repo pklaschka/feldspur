@@ -56,7 +56,7 @@ allein führt zu den Angaben zum Datensatz.
   ganz, „Originale suchen…“ (oben für alle, in der Tabelle „Ordner suchen…“ für einen Ordner) erkennt Dateien an der
   Prüfsumme. Eine veränderte Datei lässt sich als neue Fassung übernehmen oder durch die ursprüngliche ersetzen; beides
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
-  Zwischenspeicher (`platform/originals.ts`) und überdauert das Verlassen der Seite.
+  Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
 - **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert.

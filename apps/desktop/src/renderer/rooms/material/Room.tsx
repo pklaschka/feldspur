@@ -26,9 +26,9 @@ import { useScrollToNewFile } from "./useScrollToNewFile.ts";
 import { chosenRows } from "./fileTasks.ts";
 import { filterCounts } from "./filter.ts";
 import { Filters } from "./Filters.tsx";
-import { useOriginals } from "./originals.ts";
+import { useFileCheck } from "./originals.ts";
 import { OriginalsNote } from "./OriginalsNote.tsx";
-import { OriginalsRunning } from "./OriginalsRunning.tsx";
+import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
@@ -54,9 +54,9 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // While collecting runs, the commands rest: their buttons are disabled.
   useCommand(MATERIAL_COMMANDS.collectFiles, () => pick(sessionId, "files"), !running);
   useCommand(MATERIAL_COMMANDS.collectFolders, () => pick(sessionId, "folders"), !running);
-  const originals = useOriginals(sessionId);
-  useCommand(MATERIAL_COMMANDS.checkOriginals, originals.check, !originals.isBusy);
-  useCommand(MATERIAL_COMMANDS.searchOriginals, originals.search, !originals.isBusy);
+  const fileCheck = useFileCheck(sessionId);
+  useCommand(MATERIAL_COMMANDS.checkOriginals, fileCheck.startCheck, !fileCheck.isBusy);
+  useCommand(MATERIAL_COMMANDS.searchOriginals, fileCheck.startSearch, !fileCheck.isBusy);
   const runningHere = running?.sessionId === sessionId ? running : null;
   const isEmpty = view.rows.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
@@ -92,13 +92,13 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             }
           />
         )}
-        {originals.activeRun && <OriginalsRunning activeRun={originals.activeRun} />}
+        {fileCheck.activeRun && <RunningFileCheck activeRun={fileCheck.activeRun} />}
         {!isEmpty && (
           <OriginalsNote
             rows={view.rows}
-            outcome={originals.outcome}
-            onDismiss={originals.dismiss}
-            busy={originals.isBusy}
+            outcome={fileCheck.outcome}
+            onDismiss={fileCheck.dismissOutcome}
+            busy={fileCheck.isBusy}
           />
         )}
         {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
