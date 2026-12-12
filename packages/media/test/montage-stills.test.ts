@@ -10,7 +10,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
-import { planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
+import { planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
@@ -97,8 +97,8 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
   it("shows one frame per second and stays as long as the audio", { timeout: 120_000 }, async () => {
     // Given: a montage of audio alone, audio with video and audio alone again
     const transcript = createSessionTranscript(store, sessionId);
-    const pieces = planPieces(transcript);
-    expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
+    const shots = planShots(transcript);
+    expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
     const second = (plainDateTimeMs: number) => Math.floor(plainDateTimeMs / 1000) % 60;
     const level = (sec: number) => 40 + sec * 20;
@@ -118,13 +118,13 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     });
     // Then: without video one frame per started second, with video 25 per second
     const frames = videoFrames(out);
-    const expected = pieces.map((p) =>
+    const expected = shots.map((p) =>
       p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / FPS),
     );
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
-    // Then: every piece begins exactly on the frame at its position, the stills follow at one-second intervals
+    // Then: every shot begins exactly on the frame at its position, the stills follow at one-second intervals
     let n = 0;
-    for (const [i, p] of pieces.entries()) {
+    for (const [i, p] of shots.entries()) {
       for (let k = 0; k < expected[i]!; k++)
         expect(frames[n + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
       n += expected[i]!;
@@ -152,6 +152,6 @@ describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
     ) as { streams: { codec_type: string; duration: string }[] };
     const [v, a] = ["video", "audio"].map((k) => Number(streams.streams.find((s) => s.codec_type === k)!.duration));
     expect(Math.abs(v! - a!)).toBeLessThan(0.08);
-    expect(v!).toBeCloseTo(pieces.at(-1)!.endFrame / FPS, 2);
+    expect(v!).toBeCloseTo(shots.at(-1)!.endFrame / FPS, 2);
   });
 });

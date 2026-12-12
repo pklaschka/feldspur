@@ -28,7 +28,7 @@ import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
-  planPieces,
+  planShots,
   renderMontage,
   type MontagePosition,
   type MontageResult,
@@ -272,7 +272,7 @@ export function formatProtocolCsv(
   ];
   // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
-  const pieces = new Map(transcript.context.map((c) => [c.key, c]));
+  const shots = new Map(transcript.context.map((c) => [c.key, c]));
   const getEntries = (source: Source) => {
     const parts = new Set([source.id, ...input.sources.filter((x) => x.partOf === source.id).map((x) => x.id)]);
     return input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
@@ -288,7 +288,7 @@ export function formatProtocolCsv(
   const getContextInfo = (source: Source): { names: string; made: string } => {
     if (source.partOf) return { names: "", made: "" };
     const keys = source.kind === "diary" ? getEntries(source).map((e) => `entry:${e.id}`) : [`source:${source.id}`];
-    const found = keys.flatMap((k) => (pieces.has(k) ? [pieces.get(k)!] : []));
+    const found = keys.flatMap((k) => (shots.has(k) ? [shots.get(k)!] : []));
     const made = [
       ...new Set(
         found.map((context) =>
@@ -586,7 +586,7 @@ export async function exportSession(
     if (options.resolve) {
       mark(`${base}_Resolve.fcpxml`, "active");
       const format = options.format ?? DEFAULT_FORMAT;
-      const xml = createMontageFcpxml(transcript, planPieces(transcript, format.fps), {
+      const xml = createMontageFcpxml(transcript, planShots(transcript, format.fps), {
         projectName: base,
         audioMix: options.audioMix,
         format,

@@ -16,7 +16,7 @@
 import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
-import { getDeviceTracks, planPieces } from "../montage-video.ts";
+import { getDeviceTracks, planShots } from "../montage-video.ts";
 import {
   formatTimeMark,
   type EntryOrigin,
@@ -211,9 +211,9 @@ function lanesOf(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same pieces and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
+  // The same shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
   // the bars lie exactly where the recording can be heard in the video.
-  const pieces = planPieces(transcript, fps);
+  const shots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
@@ -227,7 +227,7 @@ function lanesOf(
     return waveOf(envelope, c.fromMs, (c.endFrame - c.startFrame) * frameMs, boosts.get(c.source));
   };
   const kinds = new Map<Id, Set<string>>();
-  for (const p of pieces)
+  for (const p of shots)
     for (const a of p.audios) {
       const device = a.source.deviceId;
       if (!device) continue;
@@ -235,7 +235,7 @@ function lanesOf(
       kinds.get(device)!.add(a.source.kind);
       const list = clips.get(device) ?? [];
       clips.set(device, list);
-      // If the piece follows the previous one of the same source without a gap, they become one continuous bar.
+      // If the shot follows the previous one of the same source without a gap, they become one continuous bar.
       const last = list.findLast((c) => c.label === a.source.label);
       if (last && last.endFrame === p.startFrame) last.endFrame = p.endFrame;
       else
@@ -249,7 +249,7 @@ function lanesOf(
         });
     }
   const ref = transcript.input.devices.find((d) => d.isReference)?.id;
-  return getDeviceTracks(transcript, pieces).map((d) => ({
+  return getDeviceTracks(transcript, shots).map((d) => ({
     title: d.title,
     kind: kinds.get(d.deviceId)?.has("video") ? "video" : "audio",
     ref: d.deviceId === ref,

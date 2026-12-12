@@ -5,13 +5,13 @@
  * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
  * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
- * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same pieces the montage video is made
- * from (`planPieces`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
+ * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is made
+ * from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
  * location; it contains no material itself.
  */
 import { pathToFileURL } from "node:url";
 import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type Box, type MontageFormat } from "./layout.ts";
-import type { Piece } from "./montage-video.ts";
+import type { MontageShot } from "./montage-video.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 import { escapeXml } from "./xml.ts";
 
@@ -29,17 +29,21 @@ export interface FcpxmlOptions {
   /** Audio as in the montage video: all running devices (default) or only the main source. */
   audioMix?: "all" | "main";
   /**
-   * Resolution and frame rate of the sequence, as for the montage video; `pieces` must be planned with the same frame
+   * Resolution and frame rate of the sequence, as for the montage video; `shots` must be planned with the same frame
    * rate.
    */
   format?: MontageFormat;
 }
 
 /**
- * FCPXML text of the montage. Per piece (`Piece`) one clip on the main track: the first video or, without video, a gap
+ * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a gap
  * (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
-export function createMontageFcpxml(transcript: SessionTranscript, pieces: Piece[], options: FcpxmlOptions): string {
+export function createMontageFcpxml(
+  transcript: SessionTranscript,
+  shots: MontageShot[],
+  options: FcpxmlOptions,
+): string {
   const format = options.format ?? DEFAULT_FORMAT;
   const layout = getMontageLayout(format);
   const { w: frameWidth, h: frameHeight, fps } = layout;
@@ -74,26 +78,26 @@ export function createMontageFcpxml(transcript: SessionTranscript, pieces: Piece
     return id;
   };
 
-  // Marker per line of the session transcript, at the matching position in the matching piece.
-  const formatMarkersIn = (piece: Piece, localStart: number) =>
+  // Marker per line of the session transcript, at the matching position in the matching shot.
+  const formatMarkersIn = (shot: MontageShot, localStart: number) =>
     transcript.entries
       .filter(
-        (e) => e.kind !== "end" && toFrames(e.montageMs) >= piece.startFrame && toFrames(e.montageMs) < piece.endFrame,
+        (e) => e.kind !== "end" && toFrames(e.montageMs) >= shot.startFrame && toFrames(e.montageMs) < shot.endFrame,
       )
       .map((entry) => {
-        const at = localStart + toFrames(entry.montageMs) - piece.startFrame;
+        const at = localStart + toFrames(entry.montageMs) - shot.startFrame;
         const kind = entry.kind === "episode" || entry.kind === "card" ? "chapter-marker" : "marker";
         return `          <${kind} start="${formatFrameTime(at)}" duration="${formatFrameTime(1)}" value="${escapeXml(formatEntryText(entry).slice(0, 250))}"/>`;
       });
 
   const spine: string[] = [];
-  for (const piece of pieces) {
-    const length = piece.endFrame - piece.startFrame;
+  for (const shot of shots) {
+    const length = shot.endFrame - shot.startFrame;
     const children: string[] = [];
-    const [main, ...more] = piece.videos;
+    const [main, ...more] = shot.videos;
     // Connected clips live in the time of the main track clips: for the video from its start position.
     const base = main ? toFrames(main.fromMs) : 0;
-    const tiles = getVideoTiles(piece.videos.length, layout);
+    const tiles = getVideoTiles(shot.videos.length, layout);
     more.forEach((video, k) => {
       const id = getAssetId(video.source.originalPath, video.source.fileName, "av", video.source.durationMs);
       children.push(
@@ -101,7 +105,7 @@ export function createMontageFcpxml(transcript: SessionTranscript, pieces: Piece
       );
     });
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
-    const sounds = options.audioMix === "main" ? piece.audios.slice(0, 1) : piece.audios;
+    const sounds = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
     sounds.forEach((audio, k) => {
       const source = audio.source;
       const id = getAssetId(
@@ -114,21 +118,21 @@ export function createMontageFcpxml(transcript: SessionTranscript, pieces: Piece
         `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${escapeXml(audio.label)}"/>`,
       );
     });
-    children.push(...formatMarkersIn(piece, base));
+    children.push(...formatMarkersIn(shot, base));
     if (main) {
       const id = getAssetId(main.source.originalPath, main.source.fileName, "av", main.source.durationMs);
       const own = more.length ? [`          ${transform(tiles[0]!)}`] : [];
       spine.push(
-        `        <asset-clip ref="${id}" offset="${formatFrameTime(piece.startFrame)}" start="${formatFrameTime(base)}" duration="${formatFrameTime(length)}" name="${escapeXml(piece.title ? `${piece.title} · ${main.label}` : main.label)}" srcEnable="video">\n${[...own, ...children].join("\n")}\n        </asset-clip>`,
+        `        <asset-clip ref="${id}" offset="${formatFrameTime(shot.startFrame)}" start="${formatFrameTime(base)}" duration="${formatFrameTime(length)}" name="${escapeXml(shot.title ? `${shot.title} · ${main.label}` : main.label)}" srcEnable="video">\n${[...own, ...children].join("\n")}\n        </asset-clip>`,
       );
     } else {
       spine.push(
-        `        <gap name="${escapeXml(piece.title)}" offset="${formatFrameTime(piece.startFrame)}" start="0s" duration="${formatFrameTime(length)}">\n${children.join("\n")}\n        </gap>`,
+        `        <gap name="${escapeXml(shot.title)}" offset="${formatFrameTime(shot.startFrame)}" start="0s" duration="${formatFrameTime(length)}">\n${children.join("\n")}\n        </gap>`,
       );
     }
   }
 
-  const total = pieces.at(-1)?.endFrame ?? 0;
+  const total = shots.at(-1)?.endFrame ?? 0;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE fcpxml>
 <fcpxml version="1.9">

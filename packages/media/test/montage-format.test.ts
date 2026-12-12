@@ -11,7 +11,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
-import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
+import { estimateMontageBytes, planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
@@ -87,8 +87,8 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
       const format: MontageFormat = { height: height, fps: frames };
-      const pieces = planPieces(transcript, frames);
-      expect(pieces.map((p) => p.videos.length)).toEqual([0, 1, 0]);
+      const shots = planShots(transcript, frames);
+      expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const overlay: OverlayRenderer = async (_head, frames, f) => {
         asked.push(f);
@@ -109,12 +109,12 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
-      const expected = pieces.map((p) =>
+      const expected = shots.map((p) =>
         p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
       );
       expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let n = 0;
-      for (const [i, p] of pieces.entries()) {
+      for (const [i, p] of shots.entries()) {
         for (let k = 0; k < expected[i]!; k++)
           expect(got.frames[n + k]!).toBeCloseTo(p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1), 2);
         n += expected[i]!;
@@ -123,7 +123,7 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       // DTS one frame
       // before the PTS and the first segment has only one still)
       expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(pieces.at(-1)!.endFrame / frames, 2);
+      expect(got.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
     },
   );
 
