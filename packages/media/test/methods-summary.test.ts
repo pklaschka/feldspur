@@ -12,7 +12,7 @@ import { analyzeSession } from "../src/analyze.ts";
 import { exportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMethodsSummary } from "../src/methods-summary.ts";
-import { buildSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
 import { getOutputTable } from "../src/methods-table.ts";
 import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncAudio, makeSyncDay } from "./fixtures.ts";
 
@@ -107,7 +107,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
 
   it("names the correction of the device clock where one was applied", () => {
     // The camera is aligned via an anchor to the recorder (reference clock): its clock is corrected
-    const { resolvedTimeline } = buildSessionTranscript(store, sessionId);
+    const { resolvedTimeline } = createSessionTranscript(store, sessionId);
     const applied = new Set([...resolvedTimeline.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
     expect(applied.size).toBeGreaterThan(0);
     expect(new Set(summary().material.flatMap((r) => r.correctionsMs))).toEqual(applied);
@@ -115,7 +115,7 @@ describe.skipIf(!hasFfmpeg())("Figures for the methods section table", () => {
   });
 
   it("describes the export like the session transcript: lines, length and montage ID", () => {
-    const transcript = buildSessionTranscript(store, sessionId, { mode: "realtime" });
+    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
     expect(summary().output).toMatchObject({
       lines: transcript.entries.length,
       durationMs: transcript.plan.durationMs,

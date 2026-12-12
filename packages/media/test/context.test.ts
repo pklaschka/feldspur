@@ -9,7 +9,7 @@ import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { getDocumentVariables, formatProtocolCsv } from "../src/export.ts";
 import { exportFingerprint } from "../src/export-state.ts";
-import { buildSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
+import { createSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
   video: false,
@@ -113,7 +113,7 @@ describe("Context in the session transcript (issue #108)", () => {
   it("context is at the front, without position in the video; references hang on the dated entry", () => {
     // When: the dated entry refers to the map
     store.updateDiaryEntry(ids.d1, { contextRefs: [mapKey()] });
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     // Then: the map is at the front in the context, and the entry names it in its line
     expect(t.context).toHaveLength(1);
     expect(t.context[0]).toMatchObject({
@@ -131,7 +131,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // When: photo and text file become context too
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
     store.updateSource(ids.note, { role: "context", contextOrder: 3, title: "Zwischenstand" });
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
     expect(t.context.map((c) => c.head)).toEqual([
       "Kontext · Karte 2: Standplan",
@@ -148,7 +148,7 @@ describe("Context in the session transcript (issue #108)", () => {
   it("companion log and variables: new columns only with context", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     const rows = formatProtocolCsv(store, t)
       .replace(/^﻿/, "")
       .trim()
@@ -171,7 +171,7 @@ describe("Context in the session transcript (issue #108)", () => {
   it("without context: no new columns, no new fingerprint", () => {
     // When: nothing is context
     for (const e of store.listDiaryEntries(sessionId)) store.updateDiaryEntry(e.id, { role: "timeline" });
-    const t = buildSessionTranscript(store, sessionId);
+    const t = createSessionTranscript(store, sessionId);
     // Then: no new columns or variables
     expect(t.context).toEqual([]);
     expect(t.header).not.toHaveProperty("contextCount");
@@ -199,10 +199,10 @@ describe("Context in the session transcript (issue #108)", () => {
   it("montage stays the same when an entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
     const e = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
-    const before = buildSessionTranscript(store, sessionId).header.montageVideoId;
+    const before = createSessionTranscript(store, sessionId).header.montageVideoId;
     // When: it becomes context
     store.updateDiaryEntry(e.id, { role: "context" });
     // Then: the first two blocks of the montage ID stay
-    expect(buildSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
+    expect(createSessionTranscript(store, sessionId).header.montageVideoId).toBe(before);
   });
 });

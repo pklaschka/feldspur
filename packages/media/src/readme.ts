@@ -11,7 +11,7 @@
  * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
 import {
-  describeExport,
+  getExportDescription,
   getFileRole,
   MANIFEST_NAME,
   README_NAME,
@@ -45,7 +45,7 @@ export interface ReadmeOptions {
   /** Line about the software with version and DOI; the app provides it, without it the paragraph is left out. */
   software?: string;
   /**
-   * The shared description of the export (`describeExport`), from which the metadata is also created. Without it
+   * The shared description of the export (`getExportDescription`), from which the metadata is also created. Without it
    * the LIESMICH only describes session and files, without dataset details.
    */
   description?: ExportDescription;
@@ -153,7 +153,7 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
   const title = `${h.title} · ${formatGermanDate(h.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
-  const description = options.description ?? describeExport(transcript, { files, format: options.format });
+  const description = options.description ?? getExportDescription(transcript, { files, format: options.format });
   const roles = new Map(description.files.map((f) => [f.name, f.role]));
   const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>

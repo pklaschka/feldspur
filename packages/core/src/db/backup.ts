@@ -137,7 +137,7 @@ function getFilesIn(dir: string): [string, string][] {
 }
 
 /** Backups in the project's folders (both languages), newest first. Foreign files in the folders are skipped. */
-export function listBackups(projectPath: string): BackupInfo[] {
+export function getBackups(projectPath: string): BackupInfo[] {
   const prefix = `${getProjectBaseName(projectPath)}_`;
   const out: (BackupInfo & { seq: number })[] = [];
   for (const [dir, fileName] of getBackupDirs(projectPath).flatMap(getFilesIn)) {
@@ -181,7 +181,7 @@ export function listBackups(projectPath: string): BackupInfo[] {
 /** Delete older backups of one reason so that at most `keep` remain. Returns the deleted paths. */
 export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACKUP_KEEP[kind]): string[] {
   if (keep === null) return [];
-  const old = listBackups(projectPath)
+  const old = getBackups(projectPath)
     .filter((b) => b.kind === kind)
     .slice(keep);
   const removed: string[] = [];
