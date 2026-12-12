@@ -16,7 +16,7 @@ import { getDeviceTracks } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { createSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Time marks", () => {
   it.each`
@@ -30,7 +30,7 @@ describe("Time marks", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
+describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
@@ -252,7 +252,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
     const transcript = createSessionTranscript(store, sessionId);
-    const both = getMontagePreview(transcript).pieces.find((p) => p.videos.length === 2)!;
+    const both = getMontagePreview(transcript).shots.find((p) => p.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
     expect(both.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
@@ -267,11 +267,11 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
     expect(p.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
     let at = 0;
-    for (const piece of p.pieces) {
-      expect(piece.fromMs).toBeCloseTo(at, 6);
-      at = piece.toMs;
+    for (const shot of p.shots) {
+      expect(shot.fromMs).toBeCloseTo(at, 6);
+      at = shot.toMs;
     }
-    const ep = p.pieces.find((x) => x.kind === "episode" && x.audios.length)!;
+    const ep = p.shots.find((x) => x.kind === "episode" && x.audios.length)!;
     expect(transcript.input.sources.some((s) => s.id === ep.audios[0]!.sourceId)).toBe(true);
     expect(p.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     // The video carries the first two blocks, the session transcript all three.

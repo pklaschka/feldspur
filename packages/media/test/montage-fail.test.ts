@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
-import { hasFfmpeg, makeSyncVideo } from "./fixtures.ts";
+import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Is a process still running whose command line names the folder? (pgrep exists on Linux and macOS.) */
 function running(dir: string): string[] {
@@ -23,7 +23,7 @@ function running(dir: string): string[] {
 }
 
 // Issue #136: if a segment fails, the others and the audio are terminated before renderMontage returns.
-describe.skipIf(!hasFfmpeg() || process.platform === "win32")("Montage video on an error", () => {
+describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on an error", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

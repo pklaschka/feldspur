@@ -348,13 +348,13 @@ export function createSessionTranscript(
   // Context: before the chronology, without time mark (issue #108).
   const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons);
   const labelledItemByKey = new Map(labelledItems.map((p) => [p.item.key, p]));
-  const context: SessionTranscriptContext[] = labelledItems.map((piece) => ({
-    key: piece.item.key,
-    position: piece.item.position,
-    head: `Kontext · ${piece.name}`,
-    details: formatContextHeadDetails(piece),
-    body: formatContextBody(piece),
-    images: piece.images,
+  const context: SessionTranscriptContext[] = labelledItems.map((contextItem) => ({
+    key: contextItem.item.key,
+    position: contextItem.item.position,
+    head: `Kontext · ${contextItem.name}`,
+    details: formatContextHeadDetails(contextItem),
+    body: formatContextBody(contextItem),
+    images: contextItem.images,
   }));
 
   // Diary: at the start of the lookback.
@@ -452,9 +452,9 @@ export function createSessionTranscript(
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
-  for (const piece of labelledItems) {
-    if (piece.source) contextSources.add(piece.source.id);
-    for (const region of piece.entry?.regions ?? [])
+  for (const contextItem of labelledItems) {
+    if (contextItem.source) contextSources.add(contextItem.source.id);
+    for (const region of contextItem.entry?.regions ?? [])
       contextSources.add(sourceById.get(region.sourceId)?.partOf ?? region.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);

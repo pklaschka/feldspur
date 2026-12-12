@@ -248,8 +248,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Millisekunden sagen, worauf sie sich beziehen.** `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `atMediaMs`;
-  in der Montage: `montageMs`; Dauer: `durationMs` oder ein Wort, das die Strecke nennt (`creationAfterNameMs`). Was
-  eine Geräteuhr anzeigt, heißt so (`startByDeviceClockMs`), im Unterschied zum Abgleich (`startByReferenceMs`).
+  in der Montage: `montageMs`; Dauer: `…DurationMs` (`getFrameDurationMs`); Differenz zweier Zeitpunkte: beide nennen
+  (`creationTimeMinusNameTimeMs`). Was eine Geräteuhr anzeigt, sagt Uhr und Bezug
+  (`deviceClockStartPlainDateTimeMs`), im Unterschied zum Abgleich (`referenceStartPlainDateTimeMs`). Ein Wort wie
+  „start“, „after“ oder „by“ vor `Ms` reicht nicht: Am Namen muss stehen, welche Skala gemeint ist.
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
