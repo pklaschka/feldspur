@@ -41,7 +41,7 @@
  * - `busy`: something else is running right now. Try again later.
  * - `missing`: something is not (or no longer) there: an entry, a file.
  * - `outside`: the environment does not cooperate: drive, ffmpeg, network, foreign file.
- * - `bug`: the code did not expect this. The UI shows a general text and the details to pass on.
+ * - `createBugError`: the code did not expect this. The UI shows a general text and the details to pass on.
  */
 export type ErrorKind = "input" | "state" | "busy" | "missing" | "outside" | "bug";
 
