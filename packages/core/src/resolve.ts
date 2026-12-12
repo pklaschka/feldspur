@@ -240,7 +240,7 @@ const HOURS_SHIFT_MIN_MS = toMilliseconds({ minutes: 30 });
 const HOURS_SHIFT_MAX_MS = toMilliseconds({ hours: 14 });
 
 /** Limit up to which an offset still counts as rounding. */
-export function roundingLimit(allowedMs: number): number {
+export function getRoundingLimit(allowedMs: number): number {
   return Math.min(ROUNDING_MAX_MS, Math.max(allowedMs + ROUNDING_EXTRA_MS, 2 * allowedMs));
 }
 
@@ -256,7 +256,7 @@ export function assessDeviation(
 ): { verdict: "agrees" | "rounding" | "conflict"; severity?: ConflictSeverity; hours?: boolean } {
   const absoluteMs = Math.abs(differenceMs);
   if (absoluteMs <= allowedMs) return { verdict: "agrees" };
-  if (absoluteMs <= roundingLimit(allowedMs)) return { verdict: "rounding" };
+  if (absoluteMs <= getRoundingLimit(allowedMs)) return { verdict: "rounding" };
   const severity: ConflictSeverity = absoluteMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
   // An even shift only if the values are precise enough for a grid to stand out at all.
   const rest = absoluteMs % QUARTER_HOUR_MS;
@@ -268,7 +268,7 @@ export function assessDeviation(
   return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
 
-/** Kind of evidence as a word for the reason (`choiceReason`). */
+/** Kind of evidence as a word for the reason (`formatChoiceReason`). */
 const KIND_SENTENCE: Record<EvidenceKind, string> = {
   metadata: "Metadaten",
   filename: "Dateiname",
@@ -279,7 +279,7 @@ const KIND_SENTENCE: Record<EvidenceKind, string> = {
 };
 
 /** Precision in words: “sekundengenau”, “nur Minute”, “auf 15 Minuten genau”. */
-export function precisionText(uncertaintyMs: number): string {
+export function formatPrecision(uncertaintyMs: number): string {
   const uncertainty = Temporal.Duration.from({ milliseconds: Math.round(uncertaintyMs) });
   if (uncertainty.total("seconds") < 1.5) return "sekundengenau";
   if (uncertaintyMs === MINUTE_ONLY_MS) return "nur Minute";
@@ -323,7 +323,7 @@ interface Candidate {
 }
 
 /** Step 1: clocks from the devices' stored details. */
-function initialClocks(devices: Device[]): Map<Id, DeviceClock> {
+function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
   const clocks = new Map<Id, DeviceClock>();
   for (const device of devices) {
     if (device.isReference) {
@@ -357,7 +357,7 @@ export function effectiveLocal(evidence: TimeEvidence, device: Device | undefine
 }
 
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
-function candidatesFor(
+function getCandidates(
   evidence: TimeEvidence[],
   device: Device | undefined,
   clock: DeviceClock | undefined,
@@ -438,7 +438,7 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
 }
 
 /** UTC timestamp → day in the computer's time zone: “20.09.2026”. */
-const dateText = (iso: string) => {
+const formatDate = (iso: string) => {
   let zoned: Temporal.ZonedDateTime;
   try {
     zoned = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
@@ -450,16 +450,18 @@ const dateText = (iso: string) => {
 };
 
 /** Why exactly this evidence applies, as part of a sentence (“genaueste Angabe (sekundengenau statt nur Minute)”). */
-function choiceReason(best: Candidate, candidates: Candidate[]): string {
+function formatChoiceReason(best: Candidate, candidates: Candidate[]): string {
   if (best.evidence.kind === "checked")
-    return best.evidence.decision ? `deine Entscheidung vom ${dateText(best.evidence.decision.at)}` : "von dir geprüft";
+    return best.evidence.decision
+      ? `deine Entscheidung vom ${formatDate(best.evidence.decision.at)}`
+      : "von dir geprüft";
   const others = candidates.filter((c) => c !== best);
   if (!others.length) return "einziger Zeitbeleg";
   if (best.evidence.kind === "manual") return "von Hand eingetragen, das geht vor gelesenen Zeiten";
   const next = pickBest(others)!;
   if (best.trusted && !next.trusted) return "einzige Angabe, die nicht an einer unabgeglichenen Uhr hängt";
   if (best.uncertaintyMs < next.uncertaintyMs) {
-    const [bestPrecision, nextPrecision] = [precisionText(best.uncertaintyMs), precisionText(next.uncertaintyMs)];
+    const [bestPrecision, nextPrecision] = [formatPrecision(best.uncertaintyMs), formatPrecision(next.uncertaintyMs)];
     return bestPrecision === nextPrecision
       ? `etwas genauer als ${KIND_SENTENCE[next.evidence.kind]}`
       : `genaueste Angabe (${bestPrecision} statt ${nextPrecision})`;
@@ -483,7 +485,7 @@ function compareEvidence(
 ): EvidenceComparison[] {
   const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
-  const altStart = (candidate: Candidate) =>
+  const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.utcMs !== null && alt
       ? candidate.startMs + (effectiveLocal(candidate.evidence, alt, timeZone) - candidate.local)
       : null;
@@ -510,9 +512,9 @@ function compareEvidence(
     // True time against a clock with unknown offset: exactly what is to be expected.
     if (candidate.trusted !== best.trusted) return { ...base, allowedMs, verdict: "unsynced" };
     const comparison: EvidenceComparison = { ...base, allowedMs, verdict: "conflict", severity: assessment.severity! };
-    const limit = roundingLimit(allowedMs);
-    const cAlt = altStart(candidate);
-    const bAlt = altStart(best);
+    const limit = getRoundingLimit(allowedMs);
+    const cAlt = getAlternativeStart(candidate);
+    const bAlt = getAlternativeStart(best);
     if (cAlt !== null && Math.abs(cAlt - best.startMs) <= limit)
       return { ...comparison, cause: "utc", utcEvidenceId: candidate.evidence.id };
     if (bAlt !== null && Math.abs(candidate.startMs - bAlt) <= limit)
@@ -595,7 +597,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const { session } = input;
   const deviceById = new Map(input.devices.map((d) => [d.id, d]));
   const sourceById = new Map(input.sources.map((s) => [s.id, s]));
-  const clocks = initialClocks(input.devices);
+  const clocks = getInitialClocks(input.devices);
   const derived: TimeEvidence[] = [];
   const hasReference = input.devices.some((d) => d.isReference);
 
@@ -632,7 +634,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       const device = source.deviceId ? deviceById.get(source.deviceId) : undefined;
       const clock = source.deviceId ? clocks.get(source.deviceId) : undefined;
       const evidence = [...(evidenceBySource.get(source.id) ?? []), ...derived.filter((d) => d.sourceId === source.id)];
-      const all = candidatesFor(evidence, device, clock, session.timeZone, true);
+      const all = getCandidates(evidence, device, clock, session.timeZone, true);
       const enabledCandidates = all.filter((conflict) => conflict.evidence.enabled);
       candidates.set(source.id, enabledCandidates);
       const best = pickBest(enabledCandidates);
@@ -665,7 +667,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           kind: best.evidence.kind,
           evidenceId: best.evidence.id,
           detail: best.evidence.detail,
-          reason: choiceReason(best, enabledCandidates),
+          reason: formatChoiceReason(best, enabledCandidates),
         },
         deviceCorrectionMs: best.correctionMs,
         status: ok ? "ok" : "check",
@@ -675,12 +677,12 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         conflict,
       });
     }
-    chainFollowUps();
+    applyFollowUpChain();
   };
 
   // Follow-up recordings: start = end of the previous file. Own manual entries and announced times take precedence.
   const chainTrusted = new Set<Id>();
-  const chainFollowUps = () => {
+  const applyFollowUpChain = () => {
     chainTrusted.clear();
     const pending = input.sources.filter((x) => x.follows && x.kind !== "diary");
     for (let round = 0; round < pending.length; round++) {
@@ -708,7 +710,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           comparison: [],
           conflict: NO_CONFLICT,
         });
-        if (trustedPlacement(prevSrc.id)) chainTrusted.add(source.id);
+        if (getTrustedPlacement(prevSrc.id)) chainTrusted.add(source.id);
         changed = true;
       }
       if (!changed) break;
@@ -716,7 +718,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 
   // Position an anchor may rely on: its evidence is trustworthy (for follow-up recordings the previous file counts).
-  const trustedPlacement = (sourceId: Id): Placement | undefined => {
+  const getTrustedPlacement = (sourceId: Id): Placement | undefined => {
     const placement = placements.get(sourceId);
     if (!placement) return undefined;
     if (placement.basis.kind === "follows") return chainTrusted.has(sourceId) ? placement : undefined;
@@ -735,7 +737,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);
     const deviceEv = pickBest(
-      candidatesFor(
+      getCandidates(
         enabledEvidence.filter((e) => e.clock === "device"),
         device,
         clock,
@@ -762,7 +764,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const via = new Map<Id, Set<Id>>();
   /** Devices whose clock a source's position depends on (empty if its evidence states the true time of day). */
   const derivedFrom = new Map<Id, Set<Id>>();
-  const dependsOn = (sourceId: Id, evidence: TimeEvidence | undefined): Set<Id> => {
+  const getDependencies = (sourceId: Id, evidence: TimeEvidence | undefined): Set<Id> => {
     // Evidence derived from an anchor depends on whatever the other side of that anchor depended on.
     const fromAnchor = evidence ? derivedFrom.get(evidence.id) : undefined;
     if (fromAnchor) return new Set([...fromAnchor].flatMap((d) => [d, ...(via.get(d) ?? [])]));
@@ -795,14 +797,14 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         [anchor.a, anchor.b],
         [anchor.b, anchor.a],
       ] as const) {
-        const knownPlacement = trustedPlacement(known.sourceId);
+        const knownPlacement = getTrustedPlacement(known.sourceId);
         if (!knownPlacement) continue;
         const moment = knownPlacement.startMs + known.atMediaMs;
         const unc = combineUncertainty(anchor.uncertaintyMs, knownPlacement.uncertaintyMs);
         const otherSrc = sourceById.get(other.sourceId);
         if (!otherSrc) continue;
         const clock = otherSrc.deviceId ? clocks.get(otherSrc.deviceId) : undefined;
-        const otherPlacement = trustedPlacement(other.sourceId);
+        const otherPlacement = getTrustedPlacement(other.sourceId);
         // If the other recording is placed only via an announced time of day of its device (exact to the minute),
         // the anchor applies: it connects two points to fractions of a second, the announcement does not.
         // A confirmation that follows evidence of the device clock (followBasis) also depends on this clock.
@@ -817,7 +819,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const viaSpokenClock = otherPlacement !== undefined && clock?.basis === "spoken" && onDeviceClock;
         const device = otherSrc.deviceId ? deviceById.get(otherSrc.deviceId) : undefined;
         const deviceEv = pickBest(
-          candidatesFor(
+          getCandidates(
             (evidenceBySource.get(otherSrc.id) ?? []).filter((e) => e.clock === "device"),
             device,
             clock,
@@ -835,7 +837,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const knownEv = candidates
           .get(known.sourceId)
           ?.find((c) => c.evidence.id === knownPlacement.basis.evidenceId)?.evidence;
-        const from = dependsOn(known.sourceId, knownEv);
+        const from = getDependencies(known.sourceId, knownEv);
         // A clock that depends on an estimated clock only via anchors is estimated as well.
         const knownOnManual =
           (knownEv?.clock !== "true" && knownClock?.basis === "manual") ||
@@ -897,7 +899,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             localMs: moment,
             utcMs: null,
             uncertaintyMs: unc,
-            detail: `${anchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
+            detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
             raw: "",
             enabled: true,
             decision: null,
@@ -959,7 +961,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   }
 
   return {
-    context: contextItems(input, diary, wouldStart),
+    context: getContextItems(input, diary, wouldStart),
     placements,
     deviceClocks: clocks,
     diary,
@@ -970,7 +972,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
 
 // Sorts after every real short label.
 const LAST = "\uffff";
-const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const compareByCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Sort key by location: short label of the page, additional image, PDF page, position on the page. */
 function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): string {
@@ -986,7 +988,7 @@ function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): st
 }
 
 /** The session's context items in export order: desired position, then location. */
-export function contextItems(
+export function getContextItems(
   input: ResolveInput,
   diary: Map<Id, DiaryPlacement>,
   wouldStart: Map<Id, LocalMs> = new Map(),
@@ -1015,7 +1017,10 @@ export function contextItems(
       find: findKey(input, it),
     });
   }
-  raw.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || byCode(a.find, b.find) || byCode(a.key, b.key));
+  raw.sort(
+    (a, b) =>
+      (a.order ?? Infinity) - (b.order ?? Infinity) || compareByCode(a.find, b.find) || compareByCode(a.key, b.key),
+  );
   const mentions = new Map<string, { entryId: Id; notedAtMs: LocalMs }[]>();
   for (const entry of input.diaryEntries) {
     const diaryPlacement = diary.get(entry.id);
@@ -1031,7 +1036,7 @@ export function contextItems(
 }
 
 /** Kind of an anchor as a word for the `detail` of derived evidence. */
-function anchorLabel(kind: SyncAnchor["kind"]): string {
+function getAnchorLabel(kind: SyncAnchor["kind"]): string {
   switch (kind) {
     case "clap":
       return "Sync-Signal";

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { montageLayout, type MontageFormat } from "../src/layout.ts";
+import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
 import { estimateMontageBytes, planPieces, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { buildSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
@@ -92,7 +92,7 @@ describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rat
       const asked: MontageFormat[] = [];
       const overlay: OverlayRenderer = async (_head, frames, f) => {
         asked.push(f);
-        const { w, h } = montageLayout(f);
+        const { w, h } = getMontageLayout(f);
         return frames.map(() => transparentPng(dir, w, h));
       };
       // When: the montage video is created

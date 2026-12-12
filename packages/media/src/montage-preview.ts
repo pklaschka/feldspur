@@ -9,7 +9,7 @@
  */
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
-  overlayHeader,
+  getOverlayHeader,
   planPieces,
   type MediaRef,
   type OverlayFrame,
@@ -35,8 +35,8 @@ export interface PreviewPiece {
   fromMs: number;
   toMs: number;
   kind: OverlayFrame["kind"];
-  /** Time of day at the start of the piece (session local time in ms, `LocalMs`). */
-  startTimeOfDayMs: number;
+  /** Time point at the start of the piece in session time (`plainDateTimeMs`). */
+  startPlainDateTimeMs: number;
   title: string;
   body: string;
   videos: PreviewMedia[];
@@ -53,7 +53,7 @@ export interface MontagePreview {
   pieces: PreviewPiece[];
 }
 
-const media = (mediaRef: MediaRef): PreviewMedia => ({
+const toPreviewMedia = (mediaRef: MediaRef): PreviewMedia => ({
   sourceId: mediaRef.source.id,
   fromMs: mediaRef.fromMs,
   label: mediaRef.label,
@@ -65,15 +65,18 @@ const toPreview = (piece: Piece, fps: number): PreviewPiece => ({
   fromMs: (piece.startFrame * 1000) / fps,
   toMs: (piece.endFrame * 1000) / fps,
   kind: piece.kind,
-  startTimeOfDayMs: piece.startTimeOfDayMs,
+  startPlainDateTimeMs: piece.startPlainDateTimeMs,
   title: piece.title,
   body: piece.body,
-  videos: piece.videos.map(media),
-  audios: piece.audios.map(media),
+  videos: piece.videos.map(toPreviewMedia),
+  audios: piece.audios.map(toPreviewMedia),
 });
 
 /** Preview from a finished session transcript; reads no file and starts no ffmpeg. */
-export function montagePreview(transcript: SessionTranscript, format: MontageFormat = DEFAULT_FORMAT): MontagePreview {
+export function getMontagePreview(
+  transcript: SessionTranscript,
+  format: MontageFormat = DEFAULT_FORMAT,
+): MontagePreview {
   const pieces = planPieces(transcript, format.fps).map((p) => toPreview(p, format.fps));
-  return { durationMs: pieces.at(-1)?.toMs ?? 0, format, header: overlayHeader(transcript), pieces };
+  return { durationMs: pieces.at(-1)?.toMs ?? 0, format, header: getOverlayHeader(transcript), pieces };
 }

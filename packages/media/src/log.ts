@@ -18,15 +18,15 @@ export type LogArea = "collect" | "check" | "export" | "montage" | "ffmpeg" | "b
 /** Where the finished lines go: stderr by default, a sink of its own in tests (`setLogSink`). */
 export type LogSink = (line: string) => void;
 
-const fromEnv = (value: string | undefined) =>
+const parseLogLevel = (value: string | undefined) =>
   value === "1" || value === "true" ? true : value === "0" || value === "false" ? false : null;
 
-let enabled = fromEnv(process.env.FELDSPUR_LOG) ?? false;
+let enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? false;
 let sink: LogSink = (line) => process.stderr.write(`${line}\n`);
 
 /** Switches the log on or off; a set environment variable `FELDSPUR_LOG` always takes precedence. */
 export function setLogEnabled(on: boolean): void {
-  enabled = fromEnv(process.env.FELDSPUR_LOG) ?? on;
+  enabled = parseLogLevel(process.env.FELDSPUR_LOG) ?? on;
 }
 
 export function logEnabled(): boolean {

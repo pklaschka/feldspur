@@ -15,17 +15,17 @@ import { join, resolve, sep } from "node:path";
 import {
   formatTimeOfDay,
   formatDuration,
-  sessionSegments,
+  getSessionSegments,
   type DatasetInfo,
   type Id,
   type MontageMode,
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { levelText, sessionLevels } from "./analyze.ts";
+import { formatLevelText, measureSessionLevels } from "./analyze.ts";
 import { unpackEnvelope, type AudioLevel } from "./audio.ts";
-import { sessionTranscriptDocx } from "./docx.ts";
-import { montageFcpxml } from "./fcpxml.ts";
+import { createSessionTranscriptDocx } from "./docx.ts";
+import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
   planPieces,
@@ -41,11 +41,11 @@ import {
   type SessionTranscriptContext,
   type SessionTranscriptEntry,
 } from "./session-transcript.ts";
-import { canRenderStill, jpegSize, renderStill, type Still } from "./stills.ts";
-import { excelCsv } from "./csv.ts";
+import { canRenderStill, getJpegSize, renderStill, type Still } from "./stills.ts";
+import { formatExcelCsv } from "./csv.ts";
 import { exportReadmeHtml } from "./readme.ts";
 import { describeExport, MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
-import { roCrateJson } from "./ro-crate.ts";
+import { createRoCrateJson } from "./ro-crate.ts";
 import {
   copyOriginals,
   ensureSpace,
@@ -57,10 +57,10 @@ import {
 import { sha256File } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { sessionTranscriptHtml } from "./viewer/html.ts";
-import { xlsx, type Cell } from "./xlsx.ts";
-import { ensureWritable, friendlyWriteError, friendlyWriteErrorIn } from "./write-check.ts";
+import { createXlsx, type Cell } from "./xlsx.ts";
+import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
 import { nowIso } from "@feldspur/core/time";
-import { bug, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("media/export", {
   onlyContext: state(),
@@ -175,7 +175,7 @@ export interface ExportResult {
 }
 
 /** File name without characters that bother Windows or macOS. */
-export function safeName(text: string): string {
+export function toSafeName(text: string): string {
   return (
     text
       .normalize("NFC")
@@ -193,15 +193,15 @@ export function safeName(text: string): string {
  * name, then one column per variable. The document name is the name MAXQDA assigns when importing the session
  * transcript (file name without extension); the group stays empty and can be filled in in Excel.
  */
-export function documentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
+export function getDocumentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
   const h = transcript.header;
   const placed = new Set(
     transcript.input.sources.filter((s) => transcript.resolvedTimeline.placements.has(s.id)).map((s) => s.deviceId),
   );
   const devices = transcript.input.devices.filter((d) => placed.has(d.id)).map((d) => d.label);
   // Start and end of the session, not of the video: the tail after the last event does not count.
-  const first = sessionSegments(transcript.plan)[0];
-  const last = sessionSegments(transcript.plan).at(-1);
+  const first = getSessionSegments(transcript.plan)[0];
+  const last = getSessionSegments(transcript.plan).at(-1);
   const vars: [string, Cell][] = [
     ["Einsatz", h.title],
     ["Datum", h.date],
@@ -232,10 +232,10 @@ export function documentVariables(transcript: SessionTranscript, documentName: s
 
 /**
  * Common name prefix of all files of an export: “Feldtag_{date}_{title}”, with “_Episoden” when cut by episodes. Is
- * also the document name in MAXQDA (see `documentVariables`).
+ * also the document name in MAXQDA (see `getDocumentVariables`).
  */
-export function baseName(transcript: SessionTranscript): string {
-  const base = `Feldtag_${transcript.header.date}_${safeName(transcript.header.title)}`;
+export function getBaseName(transcript: SessionTranscript): string {
+  const base = `Feldtag_${transcript.header.date}_${toSafeName(transcript.header.title)}`;
   return transcript.plan.mode === "episodes" ? `${base}_Episoden` : base;
 }
 
@@ -244,7 +244,7 @@ export function baseName(transcript: SessionTranscript): string {
  * those without a position on the timeline. Without `levels` the loudness column says “unverändert” (unchanged)
  * everywhere.
  */
-export function protocolCsv(
+export function formatProtocolCsv(
   store: ProjectStore,
   transcript: SessionTranscript,
   levels: Map<Id, AudioLevel | null> = new Map(),
@@ -273,21 +273,21 @@ export function protocolCsv(
   // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
   const pieces = new Map(transcript.context.map((c) => [c.key, c]));
-  const entriesOf = (source: Source) => {
+  const getEntries = (source: Source) => {
     const parts = new Set([source.id, ...input.sources.filter((x) => x.partOf === source.id).map((x) => x.id)]);
     return input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
   };
-  const roleOf = (source: Source): string => {
+  const getRole = (source: Source): string => {
     const main = source.partOf ? input.sources.find((x) => x.id === source.partOf) : source;
     if (!main) return "";
     if (main.kind !== "diary") return main.role === "context" ? "Kontext" : "Chronologie";
-    const roles = new Set(entriesOf(main).map((e) => e.role));
+    const roles = new Set(getEntries(main).map((e) => e.role));
     if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
     return roles.has("context") ? "Kontext" : "Chronologie";
   };
-  const contextOf = (source: Source): { names: string; made: string } => {
+  const getContextInfo = (source: Source): { names: string; made: string } => {
     if (source.partOf) return { names: "", made: "" };
-    const keys = source.kind === "diary" ? entriesOf(source).map((e) => `entry:${e.id}`) : [`source:${source.id}`];
+    const keys = source.kind === "diary" ? getEntries(source).map((e) => `entry:${e.id}`) : [`source:${source.id}`];
     const found = keys.flatMap((k) => (pieces.has(k) ? [pieces.get(k)!] : []));
     const made = [
       ...new Set(
@@ -305,7 +305,7 @@ export function protocolCsv(
   };
   const contextResting = new Map(transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
-  const label = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
+  const getSourceLabel = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
   const rows = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -322,22 +322,22 @@ export function protocolCsv(
       placement && placement.endMs !== placement.startMs ? formatTimeOfDay(placement.endMs) : "",
       placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
       placement?.basis.detail ??
-        (withContext && roleOf(source) === "Kontext"
+        (withContext && getRole(source) === "Kontext"
           ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),
-      label(source.partOf),
-      label(source.follows),
-      source.kind === "audio" || source.kind === "video" ? levelText(levels.get(source.id)) : "",
-      ...(withContext ? [roleOf(source), contextOf(source).names, contextOf(source).made] : []),
+      getSourceLabel(source.partOf),
+      getSourceLabel(source.follows),
+      source.kind === "audio" || source.kind === "video" ? formatLevelText(levels.get(source.id)) : "",
+      ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),
     ];
   });
-  return excelCsv([head, ...rows]);
+  return formatExcelCsv([head, ...rows]);
 }
 
 /** Still: raster images via ffmpeg, PDF pages via the UI (if available). */
-async function stillOf(
+async function getStill(
   source: Source,
   ref: ImageRef,
   work: string,
@@ -354,7 +354,7 @@ async function stillOf(
   }
   log("export", `still ${name} from ${source.originalPath} via the UI`);
   const data = await options.renderImage(source, ref).catch(() => null);
-  const size = data && jpegSize(data);
+  const size = data && getJpegSize(data);
   if (!data || !size) log("export", `  still ${name} failed`);
   return data && size ? { data, ...size } : null;
 }
@@ -369,10 +369,10 @@ async function writeOut(path: string, data: string | Uint8Array, what: string): 
 }
 
 /** Path of an export file in the target folder; aborts if a name would lead out of the folder after all. */
-function outPath(outDir: string, name: string): string {
+function getOutPath(outDir: string, name: string): string {
   const dir = resolve(outDir);
   const path = resolve(dir, name);
-  if (!path.startsWith(dir + sep)) throw bug("media/export", `Invalid file name for the export: ${name}`);
+  if (!path.startsWith(dir + sep)) throw createBugError("media/export", `Invalid file name for the export: ${name}`);
   return path;
 }
 
@@ -387,8 +387,8 @@ function outPath(outDir: string, name: string): string {
  * one's own computer; when opened, “Originale suchen” (find originals) finds the copies under `Originale/` by their
  * checksum.
  */
-export function projectFileName(store: ProjectStore): string {
-  return `${safeName(store.getMeta("name") || "Projekt")}.feldspur`;
+export function getProjectFileName(store: ProjectStore): string {
+  return `${toSafeName(store.getMeta("name") || "Projekt")}.feldspur`;
 }
 
 export async function exportSession(
@@ -401,13 +401,13 @@ export async function exportSession(
   signal?.throwIfAborted();
   const transcript = buildSessionTranscript(store, sessionId, { mode: options.mode, episodes: options.episodes });
   if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
-  const base = baseName(transcript);
+  const base = getBaseName(transcript);
   // planned: what this export writes. possible: what an export with other settings would have written here.
   // leftover: what of it (or of the last export) is not created this time and is therefore removed.
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
   const copies = options.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
-  const project = options.originals && options.projectFile !== false ? projectFileName(store) : null;
+  const project = options.originals && options.projectFile !== false ? getProjectFileName(store) : null;
   const planned = [
     ...copies.map((c) => c.path),
     ...(options.video !== false ? [`${base}.mp4`] : []),
@@ -441,21 +441,21 @@ export async function exportSession(
   try {
     await mkdir(outDir, { recursive: true });
     // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
-    await ensureWritable([...planned, ...leftover].map((name) => outPath(outDir, name)));
+    await ensureWritable([...planned, ...leftover].map((name) => getOutPath(outDir, name)));
     // The open project file itself lies in the folder and would have the same name as its copy: say so before the long
     // work.
-    if (project && resolve(outPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
+    if (project && resolve(getOutPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
     if (copies.length) {
       // Space only for copies that are not already there from the last export.
       const previous = new Set(options.previousFiles ?? []);
       const needed = copies
-        .filter((c) => !(previous.has(c.path) && existsSync(outPath(outDir, c.path))))
+        .filter((c) => !(previous.has(c.path) && existsSync(getOutPath(outDir, c.path))))
         .reduce((n, c) => n + c.source.sizeBytes, 0);
       await ensureSpace(outDir, needed);
     }
   } catch (error) {
     // Nothing written yet; an earlier export in the same folder is intact.
-    const friendly = friendlyWriteError(error, outDir);
+    const friendly = toFriendlyWriteError(error, outDir);
     log("export", `pre-check failed: ${friendly instanceof Error ? friendly.message : String(friendly)}`);
     throw friendly;
   }
@@ -487,7 +487,7 @@ export async function exportSession(
   // after the other without intermediate steps; there the next pending one is now in progress. Before that (originals,
   // stills, levels, montage video) the steps themselves set what is being created.
   let inSequence = false;
-  const wrote = (name: string) => {
+  const reportWritten = (name: string) => {
     if (!fileState.has(name)) log("export", `file missing from the progress list: ${name}`);
     files.push(name);
     mark(name, "done");
@@ -501,7 +501,7 @@ export async function exportSession(
     // originals): the export never removes such files, even if they do not belong to it this time.
     const originals = new Set(transcript.input.sources.map((s) => resolve(s.originalPath)));
     for (const fileName of leftover) {
-      const path = outPath(outDir, fileName);
+      const path = getOutPath(outDir, fileName);
       if (!existsSync(path)) continue;
       if (originals.has(resolve(path))) {
         log("export", `stays because it is the original of a source: ${fileName}`);
@@ -518,7 +518,7 @@ export async function exportSession(
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
     if (copies.length) {
-      for (const copiedFile of copies) outPath(outDir, copiedFile.path);
+      for (const copiedFile of copies) getOutPath(outDir, copiedFile.path);
       mark(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
         previousFiles: options.previousFiles,
@@ -539,7 +539,7 @@ export async function exportSession(
       const list: (Still | null)[] = [];
       for (const ref of entry.images) {
         const source = sources.get(ref.sourceId);
-        list.push(source ? await stillOf(source, ref, work, `still-${++stillCount}`, options) : null);
+        list.push(source ? await getStill(source, ref, work, `still-${++stillCount}`, options) : null);
       }
       stills.set(entry, list);
     }
@@ -549,7 +549,7 @@ export async function exportSession(
       const list: (Still | null)[] = [];
       for (const ref of context.images) {
         const imageSource = sources.get(ref.sourceId);
-        list.push(imageSource ? await stillOf(imageSource, ref, work, `still-${++stillCount}`, options) : null);
+        list.push(imageSource ? await getStill(imageSource, ref, work, `still-${++stillCount}`, options) : null);
       }
       contextStills.set(context, list);
     }
@@ -560,7 +560,7 @@ export async function exportSession(
     // applies.
     // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
     // remains here. The step is then reported a second time; the UI holds the progress.
-    const levels = await sessionLevels(store, sessionId, {
+    const levels = await measureSessionLevels(store, sessionId, {
       measureMissing: options.video !== false,
       signal,
       onProgress: (done, total) => options.onProgress?.("Lautstärke messen", done, total),
@@ -568,7 +568,7 @@ export async function exportSession(
     let montage: MontageResult | null = null;
     if (options.video !== false) {
       mark(media, "active");
-      montage = await renderMontage(transcript, outPath(outDir, media), {
+      montage = await renderMontage(transcript, getOutPath(outDir, media), {
         workDir: work,
         overlay: options.overlay,
         cacheDir: options.cacheDir,
@@ -580,28 +580,28 @@ export async function exportSession(
         onProgress: (done, total) => options.onProgress?.("Montagevideo", done, total),
         onPosition: options.onMontagePosition,
       });
-      wrote(media);
+      reportWritten(media);
     }
 
     if (options.resolve) {
       mark(`${base}_Resolve.fcpxml`, "active");
       const format = options.format ?? DEFAULT_FORMAT;
-      const xml = montageFcpxml(transcript, planPieces(transcript, format.fps), {
+      const xml = createMontageFcpxml(transcript, planPieces(transcript, format.fps), {
         projectName: base,
         audioMix: options.audioMix,
         format,
       });
-      await writeOut(outPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
-      wrote(`${base}_Resolve.fcpxml`);
+      await writeOut(getOutPath(outDir, `${base}_Resolve.fcpxml`), xml, "edit list");
+      reportWritten(`${base}_Resolve.fcpxml`);
     }
 
     signal?.throwIfAborted();
     options.onProgress?.("Einsatztranskript", 0, 1);
     mark(`${base}.docx`, "active");
     inSequence = true;
-    const docx = await sessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
-    await writeOut(outPath(outDir, `${base}.docx`), docx, "session transcript");
-    wrote(`${base}.docx`);
+    const docx = await createSessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
+    await writeOut(getOutPath(outDir, `${base}.docx`), docx, "session transcript");
+    reportWritten(`${base}.docx`);
     if (montage && options.viewer) {
       options.onProgress?.("Viewer", 0, 1);
       const html = sessionTranscriptHtml(transcript, {
@@ -615,30 +615,30 @@ export async function exportSession(
           store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, unpackEnvelope(a.envelope, a.envelopeRate)]),
         ),
       });
-      await writeOut(outPath(outDir, `${base}.html`), html, "viewer");
-      wrote(`${base}.html`);
+      await writeOut(getOutPath(outDir, `${base}.html`), html, "viewer");
+      reportWritten(`${base}.html`);
     }
     await writeOut(
-      outPath(outDir, `${base}_Variablen.xlsx`),
-      xlsx(documentVariables(transcript, base), "Dokumentvariablen"),
+      getOutPath(outDir, `${base}_Variablen.xlsx`),
+      createXlsx(getDocumentVariables(transcript, base), "Dokumentvariablen"),
       "document variables",
     );
-    wrote(`${base}_Variablen.xlsx`);
+    reportWritten(`${base}_Variablen.xlsx`);
     await writeOut(
-      outPath(outDir, `${base}_Begleitprotokoll.csv`),
-      protocolCsv(store, transcript, levels),
+      getOutPath(outDir, `${base}_Begleitprotokoll.csv`),
+      formatProtocolCsv(store, transcript, levels),
       "companion log",
     );
-    wrote(`${base}_Begleitprotokoll.csv`);
+    reportWritten(`${base}_Begleitprotokoll.csv`);
     if (options.changeLog !== undefined) {
-      await writeOut(outPath(outDir, `${base}_Aenderungsprotokoll.csv`), options.changeLog, "change log");
-      wrote(`${base}_Aenderungsprotokoll.csv`);
+      await writeOut(getOutPath(outDir, `${base}_Aenderungsprotokoll.csv`), options.changeLog, "change log");
+      reportWritten(`${base}_Aenderungsprotokoll.csv`);
     }
     if (project) {
       // A self-consistent copy, also while the project is open (VACUUM INTO), with the state at export.
-      store.backupTo(outPath(outDir, project));
+      store.backupTo(getOutPath(outDir, project));
       log("export", `project file copied: ${project}`);
-      wrote(project);
+      reportWritten(project);
     }
     // LIESMICH and metadata describe the same export from one data object (issue #206). Both come after all content, so
     // they name every file of the export, including themselves and the checksum list.
@@ -666,20 +666,20 @@ export async function exportSession(
         description,
         missingOriginals: copied.missing.map((x) => x.label),
       });
-      await writeOut(outPath(outDir, README_NAME), html, "LIESMICH (readme)");
-      wrote(README_NAME);
+      await writeOut(getOutPath(outDir, README_NAME), html, "LIESMICH (readme)");
+      reportWritten(README_NAME);
     }
     if (options.roCrate) {
       // Sizes of the files already written; the checksum list is only created afterwards and appears without a size.
       const sizes = new Map<string, number>();
-      for (const fileName of files) sizes.set(fileName, (await stat(outPath(outDir, fileName))).size);
-      const json = roCrateJson(description, {
+      for (const fileName of files) sizes.set(fileName, (await stat(getOutPath(outDir, fileName))).size);
+      const json = createRoCrateJson(description, {
         exportedAt: options.exportedAt ?? nowIso(),
         sizes,
         software: options.softwareRef,
       });
-      await writeOut(outPath(outDir, RO_CRATE_NAME), json, "metadata");
-      wrote(RO_CRATE_NAME);
+      await writeOut(getOutPath(outDir, RO_CRATE_NAME), json, "metadata");
+      reportWritten(RO_CRATE_NAME);
     }
     if (options.manifest) {
       // At the very end: checksums of all other files, in sha256sum format (checkable with `sha256sum -c`).
@@ -689,10 +689,12 @@ export async function exportSession(
       const known = new Map(copies.map((c) => [c.path, c.source.sha256]));
       for (const [i, fileName] of files.entries()) {
         options.onProgress?.("Prüfsummen", i, files.length);
-        lines.push(`${known.get(fileName) ?? (await sha256File(outPath(outDir, fileName), { signal }))}  ${fileName}`);
+        lines.push(
+          `${known.get(fileName) ?? (await sha256File(getOutPath(outDir, fileName), { signal }))}  ${fileName}`,
+        );
       }
-      await writeOut(outPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
-      wrote(MANIFEST_NAME);
+      await writeOut(getOutPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
+      reportWritten(MANIFEST_NAME);
     }
     options.onProgress?.("Fertig", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
@@ -702,7 +704,7 @@ export async function exportSession(
       "export",
       `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
     );
-    throw friendlyWriteErrorIn(exportError, outDir);
+    throw toFriendlyWriteErrorIn(exportError, outDir);
   } finally {
     // After a cancellation ffmpeg on Windows briefly keeps files in the working folder open (EBUSY). Try several times;
     // if cleanup still fails, the folder stays in the temp directory rather than masking the actual error or

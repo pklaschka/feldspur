@@ -5,7 +5,7 @@
 const ENTITY: Record<string, string> = { "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" };
 
 /** Text for element content and attributes in XML. */
-export function xmlEscape(text: string): string {
+export function escapeXml(text: string): string {
   return (
     text
       // eslint-disable-next-line no-control-regex -- remove control characters not allowed in XML 1.0
@@ -15,6 +15,6 @@ export function xmlEscape(text: string): string {
 }
 
 /** Text for HTML and SVG (LIESMICH, methods section, field calendar): escape `&`, `<`, `>` and `"`. */
-export function htmlEscape(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

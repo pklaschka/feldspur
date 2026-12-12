@@ -8,7 +8,7 @@
  * Check results are neither research data nor time evidence: they are not written into the project file.
  *
  * Context: everything here is called by the main process (`apps/desktop/src/main/originals.ts`). The quick check
- * (`quickCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`) runs
+ * (`getQuickFileCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`) runs
  * when researchers have the originals checked or searched (`apps/desktop/src/renderer/Originals.tsx`). `findOriginals`
  * and `verifyOriginal` serve relinking, `exportVerdict` decides what blocks an export.
  */
@@ -62,7 +62,7 @@ export interface FileStamp {
   mtimeMs: number;
 }
 
-const stampKey = (stamp: FileStamp) => `${stamp.path}|${stamp.size}|${stamp.mtimeMs}`;
+const getStampKey = (stamp: FileStamp) => `${stamp.path}|${stamp.size}|${stamp.mtimeMs}`;
 
 /**
  * Computed checksums, so a second check (or the export right after the check) does not read videos hours long again.
@@ -71,10 +71,10 @@ const stampKey = (stamp: FileStamp) => `${stamp.path}|${stamp.size}|${stamp.mtim
 export class HashCache {
   private readonly known = new Map<string, string>();
   get(stamp: FileStamp): string | undefined {
-    return this.known.get(stampKey(stamp));
+    return this.known.get(getStampKey(stamp));
   }
   set(stamp: FileStamp, sha256: string): void {
-    this.known.set(stampKey(stamp), sha256);
+    this.known.set(getStampKey(stamp), sha256);
   }
   /** Known checksum or, if there is none yet, read the file now and remember the result. */
   async hash(stamp: FileStamp, options: HashOptions = {}): Promise<string> {
@@ -97,31 +97,31 @@ type Stat =
   | { ok: true; stamp: FileStamp }
   | { ok: false; state: "missing" | "unreadable"; mismatch: Mismatch & { kind: "notFound" | "notAFile" | "noAccess" } };
 
-function fromError(error: unknown): Stat & { ok: false } {
+function toErrorStat(error: unknown): Stat & { ok: false } {
   const code = (error as NodeJS.ErrnoException).code;
   if (code === "ENOENT" || code === "ENOTDIR") return { ok: false, state: "missing", mismatch: { kind: "notFound" } };
   return { ok: false, state: "unreadable", mismatch: { kind: "noAccess", code: code ?? "" } };
 }
 
-function fromStat(path: string, stats: { isFile(): boolean; size: number; mtimeMs: number }): Stat {
+function toStat(path: string, stats: { isFile(): boolean; size: number; mtimeMs: number }): Stat {
   if (!stats.isFile()) return { ok: false, state: "unreadable", mismatch: { kind: "notAFile" } };
   return { ok: true, stamp: { path, size: stats.size, mtimeMs: stats.mtimeMs } };
 }
 
-/** Synchronous, only for `quickCheck` (runs while the view is built). Everything else uses `statLater`. */
+/** Synchronous, only for `getQuickFileCheck` (runs while the view is built). Everything else uses `statLater`. */
 function statNow(path: string): Stat {
   try {
-    return fromStat(path, statSync(path));
+    return toStat(path, statSync(path));
   } catch (error) {
-    return fromError(error);
+    return toErrorStat(error);
   }
 }
 
 async function statLater(path: string): Promise<Stat> {
   try {
-    return fromStat(path, await stat(path));
+    return toStat(path, await stat(path));
   } catch (error) {
-    return fromError(error);
+    return toErrorStat(error);
   }
 }
 
@@ -148,7 +148,7 @@ function judge(source: Source, stats: Stat, hash: string | undefined): FileCheck
  * Quick check without reading the file: there, size equal, and an already computed checksum if known.
  * Synchronous, so it can run while the view is built.
  */
-export function quickCheck(source: Source, cache?: HashCache): FileCheck {
+export function getQuickFileCheck(source: Source, cache?: HashCache): FileCheck {
   const stats = statNow(source.originalPath);
   return judge(source, stats, stats.ok ? cache?.get(stats.stamp) : undefined);
 }
@@ -187,7 +187,7 @@ export async function checkSources(
         });
       } catch (error) {
         if (options.signal?.aborted) throw error;
-        const bad = fromError(error);
+        const bad = toErrorStat(error);
         log("check", `${source.label} ${source.originalPath}: ${logText(bad.mismatch)}`);
         out.push({ sourceId: source.id, state: bad.state, mismatch: bad.mismatch });
         before += source.sizeBytes;
@@ -224,7 +224,7 @@ export async function verifyOriginal(source: Source, path: string, cache?: HashC
   try {
     hash = await (cache ?? new HashCache()).hash(stats.stamp);
   } catch (error) {
-    return { ok: false, reason: fromError(error).mismatch };
+    return { ok: false, reason: toErrorStat(error).mismatch };
   }
   if (hash !== source.sha256) return { ok: false, reason: { kind: "checksum" } };
   return { ok: true, stamp: stats.stamp };
