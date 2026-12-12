@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MontageFormat } from "../src/layout.ts";
 
-export function hasFfmpeg(): boolean {
+export function hasFFmpeg(): boolean {
   try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
     execFileSync("ffprobe", ["-version"], { stdio: "ignore" });

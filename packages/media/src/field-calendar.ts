@@ -18,7 +18,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 type LocalMs = number;
 import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartMs, toMilliseconds } from "@feldspur/core/time";
+import { getDayStartPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
@@ -115,7 +115,7 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (date: string): number => getDayStartMs(date);
+export const getDayStart = (date: string): number => getDayStartPlainDateTimeMs(date);
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
 export const getFromDayStartMs = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - getDayStart(date);
