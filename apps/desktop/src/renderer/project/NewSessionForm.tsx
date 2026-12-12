@@ -9,9 +9,9 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { NewSessionInput } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Field, TextInput } from "../ui/index.ts";
-import { today } from "./today.ts";
+import { getToday } from "./today.ts";
 import { useProject } from "./useProject.ts";
-import { addedSession, useSessions } from "./useSessions.ts";
+import { findAddedSession, useSessions } from "./useSessions.ts";
 import styles from "./NewSessionForm.module.css";
 
 /**
@@ -25,7 +25,7 @@ export function useNewSession(onDone?: () => void) {
   const navigate = useNavigate();
   const { project } = useProject();
   const { create } = useSessions();
-  const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", date: today(), place: "" }));
+  const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", date: getToday(), place: "" }));
   const [submitTried, setSubmitTried] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -36,7 +36,7 @@ export function useNewSession(onDone?: () => void) {
       { title: draft.title.trim(), date: draft.date, place: draft.place.trim() },
       {
         onSuccess: (after) => {
-          const sessionId = addedSession(project, after);
+          const sessionId = findAddedSession(project, after);
           onDone?.();
           // The session's address without a room: the router opens its first room.
           if (sessionId) void navigate({ to: "/session/$sessionId", params: { sessionId } });

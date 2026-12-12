@@ -5,10 +5,10 @@
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { errorLine } from "../../errors/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { contextChoiceFor, isImage, isRecording, pagesFor, predecessorsFor, canEnterTimeByHand } from "./fileTasks.ts";
+import { getContextChoice, isImage, isRecording, getPages, getPredecessors, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -30,10 +30,10 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const change = useSessionChange(view.session.id);
   const { relink, acceptNewVersion } = useRelink(view.session.id);
   const runChange = (call: Parameters<typeof change.mutate>[0]) =>
-    change.mutate(call, { onError: (error) => showToast({ text: errorLine(error, i18n) }) });
+    change.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
-  const context = contextChoiceFor(row, view);
+  const context = getContextChoice(row, view);
   const key = contextKey.source(id);
   return (
     <MenuButton
@@ -60,7 +60,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isImage(row) && !row.partOf && (
-        <MenuItem disabled={pagesFor(row, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
+        <MenuItem disabled={getPages(row, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
           {t`Als weiteres Bild zu einer Seite…`}
         </MenuItem>
       )}
@@ -80,7 +80,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
         </MenuItem>
       )}
       {isRecording(row) && !row.follows && (
-        <MenuItem disabled={predecessorsFor(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
+        <MenuItem disabled={getPredecessors(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
           {t`Setzt eine Aufnahme fort…`}
         </MenuItem>
       )}

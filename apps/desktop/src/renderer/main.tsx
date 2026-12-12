@@ -6,11 +6,11 @@
 import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { bridge } from "./platform/index.ts";
+import { getBridge } from "./platform/index.ts";
 import { App } from "./shell/index.ts";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App platform={bridge()} />
+    <App platform={getBridge()} />
   </StrictMode>,
 );

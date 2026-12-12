@@ -8,14 +8,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
-import { pagesFor, predecessorsFor } from "./fileTasks.ts";
+import { getPages, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 
 /** A file as a choice names it: short label and file name. */
-const asOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
+const toOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
@@ -66,7 +66,7 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
-        options={row ? pagesFor(row, view).map(asOption) : []}
+        options={row ? getPages(row, view).map(toOption) : []}
         confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
         missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
         error={change.error}
@@ -86,7 +86,7 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
-        options={row ? predecessorsFor(row, view).map(asOption) : []}
+        options={row ? getPredecessors(row, view).map(toOption) : []}
         confirm={
           <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
         }

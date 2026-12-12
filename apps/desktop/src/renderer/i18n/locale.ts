@@ -30,7 +30,7 @@ const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as 
 /**
  * Remembered choice, otherwise the system language, otherwise German. Without storage the choice lasts until restart.
  */
-function initialLocale(): Locale {
+function getInitialLocale(): Locale {
   try {
     const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (isLocale(stored)) return stored;
@@ -42,7 +42,7 @@ function initialLocale(): Locale {
 }
 
 i18n.load({ de, en });
-i18n.activate(initialLocale());
+i18n.activate(getInitialLocale());
 
 /** Switches the UI, sets `lang` on the document and remembers the choice on this machine. */
 export function setLocale(locale: Locale): void {

@@ -12,13 +12,18 @@ type Span = [kind: CalendarKind, from: [number, number], to?: [number, number]];
 const HOUR = 3_600_000;
 
 /** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
-function marks(date: string, spans: readonly Span[]): CalendarMark[] {
-  const at = ([hours, minutes]: [number, number]) => getDayStart(date) + hours * HOUR + minutes * 60_000;
-  return spans.map(([kind, from, to]) => ({ kind, fromMs: at(from), toMs: at(to ?? from) }));
+function createCalendarMarks(date: string, spans: readonly Span[]): CalendarMark[] {
+  const getPlainDateTimeMs = ([hours, minutes]: [number, number]) =>
+    getDayStart(date) + hours * HOUR + minutes * 60_000;
+  return spans.map(([kind, from, to]) => ({
+    kind,
+    fromMs: getPlainDateTimeMs(from),
+    toMs: getPlainDateTimeMs(to ?? from),
+  }));
 }
 
 /** One session's figures; `part` holds what differs from an empty session. */
-function figures(index: number, part: Partial<OverviewSession>): OverviewSession {
+function createOverviewSession(index: number, part: Partial<OverviewSession>): OverviewSession {
   const session = PROJECT.sessions[index]!;
   return {
     sessionId: session.id,
@@ -64,7 +69,7 @@ export const OVERVIEW: ProjectOverview = {
   dataset: DATASET,
   researchers: ["Testperson A", "Testperson B"],
   sessions: [
-    figures(0, {
+    createOverviewSession(0, {
       sources: 8,
       material: [
         {
@@ -96,7 +101,7 @@ export const OVERVIEW: ProjectOverview = {
       },
       exported: "current",
       exportedAt: "2026-09-20T15:02:00Z",
-      marks: marks("2026-09-14", [
+      marks: createCalendarMarks("2026-09-14", [
         ["audio", [10, 0], [10, 50]],
         ["audio", [11, 20], [12, 10]],
         ["video", [10, 20], [10, 30]],
@@ -106,7 +111,7 @@ export const OVERVIEW: ProjectOverview = {
         ["diary", [10, 56]],
       ]),
     }),
-    figures(1, {
+    createOverviewSession(1, {
       sources: 23,
       unsynced: 2,
       material: [
@@ -138,7 +143,7 @@ export const OVERVIEW: ProjectOverview = {
       },
       exported: "stale",
       exportedAt: "2026-09-18T09:30:00Z",
-      marks: marks("2026-09-15", [
+      marks: createCalendarMarks("2026-09-15", [
         ["audio", [10, 2], [12, 31]],
         ["audio", [13, 5], [13, 40]],
         ["video", [10, 8], [10, 21]],
@@ -151,6 +156,6 @@ export const OVERVIEW: ProjectOverview = {
         ["photo", [13, 20]],
       ]),
     }),
-    figures(2, {}),
+    createOverviewSession(2, {}),
   ],
 };

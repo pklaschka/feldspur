@@ -5,7 +5,7 @@
  */
 import { msg, plural } from "@lingui/core/macro";
 import type { MainErrors } from "../../../shared/error-codes.ts";
-import { mismatchText } from "../mismatch.ts";
+import { getMismatchText } from "../mismatch.ts";
 import type { ErrorTexts } from "../types.ts";
 
 const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Randnotiz.` };
@@ -13,7 +13,7 @@ const PAGE_NUMBER = { title: msg`Seitenzahl bitte als ganze Zahl ab 0.` };
 const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.` };
 const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
 const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
-const timeZoneUnknown = ({ given }: { given: string }) => ({
+const formatTimeZoneUnknown = ({ given }: { given: string }) => ({
   title: msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` }),
 });
 
@@ -191,7 +191,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Das Projekt wurde während der Analyse gewechselt.`,
     hint: msg`Die Analyse wurde abgebrochen.`,
   },
-  "main/ipc/sync.timeZoneUnknown": timeZoneUnknown,
+  "main/ipc/sync.timeZoneUnknown": formatTimeZoneUnknown,
   "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
     title: msg({
       comment: "Aggregate error after the audio track analysis; below it, one sentence of its own per recording",
@@ -217,7 +217,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `${label}: Diese Datei ist nicht das Original.`,
     }),
-    hint: mismatchText({ kind: reason, code }),
+    hint: getMismatchText({ kind: reason, code }),
   }),
 
   "main/project-export.foreignReadme": ({ dir, name }) => ({
@@ -245,7 +245,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/session.dateFormat": ({ given }) => ({
     title: msg({ comment: "{given}: was eingetippt wurde", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),
   }),
-  "main/session.timeZoneUnknown": timeZoneUnknown,
+  "main/session.timeZoneUnknown": formatTimeZoneUnknown,
   "main/session.lookback": LOOKBACK,
 
   "main/device-clock.daysNotWhole": { title: msg`Das Datum liegt zu weit vom Datum der Geräteuhr entfernt.` },

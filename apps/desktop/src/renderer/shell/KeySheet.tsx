@@ -8,8 +8,8 @@ import { useParams } from "@tanstack/react-router";
 import { useKeyLabels, type Command } from "../commands/index.ts";
 import { Caption, Dialog, Kbd } from "../ui/index.ts";
 import { ALL_COMMANDS, HELP_COMMANDS } from "./commands.ts";
-import { keySections, type KeySection } from "./help.ts";
-import { roomById } from "./rooms.ts";
+import { getKeySections, type KeySection } from "./help.ts";
+import { findRoom } from "./rooms.ts";
 import styles from "./KeySheet.module.css";
 
 /**
@@ -20,8 +20,8 @@ import styles from "./KeySheet.module.css";
 export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const { room: roomId } = useParams({ strict: false });
-  const room = roomId ? roomById(roomId) : undefined;
-  const sections = keySections(ALL_COMMANDS, room?.id);
+  const room = roomId ? findRoom(roomId) : undefined;
+  const sections = getKeySections(ALL_COMMANDS, room?.id);
   const roomName = room && sections.some((section) => section.id === "room") ? t(room.label) : null;
   return (
     <Dialog

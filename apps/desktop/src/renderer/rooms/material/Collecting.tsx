@@ -2,8 +2,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatBytes } from "../../i18n/index.ts";
 import type { Collecting as Running } from "../../../shared/api.ts";
 import { Button, Progress, Sheet } from "../../ui/index.ts";
-import { readingFraction, fileNameOf } from "./collect.ts";
-import { tallyList } from "./collectText.ts";
+import { getReadingFraction, getFileName } from "./collect.ts";
+import { formatTallyList } from "./collectText.ts";
 import styles from "./Collecting.module.css";
 
 /**
@@ -18,7 +18,7 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
   const { i18n, t } = useLingui();
   const { progress, cancelling } = props.running;
   const reading = progress?.phase === "reading" ? progress : null;
-  const found = reading && reading.done > 0 ? tallyList(reading.found, i18n) : "";
+  const found = reading && reading.done > 0 ? formatTallyList(reading.found, i18n) : "";
   return (
     <Sheet className={styles.collecting}>
       <div className={styles.line}>
@@ -32,7 +32,7 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
           <Trans comment="Button: stops the collecting run; nothing is taken over">Abbrechen</Trans>
         </Button>
       </div>
-      <Progress label={t`Einsammeln`} value={readingFraction(progress)} />
+      <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} />
       <p className={styles.aside}>
         {found && (
           <Trans comment="While collecting; {found}: what was read so far, such as “2 Videos und 14 Fotos”">
@@ -77,7 +77,7 @@ function Detail(props: { progress: NonNullable<Running["progress"]> }) {
   const { i18n } = useLingui();
   const { done, total, bytesDone, bytesTotal, path, reused } = props.progress;
   const [read, all] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
-  const file = fileNameOf(path);
+  const file = getFileName(path);
   return (
     <span className={styles.detail}>
       <span>

@@ -42,7 +42,7 @@ const ROOM_OF = {
 export type SpotKind = keyof typeof ROOM_OF;
 
 /** Id of the room in which something of this kind is looked at. */
-export function roomOf(kind: SpotKind): RoomId {
+export function getRoom(kind: SpotKind): RoomId {
   return ROOM_OF[kind];
 }
 

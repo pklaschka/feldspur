@@ -16,17 +16,17 @@ import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Menu.module.css";
 
 /** Closes the menu an entry sits in. */
 const MenuContext = createContext<() => void>(() => {});
 
-const enabledItems = (menu: HTMLElement | null): HTMLElement[] =>
+const getEnabledItems = (menu: HTMLElement | null): HTMLElement[] =>
   menu ? [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)')] : [];
 
 /** Which entry a key leads to from the focused one; `undefined` when the key is not one of the menu's. */
-function targetOf(key: string, items: HTMLElement[], current: number): HTMLElement | undefined {
+function findTarget(key: string, items: HTMLElement[], current: number): HTMLElement | undefined {
   if (key === "ArrowDown") return items[(current + 1) % items.length];
   if (key === "ArrowUp") return items[(current - 1 + items.length) % items.length];
   if (key === "Home") return items[0];
@@ -74,7 +74,7 @@ export function MenuButton(props: MenuButtonProps) {
   const [expanded, setExpanded] = useState(false);
 
   const focusEdge = (edge: "first" | "last") =>
-    enabledItems(menu.current)
+    getEnabledItems(menu.current)
       .at(edge === "first" ? 0 : -1)
       ?.focus();
   const onTriggerKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -91,8 +91,8 @@ export function MenuButton(props: MenuButtonProps) {
     // Tab leaves the menu: closing returns focus to the button, from where Tab then moves on.
     if (event.key === "Tab") return menu.current?.hidePopover();
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const items = enabledItems(menu.current);
-    const target = targetOf(event.key, items, items.indexOf(document.activeElement as HTMLElement));
+    const items = getEnabledItems(menu.current);
+    const target = findTarget(event.key, items, items.indexOf(document.activeElement as HTMLElement));
     if (!target) return;
     event.preventDefault();
     target.focus();
@@ -115,7 +115,7 @@ export function MenuButton(props: MenuButtonProps) {
       id={menuId}
       ref={menu}
       popover="auto"
-      className={cx(styles.menu, ALIGNS[props.align ?? "start"])}
+      className={joinClassNames(styles.menu, ALIGNS[props.align ?? "start"])}
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
       onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}

@@ -14,10 +14,10 @@ import {
   type RegisterableHotkey,
 } from "@tanstack/hotkeys";
 import { isActive, runCommand } from "./active.ts";
-import { keysOn, type Command, type KeyPlatform } from "./define.ts";
+import { getKeysOn, type Command, type KeyPlatform } from "./define.ts";
 
 /** The system the app runs on; determines what `Mod` means and what keys are called. */
-export function currentPlatform(): KeyPlatform {
+export function getCurrentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
 
@@ -26,10 +26,10 @@ export function currentPlatform(): KeyPlatform {
  * if it does not currently apply: then the binding does not fire and the key stays with the browser. Registration in
  * `define.ts` rules out overlaps.
  */
-export function bindKeys(commands: readonly Command[], platform: KeyPlatform = currentPlatform()): () => void {
+export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
   const manager = getHotkeyManager();
   const handles = commands.flatMap((command) =>
-    keysOn(command, platform).map((key) =>
+    getKeysOn(command, platform).map((key) =>
       manager.register(key as RegisterableHotkey, () => void runCommand(command), {
         platform,
         enabled: () => isActive(command),
@@ -58,7 +58,7 @@ export function subscribeLayout(listener: () => void): () => void {
 }
 
 /** The keyboard layout as the browser currently reports it (key position to character). */
-export function currentLayout(): LayoutMap {
+export function getCurrentLayout(): LayoutMap {
   return getKeyboardLayoutStore().state;
 }
 
@@ -66,7 +66,7 @@ export function currentLayout(): LayoutMap {
  * The keys of a shortcut one by one, as they appear on the person's keyboard: `["Ctrl", "Shift", "Z"]`, with symbols on
  * the Mac. Modifier keys come back in the library's notation; `label.ts` translates them.
  */
-export function keyParts(key: string, platform: KeyPlatform, layout: LayoutMap): string[] {
+export function getKeyParts(key: string, platform: KeyPlatform, layout: LayoutMap): string[] {
   return formatForDisplay(key as RegisterableHotkey, {
     platform,
     parts: true,
@@ -75,6 +75,6 @@ export function keyParts(key: string, platform: KeyPlatform, layout: LayoutMap):
 }
 
 /** Value for `aria-keyshortcuts`. */
-export function ariaKeys(key: string, platform: KeyPlatform, layout: LayoutMap): string | undefined {
+export function getAriaKeys(key: string, platform: KeyPlatform, layout: LayoutMap): string | undefined {
   return formatForAria(key as RegisterableHotkey, { platform, ...(layout ? { layoutMap: layout } : {}) });
 }

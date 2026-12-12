@@ -3,11 +3,11 @@
  * and in the legend (`FieldCalendar`) beside the kind's name.
  */
 import type { CalendarKind } from "@feldspur/media/field-calendar";
-import { cssVars } from "../ui/index.ts";
+import { toCssVars } from "../ui/index.ts";
 import styles from "./CalendarMarkSign.module.css";
 
 /** A share of the axis as the stylesheet reads it (`12.5%`); nothing stays nothing. */
-const percent = (share: number | undefined) => (share === undefined ? undefined : `${share}%`);
+const toPercent = (share: number | undefined) => (share === undefined ? undefined : `${share}%`);
 
 /**
  * The sign of a kind: a bar for audio and video, a diamond for photos, a stroke for the diary. The shape tells the
@@ -27,7 +27,7 @@ export function CalendarMarkSign(props: { kind: CalendarKind; legend?: boolean; 
       className={styles.calendarMarkSign}
       data-kind={kind}
       data-legend={props.legend || undefined}
-      style={cssVars({ from: percent(props.from), to: percent(props.to) })}
+      style={toCssVars({ from: toPercent(props.from), to: toPercent(props.to) })}
     />
   );
 }

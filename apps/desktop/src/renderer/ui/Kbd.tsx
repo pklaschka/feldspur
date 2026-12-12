@@ -3,10 +3,10 @@
  * (`useCommandInfo().keys`), which knows the platform and the keyboard layout.
  */
 import type { ReactNode } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Kbd.module.css";
 
 /** Shows a key or key combination, such as next to a menu entry or in a tooltip. */
 export function Kbd(props: { children: ReactNode; className?: string }) {
-  return <kbd className={cx(styles.kbd, props.className)}>{props.children}</kbd>;
+  return <kbd className={joinClassNames(styles.kbd, props.className)}>{props.children}</kbd>;
 }

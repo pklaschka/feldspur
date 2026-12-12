@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ProjectInfo } from "../../../shared/api.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Progress } from "../../ui/index.ts";
-import { readingFraction, useCollect } from "./collect.ts";
+import { getReadingFraction, useCollect } from "./collect.ts";
 import styles from "./CollectingCard.module.css";
 
 /**
@@ -41,7 +41,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
           </span>
         )}
       </span>
-      <Progress label={t`Einsammeln`} value={readingFraction(progress)} className={styles.bar} />
+      <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} className={styles.bar} />
     </Link>
   );
 }

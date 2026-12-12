@@ -4,7 +4,7 @@
  * that stands on its own is a `Button`.
  */
 import type { ComponentProps } from "react";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./LinkButton.module.css";
 
 /**
@@ -14,5 +14,5 @@ import styles from "./LinkButton.module.css";
  */
 export function LinkButton(props: Omit<ComponentProps<"button">, "type">) {
   const { className, ...rest } = props;
-  return <button type="button" className={cx(styles.linkButton, className)} {...rest} />;
+  return <button type="button" className={joinClassNames(styles.linkButton, className)} {...rest} />;
 }
