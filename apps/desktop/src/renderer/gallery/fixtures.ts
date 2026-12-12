@@ -68,14 +68,14 @@ export const VIEW = {
     {
       sourceId: "v2",
       atMs: 410_000,
-      timeOfDayMs: sessionDayAt(10, 40, 2),
+      plainDateTimeMs: sessionDayAt(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
       sourceId: "a1",
       atMs: 2_291_000,
-      timeOfDayMs: sessionDayAt(10, 40, 11),
+      plainDateTimeMs: sessionDayAt(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },

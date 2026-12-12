@@ -115,7 +115,9 @@ function HitRow(props: {
       onClick={props.onPick}
     >
       <span className={styles.kind}>{hit.label}</span>
-      <span className={styles.timeOfDay}>{hit.timeOfDayMs === null ? "–" : formatTimeOfDay(hit.timeOfDayMs)}</span>
+      <span className={styles.timeOfDay}>
+        {hit.plainDateTimeMs === null ? "–" : formatTimeOfDay(hit.plainDateTimeMs)}
+      </span>
       <span className={styles.text}>
         {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
         {highlight(hit.text, props.query).map((part, index) =>

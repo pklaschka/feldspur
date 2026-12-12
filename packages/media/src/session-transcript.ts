@@ -64,7 +64,7 @@ export interface EntryOrigin {
   /** Position in the recording in ms (line, sync). */
   atMs?: number;
   /** Time of day of the position (session local time in ms, `LocalMs`); for episodes their start, `endMs` their end. */
-  timeOfDayMs: number;
+  plainDateTimeMs: number;
   endMs?: number;
 }
 
@@ -76,7 +76,7 @@ export interface SessionTranscriptEntry {
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
   timeOfDay: string;
   /** Time of day as a number (start for spans), for overlays. Session local time in ms (`LocalMs`). */
-  timeOfDayMs?: number;
+  plainDateTimeMs?: number;
   /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
   head: string;
   body: string;
@@ -266,7 +266,7 @@ export function buildSessionTranscript(
         timeOfDay: formatTimeOfDay(seg.fromMs),
         head: `Episode ${seg.episode.index}`,
         body: `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}, Quellen: ${names.join(", ")}`,
-        origin: { kind: "episode", id: "", timeOfDayMs: seg.fromMs, endMs: seg.toMs },
+        origin: { kind: "episode", id: "", plainDateTimeMs: seg.fromMs, endMs: seg.toMs },
       });
       continue;
     }
@@ -323,7 +323,7 @@ export function buildSessionTranscript(
           timeOfDay: formatTimeOfDay(filePlacement.startMs),
           head: `${what} ${file.label} beginnt`,
           body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}${continuationText}. Zeit: ${basis(file)}`,
-          origin: { kind: "source", id: file.id, timeOfDayMs: filePlacement.startMs },
+          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
         },
         filePlacement.startMs,
       );
@@ -335,11 +335,11 @@ export function buildSessionTranscript(
           montageMs: at,
           kind: "photo",
           timeOfDay: formatTimeOfDay(filePlacement.startMs),
-          timeOfDayMs: filePlacement.startMs,
+          plainDateTimeMs: filePlacement.startMs,
           head: `Foto ${file.label}`,
           body: `${file.fileName}${who(file) ? `, ${who(file)}` : ""}. Zeit: ${basis(file)}`,
           images: [{ sourceId: file.id }],
-          origin: { kind: "source", id: file.id, timeOfDayMs: filePlacement.startMs },
+          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
         },
         filePlacement.startMs,
       );
@@ -384,13 +384,13 @@ export function buildSessionTranscript(
         montageMs: at,
         kind: "diary",
         timeOfDay: `${hoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hoursAndMinutes(diaryPlacement.fromMs)}–${hoursAndMinutes(diaryPlacement.toMs)})`,
-        timeOfDayMs: diaryPlacement.notedAtMs,
+        plainDateTimeMs: diaryPlacement.notedAtMs,
         head: `Tagebuch ${first && diaryEntry.regions[0] ? diaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
         ...(page
-          ? { origin: { kind: "diary" as const, id: diaryEntry.id, timeOfDayMs: diaryPlacement.notedAtMs } }
+          ? { origin: { kind: "diary" as const, id: diaryEntry.id, plainDateTimeMs: diaryPlacement.notedAtMs } }
           : {}),
       },
       diaryPlacement.notedAtMs,
@@ -412,7 +412,7 @@ export function buildSessionTranscript(
         timeOfDay: formatTimeOfDay(clapMs),
         head: "Sync-Signal",
         body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, timeOfDayMs: clapMs },
+        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: clapMs },
       },
       clapMs,
     );
@@ -436,7 +436,7 @@ export function buildSessionTranscript(
         head: transcribed.size > 1 ? label(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, timeOfDayMs: lineMs },
+        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: lineMs },
       },
       lineMs,
     );
