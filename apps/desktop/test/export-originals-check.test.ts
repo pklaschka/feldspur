@@ -44,14 +44,14 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  const createRecorder = () => {
+  const createProgressRecorder = () => {
     const steps: ExportProgress[] = [];
     const wc = fakeWebContents((channel: string, p: ExportProgress) => channel === IPC.exportProgress && steps.push(p));
     return { steps, wc };
   };
 
   it("checks the originals first (progress in bytes) and then exports", async () => {
-    const { steps, wc } = createRecorder();
+    const { steps, wc } = createProgressRecorder();
     // When: exporting
     const result = await runExport(store, wc, sessionId, join(dir, "ok"), { video: false });
     expect("files" in result).toBe(true);
@@ -72,13 +72,13 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     closeSync(fd);
     // When: exporting, the export stops without creating the folder, and names it
     const parent = join(dir, "veraendert");
-    const result = await runExport(store, createRecorder().wc, sessionId, parent, { video: false });
+    const result = await runExport(store, createProgressRecorder().wc, sessionId, parent, { video: false });
     expect(result).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
     expect(existsSync(parent)).toBe(false);
     expect(exportRunning()).toBe(false);
 
     // When: “Trotzdem ausgeben” (export anyway) is chosen, the export follows after the same check
-    const again = await runExport(store, createRecorder().wc, sessionId, parent, {
+    const again = await runExport(store, createProgressRecorder().wc, sessionId, parent, {
       video: false,
       acceptOriginals: true,
     });
@@ -93,7 +93,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     renameSync(video, away);
     try {
       // When: exporting anyway, the export stops without writing
-      const result = await runExport(store, createRecorder().wc, sessionId, join(dir, "fehlt"), {
+      const result = await runExport(store, createProgressRecorder().wc, sessionId, join(dir, "fehlt"), {
         video: true,
         acceptOriginals: true,
       });

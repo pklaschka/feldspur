@@ -21,18 +21,18 @@ afterEach(() => {
   resetRoomStores();
 });
 
-const getLine = (id: string) => document.querySelector(`main #file-${id}`)!;
-const getEntries = (id: string) =>
-  [...getLine(id).querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent);
-const getDialog = () => document.querySelector("dialog[open]")!;
-const getRadios = () => [...getDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-const getChoices = () => [...getDialog().querySelectorAll("fieldset label")].map((label) => label.textContent);
-const submit = () => click(getDialog().querySelector('button[type="submit"]'));
+const getFileRow = (id: string) => document.querySelector(`main #file-${id}`)!;
+const getMenuEntryTexts = (id: string) =>
+  [...getFileRow(id).querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent);
+const getOpenDialog = () => document.querySelector("dialog[open]")!;
+const getRadioButtons = () => [...getOpenDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+const getChoiceLabels = () => [...getOpenDialog().querySelectorAll("fieldset label")].map((label) => label.textContent);
+const submit = () => click(getOpenDialog().querySelector('button[type="submit"]'));
 /** Opens the menu of a file and chooses the entry with this text. */
 const choose = async (id: string, text: string) => {
-  await click(getLine(id).querySelector('button[aria-haspopup="menu"]'));
+  await click(getFileRow(id).querySelector('button[aria-haspopup="menu"]'));
   await click(
-    [...getLine(id).querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent.startsWith(text)),
+    [...getFileRow(id).querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent.startsWith(text)),
   );
 };
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
@@ -66,8 +66,8 @@ describe("what a file can hang on", () => {
 describe("the menu of a file", () => {
   it("offers a photo what images can do", async () => {
     await openRoom();
-    await click(getLine("f14").querySelector('button[aria-haspopup="menu"]'));
-    expect(getEntries("f14")).toEqual([
+    await click(getFileRow("f14").querySelector('button[aria-haspopup="menu"]'));
+    expect(getMenuEntryTexts("f14")).toEqual([
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Als weiteres Bild zu einer Seite…",
@@ -80,8 +80,8 @@ describe("the menu of a file", () => {
 
   it("offers a recording that continues another to stop doing so, no context, and its missing original", async () => {
     await openRoom();
-    await click(getLine("v5").querySelector('button[aria-haspopup="menu"]'));
-    expect(getEntries("v5")).toEqual([
+    await click(getFileRow("v5").querySelector('button[aria-haspopup="menu"]'));
+    expect(getMenuEntryTexts("v5")).toEqual([
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
       "Nicht mehr Fortsetzung von V-04",
@@ -93,8 +93,8 @@ describe("the menu of a file", () => {
 
   it("offers a further image of a page only to leave its page or the session", async () => {
     await openRoom();
-    await click(getLine("t1b").querySelector('button[aria-haspopup="menu"]'));
-    expect(getEntries("t1b")).toEqual(["Von Seite T-01 lösen", "Aus dem Einsatz nehmen"]);
+    await click(getFileRow("t1b").querySelector('button[aria-haspopup="menu"]'));
+    expect(getMenuEntryTexts("t1b")).toEqual(["Von Seite T-01 lösen", "Aus dem Einsatz nehmen"]);
   });
 });
 
@@ -138,12 +138,12 @@ describe("the dialogs of a file", () => {
     await openRoom({ moveSources });
     await choose("v2", "Anderes Gerät");
     // The file's own device is not offered; a new one is.
-    expect(getChoices()).toEqual(["Rekorder", "Handy Testperson A", "Fotos Gehege", "Tagebuch", "Neues Gerät"]);
+    expect(getChoiceLabels()).toEqual(["Rekorder", "Handy Testperson A", "Fotos Gehege", "Tagebuch", "Neues Gerät"]);
     // When: sent without a choice, then with the recorder
     await submit();
     expect(moveSources).not.toHaveBeenCalled();
-    expect(getDialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Zielgerät");
-    await click(getRadios()[0]);
+    expect(getOpenDialog().querySelector('[role="alert"]')?.textContent).toContain("Wähl das Zielgerät");
+    await click(getRadioButtons()[0]);
     await submit();
     await settle();
     // Then
@@ -155,14 +155,14 @@ describe("the dialogs of a file", () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
     await openRoom({ moveSources });
     await choose("v2", "Anderes Gerät");
-    await click(getRadios().at(-1));
+    await click(getRadioButtons().at(-1));
     // When: sent without a name
     await submit();
     // Then: the field asks for one
     expect(moveSources).not.toHaveBeenCalled();
-    expect(getDialog().textContent).toContain("Gib dem neuen Gerät einen Namen.");
+    expect(getOpenDialog().textContent).toContain("Gib dem neuen Gerät einen Namen.");
     // When: named
-    await type(getDialog().querySelector<HTMLInputElement>('input:not([type="radio"])')!, " GoPro ");
+    await type(getOpenDialog().querySelector<HTMLInputElement>('input:not([type="radio"])')!, " GoPro ");
     await submit();
     await settle();
     // Then
@@ -173,7 +173,7 @@ describe("the dialogs of a file", () => {
     const setPartOf = vi.fn(async (_id: string, _main: string | null) => view);
     await openRoom({ setPartOf });
     await choose("f14", "Als weiteres Bild");
-    const page = getRadios().find((radio) => radio.closest("label")?.textContent.startsWith("T-01"))!;
+    const page = getRadioButtons().find((radio) => radio.closest("label")?.textContent.startsWith("T-01"))!;
     await click(page);
     await submit();
     await settle();
@@ -184,13 +184,13 @@ describe("the dialogs of a file", () => {
     const setFollows = vi.fn(async (_id: string, _prev: string | null) => view);
     await openRoom({ setFollows });
     await choose("v2", "Setzt eine Aufnahme fort");
-    await click(getRadios()[0]);
+    await click(getRadioButtons()[0]);
     await submit();
     await settle();
     expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getRow("v2"), view)[0]!.id);
     // When: opened again
     await choose("v2", "Setzt eine Aufnahme fort");
     // Then: nothing is chosen
-    expect(getRadios().some((radio) => radio.checked)).toBe(false);
+    expect(getRadioButtons().some((radio) => radio.checked)).toBe(false);
   });
 });

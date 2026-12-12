@@ -14,8 +14,8 @@ const formatOptionalTimeOfDay = (ms: number | undefined) => (ms === undefined ? 
 describe("Time resolution on the test market", () => {
   // Given: the made-up market day from scenario.ts (recorder as reference, camera with clap, two phones)
   const input = createTestMarket();
-  const resolved = resolveTimeline(input);
-  const getPlacement = (id: string) => resolved.placements.get(id)!;
+  const timeline = resolveTimeline(input);
+  const getPlacement = (id: string) => timeline.placements.get(id)!;
 
   it("reference clock: recorder from metadata, certain", () => {
     expect(formatOptionalTimeOfDay(getPlacement("ZOOM0004.m4a").startMs)).toBe("10:15:00");
@@ -24,7 +24,7 @@ describe("Time resolution on the test market", () => {
   });
 
   it("camera: offset +2:47 from the clap, applies to both clips", () => {
-    const cam = resolved.deviceClocks.get("camA")!;
+    const cam = timeline.deviceClocks.get("camA")!;
     expect(cam.offsetMs).toBe(167_000);
     expect(cam.basis).toBe("anchor");
     expect(formatOptionalTimeOfDay(getPlacement("C0012.MP4").startMs)).toBe("10:16:00");
@@ -47,15 +47,15 @@ describe("Time resolution on the test market", () => {
   });
 
   it("diary: lookback reaches back before the noted-at time", () => {
-    expect(formatOptionalTimeOfDay(resolved.diary.get("d1")!.fromMs)).toBe("10:05:00");
-    expect(formatOptionalTimeOfDay(resolved.diary.get("d2")!.fromMs)).toBe("10:17:00");
+    expect(formatOptionalTimeOfDay(timeline.diary.get("d1")!.fromMs)).toBe("10:05:00");
+    expect(formatOptionalTimeOfDay(timeline.diary.get("d2")!.fromMs)).toBe("10:17:00");
     expect(formatOptionalTimeOfDay(getPlacement("Tagebuch_S01.jpg").startMs)).toBe("10:12:00");
     expect(formatOptionalTimeOfDay(getPlacement("Tagebuch_S01.jpg").endMs)).toBe("10:12:00");
   });
 
   it("there are no contradictions at the test market", () => {
-    expect(resolved.anchorConflicts).toEqual([]);
-    for (const pl of resolved.placements.values()) expect(pl.conflicts).toEqual([]);
+    expect(timeline.anchorConflicts).toEqual([]);
+    for (const pl of timeline.placements.values()) expect(pl.conflicts).toEqual([]);
   });
 });
 
@@ -77,8 +77,8 @@ describe("time resolution: special cases", () => {
       confidence: null,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
-    const pl = resolved.placements.get("LEIH.MP4")!;
+    const timeline = resolveTimeline(input);
+    const pl = timeline.placements.get("LEIH.MP4")!;
     // Then: it lies 5 s before the clap via the anchor
     expect(formatTimeOfDay(pl.startMs)).toBe("10:40:25");
     expect(pl.basis.kind).toBe("anchor");
@@ -138,14 +138,14 @@ describe("time resolution: special cases", () => {
       enabled: true,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the offset applies to the whole camera, also to the first clip
-    const cam = resolved.deviceClocks.get("camA")!;
+    const cam = timeline.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("spoken");
     expect(cam.offsetMs).toBe(167_000);
     // The first clip has no announcement, but lies correctly via the synced clock.
-    expect(formatTimeOfDay(resolved.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
-    expect(resolved.placements.get("C0012.MP4")!.status).toBe("check"); // ± 2,2 s
+    expect(formatTimeOfDay(timeline.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(timeline.placements.get("C0012.MP4")!.status).toBe("check"); // ± 2,2 s
   });
 
   it("an anchor beats an announcement of the same camera exact to the minute (#117)", () => {
@@ -166,14 +166,14 @@ describe("time resolution: special cases", () => {
       enabled: true,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the more precise anchor applies, without contradiction
-    const cam = resolved.deviceClocks.get("camA")!;
+    const cam = timeline.deviceClocks.get("camA")!;
     expect(cam.basis).toBe("anchor");
     expect(cam.offsetMs).toBe(167_000);
-    expect(formatTimeOfDay(resolved.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(resolved.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
-    expect(resolved.anchorConflicts).toEqual([]);
+    expect(formatTimeOfDay(timeline.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(timeline.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(timeline.anchorConflicts).toEqual([]);
   });
 
   it("an anchor still applies if the anchored clip itself is confirmed (#117)", () => {
@@ -217,12 +217,12 @@ describe("time resolution: special cases", () => {
       },
     );
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the camera stays at the anchor, the confirmed clip keeps its position
-    expect(resolved.deviceClocks.get("camA")!.basis).toBe("anchor");
-    expect(formatTimeOfDay(resolved.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
-    expect(resolved.placements.get("C0012.MP4")!.basis.kind).toBe("checked");
-    expect(formatTimeOfDay(resolved.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(timeline.deviceClocks.get("camA")!.basis).toBe("anchor");
+    expect(formatTimeOfDay(timeline.placements.get("C0012.MP4")!.startMs)).toBe("10:16:00");
+    expect(timeline.placements.get("C0012.MP4")!.basis.kind).toBe("checked");
+    expect(formatTimeOfDay(timeline.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
   it("an anchor beats an offset entered by hand for the same camera", () => {
@@ -231,12 +231,12 @@ describe("time resolution: special cases", () => {
     const cam = input.devices.find((d) => d.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the anchor applies to the whole camera, without contradiction
-    expect(resolved.deviceClocks.get("camA")!.basis).toBe("anchor");
-    expect(resolved.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
-    expect(formatTimeOfDay(resolved.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
-    expect(resolved.anchorConflicts).toEqual([]);
+    expect(timeline.deviceClocks.get("camA")!.basis).toBe("anchor");
+    expect(timeline.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
+    expect(formatTimeOfDay(timeline.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(timeline.anchorConflicts).toEqual([]);
   });
 
   it("an anchor beats the manual entry even if the anchored clip is placed via an announcement", () => {
@@ -258,11 +258,11 @@ describe("time resolution: special cases", () => {
       enabled: true,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the anchor sets the camera clock, and the second clip follows it
-    expect(resolved.deviceClocks.get("camA")!.basis).toBe("anchor");
-    expect(resolved.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
-    expect(formatTimeOfDay(resolved.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
+    expect(timeline.deviceClocks.get("camA")!.basis).toBe("anchor");
+    expect(timeline.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
+    expect(formatTimeOfDay(timeline.placements.get("C0013.MP4")!.startMs)).toBe("10:40:10");
   });
 
   /** Camera estimated by hand 28 s off, plus an anchor from the first clip to a photo from phone B (#228). */
@@ -301,12 +301,12 @@ describe("time resolution: special cases", () => {
       // Given: camera by hand +3:15 (true +2:47), photo from phone B anchored to clip V-01 at 0:05
       const input = createPhotoOnCamera({ swap, photoFirst, withoutTime });
       // When: the clap binds the camera to the reference
-      const resolved = resolveTimeline(input);
+      const timeline = resolveTimeline(input);
       // Then: the photo moves with the camera, and no anchor contradicts
-      expect(resolved.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
-      expect(formatOptionalTimeOfDay(resolved.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:16:05");
-      expect(resolved.placements.get("IMG_20260914_104050.jpg")!.status).toBe("ok");
-      expect(resolved.anchorConflicts).toEqual([]);
+      expect(timeline.deviceClocks.get("camA")!.offsetMs).toBe(167_000);
+      expect(formatOptionalTimeOfDay(timeline.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:16:05");
+      expect(timeline.placements.get("IMG_20260914_104050.jpg")!.status).toBe("ok");
+      expect(timeline.anchorConflicts).toEqual([]);
     },
   );
 
@@ -314,13 +314,13 @@ describe("time resolution: special cases", () => {
     // Given: camera by hand +3:15, no clap, only the anchor photo = V-01 at 0:05
     const input = createPhotoOnCamera({ clap: false });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the camera stays at the manual entry, the photo follows it, the second clip lies as without the anchor
     const without = resolveTimeline({ ...input, anchors: [] });
-    expect(resolved.deviceClocks.get("camA")!.basis).toBe("manual");
-    expect(resolved.deviceClocks.get("phoneB")!.basis).toBe("anchor");
-    expect(formatOptionalTimeOfDay(resolved.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:15:37");
-    expect(resolved.placements.get("C0013.MP4")).toEqual(without.placements.get("C0013.MP4"));
+    expect(timeline.deviceClocks.get("camA")!.basis).toBe("manual");
+    expect(timeline.deviceClocks.get("phoneB")!.basis).toBe("anchor");
+    expect(formatOptionalTimeOfDay(timeline.placements.get("IMG_20260914_104050.jpg")!.startMs)).toBe("10:15:37");
+    expect(timeline.placements.get("C0013.MP4")).toEqual(without.placements.get("C0013.MP4"));
   });
 
   it("without the anchor the manual entry applies again", () => {
@@ -330,10 +330,10 @@ describe("time resolution: special cases", () => {
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     input.anchors[0]!.enabled = false;
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the entered offset counts
-    expect(resolved.deviceClocks.get("camA")!.basis).toBe("manual");
-    expect(formatTimeOfDay(resolved.placements.get("C0013.MP4")!.startMs)).toBe("10:40:12");
+    expect(timeline.deviceClocks.get("camA")!.basis).toBe("manual");
+    expect(formatTimeOfDay(timeline.placements.get("C0013.MP4")!.startMs)).toBe("10:40:12");
   });
 
   it("switched-off evidence does not count", () => {
@@ -389,10 +389,10 @@ describe("time resolution: special cases", () => {
       device.offsetBasis = "unknown";
     }
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: it points this out, and no camera clock is synced
-    expect(resolved.placements.get("ZOOM0004.m4a")!.notes).toContain("Keine Referenzuhr gewählt");
-    expect(resolved.deviceClocks.get("camA")!.offsetMs).toBeNull();
+    expect(timeline.placements.get("ZOOM0004.m4a")!.notes).toContain("Keine Referenzuhr gewählt");
+    expect(timeline.deviceClocks.get("camA")!.offsetMs).toBeNull();
   });
 
   it("a contradicting second anchor is reported", () => {
@@ -411,16 +411,16 @@ describe("time resolution: special cases", () => {
       confidence: null,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: it is reported with the difference
-    expect(resolved.anchorConflicts).toEqual([{ anchorId: "bad", differenceMs: 10_000 }]);
+    expect(timeline.anchorConflicts).toEqual([{ anchorId: "bad", differenceMs: 10_000 }]);
     // and: both anchored recordings are no longer “certain”
     for (const id of ["ZOOM0004.m4a", "C0013.MP4"]) {
-      expect(resolved.placements.get(id)!.status).toBe("check");
-      expect(resolved.placements.get(id)!.notes).toContain("Anker widerspricht um 0:10");
+      expect(timeline.placements.get(id)!.status).toBe("check");
+      expect(timeline.placements.get(id)!.notes).toContain("Anker widerspricht um 0:10");
     }
     // and: recordings without this anchor stay as they were
-    expect(resolved.placements.get("C0012.MP4")!.status).toBe("ok");
+    expect(timeline.placements.get("C0012.MP4")!.status).toBe("ok");
   });
 
   it("uncertainties add up quadratically", () => {
@@ -452,14 +452,14 @@ describe("follow-up recordings and pages from several images", () => {
       },
     );
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: each begins at the end of the previous one
-    const two = resolved.placements.get("ZOOM0004_002.m4a")!;
+    const two = timeline.placements.get("ZOOM0004_002.m4a")!;
     expect(formatOptionalTimeOfDay(two.startMs)).toBe("10:41:30");
     expect(two.basis.kind).toBe("follows");
     expect(two.basis.detail).toBe("Folgeaufnahme von A-01");
     expect(two.status).toBe("ok");
-    expect(formatOptionalTimeOfDay(resolved.placements.get("ZOOM0004_003.m4a")!.startMs)).toBe("10:51:30");
+    expect(formatOptionalTimeOfDay(timeline.placements.get("ZOOM0004_003.m4a")!.startMs)).toBe("10:51:30");
   });
 
   it("an own manual entry takes precedence over the chaining", () => {
@@ -508,10 +508,10 @@ describe("follow-up recordings and pages from several images", () => {
       ...CONTEXT_DEFAULTS,
     });
     // When: Feldspur computes the timeline
-    const resolved = resolveTimeline(input);
+    const timeline = resolveTimeline(input);
     // Then: the frame counts for the page, and the image lies like the page
-    const main = resolved.placements.get("Tagebuch_S02.jpg")!;
-    const part = resolved.placements.get("S02b")!;
+    const main = timeline.placements.get("Tagebuch_S02.jpg")!;
+    const part = timeline.placements.get("S02b")!;
     expect(formatOptionalTimeOfDay(main.endMs)).toBe("10:35:00");
     expect([part.startMs, part.endMs]).toEqual([main.startMs, main.endMs]);
     expect(part.basis.kind).toBe("part");

@@ -34,7 +34,7 @@ afterEach(closeApps);
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
 const getRows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
-const getSheet = (heading: string) =>
+const getSectionByHeading = (heading: string) =>
   [...document.querySelectorAll("main section")].find((s) => s.querySelector("h2")?.textContent === heading)!;
 const getButton = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
 const getStatuses = () =>
@@ -79,7 +79,7 @@ describe("arithmetic of the field calendar", () => {
 describe("field calendar", () => {
   it("shows one row per session with what was counted and what each still needs", async () => {
     await openPage();
-    expect(getSheet("Feldkalender")).toBeDefined();
+    expect(getSectionByHeading("Feldkalender")).toBeDefined();
     expect(getRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
       expect.stringMatching(
@@ -141,7 +141,7 @@ describe("field calendar", () => {
 describe("key figures", () => {
   it("shows the two tables over all sessions and the line that names the software", async () => {
     await openPage();
-    const metrics = getSheet("Kennwerte für den Methodenteil");
+    const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu allen 3 Einsätzen");
     expect(metrics.querySelectorAll("table")).toHaveLength(2);
     expect(metrics.textContent).toContain("FS-RBAV-DDHU-CP6G");
@@ -151,7 +151,7 @@ describe("key figures", () => {
   it("counts only the sessions with a tick", async () => {
     await openPage();
     await click(getRows()[1]!.querySelector('input[type="checkbox"]'));
-    const metrics = getSheet("Kennwerte für den Methodenteil");
+    const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu 2 von 3 Einsätzen mit Häkchen");
     expect(metrics.textContent).not.toContain("FS-53SQ-KK2P-9RTA");
     await click(getRows()[0]!.querySelector('input[type="checkbox"]'));

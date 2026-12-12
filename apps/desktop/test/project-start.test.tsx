@@ -17,14 +17,18 @@ const PROJECT = {
   sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
 } as unknown as ProjectInfo;
 
-const createRecent = (name: string, missing = false): RecentProject => ({
+const createRecentProject = (name: string, missing = false): RecentProject => ({
   path: `/Beispiel/${name}.feldspur`,
   name,
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
 });
-const RECENT = [createRecent("Zoo"), createRecent("Otter-Test"), createRecent("Verschwunden", true)];
+const RECENT = [
+  createRecentProject("Zoo"),
+  createRecentProject("Otter-Test"),
+  createRecentProject("Verschwunden", true),
+];
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);

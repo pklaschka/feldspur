@@ -132,10 +132,10 @@ describe("Creating a backup", () => {
     seededStore.addSession({ title: "Nach der Sicherung", date: "2026-09-15", place: "", extra: {} });
     seededStore.close();
     // Then: the backup contains the state from before, readable on its own
-    const reopened = ProjectStore.open(dest);
-    expect(reopened.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
-    expect(reopened.getMeta("name")).toBe("Feldforschung");
-    reopened.close();
+    const reopenedBackup = ProjectStore.open(dest);
+    expect(reopenedBackup.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
+    expect(reopenedBackup.getMeta("name")).toBe("Feldforschung");
+    reopenedBackup.close();
   });
 
   it("never overwrites the project file itself", () => {
