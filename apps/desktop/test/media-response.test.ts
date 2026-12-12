@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { fileResponse, mediaType, parseRange } from "../src/main/media-response.ts";
+import { createFileResponse, guessMediaType, parseRange } from "../src/main/media-response.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "feldspur-media-"));
 const file = join(dir, "x.m4a");
@@ -21,11 +21,11 @@ describe("Serving originals", () => {
     ${"Tagebuch.jpg"}     | ${"image/jpeg"}
     ${"projekt.feldspur"} | ${null}
   `("$file is served as $type", ({ file, type }) => {
-    expect(mediaType(file)).toBe(type);
+    expect(guessMediaType(file)).toBe(type);
   });
 
   it("does not serve unknown types (415)", () => {
-    expect(fileResponse(file, "notizen.txt", null).status).toBe(415);
+    expect(createFileResponse(file, "notizen.txt", null).status).toBe(415);
   });
 
   it.each`
@@ -43,16 +43,16 @@ describe("Serving originals", () => {
 
   it("serves ranges with 206", async () => {
     // When: bytes 2–5 are requested, then 206 with exactly this range
-    const r = fileResponse(file, "x.m4a", "bytes=2-5");
+    const r = createFileResponse(file, "x.m4a", "bytes=2-5");
     expect(r.status).toBe(206);
     expect(r.headers.get("Content-Range")).toBe("bytes 2-5/10");
     expect(await r.text()).toBe("2345");
     // When: without a range, then 200 and the whole file
-    const all = fileResponse(file, "x.m4a", null);
+    const all = createFileResponse(file, "x.m4a", null);
     expect(all.status).toBe(200);
     expect(all.headers.get("Accept-Ranges")).toBe("bytes");
     expect(await all.text()).toBe("0123456789");
     // When: beyond the end, then 416
-    expect(fileResponse(file, "x.m4a", "bytes=20-").status).toBe(416);
+    expect(createFileResponse(file, "x.m4a", "bytes=20-").status).toBe(416);
   });
 });

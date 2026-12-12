@@ -3,8 +3,8 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `sessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
- * Almost all functions return the session id so the caller can build the new view (`undoableView`).
+ * steps. The time helpers (`parseTimeOfDayNear`, `getSessionSpan`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * Almost all functions return the session id so the caller can build the new view (`handleUndoableView`).
  */
 import {
   combineUncertainty,
@@ -111,13 +111,13 @@ export function parseTimeOfDayNear(
   // Calendar days as "2026-09-14" compare in order as text.
   const firstDay = toCalendarDay(near.fromMs - NEAR_DAY_MARGIN_MS);
   const lastDay = toCalendarDay(near.toMs + NEAR_DAY_MARGIN_MS);
-  const dist = (candidateMs: number) =>
+  const measureDistance = (candidateMs: number) =>
     candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
   let best = base;
   for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
     const candidateDay = toCalendarDay(candidateMs);
     if (candidateDay < firstDay || candidateDay > lastDay) continue;
-    if (dist(candidateMs) < dist(best)) best = candidateMs;
+    if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
   }
   return best;
 }
@@ -126,7 +126,7 @@ export function parseTimeOfDayNear(
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function sessionSpan(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
+export function getSessionSpan(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
   let fromMs = Infinity;
@@ -202,7 +202,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
-  const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : sessionSpan(store, session.id);
+  const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : getSessionSpan(store, session.id);
   const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
@@ -428,7 +428,7 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
 }
 
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
-export function proposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
+export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
   const wanted = new Set(anchorIds);
   const open = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
   return pickBestPerDevice(
@@ -441,7 +441,7 @@ export function proposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds
  * devices are settled. Returns the number of accepted suggestions.
  */
 export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id[]): number {
-  const picked = proposalsToConfirm(store, sessionId, anchorIds);
+  const picked = findProposalsToConfirm(store, sessionId, anchorIds);
   store.transaction(() => {
     const devices = new Set<Id>();
     for (const id of picked) {
