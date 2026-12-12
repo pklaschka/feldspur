@@ -1,32 +1,32 @@
 /** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
-export { bridge } from "./bridge.ts";
-export { collectedQuery, collectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
+export { getBridge } from "./bridge.ts";
+export { getCollectedQuery, getCollectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
   FILE_CHECK_MUTATION_KEY,
-  fileCheckOutcomeQuery,
-  fileCheckRunQuery,
+  getFileCheckOutcomeQuery,
+  getFileCheckRunQuery,
   setFileCheckOutcome,
   type FileCheckOutcome,
 } from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
-export { fakePlatform } from "./fake.ts";
+export { createFakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export type { Platform } from "./platform.ts";
 export {
-  backupsQuery,
-  changeLogQuery,
-  citationQuery,
+  getBackupsQuery,
+  getChangeLogQuery,
+  getCitationQuery,
   createQueryClient,
-  historyQuery,
+  getHistoryQuery,
   invalidateProjectOriginals,
-  projectOriginalsQuery,
-  projectOverviewQuery,
-  projectQuery,
-  recentProjectsQuery,
-  researchersQuery,
-  sessionViewQuery,
+  getProjectOriginalsQuery,
+  getProjectOverviewQuery,
+  getProjectQuery,
+  getRecentProjectsQuery,
+  getResearchersQuery,
+  getSessionViewQuery,
   setProject,
   setProjectOriginals,
   setResearchers,

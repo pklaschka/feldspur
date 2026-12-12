@@ -6,7 +6,7 @@ import type { WireError } from "@feldspur/core/errors";
 import type { ImportResult } from "../../shared/api.ts";
 import { VIEW } from "./fixtures.ts";
 
-const unreadable = (fileName: string, code: string, message: string): WireError => ({
+const createUnreadableError = (fileName: string, code: string, message: string): WireError => ({
   code: "media/import.fileUnreadable",
   origin: "media/import",
   kind: "outside",
@@ -38,7 +38,7 @@ export const WITH_REMARKS: ImportResult = {
         message: 'media/import.formatNotShown {"fileName":"IMG_0418.HEIC","kind":"photo"}',
       },
       {
-        ...unreadable("DSC_0090.MOV", "EIO", "i/o error, read"),
+        ...createUnreadableError("DSC_0090.MOV", "EIO", "i/o error, read"),
         code: "media/import.fileDamaged",
         message: 'media/import.fileDamaged {"fileName":"DSC_0090.MOV"}',
       },

@@ -11,7 +11,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "./Button.tsx";
-import { cx } from "./cx.ts";
+import { joinClassNames } from "./cx.ts";
 import styles from "./Dialog.module.css";
 
 /** The ways a dialog may be left without one of its buttons, each with its value of the attribute `closedby`. */
@@ -94,7 +94,7 @@ export function Dialog(props: DialogProps) {
       aria-labelledby={titleId}
       aria-describedby={props.description && !props.bare ? descriptionId : undefined}
       data-bare={props.bare || undefined}
-      className={cx(styles.dialog, SIZES[size])}
+      className={joinClassNames(styles.dialog, SIZES[size])}
       // Also fires when the caller closes it; only a dialog left by the person is reported.
       onClose={() => open && onClose()}
     >

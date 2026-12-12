@@ -10,7 +10,7 @@ import { getCalendarAxis, getDayStart, formatHourLabel, type CalendarDay } from 
 import type { OverviewSession } from "../../shared/api.ts";
 
 /** What the field calendar needs of each session, also for the graphic. */
-export function calendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
+export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
   return sessions.map((s) => ({ date: s.date, title: s.title, place: s.place, marks: s.marks }));
 }
 
@@ -21,13 +21,13 @@ export function calendarDays(sessions: readonly OverviewSession[]): CalendarDay[
  *   group the sessions keep their order.
  */
 export function placeGroups(sessions: readonly OverviewSession[]): { place: string; sessions: OverviewSession[] }[] {
-  const by = new Map<string, OverviewSession[]>();
+  const byPlace = new Map<string, OverviewSession[]>();
   for (const session of sessions) {
     const key = session.place.trim();
-    by.set(key, [...(by.get(key) ?? []), session]);
+    byPlace.set(key, [...(byPlace.get(key) ?? []), session]);
   }
-  return [...by.entries()]
-    .sort(([a], [b]) => Number(a === "") - Number(b === ""))
+  return [...byPlace.entries()]
+    .sort(([placeA], [placeB]) => Number(placeA === "") - Number(placeB === ""))
     .map(([place, list]) => ({ place, sessions: list }));
 }
 
@@ -41,10 +41,10 @@ export type Axis = ReturnType<typeof getCalendarAxis>;
 /**
  * “10:42” for a clock time; past midnight “+1 02:15”, before it “-1 23:30”, as on the axis. Shown above the pointer.
  *
- * @param ms Clock time in ms since midnight of the session's date.
+ * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
-export function timeOfDayLabel(ms: number): string {
-  const minutes = Math.floor(ms / 60_000);
+export function formatTimeOfDayLabel(fromDayStartMs: number): string {
+  const minutes = Math.floor(fromDayStartMs / 60_000);
   return `${formatHourLabel(Math.floor(minutes / 60) * 3_600_000)}:${String(((minutes % 60) + 60) % 60).padStart(2, "0")}`;
 }
 
@@ -52,10 +52,10 @@ export function timeOfDayLabel(ms: number): string {
  * Place of a clock time on the axis, in percent of its width: 0 at `axis.fromMs`, 100 at `axis.toMs`. On an axis
  * from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the tracks and for the hours above them.
  *
- * @param ms Clock time in ms since midnight of the session's date.
+ * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
-export function position(axis: Axis, ms: number): number {
-  return ((ms - axis.fromMs) / (axis.toMs - axis.fromMs)) * 100;
+export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
+  return ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * 100;
 }
 
 /**
@@ -65,7 +65,7 @@ export function position(axis: Axis, ms: number): number {
  * @returns The point as the timeline counts it (`LocalMs`: date and time of day); for the keyboard the session's first mark, and
  *   `undefined` when there is none.
  */
-export function plainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
+export function getPlainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
   if (share !== null) return getDayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
   const first = Math.min(...session.marks.map((mark) => mark.fromMs));
   return Number.isFinite(first) ? first : undefined;

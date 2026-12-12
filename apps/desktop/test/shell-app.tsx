@@ -5,7 +5,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { fakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
 import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/api.ts";
 
@@ -81,7 +81,7 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   const host = document.createElement("div");
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });
-  const platform = fakePlatform({
+  const platform = createFakePlatform({
     currentProject: async () => project,
     projectOverview: async () => emptyOverview(project),
     ...REPLIES,

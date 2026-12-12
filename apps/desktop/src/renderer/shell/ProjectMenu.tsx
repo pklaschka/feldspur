@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { recentProjectsQuery, usePlatform } from "../platform/index.ts";
+import { getRecentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { PROJECT_COMMANDS, useProject } from "../project/index.ts";
 import { useCommand } from "../commands/index.ts";
 import { Button, Caption, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSeparator } from "../ui/index.ts";
@@ -24,7 +24,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const { t } = useLingui();
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
-  const { data: recent = [] } = useQuery(recentProjectsQuery(platform));
+  const { data: recent = [] } = useQuery(getRecentProjectsQuery(platform));
   const { name } = props.project;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
@@ -35,9 +35,9 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
         <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
       </Caption>
       <MenuButton variant="rail" className={styles.switch} label={props.project.name}>
-        {others.map((r) => (
-          <MenuItem key={r.path} icon="file" onSelect={() => openRecent(r.path)}>
-            {r.name}
+        {others.map((recent) => (
+          <MenuItem key={recent.path} icon="file" onSelect={() => openRecent(recent.path)}>
+            {recent.name}
           </MenuItem>
         ))}
         {others.length > 0 && <MenuSeparator />}

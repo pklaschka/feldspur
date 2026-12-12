@@ -7,7 +7,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { FileCheckRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
-import { ErrorNote, mismatchText } from "../errors/index.ts";
+import { ErrorNote, getMismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
 import { Button, LinkButton, Note, Progress, Sheet } from "../ui/index.ts";
 import { OriginalFolders } from "./OriginalFolders.tsx";
@@ -149,9 +149,9 @@ function Body(props: { originals: ProjectOriginals; actions: ReturnType<typeof u
 function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
   const { t } = useLingui();
   const { task, progress, cancelling } = props.activeRun;
-  const done = progress?.done ?? 0;
+  const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const doneShare = task === "checking" && total > 0 ? done / total : undefined;
+  const doneShare = task === "checking" && total > 0 ? doneCount / total : undefined;
   return (
     <div className={styles.running}>
       <div className={styles.runningLine}>
@@ -183,9 +183,9 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
 /** The sentence that says what Feldspur is doing right now. */
 function Headline(props: { activeRun: FileCheckRun }) {
   const { task, progress } = props.activeRun;
-  const done = progress?.done ?? 0;
+  const doneCount = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const currentNumber = Math.min(done + 1, total);
+  const currentNumber = Math.min(doneCount + 1, total);
   if (task === "checking") {
     return total > 0 ? (
       <Trans comment="While every original is read again; {currentNumber}: the file in hand, {total}: count of files">
@@ -205,7 +205,7 @@ function Headline(props: { activeRun: FileCheckRun }) {
   return (
     <Plural
       comment="While searching a folder for originals, first step; the count of files looked at grows"
-      value={done}
+      value={doneCount}
       one="Feldspur durchsucht den Ordner: # Datei angesehen."
       other="Feldspur durchsucht den Ordner: # Dateien angesehen."
     />
@@ -270,7 +270,7 @@ function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
       <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
         {label}: <span className={styles.path}>{path}</span> nicht übernommen.
       </Trans>{" "}
-      {i18n._(mismatchText(reason))}
+      {i18n._(getMismatchText(reason))}
     </li>
   );
 }

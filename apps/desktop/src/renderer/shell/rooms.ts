@@ -82,12 +82,12 @@ export type RoomId = (typeof ROOMS)[number]["id"];
 export const FIRST_ROOM: RoomId = ROOMS[0].id;
 
 /** The room for an id from the address; unknown ids give `undefined`. */
-export function roomById(id: string): RoomEntry | undefined {
+export function findRoom(id: string): RoomEntry | undefined {
   return ROOMS.find((r) => r.id === id);
 }
 
 /** The room that follows `id` in the order of work; `undefined` after the last one and for unknown ids. */
-export function roomAfter(id: string): RoomEntry | undefined {
+export function findRoomAfter(id: string): RoomEntry | undefined {
   const index = ROOMS.findIndex((r) => r.id === id);
   return index < 0 ? undefined : ROOMS[index + 1];
 }

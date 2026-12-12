@@ -10,12 +10,17 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createBugError, FeldspurError, restoreFromWire, toWire, type ErrorKind } from "@feldspur/core/errors";
-import { describeError, ErrorNote } from "../src/renderer/errors/index.ts";
+import { getShownError, ErrorNote } from "../src/renderer/errors/index.ts";
 import { TEXT_CODES } from "../src/renderer/errors/texts.ts";
 import { I18nRoot, setLocale } from "../src/renderer/i18n/index.ts";
 import { i18n } from "../src/renderer/i18n/locale.ts";
-import { createQueryClient, fakePlatform, PlatformProvider, type Platform } from "../src/renderer/platform/index.ts";
-import { reviveError, withErrors } from "../src/renderer/platform/bridge.ts";
+import {
+  createQueryClient,
+  createFakePlatform,
+  PlatformProvider,
+  type Platform,
+} from "../src/renderer/platform/index.ts";
+import { reviveError, addErrorRevival } from "../src/renderer/platform/bridge.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -42,7 +47,7 @@ function definedCodes(): string[] {
 async function show(error: unknown, calls: Partial<Platform> = {}) {
   const host = document.createElement("div");
   const tree: ReactNode = (
-    <PlatformProvider platform={fakePlatform(calls)} queryClient={createQueryClient()}>
+    <PlatformProvider platform={createFakePlatform(calls)} queryClient={createQueryClient()}>
       <I18nRoot>
         <ErrorNote error={error} />
       </I18nRoot>
@@ -80,7 +85,7 @@ describe("texts for the codes", () => {
     ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
   `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
-    const shown = describeError(failure(code, "state", values), i18n);
+    const shown = getShownError(failure(code, "state", values), i18n);
     expect(shown.title).toMatch(title);
     expect(shown.hint).toBe(note);
   });
@@ -91,14 +96,14 @@ describe("texts for the codes", () => {
     ${"a foreign Error"}     | ${new TypeError("x is not a function")}
     ${"an unknown code"}     | ${failure("main/comes-later.new", "state")}
   `("$scenario gets the general text, never the text for development", ({ error }) => {
-    const shown = describeError(error, i18n);
+    const shown = getShownError(error, i18n);
     expect(shown.title).toBe("Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet.");
     expect(shown.title + shown.hint).not.toMatch(/Kontextstück|not a function|kommt-spaeter/);
   });
 
   it("follows the UI language", () => {
     setLocale("en");
-    expect(describeError(new Error("x"), i18n).title).toBe("That did not work, and Feldspur did not expect it.");
+    expect(getShownError(new Error("x"), i18n).title).toBe("That did not work, and Feldspur did not expect it.");
   });
 });
 
@@ -112,11 +117,11 @@ describe("details for development", () => {
     ${"outside"} | ${true}
     ${"bug"}     | ${true}
   `("kind $kind: details $details", ({ kind, details }) => {
-    expect(describeError(failure("main/state.noProject", kind), i18n).details !== null).toBe(details);
+    expect(getShownError(failure("main/state.noProject", kind), i18n).details !== null).toBe(details);
   });
 
   it("name code, module, channel, values and the raw text", () => {
-    const shown = describeError(
+    const shown = getShownError(
       failure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
       i18n,
     );
@@ -140,7 +145,7 @@ describe("details for development", () => {
         }),
       ),
     );
-    const details = describeError(error, i18n).details!;
+    const details = getShownError(error, i18n).details!;
     expect(details).toMatch(/cause: Error: ffmpeg exited with 1\n(.*\n)*cause: Error \[ENOSPC\]: ENOSPC: no space/);
   });
 });
@@ -173,7 +178,7 @@ describe("Aggregate errors", () => {
     });
 
   it("names how many out of how many, and each individual error with its own sentence", () => {
-    const shown = describeError(collected(), i18n);
+    const shown = getShownError(collected(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
     expect(shown.parts.map((p) => p.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
@@ -185,9 +190,9 @@ describe("Aggregate errors", () => {
 
   it("counts correctly in the singular and in English", () => {
     const one = restoreFromWire({ ...toWire(collected()), params: { count: 1, total: 3 } });
-    expect(describeError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
+    expect(getShownError(one, i18n).title).toBe("Eine von 3 Dateien ließ sich nicht einsammeln.");
     setLocale("en");
-    expect(describeError(one, i18n).title).toBe("One of 3 files could not be collected.");
+    expect(getShownError(one, i18n).title).toBe("One of 3 files could not be collected.");
   });
 
   it("shows the individual errors as a list below the sentence", async () => {
@@ -228,8 +233,8 @@ describe("bridge", () => {
       params: {},
       message: "main/state.noProject",
     };
-    const api = withErrors(
-      fakePlatform({
+    const api = addErrorRevival(
+      createFakePlatform({
         currentProject: () =>
           Promise.reject(new Error(`Error invoking remote method: Error: feldspur-error:${JSON.stringify(wire)}`)),
         pathForFile: () => {

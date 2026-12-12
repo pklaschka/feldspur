@@ -15,7 +15,7 @@
     place-items: center;
     min-block-size: 100vb;
     padding: var(--space-8) var(--space-6);
-    background-color: var(--bg);
+    background-color: var(--background);
     color: var(--ink);
   }
 

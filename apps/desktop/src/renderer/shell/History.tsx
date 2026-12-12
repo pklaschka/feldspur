@@ -10,9 +10,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useCommand } from "../commands/index.ts";
-import { errorLine } from "../errors/index.ts";
+import { formatErrorLine } from "../errors/index.ts";
 import {
-  historyQuery,
+  getHistoryQuery,
   setProject,
   setSessionView,
   invalidateOtherSessionViews,
@@ -20,7 +20,7 @@ import {
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
-import { notifies, placeOfTarget } from "./history.ts";
+import { isNotifying, placeOfTarget } from "./history.ts";
 
 /**
  * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
@@ -42,11 +42,11 @@ export function History() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const { sessionId = null } = useParams({ strict: false });
-  const { data: history } = useQuery(historyQuery(platform));
+  const { data: history } = useQuery(getHistoryQuery(platform));
   const undoLabel = t({ comment: "Button in a message: takes the step back", message: "Rückgängig" });
   const redoLabel = t({ comment: "Button in a message: does the undone step again", message: "Wiederholen" });
 
-  const step = useMutation({
+  const stepMutation = useMutation({
     mutationFn: (redo: boolean) => (redo ? platform.redo(sessionId) : platform.undo(sessionId)),
     onSuccess: (result, redo) => {
       setProject(client, result.project);
@@ -60,7 +60,7 @@ export function History() {
         text: redo
           ? t({ comment: "Message after redo; {label}: what the step did", message: `Wiederholt: ${label}` })
           : t({ comment: "Message after undo; {label}: what the step did", message: `Rückgängig gemacht: ${label}` }),
-        action: { label: redo ? undoLabel : redoLabel, run: () => step.mutate(!redo) },
+        action: { label: redo ? undoLabel : redoLabel, run: () => stepMutation.mutate(!redo) },
         secondary: place
           ? {
               label: t({ comment: "Button in a message: leads to the spot that changed", message: "Zeigen" }),
@@ -74,22 +74,22 @@ export function History() {
           : undefined,
       });
     },
-    onError: (error) => showToast({ text: errorLine(error, i18n) }),
+    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
   });
-  useCommand(EDIT_COMMANDS.undo, () => step.mutate(false), Boolean(history?.undo) && !step.isPending);
-  useCommand(EDIT_COMMANDS.redo, () => step.mutate(true), Boolean(history?.redo) && !step.isPending);
+  useCommand(EDIT_COMMANDS.undo, () => stepMutation.mutate(false), Boolean(history?.undo) && !stepMutation.isPending);
+  useCommand(EDIT_COMMANDS.redo, () => stepMutation.mutate(true), Boolean(history?.redo) && !stepMutation.isPending);
 
   // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
   const announceStep = useEffectEvent((label: string) => {
-    showToast({ text: label, action: { label: undoLabel, run: () => step.mutate(false) } });
+    showToast({ text: label, action: { label: undoLabel, run: () => stepMutation.mutate(false) } });
   });
   useEffect(() => {
     if (!history) return;
     const before = seen.current;
     seen.current = history.serial;
-    if (before !== null && history.serial > before && history.undo && notifies(history.undo)) {
+    if (before !== null && history.serial > before && history.undo && isNotifying(history.undo)) {
       announceStep(history.undo);
     }
   }, [history]);

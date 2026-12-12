@@ -52,7 +52,7 @@ export function Collected(props: {
   if (collected.kind === "cancelled") {
     return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
-  const otherDays = stillPresent(collected.otherDays, props.presentIds);
+  const otherDays = keepPresent(collected.otherDays, props.presentIds);
   const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
   if (!hasRemarks && otherDays.length === 0) return null;
   return (
@@ -123,7 +123,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
 }
 
 /** The other days with only the files that are still in the session; days without any drop out. */
-function stillPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
+function keepPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
   return otherDays
     .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => presentIds.has(id)) }))
     .filter((day) => day.sourceIds.length > 0);

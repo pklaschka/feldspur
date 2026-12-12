@@ -9,20 +9,20 @@ import { decodeWire, toFeldspurError, type FeldspurError } from "@feldspur/core/
 import type { Platform } from "./platform.ts";
 
 /** Error of a call: the transmitted one from the main process, otherwise an unexpected one from the bridge. */
-export function reviveError(e: unknown): FeldspurError {
-  return decodeWire(e) ?? toFeldspurError(e, "renderer/platform");
+export function reviveError(error: unknown): FeldspurError {
+  return decodeWire(error) ?? toFeldspurError(error, "renderer/platform");
 }
 
 /** Wraps every call so that errors arrive as `FeldspurError`, whether thrown immediately or as a rejected `Promise`. */
-export function withErrors(api: Platform): Platform {
+export function addErrorRevival(api: Platform): Platform {
   const wrap =
-    (fn: (...args: unknown[]) => unknown) =>
+    (call: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
       try {
-        const result = fn(...args);
+        const result = call(...args);
         return result instanceof Promise
-          ? result.catch((e: unknown) => {
-              throw reviveError(e);
+          ? result.catch((error: unknown) => {
+              throw reviveError(error);
             })
           : result;
       } catch (e) {
@@ -37,6 +37,6 @@ export function withErrors(api: Platform): Platform {
 }
 
 /** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */
-export function bridge(): Platform {
-  return withErrors(window.feldspur);
+export function getBridge(): Platform {
+  return addErrorRevival(window.feldspur);
 }

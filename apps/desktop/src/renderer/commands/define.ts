@@ -62,7 +62,7 @@ const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash
  * letters and named keys are allowed: digits and punctuation lie behind Shift or AltGr depending on the layout (on
  * AZERTY, for instance, all digits) and therefore must be given as a position.
  */
-export function keyProblem(binding: string): string | null {
+export function findKeyProblem(binding: string): string | null {
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   const unknown = parts.find((p) => !MODIFIERS.has(p));
@@ -88,8 +88,8 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   const out: Record<string, Command> = {};
   for (const [name, input] of Object.entries(inputs)) {
     const id = `${scope}.${name}`;
-    for (const key of allKeys(input)) {
-      const problem = keyProblem(key);
+    for (const key of getAllKeys(input)) {
+      const problem = findKeyProblem(key);
       if (problem) throw createBugError("renderer/commands", `Befehl ${id}, Taste ${key}: ${problem}`);
     }
     out[name] = { ...input, id, scope };
@@ -101,17 +101,17 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
 }
 
 /** All keys of a command across all systems. */
-function allKeys(command: CommandInput): string[] {
+function getAllKeys(command: CommandInput): string[] {
   return [...command.keys, ...Object.values(command.extraKeys ?? {}).flat()];
 }
 
 /** The keys of a command on one system, the displayed one first. */
-export function keysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
+export function getKeysOn(command: CommandInput, platform: KeyPlatform): readonly string[] {
   return [...command.keys, ...(command.extraKeys?.[platform] ?? [])];
 }
 
 /** Modifier keys in a fixed order so that `Shift+Mod+Z` and `Mod+Shift+Z` are recognised as equal. */
-function normalized(binding: string): string {
+function normalizeBinding(binding: string): string {
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
   return [...parts.toSorted(), key].join("+");
@@ -132,7 +132,7 @@ export function findConflicts(commands: readonly Command[]): KeyConflict[] {
   const seen = new Map<string, Command[]>();
   const conflicts: KeyConflict[] = [];
   for (const command of commands) {
-    for (const key of new Set(allKeys(command).map(normalized))) {
+    for (const key of new Set(getAllKeys(command).map(normalizeBinding))) {
       const others = seen.get(key) ?? [];
       for (const other of others) {
         const overlap = other.scope === command.scope || other.scope === "app" || command.scope === "app";

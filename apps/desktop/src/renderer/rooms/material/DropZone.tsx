@@ -4,7 +4,7 @@ import { usePlatform } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import styles from "./DropZone.module.css";
 
-const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
+const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
 
 /**
  * The area of the room “Material” that takes dropped files and folders: the whole room. While files hover over it, a
@@ -18,7 +18,7 @@ export function DropZone(props: { busy: boolean; onDrop: (paths: string[]) => vo
   const platform = usePlatform();
   const [over, setOver] = useState(false);
   const allow = (event: DragEvent) => {
-    if (!carriesFiles(event)) return;
+    if (!hasFiles(event)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = props.busy ? "none" : "copy";
     setOver(!props.busy);
@@ -35,7 +35,7 @@ export function DropZone(props: { busy: boolean; onDrop: (paths: string[]) => vo
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
       }}
       onDrop={(event) => {
-        if (!carriesFiles(event)) return;
+        if (!hasFiles(event)) return;
         event.preventDefault();
         setOver(false);
         if (!props.busy) props.onDrop([...event.dataTransfer.files].map((file) => platform.pathForFile(file)));

@@ -3,7 +3,7 @@
  * directly into the cache (`setProject`); nothing is refetched.
  */
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import { getProjectQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 
 /**
  * The open project and the ways to switch it.
@@ -15,27 +15,27 @@ import { projectQuery, recentProjectsQuery, setProject, usePlatform } from "../p
 export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: project } = useSuspenseQuery(projectQuery(platform));
+  const { data: project } = useSuspenseQuery(getProjectQuery(platform));
   // A cancelled file dialog returns null; then the project stays as it is.
   const adopt = (next: typeof project) => {
     if (!next) return;
     setProject(client, next);
     // The list of recent projects has a new first entry.
-    void client.invalidateQueries({ queryKey: recentProjectsQuery(platform).queryKey });
+    void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
   };
-  const open = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
+  const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
   const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
   const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
   const backup = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
   return {
     project,
-    open: () => open.mutate(),
+    open: () => openMutation.mutate(),
     create: () => create.mutate(),
     openRecent: (path: string) => recent.mutate(path),
     openBackup: () => backup.mutate(),
-    error: open.error ?? create.error ?? recent.error ?? backup.error,
+    error: openMutation.error ?? create.error ?? recent.error ?? backup.error,
     dismissError: () => {
-      open.reset();
+      openMutation.reset();
       create.reset();
       recent.reset();
       backup.reset();

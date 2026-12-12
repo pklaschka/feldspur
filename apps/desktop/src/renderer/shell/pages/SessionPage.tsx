@@ -9,7 +9,7 @@ import { resetRoomStores } from "../../platform/index.ts";
 import { useProject } from "../../project/index.ts";
 import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
-import { roomById } from "../rooms.ts";
+import { findRoom } from "../rooms.ts";
 import { SessionHead } from "../SessionHead.tsx";
 import { NotFound } from "./NotFound.tsx";
 
@@ -32,9 +32,9 @@ export function SessionPage() {
       </Page>
     );
   }
-  const open = roomById(room);
+  const openRoom = findRoom(room);
   return (
-    <Page label={open ? i18n._(open.label) : notFound} head={<SessionHead session={session} room={room} />}>
+    <Page label={openRoom ? i18n._(openRoom.label) : notFound} head={<SessionHead session={session} room={room} />}>
       <Outlet />
     </Page>
   );

@@ -10,7 +10,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { announce } from "./announce.ts";
 import { Icon } from "./Icon.tsx";
-import { currentToasts, dismissToast, subscribeToasts, type ToastEntry } from "./toasts.ts";
+import { getCurrentToasts, dismissToast, subscribeToasts, type ToastEntry } from "./toasts.ts";
 import styles from "./Toast.module.css";
 
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
@@ -27,7 +27,7 @@ function subscribeDialogs(listener: () => void): () => void {
 }
 /** What is shown while a dialog is open; one list, so its identity does not change between renders. */
 const NONE: readonly ToastEntry[] = [];
-const dialogOpen = () => document.querySelector("dialog[open]") !== null;
+const isDialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 /**
  * Moves focus into the messages, to the first button of the newest one, so a keyboard or screen reader user reaches
@@ -45,8 +45,8 @@ export function focusToasts(): boolean {
 /** The place for messages. Mounted once, at the end of the app. */
 export function ToastRegion() {
   const { t } = useLingui();
-  const listed = useSyncExternalStore(subscribeToasts, currentToasts);
-  const waiting = useSyncExternalStore(subscribeDialogs, dialogOpen);
+  const listed = useSyncExternalStore(subscribeToasts, getCurrentToasts);
+  const waiting = useSyncExternalStore(subscribeDialogs, isDialogOpen);
   const toasts = waiting ? NONE : listed;
   const region = useRef<HTMLDivElement>(null);
   const announced = useRef(new Set<number>());
@@ -60,9 +60,9 @@ export function ToastRegion() {
   useEffect(() => {
     const element = region.current;
     if (!element) return;
-    const open = element.matches(":popover-open");
-    if (toasts.length && !open) element.showPopover();
-    if (!toasts.length && open) element.hidePopover();
+    const isOpen = element.matches(":popover-open");
+    if (toasts.length && !isOpen) element.showPopover();
+    if (!toasts.length && isOpen) element.hidePopover();
     for (const toast of toasts) {
       if (announced.current.has(toast.id)) continue;
       announced.current.add(toast.id);

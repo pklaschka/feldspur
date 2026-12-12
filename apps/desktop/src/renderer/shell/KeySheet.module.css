@@ -2,7 +2,7 @@
 @layer app {
   .keySheet {
     /* Rows stand close, and the keys take a column wide enough for the longest combination. */
-    --row-pad: 3px;
+    --row-padding: 3px;
     --keys-width: 12rem;
 
     display: flex;
@@ -18,7 +18,7 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-3);
-    padding-block: var(--row-pad);
+    padding-block: var(--row-padding);
 
     & > dt {
       display: flex;

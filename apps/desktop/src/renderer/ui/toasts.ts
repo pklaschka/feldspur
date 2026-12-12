@@ -46,7 +46,7 @@ export function dismissToast(id: number): void {
 }
 
 /** For `useSyncExternalStore`: the messages currently listed. */
-export const currentToasts = (): readonly ToastEntry[] => entries;
+export const getCurrentToasts = (): readonly ToastEntry[] => entries;
 
 /** For `useSyncExternalStore`: tells `listener` about every change. */
 export function subscribeToasts(listener: () => void): () => void {
