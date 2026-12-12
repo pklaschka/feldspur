@@ -796,9 +796,9 @@ export async function renderMontage(
     const doneFrames = new Map<number, number>();
     const last = parts.at(-1);
     // In cards the clock stands still (see `framesFor`); only otherwise it runs on with the frames.
-    const plainDateTimeAt = (piece: Piece, frames: number) =>
+    const plainDateTimeMsAt = (piece: Piece, frames: number) =>
       piece.kind === "card" ? piece.startTimeOfDayMs : piece.startTimeOfDayMs + frames * oneFrameMs;
-    const endClockMs = last ? plainDateTimeAt(last, last.endFrame - last.startFrame) : 0;
+    const endClockMs = last ? plainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
       let doneCount = 0;
       for (const frames of doneFrames.values()) doneCount += frames;
@@ -810,7 +810,7 @@ export async function renderMontage(
         options.onPosition?.({
           part: open + 1,
           parts: parts.length,
-          plainDateTimeMs: plainDateTimeAt(openPart, doneFrames.get(open) ?? 0),
+          plainDateTimeMs: plainDateTimeMsAt(openPart, doneFrames.get(open) ?? 0),
           endClockMs,
         });
       options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);

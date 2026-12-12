@@ -26,7 +26,7 @@ import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { Badge, Checkbox, cssVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
-import { plainDateTimeAt, position, type Axis } from "./calendar.ts";
+import { plainDateTimeMsAt, position, type Axis } from "./calendar.ts";
 import styles from "./CalendarRow.module.css";
 
 /**
@@ -90,7 +90,7 @@ interface RowProps {
 /**
  * The track of a session: a button over the whole width of the axis. Behind the marks a thin line for every hour of
  * `axis.ticks`, on top the line of the pointer (placed by the variable `--at` that the list sets). A click opens the
- * timeline at the time of day under the pointer (`plainDateTimeAt`); from the keyboard, which has no place, at the first mark.
+ * timeline at the time of day under the pointer (`plainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
  *
  * @param props.label Date and name of the session, for the button's name.
  */
@@ -107,7 +107,7 @@ function Track(props: RowProps & { label: string }) {
       type="button"
       className={styles.track}
       // A click made with the keyboard has no place in the track (`detail` 0).
-      onClick={(event) => props.onOpenAt(plainDateTimeAt(session, axis, event.detail === 0 ? null : shareOf(event)))}
+      onClick={(event) => props.onOpenAt(plainDateTimeMsAt(session, axis, event.detail === 0 ? null : shareOf(event)))}
       onMouseMove={(event) => props.onHover(shareOf(event))}
       onMouseLeave={() => props.onHover(null)}
       aria-label={
