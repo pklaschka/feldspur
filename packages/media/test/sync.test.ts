@@ -103,7 +103,7 @@ describe.skipIf(!hasFfmpeg())("Alignment with a badly wrong clock", () => {
     store.updateDevice(cam.id, { timestampsAreUtc: false });
     for (const evidence of store.listEvidence(sessionId))
       if (store.getSource(evidence.sourceId).deviceId === cam.id)
-        store.updateEvidenceTime(evidence.id, evidence.localMs + 29 * 3600_000);
+        store.updateEvidenceTime(evidence.id, evidence.plainDateTimeMs + 29 * 3600_000);
   });
   afterAll(() => {
     store?.close();

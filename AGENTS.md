@@ -56,7 +56,7 @@ release. Add a tool name to select part of the graph. For example, run
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
 - Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
-  Gespeichert und über IPC gereicht werden weiter Zahlen (`LocalMs`, ms seit 1970) und ISO-Texte, weil
+  Gespeichert und über IPC gereicht werden weiter Zahlen (`PlainDateTimeMs`, ms seit 1970) und ISO-Texte, weil
   Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
   bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
   `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
@@ -240,7 +240,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
   eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  Einsatzes, `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`plainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
@@ -311,9 +311,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`queryKey[2] === "view"`); ein Test prüft, dass der Hinweis den Schritt übersteht. (Selbst-Review Stufe 3, #343)
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
-  `countDaysBetween`, `toCalendarDay`, `toLocalMs`), nicht über `86_400_000`, `* 60_000` oder `formatLocal(…).slice(0, 10)`.
+  `countDaysBetween`, `toCalendarDay`, `toPlainDateTimeMs`), nicht über `86_400_000`, `* 60_000` oder `formatPlainDateTimeMs(…).slice(0, 10)`.
   Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
-  gereicht wird weiter `LocalMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
+  gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 
 ## Tests lesbar schreiben
 
@@ -345,6 +345,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
 - PR-Beschreibungen zeigen, was sich in Worten schwer fassen lässt, als Diagramm: Abläufe, Datenfluss, Zustände,
   Aufbau von Modulen oder ein Stapel von PRs als Mermaid-Block (` ```mermaid `, GitHub zeichnet ihn). Ein Diagramm
   ersetzt keine Begründung, es ergänzt sie; wo es nichts zeigt, was der Text nicht schon sagt, fehlt es.
+- Wer Review-Feedback einarbeitet, passt auch die PR-Beschreibung an (Umbenennungstabellen, Regeln, Diagramme),
+  nicht nur den Code. Die Beschreibung zeigt den Stand des Zweigs, nicht den der ersten Fassung.
 - Labels (Namen mit Emoji, genau so schreiben). Art (Feature/Bug/Task), Priorität und Aufwand stehen in den
   Issue-Feldern von GitHub, Duplikate über den Schließgrund, nicht in Labels.
   - Changelog (an PRs, an Issues als Vorschau der Rubrik): `✨ neu`, `📈 verbessert`, `🐛 behoben`, `📖 doku`,

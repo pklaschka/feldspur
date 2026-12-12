@@ -108,7 +108,7 @@ export function fileStamp(dateTime: Temporal.PlainDateTime): string {
 }
 
 /** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `fileStamp`. */
-export function systemLocal(epochMs: number): Temporal.PlainDateTime {
+export function systemPlainDateTime(epochMs: number): Temporal.PlainDateTime {
   return Temporal.Instant.fromEpochMilliseconds(Math.round(epochMs))
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDateTime();

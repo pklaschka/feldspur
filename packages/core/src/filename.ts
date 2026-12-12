@@ -8,7 +8,7 @@
  * Part of collecting: `packages/media/src/evidence.ts` turns the result into time evidence (`TimeEvidence`) of kind
  * “filename”. The custom pattern is stored on the device (`Device.filenamePattern`).
  */
-import { isValidLocal, localMs, type LocalMs } from "./time.ts";
+import { isValidPlainDateTime, plainDateTimeMsFromParts, type PlainDateTimeMs } from "./time.ts";
 import { defineErrors, type ErrorsOf, input } from "./errors.ts";
 
 const E = defineErrors("core/filename", {
@@ -20,7 +20,7 @@ export type FilenameErrors = ErrorsOf<typeof E>;
 /** Time of day a file name states, together with its precision. */
 export interface FilenameTime {
   /** Middle of the possible period. */
-  localMs: LocalMs;
+  plainDateTimeMs: PlainDateTimeMs;
   /** ± half the resolution: second → 500 ms, minute → 30 s. */
   uncertaintyMs: number;
   /** Which part of the name matched. */
@@ -28,7 +28,8 @@ export interface FilenameTime {
   /** Name of the pattern that matched (built-in or the custom one). */
   pattern: string;
   /**
-   * The name carries UTC instead of local time (Google Pixel). `localMs` is then the UTC wall-clock time as written.
+   * The name carries UTC instead of local time (Google Pixel). `plainDateTimeMs` is then the UTC wall-clock time as
+   * written.
    */
   utc?: boolean;
 }
@@ -89,23 +90,28 @@ function toResult(groups: Groups, matched: string, pattern: string, utc = false)
     number,
   ];
   const seconds = groups.s === undefined ? undefined : Number(groups.s);
-  if (!isValidLocal(year, month, day, hour, minute, seconds ?? 0)) return null;
+  if (!isValidPlainDateTime(year, month, day, hour, minute, seconds ?? 0)) return null;
   // The name only states the start of a minute or second. The position is the middle of that period, so the uncertainty
   // is equal on both sides: minute → :30 ± 30 s, second → .5 ± 0.5 s.
   if (seconds === undefined) {
-    return { localMs: localMs(year, month, day, hour, minute, 30), uncertaintyMs: 30_000, matched, pattern };
+    return {
+      plainDateTimeMs: plainDateTimeMsFromParts(year, month, day, hour, minute, 30),
+      uncertaintyMs: 30_000,
+      matched,
+      pattern,
+    };
   }
   const extra = utc ? { utc } : {};
   if (groups.ms !== undefined)
     return {
-      localMs: localMs(year, month, day, hour, minute, seconds, Number(groups.ms)),
+      plainDateTimeMs: plainDateTimeMsFromParts(year, month, day, hour, minute, seconds, Number(groups.ms)),
       uncertaintyMs: MS_NAME_UNCERTAINTY,
       matched,
       pattern,
       ...extra,
     };
   return {
-    localMs: localMs(year, month, day, hour, minute, seconds, 500),
+    plainDateTimeMs: plainDateTimeMsFromParts(year, month, day, hour, minute, seconds, 500),
     uncertaintyMs: 500,
     matched,
     pattern,

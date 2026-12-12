@@ -67,7 +67,7 @@ describe("context: deliberately without time of day", () => {
       ...input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!,
       id: "x",
       kind: "filename",
-      localMs: T(9, 0),
+      plainDateTimeMs: T(9, 0),
     });
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
     const resolved = resolveTimeline(input);

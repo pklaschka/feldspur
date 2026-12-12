@@ -298,7 +298,7 @@ async function main() {
     kind: "manual",
     clock: "true",
     atMediaMs: 0,
-    localMs: what.startMs + 40,
+    plainDateTimeMs: what.startMs + 40,
     uncertaintyMs: 0,
     detail: "measurement: 40 ms later",
   });

@@ -69,7 +69,7 @@ export function detectCreationTimeMeaning(
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothUtc = creationTime.utcMs != null && name.utcMs != null;
-  const distanceMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
+  const distanceMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.plainDateTimeMs - name.plainDateTimeMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
@@ -110,7 +110,7 @@ export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "
   const clips = candidates.flatMap((candidate) => {
     const creationTime = candidate.evidence.find(isCreationTime);
     return creationTime && candidate.durationMs
-      ? [{ atMs: creationTime.localMs, durationMs: candidate.durationMs }]
+      ? [{ atMs: creationTime.plainDateTimeMs, durationMs: candidate.durationMs }]
       : [];
   });
   return clips.length >= 2 && countOverlaps(clips, true) > 0 && countOverlaps(clips, false) === 0;
@@ -252,7 +252,11 @@ export const formatOffset = (offsetMs: number) => {
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
 function timecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = candidates.flatMap((c, i) => timedClip(c, i) ?? []);
-  const timed = all.map((c) => ({ plainDateTimeMs: c.base.localMs, timecodeMs: c.timecodeMs, frameMs: c.frameMs }));
+  const timed = all.map((c) => ({
+    plainDateTimeMs: c.base.plainDateTimeMs,
+    timecodeMs: c.timecodeMs,
+    frameMs: c.frameMs,
+  }));
   const out = new Map<number, EvidenceDraft>();
   for (const group of timecodeGroups(timed)) {
     const offset = timecodeOffset(group.map((g) => timed[g]!));
@@ -267,13 +271,13 @@ function timecodeDraft(
   offset: { offsetMs: number; uncertaintyMs: number },
   clipCount: number,
 ): EvidenceDraft {
-  const localMs = Math.round(clip.timecodeMs + offset.offsetMs);
+  const plainDateTimeMs = Math.round(clip.timecodeMs + offset.offsetMs);
   return {
     kind: "metadata",
     clock: "device",
     atMediaMs: 0,
-    localMs,
-    utcMs: clip.base.utcMs != null ? localMs + (clip.base.utcMs - clip.base.localMs) : null,
+    plainDateTimeMs,
+    utcMs: clip.base.utcMs != null ? plainDateTimeMs + (clip.base.utcMs - clip.base.plainDateTimeMs) : null,
     uncertaintyMs: offset.uncertaintyMs,
     detail: `Kamera-Timecode ${clip.timecode} (bildgenau; Abstand zur Kamerauhr aus ${clipCount} Clips)`,
     raw: `timecode=${clip.timecode} fps=${clip.fps} uhr−timecode=${formatOffset(offset.offsetMs)}`,

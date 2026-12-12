@@ -6,7 +6,13 @@
  * `packages/media/src/clip-times.ts` sharpens the evidence across all clips of a device. Where a source finally lies on
  * the timeline is only decided by time resolution in the core (`packages/core/src/resolve.ts`).
  */
-import { localMs, isValidLocal, timeFromFilename, type SourceKind, type TimeEvidence } from "@feldspur/core";
+import {
+  plainDateTimeMsFromParts,
+  isValidPlainDateTime,
+  timeFromFilename,
+  type SourceKind,
+  type TimeEvidence,
+} from "@feldspur/core";
 import type { ImageExif, MediaProbe } from "./probe.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
@@ -16,8 +22,8 @@ export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(Z|[+-]\d{2}:?\d{2})?$/;
 
 export interface ParsedStamp {
-  /** Wall-clock time as written, in ms (as if it were UTC, like `LocalMs` in the core). */
-  local: number;
+  /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */
+  plainDateTimeMs: number;
   /** UTC, if a zone was given. */
   utc: number | null;
   /** Zone as written (“Z”, “+02:00”, “+0200”); null = none. */
@@ -40,20 +46,22 @@ export function parseStamp(text: string): ParsedStamp | null {
     number,
     number,
   ];
-  if (!isValidLocal(year, month, day, hour, minute, second)) return null;
+  if (!isValidPlainDateTime(year, month, day, hour, minute, second)) return null;
   // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
   if (year < 2000 || (year === 2000 && month === 1 && day === 1)) return null;
   const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
-  const local = localMs(year, month, day, hour, minute, second, ms);
+  const plainDateTimeMs = plainDateTimeMsFromParts(year, month, day, hour, minute, second, ms);
   const zone = match[8] ?? null;
   let utc: number | null = null;
-  if (zone === "Z") utc = local;
+  if (zone === "Z") utc = plainDateTimeMs;
   else if (zone) {
     const sign = zone.startsWith("-") ? -1 : 1;
     const digits = zone.replace(/[^0-9]/g, "");
-    utc = local - sign * toMilliseconds({ hours: Number(digits.slice(0, 2)), minutes: Number(digits.slice(2, 4)) });
+    utc =
+      plainDateTimeMs -
+      sign * toMilliseconds({ hours: Number(digits.slice(0, 2)), minutes: Number(digits.slice(2, 4)) });
   }
-  return { local, utc, zone };
+  return { plainDateTimeMs, utc, zone };
 }
 
 /**
@@ -75,8 +83,8 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      localMs: appleStamp.local,
-      utcMs: null, // already local time with zone, no conversion needed
+      plainDateTimeMs: appleStamp.plainDateTimeMs,
+      utcMs: null, // already plainDateTimeMs time with zone, no conversion needed
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn, Apple)",
       raw: `com.apple.quicktime.creationdate=${apple}`,
@@ -89,7 +97,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      localMs: xml.stamp.local,
+      plainDateTimeMs: xml.stamp.plainDateTimeMs,
       // As with creation_time: the device setting “Zeitstempel sind UTC” decides which reading applies.
       utcMs: xml.stamp.utc,
       uncertaintyMs: 1000,
@@ -111,7 +119,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
         kind: "metadata",
         clock: "device",
         atMediaMs: 0,
-        localMs: stamp.local,
+        plainDateTimeMs: stamp.plainDateTimeMs,
         utcMs: null,
         uncertaintyMs: 1000,
         detail: "Metadaten (BWF Aufnahmebeginn)",
@@ -129,7 +137,7 @@ export function evidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       atMediaMs: 0,
       // Many devices write local time with "Z". Read as written; true UTC
       // is converted via the device setting “Zeitstempel sind UTC”.
-      localMs: ctStamp.local,
+      plainDateTimeMs: ctStamp.plainDateTimeMs,
       utcMs: ctStamp.utc,
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn)",
@@ -176,7 +184,7 @@ export function evidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
       kind: "metadata",
       clock: "device",
       atMediaMs: 0,
-      localMs: stamp.local + Math.round(subSecondMs),
+      plainDateTimeMs: stamp.plainDateTimeMs + Math.round(subSecondMs),
       utcMs: null,
       uncertaintyMs: exif.subSec ? 50 : 1000,
       detail: "EXIF",
@@ -197,9 +205,9 @@ export function evidenceFromFilename(fileName: string, customPattern?: string | 
       kind: "filename",
       clock: "device",
       atMediaMs: 0,
-      localMs: filenameTime.localMs,
+      plainDateTimeMs: filenameTime.plainDateTimeMs,
       // Pixel names carry UTC: converted like metadata marked as UTC.
-      utcMs: filenameTime.utc ? filenameTime.localMs : null,
+      utcMs: filenameTime.utc ? filenameTime.plainDateTimeMs : null,
       uncertaintyMs: filenameTime.uncertaintyMs,
       detail: filenameTime.utc ? `Dateiname „${filenameTime.matched}“ (UTC)` : `Dateiname „${filenameTime.matched}“`,
       raw: fileName,

@@ -16,7 +16,7 @@
  * Computation happens only on the envelopes (`Envelope` from `packages/media/src/audio.ts`), no file is read.
  */
 import {
-  effectiveLocal,
+  effectivePlainDateTimeMs,
   type Device,
   type Id,
   type ResolveResult,
@@ -105,7 +105,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   const deviceStart = (source: Source): number | null => {
     const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
     const device = input.devices.find((d) => d.id === source.deviceId);
-    return evidence ? effectiveLocal(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
+    return evidence ? effectivePlainDateTimeMs(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
   };
 
   const out: AnchorProposal[] = [];

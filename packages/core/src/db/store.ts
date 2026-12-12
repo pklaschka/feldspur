@@ -514,8 +514,8 @@ export class ProjectStore {
   }
 
   /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
-  updateEvidenceTime(id: Id, localMs: number): void {
-    this.db.update(schema.evidence).set({ localMs }).where(eq(schema.evidence.id, id)).run();
+  updateEvidenceTime(id: Id, plainDateTimeMs: number): void {
+    this.db.update(schema.evidence).set({ plainDateTimeMs }).where(eq(schema.evidence.id, id)).run();
   }
 
   deleteEvidence(id: Id): void {

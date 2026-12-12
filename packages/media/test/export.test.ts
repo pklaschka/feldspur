@@ -368,10 +368,10 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
     const photo = source("IMG_20260914_101630.jpg");
     const evs = store.listEvidence(sessionId).filter((e) => e.sourceId === photo.id);
     expect(evs.length).toBeGreaterThan(0);
-    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs + 1_000);
+    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.plainDateTimeMs + 1_000);
     expect(header().montageVideoId).not.toBe(before.montageVideoId);
     expect(text(header().montageId)).not.toBe(text(before.montageId));
-    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs);
+    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.plainDateTimeMs);
     expect(header().montageId).toBe(before.montageId);
 
     // When: montaged by episodes instead of in real time, then the montage is new as well

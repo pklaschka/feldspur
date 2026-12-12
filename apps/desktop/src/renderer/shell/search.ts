@@ -9,7 +9,10 @@ import type { SpotKind, SpotSearch } from "./spot.ts";
 
 /** What every hit has, whatever it points at. */
 interface HitBase {
-  /** Point on the timeline for sorting and display (session's local time, `LocalMs`); `null` without a place there. */
+  /**
+   * Point on the timeline for sorting and display (session's local time, `PlainDateTimeMs`); `null` without a place
+   * there.
+   */
   plainDateTimeMs: number | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
   untilMs?: number;
@@ -120,7 +123,8 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
     }),
-  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per language.
+  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
+  // language.
   source: (view) =>
     view.rows.map((row) => ({
       kind: "source",

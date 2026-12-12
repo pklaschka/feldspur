@@ -2,7 +2,7 @@
  * Room “Zeitachse” (timeline): episodes and the gaps between them.
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (`startMs`, `endMs`, `plainDateTimeMs`,
- * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
+ * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`PlainDateTimeMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must

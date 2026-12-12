@@ -95,7 +95,7 @@ export interface ViewerData {
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
    * k = e: episode, g: interval in real time, c: short card (time of day stands still). n: number of the episode, only
    * when episodes are named. m0/m1: start and end in ms video time; c0/c1: the same positions as time of day
-   * (ms, session local time like `LocalMs` in `packages/core/src/time.ts`).
+   * (`PlainDateTimeMs` as in `packages/core/src/time.ts`).
    */
   segments: { k: "e" | "g" | "c"; n?: number; m0: number; m1: number; c0: number; c1: number }[];
   /** Audio tracks in the video; track 0 is the mix. */

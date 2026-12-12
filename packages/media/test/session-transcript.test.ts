@@ -38,8 +38,8 @@ describe("Session transcript by episodes", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: at(10, 10) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: at(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: at(10, 10) });
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
@@ -80,8 +80,8 @@ describe("Tail after the last event", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: at(10, 24, 50) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: at(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: at(10, 24, 50) });
     // When: the session transcript is built in real time
     const t = buildSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00

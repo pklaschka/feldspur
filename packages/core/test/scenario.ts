@@ -3,7 +3,7 @@
  * (without files), so time resolution can be tested in isolation.
  */
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
-import { localMs } from "../src/time.ts";
+import { plainDateTimeMsFromParts } from "../src/time.ts";
 
 /** New fields for context (issue #108) with their defaults: everything in the chronology. */
 export const CONTEXT_DEFAULTS = {
@@ -14,7 +14,7 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
 } satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
 
-export const T = (h: number, m: number, s = 0) => localMs(2026, 9, 14, h, m, s);
+export const T = (h: number, m: number, s = 0) => plainDateTimeMsFromParts(2026, 9, 14, h, m, s);
 
 export function testMarket() {
   const session: FieldSession = {
@@ -97,7 +97,7 @@ export function testMarket() {
   const timeEvidence = (
     sourceId: string,
     kind: TimeEvidence["kind"],
-    local: number,
+    plainDateTimeMs: number,
     unc: number,
     extra: Partial<TimeEvidence> = {},
   ): TimeEvidence => ({
@@ -106,7 +106,7 @@ export function testMarket() {
     kind,
     clock: kind === "manual" || kind === "spoken" ? "true" : "device",
     atMediaMs: 0,
-    localMs: local,
+    plainDateTimeMs,
     utcMs: null,
     uncertaintyMs: unc,
     detail: kind,

@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { addDays, toLocalMs } from "@feldspur/core/time";
+import { addDays, toPlainDateTimeMs } from "@feldspur/core/time";
 import { applyImport, evidenceFromFilename, evidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
@@ -82,12 +82,12 @@ describe("setDeviceDateShift", () => {
   it("leaves a time entered by hand where it is", () => {
     const { session, device } = seed();
     const [source] = store.listSources(session.id);
-    const at = toLocalMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
+    const at = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T11:00"));
     store.addEvidence({
       sourceId: source!.id,
       kind: "manual",
       clock: "true",
-      localMs: at,
+      plainDateTimeMs: at,
       uncertaintyMs: 0,
       detail: "",
     });

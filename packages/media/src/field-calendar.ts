@@ -3,8 +3,8 @@
  * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Colour stands for the kind
  * of source, never for a quantity.
  *
- * The times are wall-clock times at the session's place (LocalMs). The axis converts them to the time of day, so days
- * with different dates lie on top of each other.
+ * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
+ * so days with different dates lie on top of each other.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
  * (`calendarMarks`) in the main process. The UI draws the field calendar from them
@@ -14,8 +14,8 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Wall-clock time at the session's place in ms, read as UTC (like LocalMs in the core). */
-type LocalMs = number;
+/** Wall-clock time at the session's place in ms, read as UTC (like PlainDateTimeMs in the core). */
+type PlainDateTimeMs = number;
 import { germanDate } from "./methods-table.ts";
 import { htmlEscape } from "./xml.ts";
 import { dayStartMs, toMilliseconds } from "@feldspur/core/time";
@@ -26,8 +26,8 @@ export type CalendarKind = "audio" | "video" | "photo" | "diary";
 export interface CalendarMark {
   kind: CalendarKind;
   /** For a point in time `fromMs` and `toMs` are equal. */
-  fromMs: LocalMs;
-  toMs: LocalMs;
+  fromMs: PlainDateTimeMs;
+  toMs: PlainDateTimeMs;
 }
 
 /** One row of the field calendar: a session (`FieldSession`) with its marks. */
@@ -59,9 +59,9 @@ const DAY = toMilliseconds({ hours: 24 });
 const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
-/** Does the time (LocalMs) lie on the session's day or in the night before or after? */
-export const nearDay = (date: string, localMs: number): boolean => {
-  const sinceMidnightMs = ofDay(date, localMs);
+/** Does the time (PlainDateTimeMs) lie on the session's day or in the night before or after? */
+export const nearDay = (date: string, plainDateTimeMs: number): boolean => {
+  const sinceMidnightMs = ofDay(date, plainDateTimeMs);
   return sinceMidnightMs >= NEAR_FROM && sinceMidnightMs <= NEAR_TO;
 };
 
@@ -110,11 +110,11 @@ export function calendarMarks(transcript: SessionTranscript): CalendarMark[] {
     .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
 }
 
-/** Midnight of the date as LocalMs. */
+/** Midnight of the date as PlainDateTimeMs. */
 export const dayStart = (date: string): number => dayStartMs(date);
 
 /** Time of day in ms (larger than 24 h past midnight). */
-export const ofDay = (date: string, localMs: number): number => localMs - dayStart(date);
+export const ofDay = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - dayStart(date);
 
 /**
  * Axis for all days: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so

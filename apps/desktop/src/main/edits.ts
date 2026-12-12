@@ -8,11 +8,11 @@
  */
 import {
   combineUncertainty,
-  effectiveLocal,
+  effectivePlainDateTimeMs,
   formatTimeOfDay,
   formatDuration,
   LEVEL_MANUAL_RANGE_DB,
-  localMs,
+  plainDateTimeMsFromParts,
   resolveTimeline,
   type Decision,
   type Id,
@@ -88,7 +88,7 @@ export function parseTimeOfDay(
 export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
   const { h, mi, se } = parseTimeOfDay(text, options);
   const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
-  return localMs(y, mo, d, h, mi, se);
+  return plainDateTimeMsFromParts(y, mo, d, h, mi, se);
 }
 
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
@@ -162,7 +162,7 @@ function syncDeviceClock(
   store: ProjectStore,
   sourceId: Id,
   atMediaMs: number,
-  local: number,
+  plainDateTimeMs: number,
   uncertaintyMs: number,
 ): void {
   const source = store.getSource(sourceId);
@@ -175,10 +175,10 @@ function syncDeviceClock(
     .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
     .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
   if (!best) throw E.noDeviceTime();
-  const deviceShows = effectiveLocal(best, device, timeZone) - best.atMediaMs + atMediaMs;
+  const deviceShows = effectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
-    clockOffsetMs: Math.round(deviceShows - local),
+    clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
     clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, best.uncertaintyMs),
   });
 }
@@ -203,10 +203,11 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   const near = placed ? { fromMs: placed.startMs + at, toMs: placed.startMs + at } : sessionSpan(store, session.id);
-  const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
+  const plainDateTimeMs = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
-  if (input.syncDevice && input.kind === "manual") syncDeviceClock(store, source.id, at, local, uncertaintyMs);
+  if (input.syncDevice && input.kind === "manual")
+    syncDeviceClock(store, source.id, at, plainDateTimeMs, uncertaintyMs);
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
   if (input.kind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
@@ -214,7 +215,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
     kind: input.kind,
     clock: "true",
     atMediaMs: at,
-    localMs: local,
+    plainDateTimeMs,
     uncertaintyMs,
     detail: logDetailOfTime(input, where),
     raw: input.timeOfDay.trim(),
@@ -311,7 +312,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     kind: "checked",
     clock: "true",
     atMediaMs: 0,
-    localMs: startMs,
+    plainDateTimeMs: startMs,
     uncertaintyMs,
     detail: sentence,
     raw: formatTimeOfDay(startMs),

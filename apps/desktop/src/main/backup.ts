@@ -19,7 +19,7 @@ import {
   listBackups,
   nextBackupPath,
   rotateBackups,
-  systemLocal,
+  systemPlainDateTime,
   type ProjectStore,
 } from "@feldspur/core";
 import type { BackupOverview } from "../shared/api.ts";
@@ -94,7 +94,7 @@ export class AutoBackup {
     const store = this.store;
     if (!store) return;
     try {
-      const target = nextBackupPath(store.path, "automatic", systemLocal(this.now()));
+      const target = nextBackupPath(store.path, "automatic", systemPlainDateTime(this.now()));
       store.backupTo(target);
       log("backup", `automatic backup ${target}`);
       rotateBackups(store.path, "automatic");

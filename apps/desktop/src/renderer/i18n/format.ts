@@ -62,10 +62,10 @@ export function formatDay(isoDate: string, locale: string): string {
  */
 export function formatDateTime(iso: string, locale: string, seconds = false): string {
   try {
-    const local = /Z|[+-]\d\d:?\d\d$/.test(iso)
+    const plainDateTime = /Z|[+-]\d\d:?\d\d$/.test(iso)
       ? Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDateTime()
       : Temporal.PlainDateTime.from(iso);
-    return local.toLocaleString(intlLocale(locale), {
+    return plainDateTime.toLocaleString(intlLocale(locale), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

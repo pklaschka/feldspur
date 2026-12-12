@@ -16,7 +16,7 @@ import {
   listBackups,
   nextBackupPath,
   fileStamp,
-  systemLocal,
+  systemPlainDateTime,
   type TouchedRow,
 } from "@feldspur/core";
 import { fieldCalendarSvg, projectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
@@ -244,7 +244,9 @@ export function registerProjectIpc(): void {
     const original = lastFailedPath() ?? currentStore()?.path;
     const listed = original ? listBackups(original).find((b) => b.path === source) : undefined;
     const stamp = fileStamp(
-      systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs),
+      systemPlainDateTime(
+        listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs,
+      ),
     );
     const base = (original ? basename(original) : basename(source))
       .replace(/\.feldspur$/i, "")

@@ -9,7 +9,7 @@
 import {
   diaryPageLabel,
   regionPageNo,
-  effectiveLocal,
+  effectivePlainDateTimeMs,
   sideOrder,
   formatDuration,
   formatTimeOfDay,
@@ -309,7 +309,7 @@ export function buildSessionView(store: ProjectStore, sessionId: string): Sessio
       const devEv = input.evidence.find((e) => e.sourceId === clip?.id && e.enabled && e.clock === "device");
       const implied =
         refStart !== undefined && devEv
-          ? effectiveLocal(devEv, device, input.session.timeZone) -
+          ? effectivePlainDateTimeMs(devEv, device, input.session.timeZone) -
             devEv.atMediaMs +
             anchor.b.atMediaMs -
             (refStart + anchor.a.atMediaMs)

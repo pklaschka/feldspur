@@ -66,7 +66,8 @@ export function position(axis: Axis, ms: number): number {
  * The point in the session's local time a click into its track means.
  *
  * @param share Where in the track the click landed, 0 (left edge) to 1; `null` for the keyboard, which has no place.
- * @returns The point as the timeline counts it (`LocalMs`: date and time of day); for the keyboard the session's first mark, and
+ * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the
+ *   session's first mark, and
  *   `undefined` when there is none.
  */
 export function plainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {

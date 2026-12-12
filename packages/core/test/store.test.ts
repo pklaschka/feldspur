@@ -53,7 +53,7 @@ function seed(store: ProjectStore) {
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 15),
+    plainDateTimeMs: T(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -61,7 +61,7 @@ function seed(store: ProjectStore) {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 18, 47),
+    plainDateTimeMs: T(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });

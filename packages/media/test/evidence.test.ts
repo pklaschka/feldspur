@@ -2,7 +2,7 @@
  * Collect step, pure part: reading timestamps and forming time evidence from metadata
  * (`packages/media/src/evidence.ts`), source kind and file name family (`packages/media/src/classify.ts`).
  */
-import { formatLocal } from "@feldspur/core";
+import { formatPlainDateTimeMs } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { classify, filenameFamily } from "../src/classify.ts";
 import { evidenceFromExif, evidenceFromMediaTags, parseStamp } from "../src/evidence.ts";
@@ -19,14 +19,14 @@ const probe = (tags: Record<string, string>): MediaProbe => ({
 describe("Reading timestamps", () => {
   it("takes “Z” as local time as written and remembers UTC", () => {
     const stamp = parseStamp("2026-09-14T10:18:47.000000Z")!;
-    expect(formatLocal(stamp.local)).toBe("2026-09-14T10:18:47");
-    expect(stamp.utc).toBe(stamp.local);
+    expect(formatPlainDateTimeMs(stamp.plainDateTimeMs)).toBe("2026-09-14T10:18:47");
+    expect(stamp.utc).toBe(stamp.plainDateTimeMs);
   });
   it("understands zones and EXIF colons", () => {
     const stamp = parseStamp("2026-09-14T10:15:00+0200")!;
-    expect(formatLocal(stamp.local)).toBe("2026-09-14T10:15:00");
+    expect(formatPlainDateTimeMs(stamp.plainDateTimeMs)).toBe("2026-09-14T10:15:00");
     expect(new Date(stamp.utc!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
-    expect(formatLocal(parseStamp("2026:09:14 10:12:34")!.local)).toBe("2026-09-14T10:12:34");
+    expect(formatPlainDateTimeMs(parseStamp("2026:09:14 10:12:34")!.plainDateTimeMs)).toBe("2026-09-14T10:12:34");
   });
   it.each`
     stamp                     | reason
@@ -48,11 +48,11 @@ describe("Evidence from metadata", () => {
     );
     expect(evidence).toHaveLength(1);
     expect(evidence[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Apple)");
-    expect(formatLocal(evidence[0]!.localMs)).toBe("2026-09-14T10:15:00");
+    expect(formatPlainDateTimeMs(evidence[0]!.plainDateTimeMs)).toBe("2026-09-14T10:15:00");
   });
   it("EXIF with fractions of a second yields a time accurate to 50 ms", () => {
     const evidence = evidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
-    expect(formatLocal(evidence[0]!.localMs)).toBe("2026-09-14T10:12:34.250");
+    expect(formatPlainDateTimeMs(evidence[0]!.plainDateTimeMs)).toBe("2026-09-14T10:12:34.250");
     expect(evidence[0]!.uncertaintyMs).toBe(50);
   });
 });

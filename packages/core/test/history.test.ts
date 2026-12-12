@@ -31,7 +31,7 @@ function setup() {
     sourceId: source.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 15),
+    plainDateTimeMs: T(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });

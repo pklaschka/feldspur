@@ -35,7 +35,7 @@ export interface PreviewPiece {
   fromMs: number;
   toMs: number;
   kind: OverlayFrame["kind"];
-  /** Time of day at the start of the piece (session local time in ms, `LocalMs`). */
+  /** Point on the timeline at the start of the piece (`PlainDateTimeMs`). */
   startTimeOfDayMs: number;
   title: string;
   body: string;

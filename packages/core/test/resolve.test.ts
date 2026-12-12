@@ -103,7 +103,7 @@ describe("time resolution: special cases", () => {
       kind: "manual",
       clock: "true",
       atMediaMs: 0,
-      localMs: T(10, 20),
+      plainDateTimeMs: T(10, 20),
       utcMs: null,
       uncertaintyMs: 60_000,
       detail: "von Hand",
@@ -130,7 +130,7 @@ describe("time resolution: special cases", () => {
       kind: "spoken",
       clock: "true",
       atMediaMs: 30_000,
-      localMs: T(10, 40, 40),
+      plainDateTimeMs: T(10, 40, 40),
       utcMs: null,
       uncertaintyMs: 2_000,
       detail: "angesagt",
@@ -158,7 +158,7 @@ describe("time resolution: special cases", () => {
       kind: "spoken",
       clock: "true",
       atMediaMs: 30_000,
-      localMs: T(10, 40, 20),
+      plainDateTimeMs: T(10, 40, 20),
       utcMs: null,
       uncertaintyMs: 60_000,
       detail: "angesagt",
@@ -186,7 +186,7 @@ describe("time resolution: special cases", () => {
         kind: "spoken",
         clock: "true",
         atMediaMs: 30_000,
-        localMs: T(10, 40, 20),
+        plainDateTimeMs: T(10, 40, 20),
         utcMs: null,
         uncertaintyMs: 60_000,
         detail: "angesagt",
@@ -201,7 +201,7 @@ describe("time resolution: special cases", () => {
         kind: "checked",
         clock: "true",
         atMediaMs: 0,
-        localMs: T(10, 16),
+        plainDateTimeMs: T(10, 16),
         utcMs: null,
         uncertaintyMs: 1_000,
         detail: "Geprüft: Lage passt",
@@ -250,7 +250,7 @@ describe("time resolution: special cases", () => {
       kind: "spoken",
       clock: "true",
       atMediaMs: 10_000,
-      localMs: T(10, 16, 10),
+      plainDateTimeMs: T(10, 16, 10),
       utcMs: null,
       uncertaintyMs: 1_000,
       detail: "angesagt",
@@ -360,7 +360,7 @@ describe("time resolution: special cases", () => {
     // Given: phone B is set to UTC and the device has the time zone UTC
     const input = testMarket();
     const evidence = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
-    evidence.localMs = Date.UTC(2026, 8, 14, 8, 40, 50); // phone set to UTC
+    evidence.plainDateTimeMs = Date.UTC(2026, 8, 14, 8, 40, 50); // phone set to UTC
     input.devices.find((d) => d.id === "phoneB")!.timeZone = "UTC";
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
@@ -480,7 +480,7 @@ describe("follow-up recordings and pages from several images", () => {
       kind: "manual",
       clock: "true",
       atMediaMs: 0,
-      localMs: T(11, 0),
+      plainDateTimeMs: T(11, 0),
       utcMs: null,
       uncertaintyMs: 1000,
       detail: "Von Hand",

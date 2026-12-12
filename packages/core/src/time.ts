@@ -1,57 +1,62 @@
 /**
  * Representation of time in Feldspur.
  *
- * All times of day on the timeline are “session local time”: the wall-clock time
- * at the place, without a time zone. Stored internally as milliseconds, read as if
- * the local time were UTC (`LocalMs`). That keeps computation within a field day
- * simple addition; even across a daylight saving change nothing
- * that the device displayed is shifted.
+ * Every point on the timeline is a date and time of day as a clock at the session's place showed it, without a time
+ * zone: what Temporal calls a `PlainDateTime`. Feldspur keeps it as a number, `PlainDateTimeMs`: the milliseconds a
+ * `PlainDateTime` would have if it were UTC (0 = 1970-01-01 00:00 at the place). That keeps computation within a field
+ * day simple addition; even across a daylight saving change nothing that the device displayed is shifted. Names follow
+ * Temporal: “plainDateTime” is a `Temporal.PlainDateTime`, “plainDateTimeMs” this number; “local” is avoided, because
+ * it sounds like the computer's time zone.
  *
- * Basis for everything else: time evidence, positions, episodes and montage compute in `LocalMs`. Conversion happens
- * only when reading UTC timestamps and for devices with their own time zone (`utcToLocal`, `localToUtc`). Without Node;
- * the UI uses the file too (`@feldspur/core/time`).
+ * Basis for everything else: time evidence, positions, episodes and montage compute in `PlainDateTimeMs`. Conversion
+ * happens only when reading UTC timestamps and for devices with their own time zone (`utcToPlainDateTimeMs`,
+ * `plainDateTimeMsToUtc`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { bug } from "./errors.ts";
 
-/** Wall-clock time at the session's place in ms, read as UTC. */
-export type LocalMs = number;
+/** Date and time of day at the session's place without a time zone, in ms as if it were UTC (see the file's head). */
+export type PlainDateTimeMs = number;
 
-const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
+const PLAIN_DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
 /**
- * LocalMs as a calendar date with time of day, without zone. The detour via UTC is only reading the number: `LocalMs`
- * counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as with `Date`, so a
- * display does not show the next second shortly before the full second).
+ * PlainDateTimeMs as a calendar date with time of day, without zone. The detour via UTC is only reading the number:
+ * `PlainDateTimeMs` counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as
+ * with `Date`, so a display does not show the next second shortly before the full second).
  */
-function toPlain(localMs: LocalMs): Temporal.PlainDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(Math.floor(localMs)).toZonedDateTimeISO("UTC").toPlainDateTime();
+function toPlain(plainDateTimeMs: PlainDateTimeMs): Temporal.PlainDateTime {
+  return Temporal.Instant.fromEpochMilliseconds(Math.floor(plainDateTimeMs))
+    .toZonedDateTimeISO("UTC")
+    .toPlainDateTime();
 }
 
 const MS_PER = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
-/** A calendar date with time of day, without zone, as LocalMs; the way back from `toPlainDateTime`. */
-export function toLocalMs(plain: Temporal.PlainDateTime): LocalMs {
+/** A calendar date with time of day, without zone, as PlainDateTimeMs; the way back from `toPlainDateTime`. */
+export function toPlainDateTimeMs(plain: Temporal.PlainDateTime): PlainDateTimeMs {
   return plain.toZonedDateTime("UTC").epochMilliseconds;
 }
 
-/** LocalMs as a calendar date with time of day, for computing with the calendar (fractions of a ms are dropped). */
-export function toPlainDateTime(t: LocalMs): Temporal.PlainDateTime {
+/**
+ * PlainDateTimeMs as a calendar date with time of day, for computing with the calendar (fractions of a ms are dropped).
+ */
+export function toPlainDateTime(t: PlainDateTimeMs): Temporal.PlainDateTime {
   return toPlain(t);
 }
 
-/** The calendar day of a LocalMs: "2026-09-14". */
-export function toCalendarDay(t: LocalMs): string {
+/** The calendar day of a PlainDateTimeMs: "2026-09-14". */
+export function toCalendarDay(t: PlainDateTimeMs): string {
   return toPlain(t).toPlainDate().toString();
 }
 
 /**
- * Move a LocalMs by whole calendar days; the time of day stays, fractions of a millisecond too. LocalMs knows no
- * clock change, so a day is always the same span of wall-clock time.
+ * Move a PlainDateTimeMs by whole calendar days; the time of day stays, fractions of a millisecond too. PlainDateTimeMs
+ * knows no clock change, so a day is always the same span of wall-clock time.
  */
-export function addDays(t: LocalMs, days: number): LocalMs {
+export function addDays(t: PlainDateTimeMs, days: number): PlainDateTimeMs {
   if (days === 0) return t;
   const whole = Math.floor(t);
-  return toLocalMs(toPlain(whole).add({ days })) + (t - whole);
+  return toPlainDateTimeMs(toPlain(whole).add({ days })) + (t - whole);
 }
 
 /**
@@ -70,12 +75,20 @@ export function toMilliseconds(duration: Temporal.DurationLike): number {
 }
 
 /**
- * Date and time of day (month 1–12) → LocalMs. Validates nothing; `isValidLocal` is for that. Fields outside their
- * range overflow, downwards too (hour 24 is midnight of the next day, hour −1 is 23:00 of the previous day, 31 February
- * is 3 March, day 0 is the last day of the previous month), so computations like “hour plus 1” need no special case.
- * Fractions are truncated. Does not throw: if a field is not a finite number, the result is NaN.
+ * Date and time of day (month 1–12) → PlainDateTimeMs. Validates nothing; `isValidPlainDateTime` is for that. Fields
+ * outside their range overflow, downwards too (hour 24 is midnight of the next day, hour −1 is 23:00 of the previous
+ * day, 31 February is 3 March, day 0 is the last day of the previous month), so computations like “hour plus 1” need no
+ * special case. Fractions are truncated. Does not throw: if a field is not a finite number, the result is NaN.
  */
-export function localMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): LocalMs {
+export function plainDateTimeMsFromParts(
+  year: number,
+  month: number,
+  day: number,
+  hour = 0,
+  minute = 0,
+  second = 0,
+  ms = 0,
+): PlainDateTimeMs {
   const fields = [year, month, day, hour, minute, second, ms];
   if (!fields.every(Number.isFinite)) return Number.NaN;
   const [wholeYear, wholeMonth, wholeDay, wholeHour, wholeMinute, wholeSecond, wholeMs] = fields.map(Math.trunc) as [
@@ -102,7 +115,14 @@ export function localMs(year: number, month: number, day: number, hour = 0, minu
 }
 
 /** Checks whether the fields form a real date (no 31 February). */
-export function isValidLocal(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): boolean {
+export function isValidPlainDateTime(
+  year: number,
+  month: number,
+  day: number,
+  hour = 0,
+  minute = 0,
+  second = 0,
+): boolean {
   try {
     Temporal.PlainDateTime.from({ year, month, day, hour, minute, second }, { overflow: "reject" });
     return true;
@@ -114,24 +134,24 @@ export function isValidLocal(year: number, month: number, day: number, hour = 0,
 /** Checks a calendar date in the form "2026-09-14" (no 31 February). */
 export function isCalendarDate(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  return !!match && isValidLocal(Number(match[1]), Number(match[2]), Number(match[3]));
+  return !!match && isValidPlainDateTime(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /**
- * Midnight of a calendar date ("2026-09-14") as LocalMs. Does not throw: a day the month does not have (31 February)
- * overflows as in `localMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project files can contain
- * such dates.
+ * Midnight of a calendar date ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
+ * February) overflows as in `plainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
+ * files can contain such dates.
  */
-export function dayStartMs(date: string): LocalMs {
+export function dayStartMs(date: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? localMs(year, month, day) : Number.NaN;
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? plainDateTimeMsFromParts(year, month, day) : Number.NaN;
 }
 
-/** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → LocalMs. */
-export function parseLocal(text: string): LocalMs {
-  const match = LOCAL_RE.exec(text.trim());
+/** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → PlainDateTimeMs. */
+export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
+  const match = PLAIN_DATE_TIME_RE.exec(text.trim());
   if (!match) throw bug("core/time", `Keine Ortszeit: "${text}"`);
   const [year, month, day, hour, minute, second = "0", fraction = "0"] = match.slice(1) as string[];
   const parts = [year, month, day, hour, minute, second].map(Number) as [
@@ -142,8 +162,8 @@ export function parseLocal(text: string): LocalMs {
     number,
     number,
   ];
-  if (!isValidLocal(...parts)) throw bug("core/time", `Invalid local time: "${text}"`);
-  return localMs(...parts, Number(fraction.padEnd(3, "0")));
+  if (!isValidPlainDateTime(...parts)) throw bug("core/time", `Invalid plain date and time: "${text}"`);
+  return plainDateTimeMsFromParts(...parts, Number(fraction.padEnd(3, "0")));
 }
 
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
@@ -152,17 +172,17 @@ const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 const NO_CLOCK = "NaN:NaN:NaN";
 const NO_TIME = "NaN-NaN-NaN";
 
-/** LocalMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
-export function formatLocal(localMs: LocalMs, options: { ms?: boolean } = {}): string {
-  if (!Number.isFinite(localMs)) return `${NO_TIME}T${NO_CLOCK}`;
-  const plain = toPlain(localMs);
+/** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
+export function formatPlainDateTimeMs(plainDateTimeMs: PlainDateTimeMs, options: { ms?: boolean } = {}): string {
+  if (!Number.isFinite(plainDateTimeMs)) return `${NO_TIME}T${NO_CLOCK}`;
+  const plain = toPlain(plainDateTimeMs);
   return plain.toString({ fractionalSecondDigits: options.ms || plain.millisecond ? 3 : 0 });
 }
 
-/** LocalMs → "10:15:00". */
-export function formatTimeOfDay(localMs: LocalMs): string {
-  if (!Number.isFinite(localMs)) return NO_CLOCK;
-  return toPlain(localMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
+/** PlainDateTimeMs → "10:15:00". */
+export function formatTimeOfDay(plainDateTimeMs: PlainDateTimeMs): string {
+  if (!Number.isFinite(plainDateTimeMs)) return NO_CLOCK;
+  return toPlain(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 
 /** Dauer in ms → "−2:47" / "+0:04" / "1:02:03". */
@@ -184,7 +204,7 @@ export function formatDuration(ms: number, options: { sign?: boolean } = {}): st
  * True UTC time → wall-clock time in the time zone (IANA, e.g. "Europe/Berlin"). Fractions of a millisecond are kept:
  * only the zone's offset at this moment is computed.
  */
-export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
+export function utcToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDateTimeMs {
   const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
   return utcMs + at.offsetNanoseconds / 1e6;
 }
@@ -199,10 +219,10 @@ export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
  *
  * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
-export function localToUtc(localMs: LocalMs, timeZone: string): number {
-  const whole = Math.floor(localMs);
+export function plainDateTimeMsToUtc(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
+  const whole = Math.floor(plainDateTimeMs);
   const utc = toPlain(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
-  return utc + (localMs - whole);
+  return utc + (plainDateTimeMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */

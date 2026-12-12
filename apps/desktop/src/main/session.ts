@@ -75,7 +75,7 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     if (!dateChangeDays) return;
     for (const evidence of store.listEvidence(sessionId)) {
       if (!followsSessionDate(evidence)) continue;
-      store.updateEvidenceTime(evidence.id, addDays(evidence.localMs, dateChangeDays));
+      store.updateEvidenceTime(evidence.id, addDays(evidence.plainDateTimeMs, dateChangeDays));
     }
     for (const diaryEntry of store.listDiaryEntries(sessionId)) {
       if (diaryEntry.notedAtMs !== null)

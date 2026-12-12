@@ -71,7 +71,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: audio,
       kind: "metadata",
       clock: "device",
-      localMs: T(10, 15),
+      plainDateTimeMs: T(10, 15),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -79,7 +79,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: photo,
       kind: "metadata",
       clock: "device",
-      localMs: T(9, 41, 12),
+      plainDateTimeMs: T(9, 41, 12),
       uncertaintyMs: 1000,
       detail: "EXIF",
     });

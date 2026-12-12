@@ -86,7 +86,7 @@ function seed() {
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: at(10, 15),
+    plainDateTimeMs: at(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -94,7 +94,7 @@ function seed() {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: at(10, 18, 47),
+    plainDateTimeMs: at(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -284,7 +284,7 @@ describe("Times by hand", () => {
       sourceId: second.id,
       kind: "metadata",
       clock: "device",
-      localMs: Date.UTC(2026, 8, 14, 10, 42, 57),
+      plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 42, 57),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -537,7 +537,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "metadata",
         clock: "device",
-        localMs: at(10, 32, 7 + number),
+        plainDateTimeMs: at(10, 32, 7 + number),
         uncertaintyMs: 1000,
         detail: "EXIF DateTimeOriginal",
       });
@@ -545,7 +545,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "filename",
         clock: "device",
-        localMs: at(10, 45, 30),
+        plainDateTimeMs: at(10, 45, 30),
         uncertaintyMs: 30_000,
         detail: "Dateiname",
       });
@@ -615,7 +615,7 @@ describe("Deciding a contradiction", () => {
       sourceId: src.id,
       kind: "spoken",
       clock: "true",
-      localMs: at(10, 31, 10),
+      plainDateTimeMs: at(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
     });
@@ -798,8 +798,8 @@ describe("session past midnight (issue #152)", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: utcMs(14, 23, 55) });
-    store.addEvidence({ ...evidence, sourceId: video.id, localMs: utcMs(15, 0, 3) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: utcMs(14, 23, 55) });
+    store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: utcMs(15, 0, 3) });
 
     // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, w: 1, h: 1 }).entry.id;
@@ -816,7 +816,7 @@ describe("session past midnight (issue #152)", () => {
       note: "",
     });
     const spoken = store.listEvidence(session.id).find((e) => e.kind === "spoken")!;
-    expect(spoken.localMs).toBe(utcMs(15, 0, 3, 10));
+    expect(spoken.plainDateTimeMs).toBe(utcMs(15, 0, 3, 10));
     const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(video.id)!;
     expect(placed.startMs).toBe(utcMs(15, 0, 3));
     expect(placed.conflicts).toEqual([]);

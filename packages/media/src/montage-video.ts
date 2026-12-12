@@ -83,7 +83,7 @@ export interface OverlayMedia {
 export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Time of day at this position (session local time in ms, `LocalMs`); in cards the start of the interval. */
+  /** Point on the timeline at this position (`PlainDateTimeMs`); in cards the start of the interval. */
   plainDateTimeMs: number;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
@@ -125,7 +125,7 @@ export interface Piece {
   startFrame: number;
   endFrame: number;
   kind: OverlayFrame["kind"];
-  /** Time of day at the start of the piece, session local time in ms (it runs along except in cards). */
+  /** Point on the timeline at the start of the piece, `PlainDateTimeMs` (it runs along except in cards). */
   startTimeOfDayMs: number;
   title: string;
   body: string;
@@ -536,7 +536,9 @@ export interface MontagePosition {
   /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /** Time of day of the field day at this position and at the end of the montage (session local time, `LocalMs`). */
+  /**
+   * Point on the timeline of the field day at this position and at the end of the montage (`PlainDateTimeMs`).
+   */
   plainDateTimeMs: number;
   endClockMs: number;
 }
