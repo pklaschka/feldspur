@@ -20,7 +20,7 @@ function clampMs(max: number | null, ms: number | null | undefined): number | nu
 }
 
 /** Order a stretch: end before start is swapped, end without start is not allowed. */
-function range(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
+function orderRange(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
   let from = clampMs(max, fromMs);
   let to = clampMs(max, toMs);
   if (from === null) to = null;
@@ -38,7 +38,7 @@ export function addNote(store: ProjectStore, sourceId: string, input: SourceNote
     sourceId,
     text,
     done: input.done ?? false,
-    ...range(source.durationMs, input.fromMs, input.toMs),
+    ...orderRange(source.durationMs, input.fromMs, input.toMs),
   });
   return source.sessionId;
 }
@@ -51,7 +51,7 @@ export function updateNote(store: ProjectStore, noteId: string, patch: SourceNot
   if (patch.fromMs !== undefined || patch.toMs !== undefined)
     Object.assign(
       next,
-      range(
+      orderRange(
         source.durationMs,
         patch.fromMs !== undefined ? patch.fromMs : note.fromMs,
         patch.toMs !== undefined ? patch.toMs : note.toMs,

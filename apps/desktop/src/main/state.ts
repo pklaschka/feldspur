@@ -1,6 +1,6 @@
 /**
  * State of the main process: open project, window, running jobs. The IPC calls in ipc/ access it only through here;
- * `stillOpen` captures the rule for calls with `await`.
+ * `requireStillOpen` captures the rule for calls with `await`.
  */
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -33,23 +33,23 @@ export const analyzing = new Map<string, AbortController>();
 export const autoBackup = new AutoBackup();
 
 /** The open project, if one is open. */
-export const currentStore = (): ProjectStore | null => store;
+export const getCurrentStore = (): ProjectStore | null => store;
 
 /** Path of the project that last failed to open; null after the next successful open. */
-export const lastFailedPath = (): string | null => failedPath;
+export const getLastFailedPath = (): string | null => failedPath;
 
 /** The main window; null before it is created (project file as an argument at startup). */
-export const mainWindow = (): BrowserWindow | null => window;
+export const getMainWindow = (): BrowserWindow | null => window;
 
 /** The main window as parent for dialogs. */
-export const parentWindow = (): BrowserWindow => window!;
+export const getParentWindow = (): BrowserWindow => window!;
 
 export function setWindow(createdWindow: BrowserWindow): void {
   window = createdWindow;
 }
 
 /** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
-function nativeBinding(): string | undefined {
+function findNativeBinding(): string | undefined {
   const candidates = [
     join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
     join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
@@ -58,7 +58,7 @@ function nativeBinding(): string | undefined {
 }
 
 /** The open project as the UI needs it: path, name and the list of sessions (tabs). */
-export function projectInfo(): ProjectInfo | null {
+export function getProjectInfo(): ProjectInfo | null {
   if (!store) return null;
   return { path: store.path, name: store.getMeta("name") ?? basename(store.path), sessions: store.listSessions() };
 }
@@ -73,7 +73,7 @@ export function requireStore(): ProjectStore {
  * After every `await` in an IPC call: is the project from before still open? Otherwise the call ends with an
  * understandable message instead of writing into a closed or different project.
  */
-export function stillOpen(givenStore: ProjectStore): ProjectStore {
+export function requireStillOpen(givenStore: ProjectStore): ProjectStore {
   if (store !== givenStore) throw E.projectSwitched();
   return givenStore;
 }
@@ -83,17 +83,17 @@ export function stillOpen(givenStore: ProjectStore): ProjectStore {
  * save). If the project has been switched in the meantime, that is what counts, not the follow-up error from the closed
  * project.
  */
-export async function whileOpen<T>(givenStore: ProjectStore, work: Promise<T>): Promise<T> {
+export async function runWhileOpen<T>(givenStore: ProjectStore, work: Promise<T>): Promise<T> {
   try {
     return await work;
   } finally {
-    stillOpen(givenStore);
+    requireStillOpen(givenStore);
   }
 }
 
 /** Options for everything in `packages/core` that opens a project file (including checking and copying backups). */
-export function bindingOpts(): { nativeBinding?: string } {
-  const binding = nativeBinding();
+export function getBindingOptions(): { nativeBinding?: string } {
+  const binding = findNativeBinding();
   return binding ? { nativeBinding: binding } : {};
 }
 
@@ -114,7 +114,7 @@ export function closeStore(): void {
  */
 export function openStore(path: string, create: boolean, fresh = create): ProjectInfo | null {
   if (exportRunning()) throw E.openDuringExport();
-  const options = bindingOpts();
+  const options = getBindingOptions();
   if (!create) {
     const projectFileCheck = checkProjectFile(path, options);
     if (!projectFileCheck.ok) {
@@ -134,7 +134,7 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
   store = next;
   failedPath = null;
   autoBackup.attach(store, { fresh });
-  const info = projectInfo()!;
+  const info = getProjectInfo()!;
   window?.setTitle(`Feldspur · ${info.name}`);
   rememberProject(info.path, info.name);
   return info;
