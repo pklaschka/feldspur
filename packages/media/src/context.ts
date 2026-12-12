@@ -23,7 +23,7 @@ import { noteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
-export interface ContextPiece {
+export interface LabelledContextItem {
   /** Position and references from time resolution. */
   item: ContextItem;
   /** The diary entry; null if the item is a source. */
@@ -62,66 +62,72 @@ const hm = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
 /** All context items of a session, prepared, in export order. */
-export function contextPieces(input: ResolveInput, resolved: ResolveResult, persons: Map<Id, string>): ContextPiece[] {
-  const src = new Map(input.sources.map((s) => [s.id, s]));
+export function getLabelledContextItems(
+  input: ResolveInput,
+  resolvedTimeline: ResolveResult,
+  persons: Map<Id, string>,
+): LabelledContextItem[] {
+  const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const entries = new Map(input.diaryEntries.map((e) => [e.id, e]));
-  const personOf = (s: Source | undefined) => {
-    const d = s?.deviceId ? devices.get(s.deviceId) : undefined;
-    return d?.personId ? (persons.get(d.personId) ?? "") : "";
+  const personOf = (source: Source | undefined) => {
+    const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
+    return device?.personId ? (persons.get(device.personId) ?? "") : "";
   };
-  const whoOf = (s: Source | undefined) => {
-    const d = s?.deviceId ? devices.get(s.deviceId) : undefined;
-    return [d?.label, personOf(s)].filter(Boolean).join(", ");
+  const whoOf = (source: Source | undefined) => {
+    const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
+    return [device?.label, personOf(source)].filter(Boolean).join(", ");
   };
-  return resolved.context.map((item) => {
+  return resolvedTimeline.context.map((item) => {
     const mentionedAt = item.mentionedBy.map((m) => hm(m.notedAtMs));
     if (item.sourceId) {
-      const s = src.get(item.sourceId)!;
-      const text = s.kind === "note" ? (noteText(s) ?? "") : "";
-      const word = KIND_WORD[s.kind] ?? "Datei";
-      const find = `${word} ${s.label}, ${s.fileName}`;
-      const parts = input.sources.filter((x) => x.partOf === s.id);
+      const source = sourceById.get(item.sourceId)!;
+      const text = source.kind === "note" ? (noteText(source) ?? "") : "";
+      const word = KIND_WORD[source.kind] ?? "Datei";
+      const find = `${word} ${source.label}, ${source.fileName}`;
+      const parts = input.sources.filter((x) => x.partOf === source.id);
       return {
         item,
         entry: null,
-        source: s,
-        kind: s.kind,
-        title: s.title.trim(),
-        name: s.title.trim() || find,
+        source,
+        kind: source.kind,
+        title: source.title.trim(),
+        name: source.title.trim() || find,
         find,
-        who: whoOf(s),
-        person: personOf(s),
+        who: whoOf(source),
+        person: personOf(source),
         mode: text ? "full" : "scan",
         text,
-        made: s.contextMade,
+        made: source.contextMade,
         notedAt: null,
         mentionedAt,
-        images: s.kind === "photo" ? [s, ...parts].map((x) => ({ sourceId: x.id })) : [],
+        images: source.kind === "photo" ? [source, ...parts].map((x) => ({ sourceId: x.id })) : [],
       };
     }
     // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
-    const e = entries.get(item.entryId!)!;
-    const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
-    const page = first?.partOf ? src.get(first.partOf) : first;
-    const find = first && e.regions[0] ? `Tagebuch ${diaryPageLabel(first, e.regions[0])}` : "Text ohne Scan";
-    const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
+    const diaryEntry = entries.get(item.entryId!)!;
+    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
+    const page = first?.partOf ? sourceById.get(first.partOf) : first;
+    const find =
+      first && diaryEntry.regions[0] ? `Tagebuch ${diaryPageLabel(first, diaryEntry.regions[0])}` : "Text ohne Scan";
+    const text =
+      diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
       item,
-      entry: e,
+      entry: diaryEntry,
       source: null,
       kind: "diary",
-      title: e.title.trim(),
-      name: e.title.trim() || find,
+      title: diaryEntry.title.trim(),
+      name: diaryEntry.title.trim() || find,
       find,
       who: whoOf(page),
       person: personOf(page),
-      mode: e.mode,
+      mode: diaryEntry.mode,
       text,
-      made: e.contextMade,
-      notedAt: e.notedAtMs === null ? null : hm(e.notedAtMs),
+      made: diaryEntry.contextMade,
+      notedAt: diaryEntry.notedAtMs === null ? null : hm(diaryEntry.notedAtMs),
       mentionedAt,
-      images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
+      images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };
   });
 }
@@ -130,7 +136,7 @@ export function contextPieces(input: ResolveInput, resolved: ResolveResult, pers
  * Grey part of the heading line in the document, right after “Kontext · {Name}”: location (only if a title comes before
  * it), person, made, noted, mentioned at. Starts with “ · ” or “ (”; empty if there is nothing.
  */
-export function contextHeadDetails(p: ContextPiece): string {
+export function contextHeadDetails(p: LabelledContextItem): string {
   const person = p.person ? ` (${p.person})` : "";
   const first = p.title ? ` · ${p.find}${person}` : person;
   const rest = [
@@ -142,7 +148,7 @@ export function contextHeadDetails(p: ContextPiece): string {
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
-export function contextBody(p: ContextPiece): string {
+export function contextBody(p: LabelledContextItem): string {
   if (p.source) return p.text ? `Volltext: ${p.text}` : "";
   const modeLabel = p.mode === "full" ? "Volltext" : p.mode === "short" ? "Kurzform" : "nur Scan";
   return p.text ? `${modeLabel}: ${p.text}` : modeLabel;

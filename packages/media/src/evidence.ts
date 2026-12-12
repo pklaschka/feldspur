@@ -29,15 +29,15 @@ export interface ParsedStamp {
  */
 export function parseStamp(text: string): ParsedStamp | null {
   const norm = text.trim().replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
-  const m = ISO_RE.exec(norm);
-  if (!m) return null;
-  const [Y, M, D, h, mi, s] = m.slice(1, 7).map(Number) as [number, number, number, number, number, number];
+  const match = ISO_RE.exec(norm);
+  if (!match) return null;
+  const [Y, M, D, h, mi, s] = match.slice(1, 7).map(Number) as [number, number, number, number, number, number];
   if (!isValidLocal(Y, M, D, h, mi, s)) return null;
   // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
   if (Y < 2000 || (Y === 2000 && M === 1 && D === 1)) return null;
-  const ms = m[7] ? Number(m[7].slice(0, 3).padEnd(3, "0")) : 0;
+  const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
   const local = localMs(Y, M, D, h, mi, s, ms);
-  const zone = m[8] ?? null;
+  const zone = match[8] ?? null;
   let utc: number | null = null;
   if (zone === "Z") utc = local;
   else if (zone) {
@@ -143,12 +143,12 @@ export function cameraXmlStart(
     if (!value.includes("<") || !/StartDate|CreationDate/.test(value)) continue;
     const shoot = /<Shoot>[\s\S]*?<StartDate>([^<]+)<\/StartDate>/.exec(value);
     const access = /<CreationDate>([^<]+)<\/CreationDate>/.exec(value);
-    for (const [field, m] of [
+    for (const [field, match] of [
       ["StartDate", shoot],
       ["CreationDate", access],
     ] as const) {
-      const stamp = m ? parseStamp(m[1]!) : null;
-      if (m && stamp) return { key, field, text: m[1]!.trim(), stamp };
+      const stamp = match ? parseStamp(match[1]!) : null;
+      if (match && stamp) return { key, field, text: match[1]!.trim(), stamp };
     }
   }
   return null;

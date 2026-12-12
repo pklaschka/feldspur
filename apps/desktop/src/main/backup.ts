@@ -50,13 +50,13 @@ export class AutoBackup {
   constructor(private readonly now: () => number = Date.now) {}
 
   /** Take over a new project. `fresh`: just created or copied from a backup, so nothing to back up. */
-  attach(store: ProjectStore, opts: { fresh: boolean }): void {
+  attach(store: ProjectStore, options: { fresh: boolean }): void {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
     const newest = listBackups(store.path).find((b) => b.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
-    if (!opts.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
+    if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }
 
   /** Call regularly: backs up if there are changes and the last backup is long enough ago. */
@@ -72,11 +72,11 @@ export class AutoBackup {
 
   /** State for the “Sicherungen” (backups) dialog; null without an open project. */
   overview(): BackupOverview | null {
-    const s = this.store;
-    if (!s) return null;
+    const store = this.store;
+    if (!store) return null;
     return {
-      dir: backupDir(s.path),
-      backups: listBackups(s.path),
+      dir: backupDir(store.path),
+      backups: listBackups(store.path),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
@@ -90,18 +90,18 @@ export class AutoBackup {
   }
 
   private run(): void {
-    const s = this.store;
-    if (!s) return;
+    const store = this.store;
+    if (!store) return;
     try {
-      const target = nextBackupPath(s.path, "automatic", systemLocal(this.now()));
-      s.backupTo(target);
+      const target = nextBackupPath(store.path, "automatic", systemLocal(this.now()));
+      store.backupTo(target);
       log("backup", `automatic backup ${target}`);
-      rotateBackups(s.path, "automatic");
+      rotateBackups(store.path, "automatic");
       this.lastAt = this.now();
-      this.lastCount = s.changeCount();
+      this.lastCount = store.changeCount();
       this.lastError = null;
-    } catch (e) {
-      const failed = E.autoBackupFailed({}, { cause: e });
+    } catch (error) {
+      const failed = E.autoBackupFailed({}, { cause: error });
       this.lastError = toWire(failed);
       log("backup", `automatic backup failed: ${failed.causeText}`);
       // Do not retry on every check, only after the next interval.

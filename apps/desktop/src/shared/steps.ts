@@ -1,6 +1,6 @@
 /**
  * Names of the undo steps that both sides of the app must agree on: the main process gives a step its label when a
- * call registers with `undoable(…)` (`main/ipc/`), and the UI shows a message with “Rückgängig” after exactly these
+ * call registers with `handleUndoableChange(…)` (`main/ipc/`), and the UI shows a message with “Rückgängig” after exactly these
  * steps (`renderer/shell/history.ts`). Defined once here, so the two cannot drift apart.
  *
  * The values are German sentences because the label of a step is shown as it is and is stored in the project file

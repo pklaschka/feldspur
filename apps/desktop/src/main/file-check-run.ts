@@ -6,7 +6,7 @@
  */
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { IPC, type FileCheckProgress, type FileCheckRun } from "../shared/api.ts";
-import { mainWindow } from "./state.ts";
+import { getMainWindow } from "./state.ts";
 
 const E = defineErrors("main/file-check-run", {
   /** A second check or search was asked for while one runs; they read the same files. */
@@ -20,12 +20,12 @@ let currentRun: FileCheckRun | null = null;
 let currentController: AbortController | null = null;
 
 /** The check or search that runs right now; `null` while none runs. */
-export const fileCheckRunNow = (): FileCheckRun | null => currentRun;
+export const getCurrentFileCheckRun = (): FileCheckRun | null => currentRun;
 
 /** Remembers the running check or search and tells the window. */
 function announceRun(next: FileCheckRun | null): void {
   currentRun = next;
-  const contents = mainWindow()?.webContents;
+  const contents = getMainWindow()?.webContents;
   if (contents && !contents.isDestroyed()) contents.send(IPC.fileCheckRun, currentRun);
 }
 

@@ -317,7 +317,7 @@ describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
       const r = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,
-        format: { height: height, fps: frames },
+        format: { height, fps: frames },
       });
       const xml = readFileSync(
         join(

@@ -122,10 +122,10 @@ export async function refineAlignment(
   const f = (ms: number) => Math.floor(ms / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
   // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
   const search = f(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMs)));
-  const win = input.windowMs ?? 4000;
-  const lead = f(Math.max(0, Math.min(win, input.aAtMs, input.bAtMs - search)));
+  const window = input.windowMs ?? 4000;
+  const lead = f(Math.max(0, Math.min(window, input.aAtMs, input.bAtMs - search)));
   const aFrom = input.aAtMs - lead;
-  const aTo = input.aAtMs + win;
+  const aTo = input.aAtMs + window;
   const bFrom = input.bAtMs - lead - search;
   const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
   const bSpan = aTo - aFrom + 2 * search;

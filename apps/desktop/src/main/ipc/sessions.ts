@@ -10,7 +10,7 @@
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
-import { collectingNow, reportCollecting } from "../collecting.ts";
+import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
 import { findOtherDays, tallyRows } from "../import-tally.ts";
 import {
   IPC,
@@ -21,7 +21,7 @@ import {
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { exportingSession } from "../export.ts";
+import { getExportingSession } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import {
@@ -40,9 +40,9 @@ import {
 } from "../sources.ts";
 import { buildSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
-import { analyzing, currentStore, importing, parentWindow, projectInfo, requireStore } from "../state.ts";
+import { analyzing, getCurrentStore, importing, getParentWindow, getProjectInfo, requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { undoable, undoableView } from "./undoable.ts";
+import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sessions", {
@@ -60,36 +60,36 @@ export type SessionsIpcErrors = ErrorsOf<typeof E>;
 const scanCache = new ScanCache();
 
 export function registerSessionsIpc(): void {
-  undoable(IPC.createSession, "Einsatz angelegt", (_e, input: NewSessionInput) => {
+  handleUndoableChange(IPC.createSession, "Einsatz angelegt", (_event, input: NewSessionInput) => {
     requireStore().addSession(input);
-    return projectInfo();
+    return getProjectInfo();
   });
 
   handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
 
-  handle(IPC.pickFiles, async (_e, what: PickKind) => {
-    const r = await dialog.showOpenDialog(parentWindow(), {
+  handle(IPC.pickFiles, async (_event, what: PickKind) => {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: PICK_KINDS[what],
       properties: [what === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
-    return r.canceled ? [] : r.filePaths;
+    return dialogResult.canceled ? [] : dialogResult.filePaths;
   });
 
-  handle(IPC.getCollecting, () => collectingNow());
-  handle(IPC.cancelImport, (_e, sessionId: string) => {
+  handle(IPC.getCollecting, () => getCurrentCollecting());
+  handle(IPC.cancelImport, (_event, sessionId: string) => {
     importing.get(sessionId)?.abort();
     reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   // Collecting in two parts: first read (checksum, metadata; takes time and can be cancelled), then take over in one
-  // go. Deliberately not `undoable`: collecting is not an undo step and clears the history
+  // go. Deliberately not `handleUndoableChange`: collecting is not an undo step and clears the history
   // (`packages/core/src/db/history.ts`); in the change log it appears as “Dateien eingesammelt” (files collected).
-  handle(IPC.importPaths, async (_e, sessionId: string, paths: string[]): Promise<ImportResult> => {
-    const s = requireStore();
+  handle(IPC.importPaths, async (_event, sessionId: string, paths: string[]): Promise<ImportResult> => {
+    const store = requireStore();
     // One at a time, for all sessions: the UI shows one collecting run.
     if (importing.size > 0) throw E.importRunning();
-    const timeZone = s.getSession(sessionId).timeZone;
-    const ctrl = new AbortController();
-    importing.set(sessionId, ctrl);
+    const timeZone = store.getSession(sessionId).timeZone;
+    const controller = new AbortController();
+    importing.set(sessionId, controller);
     reportCollecting({ sessionId, progress: null, cancelling: false });
     const skipped: FeldspurError[] = [];
     const skippedPaths: string[] = [];
@@ -98,46 +98,51 @@ export function registerSessionsIpc(): void {
     try {
       plan = await scanPaths(paths, {
         timeZone,
-        signal: ctrl.signal,
+        signal: controller.signal,
         cache: scanCache,
         onSkipped: (path, error) => {
           skipped.push(error);
           skippedPaths.push(path);
         },
-        onProgress: (p) => {
-          last = p;
-          reportCollecting((now) => ({ ...now, progress: p }));
+        onProgress: (progress) => {
+          last = progress;
+          reportCollecting((now) => ({ ...now, progress }));
         },
       });
-    } catch (err) {
+    } catch (importError) {
       // Cancelled: nothing was written to the project; scanCache remembers what was read for the next attempt.
-      if (ctrl.signal.aborted) {
-        const p = last as ScanProgress | null;
-        return { cancelled: { read: p?.phase === "reading" ? p.done : 0, total: p?.total ?? 0 } };
+      if (controller.signal.aborted) {
+        const lastProgress = last as ScanProgress | null;
+        return {
+          cancelled: {
+            read: lastProgress?.phase === "reading" ? lastProgress.done : 0,
+            total: lastProgress?.total ?? 0,
+          },
+        };
       }
-      throw err;
+      throw importError;
     } finally {
       importing.delete(sessionId);
       // Over, however it ended. Taking the files over below is one quick step without anything to report.
       reportCollecting(null);
     }
-    if (currentStore() !== s) throw E.projectSwitchedDuringImport();
-    const res = applyImport(s, sessionId, plan);
-    linkFollowUps(s, sessionId);
+    if (getCurrentStore() !== store) throw E.projectSwitchedDuringImport();
+    const importResult = applyImport(store, sessionId, plan);
+    linkFollowUps(store, sessionId);
     // Collecting moved originals again relinks them (same checksum = same file).
     const relinked = relinkDuplicates(
-      s,
-      res.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
+      store,
+      importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
-    const view = buildSessionView(s, sessionId);
-    const addedIds = new Set(res.sources.map((x) => x.id));
+    const view = buildSessionView(store, sessionId);
+    const addedIds = new Set(importResult.sources.map((x) => x.id));
     return {
-      added: res.sources.length,
+      added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
       found: tallyRows(view.rows, addedIds),
       otherDays: findOtherDays(view.rows, addedIds, view.session.date),
-      duplicates: res.duplicates.length - relinked,
+      duplicates: importResult.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
       // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
@@ -149,69 +154,75 @@ export function registerSessionsIpc(): void {
     };
   });
 
-  undoableView(
+  handleSessionChange(
     IPC.renameDevice,
     "Gerät umbenannt",
-    (s, deviceId: string, label: string) =>
-      s.updateDevice(deviceId, { label: label.trim() || s.getDevice(deviceId).label }).sessionId,
+    (store, deviceId: string, label: string) =>
+      store.updateDevice(deviceId, { label: label.trim() || store.getDevice(deviceId).label }).sessionId,
   );
 
-  undoable(IPC.updateSession, "Einsatzdaten geändert", (_e, sessionId: string, patch: SessionPatch) => {
-    const s = requireStore();
-    updateSessionDetails(s, sessionId, patch);
-    return { view: buildSessionView(s, sessionId), project: projectInfo()! };
+  handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
+    const store = requireStore();
+    updateSessionDetails(store, sessionId, patch);
+    return { view: buildSessionView(store, sessionId), project: getProjectInfo()! };
   });
-  undoable(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_e, sessionId: string) => {
-    const s = requireStore();
+  handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
+    const store = requireStore();
     if (importing.has(sessionId)) throw E.deleteWhileImport();
-    if (exportingSession() === sessionId) throw E.deleteWhileExport();
+    if (getExportingSession() === sessionId) throw E.deleteWhileExport();
     if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
-    s.deleteSession(sessionId);
-    return projectInfo()!;
+    store.deleteSession(sessionId);
+    return getProjectInfo()!;
   });
   // Arrange sources and devices (`../sources.ts`).
-  undoableView(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (s, sourceId: string) => removeSource(s, sourceId));
-  undoableView(IPC.moveSource, "Quelle verschoben", (s, sourceId: string, target: string | { newLabel: string }) =>
-    moveSource(s, sourceId, target),
+  handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
+    removeSource(store, sourceId),
   );
-  undoableView(
+  handleSessionChange(
+    IPC.moveSource,
+    "Quelle verschoben",
+    (store, sourceId: string, target: string | { newLabel: string }) => moveSource(store, sourceId, target),
+  );
+  handleSessionChange(
     IPC.removeSources,
     (_s, sourceIds: string[]) => `${NOTIFYING_STEP.sourcesRemoved}: ${sourceIds.length}`,
-    (s, sourceIds: string[]) => removeSources(s, sourceIds),
+    (store, sourceIds: string[]) => removeSources(store, sourceIds),
   );
-  undoableView(IPC.moveSources, "Dateien verschoben", (s, sourceIds: string[], target: string | { newLabel: string }) =>
-    moveSources(s, sourceIds, target),
+  handleSessionChange(
+    IPC.moveSources,
+    "Dateien verschoben",
+    (store, sourceIds: string[], target: string | { newLabel: string }) => moveSources(store, sourceIds, target),
   );
-  undoable(
+  handleUndoableChange(
     IPC.moveSourcesToSession,
     (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
-    (_e, sourceIds: string[], target: SessionTarget): SessionMoved => {
-      const s = requireStore();
-      const { fromSessionId, toSessionId } = moveSourcesToSession(s, sourceIds, target);
-      return { view: buildSessionView(s, fromSessionId), project: projectInfo()!, sessionId: toSessionId };
+    (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
+      const store = requireStore();
+      const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);
+      return { view: buildSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
     },
   );
-  undoableView(IPC.setSourcesKind, "Bildart geändert", (s, sourceIds: string[], kind: "diary" | "photo") =>
-    setSourcesKind(s, sourceIds, kind),
+  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>
+    setSourcesKind(store, sourceIds, kind),
   );
-  undoableView(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (s, fromId: string, intoId: string) =>
-    mergeDevices(s, fromId, intoId),
+  handleSessionChange(IPC.mergeDevices, NOTIFYING_STEP.devicesMerged, (store, fromId: string, intoId: string) =>
+    mergeDevices(store, fromId, intoId),
   );
-  undoableView(
+  handleSessionChange(
     IPC.removeDevice,
-    (s, deviceId: string) => `${NOTIFYING_STEP.deviceRemoved}: ${s.getDevice(deviceId).label}`,
-    (s, deviceId: string) => removeDevice(s, deviceId),
+    (store, deviceId: string) => `${NOTIFYING_STEP.deviceRemoved}: ${store.getDevice(deviceId).label}`,
+    (store, deviceId: string) => removeDevice(store, deviceId),
   );
-  undoableView(IPC.setDevicePerson, "Person zugeordnet", (s, deviceId: string, personId: string | null) =>
-    setDevicePerson(s, deviceId, personId),
+  handleSessionChange(IPC.setDevicePerson, "Person zugeordnet", (store, deviceId: string, personId: string | null) =>
+    setDevicePerson(store, deviceId, personId),
   );
-  undoableView(IPC.setPartOf, "Seite zugeordnet", (s, sourceId: string, mainId: string | null) =>
-    setPartOf(s, sourceId, mainId),
+  handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainId: string | null) =>
+    setPartOf(store, sourceId, mainId),
   );
-  undoableView(IPC.setSourceKind, "Bildart geändert", (s, sourceId: string, kind: "diary" | "photo") =>
-    setSourceKind(s, sourceId, kind),
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
+    setSourceKind(store, sourceId, kind),
   );
-  undoableView(IPC.setFollows, "Folgeaufnahme gesetzt", (s, sourceId: string, prevId: string | null) =>
-    setFollows(s, sourceId, prevId),
+  handleSessionChange(IPC.setFollows, "Folgeaufnahme gesetzt", (store, sourceId: string, prevId: string | null) =>
+    setFollows(store, sourceId, prevId),
   );
 }

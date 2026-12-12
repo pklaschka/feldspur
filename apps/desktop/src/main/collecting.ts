@@ -4,12 +4,12 @@
  * reports here; the UI listens (`onCollecting`) and can ask (`getCollecting`), for example after it was reloaded.
  */
 import { IPC, type Collecting } from "../shared/api.ts";
-import { mainWindow } from "./state.ts";
+import { getMainWindow } from "./state.ts";
 
 let running: Collecting | null = null;
 
 /** The collecting run right now; `null` while none runs. */
-export const collectingNow = (): Collecting | null => running;
+export const getCurrentCollecting = (): Collecting | null => running;
 
 /**
  * Remembers the collecting run and tells the window.
@@ -22,6 +22,6 @@ export function reportCollecting(next: Collecting | null | ((now: Collecting) =>
     if (!running) return;
     running = next(running);
   } else running = next;
-  const contents = mainWindow()?.webContents;
+  const contents = getMainWindow()?.webContents;
   if (contents && !contents.isDestroyed()) contents.send(IPC.collecting, running);
 }

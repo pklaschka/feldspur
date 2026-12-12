@@ -23,9 +23,9 @@ const DAY = 86_400_000;
  * Does this evidence's time depend on the session date? Times set by hand and announced times yes; a check only if it
  * followed one of those. A checked position from metadata or file name stays on the file's day.
  */
-function followsSessionDate(e: TimeEvidence): boolean {
-  if (e.kind === "manual" || e.kind === "spoken") return true;
-  const basis = e.kind === "checked" ? e.decision?.basisKind : undefined;
+function followsSessionDate(evidence: TimeEvidence): boolean {
+  if (evidence.kind === "manual" || evidence.kind === "spoken") return true;
+  const basis = evidence.kind === "checked" ? evidence.decision?.basisKind : undefined;
   return basis === "manual" || basis === "spoken";
 }
 
@@ -35,8 +35,8 @@ function followsSessionDate(e: TimeEvidence): boolean {
  * meant as times of day on that day. Times from metadata and file names stay as they are, even if their position was
  * checked.
  */
-export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: SessionPatch): void {
-  const before = s.getSession(sessionId);
+export function updateSessionDetails(store: ProjectStore, sessionId: string, patch: SessionPatch): void {
+  const before = store.getSession(sessionId);
   const next: Partial<typeof before> = {};
   if (patch.title !== undefined) {
     if (!patch.title.trim()) throw E.titleEmpty();
@@ -58,9 +58,9 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
     next.timeZone = patch.timeZone;
   }
   if (patch.diaryLookbackMin !== undefined) {
-    const m = patch.diaryLookbackMin;
-    if (!Number.isFinite(m) || m < 0 || m > 1440) throw E.lookback();
-    next.diaryLookbackMs = Math.round(m * 60_000);
+    const lookbackMinutes = patch.diaryLookbackMin;
+    if (!Number.isFinite(lookbackMinutes) || lookbackMinutes < 0 || lookbackMinutes > 1440) throw E.lookback();
+    next.diaryLookbackMs = Math.round(lookbackMinutes * 60_000);
   }
   if (patch.episodes !== undefined) next.episodes = patch.episodes;
   if (patch.extra !== undefined) {
@@ -72,15 +72,16 @@ export function updateSessionDetails(s: ProjectStore, sessionId: string, patch: 
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);
   const shift = next.date ? Math.round((dayStartMs(next.date) - dayStartMs(before.date)) / DAY) * DAY : 0;
-  s.transaction(() => {
-    s.updateSession(sessionId, next);
+  store.transaction(() => {
+    store.updateSession(sessionId, next);
     if (!shift) return;
-    for (const e of s.listEvidence(sessionId)) {
-      if (!followsSessionDate(e)) continue;
-      s.updateEvidenceTime(e.id, e.localMs + shift);
+    for (const evidence of store.listEvidence(sessionId)) {
+      if (!followsSessionDate(evidence)) continue;
+      store.updateEvidenceTime(evidence.id, evidence.localMs + shift);
     }
-    for (const d of s.listDiaryEntries(sessionId)) {
-      if (d.notedAtMs !== null) s.updateDiaryEntry(d.id, { notedAtMs: d.notedAtMs + shift });
+    for (const diaryEntry of store.listDiaryEntries(sessionId)) {
+      if (diaryEntry.notedAtMs !== null)
+        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: diaryEntry.notedAtMs + shift });
     }
   });
 }

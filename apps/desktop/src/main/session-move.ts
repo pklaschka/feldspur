@@ -11,7 +11,7 @@ import { contextKey, type Device, type ProjectStore, type Source } from "@feldsp
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { isCalendarDate, toCalendarDay } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
-import { sessionOfSources } from "./sources.ts";
+import { getSessionOfSources } from "./sources.ts";
 import { buildSessionView } from "./view.ts";
 
 const E = defineErrors("main/session-move", {
@@ -34,8 +34,13 @@ function withPageImages(sessionSources: readonly Source[], sourceIds: readonly s
 }
 
 /** The calendar day the earliest of the files lies on; the day of `fallback` if none has a time yet. */
-function earliestDayOf(s: ProjectStore, sessionId: string, movedIds: ReadonlySet<string>, fallback: string): string {
-  const starts = buildSessionView(s, sessionId).rows.flatMap((row) =>
+function findEarliestDay(
+  store: ProjectStore,
+  sessionId: string,
+  movedIds: ReadonlySet<string>,
+  fallback: string,
+): string {
+  const starts = buildSessionView(store, sessionId).rows.flatMap((row) =>
     movedIds.has(row.id) && row.startMs !== null ? [row.startMs] : [],
   );
   return starts.length > 0 ? toCalendarDay(Math.min(...starts)) : fallback;
@@ -43,42 +48,42 @@ function earliestDayOf(s: ProjectStore, sessionId: string, movedIds: ReadonlySet
 
 /** The target session: the existing one, or a new one that takes place and time zone from where the files were. */
 function findOrCreateTargetSession(
-  s: ProjectStore,
+  store: ProjectStore,
   fromId: string,
   movedIds: ReadonlySet<string>,
   target: SessionTarget,
 ): string {
   if (typeof target === "string") {
     if (target === fromId) throw E.sameSession();
-    return s.getSession(target).id;
+    return store.getSession(target).id;
   }
   const title = target.newTitle.trim();
   if (!title) throw E.titleMissing();
-  const fromSession = s.getSession(fromId);
-  const date = earliestDayOf(s, fromId, movedIds, fromSession.date);
+  const fromSession = store.getSession(fromId);
+  const date = findEarliestDay(store, fromId, movedIds, fromSession.date);
   // Kept only if the day is real: a time far off (a clock at 1970) must not make the session impossible to create.
   const validDate = isCalendarDate(date) ? date : fromSession.date;
   const { place, timeZone, diaryLookbackMs } = fromSession;
-  return s.addSession({ title, date: validDate, place, timeZone, diaryLookbackMs, extra: {} }).id;
+  return store.addSession({ title, date: validDate, place, timeZone, diaryLookbackMs, extra: {} }).id;
 }
 
 /**
  * The device in the target session that stands for `device`: one that already matches, else a copy. A copy is never
  * the reference clock (the target keeps its own) and then starts without a known offset.
  */
-function findOrCreateDeviceIn(s: ProjectStore, sessionId: string, device: Device): string {
-  const matching = s.listDevices(sessionId).find((d) => d.matchKey !== "" && d.matchKey === device.matchKey);
+function findOrCreateDeviceIn(store: ProjectStore, sessionId: string, device: Device): string {
+  const matching = store.listDevices(sessionId).find((d) => d.matchKey !== "" && d.matchKey === device.matchKey);
   if (matching) return matching.id;
   const { id: _id, sessionId: _from, isReference, ...rest } = device;
   const referenceClockFields = isReference
     ? { clockOffsetMs: 0, clockOffsetUncertaintyMs: 0, offsetBasis: "unknown" as const }
     : {};
-  return s.addDevice({ ...rest, ...referenceClockFields, sessionId }).id;
+  return store.addDevice({ ...rest, ...referenceClockFields, sessionId }).id;
 }
 
 /** Cuts what ties moved files to files that stay: follow-up links and anchors; anchors on one side move along. */
 function cutTiesToStayingFiles(
-  s: ProjectStore,
+  store: ProjectStore,
   fromId: string,
   toId: string,
   sessionSources: readonly Source[],
@@ -86,15 +91,15 @@ function cutTiesToStayingFiles(
 ) {
   for (const source of sessionSources) {
     if (source.follows && movedIds.has(source.id) !== movedIds.has(source.follows)) {
-      s.updateSource(source.id, { follows: null });
+      store.updateSource(source.id, { follows: null });
     }
     if (source.partOf && movedIds.has(source.id) && !movedIds.has(source.partOf))
-      s.updateSource(source.id, { partOf: null });
+      store.updateSource(source.id, { partOf: null });
   }
-  for (const anchor of s.listAnchors(fromId)) {
+  for (const anchor of store.listAnchors(fromId)) {
     const movedSides = [anchor.a.sourceId, anchor.b.sourceId].filter((id) => movedIds.has(id)).length;
-    if (movedSides === 2) s.rehomeAnchor(anchor.id, toId);
-    else if (movedSides === 1) s.deleteAnchor(anchor.id);
+    if (movedSides === 2) store.rehomeAnchor(anchor.id, toId);
+    else if (movedSides === 1) store.deleteAnchor(anchor.id);
   }
 }
 
@@ -104,16 +109,16 @@ function cutTiesToStayingFiles(
  *
  * @returns Context keys of the entries that moved.
  */
-function moveDiaryEntries(s: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): string[] {
+function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): string[] {
   const movedEntryKeys: string[] = [];
-  for (const entry of s.listDiaryEntries(fromId)) {
+  for (const entry of store.listDiaryEntries(fromId)) {
     const staying = entry.regions.filter((region) => !movedIds.has(region.sourceId));
     if (staying.length === entry.regions.length) continue;
     if (staying.length > 0) {
-      s.updateDiaryEntry(entry.id, { regions: staying });
+      store.updateDiaryEntry(entry.id, { regions: staying });
       continue;
     }
-    s.rehomeDiaryEntry(entry.id, toId);
+    store.rehomeDiaryEntry(entry.id, toId);
     movedEntryKeys.push(contextKey.entry(entry.id));
   }
   return movedEntryKeys;
@@ -127,34 +132,34 @@ function moveDiaryEntries(s: ProjectStore, fromId: string, toId: string, movedId
  * @throws `main/session-move.alreadyThere` if the target already holds one of the files (same checksum).
  */
 export function moveSourcesToSession(
-  s: ProjectStore,
+  store: ProjectStore,
   sourceIds: readonly string[],
   target: SessionTarget,
 ): { fromSessionId: string; toSessionId: string } {
-  const fromSessionId = sessionOfSources(s, sourceIds);
-  return s.transaction(() => {
-    const sessionSources = s.listSources(fromSessionId);
+  const fromSessionId = getSessionOfSources(store, sourceIds);
+  return store.transaction(() => {
+    const sessionSources = store.listSources(fromSessionId);
     const sources = withPageImages(sessionSources, sourceIds);
     const movedIds = new Set(sources.map((source) => source.id));
-    const toSessionId = findOrCreateTargetSession(s, fromSessionId, movedIds, target);
-    const duplicate = sources.find((source) => s.findSourceBySha(toSessionId, source.sha256));
+    const toSessionId = findOrCreateTargetSession(store, fromSessionId, movedIds, target);
+    const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
     if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
-    cutTiesToStayingFiles(s, fromSessionId, toSessionId, sessionSources, movedIds);
+    cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
     const targetDeviceIds = new Map<string, string>();
     for (const source of sources) {
-      const device = source.deviceId ? s.getDevice(source.deviceId) : null;
+      const device = source.deviceId ? store.getDevice(source.deviceId) : null;
       if (device && !targetDeviceIds.has(device.id))
-        targetDeviceIds.set(device.id, findOrCreateDeviceIn(s, toSessionId, device));
-      s.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
+        targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
+      store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
     }
-    const movedEntryKeys = moveDiaryEntries(s, fromSessionId, toSessionId, movedIds);
-    dropRefsTo(s, fromSessionId, [...sources.map((source) => contextKey.source(source.id)), ...movedEntryKeys]);
+    const movedEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+    dropRefsTo(store, fromSessionId, [...sources.map((source) => contextKey.source(source.id)), ...movedEntryKeys]);
     dropRefsTo(
-      s,
+      store,
       toSessionId,
       sessionSources.filter((x) => !movedIds.has(x.id)).map((x) => contextKey.source(x.id)),
     );
-    for (const id of targetDeviceIds.keys()) s.deleteDeviceIfEmpty(id);
+    for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
     return { fromSessionId, toSessionId };
   });
 }

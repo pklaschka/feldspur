@@ -15,7 +15,7 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("../src/main/state.ts", () => ({
-  mainWindow: () => ({
+  getMainWindow: () => ({
     webContents: {
       send: (...args: unknown[]) => built.sent.push(args),
       setZoomLevel: (level: number) => built.zoom.push(level),
@@ -23,7 +23,7 @@ vi.mock("../src/main/state.ts", () => ({
   }),
 }));
 
-const { menuTemplate, setAppMenu } = await import("../src/main/menu.ts");
+const { getMenuTemplate, setAppMenu } = await import("../src/main/menu.ts");
 
 type Item = {
   label?: string;
@@ -53,7 +53,7 @@ describe("application menu", () => {
   const actions = { runCommand: vi.fn(), resetZoom: vi.fn() };
 
   it("shows a command with its key and state, but leaves the key to the window", () => {
-    const [undo, cite] = items(menuTemplate(MENUS, actions, false));
+    const [undo, cite] = items(getMenuTemplate(MENUS, actions, false));
     expect(undo).toMatchObject({
       label: "Rückgängig",
       accelerator: "CmdOrCtrl+Z",
@@ -64,18 +64,18 @@ describe("application menu", () => {
   });
 
   it("choosing a command reports its id", () => {
-    items(menuTemplate(MENUS, actions, false))[0]!.click?.();
+    items(getMenuTemplate(MENUS, actions, false))[0]!.click?.();
     expect(actions.runCommand).toHaveBeenCalledWith("app.undo");
   });
 
   it("hands roles to the system under the UI's name", () => {
-    const [, , line, copy] = items(menuTemplate(MENUS, actions, false));
+    const [, , line, copy] = items(getMenuTemplate(MENUS, actions, false));
     expect(line).toEqual({ type: "separator" });
     expect(copy).toEqual({ role: "copy", label: "Kopieren" });
   });
 
   it("resets the zoom itself, without the key that opens the overview", () => {
-    const reset = items(menuTemplate(MENUS, actions, false))[4]!;
+    const reset = items(getMenuTemplate(MENUS, actions, false))[4]!;
     expect(reset.role).toBeUndefined();
     expect(reset.accelerator).toBeUndefined();
     reset.click?.();
@@ -90,14 +90,14 @@ describe("application menu", () => {
         entries: [{ kind: "role", role: "toggleDevTools", label: "Tools" }, { kind: "other" }],
       },
     ] as unknown as AppMenu[];
-    const [menu] = menuTemplate(strange, actions, false) as { role?: string; submenu: Item[] }[];
+    const [menu] = getMenuTemplate(strange, actions, false) as { role?: string; submenu: Item[] }[];
     expect(menu?.role).toBeUndefined();
     expect(menu?.submenu).toEqual([]);
   });
 
   it("adds reload and developer tools only outside the packaged app", () => {
-    expect(menuTemplate(MENUS, actions, false)).toHaveLength(1);
-    const development = menuTemplate(MENUS, actions, true).at(-1) as { submenu: Item[] };
+    expect(getMenuTemplate(MENUS, actions, false)).toHaveLength(1);
+    const development = getMenuTemplate(MENUS, actions, true).at(-1) as { submenu: Item[] };
     expect(development.submenu.map((item) => item.role)).toEqual(["reload", "toggleDevTools"]);
   });
 

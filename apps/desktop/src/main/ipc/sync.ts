@@ -29,7 +29,7 @@ import {
   confirmPlacement,
   decideMany,
   decidePlacement,
-  proposalsToConfirm,
+  findProposalsToConfirm,
   kindHolds,
   kindName,
   type DecideInput,
@@ -39,10 +39,10 @@ import {
   toggleEvidence,
 } from "../edits.ts";
 import { buildSessionView } from "../view.ts";
-import { unreachableForAnalysis } from "../originals.ts";
-import { analyzing, currentStore, requireStore, stillOpen, whileOpen } from "../state.ts";
+import { findUnreachableSourcesForAnalysis } from "../originals.ts";
+import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { undoableView } from "./undoable.ts";
+import { handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
@@ -55,61 +55,68 @@ const E = defineErrors("main/ipc/sync", {
 export type SyncIpcErrors = ErrorsOf<typeof E>;
 
 /** “F-003, file name” for labels in the history. */
-function evidenceLabel(s: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
-  const ev = s.getEvidence(evidenceId);
-  return { source: s.getSource(ev.sourceId).label, kind: kindName(ev.kind), checked: ev.kind === "checked" };
+function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: string; kind: string; checked: boolean } {
+  const evidence = store.getEvidence(evidenceId);
+  return {
+    source: store.getSource(evidence.sourceId).label,
+    kind: kindName(evidence.kind),
+    checked: evidence.kind === "checked",
+  };
 }
 
 export function registerSyncIpc(): void {
-  handle(IPC.cancelAnalyze, (_e, sessionId: string) => {
+  handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
   });
   // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
-  handle(IPC.analyze, async (e, sessionId: string) => {
-    const s = requireStore();
+  handle(IPC.analyze, async (event, sessionId: string) => {
+    const store = requireStore();
     if (analyzing.has(sessionId)) throw E.analysisRunning();
-    const ctrl = new AbortController();
-    analyzing.set(sessionId, ctrl);
-    let r;
+    const controller = new AbortController();
+    analyzing.set(sessionId, controller);
+    let analysis;
     try {
-      r = await analyzeSession(s, sessionId, {
-        signal: ctrl.signal,
-        skip: unreachableForAnalysis(s, sessionId),
+      analysis = await analyzeSession(store, sessionId, {
+        signal: controller.signal,
+        skip: findUnreachableSourcesForAnalysis(store, sessionId),
         onProgress: (done, total, fileName) => {
-          if (!e.sender.isDestroyed()) e.sender.send(IPC.progress, { done, total, fileName });
+          if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, { done, total, fileName });
         },
       });
-    } catch (err) {
-      if (!ctrl.signal.aborted) throw err;
-      if (currentStore() !== s) throw E.projectSwitchedDuringAnalysis();
+    } catch (error) {
+      if (!controller.signal.aborted) throw error;
+      if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { view: buildSessionView(s, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return { view: buildSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
     }
     return {
-      view: buildSessionView(s, sessionId),
-      analyzed: r.analyzed,
+      view: buildSessionView(store, sessionId),
+      analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
-      failed: r.failed.length
+      failed: analysis.failed.length
         ? toWire(
-            E.sourcesNotAnalyzed({ count: r.failed.length, total: r.total }, { errors: r.failed.map((f) => f.error) }),
+            E.sourcesNotAnalyzed(
+              { count: analysis.failed.length, total: analysis.total },
+              { errors: analysis.failed.map((f) => f.error) },
+            ),
           )
         : null,
     };
   });
 
   // Device clocks: reference clock, offset, time zone, time evidence from the files.
-  undoableView(
+  handleSessionChange(
     IPC.setReference,
     "Referenzuhr gewählt",
     (s, deviceId: string) => s.setReferenceDevice(deviceId).sessionId,
   );
-  undoableView(
+  handleSessionChange(
     IPC.setDeviceOffset,
     "Uhrabweichung geändert",
-    (s, deviceId: string, offsetMs: number | null) =>
-      s.updateDevice(
+    (store, deviceId: string, offsetMs: number | null) =>
+      store.updateDevice(
         deviceId,
         offsetMs === null
           ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
@@ -121,170 +128,175 @@ export function registerSyncIpc(): void {
             },
       ).sessionId,
   );
-  undoableView(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
+  handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
     setDeviceDateShift(s, deviceId, days),
   );
-  undoableView(
+  handleSessionChange(
     IPC.setDeviceStampMeaning,
     "Lesart der Zeitstempel geändert",
     (s, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(s, deviceId, stampMeaning),
   );
-  undoableView(IPC.setDeviceTimeZone, "Zeitzone geändert", (s, deviceId: string, timeZone: string | null) => {
-    const zone = timeZone?.trim() || null;
-    if (zone) {
-      try {
-        new Intl.DateTimeFormat("de", { timeZone: zone });
-      } catch {
-        throw E.timeZoneUnknown({ given: zone });
+  handleSessionChange(
+    IPC.setDeviceTimeZone,
+    "Zeitzone geändert",
+    (store, deviceId: string, timeZone: string | null) => {
+      const zone = timeZone?.trim() || null;
+      if (zone) {
+        try {
+          new Intl.DateTimeFormat("de", { timeZone: zone });
+        } catch {
+          throw E.timeZoneUnknown({ given: zone });
+        }
       }
-    }
-    return s.updateDevice(deviceId, { timeZone: zone }).sessionId;
-  });
-  undoableView(
+      return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
+    },
+  );
+  handleSessionChange(
     IPC.setDeviceUtc,
     (s, deviceId: string, utc: boolean) =>
       `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
     (s, deviceId: string, utc: boolean) => s.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
   );
-  handle(IPC.rereadDevice, async (_e, deviceId: string) => {
-    const s = requireStore();
-    const device = s.getDevice(deviceId);
-    const sources = s.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
+  handle(IPC.rereadDevice, async (_event, deviceId: string) => {
+    const store = requireStore();
+    const device = store.getDevice(deviceId);
+    const sources = store.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
     const read: RereadSource[] = [];
     const missing: string[] = [];
     // First read everything (takes time), then take over in one step: that step can be undone.
-    for (const src of sources) {
-      if (!existsSync(src.originalPath)) {
-        missing.push(src.label);
+    for (const source of sources) {
+      if (!existsSync(source.originalPath)) {
+        missing.push(source.label);
         continue;
       }
       try {
-        read.push(await rereadSource(src));
+        read.push(await rereadSource(source));
       } catch {
-        missing.push(src.label);
+        missing.push(source.label);
       }
     }
-    stillOpen(s);
+    requireStillOpen(store);
     // First check whether anything changes: an empty step in the history helps nobody.
-    const changed = rereadChanges(s, device.sessionId, read)
-      ? s.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-          applyReread(s, device.sessionId, read),
+    const changed = rereadChanges(store, device.sessionId, read)
+      ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
+          applyReread(store, device.sessionId, read),
         )
       : 0;
-    return { view: buildSessionView(s, device.sessionId), changed, missing };
+    return { view: buildSessionView(store, device.sessionId), changed, missing };
   });
-  undoableView(
+  handleSessionChange(
     IPC.clearDeviceChecks,
     (s, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${s.getDevice(deviceId).label}`,
     (s, deviceId: string) => clearDeviceChecks(s, deviceId),
   );
 
   // Anchors: accept or discard suggestions from the analysis.
-  undoableView(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (s, anchorId: string) => {
-    const a = s.getAnchor(anchorId);
-    s.confirmAnchor(anchorId);
+  handleSessionChange(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (store, anchorId: string) => {
+    const anchor = store.getAnchor(anchorId);
+    store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
-    const device = s.getSource(a.b.sourceId).deviceId;
-    for (const other of s.listAnchors(a.sessionId)) {
-      if (other.proposed && device && s.getSource(other.b.sourceId).deviceId === device) s.deleteAnchor(other.id);
+    const device = store.getSource(anchor.b.sourceId).deviceId;
+    for (const other of store.listAnchors(anchor.sessionId)) {
+      if (other.proposed && device && store.getSource(other.b.sourceId).deviceId === device)
+        store.deleteAnchor(other.id);
     }
-    return a.sessionId;
+    return anchor.sessionId;
   });
-  undoableView(
+  handleSessionChange(
     IPC.confirmAnchors,
-    (s, sessionId: string, anchorIds: string[]) => {
-      const n = proposalsToConfirm(s, sessionId, anchorIds).length;
-      return n === 1 ? NOTIFYING_STEP.proposalConfirmed : `${n} Vorschläge übernommen`;
+    (store, sessionId: string, anchorIds: string[]) => {
+      const confirmedCount = findProposalsToConfirm(store, sessionId, anchorIds).length;
+      return confirmedCount === 1 ? NOTIFYING_STEP.proposalConfirmed : `${confirmedCount} Vorschläge übernommen`;
     },
-    (s, sessionId: string, anchorIds: string[]) => {
-      confirmAnchors(s, sessionId, anchorIds);
+    (store, sessionId: string, anchorIds: string[]) => {
+      confirmAnchors(store, sessionId, anchorIds);
       return sessionId;
     },
   );
 
-  undoableView(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (s, anchorId: string) => {
-    const a = s.getAnchor(anchorId);
-    s.deleteAnchor(anchorId);
-    return a.sessionId;
+  handleSessionChange(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
+    const anchor = store.getAnchor(anchorId);
+    store.deleteAnchor(anchorId);
+    return anchor.sessionId;
   });
 
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
-  undoableView(
+  handleSessionChange(
     IPC.confirmPlacement,
     (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
     (s, sourceId: string, startMs: number) => confirmPlacement(s, sourceId, startMs),
   );
-  undoableView(
+  handleSessionChange(
     IPC.decidePlacement,
-    (s, input: DecideInput) => {
-      const src = s.getSource(input.sourceId).label;
-      const kind = input.evidenceId ? s.getEvidence(input.evidenceId) : null;
+    (store, input: DecideInput) => {
+      const source = store.getSource(input.sourceId).label;
+      const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
       const what = kind
         ? kindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
         : "Lage passt";
-      const again = s
-        .listEvidence(s.getSource(input.sourceId).sessionId)
+      const again = store
+        .listEvidence(store.getSource(input.sourceId).sessionId)
         .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
-      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${src}, ${what}`;
+      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${source}, ${what}`;
     },
     (s, input: DecideInput) => decidePlacement(s, input),
   );
-  undoableView(
+  handleSessionChange(
     IPC.decideMany,
-    (s, input: { sourceIds: string[]; kind: string; reason: string }) => {
-      const first = input.sourceIds[0] ? s.getSource(input.sourceIds[0]) : null;
-      const dev = first?.deviceId ? ` von ${s.getDevice(first.deviceId).label}` : "";
-      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${dev}, ${kindHolds(input.kind)}`;
+    (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
+      const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
+      const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
+      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${kindHolds(input.kind)}`;
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
-  undoableView(IPC.addTime, "Uhrzeit eingetragen", (s, input: TimeInput) => addTimeEvidence(s, input));
+  handleSessionChange(IPC.addTime, "Uhrzeit eingetragen", (s, input: TimeInput) => addTimeEvidence(s, input));
 
-  undoableView(
+  handleSessionChange(
     IPC.setEvidenceEnabled,
-    (s, evidenceId: string, enabled: boolean) => {
-      const l = evidenceLabel(s, evidenceId);
-      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${l.source}, ${l.kind}`;
+    (store, evidenceId: string, enabled: boolean) => {
+      const evidenceLabels = getEvidenceLabel(store, evidenceId);
+      return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
     (s, evidenceId: string, enabled: boolean) => toggleEvidence(s, evidenceId, enabled),
   );
 
-  undoableView(
+  handleSessionChange(
     IPC.removeEvidence,
-    (s, evidenceId: string) => {
-      const l = evidenceLabel(s, evidenceId);
-      return l.checked
-        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${l.source}`
-        : `${NOTIFYING_STEP.evidenceDeleted}: ${l.source}, ${l.kind}`;
+    (store, evidenceId: string) => {
+      const evidenceLabels = getEvidenceLabel(store, evidenceId);
+      return evidenceLabels.checked
+        ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
+        : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
     (s, evidenceId: string) => removeEvidence(s, evidenceId),
   );
 
   // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  undoableView(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
-  undoableView(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
+  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
+  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
     replaceAnchor(s, anchorId, input),
   );
   handle(
     IPC.alignRefine,
-    (_e, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
-      const s = requireStore();
+    (_event, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
+      const store = requireStore();
       return refineAlignment({
-        aPath: s.getSource(i.aSourceId).originalPath,
+        aPath: store.getSource(i.aSourceId).originalPath,
         aAtMs: i.aAtMs,
-        bPath: s.getSource(i.bSourceId).originalPath,
+        bPath: store.getSource(i.bSourceId).originalPath,
         bAtMs: i.bAtMs,
         searchMs: i.searchMs,
       });
     },
   );
   // Loudness normalisation. The measured level is an intermediate result and not an undo step.
-  undoableView(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
+  handleSessionChange(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
     setLevel(s, sourceId, input),
   );
-  handle(IPC.measureLevel, async (_e, sourceId: string) => {
-    const s = requireStore();
-    await whileOpen(s, measureSource(s, sourceId));
-    return buildSessionView(s, s.getSource(sourceId).sessionId);
+  handle(IPC.measureLevel, async (_event, sourceId: string) => {
+    const store = requireStore();
+    await runWhileOpen(store, measureSource(store, sourceId));
+    return buildSessionView(store, store.getSource(sourceId).sessionId);
   });
 }

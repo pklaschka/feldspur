@@ -9,7 +9,7 @@
  */
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
 import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../shared/api.ts";
-import { mainWindow } from "./state.ts";
+import { getMainWindow } from "./state.ts";
 
 /** What the menu needs from outside; tests pass their own. */
 export interface MenuActions {
@@ -24,7 +24,7 @@ export interface MenuActions {
  *
  * @returns `null` for an entry Electron shall not get: an unknown kind or a role outside `MENU_ROLES`.
  */
-function entryOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstructorOptions | null {
+function toMenuItemOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstructorOptions | null {
   if (entry.kind === "separator") return { type: "separator" };
   if (entry.kind === "command")
     return {
@@ -48,7 +48,7 @@ function entryOptions(entry: MenuEntry, actions: MenuActions): MenuItemConstruct
  * @param actions What choosing an entry does.
  * @param development Adds a menu with the developer tools and reload; not in the packaged app.
  */
-export function menuTemplate(
+export function getMenuTemplate(
   menus: AppMenu[],
   actions: MenuActions,
   development: boolean,
@@ -56,7 +56,7 @@ export function menuTemplate(
   const template = menus.map((menu): MenuItemConstructorOptions => ({
     label: String(menu.label),
     role: menu.role && Object.hasOwn(SUBMENU_ROLES, menu.role) ? menu.role : undefined,
-    submenu: menu.entries.map((entry) => entryOptions(entry, actions)).filter((options) => options !== null),
+    submenu: menu.entries.map((entry) => toMenuItemOptions(entry, actions)).filter((options) => options !== null),
   }));
   if (development) template.push({ label: "Development", submenu: [{ role: "reload" }, { role: "toggleDevTools" }] });
   return template;
@@ -65,8 +65,8 @@ export function menuTemplate(
 /** Sets the application menu as the UI describes it. */
 export function setAppMenu(menus: AppMenu[]): void {
   const actions: MenuActions = {
-    runCommand: (id) => mainWindow()?.webContents.send(IPC.menuCommand, id),
-    resetZoom: () => mainWindow()?.webContents.setZoomLevel(0),
+    runCommand: (id) => getMainWindow()?.webContents.send(IPC.menuCommand, id),
+    resetZoom: () => getMainWindow()?.webContents.setZoomLevel(0),
   };
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(menus, actions, !app.isPackaged)));
+  Menu.setApplicationMenu(Menu.buildFromTemplate(getMenuTemplate(menus, actions, !app.isPackaged)));
 }

@@ -85,10 +85,10 @@ let runCount = 0;
 const PIPE_GRACE_MS = 1000;
 
 /** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
-export function runTool(tool: Tool, args: readonly string[], opts: RunToolOptions = {}): Promise<string> {
-  const { signal } = opts;
+export function runTool(tool: Tool, args: readonly string[], options: RunToolOptions = {}): Promise<string> {
+  const { signal } = options;
   if (signal?.aborted) return Promise.reject(abortReason(signal));
-  const maxStdout = opts.maxStdoutBytes ?? 16 * 1024 * 1024;
+  const maxStdout = options.maxStdoutBytes ?? 16 * 1024 * 1024;
 
   return new Promise((resolve, reject) => {
     // stdin as a pipe like with execFile, closed right away: ffmpeg reads key commands there and so sees the end
@@ -101,7 +101,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
     child.stdin.end();
     const out: Buffer[] = [];
     let outBytes = 0;
-    let err = "";
+    let error = "";
     // Reason why we terminate the process ourselves; reported on close.
     let stopReason: unknown = null;
     let settled = false;
@@ -130,37 +130,39 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
     signal?.addEventListener("abort", onAbort, { once: true });
 
     const totalTimer =
-      opts.timeoutMs !== undefined
+      options.timeoutMs !== undefined
         ? setTimeout(
-            () => stop(new ToolError(`${tool} did not respond after ${seconds(opts.timeoutMs!)}`, tool, null, err)),
-            opts.timeoutMs,
+            () =>
+              stop(new ToolError(`${tool} did not respond after ${seconds(options.timeoutMs!)}`, tool, null, error)),
+            options.timeoutMs,
           )
         : undefined;
     const touch = () => {
-      if (opts.idleTimeoutMs === undefined) return;
+      if (options.idleTimeoutMs === undefined) return;
       clearTimeout(idleTimer);
       idleTimer = setTimeout(
-        () => stop(new ToolError(`${tool} has made no progress for ${seconds(opts.idleTimeoutMs!)}`, tool, null, err)),
-        opts.idleTimeoutMs,
+        () =>
+          stop(new ToolError(`${tool} has made no progress for ${seconds(options.idleTimeoutMs!)}`, tool, null, error)),
+        options.idleTimeoutMs,
       );
     };
     touch();
 
-    const finish = (fn: () => void) => {
+    const finish = (settle: () => void) => {
       if (settled) return;
       settled = true;
       clearTimeout(totalTimer);
       clearTimeout(idleTimer);
       clearTimeout(hardKill);
       signal?.removeEventListener("abort", onAbort);
-      fn();
+      settle();
     };
 
     child.stdout.on("data", (chunk: Buffer) => {
       touch();
-      if (opts.onStdout) {
+      if (options.onStdout) {
         try {
-          opts.onStdout(chunk);
+          options.onStdout(chunk);
         } catch (e) {
           stop(e);
         }
@@ -168,14 +170,14 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
       }
       outBytes += chunk.length;
       if (outBytes > maxStdout) {
-        stop(new ToolError(`${tool}: output larger than ${Math.round(maxStdout / 1024 / 1024)} MB`, tool, null, err));
+        stop(new ToolError(`${tool}: output larger than ${Math.round(maxStdout / 1024 / 1024)} MB`, tool, null, error));
         return;
       }
       out.push(chunk);
     });
     child.stderr.on("data", (d: Buffer) => {
       touch();
-      err = (err + d.toString()).slice(-STDERR_KEEP);
+      error = (error + d.toString()).slice(-STDERR_KEEP);
     });
     child.on("error", (e) => {
       // Start error (program missing) or error while terminating; without a process no close comes.
@@ -183,7 +185,7 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
         log("ffmpeg", `#${run} cannot be started: ${e.message}`);
         finish(() =>
           reject(
-            new ToolError(`${tool} cannot be started: ${e.message}`, tool, null, err, {
+            new ToolError(`${tool} cannot be started: ${e.message}`, tool, null, error, {
               cause: e,
               notStarted: true,
             }),
@@ -210,11 +212,11 @@ export function runTool(tool: Tool, args: readonly string[], opts: RunToolOption
           return reject(stopReason);
         }
         if (code !== 0) {
-          log("ffmpeg", `#${run} failed after ${logSince(started)}: ${failMessage(tool, code, err)}`);
-          return reject(new ToolError(failMessage(tool, code, err), tool, code, err));
+          log("ffmpeg", `#${run} failed after ${logSince(started)}: ${failMessage(tool, code, error)}`);
+          return reject(new ToolError(failMessage(tool, code, error), tool, code, error));
         }
         log("ffmpeg", `#${run} done after ${logSince(started)}`);
-        resolve(opts.onStdout ? "" : Buffer.concat(out).toString());
+        resolve(options.onStdout ? "" : Buffer.concat(out).toString());
       });
     });
   });

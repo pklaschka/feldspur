@@ -13,11 +13,11 @@ import type { IpcReply } from "../../shared/api.ts";
 /** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */
 export function handle<A extends unknown[], R>(
   channel: string,
-  handler: (e: Electron.IpcMainInvokeEvent, ...args: A) => R | Promise<R>,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: A) => R | Promise<R>,
 ): void {
-  ipcMain.handle(channel, async (e, ...args): Promise<IpcReply<R>> => {
+  ipcMain.handle(channel, async (event, ...args): Promise<IpcReply<R>> => {
     try {
-      return { ok: true, value: await handler(e, ...(args as A)) };
+      return { ok: true, value: await handler(event, ...(args as A)) };
     } catch (thrown) {
       const error = toFeldspurError(thrown, "main/ipc");
       report(error, channel);

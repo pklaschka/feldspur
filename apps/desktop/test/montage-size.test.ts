@@ -17,23 +17,23 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { learnMontageSize, sizeFactor } = await import("../src/main/montage-size.ts");
+const { learnMontageSize, getSizeFactor } = await import("../src/main/montage-size.ts");
 const { previewExport } = await import("../src/main/export.ts");
 
 describe("size estimate learns from the last exports", () => {
   it("stays with the estimate without exports", () => {
-    expect(sizeFactor()).toBe(1);
+    expect(getSizeFactor()).toBe(1);
   });
 
   it("takes the geometric mean so that half as big and twice as big cancel out", () => {
-    expect(sizeFactor([0.5, 2])).toBeCloseTo(1);
-    expect(sizeFactor([1.7, 1.7])).toBeCloseTo(1.7);
+    expect(getSizeFactor([0.5, 2])).toBeCloseTo(1);
+    expect(getSizeFactor([1.7, 1.7])).toBeCloseTo(1.7);
   });
 
   it("reads the remembered factors from the user data folder and skips nonsense", () => {
     // Given: two exports, one 1.7 times, one 1.8 times as big as estimated, plus a broken entry
     writeFileSync(join(userData, "groessenschaetzung.json"), JSON.stringify({ ratios: [1.7, "x", 1.8, -1] }));
-    expect(sizeFactor()).toBeCloseTo(Math.sqrt(1.7 * 1.8));
+    expect(getSizeFactor()).toBeCloseTo(Math.sqrt(1.7 * 1.8));
   });
 });
 

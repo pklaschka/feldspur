@@ -25,11 +25,11 @@ declare const __FELDSPUR_RELEASED__: string;
 const LOOKUP_TIMEOUT_MS = 20_000;
 
 type Stored = Record<string, VersionDoi & { checkedAt: string }>;
-const file = () => join(app.getPath("userData"), "zitieren.json");
+const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
 
 function readStored(): Stored {
   try {
-    const data = JSON.parse(readFileSync(file(), "utf8")) as unknown;
+    const data = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
     return data && typeof data === "object" ? (data as Stored) : {};
   } catch {
     return {};
@@ -37,7 +37,7 @@ function readStored(): Stored {
 }
 
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
-export function citationInfo(): CitationInfo {
+export function getCitationInfo(): CitationInfo {
   const version = app.getVersion();
   const known = readStored()[version];
   return {
@@ -54,34 +54,34 @@ let running: AbortController | null = null;
 export async function lookupCitationDoi(): Promise<CitationLookup> {
   const version = app.getVersion();
   running?.abort();
-  const ctrl = new AbortController();
-  running = ctrl;
-  const signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
+  const controller = new AbortController();
+  running = controller;
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
   const url = zenodoVersionUrl(version);
   log("cite", `asks Zenodo for version ${version}: ${url}`);
   try {
-    const res = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
-    if (!res.ok) throw E.zenodoStatus({ status: res.status });
-    const found = pickVersionDoi(await res.json(), version);
+    const response = await net.fetch(url, { signal, headers: { Accept: "application/json" } });
+    if (!response.ok) throw E.zenodoStatus({ status: response.status });
+    const found = pickVersionDoi(await response.json(), version);
     if (!found) {
       log("cite", `version ${version} is not on Zenodo yet`);
       return { state: "missing" };
     }
     const entry = { ...found, checkedAt: nowIso() };
     try {
-      mkdirSync(dirname(file()), { recursive: true });
-      writeFileSync(file(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
+      mkdirSync(dirname(getCitationFilePath()), { recursive: true });
+      writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
     } catch {
       // Remembering is a convenience; without the file the app simply asks again next time.
     }
     log("cite", `DOI of version ${version}: ${found.doi}`);
     return { state: "found", versionDoi: entry };
-  } catch (e) {
-    if (ctrl.signal.aborted) return { state: "cancelled" };
-    log("cite", `Zenodo not reachable: ${e instanceof Error ? e.message : String(e)}`);
+  } catch (error) {
+    if (controller.signal.aborted) return { state: "cancelled" };
+    log("cite", `Zenodo not reachable: ${error instanceof Error ? error.message : String(error)}`);
     return { state: "offline" };
   } finally {
-    if (running === ctrl) running = null;
+    if (running === controller) running = null;
   }
 }
 

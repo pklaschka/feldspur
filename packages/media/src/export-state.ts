@@ -19,7 +19,7 @@ import { join } from "node:path";
 import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore, Source } from "@feldspur/core";
 import { baseName, documentVariables, protocolCsv } from "./export.ts";
 import { sessionDataset } from "./dataset.ts";
-import { formatText, montageFormat } from "./layout.ts";
+import { formatText, toValidMontageFormat } from "./layout.ts";
 import { buildSessionTranscript, entryText, type SessionTranscript } from "./session-transcript.ts";
 
 /** Method of the fingerprint. Increase when what goes into an export changes. */
@@ -64,7 +64,7 @@ function contentHash(store: ProjectStore, sessionId: Id, transcript: SessionTran
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
       durationMs: transcript.plan.durationMs,
-      placements: transcript.resolved.placements,
+      placements: transcript.resolvedTimeline.placements,
       // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
       sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
       devices: transcript.input.devices,
@@ -86,7 +86,7 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
     episodes,
   });
   const originals: Record<string, string> = {};
-  for (const s of transcript.input.sources) originals[s.id] = fileStampText(s.originalPath);
+  for (const source of transcript.input.sources) originals[source.id] = fileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: contentHash(store, sessionId, transcript), originals };
 }
 
@@ -128,17 +128,26 @@ const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
 
 /** The settings that differ, as “damals …, jetzt …” (then …, now …). */
 export function settingsDifference(then: ExportSettings, now: ExportSettings): string[] {
-  const out = (Object.keys(SETTING_TEXT) as Switch[])
+  const differences = (Object.keys(SETTING_TEXT) as Switch[])
     // If a setting is missing in an older export, it counted as off.
-    .filter((k) => !!then[k] !== !!now[k])
-    .map((k) => `damals ${SETTING_TEXT[k][then[k] ? 0 : 1]}, jetzt ${SETTING_TEXT[k][now[k] ? 0 : 1]}`);
+    .filter((setting) => !!then[setting] !== !!now[setting])
+    .map(
+      (setting) =>
+        `damals ${SETTING_TEXT[setting][then[setting] ? 0 : 1]}, jetzt ${SETTING_TEXT[setting][now[setting] ? 0 : 1]}`,
+    );
   // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
   // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
-  const formatOf = (x: ExportSettings) => montageFormat({ height: x.videoHeight ?? 720, fps: x.videoFps ?? 25 });
-  const [a, b] = [formatOf(then), formatOf(now)];
-  if (then.video && now.video && (a.height !== b.height || a.fps !== b.fps))
-    out.push(`damals ${formatText(a)}, jetzt ${formatText(b)}`);
-  return out;
+  const getVideoFormat = (settings: ExportSettings) =>
+    toValidMontageFormat({ height: settings.videoHeight ?? 720, fps: settings.videoFps ?? 25 });
+  const videoFormatThen = getVideoFormat(then);
+  const videoFormatNow = getVideoFormat(now);
+  if (
+    then.video &&
+    now.video &&
+    (videoFormatThen.height !== videoFormatNow.height || videoFormatThen.fps !== videoFormatNow.fps)
+  )
+    differences.push(`damals ${formatText(videoFormatThen)}, jetzt ${formatText(videoFormatNow)}`);
+  return differences;
 }
 
 /**

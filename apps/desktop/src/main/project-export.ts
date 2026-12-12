@@ -50,7 +50,7 @@ const E = defineErrors("main/project-export", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectExportErrors = ErrorsOf<typeof E>;
 
-const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+const isSamePath = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
 
 /** Does `dir` contain the LIESMICH (readme) of a Feldspur project folder? */
 function hasProjectReadme(dir: string): boolean {
@@ -62,8 +62,8 @@ function hasProjectReadme(dir: string): boolean {
 }
 
 /** Name of the project folder: the project's name without characters that cause trouble in file names. */
-function projectFolderName(s: ProjectStore): string {
-  return safeName(s.getMeta("name") || "") || "Projekt";
+function getProjectFolderName(store: ProjectStore): string {
+  return safeName(store.getMeta("name") || "") || "Projekt";
 }
 
 /**
@@ -71,17 +71,17 @@ function projectFolderName(s: ProjectStore): string {
  * LIESMICH) stays in it; otherwise it is created inside under the project's name, the same way the “Ausgeben” (export)
  * step creates a session's folder.
  */
-export function projectDirIn(s: ProjectStore, chosen: string): string {
-  return hasProjectReadme(chosen) ? chosen : join(chosen, projectFolderName(s));
+export function resolveProjectDir(store: ProjectStore, chosen: string): string {
+  return hasProjectReadme(chosen) ? chosen : join(chosen, getProjectFolderName(store));
 }
 
 /**
  * Default for the folder dialog: the folder containing the last project folder. Recognised by the sessions' exports:
  * their shared folder has a project folder LIESMICH.
  */
-export function lastProjectParent(s: ProjectStore): string | undefined {
-  for (const x of s.listSessions()) {
-    const dir = s.getExportRecord(x.id)?.dir;
+export function findFolderContainingLastProjectFolder(store: ProjectStore): string | undefined {
+  for (const x of store.listSessions()) {
+    const dir = store.getExportRecord(x.id)?.dir;
     const project = dir ? dirname(dir) : undefined;
     if (project && hasProjectReadme(project) && existsSync(dirname(project))) return dirname(project);
   }
@@ -89,11 +89,11 @@ export function lastProjectParent(s: ProjectStore): string | undefined {
 }
 
 /** What the originals check found, in one sentence for the list. */
-function heldText(blocking: number, warnings: number): string {
-  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+function formatOriginalsCheckSummary(blocking: number, warnings: number): string {
+  const countWithNoun = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   if (blocking)
-    return `${n(blocking, "Original fehlt", "Originale fehlen")} oder ${blocking === 1 ? "ist" : "sind"} nicht lesbar.`;
-  return `${n(warnings, "Original ist", "Originale sind")} verändert oder ${warnings === 1 ? "fehlt" : "fehlen"}.`;
+    return `${countWithNoun(blocking, "Original fehlt", "Originale fehlen")} oder ${blocking === 1 ? "ist" : "sind"} nicht lesbar.`;
+  return `${countWithNoun(warnings, "Original ist", "Originale sind")} verändert oder ${warnings === 1 ? "fehlt" : "fehlen"}.`;
 }
 
 /**
@@ -102,11 +102,11 @@ function heldText(blocking: number, warnings: number): string {
  * deliberately skipped (“Trotzdem ausgeben”, export anyway).
  */
 export async function runProjectExport(
-  s: ProjectStore,
-  wc: WebContents,
+  store: ProjectStore,
+  webContents: WebContents,
   sessionIds: readonly string[],
   dir: string,
-  opts: ExportChoices & {
+  options: ExportChoices & {
     software?: string;
     softwareRef?: { version: string; url: string };
     accept?: readonly string[];
@@ -114,7 +114,7 @@ export async function runProjectExport(
 ): Promise<ProjectExportResult> {
   const batch = beginBatch();
   try {
-    const known = new Map(s.listSessions().map((x) => [x.id, x]));
+    const known = new Map(store.listSessions().map((x) => [x.id, x]));
     const chosen = [...new Set(sessionIds)]
       .flatMap((id) => (known.has(id) ? [known.get(id)!] : []))
       .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
@@ -122,10 +122,10 @@ export async function runProjectExport(
     if (existsSync(readmePath) && !hasProjectReadme(dir)) throw E.foreignReadme({ dir, name: README_NAME });
     // With the originals, the project file goes once for all sessions into the top of the project folder, not into
     // every session folder: it is the same for all and would otherwise be there ten times for ten sessions.
-    const projectFile = projectFileName(s);
+    const projectFile = projectFileName(store);
     const projectPath = join(dir, projectFile);
-    const projectIsOpen = same(projectPath, s.path);
-    if (opts.originals === true && projectIsOpen) throw E.projectFileInFolder();
+    const projectIsOpen = isSamePath(projectPath, store.path);
+    if (options.originals === true && projectIsOpen) throw E.projectFileInFolder();
     mkdirSync(dir, { recursive: true });
     log("export", `project folder ${dir}: ${chosen.length} sessions`);
     // From now on the folder changes: the old description no longer holds until the new one is written. The same goes
@@ -134,14 +134,14 @@ export async function runProjectExport(
     await rm(join(dir, RO_CRATE_NAME), { force: true });
     if (!projectIsOpen) await rm(projectPath, { force: true });
 
-    const send = (p: ProjectExportProgress) => {
-      if (!wc.isDestroyed()) wc.send(IPC.projectExportProgress, p);
+    const send = (progress: ProjectExportProgress) => {
+      if (!webContents.isDestroyed()) webContents.send(IPC.projectExportProgress, progress);
     };
     /** Does the session's export lie in the project folder, and does it match the current state? */
-    const inFolder = (id: string) => {
-      const record = s.getExportRecord(id);
-      const summary = methodsSummary(s, id, exportSettings(s, id, opts));
-      const here = !!record && same(dirname(record.dir), dir);
+    const isInFolder = (id: string) => {
+      const record = store.getExportRecord(id);
+      const summary = methodsSummary(store, id, exportSettings(store, id, options));
+      const here = !!record && isSamePath(dirname(record.dir), dir);
       return { record, summary, current: here && summary.exported === "current" };
     };
 
@@ -150,7 +150,7 @@ export async function runProjectExport(
       const row: ProjectExportSession = { sessionId: x.id, title: x.title, date: x.date, outcome: "pending" };
       rows.push(row);
       if (batch.aborted()) continue;
-      const before = inFolder(x.id);
+      const before = isInFolder(x.id);
       if (before.summary.output.durationMs <= 0) {
         row.outcome = "empty";
         continue;
@@ -162,23 +162,26 @@ export async function runProjectExport(
       }
       send({ index, total: chosen.length, sessionId: x.id });
       try {
-        const r = await runExport(s, wc, x.id, dir, {
-          ...opts,
-          acceptOriginals: opts.accept?.includes(x.id) === true,
+        const runResult = await runExport(store, webContents, x.id, dir, {
+          ...options,
+          acceptOriginals: options.accept?.includes(x.id) === true,
           projectFile: false,
         });
-        if ("cancelled" in r) row.outcome = "cancelled";
-        else if ("originals" in r) {
+        if ("cancelled" in runResult) row.outcome = "cancelled";
+        else if ("originals" in runResult) {
           row.outcome = "held";
-          row.blocking = r.originals.blocking.length > 0;
-          row.detail = heldText(r.originals.blocking.length, r.originals.warnings.length);
+          row.blocking = runResult.originals.blocking.length > 0;
+          row.detail = formatOriginalsCheckSummary(
+            runResult.originals.blocking.length,
+            runResult.originals.warnings.length,
+          );
         } else {
           row.outcome = "written";
-          row.folder = basename(r.dir);
+          row.folder = basename(runResult.dir);
         }
-      } catch (e) {
+      } catch (error) {
         row.outcome = "failed";
-        row.error = toWire(toFeldspurError(e, "main/project-export"));
+        row.error = toWire(toFeldspurError(error, "main/project-export"));
       }
     }
     send({ index: chosen.length, total: chosen.length, sessionId: null });
@@ -189,7 +192,7 @@ export async function runProjectExport(
     let open = 0;
     for (const row of rows) {
       if (row.outcome === "empty") continue;
-      const now = inFolder(row.sessionId);
+      const now = isInFolder(row.sessionId);
       if (!now.current || !now.record) {
         open++;
         if (row.outcome === "written" || row.outcome === "unchanged") {
@@ -212,37 +215,40 @@ export async function runProjectExport(
     if (complete) {
       const folders = new Set(inside.map((x) => x.folder.toLowerCase()));
       // Folders of other sessions from earlier runs stay; the LIESMICH names them without describing them.
-      const others = s
+      const others = store
         .listSessions()
         .flatMap((x) => {
-          const d = s.getExportRecord(x.id)?.dir;
-          return d && same(dirname(d), dir) && existsSync(d) && !folders.has(basename(d).toLowerCase())
-            ? [basename(d)]
+          const lastExportDir = store.getExportRecord(x.id)?.dir;
+          return lastExportDir &&
+            isSamePath(dirname(lastExportDir), dir) &&
+            existsSync(lastExportDir) &&
+            !folders.has(basename(lastExportDir).toLowerCase())
+            ? [basename(lastExportDir)]
             : [];
         })
         .sort();
-      if (opts.originals === true) {
+      if (options.originals === true) {
         // A self-consistent copy (VACUUM INTO) with the state the session folders show.
-        s.backupTo(projectPath);
+        store.backupTo(projectPath);
         files.push(projectFile);
       }
-      const used = new Set(s.listSessions().flatMap((x) => s.listDevices(x.id).map((d) => d.personId)));
+      const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
       const folder: ProjectFolder = {
-        name: s.getMeta("name") || "Projekt",
-        dataset: projectDataset(s),
-        researchers: s.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : [])),
+        name: store.getMeta("name") || "Projekt",
+        dataset: projectDataset(store),
+        researchers: store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : [])),
         sessions: inside,
-        roCrate: opts.roCrate === true,
-        software: opts.software,
+        roCrate: options.roCrate === true,
+        software: options.software,
         others,
-        ...(opts.originals === true ? { projectFile } : {}),
+        ...(options.originals === true ? { projectFile } : {}),
       };
       await writeFile(readmePath, projectReadmeHtml(folder), "utf8");
       files.push(README_NAME);
       if (folder.roCrate) {
         await writeFile(
           join(dir, RO_CRATE_NAME),
-          projectRoCrateJson(folder, { exportedAt: nowIso(), software: opts.softwareRef }),
+          projectRoCrateJson(folder, { exportedAt: nowIso(), software: options.softwareRef }),
           "utf8",
         );
         files.push(RO_CRATE_NAME);

@@ -64,22 +64,22 @@ function gridResidual(x: number, grid: boolean): number {
 export function creationTimeMeans(c: Pick<ImportCandidate, "evidence" | "durationMs">): "start" | "end" | null {
   const ct = c.evidence.find(isCreationTime);
   const name = c.evidence.find((e) => e.kind === "filename");
-  const dur = c.durationMs;
-  if (!ct || !name || !dur || name.uncertaintyMs > 1_000) return null;
+  const durationMs = c.durationMs;
+  if (!ct || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
   const bothUtc = ct.utcMs != null && name.utcMs != null;
   const d = bothUtc ? ct.utcMs! - name.utcMs! : ct.localMs - name.localMs;
-  if (dur < MIN_DECIDING_MS) {
+  if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
     if (!bothUtc) return null;
     const startFit = Math.abs(d) <= SHORT_START_TOLERANCE_MS;
-    const endFit = d - dur >= -SHORT_START_TOLERANCE_MS && d - dur <= END_TOLERANCE_MS;
+    const endFit = d - durationMs >= -SHORT_START_TOLERANCE_MS && d - durationMs <= END_TOLERANCE_MS;
     if (endFit && !startFit) return "end";
     if (startFit && !endFit) return "start";
     return null;
   }
   const startFit = gridResidual(d, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = gridResidual(d - dur, !bothUtc) <= END_TOLERANCE_MS;
+  const endFit = gridResidual(d - durationMs, !bothUtc) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
@@ -96,16 +96,16 @@ function overlaps(clips: { at: number; dur: number }[], atStart: boolean): numbe
 }
 
 /** Does a device write creation_time as the end? File names decide by majority, otherwise the overlap test. */
-export function deviceWritesEnd(cands: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
+export function deviceWritesEnd(candidates: Pick<ImportCandidate, "evidence" | "durationMs">[]): boolean {
   let end = 0;
   let start = 0;
-  for (const c of cands) {
+  for (const c of candidates) {
     const v = creationTimeMeans(c);
     if (v === "end") end++;
     else if (v === "start") start++;
   }
   if (end !== start) return end > start;
-  const clips = cands.flatMap((c) => {
+  const clips = candidates.flatMap((c) => {
     const ct = c.evidence.find(isCreationTime);
     return ct && c.durationMs ? [{ at: ct.localMs, dur: c.durationMs }] : [];
   });
@@ -130,9 +130,9 @@ function asEnd(e: EvidenceDraft, durationMs: number): EvidenceDraft {
  * supported and yields null.
  */
 export function timecodeFrames(tc: string, nominalFps: number): number | null {
-  const m = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
-  if (!m) return null;
-  const [h, mi, s, f] = m.slice(1).map(Number) as [number, number, number, number];
+  const match = /^(\d{2}):(\d{2}):(\d{2})[:.](\d{2})$/.exec(tc.trim());
+  if (!match) return null;
+  const [h, mi, s, f] = match.slice(1).map(Number) as [number, number, number, number];
   if (h > 23 || mi > 59 || s > 59 || f >= nominalFps) return null;
   return ((h * 60 + mi) * 60 + s) * nominalFps + f;
 }
@@ -246,8 +246,8 @@ export const formatOffset = (offsetMs: number) => {
 };
 
 /** Evidence from the camera timecode for all clips of a device whose timecode runs freely. */
-function timecodeEvidence(cands: ImportCandidate[]): Map<number, EvidenceDraft> {
-  const all = cands.flatMap((c, i) => timedClip(c, i) ?? []);
+function timecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
+  const all = candidates.flatMap((c, i) => timedClip(c, i) ?? []);
   const timed = all.map((c) => ({ plainDateTimeMs: c.base.localMs, tcMs: c.tcMs, frameMs: c.frameMs }));
   const out = new Map<number, EvidenceDraft>();
   for (const group of timecodeGroups(timed)) {
@@ -279,32 +279,32 @@ function timecodeDraft(c: TimedClip, off: { offsetMs: number; uncertaintyMs: num
  *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`deviceWritesEnd`).
  */
 export function refineClipTimes(
-  cands: ImportCandidate[],
+  candidates: ImportCandidate[],
   stampMeaningOf: (deviceKey: string) => StampMeaning = () => "auto",
 ): ImportCandidate[] {
   const byDevice = new Map<string, number[]>();
-  cands.forEach((c, i) => {
+  candidates.forEach((c, i) => {
     if (c.kind !== "video" && c.kind !== "audio") return;
     byDevice.set(c.deviceKey, [...(byDevice.get(c.deviceKey) ?? []), i]);
   });
-  const out = [...cands];
-  for (const [deviceKey, idx] of byDevice) {
-    const group = idx.map((i) => cands[i]!);
+  const out = [...candidates];
+  for (const [deviceKey, candidateIndices] of byDevice) {
+    const group = candidateIndices.map((i) => candidates[i]!);
     const settled = stampMeaningOf(deviceKey);
     if (settled === "end" || (settled === "auto" && deviceWritesEnd(group))) {
-      for (const i of idx) {
+      for (const i of candidateIndices) {
         const c = out[i]!;
-        const dur = c.durationMs;
-        if (!dur) continue;
-        out[i] = { ...c, evidence: c.evidence.map((e) => (isCreationTime(e) ? asEnd(e, dur) : e)) };
+        const durationMs = c.durationMs;
+        if (!durationMs) continue;
+        out[i] = { ...c, evidence: c.evidence.map((e) => (isCreationTime(e) ? asEnd(e, durationMs) : e)) };
       }
     }
     // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
-    // The keys of `tc` are positions in `idx`. The timecode evidence goes first in the list.
-    const tc = timecodeEvidence(idx.map((i) => out[i]!));
-    tc.forEach((ev, j) => {
-      const i = idx[j]!;
-      out[i] = { ...out[i]!, evidence: [ev, ...out[i]!.evidence] };
+    // The keys of `tc` are positions in `candidateIndices`. The timecode evidence goes first in the list.
+    const tc = timecodeEvidence(candidateIndices.map((i) => out[i]!));
+    tc.forEach((timecode, j) => {
+      const i = candidateIndices[j]!;
+      out[i] = { ...out[i]!, evidence: [timecode, ...out[i]!.evidence] };
     });
   }
   return out;

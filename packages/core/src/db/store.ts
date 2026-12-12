@@ -102,20 +102,20 @@ export class ProjectStore {
   }
 
   /** Create a new project file. Fails if the file already is a project. */
-  static create(path: string, opts: { name: string } & OpenOptions): ProjectStore {
-    const store = ProjectStore.open(path, opts);
+  static create(path: string, options: { name: string } & OpenOptions): ProjectStore {
+    const store = ProjectStore.open(path, options);
     if (store.getMeta("name") !== undefined) {
       store.close();
       throw E.projectExists({ path });
     }
-    store.setMeta("name", opts.name);
+    store.setMeta("name", options.name);
     store.setMeta("created_at", nowIso());
     return store;
   }
 
   /** Open a project file and migrate it to the current state if needed. `:memory:` for tests. */
-  static open(path: string, opts: OpenOptions = {}): ProjectStore {
-    const sqlite = new Database(path, opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {});
+  static open(path: string, options: OpenOptions = {}): ProjectStore {
+    const sqlite = new Database(path, options.nativeBinding ? { nativeBinding: options.nativeBinding } : {});
     sqlite.pragma("journal_mode = WAL");
     sqlite.pragma("foreign_keys = ON");
     const version = sqlite.pragma("user_version", { simple: true }) as number;
@@ -123,19 +123,20 @@ export class ProjectStore {
       sqlite.close();
       throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
     }
-    if (opts.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
+    if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
       const dest = nextBackupPath(path, "before-update");
       try {
         vacuumInto(sqlite, dest);
-      } catch (e) {
+      } catch (error) {
         sqlite.close();
-        throw E.migrationBackupFailed({ reason: (e as Error).message }, { cause: e });
+        throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
       }
       rotateBackups(path, "before-update");
     }
     // All missing stages in one transaction: if one fails, the file stays at its old state.
     sqlite.transaction(() => {
-      for (let v = version; v < SCHEMA_VERSION; v++) sqlite.exec(MIGRATIONS[v]!);
+      for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
+        sqlite.exec(MIGRATIONS[migrationVersion]!);
       sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
     })();
     const store = new ProjectStore(sqlite, path);
@@ -162,8 +163,8 @@ export class ProjectStore {
   }
 
   /** Run several changes all or nothing. */
-  transaction<T>(fn: () => T): T {
-    return this.sqlite.transaction(fn)();
+  transaction<T>(work: () => T): T {
+    return this.sqlite.transaction(work)();
   }
 
   /**
@@ -185,9 +186,9 @@ export class ProjectStore {
   // ── Sessions ─────────────────────────────────────────────────────────────
 
   addSession(input: WithOptionalId<In<typeof FieldSession>>): FieldSession {
-    const s = FieldSession.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db.insert(schema.sessions).values(s).run();
-    return s;
+    const session = FieldSession.parse({ ...input, id: input.id ?? randomUUID() });
+    this.db.insert(schema.sessions).values(session).run();
+    return session;
   }
 
   listSessions(): FieldSession[] {
@@ -200,9 +201,9 @@ export class ProjectStore {
   }
 
   getSession(id: Id): FieldSession {
-    const r = this.db.select().from(schema.sessions).where(eq(schema.sessions.id, id)).get();
-    if (!r) throw E.notFound({ what: "session", id });
-    return FieldSession.parse(r);
+    const session = this.db.select().from(schema.sessions).where(eq(schema.sessions.id, id)).get();
+    if (!session) throw E.notFound({ what: "session", id });
+    return FieldSession.parse(session);
   }
 
   updateSession(id: Id, patch: Partial<Omit<FieldSession, "id">>): FieldSession {
@@ -226,14 +227,14 @@ export class ProjectStore {
         .all()
         .map((r) => r.id);
       if (sourceIds.length) {
-        for (const t of [
+        for (const table of [
           schema.evidence,
           schema.transcriptLines,
           schema.sourceNotes,
           schema.episodeEdits,
           schema.audioAnalysis,
         ])
-          this.db.delete(t).where(inArray(t.sourceId, sourceIds)).run();
+          this.db.delete(table).where(inArray(table.sourceId, sourceIds)).run();
         this.db
           .delete(schema.anchors)
           .where(or(inArray(schema.anchors.aSourceId, sourceIds), inArray(schema.anchors.bSourceId, sourceIds)))
@@ -251,9 +252,9 @@ export class ProjectStore {
   // ── Personen ─────────────────────────────────────────────────────────────
 
   addPerson(input: WithOptionalId<In<typeof Person>>): Person {
-    const p = Person.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db.insert(schema.persons).values(p).run();
-    return p;
+    const person = Person.parse({ ...input, id: input.id ?? randomUUID() });
+    this.db.insert(schema.persons).values(person).run();
+    return person;
   }
 
   getPerson(id: Id): Person {
@@ -289,13 +290,13 @@ export class ProjectStore {
   // ── Devices ──────────────────────────────────────────────────────────────
 
   addDevice(input: WithOptionalId<In<typeof Device>>): Device {
-    const d = Device.parse({ ...input, id: input.id ?? randomUUID() });
+    const device = Device.parse({ ...input, id: input.id ?? randomUUID() });
     this.transaction(() => {
       // Exactly one reference clock per session: the previous one loses the status.
-      if (d.isReference) this.clearReference(d.sessionId);
-      this.db.insert(schema.devices).values(d).run();
+      if (device.isReference) this.clearReference(device.sessionId);
+      this.db.insert(schema.devices).values(device).run();
     });
-    return d;
+    return device;
   }
 
   listDevices(sessionId: Id): Device[] {
@@ -308,9 +309,9 @@ export class ProjectStore {
   }
 
   getDevice(id: Id): Device {
-    const r = this.db.select().from(schema.devices).where(eq(schema.devices.id, id)).get();
-    if (!r) throw E.notFound({ what: "device", id });
-    return Device.parse(r);
+    const device = this.db.select().from(schema.devices).where(eq(schema.devices.id, id)).get();
+    if (!device) throw E.notFound({ what: "device", id });
+    return Device.parse(device);
   }
 
   updateDevice(id: Id, patch: Partial<Omit<Device, "id" | "sessionId">>): Device {
@@ -355,32 +356,32 @@ export class ProjectStore {
       .filter((l) => l.startsWith(`${prefix}-`))
       .map((l) => Number(l.slice(prefix.length + 1)))
       .filter(Number.isFinite);
-    const n = (used.length ? Math.max(...used) : 0) + 1;
-    return `${prefix}-${String(n).padStart(digits, "0")}`;
+    const nextNumber = (used.length ? Math.max(...used) : 0) + 1;
+    return `${prefix}-${String(nextNumber).padStart(digits, "0")}`;
   }
 
   /** Create a source. Without details it gets the next free short label and the import time “now”. */
   addSource(
     input: WithOptionalId<Omit<In<typeof Source>, "label" | "importedAt">> & { label?: string; importedAt?: string },
   ): Source {
-    const s = Source.parse({
+    const source = Source.parse({
       ...input,
       id: input.id ?? randomUUID(),
       label: input.label ?? this.nextLabel(input.sessionId, input.kind),
       importedAt: input.importedAt ?? nowIso(),
     });
-    this.db.insert(schema.sources).values(s).run();
-    return s;
+    this.db.insert(schema.sources).values(source).run();
+    return source;
   }
 
   /** Look for the same file (same checksum) in the session, so it is not collected twice. */
   findSourceBySha(sessionId: Id, sha256: string): Source | undefined {
-    const r = this.db
+    const source = this.db
       .select()
       .from(schema.sources)
       .where(and(eq(schema.sources.sessionId, sessionId), eq(schema.sources.sha256, sha256)))
       .get();
-    return r ? Source.parse(r) : undefined;
+    return source ? Source.parse(source) : undefined;
   }
 
   listSources(sessionId: Id): Source[] {
@@ -394,9 +395,9 @@ export class ProjectStore {
   }
 
   getSource(id: Id): Source {
-    const r = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
-    if (!r) throw E.notFound({ what: "source", id });
-    return Source.parse(r);
+    const source = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
+    if (!source) throw E.notFound({ what: "source", id });
+    return Source.parse(source);
   }
 
   /** Only these fields can be changed later; checksum, file name and size stay as collected. */
@@ -426,9 +427,9 @@ export class ProjectStore {
       >
     >,
   ): Source {
-    const r = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
-    if (!r) throw E.notFound({ what: "source", id });
-    const next = Source.parse({ ...r, ...patch });
+    const source = this.db.select().from(schema.sources).where(eq(schema.sources.id, id)).get();
+    if (!source) throw E.notFound({ what: "source", id });
+    const next = Source.parse({ ...source, ...patch });
     this.db.update(schema.sources).set(next).where(eq(schema.sources.id, id)).run();
     return next;
   }
@@ -439,16 +440,16 @@ export class ProjectStore {
    * entries without frames deleted. A device without sources disappears as well.
    */
   deleteSource(id: Id): void {
-    const src = this.getSource(id);
+    const source = this.getSource(id);
     this.transaction(() => {
-      for (const e of this.listDiaryEntries(src.sessionId)) {
-        if (!e.regions.some((r) => r.sourceId === id)) continue;
-        const regions = e.regions.filter((r) => r.sourceId !== id);
-        if (regions.length) this.updateDiaryEntry(e.id, { regions });
-        else this.deleteDiaryEntry(e.id);
+      for (const diaryEntry of this.listDiaryEntries(source.sessionId)) {
+        if (!diaryEntry.regions.some((r) => r.sourceId === id)) continue;
+        const regions = diaryEntry.regions.filter((r) => r.sourceId !== id);
+        if (regions.length) this.updateDiaryEntry(diaryEntry.id, { regions });
+        else this.deleteDiaryEntry(diaryEntry.id);
       }
       this.db.delete(schema.sources).where(eq(schema.sources.id, id)).run();
-      if (src.deviceId) this.deleteDeviceIfEmpty(src.deviceId);
+      if (source.deviceId) this.deleteDeviceIfEmpty(source.deviceId);
     });
   }
 
@@ -486,9 +487,9 @@ export class ProjectStore {
   // ── Zeitbelege ───────────────────────────────────────────────────────────
 
   addEvidence(input: WithOptionalId<In<typeof TimeEvidence>>): TimeEvidence {
-    const e = TimeEvidence.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db.insert(schema.evidence).values(e).run();
-    return e;
+    const evidence = TimeEvidence.parse({ ...input, id: input.id ?? randomUUID() });
+    this.db.insert(schema.evidence).values(evidence).run();
+    return evidence;
   }
 
   /** Time evidence of all sources of a session, including switched-off evidence. */
@@ -525,25 +526,25 @@ export class ProjectStore {
 
   /** Create an anchor. The two sides `a` and `b` are stored as two columns each in the table. */
   addAnchor(input: WithOptionalId<In<typeof SyncAnchor>>): SyncAnchor {
-    const a = SyncAnchor.parse({ ...input, id: input.id ?? randomUUID() });
+    const anchor = SyncAnchor.parse({ ...input, id: input.id ?? randomUUID() });
     this.db
       .insert(schema.anchors)
       .values({
-        id: a.id,
-        sessionId: a.sessionId,
-        kind: a.kind,
-        aSourceId: a.a.sourceId,
-        aAtMediaMs: a.a.atMediaMs,
-        bSourceId: a.b.sourceId,
-        bAtMediaMs: a.b.atMediaMs,
-        uncertaintyMs: a.uncertaintyMs,
-        note: a.note,
-        enabled: a.enabled,
-        proposed: a.proposed,
-        confidence: a.confidence,
+        id: anchor.id,
+        sessionId: anchor.sessionId,
+        kind: anchor.kind,
+        aSourceId: anchor.a.sourceId,
+        aAtMediaMs: anchor.a.atMediaMs,
+        bSourceId: anchor.b.sourceId,
+        bAtMediaMs: anchor.b.atMediaMs,
+        uncertaintyMs: anchor.uncertaintyMs,
+        note: anchor.note,
+        enabled: anchor.enabled,
+        proposed: anchor.proposed,
+        confidence: anchor.confidence,
       })
       .run();
-    return a;
+    return anchor;
   }
 
   /** Replace all unconfirmed suggestions of a session with new ones. */
@@ -568,26 +569,26 @@ export class ProjectStore {
       .from(schema.anchors)
       .where(eq(schema.anchors.sessionId, sessionId))
       .all()
-      .map((r) =>
+      .map((row) =>
         SyncAnchor.parse({
-          id: r.id,
-          sessionId: r.sessionId,
-          kind: r.kind,
-          a: { sourceId: r.aSourceId, atMediaMs: r.aAtMediaMs },
-          b: { sourceId: r.bSourceId, atMediaMs: r.bAtMediaMs },
-          uncertaintyMs: r.uncertaintyMs,
-          note: r.note,
-          enabled: r.enabled,
-          proposed: r.proposed,
-          confidence: r.confidence,
+          id: row.id,
+          sessionId: row.sessionId,
+          kind: row.kind,
+          a: { sourceId: row.aSourceId, atMediaMs: row.aAtMediaMs },
+          b: { sourceId: row.bSourceId, atMediaMs: row.bAtMediaMs },
+          uncertaintyMs: row.uncertaintyMs,
+          note: row.note,
+          enabled: row.enabled,
+          proposed: row.proposed,
+          confidence: row.confidence,
         }),
       );
   }
 
   getAnchor(id: Id): SyncAnchor {
-    const r = this.db.select().from(schema.anchors).where(eq(schema.anchors.id, id)).get();
-    if (!r) throw E.notFound({ what: "anchor", id });
-    return this.listAnchors(r.sessionId).find((a) => a.id === id)!;
+    const row = this.db.select().from(schema.anchors).where(eq(schema.anchors.id, id)).get();
+    if (!row) throw E.notFound({ what: "anchor", id });
+    return this.listAnchors(row.sessionId).find((a) => a.id === id)!;
   }
 
   deleteAnchor(id: Id): void {
@@ -598,14 +599,14 @@ export class ProjectStore {
 
   /** Store a source's analysis (replaces the previous one). Cache: does not clear the history. */
   saveAudioAnalysis(input: In<typeof AudioAnalysis>): AudioAnalysis {
-    const a = AudioAnalysis.parse(input);
-    const row = { ...a, envelope: Buffer.from(a.envelope) };
+    const analysis = AudioAnalysis.parse(input);
+    const row = { ...analysis, envelope: Buffer.from(analysis.envelope) };
     this.db
       .insert(schema.audioAnalysis)
       .values(row)
       .onConflictDoUpdate({ target: schema.audioAnalysis.sourceId, set: row })
       .run();
-    return a;
+    return analysis;
   }
 
   listAudioAnalyses(sessionId: Id): AudioAnalysis[] {
@@ -615,20 +616,20 @@ export class ProjectStore {
       .innerJoin(schema.sources, eq(schema.sources.id, schema.audioAnalysis.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
       .all()
-      .map(({ a }) => AudioAnalysis.parse({ ...a, envelope: new Uint8Array(a.envelope) }));
+      .map(({ a: analysis }) => AudioAnalysis.parse({ ...analysis, envelope: new Uint8Array(analysis.envelope) }));
   }
 
   // ── Last export ──────────────────────────────────────────────────────────
 
   /** Store the state of the last export (replaces this session's previous one). */
   saveExportRecord(input: In<typeof ExportRecord>): ExportRecord {
-    const r = ExportRecord.parse(input);
+    const exportRecord = ExportRecord.parse(input);
     this.db
       .insert(schema.exportRecords)
-      .values(r)
-      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: r })
+      .values(exportRecord)
+      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: exportRecord })
       .run();
-    return r;
+    return exportRecord;
   }
 
   deleteExportRecord(sessionId: Id): void {
@@ -637,18 +638,18 @@ export class ProjectStore {
 
   /** null if the session was never exported or the stored state can no longer be read. */
   getExportRecord(sessionId: Id): ExportRecord | null {
-    const r = this.db.select().from(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).get();
-    if (!r) return null;
-    const parsed = ExportRecord.safeParse(r);
+    const row = this.db.select().from(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).get();
+    if (!row) return null;
+    const parsed = ExportRecord.safeParse(row);
     return parsed.success ? parsed.data : null;
   }
 
   // ── Tagebuch ─────────────────────────────────────────────────────────────
 
   addDiaryEntry(input: WithOptionalId<In<typeof DiaryEntry>>): DiaryEntry {
-    const d = DiaryEntry.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db.insert(schema.diaryEntries).values(d).run();
-    return d;
+    const diaryEntry = DiaryEntry.parse({ ...input, id: input.id ?? randomUUID() });
+    this.db.insert(schema.diaryEntries).values(diaryEntry).run();
+    return diaryEntry;
   }
 
   listDiaryEntries(sessionId: Id): DiaryEntry[] {
@@ -662,17 +663,17 @@ export class ProjectStore {
   }
 
   updateDiaryEntry(id: Id, patch: Partial<Omit<DiaryEntry, "id" | "sessionId">>): DiaryEntry {
-    const r = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
-    if (!r) throw E.notFound({ what: "diaryEntry", id });
-    const next = DiaryEntry.parse({ ...r, ...patch });
+    const diaryEntry = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
+    if (!diaryEntry) throw E.notFound({ what: "diaryEntry", id });
+    const next = DiaryEntry.parse({ ...diaryEntry, ...patch });
     this.db.update(schema.diaryEntries).set(next).where(eq(schema.diaryEntries.id, id)).run();
     return next;
   }
 
   getDiaryEntry(id: Id): DiaryEntry {
-    const r = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
-    if (!r) throw E.notFound({ what: "diaryEntry", id });
-    return DiaryEntry.parse(r);
+    const diaryEntry = this.db.select().from(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).get();
+    if (!diaryEntry) throw E.notFound({ what: "diaryEntry", id });
+    return DiaryEntry.parse(diaryEntry);
   }
 
   deleteDiaryEntry(id: Id): void {
@@ -682,9 +683,9 @@ export class ProjectStore {
   // ── Mitschrift ───────────────────────────────────────────────────────────
 
   addTranscriptLine(input: WithOptionalId<In<typeof TranscriptLine>>): TranscriptLine {
-    const l = TranscriptLine.parse({ ...input, id: input.id ?? randomUUID() });
-    this.db.insert(schema.transcriptLines).values(l).run();
-    return l;
+    const line = TranscriptLine.parse({ ...input, id: input.id ?? randomUUID() });
+    this.db.insert(schema.transcriptLines).values(line).run();
+    return line;
   }
 
   /** All lines of a session's sources, sorted by position per source. */
@@ -696,13 +697,13 @@ export class ProjectStore {
       .where(eq(schema.sources.sessionId, sessionId))
       .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMs))
       .all()
-      .map(({ l }) => TranscriptLine.parse(l));
+      .map(({ l: line }) => TranscriptLine.parse(line));
   }
 
   getTranscriptLine(id: Id): TranscriptLine {
-    const r = this.db.select().from(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).get();
-    if (!r) throw E.notFound({ what: "line", id });
-    return TranscriptLine.parse(r);
+    const line = this.db.select().from(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).get();
+    if (!line) throw E.notFound({ what: "line", id });
+    return TranscriptLine.parse(line);
   }
 
   updateTranscriptLine(id: Id, patch: Partial<Omit<TranscriptLine, "id" | "sourceId">>): TranscriptLine {
@@ -718,21 +719,21 @@ export class ProjectStore {
   // ── Notes on files ──────────────────────────────────────────────────────
 
   addSourceNote(input: WithOptionalId<Omit<In<typeof SourceNote>, "createdAt">> & { createdAt?: string }): SourceNote {
-    const n = SourceNote.parse({
+    const note = SourceNote.parse({
       ...input,
       id: input.id ?? randomUUID(),
       createdAt: input.createdAt ?? nowIso(),
     });
-    this.db.insert(schema.sourceNotes).values(n).run();
-    return n;
+    this.db.insert(schema.sourceNotes).values(note).run();
+    return note;
   }
 
   // ── Episodes by hand ─────────────────────────────────────────────────────
 
   addEpisodeEdit(input: Omit<In<typeof EpisodeEdit>, "id" | "createdAt">): EpisodeEdit {
-    const e = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
-    this.db.insert(schema.episodeEdits).values(e).run();
-    return e;
+    const episodeEdit = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
+    this.db.insert(schema.episodeEdits).values(episodeEdit).run();
+    return episodeEdit;
   }
 
   /** Adjustments of a session in the order they were made (later ones apply last). */
@@ -744,13 +745,13 @@ export class ProjectStore {
       .where(eq(schema.sources.sessionId, sessionId))
       .orderBy(asc(schema.episodeEdits.createdAt), asc(schema.episodeEdits.id))
       .all()
-      .map(({ e }) => EpisodeEdit.parse(e));
+      .map(({ e: episodeEdit }) => EpisodeEdit.parse(episodeEdit));
   }
 
   /** Discard all manual adjustments of a session. */
   clearEpisodeEdits(sessionId: Id): void {
-    for (const e of this.listEpisodeEdits(sessionId))
-      this.db.delete(schema.episodeEdits).where(eq(schema.episodeEdits.id, e.id)).run();
+    for (const episodeEdit of this.listEpisodeEdits(sessionId))
+      this.db.delete(schema.episodeEdits).where(eq(schema.episodeEdits.id, episodeEdit.id)).run();
   }
 
   // ── Notes on files (continued) ──────────────────────────────────────────
@@ -763,13 +764,13 @@ export class ProjectStore {
       .where(eq(schema.sources.sessionId, sessionId))
       .orderBy(asc(schema.sourceNotes.sourceId), asc(schema.sourceNotes.fromMs), asc(schema.sourceNotes.createdAt))
       .all()
-      .map(({ n }) => SourceNote.parse(n));
+      .map(({ n: note }) => SourceNote.parse(note));
   }
 
   getSourceNote(id: Id): SourceNote {
-    const r = this.db.select().from(schema.sourceNotes).where(eq(schema.sourceNotes.id, id)).get();
-    if (!r) throw E.notFound({ what: "note", id });
-    return SourceNote.parse(r);
+    const note = this.db.select().from(schema.sourceNotes).where(eq(schema.sourceNotes.id, id)).get();
+    if (!note) throw E.notFound({ what: "note", id });
+    return SourceNote.parse(note);
   }
 
   updateSourceNote(id: Id, patch: Partial<Omit<SourceNote, "id" | "sourceId" | "createdAt">>): SourceNote {

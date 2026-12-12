@@ -8,8 +8,8 @@ import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, orcidChecksumOk, parsePeople, projectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherRow } from "../shared/api.ts";
-import { clipShort, initials, shortOf } from "./short.ts";
-import { dominantKind } from "./view.ts";
+import { clipShort, getInitials, getPersonShort } from "./short.ts";
+import { findDominantKind } from "./view.ts";
 
 const E = defineErrors("main/researchers", {
   nameMissing: input(),
@@ -31,7 +31,7 @@ export function cleanResearcher(given: ResearcherInput): ResearcherInput {
   const typed = given.orcid.trim();
   const orcid = typed ? normalizeOrcid(typed) : "";
   if (orcid === null || (orcid && !orcidChecksumOk(orcid))) throw E.orcidInvalid({ given: typed });
-  return { name, short: clipShort(given.short.trim()) || initials(name), orcid, note: given.note.trim() };
+  return { name, short: clipShort(given.short.trim()) || getInitials(name), orcid, note: given.note.trim() };
 }
 
 /** A device as a session holds it, with what the list needs to group it. */
@@ -43,13 +43,13 @@ interface CarriedDevice {
 }
 
 /** The devices of all sessions, in the order of the sessions. */
-function carriedDevices(s: ProjectStore): CarriedDevice[] {
-  return s.listSessions().flatMap((session) => {
-    const sources = s.listSources(session.id);
-    return s.listDevices(session.id).map((device) => ({
+function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
+  return store.listSessions().flatMap((session) => {
+    const sources = store.listSources(session.id);
+    return store.listDevices(session.id).map((device) => ({
       personId: device.personId,
       label: device.label,
-      kind: dominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
+      kind: findDominantKind(sources.filter((source) => source.deviceId === device.id).map((source) => source.kind)),
       sessionTitle: session.title,
     }));
   });
@@ -76,15 +76,15 @@ function groupDevices(devices: CarriedDevice[]): ResearcherRow["devices"] {
  * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
  * everyone who carried a device (the same default as `projectDataset` offers).
  */
-export function researcherRows(s: ProjectStore): ResearcherRow[] {
-  const devices = carriedDevices(s);
-  const entered = parsePeople(projectDataset(s).creators).map((person) => person.name);
-  return s.listPersons().map((person) => {
+export function getResearcherRows(store: ProjectStore): ResearcherRow[] {
+  const devices = getCarriedDevices(store);
+  const entered = parsePeople(projectDataset(store).creators).map((person) => person.name);
+  return store.listPersons().map((person) => {
     const own = devices.filter((device) => device.personId === person.id);
     return {
       id: person.id,
       name: person.name,
-      short: shortOf(person),
+      short: getPersonShort(person),
       orcid: person.orcid,
       note: person.role,
       creator: entered.length ? entered.includes(person.name) : own.length > 0,

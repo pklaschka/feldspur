@@ -20,7 +20,7 @@ function clampMs(max: number | null, ms: number | null | undefined): number | nu
 }
 
 /** Order a stretch: end before start is swapped, end without start is not allowed. */
-function range(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
+function orderRange(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
   let from = clampMs(max, fromMs);
   let to = clampMs(max, toMs);
   if (from === null) to = null;
@@ -30,26 +30,31 @@ function range(max: number | null, fromMs: number | null | undefined, toMs: numb
 }
 
 /** Returns the session id. */
-export function addNote(s: ProjectStore, sourceId: string, input: SourceNoteInput): string {
-  const src = s.getSource(sourceId);
+export function addNote(store: ProjectStore, sourceId: string, input: SourceNoteInput): string {
+  const source = store.getSource(sourceId);
   const text = (input.text ?? "").trim();
   if (!text) throw E.noteEmpty();
-  s.addSourceNote({ sourceId, text, done: input.done ?? false, ...range(src.durationMs, input.fromMs, input.toMs) });
-  return src.sessionId;
+  store.addSourceNote({
+    sourceId,
+    text,
+    done: input.done ?? false,
+    ...orderRange(source.durationMs, input.fromMs, input.toMs),
+  });
+  return source.sessionId;
 }
 
 /** Returns the session id. */
-export function updateNote(s: ProjectStore, noteId: string, patch: SourceNoteInput): string {
-  const n = s.getSourceNote(noteId);
-  const src = s.getSource(n.sourceId);
+export function updateNote(store: ProjectStore, noteId: string, patch: SourceNoteInput): string {
+  const note = store.getSourceNote(noteId);
+  const source = store.getSource(note.sourceId);
   const next: Partial<SourceNote> = {};
   if (patch.fromMs !== undefined || patch.toMs !== undefined)
     Object.assign(
       next,
-      range(
-        src.durationMs,
-        patch.fromMs !== undefined ? patch.fromMs : n.fromMs,
-        patch.toMs !== undefined ? patch.toMs : n.toMs,
+      orderRange(
+        source.durationMs,
+        patch.fromMs !== undefined ? patch.fromMs : note.fromMs,
+        patch.toMs !== undefined ? patch.toMs : note.toMs,
       ),
     );
   if (patch.text !== undefined) {
@@ -58,13 +63,13 @@ export function updateNote(s: ProjectStore, noteId: string, patch: SourceNoteInp
     next.text = text;
   }
   if (patch.done !== undefined) next.done = patch.done;
-  s.updateSourceNote(noteId, next);
-  return src.sessionId;
+  store.updateSourceNote(noteId, next);
+  return source.sessionId;
 }
 
 /** Returns the session id. */
-export function deleteNote(s: ProjectStore, noteId: string): string {
-  const n = s.getSourceNote(noteId);
-  s.deleteSourceNote(noteId);
-  return s.getSource(n.sourceId).sessionId;
+export function deleteNote(store: ProjectStore, noteId: string): string {
+  const note = store.getSourceNote(noteId);
+  store.deleteSourceNote(noteId);
+  return store.getSource(note.sourceId).sessionId;
 }

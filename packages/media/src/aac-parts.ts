@@ -73,7 +73,7 @@ export interface AacPartsOptions {
 /** Writes samples `from` to `to` (counted across all pieces) as raw audio to `out`. */
 async function copySamples(files: { path: string; samples: number }[], from: number, to: number, out: string) {
   const target = createWriteStream(out);
-  const buf = Buffer.allocUnsafe(1 << 20);
+  const buffer = Buffer.allocUnsafe(1 << 20);
   let start = 0;
   try {
     for (const f of files) {
@@ -82,13 +82,13 @@ async function copySamples(files: { path: string; samples: number }[], from: num
       if (a < b) {
         const fh = await open(f.path, "r");
         try {
-          let pos = (a - start) * BYTES;
+          let position = (a - start) * BYTES;
           const end = (b - start) * BYTES;
-          while (pos < end) {
-            const { bytesRead } = await fh.read(buf, 0, Math.min(buf.length, end - pos), pos);
+          while (position < end) {
+            const { bytesRead } = await fh.read(buffer, 0, Math.min(buffer.length, end - position), position);
             if (!bytesRead) throw bug("media/aac-parts", `Audio piece is shorter than expected: ${f.path}`);
-            pos += bytesRead;
-            if (!target.write(Buffer.from(buf.subarray(0, bytesRead))))
+            position += bytesRead;
+            if (!target.write(Buffer.from(buffer.subarray(0, bytesRead))))
               await new Promise<void>((go) => target.once("drain", go));
           }
         } finally {
@@ -106,16 +106,16 @@ async function copySamples(files: { path: string; samples: number }[], from: num
 /** Starts of the AAC blocks in an ADTS file (each block carries its length in the header). */
 function adtsBlocks(data: Buffer): number[] {
   const starts: number[] = [];
-  let pos = 0;
-  while (pos + 7 <= data.length) {
-    if (data[pos] !== 0xff || (data[pos + 1]! & 0xf0) !== 0xf0)
+  let position = 0;
+  while (position + 7 <= data.length) {
+    if (data[position] !== 0xff || (data[position + 1]! & 0xf0) !== 0xf0)
       throw bug("media/aac-parts", "AAC data is not readable");
-    const length = ((data[pos + 3]! & 0x03) << 11) | (data[pos + 4]! << 3) | (data[pos + 5]! >> 5);
+    const length = ((data[position + 3]! & 0x03) << 11) | (data[position + 4]! << 3) | (data[position + 5]! >> 5);
     if (length < 7) throw bug("media/aac-parts", "AAC data is not readable");
-    starts.push(pos);
-    pos += length;
+    starts.push(position);
+    position += length;
   }
-  starts.push(pos);
+  starts.push(position);
   return starts;
 }
 

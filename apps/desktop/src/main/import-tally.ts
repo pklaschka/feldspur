@@ -18,14 +18,14 @@ export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>):
   let fromMs: number | null = null;
   let toMs: number | null = null;
   let durationMs = 0;
-  for (const r of rows) {
-    if (!ids.has(r.id)) continue;
-    kinds[r.kind] = (kinds[r.kind] ?? 0) + 1;
-    if (r.deviceId && DEVICE_KINDS.has(r.kind)) devices.add(r.deviceId);
-    if (r.kind === "audio" || r.kind === "video") durationMs += r.durationMs ?? 0;
-    if (r.startMs === null) continue;
-    fromMs = fromMs === null ? r.startMs : Math.min(fromMs, r.startMs);
-    const end = r.endMs ?? r.startMs;
+  for (const row of rows) {
+    if (!ids.has(row.id)) continue;
+    kinds[row.kind] = (kinds[row.kind] ?? 0) + 1;
+    if (row.deviceId && DEVICE_KINDS.has(row.kind)) devices.add(row.deviceId);
+    if (row.kind === "audio" || row.kind === "video") durationMs += row.durationMs ?? 0;
+    if (row.startMs === null) continue;
+    fromMs = fromMs === null ? row.startMs : Math.min(fromMs, row.startMs);
+    const end = row.endMs ?? row.startMs;
     toMs = toMs === null ? end : Math.max(toMs, end);
   }
   return { kinds, devices: devices.size, fromMs, toMs, durationMs };

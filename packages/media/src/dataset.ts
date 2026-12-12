@@ -114,11 +114,11 @@ export function parsePeople(text: string | undefined): DatasetPerson[] {
   return (text ?? "")
     .split(/\r?\n/)
     .map((line) => {
-      const m = ORCID_RE.exec(line);
-      const name = (m ? line.replace(m[0], "") : line)
+      const match = ORCID_RE.exec(line);
+      const name = (match ? line.replace(match[0], "") : line)
         .replace(/\(\s*\)|\[\s*\]/g, "")
         .replace(/^[\s,;]+|[\s,;]+$/g, "");
-      return m ? { name, orcid: m[1]!.toUpperCase() } : { name };
+      return match ? { name, orcid: match[1]!.toUpperCase() } : { name };
     })
     .filter((p) => p.name);
 }
@@ -309,16 +309,16 @@ export interface DescribeOptions {
 const germanDate = (iso: string) => iso.split("-").reverse().join(".");
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
-export function describeExport(transcript: SessionTranscript, opts: DescribeOptions): ExportDescription {
+export function describeExport(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
   const h = transcript.header;
-  const { input, resolved } = transcript;
-  const d = cleanDataset(opts.dataset);
-  const tz = input.session.timeZone;
+  const { input, resolvedTimeline } = transcript;
+  const d = cleanDataset(options.dataset);
+  const timeZone = input.session.timeZone;
   const iso = (ms: number) =>
-    Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, tz)))
+    Temporal.Instant.fromEpochMilliseconds(Math.floor(localToUtc(ms, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
-  const persons = new Map((opts.persons ?? []).map((p) => [p.id, p.name]));
+  const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));
   const devices = new Map(input.devices.map((x) => [x.id, x]));
   const personOf = (deviceId: Id | null) => {
     const p = deviceId ? devices.get(deviceId)?.personId : null;
@@ -328,21 +328,21 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
   const inExport = new Set(h.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
-    .filter((s) => inExport.has(s.label) || opts.copies?.has(s.id))
-    .map((s) => {
-      const p = resolved.placements.get(s.id);
+    .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
+    .map((source) => {
+      const placement = resolvedTimeline.placements.get(source.id);
       return {
-        id: s.id,
-        label: s.label,
-        kind: s.kind,
-        fileName: s.fileName,
-        sha256: s.sha256,
-        device: s.deviceId ? (devices.get(s.deviceId)?.label ?? null) : null,
-        person: personOf(s.deviceId),
-        start: p ? iso(p.startMs) : null,
-        end: p && p.endMs !== p.startMs ? iso(p.endMs) : null,
-        sizeBytes: s.sizeBytes,
-        copy: opts.copies?.get(s.id) ?? null,
+        id: source.id,
+        label: source.label,
+        kind: source.kind,
+        fileName: source.fileName,
+        sha256: source.sha256,
+        device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
+        person: personOf(source.deviceId),
+        start: placement ? iso(placement.startMs) : null,
+        end: placement && placement.endMs !== placement.startMs ? iso(placement.endMs) : null,
+        sizeBytes: source.sizeBytes,
+        copy: options.copies?.get(source.id) ?? null,
       };
     });
   const used = new Set(sources.map((s) => s.id));
@@ -373,7 +373,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
       title: h.title,
       date: h.date,
       place: h.place,
-      timeZone: tz,
+      timeZone,
       montageId: h.montageId,
       modeLabel: h.modeLabel,
     },
@@ -381,7 +381,7 @@ export function describeExport(transcript: SessionTranscript, opts: DescribeOpti
     end: segments.length ? iso(segments.at(-1)!.toMs) : null,
     devices: described,
     sources,
-    files: opts.files.map((name) => ({ name, role: fileRole(name, opts.format) })),
+    files: options.files.map((name) => ({ name, role: fileRole(name, options.format) })),
     entered,
   };
 }

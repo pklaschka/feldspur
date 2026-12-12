@@ -4,7 +4,7 @@
  * complete evidence per file; here the same appears condensed, per kind and device.
  *
  * Context: counting happens here, the texts are built by `packages/media/src/methods-table.ts`. The main process calls
- * `methodsSummary` for the project overview (`projectOverview` in `apps/desktop/src/main/export.ts`, shown in
+ * `methodsSummary` for the project overview (`getProjectOverview` in `apps/desktop/src/main/export.ts`, shown in
  * `apps/desktop/src/renderer/overview/Metrics.tsx`); `methodsNumbers` is also needed by the export's LIESMICH
  * (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript (`SessionTranscript`);
  * nothing is stored.
@@ -89,7 +89,7 @@ export function methodsNumbers(
   transcript: SessionTranscript,
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
-  const { input, resolved } = transcript;
+  const { input, resolvedTimeline } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d.label]));
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
@@ -99,23 +99,23 @@ export function methodsNumbers(
     const entries = input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
     return entries.length > 0 && entries.every((e) => e.role === "context");
   };
-  for (const s of input.sources) {
-    const diary = s.kind === "diary";
-    const device = diary ? "" : ((s.deviceId && devices.get(s.deviceId)) ?? "");
-    const key = `${s.kind}\n${device}`;
+  for (const source of input.sources) {
+    const diary = source.kind === "diary";
+    const device = diary ? "" : ((source.deviceId && devices.get(source.deviceId)) ?? "");
+    const key = `${source.kind}\n${device}`;
     let row = rows.get(key);
     if (!row) {
-      row = { kind: s.kind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
+      row = { kind: source.kind, device, files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
       rows.set(key, row);
     }
     row.files++;
-    if (s.kind === "audio" || s.kind === "video") row.durationMs += s.durationMs ?? 0;
-    const p = resolved.placements.get(s.id);
-    const main = s.partOf ? input.sources.find((x) => x.id === s.partOf) : s;
-    const basis: MethodsBasis = p ? p.basis.kind : main && isContext(main) ? "context" : "none";
+    if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
+    const placement = resolvedTimeline.placements.get(source.id);
+    const main = source.partOf ? input.sources.find((x) => x.id === source.partOf) : source;
+    const basis: MethodsBasis = placement ? placement.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
-    if (p?.deviceCorrectionMs && !row.correctionsMs.includes(p.deviceCorrectionMs))
-      row.correctionsMs.push(p.deviceCorrectionMs);
+    if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
+      row.correctionsMs.push(placement.deviceCorrectionMs);
   }
   // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files.
   if (input.diaryEntries.length) {
@@ -138,7 +138,7 @@ export function methodsNumbers(
     unsynced: input.devices.filter((d) => {
       const own = input.sources.filter((x) => x.deviceId === d.id && !x.partOf);
       const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
-      return hasClock && !d.isReference && (resolved.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
+      return hasClock && !d.isReference && (resolvedTimeline.deviceClocks.get(d.id)?.offsetMs ?? null) === null;
     }).length,
     output: {
       base: baseName(transcript),

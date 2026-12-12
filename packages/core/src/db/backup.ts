@@ -100,11 +100,11 @@ export function backupDir(projectPath: string): string {
   return dirs.find((d) => existsSync(d)) ?? dirs[0]!;
 }
 
-const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 /** Timestamp for file names, local time: 2026-11-18_16-47-05. */
-export function fileStamp(d: Temporal.PlainDateTime): string {
-  return `${d.toPlainDate().toString()}_${pad(d.hour)}-${pad(d.minute)}-${pad(d.second)}`;
+export function fileStamp(dateTime: Temporal.PlainDateTime): string {
+  return `${dateTime.toPlainDate().toString()}_${pad(dateTime.hour)}-${pad(dateTime.minute)}-${pad(dateTime.second)}`;
 }
 
 /** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `fileStamp`. */
@@ -142,10 +142,10 @@ export function listBackups(projectPath: string): BackupInfo[] {
   const out: (BackupInfo & { seq: number })[] = [];
   for (const [dir, fileName] of backupDirs(projectPath).flatMap(filesIn)) {
     if (!fileName.startsWith(prefix)) continue;
-    const m = NAME.exec(fileName.slice(prefix.length - 1));
-    const kind = m && KIND_OF_NAME.get(m[8]!);
-    if (!m || !kind) continue;
-    const [, y, mo, d, h, mi, s, seq] = m;
+    const match = NAME.exec(fileName.slice(prefix.length - 1));
+    const kind = match && KIND_OF_NAME.get(match[8]!);
+    if (!match || !kind) continue;
+    const [, year, month, day, hour, minute, second, sequence] = match;
     const path = join(dir, fileName);
     let size = 0;
     try {
@@ -156,7 +156,14 @@ export function listBackups(projectPath: string): BackupInfo[] {
     // The name carries the computer's local time; `createdAt` is the same moment in UTC.
     let at: Temporal.Instant;
     try {
-      at = new Temporal.PlainDateTime(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s))
+      at = new Temporal.PlainDateTime(
+        Number(year),
+        Number(month),
+        Number(day),
+        Number(hour),
+        Number(minute),
+        Number(second),
+      )
         .toZonedDateTime(Temporal.Now.timeZoneId())
         .toInstant();
     } catch {
@@ -164,9 +171,11 @@ export function listBackups(projectPath: string): BackupInfo[] {
       continue;
     }
     const createdAt = at.toString({ fractionalSecondDigits: 3 });
-    out.push({ path, fileName, kind, createdAt, size, seq: Number(seq ?? 1) });
+    out.push({ path, fileName, kind, createdAt, size, seq: Number(sequence ?? 1) });
   }
-  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq).map(({ seq: _seq, ...b }) => b);
+  return out
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq)
+    .map(({ seq: _seq, ...backup }) => backup);
 }
 
 /** Delete older backups of one reason so that at most `keep` remain. Returns the deleted paths. */
@@ -176,10 +185,10 @@ export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACK
     .filter((b) => b.kind === kind)
     .slice(keep);
   const removed: string[] = [];
-  for (const b of old) {
+  for (const backup of old) {
     try {
-      unlinkSync(b.path);
-      removed.push(b.path);
+      unlinkSync(backup.path);
+      removed.push(backup.path);
     } catch {
       // If an old backup cannot be deleted, it simply stays.
     }
@@ -211,9 +220,9 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   rmSync(part, { force: true });
   try {
     sqlite.prepare("VACUUM INTO ?").run(part);
-  } catch (e) {
+  } catch (error) {
     rmSync(part, { force: true });
-    throw e;
+    throw error;
   }
   for (const suffix of ["-wal", "-shm", "-journal"]) rmSync(dest + suffix, { force: true });
   renameSync(part, dest);
@@ -227,13 +236,13 @@ export type ProjectFileCheck =
 const SQLITE_HEADER = "SQLite format 3\0";
 
 function readHeader(path: string): Buffer {
-  const fd = openSync(path, "r");
+  const fileDescriptor = openSync(path, "r");
   try {
-    const buf = Buffer.alloc(100);
-    const n = readSync(fd, buf, 0, 100, 0);
-    return buf.subarray(0, n);
+    const buffer = Buffer.alloc(100);
+    const bytesRead = readSync(fileDescriptor, buffer, 0, 100, 0);
+    return buffer.subarray(0, bytesRead);
   } finally {
-    closeSync(fd);
+    closeSync(fileDescriptor);
   }
 }
 
@@ -242,12 +251,12 @@ function readHeader(path: string): Buffer {
  * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? The
  * message is written for people (German, shown in the UI).
  */
-export function checkProjectFile(path: string, opts: { nativeBinding?: string } = {}): ProjectFileCheck {
+export function checkProjectFile(path: string, options: { nativeBinding?: string } = {}): ProjectFileCheck {
   let size: number;
   try {
-    const st = statSync(path);
-    if (!st.isFile()) return { ok: false, problem: "Das ist keine Datei." };
-    size = st.size;
+    const stats = statSync(path);
+    if (!stats.isFile()) return { ok: false, problem: "Das ist keine Datei." };
+    size = stats.size;
   } catch {
     return { ok: false, problem: "Die Datei wurde nicht gefunden." };
   }
@@ -256,8 +265,8 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
   let header: Buffer;
   try {
     header = readHeader(path);
-  } catch (e) {
-    return { ok: false, problem: `Die Datei lässt sich nicht lesen (${(e as Error).message}).` };
+  } catch (error) {
+    return { ok: false, problem: `Die Datei lässt sich nicht lesen (${(error as Error).message}).` };
   }
   if (header.length < 100 || header.subarray(0, 16).toString("latin1") !== SQLITE_HEADER)
     return {
@@ -279,7 +288,7 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
   try {
     db = new Database(path, {
       fileMustExist: true,
-      ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),
+      ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
     });
     const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
     const issues = rows.map((r) => r.quick_check).filter((m) => m !== "ok");
@@ -297,22 +306,22 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
     const hasMeta = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_meta'").get();
     if (!hasMeta) return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
     const meta = new Map(
-      (db.prepare("SELECT key, value FROM project_meta").all() as { key: string; value: string }[]).map((r) => [
-        r.key,
-        r.value,
+      (db.prepare("SELECT key, value FROM project_meta").all() as { key: string; value: string }[]).map((row) => [
+        row.key,
+        row.value,
       ]),
     );
     const format = meta.get("format");
     if (format !== undefined && format !== FILE_FORMAT)
       return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
     return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
-  } catch (e) {
-    const code = (e as { code?: string }).code ?? "";
+  } catch (error) {
+    const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT")
       return { ok: false, problem: "Die Projektdatei ist beschädigt und lässt sich nicht lesen." };
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED")
       return { ok: false, problem: "Die Projektdatei ist gerade von einem anderen Programm gesperrt." };
-    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(e as Error).message}).` };
+    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(error as Error).message}).` };
   } finally {
     db?.close();
   }
@@ -322,11 +331,11 @@ export function checkProjectFile(path: string, opts: { nativeBinding?: string } 
  * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself; anything already at the target
  * is replaced (the save dialog asked before).
  */
-export function copyProjectFile(src: string, dest: string, opts: { nativeBinding?: string } = {}): void {
-  if (resolve(src) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
-  const db = new Database(src, {
+export function copyProjectFile(source: string, dest: string, options: { nativeBinding?: string } = {}): void {
+  if (resolve(source) === resolve(dest)) throw bug("core/db", "Source and target of the copy are the same file");
+  const db = new Database(source, {
     fileMustExist: true,
-    ...(opts.nativeBinding ? { nativeBinding: opts.nativeBinding } : {}),
+    ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
   });
   try {
     vacuumInto(db, dest);

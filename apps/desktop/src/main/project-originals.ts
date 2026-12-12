@@ -20,8 +20,8 @@ const lastCheckedAt = new WeakMap<ProjectStore, string>();
 function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: FieldSession[]): OriginalsFolder[] {
   const order = new Map(sessions.map((session, index) => [session.id, index]));
   const byDir = new Map<string, OriginalsFolder>();
-  for (const src of sources) {
-    const dir = dirname(src.originalPath);
+  for (const source of sources) {
+    const dir = dirname(source.originalPath);
     const folder = byDir.get(dir) ?? {
       dir,
       sessionIds: [],
@@ -31,9 +31,9 @@ function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: 
       uncheckedCount: 0,
     };
     byDir.set(dir, folder);
-    if (!folder.sessionIds.includes(src.sessionId)) folder.sessionIds.push(src.sessionId);
+    if (!folder.sessionIds.includes(source.sessionId)) folder.sessionIds.push(source.sessionId);
     folder.fileCount++;
-    const state = checks.get(src.id)?.state;
+    const state = checks.get(source.id)?.state;
     if (state === "missing" || state === "unreadable") folder.missingCount++;
     if (state === "changed") folder.changedCount++;
     if (state === "unchecked") folder.uncheckedCount++;
@@ -45,24 +45,24 @@ function groupByFolder(sources: Source[], checks: Map<Id, FileCheck>, sessions: 
 
 /** The sources whose original is missing, unreadable or has changed, each with the reason. */
 function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRisk[] {
-  return sources.flatMap((src): OriginalAtRisk[] => {
-    const fileCheck = checks.get(src.id);
+  return sources.flatMap((source): OriginalAtRisk[] => {
+    const fileCheck = checks.get(source.id);
     if (!fileCheck || fileCheck.state === "ok" || fileCheck.state === "unchecked") return [];
     const state = fileCheck.state === "changed" ? "changed" : "missing";
-    const { id: sourceId, sessionId, label, fileName } = src;
+    const { id: sourceId, sessionId, label, fileName } = source;
     return [{ sourceId, sessionId, label, fileName, state, mismatch: fileCheck.mismatch }];
   });
 }
 
 /** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
-export function buildProjectOriginals(s: ProjectStore): ProjectOriginals {
-  const sources = listAllSources(s);
+export function buildProjectOriginals(store: ProjectStore): ProjectOriginals {
+  const sources = listAllSources(store);
   const checks = readQuickStates(sources);
   return {
     total: sources.length,
-    folders: groupByFolder(sources, checks, s.listSessions()),
+    folders: groupByFolder(sources, checks, store.listSessions()),
     atRisk: findAtRisk(sources, checks),
-    checkedAt: lastCheckedAt.get(s) ?? null,
+    checkedAt: lastCheckedAt.get(store) ?? null,
   };
 }
 
@@ -73,18 +73,18 @@ export function buildProjectOriginals(s: ProjectStore): ProjectOriginals {
  * @returns The new state, as `buildProjectOriginals` gives it.
  */
 export async function checkProjectOriginals(
-  s: ProjectStore,
-  opts: {
+  store: ProjectStore,
+  options: {
     onProgress?: (done: number, total: number, sessionId: string, fileName: string) => void;
     signal?: AbortSignal;
   } = {},
 ): Promise<ProjectOriginals> {
-  const sources = listAllSources(s);
+  const sources = listAllSources(store);
   await checkSources(sources, {
     cache: hashCache,
-    signal: opts.signal,
-    onProgress: (done, total, fileName) => opts.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
+    signal: options.signal,
+    onProgress: (done, total, fileName) => options.onProgress?.(done, total, sources[done]?.sessionId ?? "", fileName),
   });
-  lastCheckedAt.set(s, nowIso());
-  return buildProjectOriginals(s);
+  lastCheckedAt.set(store, nowIso());
+  return buildProjectOriginals(store);
 }

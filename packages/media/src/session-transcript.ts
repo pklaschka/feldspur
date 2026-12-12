@@ -28,8 +28,8 @@ import {
   type Source,
   diaryPageLabel,
 } from "@feldspur/core";
-import { sessionEpisodes } from "./analyze.ts";
-import { contextBody, contextHeadDetails, contextPieces } from "./context.ts";
+import { getSessionEpisodes } from "./analyze.ts";
+import { contextBody, contextHeadDetails, getLabelledContextItems } from "./context.ts";
 import { datasetLines, sessionDataset } from "./dataset.ts";
 
 /**
@@ -162,7 +162,7 @@ export interface SessionTranscript {
   /** Basis for the montage (positions, sources). */
   input: ResolveInput;
   /** Computed timeline for `input`: position of each source, clock of each device. */
-  resolved: ResolveResult;
+  resolvedTimeline: ResolveResult;
 }
 
 /** Order of the kinds when two lines stand at the same position and the same time of day. */
@@ -205,41 +205,45 @@ export interface SessionTranscriptOptions {
 export function buildSessionTranscript(
   store: ProjectStore,
   sessionId: Id,
-  opts: SessionTranscriptOptions = {},
+  options: SessionTranscriptOptions = {},
 ): SessionTranscript {
   const input = store.loadResolveInput(sessionId);
-  const res = resolveTimeline(input);
+  const resolvedTimeline = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loud = new Map(analyses.map((a) => [a.sourceId, a.loudInIdle]));
-  const ep = sessionEpisodes(store, sessionId, { input, resolved: res, analyses });
+  const ep = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(input.sources.filter((s) => s.kind === "photo" && !s.partOf).map((s) => s.id));
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
   const events = [
     ...input.sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
-      .map((s) => res.placements.get(s.id)?.startMs),
-    ...[...res.diary.values()].map((d) => d.notedAtMs),
+      .map((s) => resolvedTimeline.placements.get(s.id)?.startMs),
+    ...[...resolvedTimeline.diary.values()].map((d) => d.notedAtMs),
   ].filter((t): t is number => t !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
     ep,
     (kind, id) =>
-      kind === "source" ? (photos.has(id) ? res.placements.get(id)?.startMs : undefined) : res.diary.get(id)?.notedAtMs,
-    { mode: opts.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
+      kind === "source"
+        ? photos.has(id)
+          ? resolvedTimeline.placements.get(id)?.startMs
+          : undefined
+        : resolvedTimeline.diary.get(id)?.notedAtMs,
+    { mode: options.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
   );
-  const named = plan.mode === "episodes" || opts.episodes === true;
+  const named = plan.mode === "episodes" || options.episodes === true;
 
-  const src = new Map(input.sources.map((s) => [s.id, s]));
+  const sourceById = new Map(input.sources.map((s) => [s.id, s]));
   const devices = new Map(input.devices.map((d) => [d.id, d]));
   const persons = new Map(store.listPersons().map((p) => [p.id, p.name]));
-  const who = (s: Source) => {
-    const d = s.deviceId ? devices.get(s.deviceId) : undefined;
-    const person = d?.personId ? persons.get(d.personId) : undefined;
-    return [d?.label, person].filter(Boolean).join(", ");
+  const who = (source: Source) => {
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    const person = device?.personId ? persons.get(device.personId) : undefined;
+    return [device?.label, person].filter(Boolean).join(", ");
   };
-  const basis = (s: Source) => res.placements.get(s.id)?.basis.detail ?? "";
-  const label = (id: Id) => src.get(id)?.label ?? "?";
+  const basis = (source: Source) => resolvedTimeline.placements.get(source.id)?.basis.detail ?? "";
+  const label = (id: Id) => sourceById.get(id)?.label ?? "?";
 
   const entries: SessionTranscriptEntry[] = [];
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
@@ -268,13 +272,18 @@ export function buildSessionTranscript(
     }
     const span = seg.toMs - seg.fromMs;
     // Recordings that ran in this interval without an episode there.
-    const idleSources = input.sources.filter((s) => {
-      const p = res.placements.get(s.id);
-      return p && (s.kind === "audio" || s.kind === "video") && p.startMs < seg.toMs && p.endMs > seg.fromMs;
+    const idleSources = input.sources.filter((source) => {
+      const placement = resolvedTimeline.placements.get(source.id);
+      return (
+        placement &&
+        (source.kind === "audio" || source.kind === "video") &&
+        placement.startMs < seg.toMs &&
+        placement.endMs > seg.fromMs
+      );
     });
-    const loudHere = idleSources.flatMap((s) => {
-      const start = res.placements.get(s.id)!.startMs;
-      return (loud.get(s.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
+    const loudHere = idleSources.flatMap((source) => {
+      const start = resolvedTimeline.placements.get(source.id)!.startMs;
+      return (loud.get(source.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
@@ -299,7 +308,7 @@ export function buildSessionTranscript(
 
   // Sources: start of audio/video, photos.
   for (const s of input.sources) {
-    const p = res.placements.get(s.id);
+    const p = resolvedTimeline.placements.get(s.id);
     if (!p || s.partOf) continue;
     if (s.kind === "audio" || s.kind === "video") {
       const at = plan.toMontage(p.startMs);
@@ -337,9 +346,9 @@ export function buildSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const pieces = contextPieces(input, res, persons);
-  const pieceByKey = new Map(pieces.map((p) => [p.item.key, p]));
-  const context: SessionTranscriptContext[] = pieces.map((p) => ({
+  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons);
+  const labelledItemByKey = new Map(labelledItems.map((p) => [p.item.key, p]));
+  const context: SessionTranscriptContext[] = labelledItems.map((p) => ({
     key: p.item.key,
     position: p.item.position,
     head: `Kontext · ${p.name}`,
@@ -349,47 +358,47 @@ export function buildSessionTranscript(
   }));
 
   // Diary: at the start of the lookback.
-  const numbered = input.diaryEntries.toSorted((a, b) => {
-    const pa = res.diary.get(a.id)?.notedAtMs ?? Infinity;
-    const pb = res.diary.get(b.id)?.notedAtMs ?? Infinity;
-    return pa - pb;
+  const numbered = input.diaryEntries.toSorted((entryA, entryB) => {
+    const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtMs ?? Infinity;
+    const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtMs ?? Infinity;
+    return notedAtA - notedAtB;
   });
   for (const e of numbered) {
-    const dp = res.diary.get(e.id);
-    if (!dp) continue;
-    const at = plan.toMontage(dp.notedAtMs, e.id);
+    const diaryPlacement = resolvedTimeline.diary.get(e.id);
+    if (!diaryPlacement) continue;
+    const at = plan.toMontage(diaryPlacement.notedAtMs, e.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
-    const first = e.regions[0] ? src.get(e.regions[0].sourceId) : undefined;
-    const page = first?.partOf ? src.get(first.partOf) : first;
+    const first = e.regions[0] ? sourceById.get(e.regions[0].sourceId) : undefined;
+    const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const text = e.mode === "full" ? e.fullText : e.mode === "short" ? e.shortText : "";
     const modeLabel = e.mode === "full" ? "Volltext" : e.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
-    const refKeys = [...new Set(e.contextRefs)].filter((k) => pieceByKey.has(k));
-    const refs = refKeys.map((k) => pieceByKey.get(k)!.name);
+    const refKeys = [...new Set(e.contextRefs)].filter((k) => labelledItemByKey.has(k));
+    const refs = refKeys.map((k) => labelledItemByKey.get(k)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
     push(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${hm(dp.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(dp.fromMs)}–${hm(dp.toMs)})`,
-        plainDateTimeMs: dp.notedAtMs,
+        timeOfDay: `${hm(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${hm(diaryPlacement.fromMs)}–${hm(diaryPlacement.toMs)})`,
+        plainDateTimeMs: diaryPlacement.notedAtMs,
         head: `Tagebuch ${first && e.regions[0] ? diaryPageLabel(first, e.regions[0]) : (page?.label ?? "?")}${page && who(page) ? ` (${who(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: e.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page ? { origin: { kind: "diary" as const, id: e.id, plainDateTimeMs: dp.notedAtMs } } : {}),
+        ...(page ? { origin: { kind: "diary" as const, id: e.id, plainDateTimeMs: diaryPlacement.notedAtMs } } : {}),
       },
-      dp.notedAtMs,
+      diaryPlacement.notedAtMs,
     );
   }
 
   // Confirmed claps as sync signal.
-  for (const a of input.anchors) {
-    if (a.proposed || a.kind !== "clap") continue;
-    const p = res.placements.get(a.a.sourceId);
+  for (const anchor of input.anchors) {
+    if (anchor.proposed || anchor.kind !== "clap") continue;
+    const p = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!p) continue;
-    const t = p.startMs + a.a.atMediaMs;
+    const t = p.startMs + anchor.a.atMediaMs;
     const at = plan.toMontage(t);
     if (at === null) continue;
     push(
@@ -398,8 +407,8 @@ export function buildSessionTranscript(
         kind: "sync",
         timeOfDay: formatTimeOfDay(t),
         head: "Sync-Signal",
-        body: `Klatschen in ${label(a.a.sourceId)} und ${label(a.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: a.a.sourceId, atMs: a.a.atMediaMs, plainDateTimeMs: t },
+        body: `Klatschen in ${label(anchor.a.sourceId)} und ${label(anchor.b.sourceId)}, Anker für den Abgleich`,
+        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: t },
       },
       t,
     );
@@ -408,22 +417,22 @@ export function buildSessionTranscript(
   // Mitschrift.
   const transcript = store.listTranscript(sessionId);
   const transcribed = new Set(transcript.map((l) => l.sourceId));
-  for (const l of transcript) {
-    const p = res.placements.get(l.sourceId);
+  for (const line of transcript) {
+    const p = resolvedTimeline.placements.get(line.sourceId);
     if (!p) continue;
-    const t = p.startMs + l.atMs;
+    const t = p.startMs + line.atMs;
     const at = plan.toMontage(t);
     if (at === null) continue;
-    const speaker = l.speaker ? `${l.speaker}: ` : "";
+    const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
         timeOfDay: formatTimeOfDay(t),
-        head: transcribed.size > 1 ? label(l.sourceId) : "",
-        body: `${speaker}${l.text}`,
-        ...(l.speaker ? { speaker: l.speaker } : {}),
-        origin: { kind: "line", id: l.sourceId, atMs: l.atMs, plainDateTimeMs: t },
+        head: transcribed.size > 1 ? label(line.sourceId) : "",
+        body: `${speaker}${line.text}`,
+        ...(line.speaker ? { speaker: line.speaker } : {}),
+        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: t },
       },
       t,
     );
@@ -431,21 +440,21 @@ export function buildSessionTranscript(
 
   push({ montageMs: plan.durationMs, kind: "end", timeOfDay: "", head: "Ende", body: "Ende der Montage" });
   // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
-  const lead = (e: SessionTranscriptEntry) =>
-    e.kind === "card" || e.kind === "episode" ? 0 : e.kind === "end" ? 2 : 1;
+  const lead = (entry: SessionTranscriptEntry) =>
+    entry.kind === "card" || entry.kind === "episode" ? 0 : entry.kind === "end" ? 2 : 1;
   entries.sort(
-    (a, b) =>
-      a.montageMs - b.montageMs ||
-      lead(a) - lead(b) ||
-      (realMs.get(a) ?? 0) - (realMs.get(b) ?? 0) ||
-      ORDER[a.kind] - ORDER[b.kind],
+    (entryA, entryB) =>
+      entryA.montageMs - entryB.montageMs ||
+      lead(entryA) - lead(entryB) ||
+      (realMs.get(entryA) ?? 0) - (realMs.get(entryB) ?? 0) ||
+      ORDER[entryA.kind] - ORDER[entryB.kind],
   );
 
   // Sources that carry context: context sources themselves and diary pages with context entries.
   const contextSources = new Set<Id>();
-  for (const p of pieces) {
+  for (const p of labelledItems) {
     if (p.source) contextSources.add(p.source.id);
-    for (const r of p.entry?.regions ?? []) contextSources.add(src.get(r.sourceId)?.partOf ?? r.sourceId);
+    for (const r of p.entry?.regions ?? []) contextSources.add(sourceById.get(r.sourceId)?.partOf ?? r.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -461,15 +470,15 @@ export function buildSessionTranscript(
     researchers,
     reference: ref ? ref.label : null,
     sources: input.sources
-      .filter((s) => !s.partOf && (res.placements.has(s.id) || isContextSource(s.id)))
+      .filter((s) => !s.partOf && (resolvedTimeline.placements.has(s.id) || isContextSource(s.id)))
       .map((s) => s.label),
     extra: input.session.extra,
     ...(dataset.length ? { dataset } : {}),
   };
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
-  const montageVideoId = montageId(sessionId, plan, named, input.sources, res);
+  const montageVideoId = montageId(sessionId, plan, named, input.sources, resolvedTimeline);
   // Images via the file's checksum, not via the source's internal identifier.
-  const image = (i: ImageRef) => [src.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
+  const image = (i: ImageRef) => [sourceById.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
   const text = textBlock({
     ...stated,
     entries: entries.map((e) => [e.montageMs, e.kind, entryText(e), e.images.map(image)]),
@@ -488,15 +497,15 @@ export function buildSessionTranscript(
     entries,
     context,
     input,
-    resolved: res,
+    resolvedTimeline,
   };
 }
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
-export function entryText(e: SessionTranscriptEntry): string {
-  const timeOfDayText = e.timeOfDay ? `Uhrzeit ${e.timeOfDay} · ` : "";
-  const head = e.head ? `${e.head}: ` : "";
-  return `${timestamp(e.montageMs)} ${timeOfDayText}${head}${e.body}`;
+export function entryText(entry: SessionTranscriptEntry): string {
+  const timeOfDayText = entry.timeOfDay ? `Uhrzeit ${entry.timeOfDay} · ` : "";
+  const head = entry.head ? `${entry.head}: ` : "";
+  return `${timestamp(entry.montageMs)} ${timeOfDayText}${head}${entry.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).
@@ -525,7 +534,13 @@ function textBlock(content: unknown): string {
  * checksum, not with their internal identifier: the same files at the same position yield the same
  * identifier in the same session.
  */
-function montageId(sessionId: Id, plan: MontagePlan, named: boolean, sources: Source[], res: ResolveResult): string {
+function montageId(
+  sessionId: Id,
+  plan: MontagePlan,
+  named: boolean,
+  sources: Source[],
+  resolvedTimeline: ResolveResult,
+): string {
   const id = idChars(
     {
       sessionId,
@@ -534,8 +549,8 @@ function montageId(sessionId: Id, plan: MontagePlan, named: boolean, sources: So
       ...(plan.mode === "realtime" && !named ? { episodes: false } : {}),
       durationMs: Math.round(plan.durationMs),
       sources: sources
-        .filter((s) => res.placements.has(s.id))
-        .map((s) => [s.sha256, Math.round(res.placements.get(s.id)!.startMs)])
+        .filter((s) => resolvedTimeline.placements.has(s.id))
+        .map((s) => [s.sha256, Math.round(resolvedTimeline.placements.get(s.id)!.startMs)])
         .sort(),
     },
     8,

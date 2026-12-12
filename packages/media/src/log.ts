@@ -35,9 +35,9 @@ export function logEnabled(): boolean {
 
 /** Redirects the lines (for tests); returns the previous sink. */
 export function setLogSink(next: LogSink): LogSink {
-  const prev = sink;
+  const previous = sink;
   sink = next;
-  return prev;
+  return previous;
 }
 
 /** Width of the area column: longest area and one space. */

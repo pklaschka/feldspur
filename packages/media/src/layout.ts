@@ -31,7 +31,7 @@ export interface MontageFormat {
 export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
 
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
-export function montageFormat(value: unknown): MontageFormat {
+export function toValidMontageFormat(value: unknown): MontageFormat {
   const v = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
   const pick = (list: readonly number[], x: unknown, fallback: number) =>
     typeof x === "number" && list.includes(x) ? x : fallback;
@@ -42,8 +42,8 @@ export function montageFormat(value: unknown): MontageFormat {
 }
 
 /** Is this the default? Then everything that depends on it (cache, estimate) stays as before issue #250. */
-export const isDefaultFormat = (f: MontageFormat): boolean =>
-  f.height === DEFAULT_FORMAT.height && f.fps === DEFAULT_FORMAT.fps;
+export const isDefaultFormat = (format: MontageFormat): boolean =>
+  format.height === DEFAULT_FORMAT.height && format.fps === DEFAULT_FORMAT.fps;
 
 /** Width for a frame height (16:9, even). */
 export const widthOf = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
@@ -51,7 +51,8 @@ export const widthOf = (height: number): number => Math.round((height * 16) / 9 
 /**
  * “1280 × 720, 25 Bilder/s”: this is how the format appears in the LIESMICH and in the comparison “damals …, jetzt …”.
  */
-export const formatText = (f: MontageFormat): string => `${widthOf(f.height)} × ${f.height}, ${f.fps} Bilder/s`;
+export const formatText = (format: MontageFormat): string =>
+  `${widthOf(format.height)} × ${format.height}, ${format.fps} Bilder/s`;
 
 /** Rectangle in the montage frame, in pixels from the top left corner. */
 export interface Box {
@@ -83,8 +84,8 @@ const MIN_U = 0.8;
 const even = (n: number) => Math.round(n / 2) * 2;
 
 /** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
-export function montageLayout(f: MontageFormat = DEFAULT_FORMAT): MontageLayout {
-  const h = f.height;
+export function montageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
+  const h = format.height;
   const w = widthOf(h);
   const u = Math.max(MIN_U, h / 720);
   // Even heights, so ffmpeg places the cells without rounding (yuv420p).
@@ -93,7 +94,7 @@ export function montageLayout(f: MontageFormat = DEFAULT_FORMAT): MontageLayout 
   return {
     w,
     h,
-    fps: f.fps,
+    fps: format.fps,
     u,
     top: { x: 0, y: 0, w, h: top },
     main: { x: 0, y: top, w, h: h - top - bottom },

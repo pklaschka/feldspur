@@ -14,7 +14,7 @@ import {
   relinkDuplicates,
   relinkFile,
   searchOriginals,
-  unreachableForAnalysis,
+  findUnreachableSourcesForAnalysis,
 } from "../src/main/originals.ts";
 import { buildSessionView } from "../src/main/view.ts";
 
@@ -62,7 +62,7 @@ describe("relinking originals", () => {
     expect(view.rows.map((r) => r.file)).toEqual(["missing", "missing"]);
     expect(exportBlockers(store, session.id, false)).toEqual([photo.label]);
     expect(exportBlockers(store, session.id, true)).toHaveLength(2);
-    expect(unreachableForAnalysis(store, session.id).has(audio.id)).toBe(true);
+    expect(findUnreachableSourcesForAnalysis(store, session.id).has(audio.id)).toBe(true);
 
     // When: searching the new folder, both are relinked
     const r = await searchOriginals(store, session.id, join(dir, "new"));

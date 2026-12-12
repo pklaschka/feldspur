@@ -30,28 +30,28 @@ export interface ImportedLine {
 const TIME = /(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
 
 function stamp(s: string): number | null {
-  const m = TIME.exec(s);
-  if (!m) return null;
-  const [h, mi, se, frac] = [Number(m[1] ?? 0), Number(m[2]), Number(m[3]), m[4]!.padEnd(3, "0")];
+  const match = TIME.exec(s);
+  if (!match) return null;
+  const [h, mi, se, frac] = [Number(match[1] ?? 0), Number(match[2]), Number(match[3]), match[4]!.padEnd(3, "0")];
   return ((h * 60 + mi) * 60 + se) * 1000 + Number(frac);
 }
 
 /** “SPEAKER_00” (diarization) → “S1”; “[Interviewer]:”, “<v Anna>” and “Anna:” stay as names. */
 function speakerName(raw: string): string {
   const t = raw.trim();
-  const m = /^SPEAKER[_ ]?(\d+)$/i.exec(t);
-  return m ? `S${Number(m[1]) + 1}` : t;
+  const match = /^SPEAKER[_ ]?(\d+)$/i.exec(t);
+  return match ? `S${Number(match[1]) + 1}` : t;
 }
 
 /** Split off the speaker at the start of the line: “[SPEAKER_01]: …”, “SPEAKER_01: …”, “<v Anna>…”, “(B1) …”. */
 function splitSpeaker(text: string): { speaker: string; text: string } {
   const t = text.trim();
-  let m = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(t);
-  if (m) return { speaker: speakerName(m[1]!), text: m[2]!.trim() };
-  m = /^\[([^\]]{1,40})\]:?\s*([\s\S]*)$/.exec(t);
-  if (m) return { speaker: speakerName(m[1]!), text: m[2]!.trim() };
-  m = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(t);
-  if (m) return { speaker: speakerName(m[1]!), text: m[2]!.trim() };
+  let match = /^<v(?:\.[^\s>]*)?\s+([^\s>][^>]*)>([\s\S]*?)(?:<\/v>)?$/.exec(t);
+  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
+  match = /^\[([^\]]{1,40})\]:?\s*([\s\S]*)$/.exec(t);
+  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
+  match = /^(SPEAKER[_ ]?\d+)\s*:\s*([\s\S]*)$/i.exec(t);
+  if (match) return { speaker: speakerName(match[1]!), text: match[2]!.trim() };
   return { speaker: "", text: t };
 }
 

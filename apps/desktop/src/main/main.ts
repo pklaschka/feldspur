@@ -11,20 +11,20 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
-import { abortExport, montageCacheRoot, exportRunning } from "./export.ts";
-import { fileResponse } from "./media-response.ts";
+import { abortExport, getMontageCacheRoot, exportRunning } from "./export.ts";
+import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { autoBackup, closeStore, currentStore, mainWindow, openStore, setWindow } from "./state.ts";
+import { autoBackup, closeStore, getCurrentStore, getMainWindow, openStore, setWindow } from "./state.ts";
 import { toFeldspurError } from "@feldspur/core/errors";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
  * from packaging/.
  */
-function appIcon(): string | undefined {
+function findAppIcon(): string | undefined {
   const candidates = [
     join(process.resourcesPath ?? "", "icon.png"),
     join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
@@ -37,22 +37,22 @@ function appIcon(): string | undefined {
  * packaged app ignores the variable: the window has the preload's access to files and must never show a page from
  * elsewhere.
  */
-function devServerUrl(): string | undefined {
+function getDevServerUrl(): string | undefined {
   return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
 }
 
 /**
  * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
- * (`devServerUrl`), otherwise from `out/renderer`.
+ * (`getDevServerUrl`), otherwise from `out/renderer`.
  */
 function createWindow(): void {
-  const win = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
     minHeight: 560,
     title: "Feldspur",
-    icon: appIcon(),
+    icon: findAppIcon(),
     backgroundColor: "#f6f8f7",
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
@@ -61,12 +61,12 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
-  setWindow(win);
-  win.maximize();
+  setWindow(window);
+  window.maximize();
   // Closing during an export: ask first, because closing cancels it.
-  win.on("close", (e) => {
+  window.on("close", (event) => {
     if (!exportRunning()) return;
-    const choice = dialog.showMessageBoxSync(win, {
+    const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
       buttons: ["Weiter ausgeben", "Abbrechen und schließen"],
       defaultId: 0,
@@ -74,15 +74,15 @@ function createWindow(): void {
       message: "Es läuft noch eine Ausgabe.",
       detail: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
     });
-    if (choice === 0) e.preventDefault();
+    if (choice === 0) event.preventDefault();
     else abortExport();
   });
   // No navigation away from the app, no new windows.
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  const devUrl = devServerUrl();
-  if (devUrl) void win.loadURL(devUrl);
-  else void win.loadFile(join(__dirname, "..", "renderer", "index.html"));
+  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const devUrl = getDevServerUrl();
+  if (devUrl) void window.loadURL(devUrl);
+  else void window.loadFile(join(__dirname, "..", "renderer", "index.html"));
 }
 
 setToolPaths(
@@ -100,14 +100,14 @@ protocol.registerSchemesAsPrivileged([
 
 /** Serve originals for preview and playback: only sources of the open project, only image, audio and video files. */
 function registerMediaProtocol(): void {
-  protocol.handle(MEDIA_SCHEME, async (req) => {
+  protocol.handle(MEDIA_SCHEME, async (request) => {
     try {
-      const url = new URL(req.url);
+      const url = new URL(request.url);
       const id = decodeURIComponent(url.pathname.replace(/^\//, ""));
-      const s = currentStore();
-      if (url.host !== "source" || !s) return new Response("Nicht gefunden", { status: 404 });
-      const src = s.getSource(id);
-      return fileResponse(src.originalPath, src.fileName, req.headers.get("range"));
+      const store = getCurrentStore();
+      if (url.host !== "source" || !store) return new Response("Nicht gefunden", { status: 404 });
+      const source = store.getSource(id);
+      return createFileResponse(source.originalPath, source.fileName, request.headers.get("range"));
     } catch {
       return new Response("Nicht gefunden", { status: 404 });
     }
@@ -122,7 +122,7 @@ app.setAboutPanelOptions({
   applicationVersion: app.getVersion(),
   copyright: "© 2026 Zuri Nimca Klaschka\nLizenziert unter der EUPL-1.2",
   website: "https://github.com/pklaschka/feldspur",
-  iconPath: appIcon(),
+  iconPath: findAppIcon(),
 });
 
 // Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
@@ -131,22 +131,22 @@ app.setAboutPanelOptions({
 const primaryInstance = Boolean(process.env.FELDSPUR_USER_DATA) || app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
 
-app.on("second-instance", (_e, argv) => {
-  const win = mainWindow();
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
+app.on("second-instance", (_event, argv) => {
+  const window = getMainWindow();
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
   }
   const path = argv.find((a) => a.endsWith(".feldspur"));
   // Do not switch the project under a running export.
   if (!path || !existsSync(path) || exportRunning()) return;
   try {
     openStore(path, false);
-  } catch (e) {
-    showOpenError(e);
+  } catch (error) {
+    showOpenError(error);
     return;
   }
-  mainWindow()?.webContents.reload();
+  getMainWindow()?.webContents.reload();
 });
 
 /**
@@ -155,26 +155,30 @@ app.on("second-instance", (_e, argv) => {
  * German. Everything else is shown by the UI (`apps/desktop/src/renderer/errors/`).
  */
 function openErrorText(error: unknown): string {
-  const e = toFeldspurError(error, "main/main");
-  switch (e.code) {
+  const feldspurError = toFeldspurError(error, "main/main");
+  switch (feldspurError.code) {
     case "main/state.cannotOpen":
-      return `„${e.params.file}“ lässt sich nicht öffnen. ${e.params.problem}`;
+      return `„${feldspurError.params.file}“ lässt sich nicht öffnen. ${feldspurError.params.problem}`;
     case "main/state.openDuringExport":
       return "Während einer Ausgabe lässt sich kein anderes Projekt öffnen.";
     case "core/db.schemaTooNew":
-      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${e.params.found}, unterstützt bis ${e.params.supported}).`;
+      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${feldspurError.params.found}, unterstützt bis ${feldspurError.params.supported}).`;
     case "core/db.migrationBackupFailed":
-      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${e.params.reason}); die Datei bleibt deshalb unverändert.`;
+      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${feldspurError.params.reason}); die Datei bleibt deshalb unverändert.`;
     default:
-      return `Unerwarteter Fehler (${e.message}).`;
+      return `Unerwarteter Fehler (${feldspurError.message}).`;
   }
 }
 
 /** Show errors on opening outside the UI (double click, “Open with”) as a message box. */
 function showOpenError(error: unknown): void {
-  const opts = { type: "error" as const, message: "Projekt lässt sich nicht öffnen", detail: openErrorText(error) };
-  const win = mainWindow();
-  void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
+  const dialogOptions = {
+    type: "error" as const,
+    message: "Projekt lässt sich nicht öffnen",
+    detail: openErrorText(error),
+  };
+  const window = getMainWindow();
+  void (window ? dialog.showMessageBox(window, dialogOptions) : dialog.showMessageBox(dialogOptions));
 }
 
 // Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
@@ -184,7 +188,7 @@ setLogEnabled(!app.isPackaged && !process.env.FELDSPUR_USER_DATA);
 void app.whenReady().then(async () => {
   if (!primaryInstance) return;
   // Developing against the Vite server (`vp run dev`): the extension must be loaded before the window opens.
-  if (devServerUrl()) await loadReactDevtools();
+  if (getDevServerUrl()) await loadReactDevtools();
   registerMediaProtocol();
   registerIpc();
   // For tests and “Open with”: project path as an argument.
@@ -193,19 +197,19 @@ void app.whenReady().then(async () => {
   if (arg)
     try {
       openStore(arg, !existsSync(arg));
-    } catch (e) {
-      failed = e;
+    } catch (error) {
+      failed = error;
     }
   createWindow();
   if (failed !== null) showOpenError(failed);
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
-  void pruneMontageCache(montageCacheRoot()).catch(() => {});
+  void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
 });
 
 // macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
-app.on("open-file", (e, path) => {
-  e.preventDefault();
+app.on("open-file", (event, path) => {
+  event.preventDefault();
   // Do not switch the project under a running export.
   if (!path.endsWith(".feldspur") || !existsSync(path) || exportRunning()) return;
   // If the event arrives before startup, `whenReady` above finds the path like an argument.
@@ -215,11 +219,11 @@ app.on("open-file", (e, path) => {
   }
   try {
     openStore(path, false);
-  } catch (e) {
-    showOpenError(e);
+  } catch (error) {
+    showOpenError(error);
     return;
   }
-  mainWindow()?.webContents.reload();
+  getMainWindow()?.webContents.reload();
 });
 
 app.on("window-all-closed", () => {

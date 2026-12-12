@@ -11,9 +11,9 @@
  */
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-const cell = (v: unknown): string => {
-  const raw = v === null || v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v);
-  const s = typeof v === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
+const cell = (value: unknown): string => {
+  const raw = value === null || value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value);
+  const s = typeof value === "string" && FORMULA_START.test(raw) ? `'${raw}` : raw;
   return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

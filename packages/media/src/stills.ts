@@ -29,21 +29,21 @@ export interface Still {
 const RASTER = /\.(jpe?g|png|webp|tiff?|bmp|gif|heic|heif)$/i;
 
 /** Can the section be produced with ffmpeg? PDFs cannot (that would need a PDF renderer). */
-export function canRenderStill(src: Source): boolean {
-  return RASTER.test(src.fileName);
+export function canRenderStill(source: Source): boolean {
+  return RASTER.test(source.fileName);
 }
 
 /** Size from the JPEG header (SOF marker). */
-export function jpegSize(buf: Buffer): { width: number; height: number } | null {
+export function jpegSize(buffer: Buffer): { width: number; height: number } | null {
   let i = 2;
-  while (i + 9 < buf.length) {
-    if (buf[i] !== 0xff) return null;
-    const marker = buf[i + 1]!;
-    const len = buf.readUInt16BE(i + 2);
+  while (i + 9 < buffer.length) {
+    if (buffer[i] !== 0xff) return null;
+    const marker = buffer[i + 1]!;
+    const length = buffer.readUInt16BE(i + 2);
     if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      return { height: buffer.readUInt16BE(i + 5), width: buffer.readUInt16BE(i + 7) };
     }
-    i += 2 + len;
+    i += 2 + length;
   }
   return null;
 }
@@ -53,14 +53,14 @@ export function jpegSize(buf: Buffer): { width: number; height: number } | null 
  * cuts out the section. Returns null if the file is not a raster image.
  */
 export async function renderStill(
-  src: Source,
+  source: Source,
   ref: ImageRef,
   outDir: string,
   /** `name`: file name without extension in `outDir` (the export's working folder). */
-  opts: { maxWidth?: number; name: string; signal?: AbortSignal },
+  options: { maxWidth?: number; name: string; signal?: AbortSignal },
 ): Promise<Still | null> {
-  if (!canRenderStill(src)) return null;
-  const maxW = opts.maxWidth ?? 1000;
+  if (!canRenderStill(source)) return null;
+  const maxW = options.maxWidth ?? 1000;
   const r = ref.region;
   const filters: string[] = [];
   // A frame over (almost) the whole image needs no cropping.
@@ -70,7 +70,7 @@ export async function renderStill(
   }
   // Never enlarge; even dimensions for later video use.
   filters.push(`scale='min(${maxW},iw)':-2`);
-  const out = join(outDir, `${opts.name}.jpg`);
+  const out = join(outDir, `${options.name}.jpg`);
   await runTool(
     "ffmpeg",
     [
@@ -79,7 +79,7 @@ export async function renderStill(
       "error",
       "-y",
       "-i",
-      src.originalPath,
+      source.originalPath,
       "-vf",
       filters.join(","),
       "-frames:v",
@@ -88,10 +88,10 @@ export async function renderStill(
       "3",
       out,
     ],
-    { signal: opts.signal, timeoutMs: STILL_TIMEOUT_MS },
+    { signal: options.signal, timeoutMs: STILL_TIMEOUT_MS },
   );
   const data = await readFile(out);
   const size = jpegSize(data);
-  if (!size) throw E.stillUnreadable({ fileName: src.fileName });
+  if (!size) throw E.stillUnreadable({ fileName: source.fileName });
   return { data, ...size };
 }

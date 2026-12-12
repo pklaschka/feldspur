@@ -3,7 +3,7 @@
  *
  * The UI must not access the disk itself. It loads originals via the address `feldspur-media://source/<source id>`
  * (`mediaUrl` in `apps/desktop/src/shared/api.ts`); `main.ts` looks up the path in the open project and answers with
- * `fileResponse`. Only the file types in `TYPES` are served.
+ * `createFileResponse`. Only the file types in `TYPES` are served.
  */
 import { createReadStream, statSync } from "node:fs";
 import { Readable } from "node:stream";
@@ -29,7 +29,7 @@ const TYPES: Record<string, string> = {
 };
 
 /** MIME type if the file may be served; otherwise null. */
-export function mediaType(fileName: string): string | null {
+export function guessMediaType(fileName: string): string | null {
   const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
   return (ext && TYPES[ext]) ?? null;
 }
@@ -40,16 +40,16 @@ export function mediaType(fileName: string): string | null {
  */
 export function parseRange(header: string | null, size: number): [number, number] | null | "invalid" {
   if (!header) return null;
-  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  if (!m || (m[1] === "" && m[2] === "")) return "invalid";
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || (match[1] === "" && match[2] === "")) return "invalid";
   let start: number;
   let end: number;
-  if (m[1] === "") {
-    start = Math.max(0, size - Number(m[2]));
+  if (match[1] === "") {
+    start = Math.max(0, size - Number(match[2]));
     end = size - 1;
   } else {
-    start = Number(m[1]);
-    end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
   }
   if (start > end || start >= size) return "invalid";
   return [start, end];
@@ -59,8 +59,8 @@ export function parseRange(header: string | null, size: number): [number, number
  * Response with the file's content or the requested range (206). 415 for a file type that is not served, 416 for an
  * invalid range request. `fileName` only determines the type.
  */
-export function fileResponse(path: string, fileName: string, rangeHeader: string | null): Response {
-  const type = mediaType(fileName);
+export function createFileResponse(path: string, fileName: string, rangeHeader: string | null): Response {
+  const type = guessMediaType(fileName);
   if (!type) return new Response("File type is not served", { status: 415 });
   const size = statSync(path).size;
   const range = parseRange(rangeHeader, size);

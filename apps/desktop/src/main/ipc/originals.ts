@@ -10,7 +10,7 @@ import { IPC } from "../../shared/api.ts";
 import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../originals.ts";
 import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
 import { buildProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
-import { parentWindow, requireStore, stillOpen, whileOpen } from "../state.ts";
+import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { buildSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 
@@ -18,50 +18,50 @@ export function registerOriginalsIpc(): void {
   handle(IPC.getProjectOriginals, () => buildProjectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {
-    const s = requireStore();
+    const store = requireStore();
     return trackFileCheckRun({ sessionId: null, task: "checking" }, async (reportProgress, signal) => {
-      const checkRun = checkProjectOriginals(s, {
+      const checkRun = checkProjectOriginals(store, {
         signal,
         onProgress: (done, total, _sessionId, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
       });
       try {
-        return await whileOpen(s, checkRun);
-      } catch (err) {
+        return await runWhileOpen(store, checkRun);
+      } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return buildProjectOriginals(stillOpen(s));
-        throw err;
+        if (signal.aborted) return buildProjectOriginals(requireStillOpen(store));
+        throw error;
       }
     });
   });
   handle(IPC.cancelFileCheckRun, () => cancelFileCheckRun());
 
-  handle(IPC.searchProjectOriginals, async (_e, dir?: string) => {
-    const s = requireStore();
-    const r = await dialog.showOpenDialog(parentWindow(), {
+  handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
+    const store = requireStore();
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: "Ordner mit den Originalen wählen",
       buttonLabel: "Hier suchen",
       defaultPath: dir,
       properties: ["openDirectory"],
     });
-    const chosenDir = r.filePaths[0];
-    if (r.canceled || !chosenDir) return null;
-    stillOpen(s);
+    const chosenDir = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !chosenDir) return null;
+    requireStillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
-    const sources = listAllSources(s).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
+    const sources = listAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
     const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
-      whileOpen(
-        s,
-        searchOriginalsAmong(s, sources, chosenDir, (done, phase, fileName) =>
+      runWhileOpen(
+        store,
+        searchOriginalsAmong(store, sources, chosenDir, (done, phase, fileName) =>
           reportProgress({ phase, done, total: 0, fileName }),
         ),
       ),
     );
-    return { originals: buildProjectOriginals(s), result };
+    return { originals: buildProjectOriginals(store), result };
   });
 
-  handle(IPC.acceptOriginalVersion, async (_e, sourceId: string) => {
-    const s = requireStore();
-    const sessionId = await whileOpen(s, acceptNewVersion(s, sourceId));
-    return buildSessionView(stillOpen(s), sessionId);
+  handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
+    const store = requireStore();
+    const sessionId = await runWhileOpen(store, acceptNewVersion(store, sourceId));
+    return buildSessionView(requireStillOpen(store), sessionId);
   });
 }

@@ -16,30 +16,30 @@ const MAX_BYTES = 512 * 1024;
 const cache = new Map<string, { stamp: string; text: string | null }>();
 
 /** Can the content of this source be read as text? */
-export function isPlainText(src: Pick<Source, "kind" | "fileName">): boolean {
-  return src.kind === "note" && /\.(txt|md|markdown)$/i.test(src.fileName);
+export function isPlainText(source: Pick<Source, "kind" | "fileName">): boolean {
+  return source.kind === "note" && /\.(txt|md|markdown)$/i.test(source.fileName);
 }
 
 /** Text of a note file; null if it is missing, too large or not plain text. */
-export function noteText(src: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
-  if (!isPlainText(src)) return null;
+export function noteText(source: Pick<Source, "kind" | "fileName" | "originalPath">): string | null {
+  if (!isPlainText(source)) return null;
   let stamp: string;
   try {
-    const st = statSync(src.originalPath);
+    const st = statSync(source.originalPath);
     if (!st.isFile() || st.size > MAX_BYTES) return null;
     stamp = `${st.size}:${st.mtimeMs}`;
   } catch {
     return null;
   }
-  const hit = cache.get(src.originalPath);
+  const hit = cache.get(source.originalPath);
   if (hit?.stamp === stamp) return hit.text;
   let text: string | null;
   try {
     // Remove the BOM (e.g. from Windows editors) and normalize line endings to \n.
-    text = readFileSync(src.originalPath, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n").trimEnd();
+    text = readFileSync(source.originalPath, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n").trimEnd();
   } catch {
     text = null;
   }
-  cache.set(src.originalPath, { stamp, text });
+  cache.set(source.originalPath, { stamp, text });
   return text;
 }

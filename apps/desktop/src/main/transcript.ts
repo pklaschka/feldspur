@@ -15,48 +15,48 @@ const E = defineErrors("main/transcript", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type TranscriptErrors = ErrorsOf<typeof E>;
 
-const AV = new Set(["audio", "video"]);
+const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** Clamp a point to the length of the recording. */
-function clampAt(s: ProjectStore, sourceId: string, atMs: number): number {
+function clampAt(store: ProjectStore, sourceId: string, atMs: number): number {
   if (!Number.isFinite(atMs)) throw bug("main/transcript", "point in the recording is not a finite number");
-  const src = s.getSource(sourceId);
-  const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
+  const source = store.getSource(sourceId);
+  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMs)), max);
 }
 
 /** New line at a point in the recording; speaker and text without surrounding whitespace. */
 export function addLine(
-  s: ProjectStore,
+  store: ProjectStore,
   sourceId: string,
   line: { atMs: number; speaker: string; text: string },
 ): TranscriptLine {
-  const src = s.getSource(sourceId);
-  if (!AV.has(src.kind)) throw E.notAv({ label: src.label });
-  return s.addTranscriptLine({
+  const source = store.getSource(sourceId);
+  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
+  return store.addTranscriptLine({
     sourceId,
-    atMs: clampAt(s, sourceId, line.atMs),
+    atMs: clampAt(store, sourceId, line.atMs),
     speaker: line.speaker.trim(),
     text: line.text.trim(),
   });
 }
 
 /** Returns the session id. */
-export function updateLine(s: ProjectStore, lineId: string, patch: TranscriptPatch): string {
-  const l = s.getTranscriptLine(lineId);
+export function updateLine(store: ProjectStore, lineId: string, patch: TranscriptPatch): string {
+  const line = store.getTranscriptLine(lineId);
   const next: Partial<TranscriptLine> = {};
-  if (patch.atMs !== undefined) next.atMs = clampAt(s, l.sourceId, patch.atMs);
+  if (patch.atMs !== undefined) next.atMs = clampAt(store, line.sourceId, patch.atMs);
   if (patch.speaker !== undefined) next.speaker = patch.speaker.trim();
   if (patch.text !== undefined) next.text = patch.text.trim();
-  s.updateTranscriptLine(lineId, next);
-  return s.getSource(l.sourceId).sessionId;
+  store.updateTranscriptLine(lineId, next);
+  return store.getSource(line.sourceId).sessionId;
 }
 
 /** Returns the session id. */
-export function deleteLine(s: ProjectStore, lineId: string): string {
-  const l = s.getTranscriptLine(lineId);
-  s.deleteTranscriptLine(lineId);
-  return s.getSource(l.sourceId).sessionId;
+export function deleteLine(store: ProjectStore, lineId: string): string {
+  const line = store.getTranscriptLine(lineId);
+  store.deleteTranscriptLine(lineId);
+  return store.getSource(line.sourceId).sessionId;
 }
 
 /**
@@ -64,19 +64,20 @@ export function deleteLine(s: ProjectStore, lineId: string): string {
  * recording. Lines beyond the end of the recording are discarded.
  */
 export function importLines(
-  s: ProjectStore,
+  store: ProjectStore,
   sourceId: string,
   lines: { atMs: number; speaker: string; text: string }[],
   mode: "append" | "replace",
 ): { sessionId: string; count: number; dropped: number } {
-  const src = s.getSource(sourceId);
-  if (!AV.has(src.kind)) throw E.notAv({ label: src.label });
-  const max = src.durationMs ?? Number.MAX_SAFE_INTEGER;
+  const source = store.getSource(sourceId);
+  if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
+  const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   const keep = lines.filter((l) => l.atMs <= max + 1000);
-  s.transaction(() => {
+  store.transaction(() => {
     if (mode === "replace")
-      for (const l of s.listTranscript(src.sessionId)) if (l.sourceId === sourceId) s.deleteTranscriptLine(l.id);
-    for (const l of keep) addLine(s, sourceId, l);
+      for (const line of store.listTranscript(source.sessionId))
+        if (line.sourceId === sourceId) store.deleteTranscriptLine(line.id);
+    for (const keptLine of keep) addLine(store, sourceId, keptLine);
   });
-  return { sessionId: src.sessionId, count: keep.length, dropped: lines.length - keep.length };
+  return { sessionId: source.sessionId, count: keep.length, dropped: lines.length - keep.length };
 }

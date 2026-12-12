@@ -45,28 +45,28 @@ export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
 
 /** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
-function entryParagraphs(e: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
-  const runs: TextRun[] = [new TextRun({ text: `${timestamp(e.montageMs)} ` })];
-  if (e.timeOfDay)
-    runs.push(new TextRun({ text: `Uhrzeit ${e.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
-  if (e.head) {
+function entryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
+  const runs: TextRun[] = [new TextRun({ text: `${timestamp(entry.montageMs)} ` })];
+  if (entry.timeOfDay)
+    runs.push(new TextRun({ text: `Uhrzeit ${entry.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
+  if (entry.head) {
     runs.push(
       new TextRun({
-        text: e.kind === "line" ? `${e.head} · ` : `${e.head}: `,
-        bold: e.kind !== "line",
-        color: SESSION_TRANSCRIPT_KIND_COLOR[e.kind],
+        text: entry.kind === "line" ? `${entry.head} · ` : `${entry.head}: `,
+        bold: entry.kind !== "line",
+        color: SESSION_TRANSCRIPT_KIND_COLOR[entry.kind],
       }),
     );
   }
   // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
   // spaces, a paragraph of its own would get a second timestamp.
-  e.body
+  entry.body
     .split(/\r?\n/)
     .forEach((line, i) =>
-      runs.push(new TextRun({ text: line, italics: e.kind === "card", break: i > 0 ? 1 : undefined })),
+      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: i > 0 ? 1 : undefined })),
     );
-  const out = [new Paragraph({ children: runs, spacing: { before: e.kind === "episode" ? 240 : 60 } })];
-  out.push(...imageParagraphs(e.images, stills, width));
+  const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
+  out.push(...imageParagraphs(entry.images, stills, width));
   return out;
 }
 
@@ -127,7 +127,7 @@ function contextParagraphs(c: SessionTranscriptContext, stills: (Still | null)[]
 }
 
 /** Section “Kontext” before the first timestamp; nothing without context (the document stays as before). */
-function contextSection(transcript: SessionTranscript, opts: DocxOptions, width: number): Paragraph[] {
+function contextSection(transcript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
   if (!transcript.context.length) return [];
   return [
     new Paragraph({ text: "Kontext", heading: HeadingLevel.HEADING_2 }),
@@ -140,7 +140,7 @@ function contextSection(transcript: SessionTranscript, opts: DocxOptions, width:
         }),
       ],
     }),
-    ...transcript.context.flatMap((c) => contextParagraphs(c, opts.contextStills?.get(c) ?? [], width)),
+    ...transcript.context.flatMap((c) => contextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
     new Paragraph({ text: "" }),
     new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
@@ -153,14 +153,14 @@ export function contextHeaderLine(count: number | undefined): string {
 }
 
 /** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
-export async function sessionTranscriptDocx(transcript: SessionTranscript, opts: DocxOptions): Promise<Buffer> {
+export async function sessionTranscriptDocx(transcript: SessionTranscript, options: DocxOptions): Promise<Buffer> {
   const h = transcript.header;
   const [y, m, d] = h.date.split("-");
   const meta = [
     `Feldtag: ${d}.${m}.${y}${h.place ? `, ${h.place}` : ""}`,
     h.researchers.length ? `Forschende: ${h.researchers.join(", ")}` : "",
     h.reference ? `Referenzuhr: ${h.reference}` : "",
-    `Mediendatei: ${opts.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
+    `Mediendatei: ${options.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
     h.sources.length ? `Quellen: ${h.sources.join(", ")}` : "",
     ...Object.entries(h.extra)
       .filter(([, v]) => v.trim())
@@ -169,8 +169,8 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, opts:
     contextHeaderLine(h.contextCount),
     "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
-  const width = opts.imageWidth ?? 420;
-  const doc = new Document({
+  const width = options.imageWidth ?? 420;
+  const document = new Document({
     creator: "Feldspur",
     title: `${h.title} ${h.date}`,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
@@ -186,11 +186,11 @@ export async function sessionTranscriptDocx(transcript: SessionTranscript, opts:
               }),
           ),
           new Paragraph({ text: "" }),
-          ...contextSection(transcript, opts, width),
-          ...transcript.entries.flatMap((e) => entryParagraphs(e, opts.stills.get(e) ?? [], width)),
+          ...contextSection(transcript, options, width),
+          ...transcript.entries.flatMap((e) => entryParagraphs(e, options.stills.get(e) ?? [], width)),
         ],
       },
     ],
   });
-  return Packer.toBuffer(doc);
+  return Packer.toBuffer(document);
 }

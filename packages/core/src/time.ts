@@ -23,11 +23,11 @@ const LOCAL_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](
  * counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as with `Date`, so a
  * display does not show the next second shortly before the full second).
  */
-function toPlain(t: LocalMs): Temporal.PlainDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(Math.floor(t)).toZonedDateTimeISO("UTC").toPlainDateTime();
+function toPlain(localMs: LocalMs): Temporal.PlainDateTime {
+  return Temporal.Instant.fromEpochMilliseconds(Math.floor(localMs)).toZonedDateTimeISO("UTC").toPlainDateTime();
 }
 
-const MS = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
+const MS_PER = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
 /** A calendar date with time of day, without zone, as LocalMs; the way back from `toPlainDateTime`. */
 export function toLocalMs(plain: Temporal.PlainDateTime): LocalMs {
@@ -78,10 +78,27 @@ export function toMilliseconds(span: Temporal.DurationLike): number {
 export function localMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): LocalMs {
   const fields = [year, month, day, hour, minute, second, ms];
   if (!fields.every(Number.isFinite)) return Number.NaN;
-  const [y, mo, d, h, mi, s, f] = fields.map(Math.trunc) as [number, number, number, number, number, number, number];
+  const [wholeYear, wholeMonth, wholeDay, wholeHour, wholeMinute, wholeSecond, wholeMs] = fields.map(Math.trunc) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
   // Months via the calendar (different lengths), everything smaller as a fixed span in milliseconds.
-  const monthStart = new Temporal.PlainDate(y, 1, 1).add({ months: mo - 1 }).toZonedDateTime("UTC").epochMilliseconds;
-  return monthStart + (d - 1) * MS.day + h * MS.hour + mi * MS.minute + s * MS.second + f;
+  const monthStart = new Temporal.PlainDate(wholeYear, 1, 1)
+    .add({ months: wholeMonth - 1 })
+    .toZonedDateTime("UTC").epochMilliseconds;
+  return (
+    monthStart +
+    (wholeDay - 1) * MS_PER.day +
+    wholeHour * MS_PER.hour +
+    wholeMinute * MS_PER.minute +
+    wholeSecond * MS_PER.second +
+    wholeMs
+  );
 }
 
 /** Checks whether the fields form a real date (no 31 February). */
@@ -96,8 +113,8 @@ export function isValidLocal(year: number, month: number, day: number, hour = 0,
 
 /** Checks a calendar date in the form "2026-09-14" (no 31 February). */
 export function isCalendarDate(text: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  return !!m && isValidLocal(Number(m[1]), Number(m[2]), Number(m[3]));
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  return !!match && isValidLocal(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /**
@@ -106,54 +123,61 @@ export function isCalendarDate(text: string): boolean {
  * such dates.
  */
 export function dayStartMs(date: string): LocalMs {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m) return Number.NaN;
-  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return Number.NaN;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? localMs(year, month, day) : Number.NaN;
 }
 
 /** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → LocalMs. */
 export function parseLocal(text: string): LocalMs {
-  const m = LOCAL_RE.exec(text.trim());
-  if (!m) throw bug("core/time", `Keine Ortszeit: "${text}"`);
-  const [y, mo, d, h, mi, s = "0", frac = "0"] = m.slice(1) as string[];
-  const parts = [y, mo, d, h, mi, s].map(Number) as [number, number, number, number, number, number];
+  const match = LOCAL_RE.exec(text.trim());
+  if (!match) throw bug("core/time", `Keine Ortszeit: "${text}"`);
+  const [year, month, day, hour, minute, second = "0", fraction = "0"] = match.slice(1) as string[];
+  const parts = [year, month, day, hour, minute, second].map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
   if (!isValidLocal(...parts)) throw bug("core/time", `Invalid local time: "${text}"`);
-  return localMs(...parts, Number(frac.padEnd(3, "0")));
+  return localMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
-const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
 const NO_CLOCK = "NaN:NaN:NaN";
 const NO_TIME = "NaN-NaN-NaN";
 
 /** LocalMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
-export function formatLocal(t: LocalMs, opts: { ms?: boolean } = {}): string {
-  if (!Number.isFinite(t)) return `${NO_TIME}T${NO_CLOCK}`;
-  const p = toPlain(t);
-  return p.toString({ fractionalSecondDigits: opts.ms || p.millisecond ? 3 : 0 });
+export function formatLocal(localMs: LocalMs, options: { ms?: boolean } = {}): string {
+  if (!Number.isFinite(localMs)) return `${NO_TIME}T${NO_CLOCK}`;
+  const plain = toPlain(localMs);
+  return plain.toString({ fractionalSecondDigits: options.ms || plain.millisecond ? 3 : 0 });
 }
 
 /** LocalMs → "10:15:00". */
-export function formatTimeOfDay(t: LocalMs): string {
-  if (!Number.isFinite(t)) return NO_CLOCK;
-  return toPlain(t).toPlainTime().toString({ fractionalSecondDigits: 0 });
+export function formatTimeOfDay(localMs: LocalMs): string {
+  if (!Number.isFinite(localMs)) return NO_CLOCK;
+  return toPlain(localMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 
 /** Dauer in ms → "−2:47" / "+0:04" / "1:02:03". */
-export function formatDuration(ms: number, opts: { sign?: boolean } = {}): string {
-  const sign = ms < 0 ? "−" : opts.sign ? "+" : "";
-  let s = Math.round(Math.abs(ms) / 1000);
-  const d = Math.floor(s / 86_400);
-  s -= d * 86_400;
-  const h = Math.floor(s / 3600);
-  s -= h * 3600;
-  const m = Math.floor(s / 60);
-  s -= m * 60;
+export function formatDuration(ms: number, options: { sign?: boolean } = {}): string {
+  const sign = ms < 0 ? "−" : options.sign ? "+" : "";
+  let seconds = Math.round(Math.abs(ms) / 1000);
+  const days = Math.floor(seconds / 86_400);
+  seconds -= days * 86_400;
+  const h = Math.floor(seconds / 3600);
+  seconds -= h * 3600;
+  const minutes = Math.floor(seconds / 60);
+  seconds -= minutes * 60;
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
-  if (d) return `${sign}${d} ${d === 1 ? "Tag" : "Tage"} ${h}:${pad(m)}:${pad(s)}`;
-  return h ? `${sign}${h}:${pad(m)}:${pad(s)}` : `${sign}${m}:${pad(s)}`;
+  if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${h}:${pad(minutes)}:${pad(seconds)}`;
+  return h ? `${sign}${h}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
 }
 
 /**
@@ -175,10 +199,10 @@ export function utcToLocal(utcMs: number, timeZone: string): LocalMs {
  *
  * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
-export function localToUtc(t: LocalMs, timeZone: string): number {
-  const whole = Math.floor(t);
+export function localToUtc(localMs: LocalMs, timeZone: string): number {
+  const whole = Math.floor(localMs);
   const utc = toPlain(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
-  return utc + (t - whole);
+  return utc + (localMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */

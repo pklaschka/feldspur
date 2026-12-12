@@ -14,11 +14,11 @@ import { folderOf } from "../shared/folder.ts";
 import { nowIso } from "@feldspur/core/time";
 
 const MAX = 12;
-const file = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
+const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
 
 function read(): Omit<RecentProject, "missing" | "folder">[] {
   try {
-    const list = JSON.parse(readFileSync(file(), "utf8")) as unknown;
+    const list = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
     return Array.isArray(list)
       ? list.filter((x): x is Omit<RecentProject, "missing" | "folder"> => typeof x?.path === "string").slice(0, MAX)
       : [];
@@ -29,19 +29,19 @@ function read(): Omit<RecentProject, "missing" | "folder">[] {
 
 function write(list: Omit<RecentProject, "missing" | "folder">[]): void {
   try {
-    mkdirSync(dirname(file()), { recursive: true });
-    writeFileSync(file(), JSON.stringify(list.slice(0, MAX), null, 2));
+    mkdirSync(dirname(getRecentFilePath()), { recursive: true });
+    writeFileSync(getRecentFilePath(), JSON.stringify(list.slice(0, MAX), null, 2));
   } catch {
     // The list is a convenience; everything keeps working without it.
   }
 }
 
 /** “~” is unusual on Windows; the full path stays there. */
-const home = () => (process.platform === "win32" ? undefined : homedir());
+const getHomeDir = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
-export function recentProjects(): RecentProject[] {
-  return read().map((r) => ({ ...r, folder: folderOf(r.path, home()), missing: !existsSync(r.path) }));
+export function getRecentProjects(): RecentProject[] {
+  return read().map((r) => ({ ...r, folder: folderOf(r.path, getHomeDir()), missing: !existsSync(r.path) }));
 }
 
 /** Move a project to the top of the list (on every open or create). */
@@ -53,5 +53,5 @@ export function rememberProject(path: string, name: string): void {
 /** Remove an entry from the list; the project file stays untouched. Returns the new list. */
 export function forgetProject(path: string): RecentProject[] {
   write(read().filter((r) => r.path !== path));
-  return recentProjects();
+  return getRecentProjects();
 }

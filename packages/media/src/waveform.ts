@@ -18,13 +18,13 @@ export type { Peaks } from "@feldspur/core";
 export const MAX_PEAK_BUCKETS = 8192;
 
 /**
- * Sample rate for decoding: enough values per bucket for the peaks to be right, but coarse enough for long
- * windows to be quick.
+ * Sample rate for decoding a section of `sectionLengthMs`: enough values per bucket for the peaks to be right, but
+ * coarse enough for long sections to be quick.
  */
-export function peakSampleRate(windowMs: number, buckets: number): number {
-  const sec = Math.max(0.001, windowMs / 1000);
-  const wanted = Math.ceil((buckets * 32) / sec);
-  const lo = sec > 600 ? 500 : 4000;
+export function peakSampleRate(sectionLengthMs: number, buckets: number): number {
+  const sectionLengthSeconds = Math.max(0.001, sectionLengthMs / 1000);
+  const wanted = Math.ceil((buckets * 32) / sectionLengthSeconds);
+  const lo = sectionLengthSeconds > 600 ? 500 : 4000;
   return Math.min(16_000, Math.max(lo, wanted));
 }
 
@@ -37,7 +37,7 @@ export async function readPeaks(
   fromMs: number,
   toMs: number,
   buckets: number,
-  opts: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal } = {},
 ): Promise<Peaks> {
   const from = Math.max(0, Math.round(fromMs));
   const to = Math.max(from + 1, Math.round(toMs));
@@ -74,22 +74,22 @@ export async function readPeaks(
       "-",
     ],
     {
-      signal: opts.signal,
+      signal: options.signal,
       idleTimeoutMs: STALL_MS,
       onStdout: (chunk) => {
         // A sample is 4 bytes; ffmpeg's chunks do not end at this boundary. Keep the rest.
-        const buf: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
-        const whole = buf.length - (buf.length % 4);
+        const buffer: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
+        const whole = buffer.length - (buffer.length % 4);
         for (let o = 0; o < whole; o += 4, i++) {
           if (i >= total) break;
-          const v = buf.readFloatLE(o);
+          const v = buffer.readFloatLE(o);
           const b = Math.min(n - 1, Math.floor((i * n) / total));
           if (v < min[b]!) min[b] = v;
           if (v > max[b]!) max[b] = v;
           sq[b] = sq[b]! + v * v;
           count[b] = count[b]! + 1;
         }
-        carry = buf.subarray(whole);
+        carry = buffer.subarray(whole);
       },
     },
   );
