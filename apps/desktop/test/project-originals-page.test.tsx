@@ -54,7 +54,7 @@ describe("the folders and the originals at risk", () => {
     await openPage();
     const text = main().textContent;
     expect(text).toContain("1 Originaldatei hat sich seit dem Einsammeln verändert.");
-    expect(text).toContain("V-02 · C0002.MP4, Prüfsumme weicht ab.");
+    expect(text).toContain("V-02 · C0002.MP4: Prüfsumme weicht ab.");
     expect(text).toContain("2 von 27 Originaldateien findet Feldspur nicht.");
     expect(text).toContain("Beide gehören zum Einsatz „Zoo, erster Tag“.");
   });

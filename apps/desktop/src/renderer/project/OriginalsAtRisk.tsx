@@ -58,7 +58,7 @@ export function OriginalsAtRisk(props: {
   );
 }
 
-/** One changed file: label, name and what differs, then the two ways out. */
+/** One changed file: label and name, a sentence on what differs, then the two ways out. */
 function ChangedFile(props: {
   file: OriginalAtRisk;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
@@ -71,10 +71,13 @@ function ChangedFile(props: {
   return (
     <li className={styles.file}>
       <p>
-        <Trans comment="Page “Originaldateien”, a changed file; {label}: short label, {fileName}: the file's name">
-          {label} · {fileName}
-        </Trans>
-        , <Difference file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
+        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {label}: short label, {fileName}: the file's name">
+          <strong>
+            {label} · {fileName}
+          </strong>
+          :
+        </Trans>{" "}
+        <DifferenceSentence file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
       </p>
       <div className={styles.actions}>
         <Button
@@ -110,8 +113,8 @@ function ChangedFile(props: {
   );
 }
 
-/** What differs in a changed file, as far as known. */
-function Difference(props: { file: OriginalAtRisk }) {
+/** One full sentence on what differs in a changed file, as far as known (“Prüfsumme weicht ab.”). */
+function DifferenceSentence(props: { file: OriginalAtRisk }) {
   const kind = props.file.mismatch?.kind;
   if (kind === "checksum")
     return <Trans comment="Page “Originaldateien”: why a file counts as changed">Prüfsumme weicht ab.</Trans>;
@@ -119,7 +122,7 @@ function Difference(props: { file: OriginalAtRisk }) {
     return <Trans comment="Page “Originaldateien”: why a file counts as changed">Größe weicht ab.</Trans>;
   return (
     <Trans comment="Page “Originaldateien”: a file counts as changed, the reason is not known">
-      nicht mehr die Datei vom Einsammeln.
+      Sie ist nicht mehr die Datei vom Einsammeln.
     </Trans>
   );
 }

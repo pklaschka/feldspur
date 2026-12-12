@@ -222,10 +222,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
   neben seiner Erklärung: `contextChoiceFor(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
-  `submitTried` statt `checked`. Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne die Definition? Das
-  gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`), Platzhalter in
+  `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
+  Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
+  die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`timeOfDay` statt `clock`/`time`) und
-  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347)
+  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347, #359)
 - **Ein neuer Name sagt nicht weniger als der alte.** Wer etwas verschiebt, zusammenlegt oder umbenennt, behält, was
   der alte Name sagte: die Art (`…_KEY`, `…Query`, `is…`), die Sache und das Fachwort. Vor dem Commit
   `git diff` nach geänderten Deklarationen durchsehen und jeden neuen Namen gegen diese Liste halten; ist der alte
@@ -282,7 +283,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   schreibt, zieht sie heraus. (#327)
 - **Elemente nach ihrer Bedeutung.** Der Teil einer Seite (eine Route unter `/project`) ist ein `<section>`, kein
   `<div>`; trägt ein `Sheet` darin schon den Namen, bekommt der Abschnitt keinen zweiten. `<div>` nur für reine
-  Anordnung. (#343)
+  Anordnung. (#343) Jedes `<div>` und `<span>` im Diff wird vor dem Commit einzeln geprüft: Gibt es ein Element mit
+  Bedeutung? Etwa `<p>` für einen Satz, `<aside>` für Nebeninhalt, `<ul>`/`<li>` für Aufzählungen, `<strong>` für das
+  Hervorgehobene, `<time dateTime>` für Datum und Uhrzeit. `<div>`/`<span>` bleiben nur für Anordnung oder Aussehen,
+  und mit `role` nur, wo kein Element passt (dann mit Grund am Code). (#359)
 - **Eine Spalte wächst nicht mit fremdem Text.** Spalten für beliebigen Inhalt sind `minmax(0, 1fr)`, Text mit
   Pfaden oder Adressen bricht mit `overflow-wrap: anywhere`. Sonst schiebt eine lange Fehlermeldung ihr Formular
   unter die Spalte daneben (Galerie „Übersicht ohne Einsätze“, Regel in `styles/README.md`).
