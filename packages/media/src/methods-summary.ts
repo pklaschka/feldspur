@@ -4,7 +4,7 @@
  * complete evidence per file; here the same appears condensed, per kind and device.
  *
  * Context: counting happens here, the texts are built by `packages/media/src/methods-table.ts`. The main process calls
- * `methodsSummary` for the project overview (`projectOverview` in `apps/desktop/src/main/export.ts`, shown in
+ * `methodsSummary` for the project overview (`buildProjectOverview` in `apps/desktop/src/main/export.ts`, shown in
  * `apps/desktop/src/renderer/overview/Metrics.tsx`); `methodsNumbers` is also needed by the export's LIESMICH
  * (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript (`SessionTranscript`);
  * nothing is stored.

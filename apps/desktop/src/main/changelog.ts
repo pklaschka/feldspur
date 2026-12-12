@@ -11,7 +11,7 @@ import { excelCsv } from "@feldspur/media/csv";
 import { decisionText, fieldChanges, OP_LABEL, stepLabel, TABLE_LABEL } from "../shared/changelog.ts";
 
 /** Steps as table rows (columns as in `HEAD`); a change without a changed field gets a row without a field. */
-function changeLogRows(steps: ChangeStep[]): unknown[][] {
+function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
   const rows: unknown[][] = [];
   // Oldest first: that is how one reads a log.
   for (const step of steps.toReversed()) {
@@ -42,7 +42,7 @@ function changeLogRows(steps: ChangeStep[]): unknown[][] {
 }
 
 /** All steps of the log, newest first. */
-function allSteps(history: History): ChangeStep[] {
+function collectAllSteps(history: History): ChangeStep[] {
   const steps: ChangeStep[] = [];
   for (let before: number | undefined; ;) {
     const page = history.changeLog({ limit: 500, before });
@@ -56,8 +56,8 @@ function allSteps(history: History): ChangeStep[] {
 const HEAD = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
 
 /** Change log of the whole project, oldest steps first. */
-export function changeLogCsv(history: History): string {
-  return excelCsv([HEAD, ...changeLogRows(allSteps(history))]);
+export function formatChangeLogCsv(history: History): string {
+  return excelCsv([HEAD, ...toChangeLogRows(collectAllSteps(history))]);
 }
 
 /**
@@ -65,21 +65,25 @@ export function changeLogCsv(history: History): string {
  * everything on its sources (including ones deleted since). Project-wide things such as persons stay out, so that a
  * session's output folder reveals nothing about other sessions.
  */
-function sessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const value = (change: ChangeEntry, k: string) => change.after?.[k] ?? change.before?.[k];
+function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
+  const readColumn = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
   const sources = new Set(sourceIds);
   for (const step of steps)
     for (const entry of step.changes)
-      if (entry.table === "sources" && value(entry, "session_id") === sessionId) sources.add(entry.rowKey);
-  const mine = (change: ChangeEntry) =>
+      if (entry.table === "sources" && readColumn(entry, "session_id") === sessionId) sources.add(entry.rowKey);
+  const concernsSession = (change: ChangeEntry) =>
     change.table === "sessions"
       ? change.rowKey === sessionId
-      : value(change, "session_id") === sessionId ||
-        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(value(change, k))));
-  return steps.map((s) => ({ ...s, changes: s.changes.filter(mine) })).filter((s) => s.changes.length > 0);
+      : readColumn(change, "session_id") === sessionId ||
+        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(readColumn(change, k))));
+  return steps.map((s) => ({ ...s, changes: s.changes.filter(concernsSession) })).filter((s) => s.changes.length > 0);
 }
 
 /** Change log of a session for its output folder. */
-export function sessionChangeLogCsv(history: History, sessionId: string, sourceIds: Iterable<string> = []): string {
-  return excelCsv([HEAD, ...changeLogRows(sessionSteps(allSteps(history), sessionId, sourceIds))]);
+export function formatSessionChangeLogCsv(
+  history: History,
+  sessionId: string,
+  sourceIds: Iterable<string> = [],
+): string {
+  return excelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(collectAllSteps(history), sessionId, sourceIds))]);
 }

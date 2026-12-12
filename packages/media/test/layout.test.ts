@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_FORMAT,
   FRAME_RATES,
-  montageFormat,
+  toValidMontageFormat,
   montageLayout,
   RESOLUTIONS,
   videoTiles,
@@ -79,7 +79,7 @@ describe("Layout of the montage frame", () => {
 describe("Reading the format from the project file", () => {
   it("every selectable combination stays as it is", () => {
     for (const height of RESOLUTIONS)
-      for (const fps of FRAME_RATES) expect(montageFormat({ height, fps })).toEqual({ height, fps });
+      for (const fps of FRAME_RATES) expect(toValidMontageFormat({ height, fps })).toEqual({ height, fps });
   });
 
   it.each`
@@ -90,6 +90,6 @@ describe("Reading the format from the project file", () => {
     ${{ height: "1080", fps: 30 }}     | ${{ height: 720, fps: 30 }}
     ${{ height: 1080, fps: 30, x: 1 }} | ${{ height: 1080, fps: 30 }}
   `("$stored yields $yields", ({ stored, yields }: { stored: unknown; yields: MontageFormat }) => {
-    expect(montageFormat(stored)).toEqual(yields);
+    expect(toValidMontageFormat(stored)).toEqual(yields);
   });
 });
