@@ -16,7 +16,7 @@ import { getDeviceTracks } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { createSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Time marks", () => {
   it.each`
@@ -30,7 +30,7 @@ describe("Time marks", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Export of a generated field day", () => {
+describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

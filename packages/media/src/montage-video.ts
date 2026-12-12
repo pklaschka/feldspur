@@ -54,7 +54,7 @@ import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
 
 /** Duration of one frame in ms at `fps` frames per second. */
-const getFrameMs = (fps: number) => 1000 / fps;
+const getFrameDurationMs = (fps: number) => 1000 / fps;
 /** Sample rate of the audio in the montage video, in Hz. */
 const RATE = 48_000;
 
@@ -146,7 +146,7 @@ let hwaccel = true;
 const removeHwaccel = (args: string[]) => args.filter((a, k) => a !== "-hwaccel" && args[k - 1] !== "-hwaccel");
 
 /** ffmpeg with progress: reports the output time already written in ms. */
-async function runFfmpegWithProgress(
+async function runFFmpegWithProgress(
   args: string[],
   onTimeMs: (ms: number) => void,
   signal?: AbortSignal,
@@ -169,7 +169,7 @@ async function runFfmpegWithProgress(
 }
 
 /** ffmpeg without progress, for the short runs (audio per shot, joining). */
-async function runFfmpeg(args: string[], signal?: AbortSignal): Promise<void> {
+async function runFFmpeg(args: string[], signal?: AbortSignal): Promise<void> {
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
 }
 
@@ -341,7 +341,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
-  const toFrame = (ms: number) => Math.round(ms / getFrameMs(fps));
+  const toFrame = (ms: number) => Math.round(ms / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: number) => {
     const placement = place(source.id)!;
     return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
@@ -484,7 +484,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
   });
   const shown = new Set(shot.videos.map((v) => v.source.id));
   return {
-    montageMs: shot.startFrame * getFrameMs(fps) + offsetMs,
+    montageMs: shot.startFrame * getFrameDurationMs(fps) + offsetMs,
     plainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + offsetMs,
     kind: shot.kind,
     title: shot.title,
@@ -559,7 +559,7 @@ function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
   return shots.flatMap((shot) => {
     const out: MontageShot[] = [];
     for (let startFrame = shot.startFrame; startFrame < shot.endFrame; startFrame += most) {
-      const shift = (startFrame - shot.startFrame) * getFrameMs(fps);
+      const shift = (startFrame - shot.startFrame) * getFrameDurationMs(fps);
       out.push({
         ...shot,
         startFrame,
@@ -652,7 +652,7 @@ export async function renderMontage(
   // Shots for the audio (whole length), segments (`parts`, at most one minute) for the image.
   const format = options.format ?? DEFAULT_FORMAT;
   const fps = format.fps;
-  const oneFrameMs = getFrameMs(fps);
+  const oneFrameMs = getFrameDurationMs(fps);
   const layout = getMontageLayout(format);
   const shots = planShots(transcript, fps);
   const parts = splitIntoChunks(shots, fps);
@@ -740,7 +740,7 @@ export async function renderMontage(
       const fit = `apad,atrim=end_sample=${samples}`;
       const source = sounds[i]!;
       if (!source.length) {
-        await runFfmpeg(
+        await runFFmpeg(
           ["-f", "lavfi", "-i", `anullsrc=r=${RATE}:cl=stereo`, "-af", `atrim=end_sample=${samples}`, ...RAW, aOut],
           signal,
         );
@@ -760,7 +760,7 @@ export async function renderMontage(
             ? `${source.map((_, k) => `[a${k}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
         filters.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
-        await runFfmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
+        await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
       }
       aList.push(aOut);
     }
@@ -942,7 +942,7 @@ export async function renderMontage(
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
         const withHwaccel = hwaccel && part.videos.length > 0;
         try {
-          await runFfmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(withHwaccel ? full : removeHwaccel(full), reportProgress, signal);
         } catch (error) {
           // Cancelled (also because another segment or the audio failed) or without anyway: report the error.
           if (!withHwaccel || signal?.aborted || !(error instanceof ToolError)) throw error;
@@ -951,7 +951,7 @@ export async function renderMontage(
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
           doneFrames.set(i, 0);
           report();
-          await runFfmpegWithProgress(removeHwaccel(full), reportProgress, signal);
+          await runFFmpegWithProgress(removeHwaccel(full), reportProgress, signal);
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
@@ -1010,7 +1010,7 @@ export async function renderMontage(
         : [];
     log("montage", `joins ${vFiles.length} segments and ${tracks.length} audio tracks: ${outFile}`);
     // Cancelled or failed: do not leave a half video file in the export folder.
-    await runFfmpeg(
+    await runFFmpeg(
       [
         "-f",
         "concat",

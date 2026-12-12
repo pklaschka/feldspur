@@ -22,7 +22,7 @@ import {
   viewerScript,
 } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
-import { hasFfmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
+import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
   it("is valid JavaScript without references to the outside", () => {
@@ -34,7 +34,7 @@ describe("Viewer: script", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Viewer next to the montage video", () => {
+describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   let dir: string;
   let out: string;
   let store: ProjectStore;

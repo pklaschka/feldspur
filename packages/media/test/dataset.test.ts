@@ -33,7 +33,7 @@ import { toCrateId, NO_LICENSE, PROFILE_URL, createRoCrateJson } from "../src/ro
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { sessionTranscriptHtml } from "../src/viewer/html.ts";
 import { unzip } from "./xlsx.test.ts";
-import { hasFfmpeg, makePhoto } from "./fixtures.ts";
+import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
 describe("Dataset details", () => {
   it.each`
@@ -141,7 +141,7 @@ describe("Dataset details", () => {
   });
 });
 
-describe.skipIf(!hasFfmpeg())("Details in LIESMICH and metadata", () => {
+describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

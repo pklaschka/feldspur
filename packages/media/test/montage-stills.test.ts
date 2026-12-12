@@ -12,7 +12,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
 import { planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
-import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
+import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 const FPS = DEFAULT_FORMAT.fps;
 
@@ -73,7 +73,7 @@ function brightnessAt(file: string, at: number): number {
   return last.reduce((a, b) => a + b, 0) / last.length;
 }
 
-describe.skipIf(!hasFfmpeg())("Montage video without running video", () => {
+describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

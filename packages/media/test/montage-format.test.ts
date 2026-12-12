@@ -13,7 +13,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
 import { estimateMontageBytes, planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
-import { hasFfmpeg, makeAudio, makeVideo } from "./fixtures.ts";
+import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 /** Image track and audio track: dimensions, length and the start of every frame in seconds. */
 function probe(file: string) {
@@ -54,7 +54,7 @@ function transparentPng(dir: string, w: number, h: number): Buffer {
   return readFileSync(file);
 }
 
-describe.skipIf(!hasFfmpeg())("Montage video in another resolution and frame rate", () => {
+describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
   let dir: string;
   let store: ProjectStore;
   let transcript: SessionTranscript;
