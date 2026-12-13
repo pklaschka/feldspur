@@ -21,6 +21,9 @@ export interface Sound {
   readonly paused: boolean;
   play: () => Promise<void>;
   pause: () => void;
+  /** With `load()`, lets go of the file: `removeAttribute("src")`. */
+  removeAttribute: (name: "src") => void;
+  load: () => void;
 }
 
 /** A sound further than this from where the playhead puts it is set anew; below it, the ear does not notice. */
@@ -53,6 +56,8 @@ export function findRecordingsAt(
 /**
  * Brings the sounds in step with the playhead: starts one for every recording under it at the matching point of the
  * file, sets a sound anew that has drifted, and stops those the playhead has left. `sounds` is changed in place.
+ * A sound is started once: one that cannot play (missing original, unknown format) or has reached the end of its
+ * file stays silent until the playhead leaves the recording, instead of being started anew at every frame.
  *
  * @param sounds The sounds playing so far, by the id of their source.
  * @param createSound Makes the player for a source; called once per recording that comes under the playhead.
@@ -67,25 +72,36 @@ export function syncSounds(
   const sourceIdsAtPosition = new Set(recordingsAtPosition.map((recording) => recording.sourceId));
   for (const [sourceId, sound] of sounds) {
     if (sourceIdsAtPosition.has(sourceId)) continue;
-    sound.pause();
+    releaseSound(sound);
     sounds.delete(sourceId);
   }
   for (const recording of recordingsAtPosition) {
     const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / 1000;
-    let sound = sounds.get(recording.sourceId);
+    const sound = sounds.get(recording.sourceId);
     if (!sound) {
-      sound = createSound(recording.sourceId);
-      sounds.set(recording.sourceId, sound);
+      const newSound = createSound(recording.sourceId);
+      sounds.set(recording.sourceId, newSound);
+      newSound.currentTime = mediaSeconds;
+      // A file that cannot play stays silent; the others go on.
+      void newSound.play().catch(() => {});
+    } else if (!sound.paused && Math.abs(sound.currentTime - mediaSeconds) > MAX_DRIFT_SECONDS) {
+      sound.currentTime = mediaSeconds;
     }
-    const hasDrifted = Math.abs(sound.currentTime - mediaSeconds) > MAX_DRIFT_SECONDS;
-    if (sound.paused || hasDrifted) sound.currentTime = mediaSeconds;
-    // A file that cannot play (missing original, unknown format) stays silent; the others go on.
-    if (sound.paused) void sound.play().catch(() => {});
   }
 }
 
 /** Stops all sounds and forgets them. */
 export function stopSounds(sounds: Map<string, Sound>): void {
-  for (const sound of sounds.values()) sound.pause();
+  for (const sound of sounds.values()) releaseSound(sound);
   sounds.clear();
+}
+
+/**
+ * Stops a sound and lets go of its file. `pause()` alone keeps the media player in Chromium until the element is
+ * collected, and a page may only hold a limited number of them: every start of playing makes new sounds.
+ */
+function releaseSound(sound: Sound): void {
+  sound.pause();
+  sound.removeAttribute("src");
+  sound.load();
 }

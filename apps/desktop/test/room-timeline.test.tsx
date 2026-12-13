@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { runCommand } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
@@ -36,6 +37,7 @@ import {
   syncSounds,
   type Sound,
 } from "../src/renderer/rooms/timeline/sounds.ts";
+import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { findItemIdForKey, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
@@ -245,12 +247,28 @@ describe("sounds under the playhead", () => {
     const sound = {
       currentTime: 0,
       paused: true,
+      hasFile: true,
+      playCount: 0,
       play: async () => {
+        sound.playCount += 1;
         sound.paused = false;
       },
       pause: () => {
         sound.paused = true;
       },
+      removeAttribute: () => {
+        sound.hasFile = false;
+      },
+      load: () => {},
+    };
+    return sound;
+  };
+  /** A stand-in for a media element whose file cannot play. */
+  const createBrokenSound = () => {
+    const sound = createFakeSound();
+    sound.play = async () => {
+      sound.playCount += 1;
+      throw new DOMException("No file", "NotSupportedError");
     };
     return sound;
   };
@@ -302,9 +320,25 @@ describe("sounds under the playhead", () => {
 
     // When the playhead leaves the recording
     syncSounds(sounds, [recorder], recorder.endPlainDateTimeMs + 1, createFakeSound);
-    // Then
-    expect(sound.paused).toBe(true);
+    // Then it is stopped and lets go of its file
+    expect(sound).toMatchObject({ paused: true, hasFile: false });
     expect(sounds.size).toBe(0);
+  });
+
+  it("tries a file that cannot play once, not again at every frame", async () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createBrokenSound);
+    const sound = sounds.get("a1") as ReturnType<typeof createBrokenSound>;
+    await Promise.resolve();
+
+    // When the next frames come
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 20, createBrokenSound);
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 2_000, createBrokenSound);
+
+    // Then
+    expect(sound.playCount).toBe(1);
+    expect(sound.paused).toBe(true);
   });
 
   it("stops everything at once", () => {
@@ -317,7 +351,7 @@ describe("sounds under the playhead", () => {
     stopSounds(sounds);
 
     // Then
-    expect(sound.paused).toBe(true);
+    expect(sound).toMatchObject({ paused: true, hasFile: false });
     expect(sounds.size).toBe(0);
   });
 });
@@ -416,6 +450,34 @@ describe("room “Zeitachse”", () => {
     // Then
     expect(playback.get().playing).toBe(false);
     expect(getPlaybackButton().textContent).toContain("Abspielen");
+  });
+
+  it("leaves the playhead where it stands when the time field is left without typing", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
+    const positionPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0, 30) + 500;
+    await settleAfter(() => playback.seek(positionPlainDateTimeMs));
+
+    // When
+    await settleAfter(() => field.focus());
+    await leave(field);
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
+    expect(field.value).toBe("11:00:30");
+  });
+
+  it("plays from the menu also while the time field has the focus", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await settleAfter(() => document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.focus());
+
+    // When
+    await settleAfter(() => void runCommand(TIMELINE_COMMANDS.togglePlayback));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
   });
 
   it("plays with the space bar on an item of the tracks instead of pressing it", async () => {

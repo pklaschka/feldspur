@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import type { AxisRange } from "./axis.ts";
 import { stopSounds, syncSounds, type PlayableRecording, type Sound } from "./sounds.ts";
 
 /**
  * Plays the time axis while the shared playback runs: moves the playhead with the clock from where it stands (from
- * the start of the content when it stands nowhere), lets every recording under it sound, and stops at the end of
+ * the start of the content when it stands outside), lets every recording under it sound, and stops at the end of
  * the content. A seek while playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the
  * room stops the playback.
  *
@@ -14,11 +14,16 @@ import { stopSounds, syncSounds, type PlayableRecording, type Sound } from "./so
 export function usePlayer(recordings: readonly PlayableRecording[], contentSpan: AxisRange): void {
   const getMediaAddress = useMediaAddress();
   const isPlaying = usePlayback((state) => state.playing);
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = contentSpan;
+  // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
+  // playing (fetched again, a clock synced) must not start every sound anew.
+  const getLatestContentSpan = useEffectEvent(() => contentSpan);
+  const syncSoundsAt = useEffectEvent((sounds: Map<string, Sound>, positionPlainDateTimeMs: number) =>
+    syncSounds(sounds, recordings, positionPlainDateTimeMs, (sourceId) => new Audio(getMediaAddress(sourceId))),
+  );
   useEffect(() => {
     if (!isPlaying) return;
     const sounds = new Map<string, Sound>();
-    const createSound = (sourceId: string) => new Audio(getMediaAddress(sourceId));
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentSpan();
     const startPosition = playback.get().positionPlainDateTimeMs;
     const isInsideContent =
       startPosition !== null && startPosition >= startPlainDateTimeMs && startPosition < endPlainDateTimeMs;
@@ -29,15 +34,18 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentSpan:
       const storedPosition = playback.get().positionPlainDateTimeMs;
       // Someone else moved the playhead since the last frame: go on from there.
       const wasSought = storedPosition !== null && storedPosition !== positionPlainDateTimeMs;
-      positionPlainDateTimeMs = wasSought ? storedPosition : positionPlainDateTimeMs + (nowMs - lastFrameMs);
+      // The first frame may carry a time from before the effect started; the playhead never runs backwards.
+      const elapsedDurationMs = Math.max(0, nowMs - lastFrameMs);
+      positionPlainDateTimeMs = wasSought ? storedPosition : positionPlainDateTimeMs + elapsedDurationMs;
       lastFrameMs = nowMs;
-      if (positionPlainDateTimeMs >= endPlainDateTimeMs) {
-        playback.tick(endPlainDateTimeMs);
+      const contentEndPlainDateTimeMs = getLatestContentSpan().endPlainDateTimeMs;
+      if (positionPlainDateTimeMs >= contentEndPlainDateTimeMs) {
+        playback.tick(contentEndPlainDateTimeMs);
         playback.pause();
         return;
       }
       playback.tick(positionPlainDateTimeMs);
-      syncSounds(sounds, recordings, positionPlainDateTimeMs, createSound);
+      syncSoundsAt(sounds, positionPlainDateTimeMs);
       frame = requestAnimationFrame(advance);
     };
     playback.tick(positionPlainDateTimeMs);
@@ -46,7 +54,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentSpan:
       cancelAnimationFrame(frame);
       stopSounds(sounds);
     };
-  }, [isPlaying, recordings, getMediaAddress, startPlainDateTimeMs, endPlainDateTimeMs]);
+  }, [isPlaying]);
   // The playback belongs to the session, not to the room: without the room nothing would move the playhead.
   useEffect(() => () => playback.pause(), []);
 }
