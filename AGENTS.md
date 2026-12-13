@@ -395,7 +395,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
 - Kommentare beschreiben, was passiert, nicht wie der Code es macht. Ändert sich der Test, ändern sich die
   Kommentare mit.
 - **`vp run test` bleibt still**: keine Warnungen von React (`act(...)`, unbekannte Tags) und keine Fehler in der
-  Ausgabe. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell-app.tsx` (`click`,
+  Ausgabe. `scripts/quiet-console.ts` lässt jeden Test scheitern, der unerwartet auf `console.error`/`console.warn`
+  schreibt; so fällt auch ein Raum auf, den eine Fehlergrenze still auffängt. Was React neu zeichnet, läuft in `act`: in UI-Tests über die Hilfen aus `test/shell-app.tsx` (`click`,
   `press`, `type`, für alles andere `fire`/`settleAfter`) bzw. `interact` aus `test/ui-render.tsx`; jede gemountete
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
