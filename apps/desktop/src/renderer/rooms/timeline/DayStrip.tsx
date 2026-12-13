@@ -11,6 +11,7 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import type { AxisView } from "./axisView.ts";
+import { Playhead } from "./Playhead.tsx";
 import type { Track } from "./tracks.ts";
 import styles from "./DayStrip.module.css";
 
@@ -70,6 +71,7 @@ export function DayStrip(props: DayStripProps) {
       </p>
       <StripLine range={range} axisView={axisView} trackListId={props.trackListId}>
         <DayMarks tracks={props.tracks} range={range} />
+        <Playhead range={range} />
       </StripLine>
     </div>
   );

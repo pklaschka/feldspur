@@ -4,6 +4,7 @@ import { memo } from "react";
 import { toCSSVars } from "../../ui/index.ts";
 import { toPercent } from "./axis.ts";
 import type { LaneItem } from "./tracks.ts";
+import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./LaneItemButton.module.css";
 
 /** Marks an item's element with its id, so the arrow keys can find the element to focus. */
@@ -75,7 +76,7 @@ export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButton
         length: item.kind === "moment" ? undefined : toPercent(item.lengthShare),
       })}
       onClick={() => props.onSelect(item)}
-      {...{ [ITEM_ID_ATTRIBUTE]: item.id }}
+      {...{ [ITEM_ID_ATTRIBUTE]: item.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
     >
       {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
     </button>

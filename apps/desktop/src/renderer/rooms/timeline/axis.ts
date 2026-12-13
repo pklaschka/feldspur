@@ -184,3 +184,28 @@ export function getTickPlainDateTimeMsList(range: AxisRange, tickStepDurationMs:
 
 /** Hours and minutes of a moment, as the ruler and the day strip write it: “10:00”. */
 export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * The moment on the axis at which a clock shows a time of day. An axis that runs past midnight has the time on its
+ * second day where the first does not reach it.
+ *
+ * @param plainTimeString “hh:mm” or “hh:mm:ss”.
+ * @returns `null` when the text is no time or the axis never reaches it.
+ */
+export function findPlainDateTimeMsAtPlainTime(range: AxisRange, plainTimeString: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(plainTimeString);
+  if (!match) return null;
+  const [hours, minutes, seconds] = [match[1], match[2], match[3] ?? "0"].map(Number);
+  const fromDayStartMs = ((hours! * 60 + minutes!) * 60 + seconds!) * 1000;
+  const firstDayStartPlainDateTimeMs = Math.floor(range.startPlainDateTimeMs / DAY_MS) * DAY_MS;
+  for (
+    let plainDateTimeMs = firstDayStartPlainDateTimeMs + fromDayStartMs;
+    plainDateTimeMs <= range.endPlainDateTimeMs;
+    plainDateTimeMs += DAY_MS
+  ) {
+    if (plainDateTimeMs >= range.startPlainDateTimeMs) return plainDateTimeMs;
+  }
+  return null;
+}

@@ -61,6 +61,17 @@ export interface AxisView {
    * visible part stays where it is.
    */
   setRange: (range: AxisRange) => void;
+  /**
+   * The share of the axis under a point of the window (`clientX`), as a click on the tracks gives it.
+   *
+   * @returns `null` before the tracks are bound, and for a point over the headers in front of the lanes.
+   */
+  getShareAtClientX: (clientX: number) => number | null;
+  /**
+   * Brings a share of the axis into the visible part if it is outside: it then stands a quarter in from the left
+   * edge, so there is room to see what comes. Does nothing while the share is visible.
+   */
+  revealShare: (share: number) => void;
   /** Scrolls so that a share of the axis stands at the left edge of the visible part. */
   scrollToShare: (startShare: number) => void;
   /** Hears every change of zoom or scroll position; returns the function for unsubscribing. */
@@ -69,6 +80,9 @@ export interface AxisView {
   /** What to hand to the next `createAxisView` of this session, so it opens where this one stood. */
   getRememberedAxisView: () => RememberedAxisView;
 }
+
+/** Where a revealed share comes to stand: this far into the visible part, from its left edge. */
+const REVEAL_AT_VISIBLE_SHARE = 0.25;
 
 /** A zoom this close to “everything fits” counts as fitting. */
 const FIT_TOLERANCE = 1.001;
@@ -190,6 +204,17 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
     scrollToShare(startShare) {
       if (!scroller) return;
       scroller.scrollLeft = getScrollLeftPx(startShare, 0, getAxisWidthPx(range, getPxPerMinute()));
+    },
+    revealShare(share) {
+      const { windowStartShare, windowLengthShare } = snapshot;
+      if (!scroller || (share >= windowStartShare && share <= windowStartShare + windowLengthShare)) return;
+      const axisWidthPx = getAxisWidthPx(range, getPxPerMinute());
+      scroller.scrollLeft = getScrollLeftPx(share, getVisibleWidthPx() * REVEAL_AT_VISIBLE_SHARE, axisWidthPx);
+    },
+    getShareAtClientX(clientX) {
+      if (!scroller) return null;
+      const atPx = clientX - scroller.getBoundingClientRect().left - getHeaderWidthPx();
+      return atPx < 0 ? null : Math.min(1, Math.max(0, getShareAt(atPx)));
     },
     subscribe(listener) {
       listeners.add(listener);

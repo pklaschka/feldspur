@@ -8,9 +8,10 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
+  findPlainDateTimeMsAtPlainTime,
   getAxisRange,
   getAxisWidthPx,
   getContentSpan,
@@ -28,9 +29,16 @@ import {
   toPercent,
   toSliderShare,
 } from "../src/renderer/rooms/timeline/axis.ts";
+import {
+  findRecordingsAt,
+  getPlayableRecordings,
+  stopSounds,
+  syncSounds,
+  type Sound,
+} from "../src/renderer/rooms/timeline/sounds.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { findItemIdForKey, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
-import { click, closeApps, fire, openApp, settleAfter } from "./shell-app.tsx";
+import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -208,6 +216,112 @@ describe("arrow keys on the axis", () => {
   });
 });
 
+describe("time typed at the playhead", () => {
+  it("finds the moment on the axis, on the second day where an axis runs past midnight", () => {
+    // Given
+    const overnightRange = {
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_MS,
+    };
+
+    // Then
+    expect(findPlainDateTimeMsAtPlainTime(range, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findPlainDateTimeMsAtPlainTime(range, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findPlainDateTimeMsAtPlainTime(overnightRange, "01:00")).toBe(
+      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
+    );
+  });
+
+  it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
+    // Then
+    expect(findPlainDateTimeMsAtPlainTime(range, "03:00")).toBeNull();
+    expect(findPlainDateTimeMsAtPlainTime(range, "soon")).toBeNull();
+  });
+});
+
+describe("sounds under the playhead", () => {
+  /** A stand-in for a media element that notes what was asked of it. */
+  const createFakeSound = () => {
+    const sound = {
+      currentTime: 0,
+      paused: true,
+      play: async () => {
+        sound.paused = false;
+      },
+      pause: () => {
+        sound.paused = true;
+      },
+    };
+    return sound;
+  };
+  const recordings = getPlayableRecordings(view);
+  const recorder = recordings.find((recording) => recording.sourceId === "a1")!;
+
+  it("takes audio and video with a length, and nothing else", () => {
+    // Then
+    const kinds = new Set(recordings.map((recording) => view.rows.find((row) => row.id === recording.sourceId)!.kind));
+    expect([...kinds].toSorted()).toEqual(["audio", "video"]);
+    expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
+    expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs)).toContain(recorder);
+    expect(findRecordingsAt(recordings, recorder.endPlainDateTimeMs)).not.toContain(recorder);
+  });
+
+  it("starts every recording under the playhead at the matching point of its file", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    const positionPlainDateTimeMs = recorder.startPlainDateTimeMs + 90_000;
+
+    // When
+    syncSounds(sounds, recordings, positionPlainDateTimeMs, createFakeSound);
+
+    // Then
+    expect([...sounds.keys()].toSorted()).toEqual(
+      findRecordingsAt(recordings, positionPlainDateTimeMs)
+        .map((recording) => recording.sourceId)
+        .toSorted(),
+    );
+    expect(sounds.get("a1")).toMatchObject({ currentTime: 90, paused: false });
+  });
+
+  it("leaves a sound alone that keeps step, sets one anew that drifted, and stops what the playhead left", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_000, createFakeSound);
+    const sound = sounds.get("a1")!;
+
+    // When the sound is 0.1 s behind
+    sound.currentTime = 10;
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_100, createFakeSound);
+    // Then
+    expect(sound.currentTime).toBe(10);
+
+    // When it is 2 s behind
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 12_000, createFakeSound);
+    // Then
+    expect(sound.currentTime).toBe(12);
+
+    // When the playhead leaves the recording
+    syncSounds(sounds, [recorder], recorder.endPlainDateTimeMs + 1, createFakeSound);
+    // Then
+    expect(sound.paused).toBe(true);
+    expect(sounds.size).toBe(0);
+  });
+
+  it("stops everything at once", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createFakeSound);
+    const sound = sounds.get("a1")!;
+
+    // When
+    stopSounds(sounds);
+
+    // Then
+    expect(sound.paused).toBe(true);
+    expect(sounds.size).toBe(0);
+  });
+});
+
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
@@ -267,6 +381,56 @@ describe("room “Zeitachse”", () => {
     // Then
     expect(document.activeElement).not.toBe(getLaneItemButton("v1"));
     expect(document.activeElement?.closest("li")).toBe(getLaneItemButton("v1").closest("li"));
+  });
+
+  it("puts the playhead where the time typed above the axis says, and shows it there", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
+
+    // When
+    await type(field, "110000");
+    await leave(field);
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(field.value).toBe("11:00:00");
+    expect(document.querySelectorAll("main [data-playhead]:not([hidden])")).toHaveLength(2);
+  });
+
+  it("starts and stops playing with the button, which then names what it does", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const getPlaybackButton = () => document.querySelector<HTMLElement>('main button[aria-keyshortcuts="Space"]')!;
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+    expect(getPlaybackButton().textContent).toContain("Anhalten");
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then
+    expect(playback.get().playing).toBe(false);
+    expect(getPlaybackButton().textContent).toContain("Abspielen");
+  });
+
+  it("plays with the space bar on an item of the tracks instead of pressing it", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await settleAfter(() => getLaneItemButton("v2").focus());
+
+    // When
+    await fire(getLaneItemButton("v2"), new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+    const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+    await fire(getLaneItemButton("v2"), keyUp);
+    expect(keyUp.defaultPrevented).toBe(true);
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

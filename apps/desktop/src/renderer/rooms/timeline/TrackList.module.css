@@ -81,6 +81,15 @@
     pointer-events: none;
   }
 
+  /* What lies over the tracks without being part of them (the playhead): the second column again, above the items. */
+  .playheadLayer {
+    position: relative;
+    z-index: 1;
+    grid-row: 1 / -1;
+    grid-column: 2;
+    pointer-events: none;
+  }
+
   .gridLine {
     --at: 0%;
 

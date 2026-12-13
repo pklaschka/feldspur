@@ -7,20 +7,25 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentSpan, type AxisRange } from "./axis.ts";
+import { runCommand, useCommand } from "../../commands/index.ts";
+import { getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
+import { getAxisRange, getContentSpan, getShare, type AxisRange } from "./axis.ts";
 import { createAxisView } from "./axisView.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import { DayStrip } from "./DayStrip.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
+import { getPlayableRecordings } from "./sounds.ts";
+import { isSpaceTakenByFocus, keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
 import { timeline } from "./store.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import { TrackList } from "./TrackList.tsx";
 import { getTracks } from "./tracks.ts";
+import { usePlayer } from "./usePlayer.ts";
 import styles from "./Room.module.css";
 
 /**
  * The room “Zeitachse” of a session: at the top a strip with the whole day and a frame around the part one sees,
- * below it a bar with the zoom, and then the time axis itself, with a ruler of times and one track per device
+ * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a ruler of times and one track per device
  * (`TrackList`). A session in which nothing has a position yet says so and leads back to “Material”. Reads the session's
  * view itself; the route has loaded it.
  */
@@ -46,19 +51,33 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     () => () => timeline.send({ type: "rememberAxisView", rememberedAxisView: axisView.getRememberedAxisView() }),
     [axisView],
   );
+  // The visible part follows the playhead: a typed time or the playing must not leave it out of sight.
+  useEffect(
+    () =>
+      onPosition((positionPlainDateTimeMs) => {
+        if (positionPlainDateTimeMs === null) return;
+        axisView.revealShare(getShare({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs));
+      }),
+    [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
+  );
   const tracks = getTracks(view, range);
   const trackListId = useId();
+  const contentSpan = getContentSpan(view) ?? range;
+  usePlayer(getPlayableRecordings(view), contentSpan);
+  useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
+    if (isSpaceTakenByFocus()) return;
+    if (playback.get().playing) playback.pause();
+    else playback.play();
+  });
   return (
-    <div className={styles.room}>
-      <DayStrip
-        tracks={tracks}
-        range={range}
-        contentSpan={getContentSpan(view) ?? range}
-        axisView={axisView}
-        trackListId={trackListId}
-      />
+    <div
+      className={styles.room}
+      onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
+      onKeyUpCapture={keepSpaceFromPressing}
+    >
+      <DayStrip tracks={tracks} range={range} contentSpan={contentSpan} axisView={axisView} trackListId={trackListId} />
       <div className={styles.column}>
-        <Toolbar axisView={axisView} />
+        <Toolbar axisView={axisView} range={range} />
         <TrackList id={trackListId} tracks={tracks} range={range} axisView={axisView} />
       </div>
     </div>
