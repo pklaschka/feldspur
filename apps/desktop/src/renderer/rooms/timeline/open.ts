@@ -4,6 +4,7 @@
  * there), a diary entry opens there as well, and every other file (a photo, a GPS track, a note) is shown in
  * “Material”.
  */
+import type { SourceRow } from "../../../shared/api.ts";
 import type { TimelineItem } from "./tracks.ts";
 
 /** What a double click does with an item, each with the room it leads to. */
@@ -44,12 +45,30 @@ export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: numbe
   const room = ROOM_BY_OPEN_ACTION[action];
   if (item.kind === "diaryEntry") return { room, search: { entry: item.entry.id } };
   if (action === "showInMaterial") return { room, search: { source: item.id } };
-  const startPlainDateTimeMs = item.row.startPlainDateTimeMs ?? 0;
-  const endPlainDateTimeMs = item.row.endPlainDateTimeMs ?? startPlainDateTimeMs;
+  return getTranscribeTarget(item.row, positionPlainDateTimeMs);
+}
+
+/**
+ * Where a recording opens for transcribing (“Mitschreiben”): in “Transkription”, at the point under the playhead if
+ * the playhead lies on it, otherwise at its start.
+ */
+export function getTranscribeTarget(
+  row: Pick<SourceRow, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  positionPlainDateTimeMs: number | null,
+): OpenTarget {
+  return { room: "transcription", search: { source: row.id, at: getPlayheadAtMediaMs(row, positionPlainDateTimeMs) } };
+}
+
+/** The point of a file under the playhead, from the file's start; 0 when the playhead does not lie on the file. */
+export function getPlayheadAtMediaMs(
+  row: Pick<SourceRow, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  positionPlainDateTimeMs: number | null,
+): number {
+  const startPlainDateTimeMs = row.startPlainDateTimeMs ?? 0;
+  const endPlainDateTimeMs = row.endPlainDateTimeMs ?? startPlainDateTimeMs;
   const isUnderPlayhead =
     positionPlainDateTimeMs !== null &&
     positionPlainDateTimeMs >= startPlainDateTimeMs &&
     positionPlainDateTimeMs < endPlainDateTimeMs;
-  const atMediaMs = isUnderPlayhead ? Math.round(positionPlainDateTimeMs - startPlainDateTimeMs) : 0;
-  return { room, search: { source: item.id, at: atMediaMs } };
+  return isUnderPlayhead ? Math.round(positionPlainDateTimeMs - startPlainDateTimeMs) : 0;
 }

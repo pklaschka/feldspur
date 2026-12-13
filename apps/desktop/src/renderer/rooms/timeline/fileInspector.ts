@@ -2,7 +2,9 @@
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
  * what each piece of its time evidence states. Pure functions over the file's row; the components write the words.
  */
-import type { EvidenceRow, SourceRow } from "../../../shared/api.ts";
+import type { EvidenceRow, LoudnessRow, SourceRow, TimeInput } from "../../../shared/api.ts";
+import { toIntlLocale } from "../../i18n/index.ts";
+import { isRecording, toMediaPosition, type VisibleTimePrecision } from "./anchorPoints.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): SourceRow | null {
@@ -32,4 +34,38 @@ export function getEvidenceStatement(evidence: EvidenceRow) {
  */
 export function getEvidenceInListOrder(evidence: readonly EvidenceRow[]): EvidenceRow[] {
   return evidence.toSorted((a, b) => Number(b.chosen) - Number(a.chosen));
+}
+
+/**
+ * A time entered for a file in its sidebar, as the main process takes it. In a recording it is a time said or shown
+ * at a point (`spoken`); any other file gets the time as read by the person (`manual`). Only this file moves: the
+ * device's clock is set with an anchor.
+ */
+export function toFileTimeInput(
+  row: SourceRow,
+  atMediaMs: number,
+  plainTimeString: string,
+  precision: VisibleTimePrecision,
+): TimeInput {
+  const typedTime = { sourceId: row.id, plainTimeString: plainTimeString.trim(), precision, note: "" };
+  return isRecording(row)
+    ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
+    : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: false };
+}
+
+/** Whether a time of day can be entered for a file: not for a diary page, whose time is its margin note. */
+export const canEnterTime = (row: Pick<SourceRow, "kind" | "partOf">): boolean => row.kind !== "diary" && !row.partOf;
+
+/** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
+export function formatGainDb(gainDb: number, locale: string): string {
+  const digits = new Intl.NumberFormat(toIntlLocale(locale), { signDisplay: "exceptZero", maximumFractionDigits: 1 });
+  return `${digits.format(gainDb)} dB`;
+}
+
+/** The loudness setting of a file as `setLevel` takes it, with one of its three parts changed. */
+export function getChangedLevelInput(
+  level: Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">,
+  change: Partial<Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">>,
+) {
+  return { mode: level.mode, manualGainDb: level.manualGainDb, compress: level.compress, ...change };
 }

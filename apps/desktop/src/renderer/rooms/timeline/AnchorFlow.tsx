@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatDurationShort } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import {
@@ -13,7 +12,6 @@ import {
   getAnchorOffsetMsFromVisibleTime,
   toAnchorInput,
   toVisibleTimeInput,
-  VISIBLE_TIME_PRECISION_MS,
   type AnchorPoint,
   type AnchorPrecision,
   type TrueTimeSource,
@@ -25,6 +23,7 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
+import { useVisibleTimePrecisionOptions } from "./useVisibleTimePrecisionOptions.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -194,23 +193,6 @@ function useAnchorPrecisionOptions(): { value: AnchorPrecision; label: string }[
     { value: "fiveSeconds", label: t`auf 5 s` },
     { value: "halfMinute", label: t`auf 30 s` },
     /* lingui-reset */
-  ];
-}
-
-/** The choices of how exactly a time that is read or heard was typed, with their words. */
-function useVisibleTimePrecisionOptions(): { value: VisibleTimePrecision; label: string }[] {
-  const { t, i18n } = useLingui();
-  const formatLabel = (visibleTimePrecision: VisibleTimePrecision) => {
-    const tolerance = formatDurationShort(VISIBLE_TIME_PRECISION_MS[visibleTimePrecision], i18n.locale);
-    return t({
-      comment: "Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”",
-      message: `auf ${tolerance}`,
-    });
-  };
-  return [
-    { value: "exact", label: formatLabel("exact") },
-    { value: "approx", label: formatLabel("approx") },
-    { value: "near", label: formatLabel("near") },
   ];
 }
 

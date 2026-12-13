@@ -1,0 +1,30 @@
+/*
+ * “Lautstärke im Montagevideo”, unfolded, in the sidebar of a recording (`VolumeControl.tsx`).
+ */
+@layer app {
+  .volumeControl {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .gain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    & > :first-child {
+      flex: 1;
+    }
+  }
+
+  .gainValue {
+    flex: none;
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .explanation {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

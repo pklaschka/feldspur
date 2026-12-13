@@ -183,6 +183,10 @@ export type VisibleTimePrecision = keyof typeof VISIBLE_TIME_PRECISION_MS;
  */
 const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
+/** Whether a typed time of day is complete, so that something can follow from it and the main process takes it. */
+export const isCompletePlainTimeString = (plainTimeString: string): boolean =>
+  COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
+
 /**
  * The date and time a typed time of day means, on the day that brings it closest to a known point: a time read off
  * shortly after midnight belongs to the next day when the device's clock still showed the evening before.

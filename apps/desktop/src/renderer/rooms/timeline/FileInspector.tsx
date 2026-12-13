@@ -6,7 +6,11 @@ import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
+import { FileActions } from "./FileActions.tsx";
+import { canEnterTime } from "./fileInspector.ts";
 import { FilePlacement } from "./FilePlacement.tsx";
+import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
+import { LEVEL_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
 
 /** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
@@ -31,13 +35,14 @@ export interface FileInspectorProps {
 
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
- * picture, then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
- * for it, each with its switch) and, folded, the original file with its checksum. A region of its own beside the
+ * picture and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
+ * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the loudness in the
+ * montage video (`VolumeControl`) and the original file with its checksum. A region of its own beside the
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
  * keys lead from item to item); `onClose` decides where the focus goes after closing.
  */
 export function FileInspector({ row, view, onClose }: FileInspectorProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const deviceLabel = row.deviceLabel || null;
   return (
     <aside
@@ -64,6 +69,7 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={row.durationMs} />
       <FilePicture row={row} />
+      <FileActions row={row} sessionId={view.session.id} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
@@ -72,19 +78,40 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
       <EvidenceList row={row} sessionId={view.session.id} />
-      <div className={styles.disclosures}>
+      {canEnterTime(row) && <SpokenTimeEntry key={row.id} row={row} sessionId={view.session.id} />}
+      <FileDisclosures row={row} sessionId={view.session.id} />
+    </aside>
+  );
+}
+
+/** The folded lines at the foot of the sidebar: the loudness of a recording, and the original file. */
+function FileDisclosures({ row, sessionId }: { row: SourceRow; sessionId: string }) {
+  const { i18n } = useLingui();
+  return (
+    <div className={styles.disclosures}>
+      {row.level && (
         <Disclosure
           label={
-            <Trans comment="Line in the sidebar of a file that unfolds its path, size and checksum">
-              Datei und Prüfsumme
+            <Trans comment="Line in the sidebar of a recording that unfolds its loudness setting">
+              Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(ORIGINAL_STATE_TEXT[row.file])}
+          summary={i18n._(LEVEL_MODE_TEXT[row.level.mode])}
         >
-          <OriginalFile row={row} />
+          <VolumeControl sourceId={row.id} sessionId={sessionId} level={row.level} />
         </Disclosure>
-      </div>
-    </aside>
+      )}
+      <Disclosure
+        label={
+          <Trans comment="Line in the sidebar of a file that unfolds its path, size and checksum">
+            Datei und Prüfsumme
+          </Trans>
+        }
+        summary={i18n._(ORIGINAL_STATE_TEXT[row.file])}
+      >
+        <OriginalFile row={row} />
+      </Disclosure>
+    </div>
   );
 }
 

@@ -3,12 +3,15 @@
  * among the room's states.
  */
 import type { EvidenceRow, SessionView, SourceRow } from "../../shared/api.ts";
-import { showApp } from "./acting.tsx";
+import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
+
+/** The sidebar, for the steps that act in it. */
+const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(row: SourceRow, given: Pick<EvidenceRow, "id" | "kind" | "chosen" | "enabled">): EvidenceRow {
@@ -48,6 +51,7 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
           ...row,
           basisKind: "metadata",
           uncertaintyMs: 1000,
+          level: { mode: "auto", manualGainDb: 0, compress: false, measuredDb: -27.5, measured: true, gainDb: 4.5 },
           evidence: [
             createEvidence(row, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
             createEvidence(row, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
@@ -66,6 +70,31 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title: "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence",
     render: withPicturesAndPlayableRecordings(
       showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+    ),
+  },
+  {
+    id: "timeline-file-time-entry",
+    group: "rooms/timeline",
+    title: "Sidebar of a video with the form for a time of day that is said or shown at the point under the playhead",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} ul + button` },
+          { type: "10:35:20", into: `${INSPECTOR} form input[inputmode="numeric"]` },
+        ],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume",
+    group: "rooms/timeline",
+    title: "Sidebar of a video with “Lautstärke im Montagevideo” unfolded",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
     ),
   },
 ];

@@ -7,13 +7,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SourceRow } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
+  canEnterTime,
   findBasisFile,
+  formatGainDb,
+  getChangedLevelInput,
   getEvidenceInListOrder,
   getEvidenceStatement,
+  toFileTimeInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
-import { click, closeApps, getToasts, openApp, settleAfter } from "./shell-app.tsx";
+import { getPlayheadAtMediaMs, getTranscribeTarget } from "../src/renderer/rooms/timeline/open.ts";
+import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.rows.find((row) => row.id === "v2")!;
@@ -53,6 +58,52 @@ describe("what the sidebar says about a file", () => {
   });
 });
 
+describe("what the sidebar hands on", () => {
+  it("opens a recording for transcribing under the playhead, or at its start when the playhead lies elsewhere", () => {
+    // Given: the playhead 12 s into the video, then before it
+    const start = VIDEO.startPlainDateTimeMs!;
+
+    // Then: the point is 12 s in; outside the recording it is the start
+    expect(getPlayheadAtMediaMs(VIDEO, start + 12_000)).toBe(12_000);
+    expect(getPlayheadAtMediaMs(VIDEO, start - 1)).toBe(0);
+    expect(getPlayheadAtMediaMs(VIDEO, null)).toBe(0);
+    expect(getTranscribeTarget(VIDEO, start + 12_000)).toEqual({
+      room: "transcription",
+      search: { source: "v2", at: 12_000 },
+    });
+  });
+
+  it("enters a time said in a recording at its point, and a time read off a photo for the photo alone", () => {
+    // Given: a recording and a photo
+    const photo: SourceRow = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
+
+    // When: a time is entered for each
+    const spoken = toFileTimeInput(VIDEO, 12_000, " 10:35:20 ", "exact");
+    const read = toFileTimeInput(photo, 0, "10:35", "approx");
+
+    // Then: the recording gets an announced time at the point; the photo a time by hand that moves no device clock
+    expect(spoken).toMatchObject({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" });
+    expect(spoken.atMedia).not.toBe("");
+    expect(read).toMatchObject({ kind: "manual", atMedia: "", origin: "read", syncDevice: false });
+  });
+
+  it("takes no time for a diary page or a further image of a page", () => {
+    expect(canEnterTime(VIDEO)).toBe(true);
+    expect(canEnterTime({ kind: "diary", partOf: null })).toBe(false);
+    expect(canEnterTime({ kind: "photo", partOf: "t1" })).toBe(false);
+  });
+
+  it("changes one part of the loudness setting and writes a gain with its sign", () => {
+    // Given: the automatic setting
+    const level = { mode: "auto", manualGainDb: 0, compress: false } as const;
+
+    // Then: a change keeps the other parts; gains carry their sign
+    expect(getChangedLevelInput(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
+    expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
+    expect(formatGainDb(0, "de")).toBe("0 dB");
+  });
+});
+
 describe("the sidebar of the selected file", () => {
   afterEach(() => {
     closeApps();
@@ -60,8 +111,12 @@ describe("the sidebar of the selected file", () => {
   });
 
   const getInspector = () => document.querySelector('aside[aria-label="Ausgewählte Datei"]');
-  const getSwitches = () => [...getInspector()!.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
+  const getSwitches = () => [...getInspector()!.querySelectorAll<HTMLInputElement>('li input[role="switch"]')];
   const getSession = async () => VIEW_WITH_EVIDENCE;
+  const getButton = (text: string) =>
+    [...getInspector()!.querySelectorAll("button")].find((button) => button.textContent === text);
+  const getMenuItem = (text: string) =>
+    [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === text);
 
   it("stays away while no file is selected", async () => {
     // When: the room opens without a selected file
@@ -115,7 +170,9 @@ describe("the sidebar of the selected file", () => {
   it("says how the original stands and closes with its button, which unselects the file", async () => {
     // Given: the sidebar of the second video, with a further parameter in the address
     const { history } = await openApp(`${ROOM}?source=v2&episode=1`, PROJECT, { getSession });
-    expect(getInspector()!.querySelector("summary")!.textContent).toContain("Original unverändert");
+    expect(getInspector()!.querySelector("details:last-of-type summary")!.textContent).toContain(
+      "Original unverändert",
+    );
 
     // When: its closing button is pressed
     await click(getInspector()!.querySelector('button[aria-label="Schließen"]'));
@@ -142,6 +199,92 @@ describe("the sidebar of the selected file", () => {
 
     // Then: the list says where its place comes from
     expect(getInspector()!.textContent).toContain("Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge.");
+  });
+
+  it("opens a recording in “Transkription” with “Mitschreiben” and leads to the file in “Material”", async () => {
+    // Given: the sidebar of the second video, the playhead 12 s into it
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
+
+    // When: “Mitschreiben” is pressed
+    await click(getButton("Mitschreiben"));
+
+    // Then: the recording opens in “Transkription” at that point
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(history.location.search).toContain("source=v2");
+    expect(history.location.search).toContain("at=12000");
+  });
+
+  it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
+    // Given: taking out answers with the session without the video
+    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((row) => row.id !== "v2") };
+    const removeSource = vi.fn().mockResolvedValue(without);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
+
+    // When: “Aus dem Einsatz nehmen” is chosen in the menu
+    await click(getInspector()!.querySelector(`button[aria-label="Mehr zu ${VIDEO.label}"]`));
+    await click(getMenuItem("Aus dem Einsatz nehmen"));
+
+    // Then: the room asks to take it out, and no sidebar stays for a file that is gone
+    expect(removeSource).toHaveBeenCalledExactlyOnceWith("v2");
+    expect(getInspector()).toBeNull();
+  });
+
+  it("offers no “Mitschreiben” for a photo", async () => {
+    // Given: a photo of the session
+    const photo = VIEW.rows.find((row) => row.kind === "photo")!;
+
+    // When: the address selects it
+    await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
+
+    // Then: there is no “Mitschreiben”, and no line for the loudness
+    expect(getButton("Mitschreiben")).toBeUndefined();
+    expect(getInspector()!.textContent).not.toContain("Lautstärke im Montagevideo");
+  });
+
+  it("enters a time said at the point under the playhead, typed without a colon", async () => {
+    // Given: the form is open, the playhead 12 s into the video
+    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
+    await click(getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"));
+    expect(getInspector()!.textContent).toContain("0:12 Min. nach Beginn der Aufnahme");
+
+    // When: half a time is typed and “Eintragen” pressed
+    const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
+    await type(input, "1035");
+    await type(input, "");
+    await click(getButton("Eintragen"));
+
+    // Then: nothing is asked for
+    expect(addTime).not.toHaveBeenCalled();
+
+    // When: the whole time is typed without a colon and entered
+    await type(input, "103520");
+    await click(getButton("Eintragen"));
+
+    // Then: the room asks to add the announced time at that point, and the form is closed again
+    expect(addTime).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" }),
+    );
+    expect(getInspector()!.querySelector("form")).toBeNull();
+  });
+
+  it("sets the loudness by hand and says what the automatic setting does", async () => {
+    // Given: the video is leveled automatically
+    const setLevel = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, setLevel });
+    const line = [...getInspector()!.querySelectorAll("summary")].find((summary) =>
+      summary.textContent.includes("Lautstärke im Montagevideo"),
+    )!;
+    expect(line.textContent).toContain("automatisch");
+    expect(getInspector()!.textContent).toContain("+4,5 dB");
+
+    // When: “von Hand” is chosen
+    await click([...getInspector()!.querySelectorAll("label")].find((label) => label.textContent === "von Hand"));
+
+    // Then: the room asks to store that, with the other parts as they were
+    expect(setLevel).toHaveBeenCalledExactlyOnceWith("v2", { mode: "manual", manualGainDb: 0, compress: false });
   });
 
   it("leaves the focus on the axis when an item there opens the sidebar", async () => {
