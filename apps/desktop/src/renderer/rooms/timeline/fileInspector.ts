@@ -54,7 +54,8 @@ export function toFileTimeInput(
 }
 
 /** Whether a time of day can be entered for a file: not for a diary page, whose time is its margin note. */
-export const canEnterTime = (row: Pick<SourceRow, "kind" | "partOf">): boolean => row.kind !== "diary" && !row.partOf;
+export const canEnterTimeByHand = (row: Pick<SourceRow, "kind" | "partOf">): boolean =>
+  row.kind !== "diary" && !row.partOf;
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
 export function formatGainDb(gainDb: number, locale: string): string {
@@ -63,7 +64,7 @@ export function formatGainDb(gainDb: number, locale: string): string {
 }
 
 /** The loudness setting of a file as `setLevel` takes it, with one of its three parts changed. */
-export function getChangedLevelInput(
+export function getLevelInputWith(
   level: Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">,
   change: Partial<Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">>,
 ) {

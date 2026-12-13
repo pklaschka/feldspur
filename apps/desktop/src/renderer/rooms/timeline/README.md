@@ -287,7 +287,7 @@ anderes Element der Achse (`closeInspectorOfRemovedFile`), nicht an den Anfang d
 kommt in einer späteren Stufe.
 
 `SpokenTimeEntry`: „Uhrzeit eintragen oder Stelle mit Uhrzeit markieren“ (bei Fotos nur „Uhrzeit eintragen“; nicht bei
-Tagebuchseiten und weiteren Bildern einer Seite, `canEnterTime`) klappt ein kleines Formular auf: Uhrzeit (ohne
+Tagebuchseiten und weiteren Bildern einer Seite, `canEnterTimeByHand`) klappt ein kleines Formular auf: Uhrzeit (ohne
 Doppelpunkt getippt), wie genau sie bekannt ist, und bei einer Aufnahme ein Satz, zu welcher Stelle sie gehört. Die
 Stelle ist die unter dem Abspielkopf (`getPlayheadAtMediaMs`); gelesen wird sie beim Eintragen, der Satz folgt dem
 Abspielkopf nur in ganzen Sekunden. Eine Aufnahme bekommt eine angesagte Uhrzeit (`spoken`), jede andere Datei eine
@@ -297,7 +297,7 @@ zurück auf den Link. „Eintragen“ ruht mit `aria-disabled`, solange die Uhrz
 läuft.
 
 `VolumeControl`: wie die Lautstärke der Aufnahme angeglichen wird (automatisch, von Hand, unverändert), bei „von Hand“
-der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getChangedLevelInput`
+der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getLevelInputWith`
 ändert einen der drei Teile). Der Regler hält einen Entwurf und speichert ihn erst, wenn der Zeiger loslässt, eine
 Taste losgelassen wird oder der Fokus ihn verlässt. Solange eine Änderung unterwegs ist, geht keine weitere los, weil
 sie vom alten Stand ausginge und die erste zurücknähme. Eine andere ausgewählte Datei bekommt eine neue Seitenleiste

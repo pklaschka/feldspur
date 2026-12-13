@@ -7,7 +7,7 @@ import { useMediaAddress } from "../../platform/index.ts";
 import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
 import { FileActions } from "./FileActions.tsx";
-import { canEnterTime } from "./fileInspector.ts";
+import { canEnterTimeByHand } from "./fileInspector.ts";
 import { FilePlacement } from "./FilePlacement.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
 import { LEVEL_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
@@ -83,7 +83,7 @@ export function FileInspector({ row, view, onClose, onRemoved }: FileInspectorPr
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
       <EvidenceList row={row} sessionId={view.session.id} />
-      {canEnterTime(row) && <SpokenTimeEntry key={row.id} row={row} sessionId={view.session.id} />}
+      {canEnterTimeByHand(row) && <SpokenTimeEntry key={row.id} row={row} sessionId={view.session.id} />}
       <FileDisclosures row={row} sessionId={view.session.id} />
     </aside>
   );

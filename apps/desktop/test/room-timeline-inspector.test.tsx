@@ -9,10 +9,10 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
-  canEnterTime,
+  canEnterTimeByHand,
   findBasisFile,
   formatGainDb,
-  getChangedLevelInput,
+  getLevelInputWith,
   getEvidenceInListOrder,
   getEvidenceStatement,
   toFileTimeInput,
@@ -88,9 +88,9 @@ describe("what the sidebar hands on", () => {
   });
 
   it("takes no time for a diary page or a further image of a page", () => {
-    expect(canEnterTime(VIDEO)).toBe(true);
-    expect(canEnterTime({ kind: "diary", partOf: null })).toBe(false);
-    expect(canEnterTime({ kind: "photo", partOf: "t1" })).toBe(false);
+    expect(canEnterTimeByHand(VIDEO)).toBe(true);
+    expect(canEnterTimeByHand({ kind: "diary", partOf: null })).toBe(false);
+    expect(canEnterTimeByHand({ kind: "photo", partOf: "t1" })).toBe(false);
   });
 
   it("changes one part of the loudness setting and writes a gain with its sign", () => {
@@ -98,7 +98,7 @@ describe("what the sidebar hands on", () => {
     const level = { mode: "auto", manualGainDb: 0, compress: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getChangedLevelInput(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
+    expect(getLevelInputWith(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
     expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
     expect(formatGainDb(0, "de")).toBe("0 dB");
   });

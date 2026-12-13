@@ -7,7 +7,7 @@ import type { LevelMode } from "@feldspur/core/level";
 import type { LoudnessRow } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
-import { formatGainDb, getChangedLevelInput } from "./fileInspector.ts";
+import { formatGainDb, getLevelInputWith } from "./fileInspector.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./VolumeControl.module.css";
 
@@ -104,9 +104,9 @@ function useLevelChange(sourceId: string, sessionId: string, level: LoudnessRow)
   const sessionChangeMutation = useSessionChange(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? level.manualGainDb;
-  const changeLevel = (change: Parameters<typeof getChangedLevelInput>[1]) => {
+  const changeLevel = (change: Parameters<typeof getLevelInputWith>[1]) => {
     if (sessionChangeMutation.isPending) return;
-    const levelInput = getChangedLevelInput(level, change);
+    const levelInput = getLevelInputWith(level, change);
     sessionChangeMutation.mutate((platform) => platform.setLevel(sourceId, levelInput), {
       // A draft moved on meanwhile stays, to be saved at its own release.
       onSuccess: () => setDraftGainDb((draft) => (draft === levelInput.manualGainDb ? null : draft)),
