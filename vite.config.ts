@@ -9,12 +9,13 @@ export default defineConfig({
   // For the UI tests: resolves the Lingui macros and loads the catalogs, like the app build
   // (`apps/desktop/vite.config.ts`).
   plugins: getRendererPlugins(),
+  // `docs/redesign/entwurf` is the approved design mock-up: a reference kept as drawn, not code of the app.
   fmt: {
     printWidth: 120,
-    ignorePatterns: ["dist/**", "out/**", ".agents/**"],
+    ignorePatterns: ["dist/**", "out/**", ".agents/**", "docs/redesign/entwurf/**"],
   },
   lint: {
-    ignorePatterns: ["dist/**", "out/**", ".agents/**"],
+    ignorePatterns: ["dist/**", "out/**", ".agents/**", "docs/redesign/entwurf/**"],
     // Default plugins plus React: hook rules check whether effects know all values they read.
     plugins: ["eslint", "typescript", "unicorn", "oxc", "react"],
     // React Compiler rules (purity, refs, set-state-in-effect …) come from eslint-plugin-react-hooks and run

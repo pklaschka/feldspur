@@ -55,6 +55,7 @@ const rejecting = {
 export const RESEARCHER_STATES: readonly GalleryState[] = [
   {
     id: "project-researchers",
+    design: "projekt-forschende",
     group: "project",
     title: "“Projekt und Datensatz”: researchers with their devices",
     render: showApp(PART, listed),

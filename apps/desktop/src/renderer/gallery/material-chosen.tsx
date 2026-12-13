@@ -12,6 +12,7 @@ const getFileCheckboxSelector = (id: string) => `main #file-${id} input[type="ch
 export const CHOSEN_STATES: readonly GalleryState[] = [
   {
     id: "material-chosen",
+    design: "material-auswahl",
     group: "rooms/material",
     title: "Material: three files of two devices are chosen",
     render: showAfterSteps(

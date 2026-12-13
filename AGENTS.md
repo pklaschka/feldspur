@@ -159,6 +159,32 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   (nicht gesammelt in einem späteren; Zuri fragte in #360). Alter Code zum Nachschlagen:
   `git show v0.5.0:apps/desktop/src/renderer/<Datei>`.
 
+## Entwurf umsetzen
+
+Die neue Oberfläche setzt den abgesegneten Entwurf um, sie ist keine eigene Gestaltung nach einer Funktionsliste.
+Anlass: Stufen 1 bis 3 bauten die Funktionen des Entwurfs mit anderem Layout nach, etwa Reiter statt der
+Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
+
+- **Maßgeblich für Bedienkonzept und Layout ist die Attrappe** in `docs/redesign/entwurf/` (`mock.html?s=<Bildschirm>`,
+  Liste in der `README.md` dort): welche Knöpfe und Bedienelemente es gibt, wo sie sitzen, was über, neben oder in
+  was liegt, welche Navigation eine Seite hat, wie ein Ablauf Schritt für Schritt aussieht. Funktionssammlung,
+  Bestandsliste und Szenarien sagen, _was_ da sein muss; die Attrappe sagt, _wie_ es aussieht und bedient wird.
+- **Nicht pixelgenau.** Größen, Abstände, Farben und Schrift kommen aus `styles/tokens.css`, auch wo die Attrappe
+  andere Werte hat. Lieber ein gut passendes Token als Zeilen CSS für einen genauen Wert. Ergebnis soll sichtbar
+  der Entwurf sein, keine andere App.
+- **Vor dem Bauen** die Bildschirme der Stufe in der Attrappe öffnen (auch die Zustände: Menüs, Dialoge, Fehler) und
+  den PR-Schnitt danach richten. Jeder Galerie-Zustand, der einen Bildschirm umsetzt, nennt ihn in `design`
+  (`gallery/states.tsx`).
+- **Bild nebeneinander in jedem PR**, der Sichtbares ändert: `FELDSPUR_DESIGN_COMPARE=<Ordner>
+  FELDSPUR_GALLERY_ONLY=<Präfix> xvfb-run -a vp run gallery` (in `apps/desktop`) legt je Zustand mit `design` ein
+  Bild „Entwurf | Galerie“ in 1440 × 900 ab. Die Bilder kommen in die Projektdateien und werden
+  im PR genannt (nicht committen).
+- **Abweichungen vom Entwurf** stehen im PR in einem eigenen Abschnitt, auch die sichtbaren (andere Anordnung,
+  fehlender oder zusätzlicher Knopf, andere Navigation), nicht nur die fachlichen. Eine Abweichung im Bedienkonzept
+  oder Layout nur nach Rückfrage bei Zuri (Entscheidungskarte); Ausnahme: reine Größen und Werte aus den Tokens.
+- **Review:** Das Selbst-Review vor Zuris Review prüft die Bilder nebeneinander mit: sitzen dieselben Bedienelemente
+  an denselben Stellen? Eine Stufe ist erst fertig, wenn ihre Bildschirme so geprüft sind.
+
 ## Checklisten
 
 **Neue Tabelle in der Projektdatei:**

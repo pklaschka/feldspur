@@ -102,6 +102,7 @@ export const AFTER_SEARCH: ProjectOriginals = {
 export const PROJECT_ORIGINALS_STATES: readonly GalleryState[] = [
   {
     id: "project-originals",
+    design: "projekt-originale",
     group: "project",
     title: "“Projekt und Datensatz”: originals, one changed and two not found",
     render: showApp(PART, { getProjectOriginals: async () => AT_RISK }),

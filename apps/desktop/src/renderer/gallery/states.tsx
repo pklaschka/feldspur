@@ -25,6 +25,11 @@ export interface GalleryState {
   /** Module the state belongs to; structures the list. */
   group: string;
   title: string;
+  /**
+   * The screen of the approved design this state implements: `docs/redesign/entwurf/mock.html?s=<design>`. The check
+   * run with `FELDSPUR_DESIGN_COMPARE` puts both side by side; layout and controls must match (see AGENTS.md).
+   */
+  design?: string;
   render: () => ReactNode;
 }
 
@@ -58,6 +63,15 @@ const ROOM_TITLES = {
   output: "Ausgabe",
 };
 
+/** The design screen of each room as it opens. */
+const ROOM_DESIGNS: Record<keyof typeof ROOM_TITLES, string> = {
+  material: "material",
+  timeline: "zeitachse",
+  transcription: "text-mitschreiben",
+  preview: "vorschau",
+  output: "ordner",
+};
+
 /** All states of the gallery in the order of the overview. */
 export const STATES: readonly GalleryState[] = [
   {
@@ -77,12 +91,14 @@ export const STATES: readonly GalleryState[] = [
   ...ERROR_STATES,
   {
     id: "start-without-project",
+    design: "start",
     group: "project",
     title: "Start with recently opened projects, one of them gone",
     render: showApp("/", { currentProject: async () => null }),
   },
   {
     id: "start-first-time",
+    design: "start-leer",
     group: "project",
     title: "Start the very first time: no project opened yet",
     render: showApp("/", { currentProject: async () => null, recentProjects: async () => [] }),
@@ -101,6 +117,7 @@ export const STATES: readonly GalleryState[] = [
   },
   {
     id: "overview",
+    design: "uebersicht",
     group: "project",
     title: "Overview of a project with three sessions",
     render: showApp("/overview"),
@@ -148,12 +165,14 @@ export const STATES: readonly GalleryState[] = [
   },
   {
     id: "search-hits",
+    design: "suche",
     group: "shell",
     title: "Search: hits in all sessions",
     render: showSearch(`/session/${SESSION_ID}/transcription`, "feuerwehr", true),
   },
   {
     id: "search-nothing",
+    design: "suche-leer",
     group: "shell",
     title: "Search: nothing found in this session",
     render: showSearch(`/session/${SESSION_ID}/transcription`, "Fütterung"),
@@ -166,18 +185,21 @@ export const STATES: readonly GalleryState[] = [
   },
   {
     id: "help-menu",
+    design: "hilfe-menue",
     group: "shell",
     title: "Help menu: handbook, all keys, language, citation",
     render: showAfterSteps([{ click: HELP_BUTTON_SELECTOR }], showApp(`/session/${SESSION_ID}/timeline`)),
   },
   {
     id: "help-keys",
+    design: "tasten",
     group: "shell",
     title: "All keys (F1)",
     render: showHelp(`/session/${SESSION_ID}/timeline`, '[aria-keyshortcuts="F1"]'),
   },
   {
     id: "cite",
+    design: "zitieren",
     group: "shell",
     title: "Cite Feldspur: with the DOI for all versions",
     render: showHelp("/overview", "> button:last-child"),
@@ -236,6 +258,7 @@ export const STATES: readonly GalleryState[] = [
     id: `room-${room}`,
     group: `rooms/${room}`,
     title: `Room “${title}” in the frame`,
+    design: ROOM_DESIGNS[room as keyof typeof ROOM_TITLES],
     render: showApp(`/session/${SESSION_ID}/${room}`),
   })),
   ...MATERIAL_STATES,

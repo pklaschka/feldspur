@@ -1,0 +1,5 @@
+// kleine erfundene Szene als Standbild
+const scene = (v) => `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><rect width="320" height="180" fill="${v ? "#b9c6cf" : "#c9cdbd"}"/><rect y="118" width="320" height="62" fill="${v ? "#8d8a80" : "#9a968a"}"/>
+<g transform="translate(${v ? 30 : 110} 0)"><path d="M20 62h120l14 26H6z" fill="#b5532c"/><path d="M20 62h20l-6 26H6zM60 62h20l-2 26H56zM100 62h20l6 26h-22z" fill="#f3e5cc"/><rect x="18" y="88" width="4" height="52" fill="#5a4a3c"/><rect x="138" y="88" width="4" height="52" fill="#5a4a3c"/><rect x="14" y="112" width="132" height="30" fill="#6e5a48"/><circle cx="40" cy="108" r="7" fill="#d9a23c"/><circle cx="58" cy="108" r="7" fill="#c9562f"/><circle cx="76" cy="108" r="7" fill="#7f8f5a"/><circle cx="94" cy="108" r="7" fill="#d9a23c"/></g>
+<g fill="#3a3530"><circle cx="${v ? 230 : 60}" cy="96" r="9"/><rect x="${v ? 221 : 51}" y="106" width="18" height="46" rx="7"/><circle cx="${v ? 262 : 88}" cy="102" r="8"/><rect x="${v ? 254 : 80}" y="111" width="16" height="42" rx="7"/></g></svg>`;
+

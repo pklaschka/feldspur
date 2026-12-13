@@ -73,6 +73,7 @@ const withResearchers = { researchers: async () => RESEARCHERS };
 const DEVICE_STATES: readonly GalleryState[] = [
   {
     id: "material-device-menu",
+    design: "material-menue",
     group: "rooms/material",
     title: "Material: the menu of a device",
     render: showAfterSteps([{ click: DEVICE_MENU }], showApp(ROOM)),
@@ -195,6 +196,7 @@ const FILE_STATES: readonly GalleryState[] = [
   },
   {
     id: "material-file-time-entry",
+    design: "uhrzeit-eintragen",
     group: "rooms/material",
     title: "Material: entering a time of day for a photo that has none",
     render: showAfterSteps(
@@ -254,6 +256,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   {
     id: "material-empty",
+    design: "leer",
     group: "rooms/material",
     title: "Material: nothing collected yet",
     render: showApp(ROOM, { getSession: async () => NO_FILES }),
@@ -266,6 +269,7 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
   },
   {
     id: "material-collecting",
+    design: "material-import",
     group: "rooms/material",
     title: "Material: collecting, three of five files read (with the card in the bar)",
     render: showApp(ROOM, getCollectingCalls(READING)),
