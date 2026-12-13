@@ -35,6 +35,9 @@ export const CLEAR_DISTINCTNESS = 1.5;
 /** Listening starts this long before the anchor's moment and ends as long after it. */
 const LISTEN_MARGIN_DURATION_MS = toMilliseconds({ milliseconds: 1500 });
 
+/** How long the two recordings sound for one listen: the margin before the moment and the same after it. */
+export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;
+
 /** An anchor (or a suggestion for one) as fine alignment sees it. */
 export interface AnchorRefinement {
   anchorId: string;
@@ -145,6 +148,27 @@ export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOff
   return refinedMediaMs >= 0 && (fileDurationMs === null || refinedMediaMs <= fileDurationMs);
 }
 
+/**
+ * How far the lower wave can be moved: as far as its recording reaches under the middle line.
+ *
+ * @returns The move that puts the start of the file under the line, and the one for its end; `null` for the end while
+ *   the length of the file is not known.
+ */
+export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
+  const { atMediaMs, row } = refinement.deviceClockPoint;
+  return {
+    minRefinementOffsetMs: -atMediaMs,
+    maxRefinementOffsetMs: row.durationMs === null ? null : row.durationMs - atMediaMs,
+  };
+}
+
+/** A move of the lower wave kept inside its recording (`getRefinementOffsetLimits`), in whole ms. */
+export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
+  const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(refinement);
+  const atLeastMinimum = Math.max(minRefinementOffsetMs, Math.round(refinementOffsetMs));
+  return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
+}
+
 /** A point of a file as the main process reads it: seconds with a decimal point, to the millisecond. */
 const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
 
@@ -192,6 +216,3 @@ export function getRefinementStereoPair(refinement: AnchorRefinement, refinement
     right: toSide(deviceClockPoint, refinedMediaMs - leadInDurationMs),
   };
 }
-
-/** How long the two recordings sound for one listen: the margin before the moment and the same after it. */
-export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;

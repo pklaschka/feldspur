@@ -5,9 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { usePlatform } from "../../platform/index.ts";
+import { usePlatform, type Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import {
+  clampRefinementOffsetMs,
   getRefinedDeviceClockMediaMs,
   getRefinedOffsetMs,
   isRefinedPointInFile,
@@ -25,6 +26,9 @@ import styles from "./AnchorRefinementFlow.module.css";
 
 /** “Automatisch ausrichten” looks at least this far to both sides of where the wave lies. */
 const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
+
+/** What “Automatisch ausrichten” asks the main process: both points, and how far to look around the moved one. */
+type AlignRequest = Parameters<Platform["alignRefine"]>[0];
 
 /** Properties of `AnchorRefinementFlow`. */
 export interface AnchorRefinementFlowProps {
@@ -126,10 +130,12 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 /**
  * How far the lower wave is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
  * nearest match around where the wave lies, at least a quarter of a second and at most half the view to each side.
+ * A move by hand keeps the wave inside its recording; a match that comes back after the wave was moved by hand in
+ * the meantime is dropped, as it was looked for elsewhere.
  *
  * @returns `refinementOffsetMs`: the move, in whole ms; `automaticAlignment`: what was last found, forgotten with the
- *   next move by hand; `moveWave`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”, which does
- *   nothing while it is already looking.
+ *   next move by hand; `moveWave`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”,
+ *   which does nothing while it is already looking.
  */
 function useRefinementOffset(
   anchorRefinement: AnchorRefinement,
@@ -140,28 +146,32 @@ function useRefinementOffset(
   const { trueTimePoint, deviceClockPoint } = anchorRefinement;
   const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
   const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignment>(null);
+  const refinedDeviceClockMediaMs = getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs);
   const moveWave = (nextRefinementOffsetMs: number) => {
-    setRefinementOffsetMs(Math.round(nextRefinementOffsetMs));
+    const clampedRefinementOffsetMs = clampRefinementOffsetMs(anchorRefinement, nextRefinementOffsetMs);
+    if (clampedRefinementOffsetMs === refinementOffsetMs) return;
+    setRefinementOffsetMs(clampedRefinementOffsetMs);
     // What was found held for the place the wave lay at.
     setAutomaticAlignment(null);
   };
   const alignMutation = useMutation({
-    mutationFn: () =>
-      platform.alignRefine({
-        aSourceId: trueTimePoint.row.id,
-        positionInAMediaMs: trueTimePoint.atMediaMs,
-        bSourceId: deviceClockPoint.row.id,
-        positionInBMediaMs: getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs),
-        searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
-      }),
-    onSuccess: (alignResult) => {
+    mutationFn: (alignRequest: AlignRequest) => platform.alignRefine(alignRequest),
+    onSuccess: (alignResult, alignRequest) => {
+      if (alignRequest.positionInBMediaMs !== refinedDeviceClockMediaMs) return;
       if (alignResult) setRefinementOffsetMs(Math.round(alignResult.positionInBMediaMs - deviceClockPoint.atMediaMs));
       setAutomaticAlignment(alignResult ?? "none");
     },
     onError,
   });
   const alignAutomatically = () => {
-    if (!alignMutation.isPending) alignMutation.mutate();
+    if (alignMutation.isPending) return;
+    alignMutation.mutate({
+      aSourceId: trueTimePoint.row.id,
+      positionInAMediaMs: trueTimePoint.atMediaMs,
+      bSourceId: deviceClockPoint.row.id,
+      positionInBMediaMs: refinedDeviceClockMediaMs,
+      searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
+    });
   };
   return { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically };
 }

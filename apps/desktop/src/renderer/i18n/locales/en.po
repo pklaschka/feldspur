@@ -526,7 +526,7 @@ msgstr "{missingCount, plural, one {Feldspur cannot find # original file.} other
 msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 msgstr "{missingCount, plural, one {It belongs to the field session {sessionsText}.} =2 {Both belong to the field session {sessionsText}.} other {They all belong to the field session {sessionsText}.}}"
 
-#. Value of the slider that moves the lower wave; {moveSeconds}: seconds with sign and two decimals
+#. Value of the slider that moves the lower wave of fine alignment; {moveSeconds}: seconds the wave is moved, with two decimals, + to the right, − to the left
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"

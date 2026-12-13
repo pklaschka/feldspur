@@ -5,10 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
-import type { AnchorRow, SessionView } from "../src/shared/api.ts";
+import type { AlignResult, AnchorRow, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationTenthsDigits } from "../src/renderer/i18n/index.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findAnchorRefinement,
   getDrawnWindow,
@@ -18,8 +18,9 @@ import {
   isRefinedPointInFile,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
+import { timeline } from "../src/renderer/rooms/timeline/store.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import { click, closeApps, fire, openApp, press } from "./shell-app.tsx";
+import { click, closeApps, fire, getToasts, openApp, press, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -217,8 +218,9 @@ describe("fine alignment in the task panel", () => {
     await pressOnSlider("ArrowLeft");
     await pressOnSlider("ArrowLeft", true);
 
-    // Then
-    expect(getSlider().getAttribute("aria-valuenow")).toBe("110");
+    // Then: the slider counts the wave's move to the right
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-110");
+    expect(getSlider().getAttribute("aria-valuetext")).toBe("-0,11 s");
     expect(getOutcome()).toContain("Um 0,11 s verschoben.");
     expect(getOutcome()).toContain("Vorher lagen die Wellen 0,11 s auseinander.");
     expect(getTaskPanel().textContent).toContain("geht 2:47,1 vor");
@@ -229,7 +231,18 @@ describe("fine alignment in the task panel", () => {
     await pressOnSlider("ArrowRight", true);
 
     // Then
-    expect(getSlider().getAttribute("aria-valuenow")).toBe("10");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
+  });
+
+  it("names how far the wave can go: as far as the device's recording reaches under the line", async () => {
+    // When
+    await openRefinement();
+
+    // Then
+    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
+    expect(getSlider().getAttribute("aria-valuemin")).toBe(String(60_000 - fileDurationMs));
+    expect(getSlider().getAttribute("aria-valuemax")).toBe("60000");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
   });
 
   it("replaces the anchor with the refined one and comes back to the table of clocks", async () => {
@@ -279,7 +292,7 @@ describe("fine alignment in the task panel", () => {
       positionInBMediaMs: 60_000,
       searchMs: 2_500,
     });
-    expect(getSlider().getAttribute("aria-valuenow")).toBe("300");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-300");
     expect(getOutcome()).toContain("Die Wellen decken sich.");
     expect(getTaskPanel().textContent).toContain("geht 2:47,3 vor");
   });
@@ -311,17 +324,111 @@ describe("fine alignment in the task panel", () => {
     expect(getOutcome()).toContain("Um 0,31 s verschoben.");
   });
 
-  it("says so and rests “Übernehmen” when the wave is moved out of its recording", async () => {
+  it("keeps the wave inside its recording", async () => {
     // Given: the anchor at the very start of the device's file
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks });
     await click(getMenuItem("Fein abgleichen…"));
 
-    // When: an earlier point than the start of the file
+    // When: the wave is pushed to the right, where the file has no earlier point
     await pressOnSlider("ArrowRight");
 
     // Then
-    expect(getOutcome()).toContain("Die Stelle liegt außerhalb der Aufnahme.");
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
+    expect(getOutcome()).toContain("Noch nichts verschoben.");
     expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("drops a match that comes back after the wave was moved by hand", async () => {
+    // Given: the search is still looking
+    let finishSearch: (found: AlignResult | null) => void = () => {};
+    const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
+    await openRefinement({ alignRefine: () => search });
+    await click(getButton("Automatisch ausrichten"));
+
+    // When: the wave is moved by hand, then the search comes back
+    await pressOnSlider("ArrowLeft");
+    await settleAfter(() => finishSearch({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
+
+    // Then
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
+    expect(getOutcome()).toContain("Um 0,01 s verschoben.");
+  });
+
+  it("names it in a message when the search fails", async () => {
+    // Given
+    await openRefinement({ alignRefine: async () => Promise.reject(new Error("search failed")) });
+
+    // When
+    await click(getButton("Automatisch ausrichten"));
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
+  });
+
+  it("moves the wave by dragging, only with the main button", async () => {
+    // Given: a strip 500 px wide that shows 5 s, 10 ms per pixel
+    await openRefinement();
+    vi.spyOn(getSlider(), "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ width: 500 }));
+    const drag = async (button: number, fromX: number, toX: number) => {
+      await fire(getSlider(), new PointerEvent("pointerdown", { button, clientX: fromX, bubbles: true }));
+      await fire(getSlider(), new PointerEvent("pointermove", { button, clientX: toX, bubbles: true }));
+      await fire(getSlider(), new PointerEvent("pointerup", { button, clientX: toX, bubbles: true }));
+    };
+
+    // When: dragged 30 px to the right with the secondary button
+    await drag(2, 100, 130);
+
+    // Then
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
+
+    // When: the same with the main button; an earlier point comes under the line
+    await drag(0, 100, 130);
+
+    // Then
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("300");
+    expect(getTaskPanel().textContent).toContain("geht 2:46,7 vor");
+  });
+
+  it("does not draw the waves anew while the lower one moves within its drawn part", async () => {
+    // Given
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+    await openRefinement();
+    await settleAfter(() => {});
+    const drawingsBeforeMove = getContext.mock.calls.length;
+
+    // When
+    await pressOnSlider("ArrowLeft", true);
+
+    // Then
+    expect(drawingsBeforeMove).toBeGreaterThan(0);
+    expect(getContext).toHaveBeenCalledTimes(drawingsBeforeMove);
+  });
+
+  it("stops what the time axis played as it opens, so nothing sounds by itself", async () => {
+    // Given: the time axis plays
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, waveformPeaks });
+    await settleAfter(() => playback.play());
+
+    // When
+    await click(getMenuItem("Fein abgleichen…"));
+
+    // Then
+    expect(playback.get().playing).toBe(false);
+    for (const player of getTaskPanel().querySelectorAll("audio")) expect(players.isPlaying(player)).toBe(false);
+  });
+
+  it("offers fine alignment in the menu of a clock only for an anchor between two recordings", async () => {
+    // Given: the photo camera's clock is set by an anchor between a recording and a photo
+    const photo = VIEW.rows.find((row) => row.deviceId === "camera")!;
+    const photoAnchor = createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } });
+
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...VIEW, anchors: [photoAnchor] }), waveformPeaks });
+
+    // Then
+    expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
+    expect(getMenuItem("Fein abgleichen…")).toBeUndefined();
   });
 
   it("does not sound by itself, and plays both recordings from just before the moment on “Anhören”", async () => {
@@ -338,6 +445,29 @@ describe("fine alignment in the task panel", () => {
     expect(players.isPlaying(rightPlayer!)).toBe(true);
     expect(leftPlayer!.currentTime).toBeCloseTo(368.5);
     expect(rightPlayer!.currentTime).toBeCloseTo(58.5);
+  });
+
+  it("stops by itself three seconds after the start of a listen, and starts over on the space bar", async () => {
+    // Given
+    await openRefinement();
+    await click(getButton("Anhören: A-01 linkes Ohr, V-01 rechtes"));
+    const [leftPlayer] = [...getTaskPanel().querySelectorAll("audio")];
+
+    // When: the left recording reached 1.5 s after the moment
+    await settleAfter(() => {
+      leftPlayer!.currentTime = 371.5;
+    });
+
+    // Then
+    expect(playback.get().playing).toBe(false);
+    expect(players.isPlaying(leftPlayer!)).toBe(false);
+
+    // When
+    await press({ key: " " });
+
+    // Then
+    expect(players.isPlaying(leftPlayer!)).toBe(true);
+    expect(leftPlayer!.currentTime).toBeCloseTo(368.5);
   });
 
   it("leaves without a change with “Abbrechen” and puts the focus on the device's row", async () => {
@@ -372,6 +502,47 @@ describe("fine alignment in the task panel", () => {
 
     // Then
     expect(getTaskPanel().querySelector("h2")!.textContent).toContain("Feinabgleich");
+    expect(document.activeElement).toBe(getTaskPanel().querySelector("h2"));
+  });
+
+  it("aligns a suggestion from listening and replaces it with the refined anchor", async () => {
+    // Given: the suggestion that the phone goes 0:12 ahead is listened to
+    const replaceAnchor = vi.fn(async () => VIEW);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks, replaceAnchor });
+    const phoneRow = [...getTaskPanel().querySelectorAll("tbody tr")].find((row) =>
+      row.textContent.includes("Handy Testperson A"),
+    )!;
+    await click([...phoneRow.querySelectorAll("button")].find((button) => button.textContent === "Anhören"));
+
+    // When
+    await click(getButton("Fein abgleichen"));
+
+    // Then
+    expect(document.activeElement).toBe(getTaskPanel().querySelector("h2"));
+
+    // When
+    await pressOnSlider("ArrowLeft");
+    await click(getButton("Übernehmen"));
+
+    // Then: the suggestion is replaced, its ends in their order
+    expect(replaceAnchor).toHaveBeenCalledExactlyOnceWith(
+      "proposal-1",
+      expect.objectContaining({ aSourceId: "a1", aAt: "1340.000", bSourceId: "v3", bAt: "20.010" }),
+    );
+  });
+
+  it("shows where the suggestion puts the clock before anything is moved", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks });
+
+    // When
+    await settleAfter(() =>
+      timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: "proposal-1" } }),
+    );
+
+    // Then
+    expect(document.activeElement).toBe(getTaskPanel().querySelector("h2"));
+    expect(getTaskPanel().textContent).toContain("geht 0:12,0 vor");
   });
 
   it("closes itself when the anchor is gone from the session", async () => {

@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
-import { getRefinedDeviceClockMediaMs, type AnchorRefinement } from "./anchorRefinement.ts";
+import { getRefinedDeviceClockMediaMs, getRefinementOffsetLimits, type AnchorRefinement } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
 import { formatPercent } from "./axis.ts";
 import { WaveformStrip } from "./WaveformStrip.tsx";
@@ -27,11 +27,19 @@ export interface AnchorRefinementWavesProps {
  * the lower strip stays where the wave lay before.
  */
 export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
   const { trueTimePoint, deviceClockPoint } = anchorRefinement;
   const deviceClockLabel = deviceClockPoint.row.label;
-  const moveSeconds = (refinementOffsetMs / 1000).toFixed(2);
+  // The slider's value is how far the wave moved to the right, so → raises it, as on any slider; the wave's move to
+  // the right is a move of the point under the line to the left (`refinementOffsetMs` falls).
+  const rightwardMoveDurationMs = -refinementOffsetMs;
+  const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
+  const moveSeconds = new Intl.NumberFormat(i18n.locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  }).format(rightwardMoveDurationMs / 1000);
   const waveDrag = useWaveDrag(refinementOffsetMs, visibleDurationMs, onMove);
   return (
     <div className={styles.anchorRefinementWaves}>
@@ -50,18 +58,25 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
         visibleDurationMs={visibleDurationMs}
         scale={scale}
         caption={<WaveCaption point={deviceClockPoint} isMoved />}
+        // A strip with the role, not `<input type="range">`: the wave itself is what is dragged, and the input would draw
+        // a track and a thumb of its own.
         stripProps={{
           ...waveDrag,
           role: "slider",
           tabIndex: 0,
+          "aria-orientation": "horizontal",
           "aria-label": t({
             comment:
               "Name of the lower wave of fine alignment, a slider; {deviceClockLabel}: short label of the recording",
             message: `Welle von ${deviceClockLabel} verschieben`,
           }),
-          "aria-valuenow": refinementOffsetMs,
+          "aria-valuenow": rightwardMoveDurationMs,
+          // A file of unknown length lets the wave go on to the left without end.
+          "aria-valuemin": maxRefinementOffsetMs === null ? undefined : -maxRefinementOffsetMs,
+          "aria-valuemax": -minRefinementOffsetMs,
           "aria-valuetext": t({
-            comment: "Value of the slider that moves the lower wave; {moveSeconds}: seconds with sign and two decimals",
+            comment:
+              "Value of the slider that moves the lower wave of fine alignment; {moveSeconds}: seconds the wave is moved, with two decimals, + to the right, − to the left",
             message: `${moveSeconds} s`,
           }),
         }}
@@ -125,6 +140,8 @@ function useWaveDrag(
   const [dragStart, setDragStart] = useState<{ clientX: number; refinementOffsetMs: number } | null>(null);
   return {
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+      // Only the main button drags: after a right click the context menu may swallow the release, and the drag would hang.
+      if (event.button !== 0) return;
       event.currentTarget.setPointerCapture?.(event.pointerId);
       setDragStart({ clientX: event.clientX, refinementOffsetMs });
     },
@@ -136,6 +153,7 @@ function useWaveDrag(
     },
     onPointerUp: () => setDragStart(null),
     onPointerCancel: () => setDragStart(null),
+    onLostPointerCapture: () => setDragStart(null),
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();

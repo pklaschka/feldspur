@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
+import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { findDeviceAnchor } from "./anchors.ts";
 import { DeviceClockMenu } from "./DeviceClockMenu.tsx";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
@@ -34,6 +35,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
   // After a search that found nothing for the device, the anchor is the way on: its button is the row's main one.
   const isAnchorNext = state.kind === "unsynced" && hasFruitlessAnalysis(device, view);
   if (state.kind === "reference") return null;
+  const anchor = findDeviceAnchor(view, device.id);
   return (
     <span className={styles.deviceClockActions}>
       {state.kind === "proposed" && proposal && (
@@ -69,7 +71,8 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       <DeviceClockMenu
         device={device}
         proposal={state.kind === "proposed" ? proposal : null}
-        anchor={findDeviceAnchor(view, device.id)}
+        anchor={anchor}
+        canRefineAnchor={anchor !== null && findAnchorRefinement(anchor, view, null) !== null}
         onChange={onChange}
         onEditOffset={onEditOffset}
       />

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
@@ -42,16 +42,21 @@ export function WaveformStrip(props: WaveformStripProps) {
   const { sourceId, pointMediaMs, visibleDurationMs, scale } = props;
   const platform = usePlatform();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drawnWindow = getDrawnWindow(pointMediaMs, visibleDurationMs);
-  const { startMediaMs, drawnDurationMs } = drawnWindow;
-  const { data: peaks = null } = useQuery(
-    getWaveformPeaksQuery(platform, sourceId, {
+  const { startMediaMs, drawnDurationMs } = getDrawnWindow(pointMediaMs, visibleDurationMs);
+  const peaksQuery = useQuery({
+    ...getWaveformPeaksQuery(platform, sourceId, {
       fromMediaMs: Math.max(0, startMediaMs),
       toMediaMs: startMediaMs + drawnDurationMs,
       bucketCount: COLUMN_COUNT,
     }),
-  );
-  const columns = getWaveColumns(peaks, drawnWindow, COLUMN_COUNT, scale);
+    // While the next part loads, the last one stays in place (its peaks say where they lie), so the wave does not
+    // blink away as it is dragged across a step.
+    placeholderData: keepPreviousData,
+  });
+  const peaks = peaksQuery.data ?? null;
+  // Built from the two numbers, not handed on from `getDrawnWindow`, whose result is new with every move: so the React
+  // Compiler keeps the columns, and the picture is drawn anew only when the drawn part, the peaks or the scale change.
+  const columns = getWaveColumns(peaks, { startMediaMs, drawnDurationMs }, COLUMN_COUNT, scale);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
