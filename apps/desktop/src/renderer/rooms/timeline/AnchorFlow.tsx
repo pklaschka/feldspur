@@ -109,9 +109,8 @@ function AnchorFlowPanes(props: {
 }) {
   const { view, device, files, deviceClockPoint, note } = props;
   const recordings = findTrueTimeRecordings(view, device.id);
-  // Without a recording whose clock is known, the time can only be read or heard.
-  const [chosenTrueTimeSource, setChosenTrueTimeSource] = useState<TrueTimeSource | null>(null);
-  const trueTimeSource = chosenTrueTimeSource ?? "recording";
+  // The recording comes first, also while none has a known time: its pane then says how to get one.
+  const [trueTimeSource, setTrueTimeSource] = useState<TrueTimeSource>("recording");
   const [chosenTrueTimePoint, setChosenTrueTimePoint] = useState<AnchorPoint | null>(null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const trueTimePoint = chosenTrueTimePoint ?? findLikelyTrueTimePoint(deviceClockPoint, recordings);
@@ -134,7 +133,7 @@ function AnchorFlowPanes(props: {
       props.onSetAnchor((platform) => platform.addTime(timeInput));
     }
   };
-  const resultProps = {
+  const sharedAnchorFlowResultProps = {
     deviceLabel: device.label,
     fileCount: files.length,
     anchorOffsetMs,
@@ -157,23 +156,24 @@ function AnchorFlowPanes(props: {
       </span>
       <TrueTimePointPane
         trueTimeSource={trueTimeSource}
-        onTrueTimeSourceChange={setChosenTrueTimeSource}
+        onTrueTimeSourceChange={setTrueTimeSource}
         recordings={recordings}
         trueTimePoint={trueTimePoint}
         onChange={setChosenTrueTimePoint}
         visibleTimeString={visibleTimeString}
         onVisibleTimeStringChange={setVisibleTimeString}
       />
+      {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
       {isFromRecording ? (
         <AnchorFlowResult
-          {...resultProps}
+          {...sharedAnchorFlowResultProps}
           precision={anchorPrecision}
           precisionOptions={anchorPrecisionOptions}
           onPrecisionChange={setAnchorPrecision}
         />
       ) : (
         <AnchorFlowResult
-          {...resultProps}
+          {...sharedAnchorFlowResultProps}
           precision={visibleTimePrecision}
           precisionOptions={visibleTimePrecisionOptions}
           onPrecisionChange={setVisibleTimePrecision}
