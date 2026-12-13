@@ -18,14 +18,14 @@ const probe = (tags: Record<string, string>): MediaProbe => ({
 
 describe("Reading timestamps", () => {
   it("takes “Z” as local time as written and remembers UTC", () => {
-    const s = parseStamp("2026-09-14T10:18:47.000000Z")!;
-    expect(formatLocal(s.local)).toBe("2026-09-14T10:18:47");
-    expect(s.utc).toBe(s.local);
+    const stamp = parseStamp("2026-09-14T10:18:47.000000Z")!;
+    expect(formatLocal(stamp.local)).toBe("2026-09-14T10:18:47");
+    expect(stamp.utc).toBe(stamp.local);
   });
   it("understands zones and EXIF colons", () => {
-    const s = parseStamp("2026-09-14T10:15:00+0200")!;
-    expect(formatLocal(s.local)).toBe("2026-09-14T10:15:00");
-    expect(new Date(s.utc!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
+    const stamp = parseStamp("2026-09-14T10:15:00+0200")!;
+    expect(formatLocal(stamp.local)).toBe("2026-09-14T10:15:00");
+    expect(new Date(stamp.utc!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
     expect(formatLocal(parseStamp("2026:09:14 10:12:34")!.local)).toBe("2026-09-14T10:12:34");
   });
   it.each`
@@ -40,20 +40,20 @@ describe("Reading timestamps", () => {
 
 describe("Evidence from metadata", () => {
   it("the Apple recording date takes precedence over creation_time", () => {
-    const ev = getEvidenceFromMediaTags(
+    const evidence = getEvidenceFromMediaTags(
       probe({
         "com.apple.quicktime.creationdate": "2026-09-14T10:15:00+0200",
         creation_time: "2026-09-14T08:15:01.000000Z",
       }),
     );
-    expect(ev).toHaveLength(1);
-    expect(ev[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Apple)");
-    expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:15:00");
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Apple)");
+    expect(formatLocal(evidence[0]!.localMs)).toBe("2026-09-14T10:15:00");
   });
   it("EXIF with fractions of a second yields a time accurate to 50 ms", () => {
-    const ev = getEvidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
-    expect(formatLocal(ev[0]!.localMs)).toBe("2026-09-14T10:12:34.250");
-    expect(ev[0]!.uncertaintyMs).toBe(50);
+    const evidence = getEvidenceFromExif({ dateTimeOriginal: "2026:09:14 10:12:34", subSec: "25" });
+    expect(formatLocal(evidence[0]!.localMs)).toBe("2026-09-14T10:12:34.250");
+    expect(evidence[0]!.uncertaintyMs).toBe(50);
   });
 });
 

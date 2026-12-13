@@ -17,28 +17,28 @@ import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 
 /** Image track and audio track: dimensions, length and the start of every frame in seconds. */
 function probe(file: string) {
-  const json = (args: string[]) =>
+  const probeJson = (args: string[]) =>
     JSON.parse(execFileSync("ffprobe", ["-v", "error", ...args, "-of", "json", file]).toString());
-  const { streams } = json(["-show_entries", "stream=codec_type,width,height,duration"]) as {
+  const { streams } = probeJson(["-show_entries", "stream=codec_type,width,height,duration"]) as {
     streams: { codec_type: string; width?: number; height?: number; duration: string }[];
   };
-  const v = streams.find((s) => s.codec_type === "video")!;
-  const a = streams.find((s) => s.codec_type === "audio")!;
-  const { packets } = json(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
+  const videoStream = streams.find((s) => s.codec_type === "video")!;
+  const audioStream = streams.find((s) => s.codec_type === "audio")!;
+  const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
     packets: { pts_time: string }[];
   };
   return {
-    width: v.width,
-    height: v.height,
-    video: Number(v.duration),
-    audio: Number(a.duration),
+    width: videoStream.width,
+    height: videoStream.height,
+    video: Number(videoStream.duration),
+    audio: Number(audioStream.duration),
     frames: packets.map((p) => Number(p.pts_time)).sort((x, y) => x - y),
   };
 }
 
 /** Overlay as a transparent PNG in the requested size; remembers which formats were requested. */
-function transparentPng(dir: string, w: number, h: number): Buffer {
-  const file = join(dir, `leer-${w}x${h}.png`);
+function createTransparentPng(dir: string, width: number, height: number): Buffer {
+  const file = join(dir, `leer-${width}x${height}.png`);
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -46,7 +46,7 @@ function transparentPng(dir: string, w: number, h: number): Buffer {
     "-f",
     "lavfi",
     "-i",
-    `color=c=black@0:s=${w}x${h},format=rgba`,
+    `color=c=black@0:s=${width}x${height},format=rgba`,
     "-frames:v",
     "1",
     file,
@@ -90,40 +90,43 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       const shots = planShots(transcript, frames);
       expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
-      const overlay: OverlayRenderer = async (_head, frames, f) => {
-        asked.push(f);
-        const { width, height } = getMontageLayout(f);
-        return frames.map(() => transparentPng(dir, width, height));
+      const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
+        asked.push(format);
+        const { width, height } = getMontageLayout(format);
+        return frames.map(() => createTransparentPng(dir, width, height));
       };
       // When: the montage video is created
       const out = join(dir, `montage-${height}p${frames}.mp4`);
       await renderMontage(transcript, out, {
         workDir: join(dir, `arbeit-${height}`),
         cacheDir: join(dir, `zwischenspeicher-${height}`),
-        overlay,
+        overlay: renderOverlay,
         format,
       });
-      const got = probe(out);
+      const probed = probe(out);
       // Then: the file has the chosen size, and the overlays were drawn in exactly this format
-      expect([got.width, got.height]).toEqual([width, height]);
+      expect([probed.width, probed.height]).toEqual([width, height]);
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
       const expected = shots.map((p) =>
         p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
       );
-      expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
-      let n = 0;
+      expect(probed.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
+      let callCount = 0;
       for (const [i, p] of shots.entries()) {
-        for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[n + k]!).toBeCloseTo(p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1), 2);
-        n += expected[i]!;
+        for (let frameIndex = 0; frameIndex < expected[i]!; frameIndex++)
+          expect(probed.frames[callCount + frameIndex]!).toBeCloseTo(
+            p.startFrame / frames + frameIndex * (p.videos.length ? 1 / frames : 1),
+            2,
+          );
+        callCount += expected[i]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
       // before the PTS and the first segment has only one still)
-      expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
+      expect(Math.abs(probed.video - probed.audio)).toBeLessThan(0.02);
+      expect(probed.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
     },
   );
 
@@ -146,9 +149,9 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
   );
 
   it("estimates smaller formats smaller and larger ones larger", () => {
-    const size = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
-    expect(size(360, 10)).toBeLessThan(size(540, 15));
-    expect(size(540, 15)).toBeLessThan(size(720, 25));
-    expect(size(720, 25)).toBeLessThan(size(1080, 30));
+    const estimateSize = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
+    expect(estimateSize(360, 10)).toBeLessThan(estimateSize(540, 15));
+    expect(estimateSize(540, 15)).toBeLessThan(estimateSize(720, 25));
+    expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));
   });
 });

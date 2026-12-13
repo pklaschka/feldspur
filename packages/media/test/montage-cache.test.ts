@@ -16,20 +16,20 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** Cache of a session, last exported `days` days ago. */
-function cache(name: string, days: number) {
+function createCacheEntry(name: string, days: number) {
   const dir = join(root, name);
   mkdirSync(dir);
   writeFileSync(join(dir, "abschnitt.mp4"), "x");
-  const at = new Date(Date.now() - days * DAY);
-  utimesSync(dir, at, at);
+  const modifiedAt = new Date(Date.now() - days * DAY);
+  utimesSync(dir, modifiedAt, modifiedAt);
 }
 
 describe("Montage cache", () => {
   it("clears away only sessions that have not been exported for 30 days", async () => {
     // Given: three sessions, exported 2, 29 and 45 days ago
-    cache("frisch", 2);
-    cache("knapp", 29);
-    cache("alt", 45);
+    createCacheEntry("frisch", 2);
+    createCacheEntry("knapp", 29);
+    createCacheEntry("alt", 45);
     // When: Feldspur starts
     const removed = await pruneMontageCache(root);
     // Then: only the old one is gone

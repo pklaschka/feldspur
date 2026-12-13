@@ -26,7 +26,7 @@ describe("Waveform scale", () => {
 
   it("combines two buckets each: minimum, maximum and mean level", () => {
     // Given: four buckets of 100 ms each
-    const p = {
+    const peaks = {
       fromMs: 0,
       toMs: 400,
       bucketMs: 100,
@@ -35,12 +35,12 @@ describe("Waveform scale", () => {
       rms: Float32Array.from([0.1, 0.1, 0.1, 0.1]),
     };
     // When: two each are combined
-    const m = mergePeaks(p, 2);
+    const merged = mergePeaks(peaks, 2);
     // Then: two buckets of 200 ms with the extremes of both
-    expect([...m.min]).toEqual([-0.5, -0.2].map((v) => Math.fround(v)));
-    expect([...m.max]).toEqual([0.2, 0.9].map((v) => Math.fround(v)));
-    expect(m.bucketMs).toBe(200);
-    expect(m.rms[0]).toBeCloseTo(0.1, 5);
+    expect([...merged.min]).toEqual([-0.5, -0.2].map((v) => Math.fround(v)));
+    expect([...merged.max]).toEqual([0.2, 0.9].map((v) => Math.fround(v)));
+    expect(merged.bucketMs).toBe(200);
+    expect(merged.rms[0]).toBeCloseTo(0.1, 5);
   });
 
   it("decodes short windows finely, long ones coarsely", () => {
@@ -73,30 +73,30 @@ describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
 
   it("finds the tone in the right bucket", async () => {
     // When: 5 s are read in 50 buckets (tone from 2 to 3 s)
-    const p = await readPeaks(wav, 0, 5000, 50);
+    const peaks = await readPeaks(wav, 0, 5000, 50);
     // Then: silent before and after the tone, loud in the bucket at 2.5 s
-    expect(p.max).toHaveLength(50);
-    expect(p.bucketMs).toBe(100);
-    expect(p.max[5]!).toBeLessThan(0.01);
-    expect(p.max[25]!).toBeGreaterThan(0.45);
-    expect(p.min[25]!).toBeLessThan(-0.45);
-    expect(p.rms[25]!).toBeCloseTo(0.5 / Math.SQRT2, 1);
-    expect(p.max[45]!).toBeLessThan(0.01);
+    expect(peaks.max).toHaveLength(50);
+    expect(peaks.bucketMs).toBe(100);
+    expect(peaks.max[5]!).toBeLessThan(0.01);
+    expect(peaks.max[25]!).toBeGreaterThan(0.45);
+    expect(peaks.min[25]!).toBeLessThan(-0.45);
+    expect(peaks.rms[25]!).toBeCloseTo(0.5 / Math.SQRT2, 1);
+    expect(peaks.max[45]!).toBeLessThan(0.01);
   });
 
   it("reads only the requested section", async () => {
     // When: only 2.5 to 3.5 s are read
-    const p = await readPeaks(wav, 2500, 3500, 10);
+    const peaks = await readPeaks(wav, 2500, 3500, 10);
     // Then: tone in the first half, silence after it
-    expect(p.fromMs).toBe(2500);
-    expect(Math.max(...p.max.subarray(0, 5))).toBeGreaterThan(0.45);
-    expect(Math.max(...p.max.subarray(6))).toBeLessThan(0.01);
+    expect(peaks.fromMs).toBe(2500);
+    expect(Math.max(...peaks.max.subarray(0, 5))).toBeGreaterThan(0.45);
+    expect(Math.max(...peaks.max.subarray(6))).toBeLessThan(0.01);
   });
 
   it("leaves buckets after the end of the file empty", async () => {
     // When: reading past the end of the file (5 s)
-    const p = await readPeaks(wav, 4000, 6000, 20);
+    const peaks = await readPeaks(wav, 4000, 6000, 20);
     // Then: the buckets after it stay empty
-    expect(Math.max(...p.max.subarray(11))).toBe(0);
+    expect(Math.max(...peaks.max.subarray(11))).toBe(0);
   });
 });

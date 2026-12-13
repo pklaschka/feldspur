@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscriptDocx } from "../src/docx.ts";
 import type { SessionTranscript, SessionTranscriptContext, SessionTranscriptEntry } from "../src/session-transcript.ts";
 
-/** Only the part of SessionTranscript that sessionTranscriptDocx reads. */
+/** Only the part of SessionTranscript that createSessionTranscriptDocx reads. */
 function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptContext[] = []): SessionTranscript {
   return {
     header: {
@@ -29,21 +29,21 @@ function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptConte
 }
 
 /** Read word/document.xml from the ZIP (sizes may only be in the data descriptor, hence the central directory). */
-function documentXml(buf: Buffer): string {
-  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  let at = buf.readUInt32LE(end + 16);
-  while (buf.readUInt32LE(at) === 0x02014b50) {
-    const size = buf.readUInt32LE(at + 20);
-    const nameLen = buf.readUInt16LE(at + 28);
-    const extraLen = buf.readUInt16LE(at + 30);
-    const commentLen = buf.readUInt16LE(at + 32);
-    const local = buf.readUInt32LE(at + 42);
-    const name = buf.subarray(at + 46, at + 46 + nameLen).toString("utf8");
+function getDocumentXml(buffer: Buffer): string {
+  const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  let offset = buffer.readUInt32LE(end + 16);
+  while (buffer.readUInt32LE(offset) === 0x02014b50) {
+    const size = buffer.readUInt32LE(offset + 20);
+    const nameLen = buffer.readUInt16LE(offset + 28);
+    const extraLen = buffer.readUInt16LE(offset + 30);
+    const commentLen = buffer.readUInt16LE(offset + 32);
+    const local = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLen).toString("utf8");
     if (name === "word/document.xml") {
-      const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-      return inflateRawSync(buf.subarray(start, start + size)).toString("utf8");
+      const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
+      return inflateRawSync(buffer.subarray(start, start + size)).toString("utf8");
     }
-    at += 46 + nameLen + extraLen + commentLen;
+    offset += 46 + nameLen + extraLen + commentLen;
   }
   throw new Error("document.xml missing");
 }
@@ -51,7 +51,7 @@ function documentXml(buf: Buffer): string {
 describe("Session transcript .docx: line breaks", () => {
   it("puts a break in the same paragraph, not raw line breaks", async () => {
     // Given: a diary entry with three lines (LF and CRLF)
-    const e: SessionTranscriptEntry = {
+    const entry: SessionTranscriptEntry = {
       montageMs: 1000,
       kind: "diary",
       timeOfDay: "",
@@ -60,8 +60,8 @@ describe("Session transcript .docx: line breaks", () => {
       images: [],
     };
     // When: the session transcript is written as .docx
-    const xml = documentXml(
-      await createSessionTranscriptDocx(fake([e]), { mediaFileName: "m.mp4", stills: new Map() }),
+    const xml = getDocumentXml(
+      await createSessionTranscriptDocx(fake([entry]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
     // Then: two breaks in the same paragraph, no raw line endings, one time mark
     expect(xml).toContain("<w:br/>");
@@ -90,35 +90,35 @@ describe("Session transcript .docx: context (issue #108)", () => {
     body: "Kurzform: Standplan\nBrunnen",
     images: [],
   };
-  const text = (xml: string) => xml.replace(/<[^>]+>/g, "");
+  const getText = (xml: string) => xml.replace(/<[^>]+>/g, "");
 
   it("is before the first time mark, without time mark, with headings", async () => {
     // When: a transcript with a map as context is written
-    const xml = documentXml(
+    const xml = getDocumentXml(
       await createSessionTranscriptDocx(fake([line], [map]), { mediaFileName: "m.mp4", stills: new Map() }),
     );
     // Then: context and headings are before the first time mark, themselves without time mark
-    const t = text(xml);
-    const firstStamp = t.indexOf("#00:");
-    expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeGreaterThan(-1);
-    expect(t.indexOf("Kontext · Karte 2: Standplan")).toBeLessThan(firstStamp);
-    expect(t.indexOf("Chronologie")).toBeLessThan(firstStamp);
-    expect(t).toContain("Kontext: 1 Stück ohne Zeitmarke, vor der Chronologie.");
+    const text = getText(xml);
+    const firstStamp = text.indexOf("#00:");
+    expect(text.indexOf("Kontext · Karte 2: Standplan")).toBeGreaterThan(-1);
+    expect(text.indexOf("Kontext · Karte 2: Standplan")).toBeLessThan(firstStamp);
+    expect(text.indexOf("Chronologie")).toBeLessThan(firstStamp);
+    expect(text).toContain("Kontext: 1 Stück ohne Zeitmarke, vor der Chronologie.");
     // The head contains the whole montage ID with all three blocks.
-    expect(t).toContain("(Montage-ID FS-ABCD-EFGH-JKLM, ");
+    expect(text).toContain("(Montage-ID FS-ABCD-EFGH-JKLM, ");
     // The context section carries no “#”.
-    expect(t.slice(t.indexOf("Diese Stücke"), firstStamp)).not.toContain("#");
-    expect(t.match(/#\d\d:\d\d:\d\d-\d#/g)).toHaveLength(1);
+    expect(text.slice(text.indexOf("Diese Stücke"), firstStamp)).not.toContain("#");
+    expect(text.match(/#\d\d:\d\d:\d\d-\d#/g)).toHaveLength(1);
     // Reference in the same paragraph as the time mark.
-    expect(t).toContain("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
+    expect(text).toContain("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(xml.match(/<w:br\/>/g)).toHaveLength(1);
   });
 
   it("without context: no heading “Kontext” or “Chronologie”", async () => {
-    const t = text(
-      documentXml(await createSessionTranscriptDocx(fake([line]), { mediaFileName: "m.mp4", stills: new Map() })),
+    const text = getText(
+      getDocumentXml(await createSessionTranscriptDocx(fake([line]), { mediaFileName: "m.mp4", stills: new Map() })),
     );
-    expect(t).not.toContain("Chronologie");
-    expect(t).not.toContain("Diese Stücke");
+    expect(text).not.toContain("Chronologie");
+    expect(text).not.toContain("Diese Stücke");
   });
 });

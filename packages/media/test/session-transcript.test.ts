@@ -6,8 +6,8 @@ import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
-const sha = (n: number) => n.toString(16).padStart(64, "0");
-const at = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
+const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
 
 describe("Session transcript by episodes", () => {
   it("orders lines at the same position (interval card) by time of day, not by kind (issue #153)", () => {
@@ -16,24 +16,42 @@ describe("Session transcript by episodes", () => {
     const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
     const device = store.addDevice({ sessionId, label: "Rekorder" });
     const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-    const audio = store.addSource({ ...base, kind: "audio", fileName: "REC.m4a", sha256: sha(1), durationMs: 600_000 });
-    const photo = store.addSource({ ...base, kind: "photo", fileName: "IMG.jpg", sha256: sha(2), durationMs: null });
-    const page = store.addSource({ ...base, kind: "diary", fileName: "S01.jpg", sha256: sha(3), durationMs: null });
-    const ev = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...ev, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...ev, sourceId: photo.id, localMs: at(10, 10) });
+    const audio = store.addSource({
+      ...base,
+      kind: "audio",
+      fileName: "REC.m4a",
+      sha256: fakeSha256(1),
+      durationMs: 600_000,
+    });
+    const photo = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG.jpg",
+      sha256: fakeSha256(2),
+      durationMs: null,
+    });
+    const page = store.addSource({
+      ...base,
+      kind: "diary",
+      fileName: "S01.jpg",
+      sha256: fakeSha256(3),
+      durationMs: null,
+    });
+    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: getUtcMs(10, 10) });
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: at(10, 5),
+      notedAtMs: getUtcMs(10, 5),
       mode: "short",
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
-    const t = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
-    const kinds = t.entries.filter((e) => e.montageMs === 0).map((e) => e.kind);
+    const kinds = transcript.entries.filter((e) => e.montageMs === 0).map((e) => e.kind);
     expect(kinds[0]).toBe("card");
     expect(kinds.indexOf("diary")).toBeLessThan(kinds.indexOf("photo"));
     store.close();
@@ -47,18 +65,30 @@ describe("Tail after the last event", () => {
     const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
     const device = store.addDevice({ sessionId, label: "Rekorder" });
     const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
-    const audio = store.addSource({ ...base, kind: "audio", fileName: "REC.m4a", sha256: sha(1), durationMs: 600_000 });
-    const photo = store.addSource({ ...base, kind: "photo", fileName: "IMG.jpg", sha256: sha(2), durationMs: null });
-    const ev = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...ev, sourceId: audio.id, localMs: at(10, 15) });
-    store.addEvidence({ ...ev, sourceId: photo.id, localMs: at(10, 24, 50) });
+    const audio = store.addSource({
+      ...base,
+      kind: "audio",
+      fileName: "REC.m4a",
+      sha256: fakeSha256(1),
+      durationMs: 600_000,
+    });
+    const photo = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG.jpg",
+      sha256: fakeSha256(2),
+      durationMs: null,
+    });
+    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, localMs: getUtcMs(10, 24, 50) });
     // When: the session transcript is built in real time
-    const t = createSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00
-    expect(t.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
-    expect(t.plan.durationMs).toBe(650_000);
+    expect(transcript.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
+    expect(transcript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
-    expect(t.entries.filter((e) => e.kind === "card")).toEqual([]);
+    expect(transcript.entries.filter((e) => e.kind === "card")).toEqual([]);
     store.close();
   });
 });

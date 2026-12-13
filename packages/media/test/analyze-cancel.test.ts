@@ -33,36 +33,36 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
 
   it("the level measurement reports a cancellation as a cancellation, not as an unknown level", async () => {
     // When: the measurement is cancelled as soon as it has begun
-    const ctrl = new AbortController();
-    const run = measureSessionLevels(store, sessionId, {
+    const controller = new AbortController();
+    const levels = measureSessionLevels(store, sessionId, {
       measureMissing: true,
-      signal: ctrl.signal,
+      signal: controller.signal,
       onProgress: (done, total) => {
-        if (done === 0 && total > 0) queueMicrotask(() => ctrl.abort());
+        if (done === 0 && total > 0) queueMicrotask(() => controller.abort());
       },
     });
     // Then: it ends with a cancellation
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await expect(levels).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("the audio analysis stops in the middle of a file without reporting it as unreadable", async () => {
     // When: the analysis is cancelled as soon as the first file is running
-    const ctrl = new AbortController();
-    const run = analyzeSession(store, sessionId, {
-      signal: ctrl.signal,
+    const controller = new AbortController();
+    const analysis = analyzeSession(store, sessionId, {
+      signal: controller.signal,
       // Cancel as soon as the first file is running.
       onProgress: (done, total) => {
-        if (done === 0 && total > 0) queueMicrotask(() => ctrl.abort());
+        if (done === 0 && total > 0) queueMicrotask(() => controller.abort());
       },
     });
     // Then: it ends with a cancellation and leaves no proposals
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await expect(analysis).rejects.toMatchObject({ name: "AbortError" });
     expect(store.listAnchors(sessionId).filter((a) => a.proposed)).toEqual([]);
   });
 
   it("afterwards the analysis runs through completely", async () => {
-    const r = await analyzeSession(store, sessionId);
-    expect(r.failed).toEqual([]);
+    const result = await analyzeSession(store, sessionId);
+    expect(result.failed).toEqual([]);
   });
 
   it("reports each source without analysis with its own error and cause", async () => {
@@ -78,10 +78,10 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
       kind: "missing",
     });
     // When: it is analysed
-    const r = await analyzeSession(fresh, id, { skip: new Map([[skipped!.id, reason]]) });
+    const result = await analyzeSession(fresh, id, { skip: new Map([[skipped!.id, reason]]) });
     // Then: both are under failed, the reported one unchanged, the missing one with the read error as cause
-    expect(r.total).toBeGreaterThanOrEqual(2);
-    expect(r.failed).toEqual([
+    expect(result.total).toBeGreaterThanOrEqual(2);
+    expect(result.failed).toEqual([
       {
         sourceId: gone!.id,
         error: expect.objectContaining({
@@ -91,7 +91,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
       },
       { sourceId: skipped!.id, error: reason },
     ]);
-    expect(r.failed[0]!.error.causeChain).toBeDefined();
+    expect(result.failed[0]!.error.causeChain).toBeDefined();
     fresh.close();
   });
 });

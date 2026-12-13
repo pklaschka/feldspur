@@ -13,12 +13,12 @@ import { log, logCommand, logSize, setLogEnabled, setLogSink } from "../src/log.
 import { hasFFmpeg, makeFieldDay } from "./fixtures.ts";
 
 /** Captures the log while `fn` runs. */
-async function protocol(fn: () => Promise<unknown>): Promise<string[]> {
+async function recordLog(action: () => Promise<unknown>): Promise<string[]> {
   const lines: string[] = [];
   const before = setLogSink((l) => lines.push(l));
   setLogEnabled(true);
   try {
-    await fn();
+    await action();
   } finally {
     setLogEnabled(false);
     setLogSink(before);
@@ -38,7 +38,7 @@ describe("Work log", () => {
   });
 
   it("writes one line per step with time of day, area and text", async () => {
-    const lines = await protocol(async () => log("export", "writes session transcript"));
+    const lines = await recordLog(async () => log("export", "writes session transcript"));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/^\d\d:\d\d:\d\d\.\d{3} export +writes session transcript$/);
   });
@@ -72,7 +72,7 @@ describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
     makeFieldDay(join(dir, "roh"));
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
-    collect = await protocol(async () => applyImport(store, sessionId, await scanPaths([join(dir, "roh")])));
+    collect = await recordLog(async () => applyImport(store, sessionId, await scanPaths([join(dir, "roh")])));
   });
   afterAll(() => {
     store?.close();
@@ -91,14 +91,14 @@ describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
   it("names every ffprobe call with command line and end", () => {
     const start = collect.find((l) => / ffmpeg +#\d+ starts ffprobe .*ZOOM0004\.m4a/.test(l));
     expect(start).toBeDefined();
-    const run = start!.match(/#(\d+)/)![1];
-    expect(collect.some((l) => l.includes(`#${run} done after`))).toBe(true);
+    const runNumber = start!.match(/#(\d+)/)![1];
+    expect(collect.some((l) => l.includes(`#${runNumber} done after`))).toBe(true);
   });
 
   it("names every written file with path and size when exporting", { timeout: 120_000 }, async () => {
     // When: exported without montage video
     const out = join(dir, "out");
-    const lines = await protocol(() => exportSession(store, sessionId, out, { video: false }));
+    const lines = await recordLog(() => exportSession(store, sessionId, out, { video: false }));
 
     // Then: start, every file and the end are in the log
     const text = lines.join("\n");
