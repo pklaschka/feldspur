@@ -63,17 +63,17 @@ describe("range of the axis", () => {
 
   it("turns a moment into a share of the axis and back", () => {
     // Given
-    const moment = getSessionPlainDateTimeMs(11, 0);
+    const momentPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0);
 
     // When
-    const share = getShare(range, moment);
+    const share = getShare(range, momentPlainDateTimeMs);
 
     // Then
     expect(share).toBeGreaterThan(0);
     expect(share).toBeLessThan(1);
-    expect(getPlainDateTimeMsAtShare(range, share)).toBeCloseTo(moment, 3);
+    expect(getPlainDateTimeMsAtShare(range, share)).toBeCloseTo(momentPlainDateTimeMs, 3);
     expect(toPercent(0.123456789)).toBe("12.3457%");
-    expect(toHourMinutePlainTimeString(moment)).toBe("11:00");
+    expect(toHourMinutePlainTimeString(momentPlainDateTimeMs)).toBe("11:00");
   });
 });
 
@@ -167,18 +167,18 @@ describe("tracks of the axis", () => {
     expect(getItemKinds(camera.laneItems)).toEqual(["moment"]);
     expect(diary.laneItems.map((item) => item.id)).toEqual(["entry-e2"]);
     for (const track of tracks) {
-      const starts = track.laneItems.map((item) => item.startShare);
-      expect(starts).toEqual(starts.toSorted((a, b) => a - b));
+      const startShares = track.laneItems.map((item) => item.startShare);
+      expect(startShares).toEqual(startShares.toSorted((a, b) => a - b));
     }
   });
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
-    const untimed = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
-    const track = tracks.find((candidate) => candidate.rows.includes(untimed))!;
+    const untimedRow = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
+    const track = tracks.find((candidate) => candidate.rows.includes(untimedRow))!;
 
     // Then
-    expect(track.laneItems.some((item) => item.id === untimed.id)).toBe(false);
+    expect(track.laneItems.some((item) => item.id === untimedRow.id)).toBe(false);
   });
 });
 
@@ -197,10 +197,10 @@ describe("arrow keys on the axis", () => {
 
   it("change to the item nearest in time on the next track that holds anything", () => {
     // When
-    const below = findItemIdForKey(tracks, first!.id, "ArrowDown")!;
+    const itemIdBelow = findItemIdForKey(tracks, first!.id, "ArrowDown")!;
 
     // Then
-    const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === below));
+    const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === itemIdBelow));
     expect(trackIndex).toBeGreaterThan(tracks.indexOf(tripod));
     expect(findItemIdForKey(tracks, tracks[0]!.laneItems[0]!.id, "ArrowUp")).toBeNull();
     expect(findItemIdForKey(tracks, first!.id, "a")).toBeNull();
