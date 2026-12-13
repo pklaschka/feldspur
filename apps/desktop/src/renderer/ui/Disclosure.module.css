@@ -1,0 +1,45 @@
+/*
+ * A line that unfolds what lies below it (`Disclosure.tsx`).
+ */
+@layer ui {
+  .disclosure {
+    border-block-start: var(--hairline) solid var(--line);
+    font-size: var(--text-small);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  .chevron {
+    flex: none;
+    color: var(--muted);
+    /* The sign points down; folded, it points at the line. */
+    rotate: -90deg;
+    transition: rotate var(--motion-fast) var(--ease-out);
+
+    .disclosure[open] & {
+      rotate: 0deg;
+    }
+  }
+
+  .summary {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: var(--text-label);
+    text-align: end;
+  }
+
+  .content {
+    padding-block-end: var(--space-3);
+  }
+}

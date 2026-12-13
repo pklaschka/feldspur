@@ -22,6 +22,8 @@ import { TaskPanel } from "./TaskPanel.tsx";
 import { useTimelineViewport } from "./useTimelineViewport.ts";
 import { timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
+import { FileInspector } from "./FileInspector.tsx";
+import { useInspectedFile } from "./useInspectedFile.ts";
 import styles from "./Room.module.css";
 
 /**
@@ -54,6 +56,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   );
   const tracks = getTracks(view, range);
   const timelineId = useId();
+  const { inspectedFile, closeInspector } = useInspectedFile(view);
   const contentRange = getContentRange(view) ?? range;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
@@ -70,10 +73,22 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       onKeyUpCapture={keepSpaceFromPressing}
     >
       <Minimap tracks={tracks} range={range} contentRange={contentRange} viewport={viewport} timelineId={timelineId} />
-      <div className={styles.column}>
-        <TimelineToolbar viewport={viewport} range={range} session={view.session} />
-        <Timeline id={timelineId} view={view} tracks={tracks} range={range} viewport={viewport} envelopes={envelopes} />
-        <TaskPanel view={view} />
+      <div className={styles.body}>
+        <div className={styles.column}>
+          <TimelineToolbar viewport={viewport} range={range} session={view.session} />
+          <Timeline
+            id={timelineId}
+            view={view}
+            tracks={tracks}
+            range={range}
+            viewport={viewport}
+            envelopes={envelopes}
+          />
+          <TaskPanel view={view} />
+        </div>
+        {inspectedFile && (
+          <FileInspector key={inspectedFile.id} row={inspectedFile} view={view} onClose={closeInspector} />
+        )}
       </div>
     </div>
   );

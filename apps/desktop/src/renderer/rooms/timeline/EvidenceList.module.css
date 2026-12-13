@@ -1,0 +1,14 @@
+/*
+ * “Zeitbelege” in the sidebar of a file (`EvidenceList.tsx`).
+ */
+@layer app {
+  .evidenceList {
+    display: grid;
+    border-block-end: var(--hairline) solid var(--line);
+  }
+
+  .empty {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

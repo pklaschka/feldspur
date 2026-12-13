@@ -8,6 +8,13 @@
     min-block-size: 100%;
   }
 
+  /* The column and, while a file is selected, its sidebar beside it. */
+  .body {
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+  }
+
   /* Bar, tracks and the task panel, one below the other. */
   .column {
     display: flex;

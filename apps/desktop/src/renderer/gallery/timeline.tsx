@@ -13,6 +13,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -250,6 +251,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
   },
   ...TIMELINE_ANCHOR_STATES,
+  ...TIMELINE_INSPECTOR_STATES,
   {
     id: "timeline-playhead",
     group: "rooms/timeline",
@@ -281,8 +283,9 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-selected",
     group: "rooms/timeline",
-    title: "Time axis with a recording the address points at",
-    render: showApp(`${ROOM}?source=v1`),
+    title: "Time axis with a recording the address points at, and its sidebar",
+    // Not the first video: its bar gets narrow beside the sidebar and lies under an anchor's mark.
+    render: showApp(`${ROOM}?source=v4`),
   },
   {
     id: "timeline-empty",

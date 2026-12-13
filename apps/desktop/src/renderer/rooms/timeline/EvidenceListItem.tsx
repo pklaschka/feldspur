@@ -1,0 +1,98 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import type { EvidenceRow } from "../../../shared/api.ts";
+import { formatDurationShort, formatOffsetDigits } from "../../i18n/index.ts";
+import { Switch } from "../../ui/index.ts";
+import { getEvidenceStatement } from "./fileInspector.ts";
+import styles from "./EvidenceListItem.module.css";
+
+/** The kinds of time evidence by their names in the list. The view types the kind only as text. */
+const EVIDENCE_KIND_TEXT: Readonly<Record<string, MessageDescriptor>> = {
+  // lingui-set comment="Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence"
+  metadata: msg`Metadaten`,
+  filename: msg`Dateiname`,
+  spoken: msg`Angesagte Uhrzeit`,
+  anchor: msg`Anker`,
+  manual: msg`Von Hand eingetragen`,
+  checked: msg`Von dir geprüft`,
+  // lingui-reset
+};
+
+/** Properties of `EvidenceListItem`. */
+export interface EvidenceListItemProps {
+  evidence: EvidenceRow;
+  /** A change is on its way: the switch rests. */
+  isPending: boolean;
+  /** Switches the evidence on or off for the file's place. */
+  onEnabledChange: (evidenceId: string, isEnabled: boolean) => void;
+}
+
+/**
+ * One piece of time evidence in the sidebar of a file: a mark that is filled when the file's place rests on it, a
+ * switch with the kind's name that takes it in or out of the reckoning, what it states, and at the end whether it
+ * counts and how exact it is. Evidence derived from an anchor cannot be switched off here: the anchor is deleted on
+ * the axis.
+ */
+export function EvidenceListItem({ evidence, isPending, onEnabledChange }: EvidenceListItemProps) {
+  const { i18n, t } = useLingui();
+  const kindText = EVIDENCE_KIND_TEXT[evidence.kind];
+  const kindName = kindText
+    ? i18n._(kindText)
+    : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
+  const tolerance = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
+  return (
+    <li className={styles.evidenceListItem} data-chosen={evidence.chosen || undefined}>
+      <i className={styles.mark} aria-hidden="true" />
+      <div className={styles.text}>
+        <Switch
+          checked={evidence.enabled}
+          disabled={isPending || evidence.derived}
+          onChange={(isEnabled) => onEnabledChange(evidence.id, isEnabled)}
+        >
+          <b>{kindName}</b>
+        </Switch>
+        <EvidenceStatement evidence={evidence} />
+      </div>
+      <p className={styles.standing}>
+        {evidence.chosen ? (
+          <Trans comment="At the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”">
+            gilt
+            <br />± {tolerance}
+          </Trans>
+        ) : evidence.enabled ? (
+          <span aria-hidden="true">–</span>
+        ) : (
+          <Trans comment="At the end of a line of time evidence: it is switched off and does not count">aus</Trans>
+        )}
+      </p>
+    </li>
+  );
+}
+
+/** What the evidence states: the time it names and, for a device clock that is corrected, by how much. */
+function EvidenceStatement({ evidence }: { evidence: EvidenceRow }) {
+  const { i18n } = useLingui();
+  const statement = getEvidenceStatement(evidence);
+  if (!statement) return null;
+  const statedPlainTimeString = toPlainTimeString(statement.statedPlainDateTimeMs);
+  const offset = formatOffsetDigits(Math.abs(statement.deviceClockOffsetMs), i18n.locale);
+  return (
+    <p className={styles.statement}>
+      {statement.deviceClockOffsetMs === 0 ? (
+        <Trans comment="Below a piece of time evidence: the time it names, hh:mm:ss">
+          nennt {statedPlainTimeString}
+        </Trans>
+      ) : statement.deviceClockOffsetMs > 0 ? (
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47">
+          Gerät sagt {statedPlainTimeString}, es geht {offset} vor
+        </Trans>
+      ) : (
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47">
+          Gerät sagt {statedPlainTimeString}, es geht {offset} nach
+        </Trans>
+      )}
+    </p>
+  );
+}

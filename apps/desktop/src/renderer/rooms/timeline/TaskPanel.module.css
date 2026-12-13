@@ -27,7 +27,13 @@
 
   /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
   .helpLink {
+    /* High enough to hit, also where the head gets narrow and its neighbours come close. */
+    --link-target-height: calc(6 * var(--grid));
+
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    min-block-size: var(--link-target-height);
     font-size: var(--text-small);
     anchor-name: --clock-help-link;
   }
