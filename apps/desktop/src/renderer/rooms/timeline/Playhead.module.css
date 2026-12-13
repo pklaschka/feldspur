@@ -1,5 +1,5 @@
 /*
- * The playhead (`Playhead.tsx`): a line in the accent colour at its share of the axis, `--at`. What it lies on
+ * The playhead (`Playhead.tsx`): a line in the accent colour at its fraction of the axis, `--at`. What it lies on
  * must be positioned.
  */
 @layer app {

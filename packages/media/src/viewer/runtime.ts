@@ -75,7 +75,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return `#${padTwoDigits(Math.floor(wholeSeconds / 3600))}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const toPercent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
+  const formatPercent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
   const app = getElement("app");
   const video = host ? host.video : getElement<HTMLVideoElement>("video-element");
   const transcriptList = getElement("transcript");
@@ -294,8 +294,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       `segment ${isEpisode ? "episode" : "gap"}`,
       isEpisode && segment.n ? `Episode ${segment.n}` : "",
     );
-    segmentElement.style.left = toPercent(segment.m0 / 1000);
-    segmentElement.style.width = `calc(${toPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
+    segmentElement.style.left = formatPercent(segment.m0 / 1000);
+    segmentElement.style.width = `calc(${formatPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
     if (isEpisode) {
       (segmentElement as HTMLButtonElement).type = "button";
       segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
@@ -311,7 +311,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = createElement("i", `tick ${entry.kind}`);
-    tickMark.style.left = toPercent(entry.time);
+    tickMark.style.left = formatPercent(entry.time);
     tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}`;
     getElement("marks").append(tickMark);
   }
@@ -362,8 +362,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const zoomLayer = createElement("div", "zoom-inner");
     for (const clip of lane.clips) {
       const clipElement = createElement("div", "clip");
-      clipElement.style.left = toPercent(clip.m0 / 1000);
-      clipElement.style.width = toPercent((clip.m1 - clip.m0) / 1000);
+      clipElement.style.left = formatPercent(clip.m0 / 1000);
+      clipElement.style.width = formatPercent((clip.m1 - clip.m0) / 1000);
       clipElement.title = `${clip.label} · ${clip.file} · ${toPlainTimeStringAt(clip.m0 / 1000)}–${toPlainTimeStringAt(clip.m1 / 1000 - 0.001)}`;
       if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
@@ -1452,7 +1452,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       .forEach((n) => n.remove());
     for (const hit of state.hits) {
       const tick = createElement("i", "tick hit");
-      tick.style.left = toPercent(hit.entry.time);
+      tick.style.left = formatPercent(hit.entry.time);
       getElement("marks").append(tick);
     }
     const hasQuery = !!state.query;

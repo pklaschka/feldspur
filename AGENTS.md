@@ -315,8 +315,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
   was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearcherRows()`), auch
   wenn es dafür liest, rechnet oder zusammensetzt; `find…` für eine Suche, die leer ausgehen kann
-  (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen; `to…` für Umwandlungen
-  (`toValidMontageFormat()`); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
+  (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen oder für das Stylesheet; `to…` nur für
+  Umwandlungen in eine Form, die sich zurücklesen lässt oder einer Norm folgt (`toValidMontageFormat()`,
+  `toPlainDateString()`), also `formatPercent()` statt `toPercent()` (#385); `is…`/`has…` für Prüfungen (`isSamePath()`). Kein `describe…`, `build…`, `read…` oder
   `list…` für bloßes Liefern. Hinter dem Verb steht, WAS geliefert wird, ohne Rätselwort: nicht
   `findLastProjectParent()`, sondern `findFolderContainingLastProjectFolder()`. Ein Nomen allein (`projectInfo()`)
   liest sich wie ein Wert. (#365) Eine Prüfung darf auch ein Verb in der dritten Person sein, das schon wie eine
@@ -336,6 +337,15 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Liefert eine Hilfe eine
   geänderte Kopie, heißt sie `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
   („Stück“ für den Montageabschnitt), kommen auch in Tests nicht zurück (`createMontageShot()`). (#375)
+- **Anteile und Zeiträume sagen, wovon.** Ein Wert von 0 bis 1 heißt nach dem Ganzen, auf das er sich bezieht
+  (`axisFraction` für die Zeitachse, `sliderFraction` für den Zoom-Regler), nicht `share`, `ratio` oder `fraction`
+  allein. Ein Zeitraum von–bis heißt `…Range` (`AxisRange`, `getContentRange()`), nicht `span`. Jede Familie solcher
+  Maße steht als Tabelle im README des Moduls, das sie einführt (Zeitskalen: `packages/core/README.md`, Maße der
+  Achse: `rooms/timeline/README.md`); wer ein neues Maß einführt, trägt es dort ein. (#385)
+- **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
+  Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
+  Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
+  liefert. (#385)
 - **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
   Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
   Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)

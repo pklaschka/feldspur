@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { toCSSVars } from "../../ui/index.ts";
-import { toPercent } from "./axis.ts";
+import { formatPercent } from "./axis.ts";
 import type { LaneItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./LaneItemButton.module.css";
@@ -21,7 +21,7 @@ export interface LaneItemButtonProps {
 }
 
 /**
- * Something on a track of the time axis, as a button at its share of the axis: a recording as a bar in the colour
+ * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
  * moment it was noted. What still needs a look is drawn dashed (hollow for a photo). A click selects it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
@@ -72,8 +72,8 @@ export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButton
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}
       style={toCSSVars({
-        start: toPercent(item.startShare),
-        length: item.kind === "moment" ? undefined : toPercent(item.lengthShare),
+        start: formatPercent(item.startAxisFraction),
+        length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
       })}
       onClick={() => props.onSelect(item)}
       {...{ [ITEM_ID_ATTRIBUTE]: item.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
