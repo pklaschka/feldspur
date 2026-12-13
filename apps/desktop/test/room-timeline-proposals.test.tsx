@@ -86,7 +86,7 @@ describe("suggestions in the table of clocks", () => {
   });
 
   const getRoom = () => document.querySelector("main")!;
-  const getClockRow = (deviceLabel: string) =>
+  const getDeviceClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
@@ -98,7 +98,7 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
 
     // Then
-    const row = getClockRow("Handy Testperson A");
+    const row = getDeviceClockRow("Handy Testperson A");
     expect(row.getAttribute("aria-current")).toBe("true");
     expect(row.textContent).toContain("Vorschlag: 0:12 vor");
     expect(row.textContent).toContain("Tonspur passt deutlich");
@@ -114,7 +114,9 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => view });
 
     // Then
-    expect(getClockRow("Handy Testperson A").textContent).toContain("Tonspur passt nur schwach. Hör erst hinein.");
+    expect(getDeviceClockRow("Handy Testperson A").textContent).toContain(
+      "Tonspur passt nur schwach. Hör erst hinein.",
+    );
   });
 
   it("accepts a suggestion, says so in the row and keeps the focus in it", async () => {
@@ -123,10 +125,10 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
 
     // When
-    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+    await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));
 
     // Then
-    const row = getClockRow("Handy Testperson A");
+    const row = getDeviceClockRow("Handy Testperson A");
     expect(confirmAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
     expect(row.textContent).toContain("geht 0:12 vor");
     expect(row.textContent).toContain("eben übernommen");
@@ -140,10 +142,10 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, rejectAnchor });
 
     // When
-    await click(getMenuItem(getClockRow("Handy Testperson A"), "Vorschlag verwerfen"));
+    await click(getMenuItem(getDeviceClockRow("Handy Testperson A"), "Vorschlag verwerfen"));
 
     // Then: the clock waits without a suggestion again
-    const row = getClockRow("Handy Testperson A");
+    const row = getDeviceClockRow("Handy Testperson A");
     expect(rejectAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
     expect(row.textContent).toContain("nicht abgeglichen");
     expect(row.getAttribute("aria-current")).toBeNull();
@@ -177,7 +179,7 @@ describe("suggestions in the table of clocks", () => {
     const confirmAnchor = vi.fn(() => Promise.reject(new Error("kaputt")));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
-    const button = getButton(getClockRow("Handy Testperson A"), "Übernehmen")!;
+    const button = getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen")!;
     button.focus();
 
     // When
@@ -185,8 +187,8 @@ describe("suggestions in the table of clocks", () => {
 
     // Then
     expect(getToasts()).toHaveLength(1);
-    expect(getButton(getClockRow("Handy Testperson A"), "Übernehmen")).toBe(document.activeElement);
-    expect(getClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
+    expect(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen")).toBe(document.activeElement);
+    expect(getDeviceClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
     log.mockRestore();
   });
 
@@ -199,17 +201,17 @@ describe("suggestions in the table of clocks", () => {
       historyState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
       undo: async () => ({ label: "Vorschlag übernommen", project: PROJECT, view: VIEW, target: null }),
     });
-    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+    await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));
 
     // When: undone, then accepted again from the button
     await press({ key: "z", ctrlKey: true });
-    const button = getButton(getClockRow("Handy Testperson A"), "Übernehmen")!;
-    expect(getClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
+    const button = getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen")!;
+    expect(getDeviceClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
     button.focus();
     await click(button);
 
     // Then
-    const row = getClockRow("Handy Testperson A");
+    const row = getDeviceClockRow("Handy Testperson A");
     expect(row.textContent).toContain("eben übernommen");
     expect(row.contains(document.activeElement)).toBe(true);
   });
@@ -234,8 +236,8 @@ describe("suggestions in the table of clocks", () => {
 
     // Then
     expect(getButton(getRoom(), "Alle eindeutigen übernehmen")).toBeUndefined();
-    expect(getClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
-    expect(getClockRow("Fotos Gehege").textContent).toContain("eben übernommen");
+    expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("eben übernommen");
     expect(document.activeElement?.textContent).toBe("Vorschläge aus den Tonspuren suchen");
   });
 });

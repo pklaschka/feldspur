@@ -20,7 +20,7 @@ import { showToast } from "../../ui/index.ts";
 const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 
 /**
- * The audio analysis for the work area: asks the main process to compare the session's audio tracks and puts its
+ * The audio analysis for the task panel: asks the main process to compare the session's audio tracks and puts its
  * answer into the cache (the new view with the suggestions, what went wrong). A run that went through says at the
  * lower edge how many suggestions wait now; so does a cancelled one. What runs meanwhile is the main process's to
  * say; it arrives in the cache through `platform`.

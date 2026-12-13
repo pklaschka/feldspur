@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { EpisodeRow } from "../../../shared/api.ts";
 import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axis.ts";
-import type { AxisView } from "./axisView.ts";
+import type { TimelineViewport } from "./timelineViewport.ts";
 import {
   clampEdgePlainDateTimeMs,
   findEdgeStepDurationMs,
@@ -13,7 +13,7 @@ import {
 export interface EdgeMoveInput {
   episode: EpisodeRow;
   range: AxisRange;
-  axisView: AxisView;
+  viewport: TimelineViewport;
   /**
    * Called when a boundary was let go at a new place, with where it lay and where it lies now.
    *
@@ -46,7 +46,7 @@ interface MovingEdge {
  *   grip of an edge.
  */
 // long-function: one gesture from press to release; its handlers share the boundary on its way
-export function useEdgeMove({ episode, range, axisView, onMoveEdge }: EdgeMoveInput) {
+export function useEdgeMove({ episode, range, viewport, onMoveEdge }: EdgeMoveInput) {
   const [movingEdge, setMovingEdge] = useState<MovingEdge | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const shownEpisode: EpisodeRow = {
@@ -55,7 +55,7 @@ export function useEdgeMove({ episode, range, axisView, onMoveEdge }: EdgeMoveIn
     ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
   };
   const getAskedPlainDateTimeMs = (clientX: number) => {
-    const axisFraction = axisView.getAxisFractionAtClientX(clientX);
+    const axisFraction = viewport.getAxisFractionAtClientX(clientX);
     return axisFraction === null ? null : getPlainDateTimeMsAtAxisFraction(range, axisFraction);
   };
   const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {

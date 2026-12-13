@@ -5,7 +5,7 @@ import styles from "./Playhead.module.css";
 
 /**
  * The playhead: a line at the moment the shared playback stands at, over whatever it is laid on (the tracks, the
- * day strip). It moves up to 60 times per second, so it follows the playback store directly and writes its place to
+ * minimap). It moves up to 60 times per second, so it follows the playback store directly and writes its place to
  * its own element; React does not draw anew. Hidden while the playback stands nowhere.
  */
 export function Playhead({ range }: { range: AxisRange }) {

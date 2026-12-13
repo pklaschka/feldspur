@@ -21,12 +21,12 @@ export interface ProposalCheckProps {
 }
 
 /**
- * “Zur Kontrolle anhören” in the work area: the two recordings of a suggestion sound together as the suggestion lays
+ * “Zur Kontrolle anhören” in the task panel: the two recordings of a suggestion sound together as the suggestion lays
  * them, the reference in the left ear and the other in the right. Beside the picture of the recording (a video shows
  * it) stand what the suggestion says, which recording is in which ear, and what to do with it: “Übernehmen”,
  * “Verwerfen”, or listen once more. A file that cannot be played is named (in a live region that is always there).
  * The heading takes the focus as the pane appears; it sits below the title “Zur Kontrolle anhören” (`h2`) in the
- * head of the work area. Give it `key` by the suggestion: new players for each.
+ * head of the task panel. Give it `key` by the suggestion: new players for each.
  */
 export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();

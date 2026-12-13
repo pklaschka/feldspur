@@ -43,15 +43,15 @@ describe("the two recordings of a suggestion", () => {
 });
 
 describe("what the room remembers about listening", () => {
-  it("unfolds the work area for the suggestion and forgets it when listening stops", () => {
+  it("unfolds the task panel for the suggestion and forgets it when listening stops", () => {
     // Given
-    const state: TimelineState = { rememberedAxisView: null, isWorkAreaCollapsed: true, listenedProposalId: null };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: true, listenedProposalId: null };
 
     // When
     step(state, { type: "listenToProposal", anchorId: "proposal-1" });
 
     // Then
-    expect(state).toMatchObject({ isWorkAreaCollapsed: false, listenedProposalId: "proposal-1" });
+    expect(state).toMatchObject({ isTaskPanelCollapsed: false, listenedProposalId: "proposal-1" });
 
     // When
     step(state, { type: "stopListening" });
@@ -232,12 +232,12 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(players.play).toHaveBeenCalledTimes(2);
   });
 
-  it("stops as the work area is folded, so nothing sounds out of sight", async () => {
+  it("stops as the task panel is folded, so nothing sounds out of sight", async () => {
     // Given
     await openListening();
 
     // When
-    await settleAfter(() => timeline.send({ type: "toggleWorkArea" }));
+    await settleAfter(() => timeline.send({ type: "toggleTaskPanel" }));
 
     // Then
     expect(players.isPlaying(getReferencePlayer())).toBe(false);

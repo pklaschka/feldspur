@@ -2,7 +2,7 @@
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
  * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
- * work area with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
+ * task panel with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
  * match for a device).
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -115,7 +115,7 @@ const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
 
-/** “Wie funktioniert das?” in the head of the work area. */
+/** “Wie funktioniert das?” in the head of the task panel. */
 const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
 /** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
 const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
@@ -190,14 +190,14 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-zoomed",
     group: "rooms/timeline",
-    title: "Time axis zoomed in: the frame on the day strip marks the visible part",
+    title: "Time axis zoomed in: the frame on the minimap marks the visible part",
     render: showAfterSteps([{ type: "22", into: ZOOM_SLIDER_SELECTOR }], showApp(ROOM)),
   },
   {
     id: "timeline-episodes",
     design: "zeitachse",
     group: "rooms/timeline",
-    title: "Time axis of a session that forms episodes: the episodes row with grips, gaps and loud spots",
+    title: "Time axis of a session that forms episodes: the episode track with grips, gaps and loud spots",
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
   },
   {

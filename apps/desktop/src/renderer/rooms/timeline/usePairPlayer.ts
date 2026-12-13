@@ -17,7 +17,7 @@ import { timeline } from "./store.ts";
  * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
  * itself stays silent (`usePlayer` rests). The pair starts as the players appear, with the playhead at where the
  * reference starts; while it sounds, the playhead follows the reference, so the red line shows where one listens.
- * Folding the work area stops it, so nothing sounds out of sight; so does the end of either file.
+ * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
  *
  * The media elements are drawn by the caller (the video shows its picture) and take `referencePlayerProps` and
  * `proposedPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
@@ -35,7 +35,7 @@ export function usePairPlayer(pair: ListenedPair) {
   // Calls off a start that still waits for the files to load.
   const pendingStart = useRef<AbortController | null>(null);
   const isPlaying = usePlayback((state) => state.playing);
-  const isWorkAreaCollapsed = timeline.useValue((state) => state.isWorkAreaCollapsed);
+  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const startPoints = { referenceMediaMs: pair.reference.startMediaMs, proposedMediaMs: pair.proposed.startMediaMs };
 
   const startAt = (points: Parameters<typeof startPlayers>[2]) => {
@@ -91,10 +91,10 @@ export function usePairPlayer(pair: ListenedPair) {
     else stopAsAsked();
   }, [isPlaying, reference, proposed]);
 
-  // Nothing sounds in a folded work area.
+  // Nothing sounds in a folded task panel.
   useEffect(() => {
-    if (isWorkAreaCollapsed) playback.pause();
-  }, [isWorkAreaCollapsed]);
+    if (isTaskPanelCollapsed) playback.pause();
+  }, [isTaskPanelCollapsed]);
 
   // While the two sound, the red line follows the reference, and the two are kept in step.
   const { startPlainDateTimeMs } = pair.reference;

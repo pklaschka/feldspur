@@ -1,0 +1,78 @@
+import { Plural, Trans } from "@lingui/react/macro";
+import { memo } from "react";
+import { KIND_ICON } from "../../platform/index.ts";
+import { DeviceClockStatus, Icon } from "../../ui/index.ts";
+import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
+import type { Envelope } from "./envelope.ts";
+import { TimelineItemButton } from "./TimelineItemButton.tsx";
+import type { TimelineItem, Track } from "./tracks.ts";
+import styles from "./TimelineTrack.module.css";
+
+/** Properties of `TimelineTrack`. */
+export interface TimelineTrackProps {
+  track: Track;
+  /** Id of the selected item, if it lies on this track. */
+  selectedItemId: string | null;
+  /** Id of the item Tab reaches, if it lies on this track. */
+  tabStopItemId: string | null;
+  /** Selects an item; keep it stable, or every row is drawn anew. */
+  onSelect: (item: TimelineItem) => void;
+  /** Opens an item (double click); keep it stable as well. */
+  onOpen: (item: TimelineItem) => void;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
+  hoverCardId: string;
+}
+
+/**
+ * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
+ * then the track lane with everything of the device that has a position. The header stays in place while the track lane scrolls.
+ * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
+ * `memo`: selecting an item draws only the tracks of the old and the new one anew.
+ */
+export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
+  const { track } = props;
+  const { device, clockState } = track;
+  const kind = device?.kind ?? "other";
+  const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
+  return (
+    <li className={styles.timelineTrack}>
+      <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
+        <span className={styles.kindIcon} data-kind={kind}>
+          <Icon name={KIND_ICON[kind]} />
+        </span>
+        <div className={styles.headerText}>
+          <h3 className={styles.deviceName}>
+            {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
+          </h3>
+          <div className={styles.deviceClock}>
+            {kind === "diary" ? (
+              <Plural
+                comment="In the head of the diary's track: how many of its entries lie on the time axis"
+                value={entryCount}
+                one="# Eintrag"
+                other="# Einträge"
+              />
+            ) : (
+              clockState && <DeviceClockStatus state={clockState} showAnchorIcon />
+            )}
+          </div>
+        </div>
+      </div>
+      <div className={styles.trackLane}>
+        {track.timelineItems.map((item) => (
+          <TimelineItemButton
+            key={item.id}
+            item={item}
+            isSelected={item.id === props.selectedItemId}
+            isTabStop={item.id === props.tabStopItemId}
+            onSelect={props.onSelect}
+            onOpen={props.onOpen}
+            envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
+            hoverCardId={props.hoverCardId}
+          />
+        ))}
+      </div>
+    </li>
+  );
+});
