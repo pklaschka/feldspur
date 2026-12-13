@@ -1,5 +1,5 @@
 /*
- * One episode in the episodes row (`EpisodeBar.tsx`), placed by its share of the axis: `--start` and `--length`.
+ * One episode in the episodes row (`EpisodeBar.tsx`), placed by its fraction of the axis: `--start` and `--length`.
  */
 @layer app {
   .episodeBar {

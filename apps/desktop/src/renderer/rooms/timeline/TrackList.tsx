@@ -5,11 +5,11 @@ import type { SessionView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
-  getPlainDateTimeMsAtShare,
-  getShare,
+  getPlainDateTimeMsAtAxisFraction,
+  getAxisFraction,
   getTickPlainDateTimeMsList,
   toHourMinutePlainTimeString,
-  toPercent,
+  formatPercent,
   type AxisRange,
 } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
@@ -75,8 +75,8 @@ export function TrackList(props: TrackListProps) {
   const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
     // Not from a header: its menu lies over the lanes when open, and choosing from it is no click on the axis.
     if ((event.target as Element).closest(`[${AXIS_HEADER_ATTRIBUTE}]`)) return;
-    const share = axisView.getShareAtClientX(event.clientX);
-    if (share !== null) playback.seek(getPlainDateTimeMsAtShare(range, share));
+    const axisFraction = axisView.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(range, axisFraction));
   };
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
@@ -136,7 +136,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -148,7 +148,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>
