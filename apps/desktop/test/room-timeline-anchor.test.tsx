@@ -184,7 +184,11 @@ describe("“Anker setzen” in the task panel", () => {
     expect(taskPanel.textContent).toContain("Das Foto sagt10:19:44");
     // The recorder ran at that time: the search starts there, where the two clocks agree.
     expect(taskPanel.querySelector("select")!.value).toBe("a1");
-    expect(taskPanel.querySelector('[role="status"]')!.textContent).toBe("Fotos Gehege geht richtig.");
+    // And: nothing follows before the moment was shown there, and no anchor can be set
+    expect(taskPanel.querySelector('[role="status"]')!.textContent).toBe(
+      "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht.",
+    );
+    expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("says what follows from the two points as they change", async () => {
@@ -260,7 +264,7 @@ describe("“Anker setzen” in the task panel", () => {
     // Then
     expect(getTaskPanel().textContent).toContain("Noch hat keine Aufnahme eine abgeglichene Uhr.");
     expect(setButton.getAttribute("aria-disabled")).toBe("true");
-    expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe("");
+    expect(getTaskPanel().querySelector('[role="status"]')!.textContent).not.toContain("geht");
     expect(addAnchor).not.toHaveBeenCalled();
   });
 
@@ -329,6 +333,7 @@ describe("“Anker setzen” in the task panel", () => {
   it("stays in the flow and says what went wrong when the anchor cannot be set", async () => {
     // Given
     await openAnchorFlow({ addAnchor: async () => Promise.reject(new Error("kaputt")) });
+    await type(getTaskPanel().querySelector("select")!, "v1");
 
     // When
     await click(getButton(getTaskPanel(), "Anker setzen"));

@@ -16,7 +16,7 @@ export interface AnchorFlowResultProps {
   deviceLabel: string;
   /** How many files of the device move with its clock. */
   fileCount: number;
-  /** What follows from the two points; `null` while the second one is missing. */
+  /** What follows from the two points; `null` until the moment was shown in the second pane. */
   anchorOffsetMs: number | null;
   anchorPrecision: AnchorPrecision;
   onAnchorPrecisionChange: (anchorPrecision: AnchorPrecision) => void;
@@ -42,7 +42,13 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
   return (
     <div className={styles.anchorFlowResult}>
       <div role="status" className={styles.outcome}>
-        {anchorOffsetMs !== null && (
+        {anchorOffsetMs === null ? (
+          <p className={styles.consequence}>
+            <Trans comment="In the last column of “Anker setzen” before the moment was shown in the second pane (step 2)">
+              Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht.
+            </Trans>
+          </p>
+        ) : (
           <AnchorOffsetSentences
             deviceLabel={props.deviceLabel}
             fileCount={props.fileCount}

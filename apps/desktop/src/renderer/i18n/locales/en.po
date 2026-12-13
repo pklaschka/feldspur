@@ -4498,6 +4498,11 @@ msgstr "Legend"
 msgid "Zeig denselben Moment in zwei Quellen. Daraus berechnet Feldspur, wie weit die Uhr abweicht."
 msgstr "Show the same moment in two sources. From that, Feldspur calculates how far the clock is off."
 
+#. In the last column of “Anker setzen” before the moment was shown in the second pane (step 2)
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht."
+msgstr "First show the same moment in step 2. Then this says how far the clock is off."
+
 #. Button in a message: leads to the spot that changed
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"

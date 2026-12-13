@@ -49,8 +49,8 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const trueTimePoint =
     chosenTrueTimePoint ?? (deviceClockPoint ? findLikelyTrueTimePoint(deviceClockPoint, recordings) : null);
   const setAnchor = () => {
-    if (!deviceClockPoint || !trueTimePoint) return;
-    const input = toAnchorInput(deviceClockPoint, trueTimePoint, anchorPrecision, note);
+    if (!deviceClockPoint || !chosenTrueTimePoint) return;
+    const input = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);
     sessionChangeMutation.mutate((platform) => platform.addAnchor(input), {
       onSuccess: () => onClose(true),
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -74,7 +74,8 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
           <AnchorFlowResult
             deviceLabel={device.label}
             fileCount={files.length}
-            anchorOffsetMs={trueTimePoint ? getAnchorOffsetMs(deviceClockPoint, trueTimePoint) : null}
+            // Nothing follows before the moment was shown in the second pane: where it starts is only a guess.
+            anchorOffsetMs={chosenTrueTimePoint ? getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint) : null}
             anchorPrecision={anchorPrecision}
             onAnchorPrecisionChange={setAnchorPrecision}
             note={note}
