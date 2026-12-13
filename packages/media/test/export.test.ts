@@ -235,7 +235,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const controller = new AbortController();
     const chunk = /^[0-9a-f]{40}\.mp4$/;
     // When: cancelled as soon as the first segment is done
-    const exporting = exportSession(store, sessionId, out, {
+    const cancelledExport = exportSession(store, sessionId, out, {
       cacheDir,
       signal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
@@ -245,7 +245,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       },
     });
     // Then: cancellation, nothing in the export folder, finished segments stay in the cache
-    await expect(exporting).rejects.toMatchObject({ name: "AbortError" });
+    await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     expect(readdirSync(out)).toEqual([]);
     expect(readdirSync(cacheDir).filter((f) => chunk.test(f)).length).toBeGreaterThan(0);
   });
