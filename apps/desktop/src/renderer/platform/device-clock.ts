@@ -45,8 +45,8 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
   if (device.offsetMs !== null) {
-    const ownIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
-    const anchors = view.anchors.filter((a) => ownIds.has(a.a.sourceId) || ownIds.has(a.b.sourceId)).length;
+    const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
+    const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
     return { kind: "synced", offsetMs: device.offsetMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
