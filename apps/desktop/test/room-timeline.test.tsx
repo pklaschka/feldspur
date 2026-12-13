@@ -30,6 +30,8 @@ import {
   toPercent,
   toSliderShare,
 } from "../src/renderer/rooms/timeline/axis.ts";
+import { getEnvelopeColumns } from "../src/renderer/rooms/timeline/envelope.ts";
+import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import {
   findRecordingsAt,
   getPlayableRecordings,
@@ -356,6 +358,46 @@ describe("sounds under the playhead", () => {
   });
 });
 
+describe("envelope of a recording", () => {
+  it("keeps the loudest value of every stretch, as a share of the highest loudness", () => {
+    // Given
+    const data = Uint8Array.from([0, 250, 10, 20, 125, 0]);
+
+    // Then
+    expect(getEnvelopeColumns(data, 3)).toEqual([1, 0.08, 0.5]);
+    expect(getEnvelopeColumns(data, 100)).toHaveLength(6);
+    expect(getEnvelopeColumns(new Uint8Array(), 100)).toEqual([]);
+  });
+});
+
+describe("double click on an item", () => {
+  const findLaneItem = (itemId: string) =>
+    tracks.flatMap((track) => track.laneItems).find((item) => item.id === itemId)!;
+
+  it("opens a recording for transcribing at the point under the playhead", () => {
+    // Given
+    const recording = findLaneItem("v2");
+    const startPlainDateTimeMs = recording.row.startPlainDateTimeMs!;
+
+    // Then
+    expect(getOpenTarget(recording, startPlainDateTimeMs + 61_000)).toEqual({
+      room: "transcription",
+      search: { source: "v2", at: 61_000 },
+    });
+    expect(getOpenTarget(recording, startPlainDateTimeMs - 1).search.at).toBe(0);
+    expect(getOpenTarget(recording, null).search.at).toBe(0);
+  });
+
+  it("opens a diary entry in the transcription and shows a photo in the material", () => {
+    // Given
+    const photo = tracks.flatMap((track) => track.laneItems).find((item) => item.kind === "moment")!;
+
+    // Then
+    expect(getOpenTarget(findLaneItem("entry-e2"), null)).toEqual({ room: "transcription", search: { entry: "e2" } });
+    expect(getOpenTarget(photo, null)).toEqual({ room: "material", search: { source: photo.id } });
+  });
+});
+
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
@@ -493,6 +535,48 @@ describe("room “Zeitachse”", () => {
     const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
     await fire(getLaneItemButton("v2"), keyUp);
     expect(keyUp.defaultPrevented).toBe(true);
+  });
+
+  it("opens a recording in the transcription on a double click", async () => {
+    // Given
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+
+    // When
+    await fire(getLaneItemButton("v2"), new MouseEvent("dblclick", { bubbles: true }));
+
+    // Then
+    expect(app.history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(app.history.location.search).toContain("source=v2");
+  });
+
+  it("says more about the item under the pointer on one card for all items", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const card = document.querySelector('main [role="tooltip"]')!;
+
+    // When
+    await fire(getLaneItemButton("v3"), new MouseEvent("pointerover", { bubbles: true }));
+
+    // Then
+    expect(getLaneItemButton("v3").getAttribute("aria-describedby")).toBe(card.id);
+    expect(card.textContent).toContain("V-03");
+    expect(card.textContent).toContain("Lage ist zu prüfen");
+    expect(card.textContent).toContain("Doppelklick: mitschreiben");
+  });
+
+  it("draws the envelope of an analysed recording behind its label", async () => {
+    // Given
+    const envelopes = { v2: { rate: 4, data: Uint8Array.from([10, 200, 40]) } };
+
+    // When
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => ({ ...view, analyzedCount: 1 }),
+      envelopes: async () => envelopes,
+    });
+
+    // Then
+    expect(getLaneItemButton("v2").querySelector("canvas")?.width).toBe(3);
+    expect(getLaneItemButton("v1").querySelector("canvas")).toBeNull();
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

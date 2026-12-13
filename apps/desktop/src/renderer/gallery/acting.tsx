@@ -6,7 +6,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { createFakePlatform, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
-import { CITATION, PROJECT, RECENT, VIEW } from "./fixtures.ts";
+import { CITATION, ENVELOPES, PROJECT, RECENT, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
@@ -20,6 +20,7 @@ const REPLIES: Partial<Platform> = {
   setMenu: async () => {},
   onMenuCommand: () => () => {},
   getSession: async () => VIEW,
+  envelopes: async () => ENVELOPES,
   projectOverview: async () => OVERVIEW,
   researchers: async () => [],
 };

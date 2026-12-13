@@ -1,8 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
-import { toCSSVars } from "../../ui/index.ts";
+import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
 import { toPercent } from "./axis.ts";
+import type { Envelope } from "./envelope.ts";
+import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
 import type { LaneItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./LaneItemButton.module.css";
@@ -18,12 +20,20 @@ export interface LaneItemButtonProps {
   /** Tab reaches this item; the arrow keys lead from it to the others. */
   isTabStop: boolean;
   onSelect: (item: LaneItem) => void;
+  /** Opens the item where one goes on working with it (double click). */
+  onOpen: (item: LaneItem) => void;
+  /** How loud the recording is over its length, once its sound track is analysed. */
+  envelope?: Envelope;
+  /** Id of the card that says more about the item under the pointer or in focus. */
+  hoverCardId: string;
 }
 
 /**
  * Something on a track of the time axis, as a button at its share of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
- * moment it was noted. What still needs a look is drawn dashed (hollow for a photo). A click selects it. In `memo`,
+ * moment it was noted. What still needs a look is drawn dashed (hollow for a photo). A recording whose sound is
+ * analysed shows its envelope behind the label. A click selects it, a double click opens it where one goes on
+ * working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButtonProps) {
@@ -76,8 +86,11 @@ export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButton
         length: item.kind === "moment" ? undefined : toPercent(item.lengthShare),
       })}
       onClick={() => props.onSelect(item)}
+      onDoubleClick={() => props.onOpen(item)}
+      {...getTooltipProps(props.hoverCardId, true)}
       {...{ [ITEM_ID_ATTRIBUTE]: item.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
     >
+      {props.envelope && <EnvelopeCanvas envelope={props.envelope} />}
       {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
     </button>
   );

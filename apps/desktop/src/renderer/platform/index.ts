@@ -20,6 +20,7 @@ export {
   getChangeLogQuery,
   getCitationQuery,
   createQueryClient,
+  getEnvelopesQuery,
   getHistoryQuery,
   invalidateProjectOriginals,
   getProjectOriginalsQuery,

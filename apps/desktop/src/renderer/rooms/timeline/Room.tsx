@@ -4,11 +4,11 @@
  * clocks and the sidebar of a file. What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand, useCommand } from "../../commands/index.ts";
-import { getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
+import { getEnvelopesQuery, getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentSpan, getShare, type AxisRange } from "./axis.ts";
 import { createAxisView } from "./axisView.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
@@ -38,6 +38,9 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   return <TimeAxis key={sessionId} view={view} range={range} />;
 }
 
+/** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
+const NO_ENVELOPES = {};
+
 /** The time axis of a session with something on it: day strip, bar and tracks, sharing one zoom and scroll position. */
 function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const [axisView] = useState(() => createAxisView(range, timeline.get().rememberedAxisView ?? undefined));
@@ -60,6 +63,10 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       }),
     [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
   );
+  const platform = usePlatform();
+  const { data: envelopes = NO_ENVELOPES } = useQuery(
+    getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
+  );
   const tracks = getTracks(view, range);
   const trackListId = useId();
   const contentSpan = getContentSpan(view) ?? range;
@@ -77,7 +84,14 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       <DayStrip tracks={tracks} range={range} contentSpan={contentSpan} axisView={axisView} trackListId={trackListId} />
       <div className={styles.column}>
         <Toolbar axisView={axisView} range={range} />
-        <TrackList id={trackListId} tracks={tracks} range={range} axisView={axisView} />
+        <TrackList
+          id={trackListId}
+          sessionId={view.session.id}
+          tracks={tracks}
+          range={range}
+          axisView={axisView}
+          envelopes={envelopes}
+        />
       </div>
     </div>
   );

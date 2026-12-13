@@ -1,0 +1,16 @@
+/*
+ * The envelope behind a recording's label (`EnvelopeCanvas.tsx`): stretched over the lower part of the bar.
+ */
+@layer app {
+  .envelopeCanvas {
+    /* The label keeps the upper part of the bar to itself. */
+    --label-room: calc(4 * var(--grid));
+
+    position: absolute;
+    inset: var(--label-room) 0 0;
+    inline-size: 100%;
+    block-size: calc(100% - var(--label-room));
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}

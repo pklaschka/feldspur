@@ -171,6 +171,22 @@ export function setSessionView(client: QueryClient, sessionId: string, view: Ses
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
+/**
+ * The envelopes of a session's analysed sound tracks, by the id of their source: how loud each recording is over its
+ * length, four values per second. They change only when the analysis ran again, so the number of analysed tracks is
+ * part of the key; without any there is nothing to ask for.
+ *
+ * @param analyzedCount How many sound tracks the session's view counts as analysed.
+ */
+export function getEnvelopesQuery(platform: Platform, sessionId: string, analyzedCount: number) {
+  return queryOptions({
+    queryKey: [SESSION_KEY, sessionId, "envelopes", analyzedCount],
+    queryFn: () => platform.envelopes(sessionId),
+    enabled: analyzedCount > 0,
+    staleTime: Infinity,
+  });
+}
+
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });

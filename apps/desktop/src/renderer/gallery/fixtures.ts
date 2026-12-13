@@ -63,6 +63,7 @@ export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01"
 export const VIEW = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMin: 15,
+  analyzedCount: SOURCES.filter((row) => row.kind === "audio" || row.kind === "video").length,
   rows: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
@@ -101,3 +102,21 @@ export const VIEW = {
   ],
   episodes: [],
 } as unknown as SessionView;
+
+/** Values per second of a made-up envelope, as the main process gives them. */
+const ENVELOPE_RATE = 4;
+
+/**
+ * Made-up envelopes for the session's recordings: a murmur that swells and ebbs, with a loud spot now and then.
+ * The same for every run, so pictures of the gallery do not differ.
+ */
+export const ENVELOPES = Object.fromEntries(
+  SOURCES.filter((row) => (row.kind === "audio" || row.kind === "video") && row.durationMs).map((row, rowIndex) => {
+    const data = Uint8Array.from({ length: Math.round((row.durationMs! / 1000) * ENVELOPE_RATE) }, (_, index) => {
+      const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
+      const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
+      return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
+    });
+    return [row.id, { rate: ENVELOPE_RATE, data }];
+  }),
+);

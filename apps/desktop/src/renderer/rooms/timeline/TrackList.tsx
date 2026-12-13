@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
 import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
@@ -12,6 +12,9 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
+import type { Envelope } from "./envelope.ts";
+import { ItemHoverCard } from "./ItemHoverCard.tsx";
+import { getOpenTarget } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
 import { TrackRow } from "./TrackRow.tsx";
 import type { LaneItem, Track } from "./tracks.ts";
@@ -25,6 +28,9 @@ export interface TrackListProps {
   axisView: AxisView;
   /** Id for the scrolling element, which the frame on the day strip controls. */
   id: string;
+  sessionId: string;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
 }
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `entry`. */
@@ -37,8 +43,8 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
  * The time axis itself: a ruler with the times and, below it, one track per device (`TrackRow`), on one sheet. The
  * headers of the tracks stay in place at the left under “Gerät und Uhr”, the lanes scroll sideways; the wheel zooms
  * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
- * it, which the address then carries; Tab
- * reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
+ * item under the pointer says more about it. Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
 export function TrackList(props: TrackListProps) {
@@ -54,6 +60,14 @@ export function TrackList(props: TrackListProps) {
     const search = item.kind === "diaryEntry" ? { entry: item.entry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
+  // Depends on the session and `navigate` only, so it stays stable as well.
+  const { sessionId } = props;
+  const openItem = (item: LaneItem) => {
+    const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
+    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
+  };
+  const trackElements = useRef<HTMLUListElement>(null);
+  const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
   const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
     const share = axisView.getShareAtClientX(event.clientX);
@@ -70,7 +84,7 @@ export function TrackList(props: TrackListProps) {
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler range={range} axisView={axisView} />
-        <ul className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
+        <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.laneItems.some((item) => item.id === itemId);
             return (
@@ -80,10 +94,14 @@ export function TrackList(props: TrackListProps) {
                 selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
                 tabStopItemId={isOnTrack(itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
                 onSelect={selectItem}
+                onOpen={openItem}
+                envelopes={props.envelopes}
+                hoverCardId={hoverCardId}
               />
             );
           })}
         </ul>
+        <ItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
         <div className={styles.playheadLayer}>
           <Playhead range={range} />
         </div>

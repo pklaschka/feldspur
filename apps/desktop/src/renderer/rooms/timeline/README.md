@@ -17,6 +17,9 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `DayStrip.tsx`                                                               | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                         |
 | `Toolbar.tsx`                                                                | Leiste über der Achse (bisher: Zoom)                                                                            |
 | `TrackList.tsx`, `TrackRow.tsx`, `LaneItemButton.tsx`, `DeviceClockLine.tsx` | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                          |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                                          | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                           |
+| `ItemHoverCard.tsx`                                                          | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                          |
+| `open.ts`                                                                    | wohin ein Doppelklick führt                                                                                     |
 | `EmptyTimelineMessage.tsx`                                                   | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                     |
 | `store.ts`                                                                   | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                      |
 
@@ -52,3 +55,14 @@ während der Wiedergabe liest `usePlayer` beim nächsten Bild, ohne die Töne ne
 
 **Leertaste** (`spaceKey.ts`): Welches fokussierte Bedienelement die Leertaste behält, entscheidet die Bindung ans
 Fenster. Auf den Dingen der Spuren und auf „Abspielen“ spielt sie trotzdem ab; Enter drückt sie.
+
+## Hüllkurven, Karte, Doppelklick
+
+Die Hüllkurven aller Tonspuren kommen in **einer** Abfrage (`getEnvelopesQuery`, neu geladen, wenn mehr Dateien
+ausgewertet sind). Jeder Balken malt seine Kurve einmal auf ein Canvas fester Größe (höchstens 320 Spalten); CSS zieht
+es auf die Breite des Balkens, der Zoom malt also nichts neu. Die Farbe kommt aus der Schriftfarbe des Balkens.
+
+Über allen Dingen der Spuren liegt **eine** Karte (`ItemHoverCard`), die auf Zeiger und Fokus an der Liste hört, statt
+je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick öffnet das Ding dort, wo man weiterarbeitet
+(`getOpenTarget`): eine Aufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen Tagebucheintrag im
+Mitschreiben, ein Foto im Material. Das Ziel ist eine Adresse des Routers.

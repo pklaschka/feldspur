@@ -3,6 +3,7 @@ import { memo } from "react";
 import { KIND_ICON } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { AXIS_HEADER_ATTRIBUTE } from "./axisView.ts";
+import type { Envelope } from "./envelope.ts";
 import { DeviceClockLine } from "./DeviceClockLine.tsx";
 import { LaneItemButton } from "./LaneItemButton.tsx";
 import type { LaneItem, Track } from "./tracks.ts";
@@ -17,6 +18,11 @@ export interface TrackRowProps {
   tabStopItemId: string | null;
   /** Selects an item; keep it stable, or every row is drawn anew. */
   onSelect: (item: LaneItem) => void;
+  /** Opens an item (double click); keep it stable as well. */
+  onOpen: (item: LaneItem) => void;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
+  hoverCardId: string;
 }
 
 /**
@@ -62,6 +68,9 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
             isSelected={item.id === props.selectedItemId}
             isTabStop={item.id === props.tabStopItemId}
             onSelect={props.onSelect}
+            onOpen={props.onOpen}
+            envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
+            hoverCardId={props.hoverCardId}
           />
         ))}
       </div>
