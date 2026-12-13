@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, setting an anchor by hand (`apps/desktop/src/renderer/rooms/timeline`): which files and
- * recordings the two panes offer, what follows from two points, and the flow in the work area.
+ * recordings the two panes offer, what follows from two points, and the flow in the task panel.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
@@ -119,14 +119,14 @@ describe("points of an anchor set by hand", () => {
   });
 });
 
-describe("“Anker setzen” in the work area", () => {
+describe("“Anker setzen” in the task panel", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
   });
 
   const getRoom = () => document.querySelector("main")!;
-  const getWorkArea = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
+  const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
   const getClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
   const getButton = (within: Element, text: string) =>
@@ -170,8 +170,8 @@ describe("“Anker setzen” in the work area", () => {
     await openAnchorSetup();
 
     // Then
-    const workArea = getWorkArea();
-    const headings = [...workArea.querySelectorAll("h2, h3")].map((heading) => heading.textContent);
+    const taskPanel = getTaskPanel();
+    const headings = [...taskPanel.querySelectorAll("h2, h3")].map((heading) => heading.textContent);
     expect(headings).toEqual([
       "Anker für Fotos Gehege",
       // the explanation behind “Wie funktioniert das?”
@@ -180,11 +180,11 @@ describe("“Anker setzen” in the work area", () => {
       "2Derselbe Moment mit bekannter Uhrzeit",
     ]);
     expect(document.activeElement?.textContent).toBe("Anker für Fotos Gehege");
-    expect(workArea.querySelector("table")).toBeNull();
-    expect(workArea.textContent).toContain("Das Foto sagt10:19:44");
+    expect(taskPanel.querySelector("table")).toBeNull();
+    expect(taskPanel.textContent).toContain("Das Foto sagt10:19:44");
     // The recorder ran at that time: the search starts there, where the two clocks agree.
-    expect(workArea.querySelector("select")!.value).toBe("a1");
-    expect(workArea.querySelector('[role="status"]')!.textContent).toBe("Fotos Gehege geht richtig.");
+    expect(taskPanel.querySelector("select")!.value).toBe("a1");
+    expect(taskPanel.querySelector('[role="status"]')!.textContent).toBe("Fotos Gehege geht richtig.");
   });
 
   it("says what follows from the two points as they change", async () => {
@@ -192,12 +192,12 @@ describe("“Anker setzen” in the work area", () => {
     await openAnchorSetup();
 
     // When: the same moment is the start of the tripod's video, at 10:08:10
-    await type(getWorkArea().querySelector("select")!, "v1");
+    await type(getTaskPanel().querySelector("select")!, "v1");
 
     // Then
-    const workArea = getWorkArea();
-    expect(workArea.textContent).toContain("Der Moment war um10:08:10");
-    expect(workArea.querySelector('[role="status"]')!.textContent).toBe(
+    const taskPanel = getTaskPanel();
+    expect(taskPanel.textContent).toContain("Der Moment war um10:08:10");
+    expect(taskPanel.querySelector('[role="status"]')!.textContent).toBe(
       "Fotos Gehege geht 11:34 vor.8 Dateien rücken 11:34 Min. früher.",
     );
   });
@@ -205,25 +205,25 @@ describe("“Anker setzen” in the work area", () => {
   it("chooses another file of the device from the strip", async () => {
     // Given
     await openAnchorSetup();
-    const strip = getWorkArea().querySelector('[role="group"][aria-label="Dateien von Fotos Gehege"]')!;
+    const strip = getTaskPanel().querySelector('[role="group"][aria-label="Dateien von Fotos Gehege"]')!;
 
     // When
     await click(strip.querySelector('button[aria-label^="F-010"]'));
 
     // Then
     expect(strip.querySelector('button[aria-pressed="true"]')!.getAttribute("aria-label")).toContain("F-010");
-    expect(getWorkArea().textContent).toContain("Das Foto sagt10:40:30");
+    expect(getTaskPanel().textContent).toContain("Das Foto sagt10:40:30");
   });
 
   it("sets the anchor, goes back to the table and says so in the row", async () => {
     // Given
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
     await openAnchorSetup({ addAnchor });
-    await type(getWorkArea().querySelector("select")!, "v1");
-    await type(getWorkArea().querySelector<HTMLInputElement>('input[type="text"], input:not([type])')!, "Kiste");
+    await type(getTaskPanel().querySelector("select")!, "v1");
+    await type(getTaskPanel().querySelector<HTMLInputElement>('input[type="text"], input:not([type])')!, "Kiste");
 
     // When
-    await click(getButton(getWorkArea(), "Anker setzen"));
+    await click(getButton(getTaskPanel(), "Anker setzen"));
 
     // Then
     expect(addAnchor).toHaveBeenCalledExactlyOnceWith({
@@ -248,18 +248,18 @@ describe("“Anker setzen” in the work area", () => {
     await openAnchorSetup({ addAnchor });
 
     // When
-    await click(getButton(getWorkArea(), "Abbrechen"));
+    await click(getButton(getTaskPanel(), "Abbrechen"));
 
     // Then
-    expect(getWorkArea().querySelector("table")).not.toBeNull();
+    expect(getTaskPanel().querySelector("table")).not.toBeNull();
     expect(getClockRow("Fotos Gehege").contains(document.activeElement)).toBe(true);
 
     // When
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
-    await click(getButton(getWorkArea(), "Uhren"));
+    await click(getButton(getTaskPanel(), "Uhren"));
 
     // Then
-    expect(getWorkArea().querySelector("table")).not.toBeNull();
+    expect(getTaskPanel().querySelector("table")).not.toBeNull();
     expect(addAnchor).not.toHaveBeenCalled();
   });
 
@@ -268,10 +268,10 @@ describe("“Anker setzen” in the work area", () => {
     await openAnchorSetup({ addAnchor: async () => Promise.reject(new Error("kaputt")) });
 
     // When
-    await click(getButton(getWorkArea(), "Anker setzen"));
+    await click(getButton(getTaskPanel(), "Anker setzen"));
 
     // Then
-    expect(getWorkArea().querySelector("table")).toBeNull();
+    expect(getTaskPanel().querySelector("table")).toBeNull();
     expect(getToasts()).toHaveLength(1);
   });
 
@@ -285,6 +285,6 @@ describe("“Anker setzen” in the work area", () => {
     await settleAfter(() => history.push(ROOM));
 
     // Then
-    expect(getWorkArea().querySelector("table")).not.toBeNull();
+    expect(getTaskPanel().querySelector("table")).not.toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import {
   type AnchorPrecision,
 } from "./anchorPoints.ts";
 import { AnchorSetupResult } from "./AnchorSetupResult.tsx";
-import { ClockHelp } from "./ClockHelp.tsx";
+import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -29,7 +29,7 @@ export interface AnchorSetupProps {
 }
 
 /**
- * “Anker setzen” in the work area, in the place of the task: two panes side by side show the same moment, first in
+ * “Anker setzen” in the task panel, in the place of the task: two panes side by side show the same moment, first in
  * a file of the device, then in a recording whose clock is known; the last column says what follows and sets the
  * anchor. The head leads back to “Uhren” and says in a sentence what to do. The title takes the focus as the flow
  * appears. A device without a file on the axis cannot get an anchor; the flow says so.
@@ -97,7 +97,7 @@ export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
 }
 
 /**
- * The head of the work area while an anchor is set: “Uhren” leads back, then the title, a sentence on what to do, and
+ * The head of the task panel while an anchor is set: “Uhren” leads back, then the title, a sentence on what to do, and
  * “Wie funktioniert das?”. The title takes the focus as it appears.
  */
 function AnchorSetupHeader({ deviceLabel, onShowClocks }: { deviceLabel: string; onShowClocks: () => void }) {
@@ -110,7 +110,7 @@ function AnchorSetupHeader({ deviceLabel, onShowClocks }: { deviceLabel: string;
         <Trans comment="Button in the head of “Anker setzen” that leads back to the table of clocks">Uhren</Trans>
       </Button>
       <h2 ref={title} tabIndex={-1} className={styles.title}>
-        <Trans comment="Title of the work area while an anchor is set; {deviceLabel}: name of the device">
+        <Trans comment="Title of the task panel while an anchor is set; {deviceLabel}: name of the device">
           Anker für {deviceLabel}
         </Trans>
       </h2>
@@ -124,11 +124,11 @@ function AnchorSetupHeader({ deviceLabel, onShowClocks }: { deviceLabel: string;
         aria-haspopup="dialog"
         {...{ commandfor: helpId, command: "toggle-popover" }}
       >
-        <Trans comment="Link in the head of the work area that opens a short explanation of the task at hand">
+        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
           Wie funktioniert das?
         </Trans>
       </LinkButton>
-      <ClockHelp id={helpId} />
+      <DeviceClockHelp id={helpId} />
     </div>
   );
 }

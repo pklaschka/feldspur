@@ -1,5 +1,5 @@
 /*
- * “Anker setzen” in the work area (`AnchorSetup.tsx`): a head with the way back and the title, below it the two
+ * “Anker setzen” in the task panel (`AnchorSetup.tsx`): a head with the way back and the title, below it the two
  * panes with “=” between them and the result at the end.
  */
 @layer app {
@@ -24,7 +24,7 @@
     font-size: var(--text-small);
   }
 
-  /* The explanation hangs below its link (`ClockHelp.module.css`). */
+  /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
   .helpLink {
     flex: none;
     font-size: var(--text-small);

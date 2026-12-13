@@ -1,0 +1,46 @@
+/*
+ * The table of clocks (`DeviceClockTable.tsx`) and what its rows share (`DeviceClockRow.tsx`, `DeviceClockOffsetRow.tsx` bring their
+ * own): the columns keep their widths while a row turns into fields.
+ */
+@layer app {
+  .deviceClockTable {
+    /* Device, offset (wide enough for the field with its choice) and buttons keep their widths; the rest explains. */
+    --device-column-width: calc(50 * var(--grid));
+    --offset-column-width: calc(72 * var(--grid));
+    --actions-column-width: calc(60 * var(--grid));
+
+    container-type: inline-size;
+
+    & table {
+      inline-size: 100%;
+      table-layout: fixed;
+
+      /*
+       * In a narrow window (900 px at the least) the fixed columns give way, so “Abgleich” keeps room; what no
+       * longer fits in a cell wraps there (`.fields`, `.actions`). On the table, as a container answers only for
+       * what lies inside it.
+       */
+      @container (inline-size < 56rem) {
+        --device-column-width: calc(36 * var(--grid));
+        --offset-column-width: calc(52 * var(--grid));
+        --actions-column-width: calc(40 * var(--grid));
+      }
+    }
+
+    & th:nth-child(1) {
+      inline-size: var(--device-column-width);
+    }
+
+    & th:nth-child(2) {
+      inline-size: var(--offset-column-width);
+    }
+
+    & th:nth-child(4) {
+      inline-size: var(--actions-column-width);
+    }
+
+    & tbody :is(th, td) {
+      vertical-align: middle;
+    }
+  }
+}

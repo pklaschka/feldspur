@@ -19,7 +19,7 @@ export interface ClearProposalsButtonProps {
 }
 
 /**
- * “Alle eindeutigen übernehmen” in the head of the work area, next to the search: accepts every suggestion whose
+ * “Alle eindeutigen übernehmen” in the head of the task panel, next to the search: accepts every suggestion whose
  * audio tracks matched clearly, in one step that can be undone as one. Weak suggestions stay, since they are to be
  * listened to first. Draws nothing while fewer than two clear suggestions wait, so it goes away once they are
  * accepted; the focus, if it was on the button, goes to `onFocusLeaving`.
@@ -50,13 +50,13 @@ export function ClearProposalsButton({ view, onProposalsAccepted, onFocusLeaving
       // Not `disabled`: the focus stays on the button while it works, and its tooltip stays readable.
       aria-disabled={sessionChangeMutation.isPending || undefined}
       tooltip={
-        <Trans comment="Tooltip of “Alle eindeutigen übernehmen” in the work area of the room “Zeitachse”">
+        <Trans comment="Tooltip of “Alle eindeutigen übernehmen” in the task panel of the room “Zeitachse”">
           Übernimmt jeden Vorschlag, dessen Tonspur deutlich passt. Schwache Vorschläge bleiben stehen.
         </Trans>
       }
       onClick={acceptClearProposals}
     >
-      <Trans comment="Button in the work area of the room “Zeitachse”: accepts all suggestions whose audio tracks matched clearly">
+      <Trans comment="Button in the task panel of the room “Zeitachse”: accepts all suggestions whose audio tracks matched clearly">
         Alle eindeutigen übernehmen
       </Trans>
     </Button>

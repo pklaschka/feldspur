@@ -1,0 +1,12 @@
+/*
+ * The buttons at the end of a device's row in the table of clocks (`DeviceClockActions.tsx`).
+ */
+@layer app {
+  .deviceClockActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+}
