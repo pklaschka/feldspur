@@ -77,8 +77,8 @@ describe("Copy plan", () => {
 
 describe("Copy plan with very long names", () => {
   it("shortens the name and keeps the extension", () => {
-    const [copy] = planOriginals([createSource("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
-    const name = copy!.path.split("/").at(-1)!;
+    const [plannedCopy] = planOriginals([createSource("L1", `${"sehr-lang-".repeat(20)}.wav`, null)], []);
+    const name = plannedCopy!.path.split("/").at(-1)!;
     expect(name.length).toBeLessThanOrEqual(120);
     expect(name).toMatch(/^L1_sehr-lang-.*\.wav$/);
   });

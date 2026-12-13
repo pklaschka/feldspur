@@ -11,15 +11,15 @@ import { getColumnName, createXlsx } from "../src/xlsx.ts";
 /** Read ZIP (only what createXlsx() writes): name → text. */
 export function unzip(buffer: Buffer): Record<string, string> {
   const out: Record<string, string> = {};
-  let at = 0;
-  while (buffer.readUInt32LE(at) === 0x04034b50) {
-    const size = buffer.readUInt32LE(at + 18);
-    const nameLen = buffer.readUInt16LE(at + 26);
-    const extra = buffer.readUInt16LE(at + 28);
-    const name = buffer.subarray(at + 30, at + 30 + nameLen).toString("utf8");
-    const start = at + 30 + nameLen + extra;
+  let offset = 0;
+  while (buffer.readUInt32LE(offset) === 0x04034b50) {
+    const size = buffer.readUInt32LE(offset + 18);
+    const nameLen = buffer.readUInt16LE(offset + 26);
+    const extra = buffer.readUInt16LE(offset + 28);
+    const name = buffer.subarray(offset + 30, offset + 30 + nameLen).toString("utf8");
+    const start = offset + 30 + nameLen + extra;
     out[name] = inflateRawSync(buffer.subarray(start, start + size)).toString("utf8");
-    at = start + size;
+    offset = start + size;
   }
   return out;
 }

@@ -241,8 +241,8 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
     // written
     const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
-    for (const f of result.files.filter((fileName) => fileName !== RO_CRATE_NAME))
-      expect(parts).toContain(toCrateId(f));
+    for (const fileName of result.files.filter((name) => name !== RO_CRATE_NAME))
+      expect(parts).toContain(toCrateId(fileName));
     expect(findNode(README_NAME)).toHaveProperty("contentSize");
     expect(findNode(MANIFEST_NAME)).not.toHaveProperty("contentSize");
     // And: the sources carry checksum and device, but no path of the computer
@@ -278,14 +278,14 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       files: ["Feldtag_Markt_#2.docx"],
       persons: store.listPersons(),
     });
-    const [a, b] = base.sources;
+    const [firstSource, secondSource] = base.sources;
     const description = {
       ...base,
       creators: [{ name: "Jo Müller" }, { name: "Jo Muller" }],
       keywords: ["Markt", "Stadt"],
       devices: [
-        { id: "g1", label: "Kamera 1", person: "Jo Müller", sources: [a!.id] },
-        { id: "g2", label: "Kamera-1", person: "Jo Muller", sources: [b!.id] },
+        { id: "g1", label: "Kamera 1", person: "Jo Müller", sources: [firstSource!.id] },
+        { id: "g2", label: "Kamera-1", person: "Jo Muller", sources: [secondSource!.id] },
       ],
     };
     // When: the metadata is created
@@ -346,23 +346,23 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       creators: "Mara Beispiel 0000-0002-1825-0097\nTom Muster",
       description: "Erste Zeile.\nZweite Zeile.",
     });
-    const t = createTranscript();
+    const transcript = createTranscript();
     // Then: they appear one line per field, and only the text block of the ID changes
-    expect(t.header.dataset).toEqual([
+    expect(transcript.header.dataset).toEqual([
       ["Titel des Datensatzes", "Marktstudie"],
       ["Urheber*innen", "Mara Beispiel (ORCID 0000-0002-1825-0097); Tom Muster"],
       ["Beschreibung", "Erste Zeile. Zweite Zeile."],
     ]);
-    expect(t.header.montageId).not.toBe(id);
-    expect(t.header.montageVideoId).toBe(id.slice(0, 12));
+    expect(transcript.header.montageId).not.toBe(id);
+    expect(transcript.header.montageVideoId).toBe(id.slice(0, 12));
     const out = join(dir, "kopf");
     const result = await exportSession(store, sessionId, out, { video: false });
     const docx = result.files.find((f) => f.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
-    expect(formatSessionTranscriptHtml(t, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never)).toContain(
-      "Titel des Datensatzes: Marktstudie",
-    );
+    expect(
+      formatSessionTranscriptHtml(transcript, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never),
+    ).toContain("Titel des Datensatzes: Marktstudie");
     // When: the details are deleted again, then the ID is as before
     setProjectDataset(store, {});
     expect(createTranscript().header.montageId).toBe(id);

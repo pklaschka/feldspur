@@ -18,16 +18,16 @@ const removeEncoders =
 describe("Choosing the encoder for the montage video (issue #252)", () => {
   it("renders with VideoToolbox for quality instead of a fixed bit rate", async () => {
     // Given: a Mac with Apple Silicon, bundled ffmpeg (VideoToolbox, otherwise only MPEG-4)
-    const enc = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), removeEncoders());
+    const encoder = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), removeEncoders());
     // Then: constant quality, no bit rate
-    expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-q:v", "55"]);
+    expect(encoder).toEqual(["-c:v", "h264_videotoolbox", "-q:v", "55"]);
   });
 
   it("falls back to the bit rate where VideoToolbox knows no quality level", async () => {
     // Given: an Intel Mac, ffmpeg rejects -q:v for VideoToolbox
-    const enc = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), removeEncoders("-q:v"));
+    const encoder = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), removeEncoders("-q:v"));
     // Then: the same encoder with a bit rate that also carries busy images
-    expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
+    expect(encoder).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
   });
 
   it("on Windows takes the quality mode only if the computer's encoder supports it", async () => {
@@ -49,8 +49,8 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
 
   it("caps OpenH264 at the bit rate and keeps it from exhausting it on calm images", async () => {
     // Given: the bundled ffmpeg on Linux
-    const enc = await pickEncoder(createEncoderList("libopenh264", "mpeg4"), removeEncoders());
-    expect(enc).toEqual(["-c:v", "libopenh264", "-b:v", "8000k", "-qmin", "26"]);
+    const encoder = await pickEncoder(createEncoderList("libopenh264", "mpeg4"), removeEncoders());
+    expect(encoder).toEqual(["-c:v", "libopenh264", "-b:v", "8000k", "-qmin", "26"]);
   });
 
   it("prefers libx264 where available, and falls back to MPEG-4 without H.264", async () => {
@@ -67,8 +67,8 @@ describe("Choosing the encoder for the montage video (issue #252)", () => {
 
   it("stays with H.264 with bit rate if no test frame succeeds", async () => {
     // Given: an ffmpeg that renders nothing at all right now
-    const enc = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), () => Promise.resolve(false));
+    const encoder = await pickEncoder(createEncoderList("h264_videotoolbox", "mpeg4"), () => Promise.resolve(false));
     // Then: no fallback to MPEG-4; if it keeps failing, the segment reports the actual error
-    expect(enc).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
+    expect(encoder).toEqual(["-c:v", "h264_videotoolbox", "-b:v", "8000k"]);
   });
 });

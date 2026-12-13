@@ -17,7 +17,8 @@ import {
 /** Build an envelope from sections: [seconds, dB]. */
 function createEnvelope(parts: [number, number][]): Envelope {
   const db: number[] = [];
-  for (const [sec, level] of parts) for (let i = 0; i < sec * 100; i++) db.push(level + ((i * 7919) % 13) / 13 - 0.5);
+  for (const [seconds, level] of parts)
+    for (let i = 0; i < seconds * 100; i++) db.push(level + ((i * 7919) % 13) / 13 - 0.5);
   return { rate: 100, db: Float32Array.from(db) };
 }
 

@@ -65,9 +65,9 @@ describe("Layout of the montage frame", () => {
 
   it("at most four videos, with even dimensions and within the main area", () => {
     const main = getMontageLayout().main;
-    const four = getVideoTiles(6);
-    expect(four).toHaveLength(4);
-    for (const b of four) {
+    const tiles = getVideoTiles(6);
+    expect(tiles).toHaveLength(4);
+    for (const b of tiles) {
       expect(b.width % 2).toBe(0);
       expect(b.height % 2).toBe(0);
       expect(b.x + b.width).toBeLessThanOrEqual(main.x + main.width);

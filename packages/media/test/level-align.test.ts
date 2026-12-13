@@ -20,19 +20,19 @@ let dir: string;
  * same pattern). delay shifts the content backwards, volume makes it quieter.
  */
 function createSpeech(path: string, options: { delayMs?: number; volumeDb?: number; seconds?: number } = {}) {
-  const sec = options.seconds ?? 12;
+  const durationSeconds = options.seconds ?? 12;
   const gate = "if(gt(sin(2*PI*t*2.3)+sin(2*PI*t*3.7+1)+sin(2*PI*t*0.9+2),0.6),1,0.03)";
   runFFmpeg(
     "-f",
     "lavfi",
     "-i",
-    `anoisesrc=d=${sec}:c=pink:r=16000:a=0.5:seed=7`,
+    `anoisesrc=d=${durationSeconds}:c=pink:r=16000:a=0.5:seed=7`,
     "-af",
     [
       `volume='${gate}':eval=frame`,
       `adelay=${options.delayMs ?? 0}:all=1`,
       `volume=${options.volumeDb ?? 0}dB`,
-      `atrim=0:${sec}`,
+      `atrim=0:${durationSeconds}`,
     ].join(","),
     "-ar",
     "16000",
@@ -60,9 +60,9 @@ describeWithFFmpeg("Loudness matching with FFmpeg", () => {
     runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: false }), out);
     expect(getSpeechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
-    const comp = join(dir, "kompressor.wav");
-    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), comp);
-    const after = getSpeechLevelDb((await computeEnvelope(comp)).db)!;
+    const compressed = join(dir, "kompressor.wav");
+    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), compressed);
+    const after = getSpeechLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
 
@@ -73,9 +73,9 @@ describeWithFFmpeg("Loudness matching with FFmpeg", () => {
     // When: it is amplified by 20 dB
     const out = join(dir, "begrenzt.wav");
     runFFmpeg("-i", loud, "-af", getLevelFilter({ gainDb: 20, compress: false }), out);
-    const env = await computeEnvelope(out);
+    const envelope = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
-    expect(Math.max(...env.db)).toBeLessThanOrEqual(-0.5);
+    expect(Math.max(...envelope.db)).toBeLessThanOrEqual(-0.5);
   });
 });
 

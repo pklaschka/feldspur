@@ -80,10 +80,10 @@ describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
       all,
     );
     const raw = readFileSync(all);
-    const cut = 4 * 313_337;
+    const cutAtByte = 4 * 313_337;
     pieces = [join(dir, "stueck0.pcm"), join(dir, "stueck1.pcm")];
-    writeFileSync(pieces[0]!, raw.subarray(0, cut));
-    writeFileSync(pieces[1]!, raw.subarray(cut));
+    writeFileSync(pieces[0]!, raw.subarray(0, cutAtByte));
+    writeFileSync(pieces[1]!, raw.subarray(cutAtByte));
     direct = join(dir, "direkt.m4a");
     runFFmpeg("-f", "s16le", "-ar", String(RATE), "-ac", "2", "-i", all, "-c:a", "aac", "-b:a", "160k", direct);
   });
