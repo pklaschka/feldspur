@@ -1,5 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import { toPlainTimeString } from "@feldspur/core/time";
+import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
 import type { DeviceClockState } from "../../platform/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
 import { DeviceClockLine } from "./DeviceClockLine.tsx";
@@ -7,7 +9,7 @@ import styles from "./ClockBasis.module.css";
 
 /**
  * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
- * says that the others are measured against it; a synced clock names its anchors (each a mark with its two points)
+ * says that the others are measured against it; a synced clock names its anchors (each a mark with the moment it ties)
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
  * offset where the sound tracks gave one.
  */
@@ -57,7 +59,7 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
       {anchors.map((anchor) => (
         <span key={anchor.id} className={styles.anchor}>
           <Icon name="anchor" />
-          {anchor.description}
+          <AnchorSentence anchor={anchor} view={view} />
         </span>
       ))}
       {device.offsetBasis === "manual" && (
@@ -69,5 +71,31 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
         </Trans>
       )}
     </span>
+  );
+}
+
+/**
+ * What an anchor ties together, in the words of the UI (the view's `description` is German from the main process):
+ * “A-01 = V-02 bei 10:36:10” with the time of day of the moment, or, while the first file has no place on the axis,
+ * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
+ */
+function AnchorSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+  const rowA = view.rows.find((row) => row.id === anchor.a.sourceId);
+  const labelA = rowA?.label ?? "?";
+  const labelB = view.rows.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
+  if (rowA?.startPlainDateTimeMs != null) {
+    const plainTimeString = toPlainTimeString(rowA.startPlainDateTimeMs + anchor.a.atMediaMs);
+    return (
+      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day">
+        {labelA} = {labelB} bei {plainTimeString}
+      </Trans>
+    );
+  }
+  const pointA = formatDurationDigits(anchor.a.atMediaMs);
+  const pointB = formatDurationDigits(anchor.b.atMediaMs);
+  return (
+    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), each at a point from the file's start (m:ss)">
+      {labelA} bei {pointA} = {labelB} bei {pointB}
+    </Trans>
   );
 }

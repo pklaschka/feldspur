@@ -4,7 +4,7 @@
  * to the clock offset, not to times of day (those fill from the left, see maskPlainTimeString).
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
- * (`apps/desktop/src/renderer/format.ts`, `renderer/Sync.tsx`, `renderer/inspector/Evidence.tsx`), the main process
+ * (`apps/desktop/src/renderer/rooms/timeline/clockOffset.ts` for the clock's offset), the main process
  * reads the point with it (`parseMediaPos`, `apps/desktop/src/main/edits.ts`).
  */
 

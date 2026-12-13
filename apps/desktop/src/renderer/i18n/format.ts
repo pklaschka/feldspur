@@ -127,7 +127,13 @@ export function formatOffsetDigits(durationMs: number, locale: string): string {
   const days = Math.floor(totalSeconds / DAY_SECONDS);
   const restDigits = formatDurationDigits((totalSeconds % DAY_SECONDS) * 1000);
   if (days === 0) return restDigits;
-  const dayCount = new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(days);
+  // Without grouping: the field “Abweichung” reads the text back, and “1.000 Tage” would be no number to it.
+  const dayCount = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "long",
+    useGrouping: false,
+  }).format(days);
   return `${dayCount} ${restDigits}`;
 }
 

@@ -12,11 +12,14 @@ import styles from "./ClockTable.module.css";
 /**
  * The table of clocks in the work area: one row per device that has a clock, the reference clock first. Each row
  * says how far the clock is off and what that follows from, and offers what can be done about it (`ClockRow`). One
- * row at a time can turn into fields for typing the offset by hand (`ClockOffsetRow`).
+ * row at a time can turn into fields for typing the offset by hand (`ClockOffsetRow`); as they close, the focus goes
+ * back to the row's menu.
  */
 export function ClockTable({ view }: { view: SessionView }) {
   const { i18n, t } = useLingui();
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
+  // The device whose fields closed last: its row gets the focus back that was in the fields.
+  const [lastEditedDeviceId, setLastEditedDeviceId] = useState<string | null>(null);
   const sessionChangeMutation = useSessionChange(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
@@ -51,7 +54,10 @@ export function ClockTable({ view }: { view: SessionView }) {
               key={device.id}
               device={device}
               onChange={changeClock}
-              onClose={() => setEditedDeviceId(null)}
+              onClose={() => {
+                setEditedDeviceId(null);
+                setLastEditedDeviceId(device.id);
+              }}
             />
           ) : (
             <ClockRow
@@ -60,6 +66,7 @@ export function ClockTable({ view }: { view: SessionView }) {
               view={view}
               onChange={changeClock}
               onEditOffset={() => setEditedDeviceId(device.id)}
+              takesFocus={device.id === lastEditedDeviceId}
             />
           ),
         )}

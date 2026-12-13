@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toMilliseconds } from "@feldspur/core/time";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
@@ -23,7 +23,10 @@ export interface ClockOffsetRowProps {
   onClose: () => void;
 }
 
-/** The whole offset of a device as it is typed: its offset and the days by which its clock's date was corrected. */
+/**
+ * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
+ * corrected; `null` while neither is set.
+ */
 function getTotalOffsetMs(device: DeviceRow): number | null {
   if (device.offsetMs === null && device.dateShiftDays === 0) return null;
   return (device.offsetMs ?? 0) - toMilliseconds({ hours: 24 * device.dateShiftDays });
@@ -33,14 +36,12 @@ function getTotalOffsetMs(device: DeviceRow): number | null {
  * A device's row in the table of clocks while its offset is typed by hand: a field for the offset (“1:03”, also
  * “1:02:03”, “103” or “1 T 0:12”) with the choice “geht vor” or “geht nach” next to it, a sentence that says what
  * the entry would do, and “Festhalten” and “Abbrechen”. Enter in the field keeps the entry, Esc gives it up. Whole
- * days go to the correction of the clock's date, the rest is the offset; both in one step. An emptied field takes a
- * typed offset away again.
+ * days go to the correction of the clock's date, the rest is the offset; both in one step. An emptied field takes
+ * both away again. The field has the focus as the row opens; the caller gives it back to the row's menu afterwards.
  */
-// long-function: one small form spread over the cells of a table row; its parts share what is typed
 export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProps) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   const hintId = useId();
-  const { label } = device;
   const totalOffsetMs = getTotalOffsetMs(device);
   const [text, setText] = useState(totalOffsetMs === null ? "" : formatOffsetDigits(totalOffsetMs, i18n.locale));
   const [direction, setDirection] = useState<OffsetDirection>((totalOffsetMs ?? 0) < 0 ? "behind" : "ahead");
@@ -53,8 +54,9 @@ export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProp
     if (typedTotalOffsetMs !== null) {
       const { offsetMs, dateShiftDays } = splitTotalOffsetMs(typedTotalOffsetMs);
       onChange((platform) => platform.setDeviceOffset(device.id, offsetMs, dateShiftDays));
-    } else if (device.offsetBasis === "manual") {
-      onChange((platform) => platform.setDeviceOffset(device.id, null));
+    } else if (totalOffsetMs !== null) {
+      // The field showed the days as well, so an emptied field takes back the correction of the date too.
+      onChange((platform) => platform.setDeviceOffset(device.id, null, 0));
     }
     onClose();
   };
@@ -62,38 +64,17 @@ export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProp
     <tr className={styles.clockOffsetRow}>
       <ClockDevice device={device} />
       <td>
-        <span className={styles.fields}>
-          <TextInput
-            className={styles.offsetInput}
-            autoFocus
-            inputMode="numeric"
-            value={text}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={hintId}
-            aria-label={t({
-              comment: "Name of the field for typing how far a device's clock is off; {label}: the device's name",
-              message: `Abweichung der Uhr von ${label}`,
-            })}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") keepOffset();
-              if (event.key === "Escape") onClose();
-            }}
-          />
-          <Segmented
-            size="sm"
-            label={t({
-              comment: "Name of the choice next to the offset field: which way the clock is off",
-              message: "Richtung der Abweichung",
-            })}
-            value={direction}
-            onChange={setDirection}
-            options={[
-              { value: "ahead", label: t({ comment: "Choice: the clock runs ahead", message: "geht vor" }) },
-              { value: "behind", label: t({ comment: "Choice: the clock runs behind", message: "geht nach" }) },
-            ]}
-          />
-        </span>
+        <OffsetFields
+          device={device}
+          text={text}
+          direction={direction}
+          isInvalid={isInvalid}
+          hintId={hintId}
+          onTextChange={setText}
+          onDirectionChange={setDirection}
+          onKeep={keepOffset}
+          onCancel={onClose}
+        />
       </td>
       <td id={hintId} className={styles.hint} data-invalid={isInvalid || undefined}>
         <OffsetHint device={device} typedTotalOffsetMs={typedTotalOffsetMs} isEmpty={isEmpty} />
@@ -104,7 +85,9 @@ export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProp
             <Trans comment="Button that keeps the offset typed for a device's clock; the key Enter does the same">
               Festhalten
             </Trans>
-            <Kbd>{t({ comment: "Name of the Enter key, shown on the button it presses", message: "Enter" })}</Kbd>
+            <Kbd>
+              <Trans comment="Name of the Enter key, shown on the button it presses">Enter</Trans>
+            </Kbd>
           </Button>
           <Button size="sm" onClick={onClose}>
             <Trans comment="Button that gives up typing a clock's offset">Abbrechen</Trans>
@@ -115,6 +98,69 @@ export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProp
   );
 }
 
+/** Properties of `OffsetFields`. */
+interface OffsetFieldsProps {
+  device: DeviceRow;
+  text: string;
+  direction: OffsetDirection;
+  isInvalid: boolean;
+  /** Id of the cell with the sentence that explains the field. */
+  hintId: string;
+  onTextChange: (text: string) => void;
+  onDirectionChange: (direction: OffsetDirection) => void;
+  /** Enter in the field: keep the entry (does nothing while it is no offset). */
+  onKeep: () => void;
+  /** Esc in the field: give the entry up. */
+  onCancel: () => void;
+}
+
+/** The field for the offset and the choice “geht vor” or “geht nach” beside it, in the cell “Abweichung”. */
+function OffsetFields(props: OffsetFieldsProps) {
+  const { t } = useLingui();
+  const { label } = props.device;
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    // The key belongs to the field: nothing around it (a key binding, a dialog) hears it as well.
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === "Enter") props.onKeep();
+    else props.onCancel();
+  };
+  return (
+    <span className={styles.fields}>
+      <TextInput
+        className={styles.offsetInput}
+        // The row turns into fields because the person chose to type: the field is where they continue.
+        autoFocus
+        inputMode="numeric"
+        value={props.text}
+        aria-invalid={props.isInvalid || undefined}
+        aria-describedby={props.hintId}
+        aria-label={t({
+          comment: "Name of the field for typing how far a device's clock is off; {label}: the device's name",
+          message: `Abweichung der Uhr von ${label}`,
+        })}
+        onChange={(event) => props.onTextChange(event.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <Segmented
+        size="sm"
+        label={t({
+          comment: "Name of the choice next to the offset field: which way the clock is off",
+          message: "Richtung der Abweichung",
+        })}
+        value={props.direction}
+        onChange={props.onDirectionChange}
+        options={[
+          { value: "ahead", label: t({ comment: "Choice: the clock runs ahead", message: "geht vor" }) },
+          { value: "behind", label: t({ comment: "Choice: the clock runs behind", message: "geht nach" }) },
+        ]}
+      />
+    </span>
+  );
+}
+
 /**
  * The sentence next to the offset field: how to write an offset while there is none to read, what an emptied field
  * does, or how far the device's files would move.
@@ -122,8 +168,15 @@ export function ClockOffsetRow({ device, onChange, onClose }: ClockOffsetRowProp
 function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | null; isEmpty: boolean }): ReactNode {
   const { i18n } = useLingui();
   const { device, typedTotalOffsetMs } = props;
-  if (props.isEmpty && device.offsetBasis === "manual") {
-    return <Trans comment="Hint at the emptied offset field of a clock">Leer: Die Abweichung von Hand entfällt.</Trans>;
+  const totalOffsetMs = getTotalOffsetMs(device);
+  if (props.isEmpty && totalOffsetMs !== null) {
+    return device.dateShiftDays === 0 ? (
+      <Trans comment="Hint at the emptied offset field of a clock">Leer: Die Abweichung von Hand entfällt.</Trans>
+    ) : (
+      <Trans comment="Hint at the emptied offset field of a clock whose date was corrected by whole days">
+        Leer: Die Abweichung von Hand und die Korrektur des Datums entfallen.
+      </Trans>
+    );
   }
   if (typedTotalOffsetMs === null) {
     return (
@@ -133,12 +186,14 @@ function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | nul
     );
   }
   // A clock that runs ahead shows later times than it was: what it recorded moves earlier by the difference.
-  const moveDurationMs = (getTotalOffsetMs(device) ?? 0) - typedTotalOffsetMs;
+  const moveDurationMs = (totalOffsetMs ?? 0) - typedTotalOffsetMs;
+  // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
+  const moveSeconds = Math.round(moveDurationMs / 1000);
   const move = formatOffsetDigits(moveDurationMs, i18n.locale);
   const count = device.sourceCount;
   return (
     <>
-      {moveDurationMs < 0 && (
+      {moveSeconds < 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
           value={count}
@@ -146,7 +201,7 @@ function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | nul
           other={`Die # Dateien rücken dann ${move} früher.`}
         />
       )}
-      {moveDurationMs > 0 && (
+      {moveSeconds > 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
           value={count}

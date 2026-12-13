@@ -19,7 +19,7 @@ import {
   type SourceFileMetadata,
 } from "@feldspur/media";
 import { handle } from "./handle.ts";
-import { setDeviceDateShift, setDeviceStampMeaning } from "../device-clock.ts";
+import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
 import { IPC, type AnchorInput, type LevelInput, type TimeInput } from "../../shared/api.ts";
 import {
   addManualAnchor,
@@ -115,21 +115,8 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.setDeviceOffset,
     "Uhrabweichung geändert",
-    (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) => {
-      // Whole days of an offset typed by hand are the correction of the clock's date; both change in one step.
-      if (dateShiftDays !== undefined) setDeviceDateShift(store, deviceId, dateShiftDays);
-      return store.updateDevice(
-        deviceId,
-        offsetMs === null
-          ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
-          : {
-              offsetBasis: "manual",
-              clockOffsetMs: Math.round(offsetMs),
-              clockOffsetUncertaintyMs: 1000,
-              isReference: false,
-            },
-      ).sessionId;
-    },
+    (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) =>
+      setDeviceOffsetByHand(store, deviceId, offsetMs, dateShiftDays),
   );
   handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
     setDeviceDateShift(s, deviceId, days),

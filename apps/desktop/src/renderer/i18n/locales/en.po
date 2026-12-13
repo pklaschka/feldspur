@@ -459,6 +459,16 @@ msgstr "{label}: Find the original file…"
 msgid "{label}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{label}: open the timeline at the clicked time"
 
+#. Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "{labelA} = {labelB} bei {plainTimeString}"
+msgstr "{labelA} = {labelB} at {plainTimeString}"
+
+#. Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), each at a point from the file's start (m:ss)
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "{labelA} bei {pointA} = {labelB} bei {pointB}"
+msgstr "{labelA} at {pointA} = {labelB} at {pointB}"
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{lines, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lines, plural, one {# line} other {# lines}}"
@@ -2474,6 +2484,11 @@ msgstr "The session transcript and the accompanying record say for each device w
 msgid "Im Einzelnen"
 msgstr "In detail"
 
+#. Link below the explanation of syncing clocks: opens the handbook's section in the browser
+#: apps/desktop/src/renderer/rooms/timeline/ClockHelp.tsx
+msgid "Im Handbuch weiterlesen"
+msgstr "Read more in the handbook"
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "No segments were found in the JSON."
@@ -2742,6 +2757,11 @@ msgstr "Loud spot at {loudPlainTimeString}: create mini episode"
 #: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
 msgid "Leer: Die Abweichung von Hand entfällt."
 msgstr "Empty: the offset entered by hand is removed."
+
+#. Hint at the emptied offset field of a clock whose date was corrected by whole days
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Leer: Die Abweichung von Hand und die Korrektur des Datums entfallen."
+msgstr "Empty: the offset entered by hand and the correction of the date are removed."
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts

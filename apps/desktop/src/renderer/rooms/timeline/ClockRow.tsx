@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { getDeviceClockState, type DeviceClockState, type Platform } from "../../platform/index.ts";
@@ -9,6 +9,9 @@ import { ClockBasis } from "./ClockBasis.tsx";
 import { ClockMenu } from "./ClockMenu.tsx";
 import styles from "./ClockRow.module.css";
 
+/** The button “⋯” at the end of the row, which opens `ClockMenu`. */
+const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
+
 /** Properties of `ClockRow`. */
 export interface ClockRowProps {
   device: DeviceRow;
@@ -17,17 +20,29 @@ export interface ClockRowProps {
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
+  /**
+   * The row stands in for the fields of `ClockOffsetRow` that just closed: the focus, which was in them, goes to the
+   * row's menu, from where typing was started.
+   */
+  takesFocus?: boolean;
 }
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
  * (`ClockBasis`), and at the end what can be done: “Uhr stimmt” for a clock without a sync, and the menu “⋯”. The
  * reference clock has neither an offset nor actions; another device's menu makes that one the reference.
+ * With `takesFocus` the row takes the focus as it appears, on its menu button.
  */
-export function ClockRow({ device, view, onChange, onEditOffset }: ClockRowProps) {
+export function ClockRow({ device, view, onChange, onEditOffset, takesFocus }: ClockRowProps) {
   const state = getDeviceClockState(device, view);
+  const row = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    // As the row comes back (it is new then, or turns into the one): the fields left the DOM with the focus in them,
+    // which would otherwise fall to the page.
+    if (takesFocus) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+  }, [takesFocus]);
   return (
-    <tr className={styles.clockRow}>
+    <tr ref={row} className={styles.clockRow}>
       <ClockDevice device={device} />
       <td>
         <ClockOffset state={state} />

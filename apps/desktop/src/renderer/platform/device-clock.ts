@@ -31,8 +31,9 @@ type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
   /**
-   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). The known one
-   * includes the whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`).
+   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). Both include the
+   * whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`), so this is how far what the clock
+   * showed lies from the reference clock.
    */
   offsetMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
@@ -48,14 +49,17 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
   const noOffset = { offsetMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
+  // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
+  // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
+  const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
   if (device.offsetMs !== null) {
     const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
-    // A clock that stood on a wrong day is off by those days too; the correction is what is added, hence the minus.
-    const offsetMs = device.offsetMs - toMilliseconds({ hours: 24 * device.dateShiftDays });
-    return { kind: "synced", offsetMs, anchors };
+    return { kind: "synced", offsetMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
-  if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };
+  if (proposal?.impliedOffsetMs != null) {
+    return { kind: "proposed", offsetMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
+  }
   return { kind: "unsynced", ...noOffset };
 }

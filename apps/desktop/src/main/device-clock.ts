@@ -1,7 +1,8 @@
 /**
- * How a device's clock is read, as far as someone has to say it: that it stood on a wrong day, and whether the
- * creation time in its recordings means their start or their end. Called from `ipc/sync.ts` (channels
- * `device:set-date-shift`, `device:set-stamp-meaning`). The clock's offset and its time zone are set there directly.
+ * How a device's clock is read, as far as someone has to say it: how far it is off (typed by hand), that it stood on
+ * a wrong day, and whether the creation time in its recordings means their start or their end. Called from
+ * `ipc/sync.ts` (channels `device:set-offset`, `device:set-date-shift`, `device:set-stamp-meaning`). The clock's time
+ * zone is set there directly.
  */
 import type { ProjectStore, StampMeaning } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
@@ -28,6 +29,36 @@ export function setDeviceDateShift(store: ProjectStore, deviceId: string, correc
   if (!Number.isInteger(correctionDays) || Math.abs(correctionDays) > MAX_DATE_SHIFT_DAYS)
     throw E.daysNotWhole({ given: correctionDays });
   return store.updateDevice(deviceId, { dateShiftDays: correctionDays }).sessionId;
+}
+
+/**
+ * Say by hand how far a device's clock is off from the reference clock, or that this is not known.
+ *
+ * @param offsetMs Positive for a clock that runs ahead, measured after the correction of its date; `null` = not known.
+ * @param dateShiftDays With it, the correction of the clock's date is set as well (see `setDeviceDateShift`): the whole
+ *   days of an offset typed as “1 T 0:12”, with the opposite sign. Left out, the correction stays as it is.
+ * @returns The session id.
+ * @throws `main/device-clock.daysNotWhole` before anything changes, if `dateShiftDays` is no whole number of at most a
+ *   century.
+ */
+export function setDeviceOffsetByHand(
+  store: ProjectStore,
+  deviceId: string,
+  offsetMs: number | null,
+  dateShiftDays?: number,
+): string {
+  if (dateShiftDays !== undefined) setDeviceDateShift(store, deviceId, dateShiftDays);
+  return store.updateDevice(
+    deviceId,
+    offsetMs === null
+      ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
+      : {
+          offsetBasis: "manual",
+          clockOffsetMs: Math.round(offsetMs),
+          clockOffsetUncertaintyMs: 1000,
+          isReference: false,
+        },
+  ).sessionId;
 }
 
 /**

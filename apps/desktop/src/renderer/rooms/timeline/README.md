@@ -108,6 +108,10 @@ Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das f
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
 getippt (`ClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
 sind die Datumskorrektur der Geräteuhr (`DeviceRow.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
-Abweichung; `setDeviceOffset` setzt beides in einem Schritt. Angezeigt wird überall die ganze Abweichung („geht 1 Tag
-0:12 vor“, `formatOffsetDigits`). Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten
-vor (#213); dort ist „Abweichung von Hand ändern“ nicht wählbar.
+Abweichung; `setDeviceOffset` setzt beides in einem Schritt (`setDeviceOffsetByHand` im Hauptprozess, ein Schritt im
+Verlauf). Angezeigt wird überall die ganze Abweichung („geht 1 Tag 0:12 vor“, `formatOffsetDigits`), auch bei einem
+Vorschlag; das Feld öffnet mit ihr und liest sie wieder (Tage als „T“, „Tag(e)“, „d“, „day(s)“). Ein geleertes Feld
+nimmt Abweichung und Datumskorrektur zurück. Nach „Festhalten“ oder „Abbrechen“ geht der Fokus auf das Menü „⋯“ der
+Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten vor (#213); dort ist
+„Abweichung von Hand ändern“ nicht wählbar. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
+deutschen Satz `AnchorRow.description` aus dem Hauptprozess zeigt die Tabelle nicht.

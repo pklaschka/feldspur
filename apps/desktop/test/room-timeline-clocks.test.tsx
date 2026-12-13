@@ -25,17 +25,39 @@ describe("offset typed by hand", () => {
     expect(parseTypedOffsetDurationMs(" 2:47,3 ")).toBe(167_300);
   });
 
-  it("reads whole days in front, written with a letter or a word", () => {
-    expect(parseTypedOffsetDurationMs("1 T 0:12")).toBe(DAY_MS + 12_000);
-    expect(parseTypedOffsetDurationMs("2d 0:00")).toBe(2 * DAY_MS);
-    expect(parseTypedOffsetDurationMs("1 Tag 0:12")).toBe(DAY_MS + 12_000);
+  it.each`
+    typed            | durationMs
+    ${"1 T 0:12"}    | ${DAY_MS + 12_000}
+    ${"2d 0:00"}     | ${2 * DAY_MS}
+    ${"1 Tag 0:12"}  | ${DAY_MS + 12_000}
+    ${"2 Tage 1:03"} | ${2 * DAY_MS + 63_000}
+    ${"1 day 0:12"}  | ${DAY_MS + 12_000}
+    ${"1 T"}         | ${DAY_MS}
+    ${"0"}           | ${0}
+    ${"60"}          | ${60_000}
+  `("reads $typed, also with whole days in front", ({ typed, durationMs }) => {
+    expect(parseTypedOffsetDurationMs(typed)).toBe(durationMs);
   });
 
-  it("reads nothing from text that is no offset", () => {
-    expect(parseTypedOffsetDurationMs("")).toBeNull();
-    expect(parseTypedOffsetDurationMs("1:75")).toBeNull();
-    expect(parseTypedOffsetDurationMs("bald")).toBeNull();
-    expect(parseTypedOffsetDurationMs("-1:03")).toBeNull();
+  it.each`
+    typed
+    ${""}
+    ${"1:75"}
+    ${"1:5"}
+    ${"bald"}
+    ${"-1:03"}
+    ${"5 min"}
+    ${"T 0:12"}
+  `("reads nothing from “$typed”, which is no offset", ({ typed }) => {
+    expect(parseTypedOffsetDurationMs(typed)).toBeNull();
+  });
+
+  it("reads back what it writes, days and all", () => {
+    for (const locale of ["de", "en"]) {
+      expect(parseTypedOffsetDurationMs(formatOffsetDigits(1000 * DAY_MS + 12_000, locale))).toBe(
+        1000 * DAY_MS + 12_000,
+      );
+    }
   });
 
   it("stores whole days as the correction of the clock's date, with the opposite sign, and the rest as the offset", () => {
@@ -59,6 +81,17 @@ describe("offset typed by hand", () => {
 
     // Then
     expect(state.offsetMs).toBe(DAY_MS + 12_000);
+  });
+
+  it("counts the corrected days into a suggested offset too", () => {
+    // Given: the phone's clock stood a day ahead, which is corrected; the sound tracks suggest 0:12 more
+    const phone = { ...view.devices.find((device) => device.id === "phone")!, dateShiftDays: -1 };
+
+    // When
+    const state = getDeviceClockState(phone, view);
+
+    // Then
+    expect(state).toMatchObject({ kind: "proposed", offsetMs: DAY_MS + 12_000 });
   });
 });
 
@@ -99,7 +132,7 @@ describe("table of clocks", () => {
     expect(rowTexts).toHaveLength(view.devices.length);
     expect(rowTexts[0]).toContain("Rekorder–ReferenzuhrAlle anderen Uhren werden an ihr gemessen.");
     expect(getClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
-    expect(getClockRow("Kamera Stativ").textContent).toContain("A-01 bei 6:10 = V-01 bei 0:00");
+    expect(getClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
     expect(getClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
     expect(getClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
     expect(document.querySelector('main [role="radiogroup"][aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
@@ -133,6 +166,36 @@ describe("table of clocks", () => {
     // Then
     expect(setDeviceOffset).toHaveBeenCalledWith("camera", -63_000, 1);
     expect(getClockRow("Fotos Gehege").querySelector("input")).toBeNull();
+    // And: the focus goes back to the row's menu, from where typing began
+    expect(document.activeElement).toBe(getClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'));
+  });
+
+  it("opens with the whole offset, days and all, and takes both away when the field is emptied", async () => {
+    // Given: a clock typed as one day and 1:03 behind
+    const camera = { ...view.devices.find((device) => device.id === "camera")!, offsetMs: -63_000, dateShiftDays: 1 };
+    const cameraView = { ...view, devices: view.devices.map((device) => (device.id === "camera" ? camera : device)) };
+    const setDeviceOffset = vi.fn(async () => cameraView);
+    await openApp(ROOM, PROJECT, { getSession: async () => cameraView, setDeviceOffset });
+    expect(getClockRow("Fotos Gehege").textContent).toContain("geht 1 Tag 1:03 nach");
+
+    // When
+    await click(getButton(getClockRow("Fotos Gehege"), "Abweichung von Hand ändern"));
+    const offsetInput = getClockRow("Fotos Gehege").querySelector("input")!;
+
+    // Then
+    expect(offsetInput.value).toBe("1 Tag 1:03");
+    expect(
+      getClockRow("Fotos Gehege").querySelector<HTMLInputElement>('input[type="radio"]:checked')!.parentElement!
+        .textContent,
+    ).toBe("geht nach");
+
+    // When
+    await type(offsetInput, "");
+    expect(getClockRow("Fotos Gehege").textContent).toContain("Korrektur des Datums entfallen");
+    await fire(offsetInput, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    // Then
+    expect(setDeviceOffset).toHaveBeenCalledWith("camera", null, 0);
   });
 
   it("gives typing up with Esc and keeps nothing that is no offset", async () => {
@@ -152,6 +215,7 @@ describe("table of clocks", () => {
     await fire(offsetInput, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(getClockRow("Fotos Gehege").querySelector("input")).toBeNull();
     expect(setDeviceOffset).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(getClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'));
   });
 
   it("makes another device the reference clock from its menu, and offers no typing where anchors give the offset", async () => {

@@ -1,7 +1,8 @@
 /**
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
- * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the work area with the table of clocks.
+ * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
+ * work area with the table of clocks.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../shared/api.ts";
@@ -140,6 +141,8 @@ export const TIMELINE_STATES: GalleryState[] = [
         { click: `${CAMERA_ROW_SELECTOR} button[aria-haspopup="menu"]` },
         { click: `${CAMERA_ROW_SELECTOR} [role="menuitem"]` },
         { type: "103", into: `${CAMERA_ROW_SELECTOR} input` },
+        // “geht nach”, as in the design.
+        { click: `${CAMERA_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
       ],
       showApp(ROOM),
     ),
