@@ -1,0 +1,20 @@
+/*
+ * The line between the two ends of an anchor (`AnchorLink.tsx`): in the track lane of the lower end at the anchor's
+ * moment (`--at`), from the lane's middle upwards, as long as the tracks it crosses are high (`--track-count`; a
+ * lane is as high as its track, and each track adds the line above it).
+ */
+@layer app {
+  .anchorLink {
+    --at: 0%;
+    --track-count: 1;
+    --link-width: 1.5px;
+
+    position: absolute;
+    inset-block-end: 50%;
+    inset-inline-start: var(--at);
+    block-size: calc(var(--track-count) * (100% + var(--hairline)));
+    border-inline-start: var(--link-width) dashed var(--ink-2);
+    pointer-events: none;
+    translate: -50% 0;
+  }
+}

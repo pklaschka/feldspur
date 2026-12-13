@@ -2,6 +2,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
 import { KIND_ICON } from "../../platform/index.ts";
 import { DeviceClockStatus, Icon } from "../../ui/index.ts";
+import { AnchorMark } from "./AnchorMark.tsx";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
@@ -22,11 +23,17 @@ export interface TimelineTrackProps {
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
   hoverCardId: string;
+  /** Id of the anchor whose card is open, if one of its ends lies on this track. */
+  openAnchorId: string | null;
+  /** Id of the card of an anchor (`AnchorCard`), which the marks open. */
+  anchorCardId: string;
+  /** Says which anchor the card is to show; keep it stable as well. */
+  onOpenAnchor: (anchorId: string) => void;
 }
 
 /**
  * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
- * then the track lane with everything of the device that has a position. The header stays in place while the track lane scrolls.
+ * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie its files (`AnchorMark`). The header stays in place while the track lane scrolls.
  * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
  * `memo`: selecting an item draws only the tracks of the old and the new one anew.
  */
@@ -70,6 +77,15 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
             onOpen={props.onOpen}
             envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
             hoverCardId={props.hoverCardId}
+          />
+        ))}
+        {track.anchorEnds.map((anchorEnd) => (
+          <AnchorMark
+            key={anchorEnd.id}
+            anchorEnd={anchorEnd}
+            isOpen={anchorEnd.anchor.id === props.openAnchorId}
+            anchorCardId={props.anchorCardId}
+            onOpen={props.onOpenAnchor}
           />
         ))}
       </div>

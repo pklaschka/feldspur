@@ -3,7 +3,14 @@
  * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
  * and are only turned into fractions here.
  */
-import type { DeviceClockState, DeviceRow, DiaryEntryRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type {
+  AnchorRow,
+  DeviceClockState,
+  DeviceRow,
+  DiaryEntryRow,
+  SessionView,
+  SourceRow,
+} from "../../../shared/api.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
@@ -23,6 +30,23 @@ export type TimelineItem =
       lengthAxisFraction: number;
     };
 
+/**
+ * One end of a set anchor as it lies on a track: the moment the anchor ties, in the track of the device whose file
+ * the end points into. Both ends of an anchor lie at the same place of the axis once the clocks are set by it.
+ */
+export interface TrackAnchorEnd {
+  /** Unique among all ends on the axis. */
+  id: string;
+  anchor: AnchorRow;
+  /** Where on the axis the end lies (`getAxisFraction`). */
+  axisFraction: number;
+  /**
+   * How many tracks further up the anchor's other end lies, which is how far the line between the two reaches; 0 for
+   * the upper end, and when the other end lies on no track.
+   */
+  trackCountUpToOtherEnd: number;
+}
+
 /** A track of the time axis: a device with what lies on it. */
 export interface Track {
   /** `null` gathers the files that belong to no device. */
@@ -33,6 +57,8 @@ export interface Track {
   rows: SourceRow[];
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
+  /** The ends of the session's set anchors that point into files of this track. */
+  anchorEnds: TrackAnchorEnd[];
 }
 
 /** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
@@ -98,10 +124,38 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
       clockState: device && getDeviceClockState(device, view),
       rows,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
+      anchorEnds: [],
     };
   };
   const trackWithoutDevice = getTrack(null);
-  return [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
+  const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
+  return withAnchorEnds(tracks, view.anchors, range);
+}
+
+/**
+ * The tracks with the ends of the set anchors on them. An end whose file has no position, or is on no track, gets no
+ * mark; the other end then stands alone.
+ */
+function withAnchorEnds(tracks: readonly Track[], anchors: readonly AnchorRow[], range: AxisRange): Track[] {
+  const findEndOnTrack = (anchor: AnchorRow, endName: "a" | "b") => {
+    const end = anchor[endName];
+    for (const [trackIndex, track] of tracks.entries()) {
+      const row = track.rows.find((candidate) => candidate.id === end.sourceId);
+      if (row?.startPlainDateTimeMs == null) continue;
+      const axisFraction = getAxisFraction(range, row.startPlainDateTimeMs + end.atMediaMs);
+      return { id: `${anchor.id}-${endName}`, anchor, axisFraction, trackIndex };
+    }
+    return null;
+  };
+  const anchorEndsByTrack: TrackAnchorEnd[][] = tracks.map(() => []);
+  for (const anchor of anchors) {
+    const ends = [findEndOnTrack(anchor, "a"), findEndOnTrack(anchor, "b")].flatMap((end) => end ?? []);
+    const upperTrackIndex = Math.min(...ends.map((end) => end.trackIndex));
+    for (const { trackIndex, ...end } of ends) {
+      anchorEndsByTrack[trackIndex]!.push({ ...end, trackCountUpToOtherEnd: trackIndex - upperTrackIndex });
+    }
+  }
+  return tracks.map((track, trackIndex) => ({ ...track, anchorEnds: anchorEndsByTrack[trackIndex]! }));
 }
 
 /** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */

@@ -70,6 +70,9 @@ const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
 
+/** The lower mark of the anchor that ties the camera on the tripod to the recorder. */
+const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"][aria-expanded]';
+
 /** “Wie funktioniert das?” in the head of the task panel. */
 const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
 /** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
@@ -164,6 +167,13 @@ export const TIMELINE_STATES: GalleryState[] = [
       [{ click: LEGEND_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
     ),
+  },
+  {
+    id: "timeline-anchor-card",
+    design: "anker-detail",
+    group: "rooms/timeline",
+    title: "Time axis with the card of a set anchor open at its mark",
+    render: showAfterSteps([{ click: ANCHOR_MARK_SELECTOR }], showApp(ROOM)),
   },
   {
     id: "timeline-clock-menu",

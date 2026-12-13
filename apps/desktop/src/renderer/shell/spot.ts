@@ -20,6 +20,8 @@ export interface SpotSearch {
   entry?: string;
   /** Number of the episode meant. */
   episode?: number;
+  /** Id of the set anchor meant; the time axis shows its card. */
+  anchor?: string;
 }
 
 /**
@@ -55,5 +57,6 @@ export function readSpot(search: Record<string, unknown>): SpotSearch {
     ...(typeof search.plainDateTimeMs === "number" ? { plainDateTimeMs: search.plainDateTimeMs } : undefined),
     ...(typeof search.entry === "string" ? { entry: search.entry } : undefined),
     ...(typeof search.episode === "number" ? { episode: search.episode } : undefined),
+    ...(typeof search.anchor === "string" ? { anchor: search.anchor } : undefined),
   };
 }

@@ -816,6 +816,7 @@ describe("room “Zeitachse”", () => {
       "Tagebucheintrag",
       "Episode",
       "Laute Stelle",
+      "Anker",
       "Abspielmarke",
     ]);
     // And: each group of the list holds nothing but its term and its meaning
