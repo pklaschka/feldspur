@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import { AnchorLink } from "./AnchorLink.tsx";
@@ -25,7 +26,9 @@ export interface AnchorMarkProps {
 export const AnchorMark = memo(function AnchorMark({ anchorEnd, isOpen, anchorCardId, onOpen }: AnchorMarkProps) {
   const { t } = useLingui();
   const { anchor, axisFraction, trackCountUpToOtherEnd } = anchorEnd;
-  const description = anchor.description;
+  // Written here, not the view's `description`: that is a German sentence from the main process.
+  const [firstLabel, secondLabel] = anchorEnd.fileLabels;
+  const plainTimeString = toPlainTimeString(anchorEnd.momentPlainDateTimeMs);
   return (
     <>
       {trackCountUpToOtherEnd > 0 && <AnchorLink axisFraction={axisFraction} trackCount={trackCountUpToOtherEnd} />}
@@ -37,8 +40,8 @@ export const AnchorMark = memo(function AnchorMark({ anchorEnd, isOpen, anchorCa
         aria-expanded={isOpen}
         aria-label={t({
           comment:
-            "Read out for an anchor's mark on the time axis; {description}: what it ties, like “A-01 bei 6:10 = V-01 bei 0:00”",
-          message: `Anker: ${description}`,
+            "Read out for an anchor's mark on the time axis; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02; {plainTimeString}: time of day of the moment, hh:mm:ss",
+          message: `Anker: ${firstLabel} = ${secondLabel} bei ${plainTimeString}`,
         })}
         // As the card's button, the browser does not take a click on the mark for a click elsewhere that closes the card.
         {...{ commandfor: anchorCardId, command: "show-popover" }}

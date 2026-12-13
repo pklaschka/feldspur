@@ -11,6 +11,7 @@ import type {
   SessionView,
   SourceRow,
 } from "../../../shared/api.ts";
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
@@ -38,6 +39,10 @@ export interface TrackAnchorEnd {
   /** Unique among all ends on the axis. */
   id: string;
   anchor: AnchorRow;
+  /** Short labels of the anchor's two files (“A-01”, “V-02”), in the anchor's order; “?” for a file that is gone. */
+  fileLabels: readonly [string, string];
+  /** The moment as this end's file places it on the axis: its start plus the end's point in it. */
+  momentPlainDateTimeMs: PlainDateTimeMs;
   /** Where on the axis the end lies (`getAxisFraction`). */
   axisFraction: number;
   /**
@@ -129,30 +134,38 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
   };
   const trackWithoutDevice = getTrack(null);
   const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
-  return withAnchorEnds(tracks, view.anchors, range);
+  return getTracksWithAnchorEnds(tracks, view, range);
 }
 
 /**
  * The tracks with the ends of the set anchors on them. An end whose file has no position, or is on no track, gets no
- * mark; the other end then stands alone.
+ * mark; the other end then stands alone. Two ends on the same track get no line between them.
  */
-function withAnchorEnds(tracks: readonly Track[], anchors: readonly AnchorRow[], range: AxisRange): Track[] {
-  const findEndOnTrack = (anchor: AnchorRow, endName: "a" | "b") => {
+function getTracksWithAnchorEnds(
+  tracks: readonly Track[],
+  view: Pick<SessionView, "rows" | "anchors">,
+  range: AxisRange,
+): Track[] {
+  const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
+  const findAnchorEndOnTracks = (anchor: AnchorRow, endName: "a" | "b") => {
     const end = anchor[endName];
     for (const [trackIndex, track] of tracks.entries()) {
       const row = track.rows.find((candidate) => candidate.id === end.sourceId);
       if (row?.startPlainDateTimeMs == null) continue;
-      const axisFraction = getAxisFraction(range, row.startPlainDateTimeMs + end.atMediaMs);
-      return { id: `${anchor.id}-${endName}`, anchor, axisFraction, trackIndex };
+      const momentPlainDateTimeMs = row.startPlainDateTimeMs + end.atMediaMs;
+      const axisFraction = getAxisFraction(range, momentPlainDateTimeMs);
+      return { id: `${anchor.id}-${endName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
     }
     return null;
   };
   const anchorEndsByTrack: TrackAnchorEnd[][] = tracks.map(() => []);
-  for (const anchor of anchors) {
-    const ends = [findEndOnTrack(anchor, "a"), findEndOnTrack(anchor, "b")].flatMap((end) => end ?? []);
+  for (const anchor of view.anchors) {
+    const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
+    const ends = [findAnchorEndOnTracks(anchor, "a"), findAnchorEndOnTracks(anchor, "b")].flatMap((end) => end ?? []);
     const upperTrackIndex = Math.min(...ends.map((end) => end.trackIndex));
     for (const { trackIndex, ...end } of ends) {
-      anchorEndsByTrack[trackIndex]!.push({ ...end, trackCountUpToOtherEnd: trackIndex - upperTrackIndex });
+      const trackCountUpToOtherEnd = trackIndex - upperTrackIndex;
+      anchorEndsByTrack[trackIndex]!.push({ ...end, anchor, fileLabels, trackCountUpToOtherEnd });
     }
   }
   return tracks.map((track, trackIndex) => ({ ...track, anchorEnds: anchorEndsByTrack[trackIndex]! }));

@@ -45,9 +45,13 @@
   .note,
   .consequence,
   .hint {
-    margin-block-start: var(--space-1);
     color: var(--muted);
     font-size: var(--text-label);
+  }
+
+  .note,
+  .consequence {
+    margin-block-start: var(--space-1);
   }
 
   .actions {

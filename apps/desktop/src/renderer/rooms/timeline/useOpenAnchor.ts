@@ -40,8 +40,10 @@ export function useOpenAnchor(view: Pick<SessionView, "anchors">, card: RefObjec
     // The tests' DOM knows no popovers.
     if (!element?.showPopover) return;
     const isShown = element.matches(":popover-open");
-    // Opened from the menu of a device's clock, the mark may lie outside the part of the axis one sees.
-    const openMark = document.querySelector(`[commandfor="${CSS.escape(element.id)}"][aria-expanded="true"]`);
+    // Opened from the menu of a device's clock, the mark may lie outside the part of the axis one sees. Of the two
+    // ends the lower one, which comes last: the card hangs there (`AnchorMark.module.css`).
+    const openMarkSelector = `[commandfor="${CSS.escape(element.id)}"][aria-expanded="true"]`;
+    const openMark = [...document.querySelectorAll(openMarkSelector)].at(-1);
     if (hasAnchor) openMark?.scrollIntoView({ block: "nearest", inline: "center" });
     if (hasAnchor && !isShown) element.showPopover();
     if (!hasAnchor && isShown) element.hidePopover();

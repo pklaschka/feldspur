@@ -230,17 +230,23 @@ Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`VISIBLE_
 Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Enden, je einen Punkt in einer Datei. `getTracks` legt jedes Ende
 als `TrackAnchorEnd` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
 beide Enden an derselben Stelle der Achse; das untere Ende zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
-so lang wie die Spuren dazwischen hoch sind. Ein Ende, dessen Datei keine Lage hat, bekommt keine Marke.
+so lang wie die Spuren dazwischen hoch sind; zwei Enden auf derselben Spur bekommen keine Linie. Ein Ende, dessen
+Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
+Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
+deutschen `AnchorRow.description`.
 
 Eine Marke ist ein Knopf (`AnchorMark`). Er schreibt den Anker in die Adresse (`?anchor=`), und `AnchorCard` zeigt den
 Anker, den die Adresse nennt: welche zwei Dateien er verbindet, wann der Moment ist, wie der Anker gefunden wurde und
 was daraus für die Uhr folgt. Weil die Adresse führt, öffnet „Anker ansehen oder löschen…“ im Menü der Uhr dieselbe
-Karte, und „Zurück“ schließt sie. Die Karte hängt als `popover` an der unteren Marke; liegt die Marke außerhalb des
+Karte, bei mehreren Ankern eines Geräts die des ersten (`findDeviceAnchor`); die übrigen erreicht man an ihren Marken. Die Karte hängt als `popover` an der unteren Marke; liegt die Marke außerhalb des
 sichtbaren Teils, rollt die Achse sie zuerst ins Bild.
 
 „Anker löschen“ ist der Befehl `deleteAnchor` (Entf), der nur gilt, solange eine Karte offen ist. Er ruft
 `platform.rejectAnchor`, denselben Aufruf wie „Vorschlag verwerfen“; der Schritt „Anker entfernt“ meldet sich mit
 „Rückgängig“. Danach nimmt die Achse den Fokus zurück (das Ding, das Tab erreicht), weil die Marken verschwunden sind.
+Ein zweiter Druck, solange das Löschen läuft, tut nichts; scheitert es, bleibt die Karte offen, und eine Meldung sagt,
+warum. Was aus dem Anker für die Uhr folgt, ist die ganze Abweichung mit Tagen wie in der Uhrentabelle; setzt ein
+weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass sie abgeglichen bleibt.
 
 ## Maße auf der Achse und ihre Namen
 

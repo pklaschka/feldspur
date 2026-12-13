@@ -4,18 +4,19 @@
  * lie, what the card of an anchor says, and deleting an anchor from it.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { AnchorRow, SessionView } from "../src/shared/api.ts";
+import type { AnchorRow, DeviceRow, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findAnchoredDevice,
   findAnchorPlainDateTimeMs,
   findDeviceAnchor,
+  hasOtherAnchorForSameDevice,
 } from "../src/renderer/rooms/timeline/anchors.ts";
 import { getAxisFraction, getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import { click, closeApps, openApp, press } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, press, settleAfter } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
@@ -23,6 +24,8 @@ const ANCHOR = VIEW.anchors[0]!;
 const RECORDING = VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId)!;
 const RANGE = getAxisRange(VIEW)!;
 const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
+/** A second anchor for the camera on the tripod: the recorder's A-01 at the start of V-02. */
+const SECOND_TRIPOD_ANCHOR = createAnchor({ id: "anchor-2", b: { sourceId: "v2", atMediaMs: 0 } });
 const getTrackOfDevice = (view: SessionView, deviceId: string | null) =>
   getTracks(view, RANGE).find((track) => (track.device?.id ?? null) === deviceId)!;
 
@@ -73,6 +76,40 @@ describe("the ends of set anchors on the tracks", () => {
     expect(ends).toHaveLength(1);
     expect(ends[0]!.trackCountUpToOtherEnd).toBe(0);
   });
+
+  it("draws no line between two ends on the same track", () => {
+    // Given: both files of the anchor belong to the camera on the tripod
+    const view = { ...VIEW, anchors: [createAnchor({ a: { sourceId: "v2", atMediaMs: 0 } })] };
+
+    // When
+    const ends = getTrackOfDevice(view, "tripod").anchorEnds;
+
+    // Then
+    expect(ends.map((end) => end.trackCountUpToOtherEnd)).toEqual([0, 0]);
+    expect(getTracks(view, RANGE).flatMap((track) => track.anchorEnds)).toHaveLength(2);
+  });
+
+  it("gives each end the labels of both files and the moment as its own file places it", () => {
+    // When
+    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEnds[0]!;
+
+    // Then
+    expect(lowerEnd.fileLabels).toEqual(["A-01", "V-01"]);
+    expect(lowerEnd.momentPlainDateTimeMs).toBe(
+      VIEW.rows.find((row) => row.id === ANCHOR.b.sourceId)!.startPlainDateTimeMs! + ANCHOR.b.atMediaMs,
+    );
+  });
+
+  it("puts several anchors of one device each on the track", () => {
+    // Given
+    const view = { ...VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };
+
+    // When
+    const ends = getTrackOfDevice(view, "tripod").anchorEnds;
+
+    // Then
+    expect(ends.map((end) => end.anchor.id)).toEqual([ANCHOR.id, SECOND_TRIPOD_ANCHOR.id]);
+  });
 });
 
 describe("what a set anchor says", () => {
@@ -90,6 +127,16 @@ describe("what a set anchor says", () => {
     expect(findDeviceAnchor(VIEW, "tripod")).toBe(ANCHOR);
     expect(findDeviceAnchor(VIEW, RECORDING.deviceId!)).toBeNull();
     expect(findDeviceAnchor(VIEW, "phone")).toBeNull();
+  });
+
+  it("knows whether another anchor sets the same device's clock", () => {
+    // Given
+    const view = { ...VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };
+
+    // Then
+    expect(hasOtherAnchorForSameDevice(ANCHOR, VIEW)).toBe(false);
+    expect(hasOtherAnchorForSameDevice(ANCHOR, view)).toBe(true);
+    expect(hasOtherAnchorForSameDevice(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), view)).toBe(false);
   });
 
   it("takes the anchor's moment from the first file that has a position", () => {
@@ -136,7 +183,11 @@ describe("the card of a set anchor", () => {
     // Then
     const marks = getAnchorMarks();
     expect(marks).toHaveLength(2);
-    expect(marks[0]!.getAttribute("aria-label")).toBe(`Anker: ${ANCHOR.description}`);
+    // Not the view's German `description`, but the labels and the time in the words of the UI.
+    expect(marks.map((mark) => mark.getAttribute("aria-label"))).toEqual([
+      "Anker: A-01 = V-01 bei 10:08:10",
+      "Anker: A-01 = V-01 bei 10:08:10",
+    ]);
     expect(marks.map((mark) => mark.getAttribute("aria-expanded"))).toEqual(["false", "false"]);
     expect(findAnchorCard()).toBeUndefined();
   });
@@ -241,6 +292,101 @@ describe("the card of a set anchor", () => {
 
     // Then
     expect(rejectAnchor).not.toHaveBeenCalled();
+  });
+
+  it("says how an anchor was found without a time while neither of its files has a position", async () => {
+    // Given
+    const view = {
+      ...VIEW,
+      rows: VIEW.rows.map((row) =>
+        row.id === ANCHOR.a.sourceId || row.id === ANCHOR.b.sourceId
+          ? { ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }
+          : row,
+      ),
+    };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+
+    // Then
+    expect(getAnchorMarks()).toHaveLength(0);
+    expect(findAnchorCard()!.textContent).toContain("Derselbe Moment in beiden Dateien, am Klatschen erkannt.");
+  });
+
+  it("counts the whole days of a clock on a wrong day into what follows, as the table of clocks does", async () => {
+    // Given: the tripod camera's date was corrected by a day back
+    const withDateShift = (device: DeviceRow) => (device.id === "tripod" ? { ...device, dateShiftDays: -1 } : device);
+    const view = { ...VIEW, allDevices: VIEW.allDevices.map(withDateShift), devices: VIEW.devices.map(withDateShift) };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+
+    // Then
+    expect(findAnchorCard()!.textContent).toContain("Daraus folgt: Kamera Stativ geht 1 Tag 2:47 vor.");
+  });
+
+  it("says that the clock stays synced when another anchor sets it as well", async () => {
+    // Given
+    const view = { ...VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+
+    // Then
+    expect(findAnchorCard()!.textContent).toContain("Die anderen Anker halten die Uhr abgeglichen.");
+    expect(findAnchorCard()!.textContent).not.toContain("Ohne Anker gilt die Uhr wieder als nicht abgeglichen.");
+  });
+
+  it("deletes the anchor once when the key is pressed again while the first deletion runs", async () => {
+    // Given
+    let finishDeletion = () => {};
+    const rejectAnchor = vi.fn(
+      () =>
+        new Promise<SessionView>((resolve) => {
+          finishDeletion = () => resolve({ ...VIEW, anchors: [] });
+        }),
+    );
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW, rejectAnchor });
+
+    // When
+    await press({ key: "Delete" });
+    await press({ key: "Delete" });
+    await settleAfter(() => finishDeletion());
+
+    // Then
+    expect(rejectAnchor).toHaveBeenCalledOnce();
+    expect(findAnchorCard()).toBeUndefined();
+  });
+
+  it("keeps the card open and says what went wrong when the anchor cannot be deleted", async () => {
+    // Given
+    const rejectAnchor = vi.fn(async () => Promise.reject(new Error("kaputt")));
+    const { history } = await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, {
+      getSession: async () => VIEW,
+      rejectAnchor,
+    });
+
+    // When
+    await press({ key: "Delete" });
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(findAnchorCard()).toBeDefined();
+    expect(history.location.search).toContain(`anchor=${ANCHOR.id}`);
+  });
+
+  it("leaves the item Tab reaches on the axis as it was when a mark takes the focus", async () => {
+    // Given: the focus went to an item that is not the first
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    const items = [...getRoom().querySelectorAll<HTMLElement>("[data-item-id]")];
+    const secondItem = items[1]!;
+    await settleAfter(() => secondItem.focus());
+
+    // When
+    await settleAfter(() => getAnchorMarks()[0]!.focus());
+
+    // Then
+    expect(items.filter((item) => item.tabIndex === 0)).toEqual([secondItem]);
   });
 
   it("closes the card of an anchor that is gone from the session", async () => {

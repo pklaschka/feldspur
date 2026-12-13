@@ -23,7 +23,11 @@ export function useItemFocus(tracks: readonly Track[], selectedItemId: string | 
     focusTabStop: () => {
       if (tabStopItemId) document.querySelector<HTMLElement>(getItemSelector(tabStopItemId))?.focus();
     },
-    onFocus: (event: FocusEvent<HTMLElement>) => setFocusedItemId(event.target.getAttribute(ITEM_ID_ATTRIBUTE)),
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      // Focus on an anchor's mark leaves the item Tab reaches as it was.
+      const itemId = event.target.getAttribute(ITEM_ID_ATTRIBUTE);
+      if (itemId !== null) setFocusedItemId(itemId);
+    },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       const fromItemId = (event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE);
       const targetItemId = fromItemId && isItemMoveKey(event.key) && findItemIdForKey(tracks, fromItemId, event.key);

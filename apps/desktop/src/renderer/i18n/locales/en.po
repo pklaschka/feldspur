@@ -1044,15 +1044,15 @@ msgstr "Set anchor"
 msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
 msgstr "Anchors and continuations to files that stay here are dropped. You sync the device's clock again in the other field session."
 
-#. Read out for an anchor's mark on the time axis; {description}: what it ties, like “A-01 bei 6:10 = V-01 bei 0:00”
-#: apps/desktop/src/renderer/rooms/timeline/AnchorMark.tsx
-msgid "Anker: {description}"
-msgstr "Anchor: {description}"
-
 #. Title of the card of an anchor; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Anker: {firstLabel} = {secondLabel}"
 msgstr "Anchor: {firstLabel} = {secondLabel}"
+
+#. Read out for an anchor's mark on the time axis; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02; {plainTimeString}: time of day of the moment, hh:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorMark.tsx
+msgid "Anker: {firstLabel} = {secondLabel} bei {plainTimeString}"
+msgstr "Anchor: {firstLabel} = {secondLabel} at {plainTimeString}"
 
 #. Backups: column with the reason of the backup
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -1359,17 +1359,17 @@ msgstr "Then five rooms lead through the field session"
 msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 msgstr "After it comes {afterLabel} at {afterTime}; nothing from this device before it."
 
-#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Daraus folgt: {deviceLabel} geht {offset} nach."
 msgstr "It follows that {deviceLabel} runs {offset} behind."
 
-#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Daraus folgt: {deviceLabel} geht {offset} vor."
 msgstr "It follows that {deviceLabel} runs {offset} ahead."
 
-#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Daraus folgt: {deviceLabel} geht richtig."
 msgstr "It follows that {deviceLabel} runs true."
@@ -1580,6 +1580,21 @@ msgstr "The line is the time noted. The gradient before it shows what the entry 
 msgid "Der Titel darf nicht leer sein."
 msgstr "The title must not be empty."
 
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
+msgstr "The same moment in both files, recognized by a clap."
+
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, über die Tonspur gefunden."
+msgstr "The same moment in both files, found through the audio track."
+
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, von Hand gezeigt."
+msgstr "The same moment in both files, shown by hand."
+
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
@@ -1613,6 +1628,11 @@ msgstr "The {name} in this folder contains no checksums."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Analyse wurde abgebrochen."
 msgstr "The analysis was cancelled."
+
+#. Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
+msgstr "The other anchors keep the clock synced. Deleting can be undone."
 
 #. In “Anker setzen” above the time the device's clock showed at the point of a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx

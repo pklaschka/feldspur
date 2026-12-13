@@ -2,6 +2,7 @@
  * What the set anchors of a session say beyond their two ends: the moment they tie, and the device whose clock they
  * set. Pure functions over the session's view.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
 
 /**
@@ -9,7 +10,7 @@ import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
  *
  * @returns `null` when neither file has a position.
  */
-export function findAnchorPlainDateTimeMs(anchor: AnchorRow, view: Pick<SessionView, "rows">): number | null {
+export function findAnchorPlainDateTimeMs(anchor: AnchorRow, view: Pick<SessionView, "rows">): PlainDateTimeMs | null {
   for (const end of [anchor.a, anchor.b]) {
     const row = view.rows.find((candidate) => candidate.id === end.sourceId);
     if (row?.startPlainDateTimeMs != null) return row.startPlainDateTimeMs + end.atMediaMs;
@@ -37,7 +38,23 @@ export function findAnchoredDevice(
   return secondDevice;
 }
 
-/** The first set anchor that sets the clock of a device; `null` when none does. */
-export function findDeviceAnchor(view: Pick<SessionView, "rows" | "allDevices" | "anchors">, deviceId: string) {
+/**
+ * The first set anchor that sets the clock of a device; `null` when none does. A device with several anchors leads to
+ * the first; the others are reached at their marks on the axis.
+ */
+export function findDeviceAnchor(
+  view: Pick<SessionView, "rows" | "allDevices" | "anchors">,
+  deviceId: string,
+): AnchorRow | null {
   return view.anchors.find((anchor) => findAnchoredDevice(anchor, view)?.id === deviceId) ?? null;
+}
+
+/** Whether another set anchor sets the clock of the same device, which then stays synced without this one. */
+export function hasOtherAnchorForSameDevice(
+  anchor: AnchorRow,
+  view: Pick<SessionView, "rows" | "allDevices" | "anchors">,
+): boolean {
+  const deviceId = findAnchoredDevice(anchor, view)?.id;
+  if (deviceId === undefined) return false;
+  return view.anchors.some((other) => other.id !== anchor.id && findAnchoredDevice(other, view)?.id === deviceId);
 }

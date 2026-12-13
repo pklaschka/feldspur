@@ -3,9 +3,11 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
 import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
-import { CommandButton, Icon, IconButton, Kbd } from "../../ui/index.ts";
-import { findAnchoredDevice, findAnchorPlainDateTimeMs } from "./anchors.ts";
+import { getDeviceClockState } from "../../platform/index.ts";
+import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -29,14 +31,21 @@ export interface AnchorCardProps {
  */
 export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
   const card = useRef<HTMLDivElement>(null);
+  const { i18n } = useLingui();
   const { anchor, closeAnchor } = useOpenAnchor(view, card);
   const hasAnchor = anchor !== null;
-  const sessionChange = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChange(view.session.id);
   useCommand(
     TIMELINE_COMMANDS.deleteAnchor,
     () => {
-      if (!anchor) return;
-      sessionChange.mutate((platform) => platform.rejectAnchor(anchor.id), { onSuccess: onDeleted });
+      // A second press while the first runs would delete an anchor that is about to be gone, and fail. The button
+      // stays as it is meanwhile: disabled, it would drop the focus.
+      if (!anchor || sessionChangeMutation.isPending) return;
+      sessionChangeMutation.mutate((platform) => platform.rejectAnchor(anchor.id), {
+        onSuccess: onDeleted,
+        // The card stays open, and with it the focus.
+        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      });
     },
     hasAnchor,
   );
@@ -81,27 +90,42 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
       </div>
       <AnchorMomentSentence anchor={anchor} view={view} />
       {anchor.note && <p className={styles.note}>{anchor.note}</p>}
-      <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} />
+      <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
       <div className={styles.actions}>
         <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>
-        <Trans comment="Below “Anker löschen” on the card of an anchor: what deleting does">
-          Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt sich rückgängig machen.
-        </Trans>
+        {hasOtherAnchorForSameDevice(anchor, view) ? (
+          <Trans comment="Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does">
+            Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen.
+          </Trans>
+        ) : (
+          <Trans comment="Below “Anker löschen” on the card of an anchor: what deleting does">
+            Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt sich rückgängig machen.
+          </Trans>
+        )}
       </p>
     </>
   );
 }
 
-/** “Anker löschen” with its key written on it, as the design shows it. */
+/**
+ * “Anker löschen” with its key written on it, as the design shows it. A plain button over the command rather than a
+ * `CommandButton`, whose tooltip would say the key a second time.
+ */
 function DeleteAnchorButton() {
-  const { label, keys } = useCommandInfo(TIMELINE_COMMANDS.deleteAnchor);
+  const command = useCommandInfo(TIMELINE_COMMANDS.deleteAnchor);
   return (
-    <CommandButton size="sm" className={styles.deleteButton} command={TIMELINE_COMMANDS.deleteAnchor}>
-      {label}
-      {keys && <Kbd>{keys}</Kbd>}
-    </CommandButton>
+    <Button
+      size="sm"
+      className={styles.deleteButton}
+      onClick={command.run}
+      disabled={!command.active}
+      aria-keyshortcuts={command.ariaKeys}
+    >
+      {command.label}
+      {command.keys && <Kbd>{command.keys}</Kbd>}
+    </Button>
   );
 }
 
@@ -117,10 +141,14 @@ function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView })
   );
 }
 
-/** The sentence that says when the anchor's moment is and how the anchor was found, by its kind. */
+/**
+ * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
+ * while neither file has a position on the axis.
+ */
 function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
   const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, view);
-  const plainTimeString = anchorPlainDateTimeMs === null ? "?" : toPlainTimeString(anchorPlainDateTimeMs);
+  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
+  const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
   return (
     <p>
       {/* lingui-set comment="On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold" */}
@@ -142,18 +170,40 @@ function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: Sessi
   );
 }
 
-/** What follows from the anchor for the clock of the device it sets; nothing when that device is not known. */
-function AnchoredClockSentence({ device }: { device: DeviceRow | null }) {
+/** How the anchor was found, by its kind, for an anchor whose moment has no time on the axis yet. */
+function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
+  return (
+    <p>
+      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found" */}
+      {anchor.kind === "audio-correlation" ? (
+        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden.</Trans>
+      ) : anchor.kind === "clap" ? (
+        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt.</Trans>
+      ) : (
+        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt.</Trans>
+      )}
+      {/* lingui-reset */}
+    </p>
+  );
+}
+
+/**
+ * What follows from the anchor for the clock of the device it sets, with whole days in front as in the table of
+ * clocks; nothing when that device is not known or its clock is not synced.
+ */
+function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; view: SessionView }) {
   const { i18n } = useLingui();
-  if (device?.offsetMs == null) return null;
+  if (!device) return null;
+  const { kind, offsetMs } = getDeviceClockState(device, view);
+  if (kind !== "synced" || offsetMs === null) return null;
   const deviceLabel = device.label;
-  const offset = formatOffsetDigits(device.offsetMs, i18n.locale);
+  const offset = formatOffsetDigits(offsetMs, i18n.locale);
   return (
     <p className={styles.consequence}>
-      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss" */}
-      {device.offsetMs === 0 ? (
+      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}
+      {offsetMs === 0 ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
-      ) : device.offsetMs < 0 ? (
+      ) : offsetMs < 0 ? (
         <Trans>
           Daraus folgt: {deviceLabel} geht {offset} nach.
         </Trans>
