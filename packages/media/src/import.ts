@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
-  convertUtcToPlainDateTimeMs,
+  convertUtcMsToPlainDateTimeMs,
   type Device,
   type Id,
   type ProjectStore,
@@ -129,7 +129,7 @@ function getDeviceTimeRange(candidate: ImportCandidate, timeZone: string | undef
   if (!firstEvidence) return null;
   const at =
     firstEvidence.utcMs !== null && timeZone && !local
-      ? convertUtcToPlainDateTimeMs(firstEvidence.utcMs, timeZone)
+      ? convertUtcMsToPlainDateTimeMs(firstEvidence.utcMs, timeZone)
       : firstEvidence.plainDateTimeMs;
   const from = at - firstEvidence.atMediaMs;
   return { from, to: from + (candidate.durationMs ?? 0) };
@@ -530,7 +530,9 @@ export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: stri
       // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
       const atMs = evidence.atMediaMs ?? 0;
       const asWritten = Math.abs(evidence.plainDateTimeMs - atMs - named.plainDateTimeMs);
-      const converted = Math.abs(convertUtcToPlainDateTimeMs(evidence.utcMs, timeZone) - atMs - named.plainDateTimeMs);
+      const converted = Math.abs(
+        convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - atMs - named.plainDateTimeMs,
+      );
       if (Math.abs(asWritten - converted) < NEAR) continue; // time zone UTC or no difference
       if (asWritten <= NEAR && asWritten < converted) local++;
       else if (converted <= NEAR) utc++;
@@ -552,7 +554,7 @@ export function isCameraZoneDifferent(candidates: ImportCandidate[], timeZone: s
         evidence.detail.includes("Kamera-XML") &&
         evidence.utcMs != null &&
         evidence.plainDateTimeMs - evidence.utcMs !==
-          convertUtcToPlainDateTimeMs(evidence.utcMs, timeZone) - evidence.utcMs,
+          convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - evidence.utcMs,
     ),
   );
 }

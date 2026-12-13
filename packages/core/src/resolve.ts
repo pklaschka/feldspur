@@ -38,9 +38,9 @@ import type {
 import {
   addDays,
   formatDuration,
-  convertPlainDateTimeMsToUtc,
+  convertPlainDateTimeMsToUtcMs,
   toMilliseconds,
-  convertUtcToPlainDateTimeMs,
+  convertUtcMsToPlainDateTimeMs,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -361,10 +361,10 @@ export function getEffectivePlainDateTimeMs(
 ): number {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
   if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(convertUtcToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
+    return addDays(convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
-      convertUtcToPlainDateTimeMs(convertPlainDateTimeMsToUtc(evidence.plainDateTimeMs, device.timeZone), timeZone),
+      convertUtcMsToPlainDateTimeMs(convertPlainDateTimeMsToUtcMs(evidence.plainDateTimeMs, device.timeZone), timeZone),
       correctionDays,
     );
   return addDays(evidence.plainDateTimeMs, correctionDays);

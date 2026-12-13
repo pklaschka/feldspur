@@ -11,7 +11,7 @@ import {
   type EvidenceComparison,
   type Placement,
 } from "../src/resolve.ts";
-import { formatTimeOfDay, createPlainDateTimeMs, convertPlainDateTimeMsToUtc } from "../src/time.ts";
+import { formatTimeOfDay, createPlainDateTimeMs, convertPlainDateTimeMsToUtcMs } from "../src/time.ts";
 import { getPlainDateTimeMs, createTestMarket } from "./scenario.ts";
 
 type TestEvidence = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "plainDateTimeMs">;
@@ -164,7 +164,7 @@ describe("rounding and uncertainty", () => {
 
 describe("time zones and UTC", () => {
   const getUtcMs = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
-    convertPlainDateTimeMsToUtc(createPlainDateTimeMs(...date, h, m, s), "UTC");
+    convertPlainDateTimeMsToUtcMs(createPlainDateTimeMs(...date, h, m, s), "UTC");
   const createStamp = (h: number, m: number, s: number, date?: [number, number, number]): TestEvidence => ({
     id: "meta",
     kind: "metadata",

@@ -17,10 +17,10 @@ import {
   isCalendarDate,
   isValidPlainDateTime,
   createPlainDateTimeMs,
-  convertPlainDateTimeMsToUtc,
+  convertPlainDateTimeMsToUtcMs,
   getNowIso,
   parsePlainDateTimeMs,
-  convertUtcToPlainDateTimeMs,
+  convertUtcMsToPlainDateTimeMs,
 } from "../src/time.ts";
 
 describe("Plain date and time", () => {
@@ -53,8 +53,8 @@ describe("Plain date and time", () => {
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
   `("converts UTC into Berlin local time ($season) and back", ({ utc, plainDateTime }) => {
-    expect(formatPlainDateTimeMs(convertUtcToPlainDateTimeMs(utc, "Europe/Berlin"))).toBe(plainDateTime);
-    expect(convertPlainDateTimeMsToUtc(parsePlainDateTimeMs(plainDateTime), "Europe/Berlin")).toBe(utc);
+    expect(formatPlainDateTimeMs(convertUtcMsToPlainDateTimeMs(utc, "Europe/Berlin"))).toBe(plainDateTime);
+    expect(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTime), "Europe/Berlin")).toBe(utc);
   });
 
   it.each`
@@ -68,13 +68,13 @@ describe("Plain date and time", () => {
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
   `("clock change, $scenario: $plainDateTime is $utc", ({ plainDateTime, utc }) => {
     const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(convertPlainDateTimeMsToUtc(parsePlainDateTimeMs(plainDateTime), zone)).toISOString()).toBe(utc);
+    expect(new Date(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTime), zone)).toISOString()).toBe(utc);
   });
 
   it("keeps milliseconds and their fractions when converting", () => {
     const utc = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
-    expect(convertUtcToPlainDateTimeMs(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
-    expect(convertPlainDateTimeMsToUtc(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
+    expect(convertUtcMsToPlainDateTimeMs(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
+    expect(convertPlainDateTimeMsToUtcMs(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
   });
 
   it("lets fields outside their range overflow instead of throwing", () => {
