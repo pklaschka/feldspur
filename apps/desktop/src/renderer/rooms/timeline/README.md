@@ -260,7 +260,7 @@ weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass s
 
 Was Feldspur nur vermutet, liegt gestrichelt auf der Achse (`isPlacementUncertain`, Fotos hohl). Während ein Anker
 gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeigen soll (`pendingAnchor`,
-`usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts und, sobald die Abweichung
+`usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts (die Spur ist dabei hervorgehoben), die zweite in der Spur der Aufnahme, in der sie gezeigt wurde, und, sobald die Abweichung
 feststeht, jede Datei als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementShiftLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
 derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich dafür die Lagen vor der letzten

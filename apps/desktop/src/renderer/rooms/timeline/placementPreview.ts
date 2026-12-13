@@ -26,8 +26,11 @@ export interface TrackPlacementPreview {
   /** `before`: the ghosts show where the files lay; `after`: where they would move. */
   ghostSide: "before" | "after";
   ghosts: TrackItemGhost[];
-  /** Where the first point of the anchor that is being set lies on the axis; `null` when no anchor is being set. */
-  pendingAnchorAxisFraction: number | null;
+  /**
+   * A point of the anchor that is being set, if it lies in a file of this track: where on the axis, and whether it
+   * is the first point (in the device's file) or the second (in the recording with the known time).
+   */
+  pendingAnchorPoint: { axisFraction: number; pointNumber: 1 | 2 } | null;
   /**
    * How far the files would move, written at the first ghost: positive is later. `null` when nothing would move or
    * that is not known yet.
@@ -62,20 +65,33 @@ function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, rang
   };
 }
 
+/** Where a point of the pending anchor lies on the axis, if its file lies on this track; else `null`. */
+function findPointAxisFraction(track: Track, range: AxisRange, point: PendingAnchor["trueTimePoint"]): number | null {
+  const row = track.rows.find((candidate) => candidate.id === point?.sourceId);
+  if (!point || row?.startPlainDateTimeMs == null) return null;
+  return getAxisFraction(range, row.startPlainDateTimeMs + point.atMediaMs);
+}
+
 /**
- * The preview of the anchor that is being set, for the track of its device: the first point as a mark, and, once the
- * second point or the time is given, each file where it would lie and how far that is from where it lies now.
+ * The preview of the anchor that is being set. For the track of its device: the first point as a mark, and, once
+ * the second point or the time is given, each file where it would lie and how far that is from where it lies now.
+ * For the track of the recording the second point was shown in: that point as a mark.
  *
- * @returns `null` for every other track, and when the file of the first point has no place on the axis.
+ * @returns `null` for every other track, and when the point's file has no place on the axis.
  */
 export function getPendingAnchorPreview(
   track: Track,
   range: AxisRange,
   pendingAnchor: PendingAnchor | null,
 ): TrackPlacementPreview | null {
-  const pointRow = track.rows.find((row) => row.id === pendingAnchor?.deviceClockPoint.sourceId);
-  if (!pendingAnchor || pointRow?.startPlainDateTimeMs == null) return null;
-  const pointPlainDateTimeMs = pointRow.startPlainDateTimeMs + pendingAnchor.deviceClockPoint.atMediaMs;
+  if (!pendingAnchor) return null;
+  const firstPointAxisFraction = findPointAxisFraction(track, range, pendingAnchor.deviceClockPoint);
+  if (firstPointAxisFraction === null) {
+    const secondPointAxisFraction = findPointAxisFraction(track, range, pendingAnchor.trueTimePoint);
+    if (secondPointAxisFraction === null) return null;
+    const pendingAnchorPoint = { axisFraction: secondPointAxisFraction, pointNumber: 2 } as const;
+    return { ghostSide: "after", ghosts: [], pendingAnchorPoint, placementShift: null };
+  }
   const { anchorOffsetMs } = pendingAnchor;
   // A file lies at what its device's clock showed plus the clock's correction; the anchor replaces the correction.
   const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.row.correctionMs;
@@ -94,7 +110,7 @@ export function getPendingAnchorPreview(
   return {
     ghostSide: "after",
     ghosts,
-    pendingAnchorAxisFraction: getAxisFraction(range, pointPlainDateTimeMs),
+    pendingAnchorPoint: { axisFraction: firstPointAxisFraction, pointNumber: 1 },
     placementShift: firstMovedItem
       ? { axisFraction: ghosts[0]!.startAxisFraction, shiftDurationMs: getShiftDurationMs(firstMovedItem) }
       : null,
@@ -123,7 +139,7 @@ export function getJustSyncedPreview(
     return hasMoved ? [toGhost(item, previousStartPlainDateTimeMs, range)] : [];
   });
   if (ghosts.length === 0) return null;
-  return { ghostSide: "before", ghosts, pendingAnchorAxisFraction: null, placementShift: null };
+  return { ghostSide: "before", ghosts, pendingAnchorPoint: null, placementShift: null };
 }
 
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */

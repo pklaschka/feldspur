@@ -3,19 +3,32 @@ import { Icon, toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import styles from "./PendingAnchorMark.module.css";
 
+/** Properties of `PendingAnchorMark`. */
+export interface PendingAnchorMarkProps {
+  axisFraction: number;
+  /** The first point, in a file of the device whose clock is set, or the second, in the recording with the known time. */
+  pointNumber: 1 | 2;
+}
+
 /**
- * The first point of the anchor that is being set, on the track of its device: a mark like a set anchor's, in the
- * accent colour with a soft ring. It follows the point as it is moved in the task panel.
+ * A point of the anchor that is being set, on the track of its file: a mark like a set anchor's, in the accent
+ * colour with a soft ring. It follows the point as it is moved in the task panel.
  */
-export function PendingAnchorMark({ axisFraction }: { axisFraction: number }) {
+export function PendingAnchorMark({ axisFraction, pointNumber }: PendingAnchorMarkProps) {
   const { t } = useLingui();
-  const label = t({
-    comment: "Name of the mark on the time axis that shows the first point of the anchor that is being set",
-    message: "Stelle 1",
-  });
+  const label =
+    pointNumber === 1
+      ? t({
+          comment: "Name of the mark on the time axis that shows the first point of the anchor that is being set",
+          message: "Stelle 1",
+        })
+      : t({
+          comment: "Name of the mark on the time axis that shows the second point of the anchor that is being set",
+          message: "Stelle 2",
+        });
   return (
-    // `role="img"`: a sign with a name and nothing to press; no element means that. The native `title` names it to the
-    // pointer as in the design; a `Tooltip` needs a control to hang on (`interestfor`), and the name is read already.
+    // An image with a name, not a control: the point is moved in the task panel. `title` shows the name on hover;
+    // the ui tooltip needs a control to hang on.
     <span
       role="img"
       aria-label={label}

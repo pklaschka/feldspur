@@ -13,7 +13,8 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: var(--at);
-    z-index: 1;
+    /* Above the label that says how far the files move, which may reach this far. */
+    z-index: 2;
     place-items: center;
     inline-size: var(--anchor-mark-size);
     block-size: var(--anchor-mark-size);

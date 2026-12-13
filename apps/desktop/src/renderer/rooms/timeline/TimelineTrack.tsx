@@ -49,7 +49,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
   const kind = device?.kind ?? "other";
   const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
   return (
-    <li className={styles.timelineTrack}>
+    <li
+      className={styles.timelineTrack}
+      // The track of the device whose anchor is being set stands out, like its row in the table of clocks.
+      data-current={props.placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
+    >
       <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
         <span className={styles.kindIcon} data-kind={kind}>
           <Icon name={KIND_ICON[kind]} />
@@ -102,13 +106,13 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 
 /** The outlines, the mark of the first point and the label of a track's `TrackPlacementPreview`. */
 function PlacementPreview({ placementPreview }: { placementPreview: TrackPlacementPreview }) {
-  const { ghosts, ghostSide, pendingAnchorAxisFraction, placementShift } = placementPreview;
+  const { ghosts, ghostSide, pendingAnchorPoint, placementShift } = placementPreview;
   return (
     <>
       {ghosts.map((ghost) => (
         <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostSide} />
       ))}
-      {pendingAnchorAxisFraction !== null && <PendingAnchorMark axisFraction={pendingAnchorAxisFraction} />}
+      {pendingAnchorPoint && <PendingAnchorMark {...pendingAnchorPoint} />}
       {placementShift && <PlacementShiftLabel {...placementShift} />}
     </>
   );

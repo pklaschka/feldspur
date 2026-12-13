@@ -46,7 +46,11 @@ const AFTER_ACCEPTING: SessionView = {
 };
 
 describe("what a track shows of the anchor that is being set", () => {
-  const pendingAnchor = { deviceClockPoint: { sourceId: FIRST_PHOTO.row.id, atMediaMs: 0 }, anchorOffsetMs: null };
+  const pendingAnchor = {
+    deviceClockPoint: { sourceId: FIRST_PHOTO.row.id, atMediaMs: 0 },
+    trueTimePoint: null,
+    anchorOffsetMs: null,
+  };
 
   it("marks the first point on the track of its device and nothing on the others", () => {
     // When
@@ -54,12 +58,28 @@ describe("what a track shows of the anchor that is being set", () => {
 
     // Then
     expect(placementPreview).toMatchObject({
-      pendingAnchorAxisFraction: FIRST_PHOTO.startAxisFraction,
+      pendingAnchorPoint: { axisFraction: FIRST_PHOTO.startAxisFraction, pointNumber: 1 },
       ghosts: [],
       placementShift: null,
     });
     expect(getPendingAnchorPreview(PHONE_TRACK, RANGE, pendingAnchor)).toBeNull();
     expect(getPendingAnchorPreview(PHOTO_TRACK, RANGE, null)).toBeNull();
+  });
+
+  it("marks the second point on the track of the recording it was shown in", () => {
+    // Given: the same moment was shown 5 s into the tripod's first video
+    const tripodTrack = getTrack("tripod");
+    const video = tripodTrack.timelineItems[0]!;
+    const withSecondPoint = { ...pendingAnchor, trueTimePoint: { sourceId: video.row.id, atMediaMs: 5_000 } };
+
+    // When
+    const placementPreview = getPendingAnchorPreview(tripodTrack, RANGE, withSecondPoint)!;
+
+    // Then
+    expect(placementPreview.pendingAnchorPoint?.pointNumber).toBe(2);
+    expect(placementPreview.pendingAnchorPoint!.axisFraction).toBeGreaterThan(video.startAxisFraction);
+    expect(placementPreview.ghosts).toEqual([]);
+    expect(getPendingAnchorPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.pointNumber).toBe(1);
   });
 
   it("shows each file where it would lie once the offset follows: later for a clock that runs behind", () => {
@@ -144,7 +164,7 @@ describe("what a track shows right after its clock was synced", () => {
     expect(placementPreview.ghosts.map((ghost) => ghost.startAxisFraction)).toEqual(
       PHONE_TRACK.timelineItems.map((item) => item.startAxisFraction),
     );
-    expect(placementPreview.pendingAnchorAxisFraction).toBeNull();
+    expect(placementPreview.pendingAnchorPoint).toBeNull();
   });
 
   it("shows nothing for other devices, for a clock that is no longer synced, and when nothing moved", () => {
@@ -200,6 +220,8 @@ describe("the time axis while a clock changes", () => {
     // Then
     expect(getGhosts("Fotos Gehege").length).toBeGreaterThan(0);
     expect(getGhosts("Fotos Gehege")[0]!.getAttribute("data-side")).toBe("after");
+    expect(getTrackElement("Kamera Stativ").querySelector('[role="img"][aria-label="Stelle 2"]')).not.toBeNull();
+    expect(track.hasAttribute("data-current")).toBe(true);
     expect(track.textContent).toContain("rückt 11:34 Min. früher");
 
     // When

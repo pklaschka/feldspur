@@ -4080,6 +4080,11 @@ msgstr "As of"
 msgid "Stelle 1"
 msgstr "Point 1"
 
+#. Name of the mark on the time axis that shows the second point of the anchor that is being set
+#: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
+msgid "Stelle 2"
+msgstr "Point 2"
+
 #. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."

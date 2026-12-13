@@ -125,7 +125,7 @@ function AnchorFlowPanes(props: {
   const anchorOffsetMs = isFromRecording
     ? chosenTrueTimePoint && getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint)
     : getAnchorOffsetMsFromVisibleTime(deviceClockPoint, visibleTimeString);
-  usePendingAnchorOnAxis(deviceClockPoint, anchorOffsetMs);
+  usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenTrueTimePoint : null, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenTrueTimePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);

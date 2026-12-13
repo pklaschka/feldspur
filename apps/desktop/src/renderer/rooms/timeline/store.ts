@@ -17,13 +17,21 @@ type TaskPanelFlow =
   | { kind: "anchor"; deviceId: string }
   | { kind: "anchorRefinement"; anchorId: string };
 
+/** A point in a file, as the room's store names it: the file by its id. */
+interface StoredAnchorPoint {
+  sourceId: string;
+  atMediaMs: number;
+}
+
 /**
  * The anchor that is being set in `AnchorFlow`, as far as the time axis shows it: the first point, in a file of the
- * device, and how far the device's clock would be off (`anchorOffsetMs`, `null` until the second point or the time
+ * device; the second point, once it was shown in a recording (`null` before that, and when a time is typed
+ * instead); and how far the device's clock would be off (`anchorOffsetMs`, `null` until the second point or the time
  * is given).
  */
 export interface PendingAnchor {
-  deviceClockPoint: { sourceId: string; atMediaMs: number };
+  deviceClockPoint: StoredAnchorPoint;
+  trueTimePoint: StoredAnchorPoint | null;
   anchorOffsetMs: number | null;
 }
 
