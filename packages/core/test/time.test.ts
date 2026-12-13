@@ -14,7 +14,7 @@ import {
   formatTimeOfDay,
   formatDuration,
   formatPlainDateTimeMs,
-  isCalendarDate,
+  isPlainDateString,
   isValidPlainDateTime,
   createPlainDateTimeMs,
   convertPlainDateTimeMsToUtcMs,
@@ -108,9 +108,9 @@ describe("Plain date and time", () => {
     expect(isValidPlainDateTime(2026, 2, 29)).toBe(false);
     expect(isValidPlainDateTime(2028, 2, 29)).toBe(true);
     expect(isValidPlainDateTime(2026, 9, 14, 24)).toBe(false);
-    expect(isCalendarDate("2026-09-14")).toBe(true);
-    expect(isCalendarDate("2026-02-31")).toBe(false);
-    expect(isCalendarDate("14.09.2026")).toBe(false);
+    expect(isPlainDateString("2026-09-14")).toBe(true);
+    expect(isPlainDateString("2026-02-31")).toBe(false);
+    expect(isPlainDateString("14.09.2026")).toBe(false);
   });
 
   it("computes midnight of a calendar date, also for a date that does not exist", () => {

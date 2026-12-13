@@ -359,7 +359,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       endPlainDateTimeMs: episode.endPlainDateTimeMs,
       sourceLabels: episode.sourceIds.map(getLabel).sort(),
     }));
-    const loud = analyses.flatMap((analysis) => {
+    const loudPlainDateTimeMs = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
       return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
     });
@@ -371,7 +371,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       startPlainDateTimeMs: gap.startPlainDateTimeMs,
       endPlainDateTimeMs: gap.endPlainDateTimeMs,
       itemLabels: [...gap.sourceIds.map(getLabel), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
-      loudAtPlainDateTimeMs: loud
+      loudAtPlainDateTimeMs: loudPlainDateTimeMs
         .filter((t) => t >= gap.startPlainDateTimeMs && t <= gap.endPlainDateTimeMs)
         .sort((a, b) => a - b),
     }));

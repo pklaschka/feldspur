@@ -14,7 +14,18 @@
  */
 import { createBugError } from "./errors.ts";
 
-/** Date and time of day at the session's place without a time zone, in ms as if it were UTC (see the file's head). */
+/**
+ * A point on the timeline: date and time of day as a clock at the session's place showed it, without a time zone.
+ *
+ * The number is the milliseconds the `Temporal.PlainDateTime` would have if it were UTC, so 0 is 1970-01-01 00:00 at
+ * the place. It is not a moment in UTC: two sessions in different time zones can have the same value for different
+ * moments. Within a session, differences are plain durations (`bMs - aMs`), also across a daylight saving change.
+ *
+ * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
+ * millisecond scales say theirs: `…UtcMs` (a moment), `…FromDayStartMs` (since midnight of the session's date),
+ * `atMs`/`atMediaMs` (position in a file), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
+ * this file (`toPlainDateTime`, `convertUtcMsToPlainDateTimeMs`, `convertPlainDateTimeMsToUtcMs`).
+ */
 export type PlainDateTimeMs = number;
 
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
@@ -58,7 +69,7 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
  * @returns `null` if either is no calendar day (an empty or half typed date field, 31 February).
  */
 export function countDaysBetween(from: string, to: string): number | null {
-  if (!isCalendarDate(from) || !isCalendarDate(to)) return null;
+  if (!isPlainDateString(from) || !isPlainDateString(to)) return null;
   return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
 }
 
@@ -124,19 +135,19 @@ export function isValidPlainDateTime(
   }
 }
 
-/** Checks a calendar date in the form "2026-09-14" (no 31 February). */
-export function isCalendarDate(text: string): boolean {
+/** Checks a date as `Temporal.PlainDate` text, "2026-09-14" (no 31 February). */
+export function isPlainDateString(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   return !!match && isValidPlainDateTime(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /**
- * Midnight of a calendar date ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
+ * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
  * February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
  * files can contain such dates.
  */
-export function getDayStartPlainDateTimeMs(calendarDate: string): PlainDateTimeMs {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(calendarDate);
+export function getDayStartPlainDateTimeMs(plainDateString: string): PlainDateTimeMs {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(plainDateString);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? createPlainDateTimeMs(year, month, day) : Number.NaN;

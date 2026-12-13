@@ -102,13 +102,13 @@ export interface EvidenceComparison {
   /** Start of the source if this evidence applied (`PlainDateTimeMs`, device clock corrected). */
   startPlainDateTimeMs: PlainDateTimeMs;
   uncertaintyMs: number;
-  /** Value as read (or as the device clock showed it), at position atMediaMs. */
-  readPlainDateTimeMs: PlainDateTimeMs;
-  /** Converted into local time from a timestamp marked as UTC. */
+  /** Date and time the evidence states for position `atMediaMs` (for a device clock: as the device showed it). */
+  evidencePlainDateTimeMs: PlainDateTimeMs;
+  /** Converted from a timestamp marked as UTC into the date and time at the session's place. */
   convertedFromUtc: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
   correctionMs: number;
-  /** startMs minus the start of the position used. */
+  /** `startPlainDateTimeMs` minus the start of the position used. */
   differenceMs: number;
   /** This far the two may differ without it standing out. */
   allowedMs: number;
@@ -510,7 +510,7 @@ function compareEvidence(
       kind: candidate.evidence.kind,
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
-      readPlainDateTimeMs: candidate.evidence.plainDateTimeMs,
+      evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
       convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
