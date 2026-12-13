@@ -2,7 +2,7 @@
  * Collect step (`packages/media/src/import.ts`): import plan of a generated field day and taking it over into the
  * project; plus progress, cancellation and second attempt for large folders.
  */
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { toPlainDateTimeMs, type PlainDateTimeMs } from "@feldspur/core/time";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -361,7 +361,8 @@ describe("Summary when collecting (issue #197)", () => {
     detail: "",
     raw: "",
   });
-  const getPlainDateTimeMsAt = (plainTimeString: string) => Date.parse(`2026-09-14T${plainTimeString}:00Z`);
+  const getPlainDateTimeMsAt = (plainTimeString: string) =>
+    toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
 
   it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([

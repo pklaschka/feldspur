@@ -1,9 +1,10 @@
 /** Field calendar of the overview (`packages/media/src/field-calendar.ts`): axis, hour labels and the SVG graphic. */
 import { describe, expect, it } from "vite-plus/test";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getCalendarAxis, createFieldCalendarSvg, formatHourLabel, type CalendarDay } from "../src/field-calendar.ts";
 
 const getPlainDateTimeMsAt = (plainDateString: string, plainTimeString: string) =>
-  Date.parse(`${plainDateString}T${plainTimeString}:00Z`);
+  toPlainDateTimeMs(Temporal.PlainDate.from(plainDateString).toPlainDateTime(plainTimeString));
 
 /** Invented days: audio in the morning, a photo, a diary entry. */
 const createDay = (
