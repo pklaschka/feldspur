@@ -30,7 +30,7 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
   const { track, view } = props;
   const { device } = track;
   const kind = device?.kind ?? "other";
-  const entryCount = track.items.filter((item) => item.kind === "diaryEntry").length;
+  const entryCount = track.laneItems.filter((item) => item.kind === "diaryEntry").length;
   return (
     <li className={styles.trackRow}>
       <div className={styles.head} {...{ [AXIS_HEAD_ATTRIBUTE]: "" }}>
@@ -56,7 +56,7 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
         </div>
       </div>
       <div className={styles.lane}>
-        {track.items.map((item) => (
+        {track.laneItems.map((item) => (
           <LaneItem
             key={item.id}
             item={item}

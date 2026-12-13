@@ -2,7 +2,13 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo, useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
-import { getOverviewTickStepMs, getTicks, getShare, toPercent, type AxisRange } from "./axis.ts";
+import {
+  getOverviewTickStepDurationMs,
+  getTickPlainDateTimeMsList,
+  getShare,
+  toPercent,
+  type AxisRange,
+} from "./axis.ts";
 import type { AxisView } from "./axisView.ts";
 import type { Track } from "./tracks.ts";
 import styles from "./DayStrip.module.css";
@@ -140,13 +146,13 @@ function DayWindow(props: Pick<DayStripProps, "axisView" | "lanesId"> & { childr
 const DayMarks = memo(function DayMarks({ tracks, range }: { tracks: readonly Track[]; range: AxisRange }) {
   return (
     <div className={styles.marks} aria-hidden="true">
-      {getTicks(range, getOverviewTickStepMs(range)).map((tick) => (
+      {getTickPlainDateTimeMsList(range, getOverviewTickStepDurationMs(range)).map((tick) => (
         <span key={tick} className={styles.tick} style={toCSSVars({ at: toPercent(getShare(range, tick)) })}>
           {toHourMinute(tick)}
         </span>
       ))}
       {tracks.flatMap((track) =>
-        track.items.map((item) =>
+        track.laneItems.map((item) =>
           item.kind === "diaryEntry" ? null : (
             <i
               key={item.id}

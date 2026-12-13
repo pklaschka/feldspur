@@ -4,11 +4,11 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { toCSSVars } from "../../ui/index.ts";
-import { getShare, getTicks, toPercent, type AxisRange } from "./axis.ts";
+import { getShare, getTickPlainDateTimeMsList, toPercent, type AxisRange } from "./axis.ts";
 import { AXIS_HEAD_ATTRIBUTE, type AxisView } from "./axisView.ts";
 import { ITEM_ID_ATTRIBUTE } from "./LaneItem.tsx";
 import { TrackRow } from "./TrackRow.tsx";
-import { findKeyTarget, type LaneItem, type Track } from "./tracks.ts";
+import { findItemIdForKey, type LaneItem, type Track } from "./tracks.ts";
 import styles from "./Lanes.module.css";
 
 /** Properties of `Lanes`. */
@@ -47,13 +47,13 @@ export function Lanes(props: LanesProps) {
     void navigate({ to: ".", search, replace: true });
   };
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  const hasItem = (id: string | null) => tracks.some((track) => track.items.some((item) => item.id === id));
-  const firstId = tracks.find((track) => track.items.length > 0)?.items[0]?.id ?? null;
+  const hasItem = (id: string | null) => tracks.some((track) => track.laneItems.some((item) => item.id === id));
+  const firstId = tracks.find((track) => track.laneItems.length > 0)?.laneItems[0]?.id ?? null;
   const tabStopId = [focusedId, selectedId].find(hasItem) ?? firstId;
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const fromId = (event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE);
-    const targetId = fromId && findKeyTarget(tracks, fromId, event.key);
+    const targetId = fromId && findItemIdForKey(tracks, fromId, event.key);
     if (!targetId) return;
     event.preventDefault();
     const target = event.currentTarget.querySelector<HTMLElement>(`[${ITEM_ID_ATTRIBUTE}="${CSS.escape(targetId)}"]`);
@@ -79,8 +79,8 @@ export function Lanes(props: LanesProps) {
               key={track.device?.id ?? "loose"}
               track={track}
               view={props.view}
-              selectedId={track.items.some((item) => item.id === selectedId) ? selectedId : null}
-              tabStopId={track.items.some((item) => item.id === tabStopId) ? tabStopId : null}
+              selectedId={track.laneItems.some((item) => item.id === selectedId) ? selectedId : null}
+              tabStopId={track.laneItems.some((item) => item.id === tabStopId) ? tabStopId : null}
               onSelect={select}
             />
           ))}
@@ -96,8 +96,8 @@ export function Lanes(props: LanesProps) {
  * element.
  */
 function Ruler({ range, axisView }: Pick<LanesProps, "range" | "axisView">) {
-  const tickStepMs = useSyncExternalStore(axisView.subscribe, () => axisView.getSnapshot().tickStepMs);
-  const ticks = tickStepMs > 0 ? getTicks(range, tickStepMs) : [];
+  const tickStepDurationMs = useSyncExternalStore(axisView.subscribe, () => axisView.getSnapshot().tickStepDurationMs);
+  const ticks = tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(range, tickStepDurationMs) : [];
   return (
     <>
       <div className={styles.ruler}>

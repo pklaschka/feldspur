@@ -14,7 +14,7 @@ import {
   getPxPerMinuteAtSliderShare,
   getScrollLeftPx,
   getShare,
-  getTickStepMs,
+  getTickStepDurationMs,
   getWheelZoomFactor,
   toSliderShare,
   type AxisRange,
@@ -34,7 +34,7 @@ export interface RememberedAxisView {
 /** The visible stretch at one moment. */
 interface AxisViewSnapshot {
   /** Distance between two times on the ruler at this zoom. */
-  tickStepMs: number;
+  tickStepDurationMs: number;
   /** The zoom as a position of the slider, 0 (everything fits) to 1 (closest). */
   sliderShare: number;
   /** The visible part as shares of the axis: where it starts and how long it is. */
@@ -70,7 +70,12 @@ export interface AxisView {
 /** A zoom this close to “everything fits” counts as fitting. */
 const FIT_TOLERANCE = 1.001;
 
-const WHOLE_AXIS: AxisViewSnapshot = { tickStepMs: 0, sliderShare: 0, windowStartShare: 0, windowLengthShare: 1 };
+const WHOLE_AXIS: AxisViewSnapshot = {
+  tickStepDurationMs: 0,
+  sliderShare: 0,
+  windowStartShare: 0,
+  windowLengthShare: 1,
+};
 
 /**
  * Creates the controller for one time axis.
@@ -85,7 +90,7 @@ export function createAxisView(firstRange: AxisRange, remembered?: RememberedAxi
   let scroller: HTMLElement | null = null;
   // `null`: not zoomed, the axis fills the visible width and keeps doing so when the window changes.
   let chosenPxPerMinute = remembered?.pxPerMinute ?? null;
-  let snapshot: AxisViewSnapshot = { ...WHOLE_AXIS, tickStepMs: getTickStepMs(chosenPxPerMinute ?? 0) };
+  let snapshot: AxisViewSnapshot = { ...WHOLE_AXIS, tickStepDurationMs: getTickStepDurationMs(chosenPxPerMinute ?? 0) };
 
   const getVisibleWidthPx = () => {
     if (!scroller) return 0;
@@ -100,7 +105,7 @@ export function createAxisView(firstRange: AxisRange, remembered?: RememberedAxi
     const visibleWidthPx = getVisibleWidthPx();
     const axisWidthPx = Math.max(visibleWidthPx, getAxisWidthPx(range, getPxPerMinute()));
     const next: AxisViewSnapshot = {
-      tickStepMs: getTickStepMs(getPxPerMinute()),
+      tickStepDurationMs: getTickStepDurationMs(getPxPerMinute()),
       sliderShare: toSliderShare(getPxPerMinute(), getFit()),
       windowStartShare: axisWidthPx === 0 ? 0 : scroller.scrollLeft / axisWidthPx,
       windowLengthShare: axisWidthPx === 0 ? 1 : visibleWidthPx / axisWidthPx,

@@ -4,6 +4,7 @@
  * and are only turned into shares here.
  */
 import type { DeviceRow, DiaryEntryRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import { getDeviceClockState, type DeviceClockState } from "../../platform/index.ts";
 import { getShare, type AxisRange } from "./axis.ts";
 
 /** Something on a track. `startShare` and `lengthShare` are shares of the axis (`getShare`). */
@@ -19,14 +20,24 @@ export type LaneItem =
 export interface Track {
   /** `null` gathers the files that belong to no device. */
   device: DeviceRow | null;
-  /** All files of the device, with or without a position: the head counts them. */
+  /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
+  clockState: DeviceClockState | null;
+  /** All files of the device, with or without a position. */
   rows: SourceRow[];
   /** What has a position, in the order of time. */
-  items: LaneItem[];
+  laneItems: LaneItem[];
 }
 
-/** The order of the tracks by the kind of their device; the reference clock always comes first. */
-const KIND_ORDER: readonly DeviceRow["kind"][] = ["video", "audio", "photo", "diary", "note", "gps", "other"];
+/** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
+const TRACK_RANK_BY_KIND = {
+  video: 0,
+  audio: 1,
+  photo: 2,
+  diary: 3,
+  note: 4,
+  gps: 5,
+  other: 6,
+} as const satisfies Record<DeviceRow["kind"], number>;
 
 /** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
 function toLaneItem(row: SourceRow, range: AxisRange): LaneItem | null {
@@ -69,25 +80,30 @@ function getDiaryItems(pages: readonly SourceRow[], diary: readonly DiaryEntryRo
  */
 export function getTracks(view: SessionView, range: AxisRange): Track[] {
   const devices = view.allDevices.toSorted(
-    (a, b) => Number(b.isReference) - Number(a.isReference) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind),
+    (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
   const getTrack = (device: DeviceRow | null): Track => {
     const rows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
-    const files = rows.flatMap((row) => toLaneItem(row, range) ?? []);
-    const items = [...files, ...getDiaryItems(rows, view.diary, range)];
-    return { device, rows, items: items.toSorted((a, b) => a.startShare - b.startShare) };
+    const fileItems = rows.flatMap((row) => toLaneItem(row, range) ?? []);
+    const laneItems = [...fileItems, ...getDiaryItems(rows, view.diary, range)];
+    return {
+      device,
+      clockState: device && getDeviceClockState(device, view),
+      rows,
+      laneItems: laneItems.toSorted((a, b) => a.startShare - b.startShare),
+    };
   };
-  const loose = getTrack(null);
-  return [...devices.map(getTrack), ...(loose.rows.length ? [loose] : [])];
+  const trackWithoutDevice = getTrack(null);
+  return [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
 }
 
 /** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */
 const KEY_MOVES = {
-  ArrowRight: { track: 0, item: 1 },
-  ArrowLeft: { track: 0, item: -1 },
-  ArrowDown: { track: 1, item: 0 },
-  ArrowUp: { track: -1, item: 0 },
-} as const satisfies Record<string, { track: number; item: number }>;
+  ArrowRight: { trackStep: 0, itemStep: 1 },
+  ArrowLeft: { trackStep: 0, itemStep: -1 },
+  ArrowDown: { trackStep: 1, itemStep: 0 },
+  ArrowUp: { trackStep: -1, itemStep: 0 },
+} as const satisfies Record<string, { trackStep: number; itemStep: number }>;
 
 /**
  * The item a key leads to from the focused one. ← and → walk along the track, ↑ and ↓ change to the next track that
@@ -95,19 +111,20 @@ const KEY_MOVES = {
  *
  * @returns The id of the item to focus; `null` when the key is none of these or there is nowhere to go.
  */
-export function findKeyTarget(tracks: readonly Track[], fromId: string, key: string): string | null {
-  const trackIndex = tracks.findIndex((track) => track.items.some((item) => item.id === fromId));
-  const items = tracks[trackIndex]?.items;
-  if (!items) return null;
-  const itemIndex = items.findIndex((item) => item.id === fromId);
-  if (key === "Home") return items[0]!.id;
-  if (key === "End") return items.at(-1)!.id;
-  if (!(key in KEY_MOVES)) return null;
+export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, key: string): string | null {
+  const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === fromItemId));
+  const laneItems = tracks[trackIndex]?.laneItems;
+  if (!laneItems) return null;
+  const itemIndex = laneItems.findIndex((item) => item.id === fromItemId);
+  if (key === "Home") return laneItems[0]!.id;
+  if (key === "End") return laneItems.at(-1)!.id;
+  // `Object.hasOwn`, not `in`: “toString” and the like are no moves.
+  if (!Object.hasOwn(KEY_MOVES, key)) return null;
   const move = KEY_MOVES[key as keyof typeof KEY_MOVES];
-  if (move.item !== 0) return items[itemIndex + move.item]?.id ?? null;
-  const fromShare = items[itemIndex]!.startShare;
-  for (let index = trackIndex + move.track; index >= 0 && index < tracks.length; index += move.track) {
-    const nearest = tracks[index]!.items.toSorted(
+  if (move.itemStep !== 0) return laneItems[itemIndex + move.itemStep]?.id ?? null;
+  const fromShare = laneItems[itemIndex]!.startShare;
+  for (let index = trackIndex + move.trackStep; index >= 0 && index < tracks.length; index += move.trackStep) {
+    const nearest = tracks[index]!.laneItems.toSorted(
       (a, b) => Math.abs(a.startShare - fromShare) - Math.abs(b.startShare - fromShare),
     )[0];
     if (nearest) return nearest.id;
