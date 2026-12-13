@@ -49,9 +49,9 @@ describe("Session transcript by episodes", () => {
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
-    const t = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
-    const kinds = t.entries.filter((e) => e.montageMs === 0).map((e) => e.kind);
+    const kinds = transcript.entries.filter((e) => e.montageMs === 0).map((e) => e.kind);
     expect(kinds[0]).toBe("card");
     expect(kinds.indexOf("diary")).toBeLessThan(kinds.indexOf("photo"));
     store.close();
@@ -83,12 +83,12 @@ describe("Tail after the last event", () => {
     store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, localMs: getUtcMs(10, 24, 50) });
     // When: the session transcript is built in real time
-    const t = createSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00
-    expect(t.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
-    expect(t.plan.durationMs).toBe(650_000);
+    expect(transcript.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
+    expect(transcript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
-    expect(t.entries.filter((e) => e.kind === "card")).toEqual([]);
+    expect(transcript.entries.filter((e) => e.kind === "card")).toEqual([]);
     store.close();
   });
 });

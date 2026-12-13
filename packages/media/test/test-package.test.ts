@@ -56,8 +56,8 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     });
 
     // Then: all sources lie as in the companion log
-    const tl = resolveTimeline(store.loadResolveInput(session.id));
-    const formatStartOf = (n: string) => formatTimeOfDay(tl.placements.get(findSource(n).id)!.startMs);
+    const timeline = resolveTimeline(store.loadResolveInput(session.id));
+    const formatStartOf = (n: string) => formatTimeOfDay(timeline.placements.get(findSource(n).id)!.startMs);
     expect({
       "T-01": formatStartOf("Tagebuch_S01.jpg"),
       "F-001": formatStartOf("IMG_0231.jpg"),
@@ -97,8 +97,8 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     // When: both are confirmed, then the second clip lies correctly and the day splits into two episodes
     for (const a of store.listAnchors(session.id)) store.confirmAnchor(a.id);
 
-    const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    const timeline = resolveTimeline(store.loadResolveInput(session.id));
+    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     const { episodes } = getSessionEpisodes(store, session.id);
     expect(episodes.map((e) => `${formatTimeOfDay(e.startMs)}–${formatTimeOfDay(e.endMs)}`)).toEqual([

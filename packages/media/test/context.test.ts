@@ -41,11 +41,11 @@ describe("Context in the session transcript (issue #108)", () => {
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const person = store.addPerson({ name: "Testperson A" });
-    const rec = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
+    const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
     const handy = store.addDevice({ sessionId, label: "Handy", personId: person.id });
     const diary = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
     const fakeSha256 = (n: number) => String(n).repeat(64).slice(0, 64);
-    const add = (
+    const addTestSource = (
       kind: "audio" | "photo" | "diary" | "note",
       deviceId: string,
       fileName: string,
@@ -62,11 +62,11 @@ describe("Context in the session transcript (issue #108)", () => {
         sha256: fakeSha256(n),
         durationMs,
       }).id;
-    const audio = add("audio", rec.id, "ZOOM0001.m4a", 1, 30 * 60_000);
-    const photo = add("photo", handy.id, "IMG_0007.jpg", 2);
-    const page = add("diary", diary.id, "Tagebuch_S03.jpg", 3);
+    const audio = addTestSource("audio", recorder.id, "ZOOM0001.m4a", 1, 30 * 60_000);
+    const photo = addTestSource("photo", handy.id, "IMG_0007.jpg", 2);
+    const page = addTestSource("diary", diary.id, "Tagebuch_S03.jpg", 3);
     writeFileSync(join(dir, "zusammenfassung.txt"), "Zwischenstand\r\nerste Runde");
-    const note = add("note", diary.id, "zusammenfassung.txt", 4);
+    const note = addTestSource("note", diary.id, "zusammenfassung.txt", 4);
     store.addEvidence({
       sourceId: audio,
       kind: "metadata",
@@ -113,43 +113,43 @@ describe("Context in the session transcript (issue #108)", () => {
   it("context is at the front, without position in the video; references hang on the dated entry", () => {
     // When: the dated entry refers to the map
     store.updateDiaryEntry(ids.d1, { contextRefs: [mapKey()] });
-    const t = createSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: the map is at the front in the context, and the entry names it in its line
-    expect(t.context).toHaveLength(1);
-    expect(t.context[0]).toMatchObject({
+    expect(transcript.context).toHaveLength(1);
+    expect(transcript.context[0]).toMatchObject({
       head: "Kontext · Karte 2: Standplan",
       details: " · Tagebuch T-01 (Testperson A) · entstanden: am Vorabend · erwähnt um 10:24",
       body: "Kurzform: Standplan",
     });
-    expect(t.entries.some((e) => formatEntryText(e).includes("Karte 2"))).toBe(true);
-    const diary = t.entries.find((e) => e.kind === "diary")!;
+    expect(transcript.entries.some((e) => formatEntryText(e).includes("Karte 2"))).toBe(true);
+    const diary = transcript.entries.find((e) => e.kind === "diary")!;
     expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
-    expect(t.header.contextCount).toBe(1);
+    expect(transcript.header.contextCount).toBe(1);
   });
 
   it("photo and text file as context: photo with image, text file with content; sources in the head", () => {
     // When: photo and text file become context too
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
     store.updateSource(ids.note, { role: "context", contextOrder: 3, title: "Zwischenstand" });
-    const t = createSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
-    expect(t.context.map((c) => c.head)).toEqual([
+    expect(transcript.context.map((c) => c.head)).toEqual([
       "Kontext · Karte 2: Standplan",
       "Kontext · Foto F-001, IMG_0007.jpg",
       "Kontext · Zwischenstand",
     ]);
-    expect(t.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
-    expect(t.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
-    expect(t.entries.some((e) => e.kind === "photo")).toBe(false);
-    expect(t.header.sources).toContain("F-001");
-    expect(t.header.sources).toContain("N-01");
+    expect(transcript.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
+    expect(transcript.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
+    expect(transcript.entries.some((e) => e.kind === "photo")).toBe(false);
+    expect(transcript.header.sources).toContain("F-001");
+    expect(transcript.header.sources).toContain("N-01");
   });
 
   it("companion log and variables: new columns only with context", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
-    const t = createSessionTranscript(store, sessionId);
-    const rows = formatProtocolCsv(store, t)
+    const transcript = createSessionTranscript(store, sessionId);
+    const rows = formatProtocolCsv(store, transcript)
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
@@ -164,20 +164,20 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(getColumn(page, "Rolle")).toBe("Chronologie und Kontext");
     expect(getColumn(page, "Kontext")).toBe("1: Karte 2: Standplan");
     expect(getColumn(page, "Kontext entstanden")).toBe("am Vorabend");
-    const vars = getDocumentVariables(t, "x");
-    expect(vars[1]![vars[0]!.indexOf("Kontextstücke")]).toBe(2);
+    const documentVariables = getDocumentVariables(transcript, "x");
+    expect(documentVariables[1]![documentVariables[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
 
   it("without context: no new columns, no new fingerprint", () => {
     // When: nothing is context
     for (const diaryEntry of store.listDiaryEntries(sessionId))
       store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
-    const t = createSessionTranscript(store, sessionId);
+    const transcript = createSessionTranscript(store, sessionId);
     // Then: no new columns or variables
-    expect(t.context).toEqual([]);
-    expect(t.header).not.toHaveProperty("contextCount");
-    expect(formatProtocolCsv(store, t)).not.toContain("Rolle");
-    expect(getDocumentVariables(t, "x")[0]).not.toContain("Kontextstücke");
+    expect(transcript.context).toEqual([]);
+    expect(transcript.header).not.toHaveProperty("contextCount");
+    expect(formatProtocolCsv(store, transcript)).not.toContain("Rolle");
+    expect(getDocumentVariables(transcript, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });
@@ -187,14 +187,14 @@ describe("Context in the session transcript (issue #108)", () => {
   it("fingerprint: changing the title or order of the context makes the export outdated", () => {
     // Given: the photo is context
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
-    const a = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintBefore = exportFingerprint(store, sessionId, SETTINGS).content;
     // When: title, then order are changed
     store.updateSource(ids.photo, { title: "Lageplan" });
-    const b = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterTitle = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextOrder: 0 });
-    const contentFingerprint = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterOrder = exportFingerprint(store, sessionId, SETTINGS).content;
     // Then: every change changes the fingerprint
-    expect(new Set([a, b, contentFingerprint]).size).toBe(3);
+    expect(new Set([fingerprintBefore, fingerprintAfterTitle, fingerprintAfterOrder]).size).toBe(3);
   });
 
   it("montage stays the same when an entry without position becomes context", () => {

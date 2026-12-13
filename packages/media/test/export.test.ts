@@ -39,15 +39,15 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   // Given: an aligned market day with diary entry (10:12), photo, second video and a transcription line
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-export-"));
-    const raw = join(dir, "roh");
-    makeSyncDay(raw);
-    makeDiaryPage(join(raw, "Tagebuch_S01.jpg"), 1);
-    makePhoto(join(raw, "IMG_20260914_101630.jpg"), "0x8a4fbf");
+    const rawFolder = join(dir, "roh");
+    makeSyncDay(rawFolder);
+    makeDiaryPage(join(rawFolder, "Tagebuch_S01.jpg"), 1);
+    makePhoto(join(rawFolder, "IMG_20260914_101630.jpg"), "0x8a4fbf");
     // Second camera (phone) runs at the same time as the first camera clip: time of day from the file name.
-    makeSyncVideo(join(raw, "VID_20260914_101605.mp4"), { seconds: 15 });
+    makeSyncVideo(join(rawFolder, "VID_20260914_101605.mp4"), { seconds: 15 });
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: { DOI: "10.0000/beispiel" } }).id;
-    applyImport(store, sessionId, await scanPaths([raw]));
+    applyImport(store, sessionId, await scanPaths([rawFolder]));
     store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
     for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
@@ -138,13 +138,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         join(out, result.files[0]!),
       ]).toString(),
     ) as { format: { duration: string }; streams: { codec_type: string; duration: string }[]; chapters: unknown[] };
-    const dur = Number(probe.format.duration) * 1000;
-    expect(Math.abs(dur - result.durationMs)).toBeLessThan(120);
-    const [v, a] = ["video", "audio"].map(
+    const probedDurationMs = Number(probe.format.duration) * 1000;
+    expect(Math.abs(probedDurationMs - result.durationMs)).toBeLessThan(120);
+    const [videoDurationMs, audioDurationMs] = ["video", "audio"].map(
       (k) => Number(probe.streams.find((s) => s.codec_type === k)!.duration) * 1000,
     );
     // Image and audio stay in line.
-    expect(Math.abs(v! - a!)).toBeLessThan(80);
+    expect(Math.abs(videoDurationMs! - audioDurationMs!)).toBeLessThan(80);
     // Real time without episodes: no chapters.
     expect(probe.chapters.length).toBe(0);
     // Audio tracks: first the mix as default, then one track per device, all as long as the image.
@@ -170,12 +170,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       ...devices.map((d) => d.title),
     ]);
     expect(tracks.streams.map((t) => t.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
-    for (const t of tracks.streams) expect(Math.abs(Number(t.duration) * 1000 - v!)).toBeLessThan(80);
+    for (const stream of tracks.streams)
+      expect(Math.abs(Number(stream.duration) * 1000 - videoDurationMs!)).toBeLessThan(80);
     const docx = readFileSync(join(out, result.files[1]!));
     expect(docx.subarray(0, 2).toString()).toBe("PK");
-    const vars = unzip(readFileSync(join(out, result.files[2]!)))["xl/worksheets/sheet1.xml"]!;
-    expect(vars).toContain(">Dokumentname<");
-    expect(vars).toContain(">Feldtag_2026-09-14_Testmarkt<");
+    const variablesSheetXml = unzip(readFileSync(join(out, result.files[2]!)))["xl/worksheets/sheet1.xml"]!;
+    expect(variablesSheetXml).toContain(">Dokumentname<");
+    expect(variablesSheetXml).toContain(">Feldtag_2026-09-14_Testmarkt<");
     const csv = readFileSync(join(out, result.files[3]!), "utf8");
     expect(csv.split("\r\n")[0]).toContain("Kurzzeichen;Art;Datei");
     expect(csv).toContain("ZOOM0001.m4a");
@@ -185,14 +186,14 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Given: the folder contains video, viewer and edit list of an earlier export and a foreign file
     const out = join(dir, "without-video");
     mkdirSync(out, { recursive: true });
-    const alt = [
+    const earlierExportFiles = [
       "Feldtag_2026-09-14_Testmarkt.mp4",
       "Feldtag_2026-09-14_Testmarkt.html",
       "Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml",
     ];
-    for (const fileName of [...alt, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
+    for (const fileName of [...earlierExportFiles, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
-    const result = await exportSession(store, sessionId, out, { video: false, previousFiles: alt });
+    const result = await exportSession(store, sessionId, out, { video: false, previousFiles: earlierExportFiles });
     // Then: only the new files and the foreign file are in the folder
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
@@ -252,12 +253,12 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
     const transcript = createSessionTranscript(store, sessionId);
-    const both = getMontagePreview(transcript).shots.find((p) => p.videos.length === 2)!;
+    const twoVideoShot = getMontagePreview(transcript).shots.find((p) => p.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
-    expect(both.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
+    expect(twoVideoShot.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
-    expect(both.audios[0]!.sourceId).toBe(findSource("ZOOM0001.m4a").id);
-    expect(both.audios.length).toBe(3);
+    expect(twoVideoShot.audios[0]!.sourceId).toBe(findSource("ZOOM0001.m4a").id);
+    expect(twoVideoShot.audios.length).toBe(3);
   });
 
   it("plans the montage for viewing in the app like the video", () => {
@@ -266,13 +267,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const preview = getMontagePreview(transcript);
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
     expect(preview.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
-    let at = 0;
+    let expectedFromMs = 0;
     for (const shot of preview.shots) {
-      expect(shot.fromMs).toBeCloseTo(at, 6);
-      at = shot.toMs;
+      expect(shot.fromMs).toBeCloseTo(expectedFromMs, 6);
+      expectedFromMs = shot.toMs;
     }
-    const ep = preview.shots.find((x) => x.kind === "episode" && x.audios.length)!;
-    expect(transcript.input.sources.some((s) => s.id === ep.audios[0]!.sourceId)).toBe(true);
+    const episodeShot = preview.shots.find((x) => x.kind === "episode" && x.audios.length)!;
+    expect(transcript.input.sources.some((s) => s.id === episodeShot.audios[0]!.sourceId)).toBe(true);
     expect(preview.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     // The video carries the first two blocks, the session transcript all three.
     expect(transcript.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
@@ -292,12 +293,12 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Gapless: every element of the main track begins where the previous one ends.
     const spine = [...xml.matchAll(/^ {8}<(?:asset-clip|gap) [^>]*offset="([^"]+)"[^>]*duration="([^"]+)"/gm)];
     const toFrames = (v: string) => (v === "0s" ? 0 : Number(v.replace("/25s", "")));
-    let at = 0;
-    for (const [, off, len] of spine) {
-      expect(toFrames(off!)).toBe(at);
-      at += toFrames(len!);
+    let expectedFrame = 0;
+    for (const [, offset, duration] of spine) {
+      expect(toFrames(offset!)).toBe(expectedFrame);
+      expectedFrame += toFrames(duration!);
     }
-    expect(at).toBe(Math.round(result.durationMs / 40));
+    expect(expectedFrame).toBe(Math.round(result.durationMs / 40));
     expect(xml).toContain('srcEnable="video"');
     expect(xml).toMatch(/<marker [^>]*value="[^"]*B1: Wie lange schon\?"/);
     expect(xml).toMatch(/<chapter-marker [^>]*Episode 1/);
@@ -370,12 +371,12 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
     // When: a photo lies one second later, then the first two blocks change (and the text with them)
     const photo = findSource("IMG_20260914_101630.jpg");
-    const evs = store.listEvidence(sessionId).filter((e) => e.sourceId === photo.id);
-    expect(evs.length).toBeGreaterThan(0);
-    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs + 1_000);
+    const evidences = store.listEvidence(sessionId).filter((e) => e.sourceId === photo.id);
+    expect(evidences.length).toBeGreaterThan(0);
+    for (const evidence of evidences) store.updateEvidenceTime(evidence.id, evidence.localMs + 1_000);
     expect(getHeader().montageVideoId).not.toBe(before.montageVideoId);
     expect(getText(getHeader().montageId)).not.toBe(getText(before.montageId));
-    for (const evidence of evs) store.updateEvidenceTime(evidence.id, evidence.localMs);
+    for (const evidence of evidences) store.updateEvidenceTime(evidence.id, evidence.localMs);
     expect(getHeader().montageId).toBe(before.montageId);
 
     // When: montaged by episodes instead of in real time, then the montage is new as well

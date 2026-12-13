@@ -75,7 +75,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
   let sessionId: string;
 
   /** As the app stores it after an export. */
-  const record = (settings = SETTINGS) =>
+  const recordExport = (settings = SETTINGS) =>
     store.saveExportRecord({
       sessionId,
       exportedAt: new Date().toISOString(),
@@ -113,7 +113,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("unchanged data and the same settings stay current after the restart", () => {
     // Given: an export is stored
-    record();
+    recordExport();
     // When: the app restarts
     restart();
     // Then: the export is current, no file is missing
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("a change to the session makes the export outdated even after the restart", () => {
     // Given: an export is stored, the app restarted
-    record();
+    recordExport();
     restart();
     // When: the place is changed and the app restarted again
     store.updateSession(sessionId, { place: "Marktplatz" });
@@ -133,7 +133,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("once undone it is current again", () => {
     // Given: an export is stored
-    record();
+    recordExport();
     // When: the place is changed, then it is outdated
     store.history.record("Ort", () => store.updateSession(sessionId, { place: "Marktplatz" }));
     expect(getStatus().differences).toHaveLength(1);
@@ -144,7 +144,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("different settings count as outdated", () => {
     // Given: an export with montage video
-    record();
+    recordExport();
     // When: it is now to be exported without montage video
     const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
@@ -156,20 +156,24 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("names changed and missing originals with short labels", () => {
     // Given: an export is stored
-    record();
+    recordExport();
     // When: one original is changed and one deleted
-    const [a, b] = store.listSources(sessionId);
-    appendFileSync(a!.originalPath, "changed");
-    unlinkSync(b!.originalPath);
+    const [changedSource, deletedSource] = store.listSources(sessionId);
+    appendFileSync(changedSource!.originalPath, "changed");
+    unlinkSync(deletedSource!.originalPath);
     const exportStatus = getStatus();
     // Then: both are named with short labels
-    expect(exportStatus.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([a!.label]);
-    expect(exportStatus.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([b!.label]);
+    expect(exportStatus.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([
+      changedSource!.label,
+    ]);
+    expect(exportStatus.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([
+      deletedSource!.label,
+    ]);
   });
 
   it("a new source makes the export outdated", async () => {
     // Given: an export is stored
-    record();
+    recordExport();
     // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
@@ -181,10 +185,10 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("a fingerprint from an older version never counts as current", () => {
     // Given: an export with the fingerprint of an older Feldspur version
-    const exportRecord = record();
+    const lastExport = recordExport();
     store.saveExportRecord({
-      ...exportRecord,
-      fingerprint: { ...exportRecord.fingerprint, version: FINGERPRINT_VERSION - 1 },
+      ...lastExport,
+      fingerprint: { ...lastExport.fingerprint, version: FINGERPRINT_VERSION - 1 },
     });
     // Then: it counts as outdated (version)
     expect(getStatus().differences.map((d) => d.kind)).toEqual(["version"]);
@@ -192,7 +196,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
 
   it("reports files missing in the export folder", () => {
     // Given: an export is stored
-    record();
+    recordExport();
     // When: the .docx in the export folder is deleted
     unlinkSync(join(out, "Feldtag.docx"));
     // Then: it is reported as missing, the content stays current

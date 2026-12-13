@@ -87,16 +87,16 @@ export function makeAudio(
 /** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
 function createExifSegment(make: string, model: string, dateTimeOriginal: string): Buffer {
   const toAscii = (s: string) => Buffer.from(`${s}\0`, "ascii");
-  const makeB = toAscii(make);
-  const modelB = toAscii(model);
-  const dtoB = toAscii(dateTimeOriginal);
+  const makeBytes = toAscii(make);
+  const modelBytes = toAscii(model);
+  const dateTimeOriginalBytes = toAscii(dateTimeOriginal);
   // TIFF layout (little endian): header 8 | IFD0 (3 entries) | ExifIFD (1 entry) | data
   const ifd0Size = 2 + 3 * 12 + 4;
   const exifIfdSize = 2 + 1 * 12 + 4;
   const ifd0 = 8;
   const exifIfd = ifd0 + ifd0Size;
   let data = exifIfd + exifIfdSize;
-  const tiff = Buffer.alloc(data + makeB.length + modelB.length + dtoB.length);
+  const tiff = Buffer.alloc(data + makeBytes.length + modelBytes.length + dateTimeOriginalBytes.length);
   tiff.write("II", 0, "ascii");
   tiff.writeUInt16LE(42, 2);
   tiff.writeUInt32LE(ifd0, 4);
@@ -108,19 +108,19 @@ function createExifSegment(make: string, model: string, dateTimeOriginal: string
   };
   tiff.writeUInt16LE(3, ifd0);
   const makeAt = data;
-  makeB.copy(tiff, data);
-  data += makeB.length;
+  makeBytes.copy(tiff, data);
+  data += makeBytes.length;
   const modelAt = data;
-  modelB.copy(tiff, data);
-  data += modelB.length;
+  modelBytes.copy(tiff, data);
+  data += modelBytes.length;
   const dtoAt = data;
-  dtoB.copy(tiff, data);
-  writeEntry(ifd0 + 2, 0x010f, 2, makeB.length, makeAt);
-  writeEntry(ifd0 + 14, 0x0110, 2, modelB.length, modelAt);
+  dateTimeOriginalBytes.copy(tiff, data);
+  writeEntry(ifd0 + 2, 0x010f, 2, makeBytes.length, makeAt);
+  writeEntry(ifd0 + 14, 0x0110, 2, modelBytes.length, modelAt);
   writeEntry(ifd0 + 26, 0x8769, 4, 1, exifIfd);
   tiff.writeUInt32LE(0, ifd0 + 38);
   tiff.writeUInt16LE(1, exifIfd);
-  writeEntry(exifIfd + 2, 0x9003, 2, dtoB.length, dtoAt);
+  writeEntry(exifIfd + 2, 0x9003, 2, dateTimeOriginalBytes.length, dtoAt);
   tiff.writeUInt32LE(0, exifIfd + 14);
   const payload = Buffer.concat([Buffer.from("Exif\0\0", "binary"), tiff]);
   const head = Buffer.alloc(4);
@@ -166,7 +166,7 @@ export function makeDiaryPage(path: string, seed: number) {
     if (line % 7 === 6) continue; // Absatz
     const words = 3 + Math.floor(getRandom() * 6);
     let left = line % 7 === 0 ? 92 : 88;
-    for (let k = 0; k < words && left < width - 70; k++) {
+    for (let wordIndex = 0; wordIndex < words && left < width - 70; wordIndex++) {
       const length = 18 + Math.floor(getRandom() * 46);
       boxes.push(`drawbox=x=${left}:y=${top - 12}:w=${Math.min(length, width - 50 - left)}:h=3:color=0x3a3f58:t=fill`);
       left += length + 9;
@@ -191,33 +191,37 @@ export function makeDiaryPage(path: string, seed: number) {
  */
 export function makePdf(path: string, pages: string[][]) {
   const escapePdfText = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
-  const objs: string[] = [];
-  const add = (body: string) => objs.push(body) && objs.length;
-  const catalog = add("");
-  const tree = add("");
-  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const objects: string[] = [];
+  const addObject = (body: string) => objects.push(body) && objects.length;
+  const catalog = addObject("");
+  const tree = addObject("");
+  const font = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const kids = pages.map((lines) => {
-    const ops = ["0.96 0.94 0.88 rg 0 0 420 595 re f", "0.23 0.25 0.35 rg", "BT /F1 14 Tf 40 540 Td 22 TL"];
-    for (const line of lines) ops.push(`(${escapePdfText(line)}) Tj T*`);
-    ops.push("ET");
-    const stream = ops.join("\n");
-    const content = add(`<< /Length ${Buffer.byteLength(stream, "latin1")} >>\nstream\n${stream}\nendstream`);
-    return add(
+    const contentOperators = [
+      "0.96 0.94 0.88 rg 0 0 420 595 re f",
+      "0.23 0.25 0.35 rg",
+      "BT /F1 14 Tf 40 540 Td 22 TL",
+    ];
+    for (const line of lines) contentOperators.push(`(${escapePdfText(line)}) Tj T*`);
+    contentOperators.push("ET");
+    const stream = contentOperators.join("\n");
+    const content = addObject(`<< /Length ${Buffer.byteLength(stream, "latin1")} >>\nstream\n${stream}\nendstream`);
+    return addObject(
       `<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 420 595] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`,
     );
   });
-  objs[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
-  objs[tree - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  objects[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
+  objects[tree - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
-  objs.forEach((body, i) => {
+  objects.forEach((body, i) => {
     offsets.push(Buffer.byteLength(out, "latin1"));
     out += `${i + 1} 0 obj\n${body}\nendobj\n`;
   });
-  const xref = Buffer.byteLength(out, "latin1");
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  const xrefOffset = Buffer.byteLength(out, "latin1");
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  out += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   writeFileSync(path, out, "latin1");
 }
 
@@ -242,11 +246,13 @@ export function makeFieldDay(dir: string) {
 /** Expression for FFmpeg aevalsrc: room noise, speech sections (tones), claps. */
 function formatAudioExpression(options: { talk?: [number, number][]; claps?: number[] }): string {
   const noise = "0.003*(random(0)-0.5)";
-  const talk = (options.talk ?? []).map(([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`);
+  const talkExpressions = (options.talk ?? []).map(
+    ([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
+  );
   const claps = (options.claps ?? []).map(
     (c) => `if(between(t,${c},${c + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${c})*40),0)`,
   );
-  return [noise, ...talk, ...claps].join("+");
+  return [noise, ...talkExpressions, ...claps].join("+");
 }
 
 export function makeSyncAudio(

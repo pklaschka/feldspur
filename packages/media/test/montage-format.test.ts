@@ -23,7 +23,7 @@ function probe(file: string) {
     streams: { codec_type: string; width?: number; height?: number; duration: string }[];
   };
   const videoStream = streams.find((s) => s.codec_type === "video")!;
-  const a = streams.find((s) => s.codec_type === "audio")!;
+  const audioStream = streams.find((s) => s.codec_type === "audio")!;
   const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
     packets: { pts_time: string }[];
   };
@@ -31,7 +31,7 @@ function probe(file: string) {
     width: videoStream.width,
     height: videoStream.height,
     video: Number(videoStream.duration),
-    audio: Number(a.duration),
+    audio: Number(audioStream.duration),
     frames: packets.map((p) => Number(p.pts_time)).sort((x, y) => x - y),
   };
 }
@@ -103,21 +103,21 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
         overlay: renderOverlay,
         format,
       });
-      const got = probe(out);
+      const probed = probe(out);
       // Then: the file has the chosen size, and the overlays were drawn in exactly this format
-      expect([got.width, got.height]).toEqual([width, height]);
+      expect([probed.width, probed.height]).toEqual([width, height]);
       expect(asked.length).toBeGreaterThan(0);
       expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
       const expected = shots.map((p) =>
         p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
       );
-      expect(got.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
+      expect(probed.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
       let callCount = 0;
       for (const [i, p] of shots.entries()) {
-        for (let k = 0; k < expected[i]!; k++)
-          expect(got.frames[callCount + k]!).toBeCloseTo(
-            p.startFrame / frames + k * (p.videos.length ? 1 / frames : 1),
+        for (let frameIndex = 0; frameIndex < expected[i]!; frameIndex++)
+          expect(probed.frames[callCount + frameIndex]!).toBeCloseTo(
+            p.startFrame / frames + frameIndex * (p.videos.length ? 1 / frames : 1),
             2,
           );
         callCount += expected[i]!;
@@ -125,8 +125,8 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
       // before the PTS and the first segment has only one still)
-      expect(Math.abs(got.video - got.audio)).toBeLessThan(0.02);
-      expect(got.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
+      expect(Math.abs(probed.video - probed.audio)).toBeLessThan(0.02);
+      expect(probed.video).toBeCloseTo(shots.at(-1)!.endFrame / frames, 2);
     },
   );
 

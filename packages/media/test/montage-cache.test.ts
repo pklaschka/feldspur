@@ -20,8 +20,8 @@ function createCacheEntry(name: string, days: number) {
   const dir = join(root, name);
   mkdirSync(dir);
   writeFileSync(join(dir, "abschnitt.mp4"), "x");
-  const at = new Date(Date.now() - days * DAY);
-  utimesSync(dir, at, at);
+  const modifiedAt = new Date(Date.now() - days * DAY);
+  utimesSync(dir, modifiedAt, modifiedAt);
 }
 
 describe("Montage cache", () => {

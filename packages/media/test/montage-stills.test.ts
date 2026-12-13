@@ -39,7 +39,7 @@ function probeVideoFrames(file: string): { at: number }[] {
 /** Overlay as a plain grey image; the brightness stands for the second of the time of day. */
 function createGrayPng(dir: string, level: number): Buffer {
   const file = join(dir, `grau-${level}.png`);
-  const hex = level.toString(16).padStart(2, "0").repeat(3);
+  const grayHex = level.toString(16).padStart(2, "0").repeat(3);
   execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -47,7 +47,7 @@ function createGrayPng(dir: string, level: number): Buffer {
     "-f",
     "lavfi",
     "-i",
-    `color=c=0x${hex}:s=1280x720`,
+    `color=c=0x${grayHex}:s=1280x720`,
     "-frames:v",
     "1",
     file,
@@ -105,9 +105,9 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const drawn = new Map<number, Buffer>();
     const renderOverlay: OverlayRenderer = async (_head, shown) =>
       shown.map((frame) => {
-        const sec = getSecond(frame.plainDateTimeMs);
-        if (!drawn.has(sec)) drawn.set(sec, createGrayPng(dir, getLevel(sec)));
-        return drawn.get(sec)!;
+        const second = getSecond(frame.plainDateTimeMs);
+        if (!drawn.has(second)) drawn.set(second, createGrayPng(dir, getLevel(second)));
+        return drawn.get(second)!;
       });
     // When: the montage video is created
     const out = join(dir, "montage.mp4");
@@ -125,8 +125,11 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     // Then: every shot begins exactly on the frame at its position, the stills follow at one-second intervals
     let callCount = 0;
     for (const [i, p] of shots.entries()) {
-      for (let k = 0; k < expected[i]!; k++)
-        expect(frames[callCount + k]!.at).toBeCloseTo(p.startFrame / FPS + k * (p.videos.length ? 1 / FPS : 1), 3);
+      for (let frameIndex = 0; frameIndex < expected[i]!; frameIndex++)
+        expect(frames[callCount + frameIndex]!.at).toBeCloseTo(
+          p.startFrame / FPS + frameIndex * (p.videos.length ? 1 / FPS : 1),
+          3,
+        );
       callCount += expected[i]!;
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
@@ -150,8 +153,10 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
         out,
       ]).toString(),
     ) as { streams: { codec_type: string; duration: string }[] };
-    const [v, a] = ["video", "audio"].map((k) => Number(streams.streams.find((s) => s.codec_type === k)!.duration));
-    expect(Math.abs(v! - a!)).toBeLessThan(0.08);
-    expect(v!).toBeCloseTo(shots.at(-1)!.endFrame / FPS, 2);
+    const [videoDuration, audioDuration] = ["video", "audio"].map((k) =>
+      Number(streams.streams.find((s) => s.codec_type === k)!.duration),
+    );
+    expect(Math.abs(videoDuration! - audioDuration!)).toBeLessThan(0.08);
+    expect(videoDuration!).toBeCloseTo(shots.at(-1)!.endFrame / FPS, 2);
   });
 });

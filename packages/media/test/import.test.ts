@@ -92,9 +92,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
-    const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(findSource("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(tl.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    const timeline = resolveTimeline(store.loadResolveInput(session.id));
+    expect(formatTimeOfDay(timeline.placements.get(findSource("C0012.MP4").id)!.startMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -107,9 +107,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     // Given: a WAV file with BWF recording start 11:02:03
     const wav = join(dir, "ZOOM0005.WAV");
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
-    const [c] = await scanPaths([wav]);
+    const [candidate] = await scanPaths([wav]);
     // Then: it is read as time evidence
-    expect(c!.evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(candidate!.evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
       ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
     ]);
   });
@@ -120,9 +120,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     mkdirSync(untimedFolder);
     writeFileSync(join(untimedFolder, "Skizze.jpg"), "no image data");
     // When: it is read
-    const [c] = await scanPaths([untimedFolder]);
+    const [candidate] = await scanPaths([untimedFolder]);
     // Then: the finding is a key the UI has a sentence for
-    expect(c!.warnings).toEqual(["noTime"]);
+    expect(candidate!.warnings).toEqual(["noTime"]);
   });
 
   it("reads creation_time with “Z” as UTC and converts to local time", async () => {
@@ -137,28 +137,28 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const result = applyImport(store, session.id, cands);
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
     expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
-    const tl = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(tl.placements.get(result.sources[0]!.id)!.startMs)).toBe("13:29:15");
+    const timeline = resolveTimeline(store.loadResolveInput(session.id));
+    expect(formatTimeOfDay(timeline.placements.get(result.sources[0]!.id)!.startMs)).toBe("13:29:15");
     store.close();
   });
 
   it("recognizes devices that write local time with “Z” by the file name", async () => {
     // Given: two videos whose file name carries the same time of day as creation_time with “Z”
-    const localFolder = join(dir, "ortszeit");
-    mkdirSync(localFolder);
-    makeVideo(join(localFolder, "VID_20260907_140003.mp4"), {
+    const plainTimeFolder = join(dir, "ortszeit");
+    mkdirSync(plainTimeFolder);
+    makeVideo(join(plainTimeFolder, "VID_20260907_140003.mp4"), {
       seconds: 1,
       creationTime: "2026-09-07T14:00:00.000000Z",
     });
-    makeVideo(join(localFolder, "VID_20260907_141502.mp4"), {
+    makeVideo(join(plainTimeFolder, "VID_20260907_141502.mp4"), {
       seconds: 1,
       creationTime: "2026-09-07T14:15:00.000000Z",
     });
-    const cands = await scanPaths([localFolder]);
+    const candidates = await scanPaths([plainTimeFolder]);
     // When: they are collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
-    const result = applyImport(store, session.id, cands);
+    const result = applyImport(store, session.id, candidates);
     // Then: the device counts as local time, and 14:00 stays 14:00
     expect(result.devicesCreated).toHaveLength(1);
     expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(false);
@@ -207,13 +207,13 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const cache = new ScanCache();
     const controller = new AbortController();
     // When: cancelled after two files have been read
-    const scan = scanPaths([dir], {
+    const scanning = scanPaths([dir], {
       cache,
       signal: controller.signal,
       onProgress: (p) => p.phase === "reading" && p.done >= 2 && controller.abort(),
     });
     // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache
-    await expect(scan).rejects.toMatchObject({ name: "AbortError" });
+    await expect(scanning).rejects.toMatchObject({ name: "AbortError" });
     expect(store.listSources(session.id)).toEqual([]);
     expect(cache.size).toBeGreaterThanOrEqual(2);
     expect(cache.size).toBeLessThan(FILES);
@@ -339,7 +339,7 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const createAt = (localMs: number, utcMs: number | null = null) => ({
+  const createEvidence = (localMs: number, utcMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
@@ -357,15 +357,15 @@ describe("Summary when collecting (issue #197)", () => {
         kind: "video",
         deviceKey: "a",
         durationMs: 60 * 60_000,
-        evidence: [createAt(toUtcMs("09:57"))],
+        evidence: [createEvidence(toUtcMs("09:57"))],
       }),
       createCandidate({
         kind: "audio",
         deviceKey: "b",
         durationMs: 30 * 60_000,
-        evidence: [createAt(toUtcMs("12:00"))],
+        evidence: [createEvidence(toUtcMs("12:00"))],
       }),
-      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createAt(toUtcMs("13:42"))] }),
+      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(toUtcMs("13:42"))] }),
       createCandidate({ kind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
@@ -379,7 +379,7 @@ describe("Summary when collecting (issue #197)", () => {
 
   it("converts times marked as UTC into the session's time zone", () => {
     const found = tallyCandidates(
-      [createCandidate({ evidence: [createAt(toUtcMs("08:00"), toUtcMs("08:00"))] })],
+      [createCandidate({ evidence: [createEvidence(toUtcMs("08:00"), toUtcMs("08:00"))] })],
       "Europe/Berlin",
     );
     expect(found.fromMs).toBe(toUtcMs("10:00"));

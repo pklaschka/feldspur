@@ -99,10 +99,10 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
     const findByName = (n: string) => result.sources.find((s) => s.fileName === n)!;
     store.setReferenceDevice(findByName("ZOOM0001.m4a").deviceId!);
     // The camera shows a day and five hours too much (date and time zone never set).
-    const cam = store.getDevice(findByName("C0001.MP4").deviceId!);
-    store.updateDevice(cam.id, { timestampsAreUtc: false });
+    const camera = store.getDevice(findByName("C0001.MP4").deviceId!);
+    store.updateDevice(camera.id, { timestampsAreUtc: false });
     for (const evidence of store.listEvidence(sessionId))
-      if (store.getSource(evidence.sourceId).deviceId === cam.id)
+      if (store.getSource(evidence.sourceId).deviceId === camera.id)
         store.updateEvidenceTime(evidence.id, evidence.localMs + 29 * 3600_000);
   });
   afterAll(() => {
