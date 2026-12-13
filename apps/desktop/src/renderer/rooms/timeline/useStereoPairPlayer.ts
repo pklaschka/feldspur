@@ -15,7 +15,7 @@ import { timeline } from "./store.ts";
  * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
  * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
  * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
- * itself stays silent (`usePlayer` rests). The pair starts as the players appear, with the playhead at where the
+ * itself stays silent (`usePlayer` is muted). The pair starts as the players appear, with the playhead at where the
  * left recording starts; while it sounds, the playhead follows it, so the red line shows where one listens.
  * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
  *
