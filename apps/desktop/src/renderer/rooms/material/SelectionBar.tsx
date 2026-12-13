@@ -2,13 +2,15 @@
  * The bar of the room “Material” while files are chosen: how many, and what can be done with all of them at once.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { getCurrentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { Button, Kbd, LinkButton, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { Button, Kbd, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
 import { getKindToSwitchAllTo } from "./fileTasks.ts";
+import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -17,28 +19,22 @@ import { useSessionChange } from "./useSessionChange.ts";
 const SHOWN_LABELS = 3;
 
 /**
- * The bar that takes the place of the filters while files are chosen. It says how many files are chosen and acts on
- * all of them as one undo step: put them under another device (a menu of the devices, and “Neues Gerät…”, which asks
- * for a name), move them into another session (a dialog), treat images as diary pages or photos, take them out of
- * the session. “Auswahl aufheben” (or Esc, while no dialog or menu is open) lets them go.
+ * The bar that lies over the filters while files are chosen; the room keeps their place, so the list below does not
+ * move (`Room.module.css`). It says how many files are chosen and acts on all of them as one undo step: put them under
+ * another device (a menu of the devices, and “Neues Gerät…”, which asks for a name), move them into another session
+ * (a dialog), treat images as diary pages or photos, take them out of the session. “Auswahl aufheben” (or Esc, while no
+ * dialog or menu is open) lets them go. While the chosen files are dragged, the buttons give way to the place for a
+ * new device (`NewDeviceZone`). The room places it so that it stays at the top while the list scrolls beneath it.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
  *
  * @param props.rows The chosen files.
  */
 export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionView }) {
-  const { i18n, t } = useLingui();
-  const { rows, view } = props;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const { t } = useLingui();
+  const { rows } = props;
   const chosenIds = rows.map((row) => row.id);
   const chosenCount = rows.length;
-  const letGoOfAll = () => material.send({ type: "chooseNone" });
-  const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
-    sessionChangeMutation.mutate(call, {
-      onSuccess: letGoOfAll,
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
-    });
-  const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
-  const targetKind = getKindToSwitchAllTo(rows);
+  const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
   return (
     <section
       className={styles.selectionBar}
@@ -52,12 +48,52 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           other="# Dateien gewählt"
         />
       </p>
+      {isDraggingChosen ? (
+        <NewDeviceZone
+          onOpenDialog={() =>
+            material.send({
+              type: "openFileDialog",
+              dialog: { kind: "deviceMoveDialog", sourceIds: chosenIds, startOnNew: true },
+            })
+          }
+        />
+      ) : (
+        <>
+          <ChosenFilesActions rows={rows} view={props.view} />
+          <Hint />
+        </>
+      )}
+      <LetGoButton onLetGo={() => material.send({ type: "chooseNone" })} />
+      <DragPicture rows={rows} />
+    </section>
+  );
+}
+
+/**
+ * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked the files are let
+ * go.
+ */
+function ChosenFilesActions(props: { rows: readonly SourceRow[]; view: SessionView }) {
+  const { i18n } = useLingui();
+  const { rows, view } = props;
+  const sessionChangeMutation = useSessionChange(view.session.id);
+  const chosenIds = rows.map((row) => row.id);
+  const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
+    sessionChangeMutation.mutate(call, {
+      onSuccess: () => material.send({ type: "chooseNone" }),
+      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    });
+  const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
+  const targetKind = getKindToSwitchAllTo(rows);
+  return (
+    <>
       <DeviceMoveMenu
         view={view}
         sharedDeviceId={sharedDeviceId}
         chosenIds={chosenIds}
         onMoveTo={(deviceId) => changeAndLetGo((platform) => platform.moveSources(chosenIds, deviceId))}
       />
+      <SessionMoveButton chosenIds={chosenIds} />
       {targetKind && (
         <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.setSourcesKind(chosenIds, targetKind))}>
           {targetKind === "diary" ? (
@@ -71,16 +107,12 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
           )}
         </Button>
       )}
-      <SessionMoveButton chosenIds={chosenIds} />
       <Button size="sm" onClick={() => changeAndLetGo((platform) => platform.removeSources(chosenIds))}>
         <Trans comment="Button in the bar of chosen files: removes them from the session; the originals stay">
           Aus dem Einsatz nehmen
         </Trans>
       </Button>
-      <LetGoLink onLetGo={letGoOfAll} />
-      <Hint />
-      <DragPicture rows={rows} />
-    </section>
+    </>
   );
 }
 
@@ -100,22 +132,49 @@ function SessionMoveButton(props: { chosenIds: readonly string[] }) {
   );
 }
 
+/** Whatever lies on top of the room and takes Esc for itself: an open dialog, menu or tooltip. */
+const OPEN_OVERLAY_SELECTOR = "dialog[open], :popover-open";
+
 /**
- * “Auswahl aufheben” with its key. Esc belongs to whatever lies on top (a dialog, a menu) before it lets the selection
- * go.
+ * “Auswahl aufheben” with its key, at the end of the bar. Esc belongs to whatever lies on top (a dialog, a menu) before
+ * it lets the selection go: what was open counts as the key goes down, because the browser may close a menu on that
+ * same key before the command hears it.
  */
-function LetGoLink(props: { onLetGo: () => void }) {
+function LetGoButton(props: { onLetGo: () => void }) {
   const command = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
+  const wasOverlayOpenAtEscape = useRef(false);
+  useEffect(() => {
+    const noteOverlayAtEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape")
+        wasOverlayOpenAtEscape.current = document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+    };
+    // The note holds for one press only: a command from a menu entry later must not find it.
+    const forgetOverlayAtEscape = () => {
+      wasOverlayOpenAtEscape.current = false;
+    };
+    // Capture: before the menu or dialog and before the key binding of the command hear the key.
+    window.addEventListener("keydown", noteOverlayAtEscape, { capture: true });
+    window.addEventListener("keyup", forgetOverlayAtEscape, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", noteOverlayAtEscape, { capture: true });
+      window.removeEventListener("keyup", forgetOverlayAtEscape, { capture: true });
+    };
+  }, []);
   useCommand(MATERIAL_COMMANDS.chooseNone, () => {
-    if (!document.querySelector("dialog[open], :popover-open")) props.onLetGo();
+    if (!wasOverlayOpenAtEscape.current && !document.querySelector(OPEN_OVERLAY_SELECTOR)) props.onLetGo();
   });
   return (
-    <>
-      <LinkButton onClick={props.onLetGo} aria-keyshortcuts={command.ariaKeys}>
-        {command.label}
-      </LinkButton>
+    <Button
+      variant="ghost"
+      size="sm"
+      icon="close"
+      className={styles.letGo}
+      onClick={props.onLetGo}
+      aria-keyshortcuts={command.ariaKeys}
+    >
+      {command.label}
       {command.keys && <Kbd>{command.keys}</Kbd>}
-    </>
+    </Button>
   );
 }
 
@@ -162,17 +221,18 @@ function DeviceMoveMenu(props: {
   );
 }
 
-/** How to choose more files with the pointer, below the buttons of the bar. */
+/**
+ * How to choose more files with the pointer and what dragging does, after the buttons. It gives way where the bar is
+ * narrow; the same is said in the handbook.
+ */
 function Hint() {
   const { t } = useLingui();
   const isMac = getCurrentPlatform() === "mac";
   const shiftKey = isMac ? "⇧" : t({ comment: "Name of the Shift key", message: "Umschalt" });
-  const ctrlKey = isMac ? "⌘" : t({ comment: "Name of the Ctrl key", message: "Strg" });
   return (
     <p className={styles.hint}>
-      <Trans comment="Hint in the bar of chosen files; {shiftKey}, {ctrlKey}: names of the Shift key and of Ctrl (Cmd on the Mac)">
-        <Kbd>{shiftKey}</Kbd> + Klick wählt einen Bereich, <Kbd>{ctrlKey}</Kbd> + Klick einzelne Dateien. Zieh die
-        Auswahl auf ein anderes Gerät.
+      <Trans comment="Hint in the bar of chosen files; {shiftKey}: name of the Shift key">
+        <Kbd>{shiftKey}</Kbd> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät.
       </Trans>
     </p>
   );

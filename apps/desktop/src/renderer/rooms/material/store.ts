@@ -40,6 +40,8 @@ export interface MaterialState {
   chosenIds: string[];
   /** The file chosen last by itself: a range (Shift) reaches from it to the next one. */
   rangeAnchorId: string | null;
+  /** Chosen files are being dragged; the bar then offers itself as the place for a new device. */
+  isDraggingChosen: boolean;
 }
 
 /** What can happen in the room. */
@@ -58,10 +60,14 @@ export type MaterialEvent =
    * the page knows.
    */
   | { type: "chooseRangeTo"; id: string; order: readonly string[] }
+  /** Chooses this file and lets every other one go: a drag that starts on a file that is not chosen. */
+  | { type: "chooseOnly"; id: string }
   /** Chooses several files at once or lets them go: the box above a device's files. */
   | { type: "chooseAll"; ids: readonly string[]; chosen: boolean }
   /** Lets every file go. */
-  | { type: "chooseNone" };
+  | { type: "chooseNone" }
+  /** A drag of the chosen files starts or ends (dropped anywhere, or given up). */
+  | { type: "setDraggingChosen"; isDragging: boolean };
 
 const START: MaterialState = {
   filter: "all",
@@ -69,6 +75,7 @@ const START: MaterialState = {
   shownFileDialog: null,
   chosenIds: [],
   rangeAnchorId: null,
+  isDraggingChosen: false,
 };
 
 /** The ids from `fromId` to `toId` in `order`, both included; only `toId` if either is not in it. */
@@ -106,6 +113,10 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
       return;
     }
+    case "chooseOnly":
+      state.chosenIds = [event.id];
+      state.rangeAnchorId = event.id;
+      return;
     case "chooseAll": {
       const rest = state.chosenIds.filter((id) => !event.ids.includes(id));
       state.chosenIds = event.chosen ? [...rest, ...event.ids] : rest;
@@ -114,6 +125,10 @@ export function step(state: MaterialState, event: MaterialEvent): void {
     case "chooseNone":
       state.chosenIds = [];
       state.rangeAnchorId = null;
+      state.isDraggingChosen = false;
+      return;
+    case "setDraggingChosen":
+      state.isDraggingChosen = event.isDragging;
   }
 }
 

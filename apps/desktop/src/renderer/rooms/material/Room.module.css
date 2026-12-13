@@ -1,24 +1,62 @@
 /* The room “Material” (`Room.tsx`): the filters, then one sheet per device, one below the other. */
 @layer app {
   .room {
+    /* Room above the first line; the bar of chosen files covers it while it sticks. */
+    --room-padding-top: var(--space-4);
+    --room-gap: var(--space-4);
+    /* Height of the bar of chosen files and least height of the line of filters it lies over. */
+    --toolbar-height: calc(var(--control-height) + 2 * var(--space-1));
+
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
+    gap: var(--room-gap);
     flex: 1;
     align-content: start;
     inline-size: 100%;
     max-inline-size: var(--page-width);
     margin-inline: auto;
-    padding: var(--space-4) var(--space-6) var(--space-8);
+    padding: var(--room-padding-top) var(--space-6) var(--space-8);
 
     /* The invitation of the empty room stands in the middle. */
     &[data-empty] {
       align-content: center;
     }
+
+    /* A control reached with Tab stops below the sticking bar of chosen files, not under it (WCAG 2.4.11). */
+    & :is(input, button, a) {
+      scroll-margin-block-start: calc(var(--room-padding-top) + var(--toolbar-height) + var(--space-2));
+    }
   }
 
+  /*
+   * The place of the bar of chosen files (`SelectionBar`): it sticks to the top of the room while the list scrolls
+   * beneath it, above the sheets of the devices and the heads of their tables, on the room's ground, so rows do not
+   * show through the margin above it. It lies over the line of filters below it, which keeps its place.
+   */
+  .selectionBarPlace {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    container: selection-bar / inline-size scroll-state;
+    display: grid;
+    /* Its own height, not that of its row: stretched, the margins below would add to it. */
+    align-self: start;
+    min-block-size: calc(var(--room-padding-top) + var(--toolbar-height));
+    margin-block: calc(-1 * var(--room-padding-top)) calc(-1 * (var(--toolbar-height) + var(--room-gap)));
+    padding-block-start: var(--room-padding-top);
+    background-color: var(--background);
+  }
+
+  /* While files are chosen, the line of filters keeps its place under the bar of chosen files, unseen and out of reach
+     (`inert`), so the list below does not move when the first file is chosen or the last is let go. */
   .tools {
     display: flex;
+    min-block-size: var(--toolbar-height);
+
+    &[data-covered] {
+      visibility: hidden;
+    }
+
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);

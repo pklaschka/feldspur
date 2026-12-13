@@ -130,6 +130,7 @@ describe("the room's own state", () => {
     shownFileDialog: null,
     chosenIds: [],
     rangeAnchorId: null,
+    isDraggingChosen: false,
   };
 
   it("remembers the filter and which devices are unfolded", () => {
@@ -172,6 +173,22 @@ describe("the room's own state", () => {
     step(state, { type: "chooseAll", ids: ["a", "b"], chosen: false });
     step(state, { type: "chooseNone" });
     expect(state.chosenIds).toEqual([]);
+  });
+
+  it("chooses only the file a drag starts on, and forgets the drag when everything is let go", () => {
+    // Given: two files are chosen
+    const state = structuredClone(START);
+    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: true });
+
+    // When: a drag starts on a third one
+    step(state, { type: "chooseOnly", id: "c" });
+    step(state, { type: "setDraggingChosen", isDragging: true });
+    // Then: only that one goes along, and a range starts from it
+    expect(state).toMatchObject({ chosenIds: ["c"], rangeAnchorId: "c", isDraggingChosen: true });
+
+    // When: the files are let go after a drop
+    step(state, { type: "chooseNone" });
+    expect(state.isDraggingChosen).toBe(false);
   });
 
   it("remembers which dialog about a file is open", () => {
