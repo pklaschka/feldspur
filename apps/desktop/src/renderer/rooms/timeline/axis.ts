@@ -3,7 +3,7 @@
  * where a zoom leaves the visible stretch. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 
 const MINUTE_MS = toMilliseconds({ minutes: 1 });
@@ -42,17 +42,17 @@ export interface AxisRange {
 export function getContentSpan(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
-  const include = (fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
+  const includeStretch = (fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
     startPlainDateTimeMs = Math.min(startPlainDateTimeMs, fromPlainDateTimeMs);
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, toPlainDateTimeMs);
   };
   for (const row of view.rows) {
     if (row.startPlainDateTimeMs !== null) {
-      include(row.startPlainDateTimeMs, row.endPlainDateTimeMs ?? row.startPlainDateTimeMs);
+      includeStretch(row.startPlainDateTimeMs, row.endPlainDateTimeMs ?? row.startPlainDateTimeMs);
     }
   }
   for (const entry of view.diary) {
-    if (entry.window) include(entry.window.fromPlainDateTimeMs, entry.window.toPlainDateTimeMs);
+    if (entry.window) includeStretch(entry.window.fromPlainDateTimeMs, entry.window.toPlainDateTimeMs);
   }
   return Number.isFinite(startPlainDateTimeMs) ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }
@@ -64,11 +64,12 @@ export function getContentSpan(view: Pick<SessionView, "rows" | "diary">): AxisR
  * @returns `null` while nothing in the session has a position.
  */
 export function getAxisRange(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
-  const span = getContentSpan(view);
-  if (!span) return null;
+  const contentSpan = getContentSpan(view);
+  if (!contentSpan) return null;
   return {
-    startPlainDateTimeMs: Math.floor((span.startPlainDateTimeMs - RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
-    endPlainDateTimeMs: Math.ceil((span.endPlainDateTimeMs + RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
+    startPlainDateTimeMs:
+      Math.floor((contentSpan.startPlainDateTimeMs - RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
+    endPlainDateTimeMs: Math.ceil((contentSpan.endPlainDateTimeMs + RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
   };
 }
 
@@ -121,8 +122,8 @@ export const getScrollLeftPx = (share: number, atPx: number, axisWidthPx: number
  * by the same factor, so it feels even at both ends.
  */
 export function toSliderShare(pxPerMinute: number, fitPxPerMinute: number): number {
-  const span = Math.log(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute);
-  return span === 0 ? 0 : Math.log(pxPerMinute / fitPxPerMinute) / span;
+  const logZoomRatio = Math.log(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute);
+  return logZoomRatio === 0 ? 0 : Math.log(pxPerMinute / fitPxPerMinute) / logZoomRatio;
 }
 
 /** The zoom at a position of the slider; the reverse of `toSliderShare`. */
@@ -144,7 +145,7 @@ export function getWheelZoomFactor(deltaY: number, deltaMode: number, isPinch: b
 }
 
 /** The distance between two times on the ruler at a zoom: the smallest round step whose labels do not touch. */
-export function getTickStepMs(pxPerMinute: number): number {
+export function getTickStepDurationMs(pxPerMinute: number): number {
   const minutes =
     TICK_STEPS_MINUTES.find((step) => step * pxPerMinute >= TICK_MIN_DISTANCE_PX) ?? TICK_STEPS_MINUTES.at(-1)!;
   return minutes * MINUTE_MS;
@@ -155,9 +156,11 @@ const OVERVIEW_TICK_COUNT = 8;
 /** The distances between two times on the day strip, in minutes. */
 const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
 
-/** The distance between two times on the day strip, which always shows the whole axis: the smallest round step that
- * names no more than a handful of times. */
-export function getOverviewTickStepMs(range: AxisRange): number {
+/**
+ * The distance between two times on the day strip, which always shows the whole axis: the smallest round step that
+ * names no more than a handful of times.
+ */
+export function getOverviewTickStepDurationMs(range: AxisRange): number {
   const durationMinutes = getAxisDurationMs(range) / MINUTE_MS;
   const minutes =
     OVERVIEW_TICK_STEPS_MINUTES.find((step) => durationMinutes / step <= OVERVIEW_TICK_COUNT) ??
@@ -165,10 +168,19 @@ export function getOverviewTickStepMs(range: AxisRange): number {
   return minutes * MINUTE_MS;
 }
 
-/** The times the ruler names: every multiple of the step inside the axis. */
-export function getTicks(range: AxisRange, tickStepMs: number): number[] {
-  const ticks: number[] = [];
-  const first = Math.ceil(range.startPlainDateTimeMs / tickStepMs) * tickStepMs;
-  for (let tick = first; tick < range.endPlainDateTimeMs; tick += tickStepMs) ticks.push(tick);
-  return ticks;
+/** The times the ruler names, as `PlainDateTimeMs`: every multiple of the step inside the axis. */
+export function getTickPlainDateTimeMsList(range: AxisRange, tickStepDurationMs: number): number[] {
+  const tickPlainDateTimeMsList: number[] = [];
+  const firstTickPlainDateTimeMs = Math.ceil(range.startPlainDateTimeMs / tickStepDurationMs) * tickStepDurationMs;
+  for (
+    let tickPlainDateTimeMs = firstTickPlainDateTimeMs;
+    tickPlainDateTimeMs < range.endPlainDateTimeMs;
+    tickPlainDateTimeMs += tickStepDurationMs
+  ) {
+    tickPlainDateTimeMsList.push(tickPlainDateTimeMs);
+  }
+  return tickPlainDateTimeMsList;
 }
+
+/** Hours and minutes of a moment, as the ruler and the day strip write it: “10:00”. */
+export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
