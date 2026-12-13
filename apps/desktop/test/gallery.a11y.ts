@@ -7,6 +7,8 @@
  *   FELDSPUR_GALLERY_ONLY=material-,project- …     only states whose id starts with one of these
  *   FELDSPUR_GALLERY_WINDOWS=2 …                   windows checking side by side (default: one per core, at most 4)
  *   FELDSPUR_GALLERY_SHOTS=<folder> …              stores an image of every state
+ *   FELDSPUR_DESIGN_COMPARE=<folder> …             stores, for every state with `design`, its design screen
+ *                                                  (docs/redesign/entwurf) and the state side by side, German, light
  *
  * What axe does not see (canvas, things only visible after an interaction) is listed in
  * `src/renderer/gallery/README.md`.
@@ -14,7 +16,8 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { cpus } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { _electron as electron, type Page } from "playwright-core";
 
 interface Violation {
@@ -27,6 +30,12 @@ type AxeWindow = { axe: { run: (options: unknown) => Promise<{ violations: Viola
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const shots = process.env.FELDSPUR_GALLERY_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
+const compare = process.env.FELDSPUR_DESIGN_COMPARE;
+if (compare) mkdirSync(compare, { recursive: true });
+/** The approved design as a clickable mock-up; `?s=<screen>` opens one screen. */
+const designPage = pathToFileURL(resolve(import.meta.dirname, "../../../docs/redesign/entwurf/mock.html")).href;
+/** Window size of the comparison: the design was drawn for 1440 × 900. */
+const COMPARE_SIZE = { width: 1440, height: 900 };
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const only = (process.env.FELDSPUR_GALLERY_ONLY ?? "").split(",").filter(Boolean);
 // One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38 s.
@@ -35,6 +44,8 @@ const windows = Number(process.env.FELDSPUR_GALLERY_WINDOWS) || Math.min(4, cpus
 /** One view to check: a state (empty for the overview) in a language and color scheme. */
 interface View {
   id: string;
+  /** Screen of the design the state implements, if any. */
+  design: string;
   lang: "de" | "en";
   scheme: "light" | "dark";
 }
@@ -63,18 +74,49 @@ async function getGalleryPages(): Promise<Page[]> {
 /** The views to check: every state (or those in `FELDSPUR_GALLERY_ONLY`), light and dark, German and English. */
 async function getViews(page: Page): Promise<View[]> {
   // The list of states comes from the overview itself, so page and check run never drift apart.
-  const ids = await page
-    .locator("nav button[data-state]")
-    .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-state") ?? ""));
-  if (!ids.length || ids.includes("")) throw new Error("The overview lists no states");
-  const chosen = only.length ? ids.filter((id) => only.some((prefix) => id.startsWith(prefix))) : ["", ...ids];
-  if (!chosen.length) throw new Error(`No state starts with ${only.join(", ")}`);
+  const states = await page.locator("nav button[data-state]").evaluateAll((buttons) =>
+    buttons.map((button) => ({
+      id: button.getAttribute("data-state") ?? "",
+      design: button.getAttribute("data-design") ?? "",
+    })),
+  );
+  if (!states.length || states.some(({ id }) => !id)) throw new Error("The overview lists no states");
+  const matching = only.length ? states.filter(({ id }) => only.some((prefix) => id.startsWith(prefix))) : states;
+  if (!matching.length) throw new Error(`No state starts with ${only.join(", ")}`);
+  if (compare)
+    return matching.filter(({ design }) => design).map((state) => ({ ...state, lang: "de", scheme: "light" }));
+  const chosen = only.length ? matching : [{ id: "", design: "" }, ...matching];
   return (["light", "dark"] as const).flatMap((scheme) =>
     (["de", "en"] as const).flatMap((lang) =>
       // The overview itself exists only in German.
-      chosen.filter((id) => id || lang === "de").map((id) => ({ id, lang, scheme })),
+      chosen.filter(({ id }) => id || lang === "de").map((state) => ({ ...state, lang, scheme })),
     ),
   );
+}
+
+/**
+ * Stores the design screen of `view` (left) and the state as the gallery draws it (right) as one image, both at the
+ * size the design was drawn for. Reviewers check that the same controls sit in the same places, not pixels.
+ */
+async function compareWithDesign(page: Page, base: string, { id, design }: View): Promise<void> {
+  await page.setViewportSize(COMPARE_SIZE);
+  await page.goto(`${designPage}?s=${design}`);
+  await page.evaluate(() => document.fonts.ready);
+  const left = (await page.screenshot()).toString("base64");
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto(`${base}?state=${id}&lang=de`);
+  await page.locator("#root > *").first().waitFor();
+  await page.waitForTimeout(150);
+  const right = (await page.screenshot()).toString("base64");
+  const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
+  await page.setViewportSize({ width: COMPARE_SIZE.width * 2 + 48, height: COMPARE_SIZE.height + 56 });
+  await page.setContent(
+    `<body style="margin:0;padding:12px;background:#333;display:flex;gap:24px">` +
+      `<div>${caption(`Entwurf: ${design}`)}<img src="data:image/png;base64,${left}"></div>` +
+      `<div>${caption(`Galerie: ${id}`)}<img src="data:image/png;base64,${right}"></div></body>`,
+  );
+  await page.screenshot({ path: join(compare!, `${id}--${design}.png`) });
+  runs++;
 }
 
 /** Opens one view in `page`, runs axe over it and notes its findings. */
@@ -113,7 +155,8 @@ try {
   // Every window takes the next view from the shared queue until none is left.
   await Promise.all(
     pages.map(async (page) => {
-      for (let view = queue.shift(); view; view = queue.shift()) await check(page, base, view);
+      for (let view = queue.shift(); view; view = queue.shift())
+        await (compare ? compareWithDesign(page, base, view) : check(page, base, view));
     }),
   );
 } finally {
@@ -127,4 +170,5 @@ if (findings.length || unexpected.length) {
   console.error(`state gallery: ${findings.length} findings, ${unexpected.length} console errors`);
   process.exit(1);
 }
-console.log(`state gallery ok: ${runs} views without findings in ${windows} windows`);
+if (compare) console.log(`design comparison: ${runs} images in ${compare}`);
+else console.log(`state gallery ok: ${runs} views without findings in ${windows} windows`);

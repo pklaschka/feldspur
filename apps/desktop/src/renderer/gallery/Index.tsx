@@ -33,6 +33,7 @@ export function Index() {
                   <button
                     type="button"
                     data-state={state.id}
+                    data-design={state.design}
                     aria-pressed={state.id === id}
                     className={styles.state}
                     onClick={() => setId(state.id)}

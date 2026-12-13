@@ -33,6 +33,7 @@ function getKeepingDatasetCalls(): Partial<Platform> {
 const DATASET_STATES: readonly GalleryState[] = [
   {
     id: "project-settings",
+    design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
     render: showApp("/project/dataset"),
@@ -62,6 +63,7 @@ const DATASET_STATES: readonly GalleryState[] = [
 const PROJECT_PARTS: readonly GalleryState[] = [
   {
     id: "project-backups",
+    design: "projekt-sicherungen",
     group: "project",
     title: "“Projekt und Datensatz”: backups",
     render: showApp("/project/backups", { backups: async () => BACKUPS }),
@@ -88,6 +90,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
   },
   {
     id: "project-log",
+    design: "projekt-protokoll",
     group: "project",
     title: "“Projekt und Datensatz”: change log, one step opened",
     render: showAfterSteps(
@@ -146,12 +149,14 @@ export const SESSION_STATES: readonly GalleryState[] = [
   },
   {
     id: "session-menu",
+    design: "einsatz-menue",
     group: "project",
     title: "Menu of a session in the bar",
     render: showAfterSteps([{ click: SESSION_MENU }], showApp(ROOM)),
   },
   {
     id: "session-details",
+    design: "einsatzdaten",
     group: "project",
     title: "Session details (“Einsatzdaten”)",
     render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }], showApp(ROOM)),

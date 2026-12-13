@@ -23,6 +23,10 @@ Baustein oder einen Zustand eines Raums baut, trägt ihn dort im selben PR ein. 
 `createFakePlatform` mit Beispieldaten aus `fixtures.ts`; die Daten sind erfunden und bleiben klein und fest, damit
 Bilder vergleichbar bleiben.
 
+Setzt ein Zustand einen Bildschirm des Entwurfs um, nennt `design` ihn (`docs/redesign/entwurf/mock.html?s=<design>`).
+Mit `FELDSPUR_DESIGN_COMPARE=<Ordner>` legt `vp run gallery` statt der Prüfung je solchem Zustand ein Bild „Entwurf |
+Galerie“ ab (deutsch, hell, 1440 × 900). Wozu und was dabei zählt: AGENTS.md, „Entwurf umsetzen“.
+
 Einzeln aufrufen: `gallery.html?state=<Kennung>`, dazu `&lang=en` für Englisch. Hell oder dunkel folgt dem System.
 
 ## Was axe nicht sieht
