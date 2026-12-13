@@ -344,8 +344,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Achse: `rooms/timeline/README.md`); wer ein neues Maß einführt, trägt es dort ein. (#385)
 - **Namen der Teile vor dem Bauen abstimmen.** Bekommt ein Raum oder eine größere Komponente neue Teile, steht
   ihre Taxonomie fest, bevor Code entsteht: ein Entwurf mit einer Zeile je Teil, heutigem Namen, zwei
-  bis drei Varianten, Empfehlung und einer Spalte „Wahl“, am besten als Whiteboard, das die Taxonomie aufzeichnet
-  (welcher Teil in welchem steckt). Gebaut wird erst nach Zuris Wahl; das gilt
+  bis drei Varianten, Empfehlung und einer Spalte „Wahl“, dazu eine Skizze. Gebaut wird erst nach Zuris Wahl; das gilt
   auch beim Nachbessern. Was zusammengehört, teilt ein Wort (`Timeline`, `TimelineTrack`, `TimelineItem`), der Name
   sagt, was ein Teil ist, nicht wie er aussieht (`Minimap` statt `DayStrip`). Die gewählten Namen stehen als Tabelle
   im README des Moduls. Zwei fast gleiche Komponenten in zwei Räumen werden eine in `ui` (`DeviceClockStatus`).
