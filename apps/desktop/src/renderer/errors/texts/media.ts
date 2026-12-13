@@ -14,7 +14,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
   }),
   "media/import.fileUnreadable": ({ fileName }) => ({
-    title: msg({ comment: "{fileName}: Dateiname", message: `${fileName}: Die Datei ließ sich nicht lesen.` }),
+    title: msg({ comment: "{fileName}: file name", message: `${fileName}: Die Datei ließ sich nicht lesen.` }),
   }),
   "media/import.formatNotShown": ({ fileName, kind }) => ({
     title: msg({
@@ -74,11 +74,11 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben.`,
   }),
   "media/originals-copy.noManifest": ({ name }) => ({
-    title: msg({ comment: "{name}: Dateiname", message: `In diesem Ordner liegt keine ${name}.` }),
+    title: msg({ comment: "{name}: file name", message: `In diesem Ordner liegt keine ${name}.` }),
     hint: msg`Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde.`,
   }),
   "media/originals-copy.manifestEmpty": ({ name }) => ({
-    title: msg({ comment: "{name}: Dateiname", message: `Die ${name} in diesem Ordner enthält keine Prüfsummen.` }),
+    title: msg({ comment: "{name}: file name", message: `Die ${name} in diesem Ordner enthält keine Prüfsummen.` }),
   }),
   "media/process.toolFailed": ({ tool }) => ({
     title: msg({ comment: "{tool}: ffmpeg or ffprobe", message: `${tool} konnte eine Datei nicht verarbeiten.` }),

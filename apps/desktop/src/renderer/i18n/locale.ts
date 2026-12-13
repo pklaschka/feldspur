@@ -43,6 +43,8 @@ function getInitialLocale(): Locale {
 
 i18n.load({ de, en });
 i18n.activate(getInitialLocale());
+// Screen readers pick their voice from `lang`, so it must match from the first frame, not only after a switch.
+if (globalThis.document) globalThis.document.documentElement.lang = i18n.locale;
 
 /** Switches the UI, sets `lang` on the document and remembers the choice on this machine. */
 export function setLocale(locale: Locale): void {

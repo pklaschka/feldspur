@@ -471,7 +471,10 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   am Katalog. (#310)
 - Werte in einem Text sind sprachneutral (Name, Zahl, Pfad, `hh:mm[:ss]`); ein fertiger deutscher Satz als Wert ist
   nur die begründete Ausnahme und steht dann im Kommentar.
-- `vp run i18n:check` (Teil von `vp run check`) läuft als `lingui check sync --clean` und schreibt nichts.
+- **Jeder neue Text bekommt im selben PR seine englische Übersetzung** (`locales/en.po`, Begriffe aus `GLOSSAR.md`).
+  Sonst steht in der englischen Oberfläche Deutsch mitten im Englischen.
+- `vp run i18n:check` (Teil von `vp run check`) läuft als `lingui check sync --clean` (Katalog passt zum Code) und
+  `lingui check missing --mode catalog` (keine englische Übersetzung fehlt) und schreibt nichts.
 
 ## Modernes React
 
