@@ -1,6 +1,6 @@
 /*
  * The episodes row (`EpisodeRow.tsx`): header and lane in the two columns of the time axis (`TrackList.module.css`),
- * which the row takes over as a subgrid. What lies on the lane is placed by its share of the axis: `--start`,
+ * which the row takes over as a subgrid. What lies on the lane is placed by its fraction of the axis: `--start`,
  * `--length`.
  */
 @layer app {

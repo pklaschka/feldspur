@@ -9,7 +9,7 @@ import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand, useCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentSpan, getShare, type AxisRange } from "./axis.ts";
+import { getAxisRange, getContentRange, getAxisFraction, type AxisRange } from "./axis.ts";
 import { createAxisView } from "./axisView.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { DayStrip } from "./DayStrip.tsx";
@@ -59,7 +59,9 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     () =>
       onPosition((positionPlainDateTimeMs) => {
         if (positionPlainDateTimeMs === null) return;
-        axisView.revealShare(getShare({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs));
+        axisView.revealAxisFraction(
+          getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs),
+        );
       }),
     [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
   );
@@ -71,8 +73,8 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   );
   const tracks = getTracks(view, range);
   const trackListId = useId();
-  const contentSpan = getContentSpan(view) ?? range;
-  usePlayer(getPlayableRecordings(view), contentSpan);
+  const contentRange = getContentRange(view) ?? range;
+  usePlayer(getPlayableRecordings(view), contentRange);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
     else playback.play();
@@ -83,7 +85,13 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
       onKeyUpCapture={keepSpaceFromPressing}
     >
-      <DayStrip tracks={tracks} range={range} contentSpan={contentSpan} axisView={axisView} trackListId={trackListId} />
+      <DayStrip
+        tracks={tracks}
+        range={range}
+        contentRange={contentRange}
+        axisView={axisView}
+        trackListId={trackListId}
+      />
       <div className={styles.column}>
         <Toolbar axisView={axisView} range={range} session={view.session} />
         <TrackList

@@ -1,5 +1,5 @@
 /*
- * Something on a track of the time axis (`LaneItemButton.tsx`), placed by its share of the axis: `--start` and `--length`.
+ * Something on a track of the time axis (`LaneItemButton.tsx`), placed by its fraction of the axis: `--start` and `--length`.
  */
 @layer app {
   .laneItemButton {

@@ -3,7 +3,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { showToast, toCSSVars } from "../../ui/index.ts";
-import { getShare, toPercent, type AxisRange } from "./axis.ts";
+import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
 import { EpisodeBar } from "./EpisodeBar.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
@@ -32,9 +32,12 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
       showToast({ text: formatErrorLine(error, i18n) });
     });
   const getPlacement = (startPlainDateTimeMs: number, endPlainDateTimeMs: number) => {
-    const startShare = getShare(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
-    const endShare = getShare(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
-    return toCSSVars({ start: toPercent(startShare), length: toPercent(endShare - startShare) });
+    const startAxisFraction = getAxisFraction(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
+    const endAxisFraction = getAxisFraction(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
+    return toCSSVars({
+      start: formatPercent(startAxisFraction),
+      length: formatPercent(endAxisFraction - startAxisFraction),
+    });
   };
   const loudPlainDateTimeMsList = view.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (
@@ -71,7 +74,7 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
         {loudPlainDateTimeMsList.map((loudPlainDateTimeMs) => (
           <LoudMark
             key={loudPlainDateTimeMs}
-            share={getShare(range, loudPlainDateTimeMs)}
+            axisFraction={getAxisFraction(range, loudPlainDateTimeMs)}
             plainDateTimeMs={loudPlainDateTimeMs}
             onAddEpisode={() =>
               void changeEpisodes((platform) => platform.addEpisodeAround(sessionId, loudPlainDateTimeMs))
@@ -87,14 +90,14 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
  * A mark at a loud spot between two episodes. A click makes a short episode around it; the click does not reach the
  * axis, so it does not move the playhead.
  */
-function LoudMark(props: { share: number; plainDateTimeMs: number; onAddEpisode: () => void }) {
+function LoudMark(props: { axisFraction: number; plainDateTimeMs: number; onAddEpisode: () => void }) {
   const { t } = useLingui();
   const loudPlainTimeString = toPlainTimeString(props.plainDateTimeMs);
   return (
     <button
       type="button"
       className={styles.loudMark}
-      style={toCSSVars({ start: toPercent(props.share) })}
+      style={toCSSVars({ start: formatPercent(props.axisFraction) })}
       aria-label={t({
         comment:
           "Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss",

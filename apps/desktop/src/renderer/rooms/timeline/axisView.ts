@@ -1,7 +1,7 @@
 /**
  * The visible stretch of the time axis: how far it is zoomed and scrolled. It lives outside React, because zooming
  * and scrolling change it many times per second: the zoom is one CSS variable (`--axis-width`) on the scrolling
- * element, everything on the tracks is placed in shares of that width, and the browser does the rest. The
+ * element, everything on the tracks is placed in fractions of that width, and the browser does the rest. The
  * variable is registered as not inheriting (`TrackList.module.css`), so a step costs layout only, not the style of every item. React hears
  * only of what it draws differently (the step of the ruler); whoever follows the stretch itself (the day strip, the
  * slider) subscribes and writes to its own element.
@@ -10,13 +10,13 @@ import {
   clampPxPerMinute,
   getAxisWidthPx,
   getFitPxPerMinute,
-  getPlainDateTimeMsAtShare,
-  getPxPerMinuteAtSliderShare,
+  getPlainDateTimeMsAtAxisFraction,
+  getPxPerMinuteAtSliderFraction,
   getScrollLeftPx,
-  getShare,
+  getAxisFraction,
   getTickStepDurationMs,
   getWheelZoomFactor,
-  toSliderShare,
+  toSliderFraction,
   type AxisRange,
 } from "./axis.ts";
 
@@ -28,7 +28,7 @@ export interface RememberedAxisView {
   /** The zoom in pixels per minute; `null` while the whole axis fits and shall keep fitting. */
   pxPerMinute: number | null;
   /**
-   * The moment at the left edge of the visible part. A moment and not a share of the axis, so it stays put when the
+   * The moment at the left edge of the visible part. A moment and not a fraction of the axis, so it stays put when the
    * axis spans another stretch by the time the room opens again.
    */
   startPlainDateTimeMs: number;
@@ -39,10 +39,10 @@ interface AxisViewSnapshot {
   /** Distance between two times on the ruler at this zoom. */
   tickStepDurationMs: number;
   /** The zoom as a position of the slider, 0 (everything fits) to 1 (closest). */
-  sliderShare: number;
-  /** The visible part as shares of the axis: where it starts and how long it is. */
-  windowStartShare: number;
-  windowLengthShare: number;
+  sliderFraction: number;
+  /** The visible part as fractions of the axis: where it starts and how long it is. */
+  windowStartAxisFraction: number;
+  windowLengthAxisFraction: number;
 }
 
 /** Zoom and scroll position of one time axis. */
@@ -55,25 +55,25 @@ export interface AxisView {
    */
   attach: (scroller: HTMLElement) => () => void;
   /** Zooms to a position of the slider (0 … 1), keeping the middle of the visible part in place. */
-  zoomToSliderShare: (sliderShare: number) => void;
+  zoomToSliderFraction: (sliderFraction: number) => void;
   /**
    * The axis spans another stretch of time (a file moved, a clock was synced); the moment at the left edge of the
    * visible part stays where it is.
    */
   setRange: (range: AxisRange) => void;
   /**
-   * The share of the axis under a point of the window (`clientX`), as a click on the tracks gives it.
+   * The fraction of the axis under a point of the window (`clientX`), as a click on the tracks gives it.
    *
    * @returns `null` before the tracks are bound, and for a point over the headers in front of the lanes.
    */
-  getShareAtClientX: (clientX: number) => number | null;
+  getAxisFractionAtClientX: (clientX: number) => number | null;
   /**
-   * Brings a share of the axis into the visible part if it is outside: it then stands a quarter in from the left
-   * edge, so there is room to see what comes. Does nothing while the share is visible.
+   * Brings a fraction of the axis into the visible part if it is outside: it then stands a quarter in from the left
+   * edge, so there is room to see what comes. Does nothing while the fraction is visible.
    */
-  revealShare: (share: number) => void;
-  /** Scrolls so that a share of the axis stands at the left edge of the visible part. */
-  scrollToShare: (startShare: number) => void;
+  revealAxisFraction: (axisFraction: number) => void;
+  /** Scrolls so that a fraction of the axis stands at the left edge of the visible part. */
+  scrollToAxisFraction: (startAxisFraction: number) => void;
   /** Hears every change of zoom or scroll position; returns the function for unsubscribing. */
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => AxisViewSnapshot;
@@ -81,17 +81,17 @@ export interface AxisView {
   getRememberedAxisView: () => RememberedAxisView;
 }
 
-/** Where a revealed share comes to stand: this far into the visible part, from its left edge. */
-const REVEAL_AT_VISIBLE_SHARE = 0.25;
+/** Where a revealed axis fraction comes to stand: this far into the visible part, from its left edge. */
+const REVEAL_AT_VISIBLE_AXIS_FRACTION = 0.25;
 
 /** A zoom this close to “everything fits” counts as fitting. */
 const FIT_TOLERANCE = 1.001;
 
 const WHOLE_AXIS: AxisViewSnapshot = {
   tickStepDurationMs: 0,
-  sliderShare: 0,
-  windowStartShare: 0,
-  windowLengthShare: 1,
+  sliderFraction: 0,
+  windowStartAxisFraction: 0,
+  windowLengthAxisFraction: 1,
 };
 
 /**
@@ -125,9 +125,9 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
     const axisWidthPx = Math.max(visibleWidthPx, getAxisWidthPx(range, getPxPerMinute()));
     const nextSnapshot: AxisViewSnapshot = {
       tickStepDurationMs: getTickStepDurationMs(getPxPerMinute()),
-      sliderShare: toSliderShare(getPxPerMinute(), getCurrentFitPxPerMinute()),
-      windowStartShare: axisWidthPx === 0 ? 0 : scroller.scrollLeft / axisWidthPx,
-      windowLengthShare: axisWidthPx === 0 ? 1 : visibleWidthPx / axisWidthPx,
+      sliderFraction: toSliderFraction(getPxPerMinute(), getCurrentFitPxPerMinute()),
+      windowStartAxisFraction: axisWidthPx === 0 ? 0 : scroller.scrollLeft / axisWidthPx,
+      windowLengthAxisFraction: axisWidthPx === 0 ? 1 : visibleWidthPx / axisWidthPx,
     };
     const hasChanged = (Object.keys(nextSnapshot) as (keyof AxisViewSnapshot)[]).some(
       (key) => nextSnapshot[key] !== snapshot[key],
@@ -138,23 +138,24 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
   };
 
   /**
-   * Writes the zoom to the element and, with `keptShare`, scrolls so that this share of the axis stands `atPx` from
+   * Writes the zoom to the element and, with `keptAxisFraction`, scrolls so that this fraction of the axis stands `atPx` from
    * the left edge of the visible part.
    */
-  const applyZoom = (pxPerMinute: number | null, keptShare?: { share: number; atPx: number }) => {
+  const applyZoom = (pxPerMinute: number | null, keptAxisFraction?: { axisFraction: number; atPx: number }) => {
     if (!scroller) return;
     const fitPxPerMinute = getCurrentFitPxPerMinute();
     // At (almost) “everything fits” the zoom lets go again, so the axis follows the window.
     chosenPxPerMinute = pxPerMinute !== null && pxPerMinute > fitPxPerMinute * FIT_TOLERANCE ? pxPerMinute : null;
     const axisWidthPx = getAxisWidthPx(range, getPxPerMinute());
     scroller.style.setProperty("--axis-width", `${Math.max(getVisibleWidthPx(), axisWidthPx)}px`);
-    if (keptShare) scroller.scrollLeft = getScrollLeftPx(keptShare.share, keptShare.atPx, axisWidthPx);
+    if (keptAxisFraction)
+      scroller.scrollLeft = getScrollLeftPx(keptAxisFraction.axisFraction, keptAxisFraction.atPx, axisWidthPx);
     publishSnapshot();
   };
 
-  /** The share of the axis that stands `atPx` from the left edge of the visible part right now. */
-  const getShareAt = (atPx: number) =>
-    snapshot.windowStartShare + (atPx / (getVisibleWidthPx() || 1)) * snapshot.windowLengthShare;
+  /** The fraction of the axis that stands `atPx` from the left edge of the visible part right now. */
+  const getAxisFractionAt = (atPx: number) =>
+    snapshot.windowStartAxisFraction + (atPx / (getVisibleWidthPx() || 1)) * snapshot.windowLengthAxisFraction;
 
   const onWheel = (event: WheelEvent) => {
     // Sideways travel and Shift scroll along the axis, as the browser does it; everything else zooms.
@@ -164,7 +165,7 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
     const atPx = Math.max(0, event.clientX - lanesLeftPx);
     const zoomFactor = getWheelZoomFactor(event.deltaY, event.deltaMode, event.ctrlKey, getVisibleWidthPx());
     applyZoom(clampPxPerMinute(getPxPerMinute() * zoomFactor, getCurrentFitPxPerMinute()), {
-      share: getShareAt(atPx),
+      axisFraction: getAxisFractionAt(atPx),
       atPx,
     });
   };
@@ -176,7 +177,9 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
       pendingStartPlainDateTimeMs = null;
       applyZoom(
         chosenPxPerMinute,
-        startPlainDateTimeMs === null ? undefined : { share: getShare(range, startPlainDateTimeMs), atPx: 0 },
+        startPlainDateTimeMs === null
+          ? undefined
+          : { axisFraction: getAxisFraction(range, startPlainDateTimeMs), atPx: 0 },
       );
       const resizeObserver = new ResizeObserver(() => applyZoom(chosenPxPerMinute));
       resizeObserver.observe(element);
@@ -190,31 +193,39 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
       };
     },
     setRange(nextRange) {
-      const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtShare(range, snapshot.windowStartShare);
+      const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(range, snapshot.windowStartAxisFraction);
       range = nextRange;
-      applyZoom(chosenPxPerMinute, { share: getShare(nextRange, leftEdgePlainDateTimeMs), atPx: 0 });
+      applyZoom(chosenPxPerMinute, { axisFraction: getAxisFraction(nextRange, leftEdgePlainDateTimeMs), atPx: 0 });
     },
-    zoomToSliderShare(sliderShare) {
+    zoomToSliderFraction(sliderFraction) {
       const middlePx = getVisibleWidthPx() / 2;
-      applyZoom(getPxPerMinuteAtSliderShare(sliderShare, getCurrentFitPxPerMinute()), {
-        share: getShareAt(middlePx),
+      applyZoom(getPxPerMinuteAtSliderFraction(sliderFraction, getCurrentFitPxPerMinute()), {
+        axisFraction: getAxisFractionAt(middlePx),
         atPx: middlePx,
       });
     },
-    scrollToShare(startShare) {
+    scrollToAxisFraction(startAxisFraction) {
       if (!scroller) return;
-      scroller.scrollLeft = getScrollLeftPx(startShare, 0, getAxisWidthPx(range, getPxPerMinute()));
+      scroller.scrollLeft = getScrollLeftPx(startAxisFraction, 0, getAxisWidthPx(range, getPxPerMinute()));
     },
-    revealShare(share) {
-      const { windowStartShare, windowLengthShare } = snapshot;
-      if (!scroller || (share >= windowStartShare && share <= windowStartShare + windowLengthShare)) return;
+    revealAxisFraction(axisFraction) {
+      const { windowStartAxisFraction, windowLengthAxisFraction } = snapshot;
+      if (
+        !scroller ||
+        (axisFraction >= windowStartAxisFraction && axisFraction <= windowStartAxisFraction + windowLengthAxisFraction)
+      )
+        return;
       const axisWidthPx = getAxisWidthPx(range, getPxPerMinute());
-      scroller.scrollLeft = getScrollLeftPx(share, getVisibleWidthPx() * REVEAL_AT_VISIBLE_SHARE, axisWidthPx);
+      scroller.scrollLeft = getScrollLeftPx(
+        axisFraction,
+        getVisibleWidthPx() * REVEAL_AT_VISIBLE_AXIS_FRACTION,
+        axisWidthPx,
+      );
     },
-    getShareAtClientX(clientX) {
+    getAxisFractionAtClientX(clientX) {
       if (!scroller) return null;
       const atPx = clientX - scroller.getBoundingClientRect().left - getHeaderWidthPx();
-      return atPx < 0 ? null : Math.min(1, Math.max(0, getShareAt(atPx)));
+      return atPx < 0 ? null : Math.min(1, Math.max(0, getAxisFractionAt(atPx)));
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -223,7 +234,7 @@ export function createAxisView(firstRange: AxisRange, rememberedAxisView?: Remem
     getSnapshot: () => snapshot,
     getRememberedAxisView: () => ({
       pxPerMinute: chosenPxPerMinute,
-      startPlainDateTimeMs: getPlainDateTimeMsAtShare(range, snapshot.windowStartShare),
+      startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(range, snapshot.windowStartAxisFraction),
     }),
   };
 }
